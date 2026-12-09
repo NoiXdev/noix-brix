@@ -51,6 +51,8 @@ const ROLES = [
     '--series-3',
     '--series-4',
     '--series-5',
+    '--warning',
+    '--warning-on-wash',
 ];
 
 installDomShims();
@@ -74,15 +76,17 @@ afterEach(() => {
 });
 
 describe('the chart page', () => {
-    it('shows the one-series chart and the stacked chart', () => {
+    it('shows the bar charts and the line charts', () => {
         const { container } = render(<ChartView />);
 
         const text = container.textContent ?? '';
         expect(text).toContain('Hours booked this week');
         expect(text).toContain('Jobs by stage');
-        // One canvas per chart drawn: the card's two, the one on the page ground, the one by
-        // the form field.
-        expect(container.querySelectorAll('canvas')).toHaveLength(4);
+        expect(text).toContain('Bikes in the workshop, today');
+        expect(text).toContain('No data in this window');
+        // One canvas per chart drawn: the bar charts' four (two on cards, one on the page ground,
+        // one by the form field) and three line charts; the empty line chart draws none.
+        expect(container.querySelectorAll('canvas')).toHaveLength(7);
     });
 
     it('renders its blocks in the Vue page order', () => {
@@ -91,6 +95,10 @@ describe('the chart page', () => {
         const at = [
             'One series',
             'Five series, stacked',
+            'Line chart',
+            'Past five series',
+            'Live',
+            'No data',
             'On a ground that is not the card',
             'Beside a form field',
             'Usage',
@@ -106,7 +114,7 @@ describe('the chart page', () => {
         expect(declared.current ?? []).toEqual([]);
         await waitFor(() =>
             expect(document.querySelector('[data-slot="contrast-canvas"]')?.textContent).toContain(
-                '4 canvases',
+                '7 canvases',
             ),
         );
     });

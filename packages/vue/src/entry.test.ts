@@ -158,8 +158,13 @@ describe('the image upload door', () => {
 // drawing a legend swatch outside the canvas needs them — retyping them one package out is the
 // drift the contract check inside this package exists to stop.
 describe('the chart door', () => {
-    it('exports the two charts and the series role names, and nothing else', () => {
-        expect(Object.keys(chart).sort()).toEqual(['BarChart', 'SERIES_ROLES', 'StackedBarChart']);
+    it('exports the three charts and the series role names, and nothing else', () => {
+        expect(Object.keys(chart).sort()).toEqual([
+            'BarChart',
+            'LineChart',
+            'SERIES_ROLES',
+            'StackedBarChart',
+        ]);
     });
 
     it("lets the five role names out in the contract's own order", () => {

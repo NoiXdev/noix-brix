@@ -12,6 +12,7 @@ import { fallbackTheme, themes } from './themes';
 // own suite. Everything else mounts for real.
 vi.mock('vue-chartjs', () => ({
     Bar: { name: 'BarStub', props: ['data', 'options'], template: '<canvas />' },
+    Line: { name: 'LineStub', props: ['data', 'options', 'plugins'], template: '<canvas />' },
 }));
 
 /**
@@ -279,7 +280,13 @@ describe('the route table', () => {
         // The chart page reads these roles to paint; no stylesheet is loaded here to declare them.
         const roles = ['--background', '--foreground', '--card', '--primary', '--border'];
         const series = [1, 2, 3, 4, 5].map((n) => `--series-${n}`);
-        for (const role of [...roles, '--muted-foreground', ...series]) {
+        for (const role of [
+            ...roles,
+            '--muted-foreground',
+            '--warning',
+            '--warning-on-wash',
+            ...series,
+        ]) {
             document.documentElement.style.setProperty(role, '#336699');
         }
         const failures: string[] = [];

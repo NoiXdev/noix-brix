@@ -3211,3 +3211,69 @@ Object]`. A caller formats such a value first.
 - **The row menu is not a declared open state of the data-table page.** Its panel is the
   `MenuContent` the row-actions page opens and measures; the data-table page's `?dev` walk does not
   open it.
+
+## LineChart: what the work did not see
+
+- **Not seen in a browser.** The work was done without one: the canvas drawing (the gap, the ringed
+  point, the dashes, the threshold band and label, the crosshair and its points), the readout's
+  position and the legend's swatches are read from the code and the suites' stand-ins, which
+  record what chart.js is handed and what the plugins ask a fake context to draw.
+- **The pointer path is not tested.** `pointermove` asks chart.js's x scale for the value under the
+  pointer and snaps to `nearestIndex`; the suites drive the crosshair by keys only.
+- **Inside a `Card` the plot's outset focus ring is clipped** by the card's `overflow-hidden`
+  (invariant 10's ancestor); the playground passes `overflow-visible` on the card.
+- **A threshold label with no band** sits on the bare card, which no pair measures; the washed
+  pairs are its worst case, because the wash lowers the ground's contrast with the ink in both modes.
+- **The series roles against the page in dark are not measured** (owner decision O11): the `series`
+  entry has one ground, `--card`. A chart with `ground="--background"` in dark is unmeasured.
+- **A role a caller names** for a series is theirs to measure, as the sparkline's.
+- **Week ticks start on a Monday** (ISO 8601), whatever the locale; the date fields' week start is
+  not read, because that lives behind the date door.
+- **Touch size**: the legend buttons are about 24px tall, the mockup's size; larger targets wait for
+  the touch-size foundation.
+- **The hidden legend button under hover is a third site of the parked 4.34 pairing**
+  (`--muted-foreground` on `--muted`, kingfisher light, `LEGEND_BUTTON`): an owner item with pairing 2.
+- **The plot is `role="img"` with arrow keys**, which a screen reader in browse mode keeps for itself;
+  nothing says the keys are there. An owner item (spec C8), not changed in the fix wave.
+- **The eleventh series is the sixth again**: five colours, solid then dashed, then the same ten over.
+- **Summer time's last night**: hourly ticks read 00, 01, 02, 03 over five hours, and the two 02:30s
+  read alike in the readout and the status line.
+- **No step above a year**, and `autoSkip` is off: a 30-year window prints 30 tick labels.
+- **An unknown `timeZone` throws** a `RangeError` from the render, as `Intl.DateTimeFormat` does.
+- **Unsorted timestamps are not sorted**: the docblock asks for ascending ones; out of order gives a
+  reversed window with no ticks.
+- **The readout is placed on a crosshair move only**: after a resize it is stale until the next move.
+
+## SegmentedBar: what the work did not see
+
+- **The steps are not gated.** `palette="steps"` draws `--primary` mixed with `--card` in oklab,
+  which `src/contrast.ts` refuses (a `color-mix()`), so the figures were taken by hand with the
+  gate's own maths over the oklab mix, against the card, in house order (kingfisher light,
+  kingfisher dark, graphite light, graphite dark, noix light, noix dark):
+
+  ```
+  100%  9.34 12.12 9.65 6.46 5.79 7.51
+   80%  5.55  7.72 5.75 4.49 3.82 5.08
+   65%  3.83  5.30 3.89 3.33 2.87 3.68   (noix light under 3:1)
+   50%  2.69  3.52 2.73 2.48 2.19 2.66   (under 3:1 in five of six)
+   35%  1.94  2.27 1.96 1.82 1.71 1.90   (under 3:1 everywhere)
+  ```
+
+  Neighbouring steps are 1.28 to 1.68 apart, so only the 2px gaps keep them apart. The mockup's
+  figures (65%: 3.68 5.71 3.67 3.52 2.92 3.89) are the same steps mixed in sRGB, the gate's `wash`;
+  the shipped class mixes in oklab, which is what a browser paints, and differs by up to 0.4. The
+  docblock says the legend carries every value.
+
+- **The series roles against the page in dark are not measured** (owner decision O11): the `series`
+  entry has one ground, `--card`. A bar on the page in dark is unmeasured.
+- **A role a caller names** for a segment is theirs to measure.
+- **Not seen in a browser.** The 4px minimum, the rounded ends, the gaps and the legend grid are read
+  from the class strings and the suites; no browser has painted them, and the `?dev` instrument was
+  not run on the pages.
+- **The series entry names no family.** The plan asked for this family in the series entry's site,
+  and the `series` entry has no `site` field; the schema was not changed for it.
+- **Equal parts can read unequal shares**, a tenth apart (`[1, 1, 1]` is 33.4, 33.3, 33.3): the
+  largest remainder's result, kept. The floor of a tenth for a drawn part is a fix-wave ruling.
+- **Many parts overflow the track**: each keeps its 4px and its 2px gap and cannot shrink.
+- **The playground pages pass `locale="en"`** so their suites read "0.6%" on any runner; that suite
+  could not fail on an English runner before the change.

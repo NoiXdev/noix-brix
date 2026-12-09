@@ -3055,3 +3055,87 @@ draws, and the page's own reason for it is that its menu would offer the same re
 
 **Where it departs from the page.** Nowhere in what the page draws. The arrow's faded glyph on its
 fill is the recipe's `opacity-50`, whose figures are the faded button's above.
+
+## LineChart (`stage-3a-data-views.html`, "LineChart")
+
+Shipped with the recommended alternatives: no date adapter (owner decision O8) and the crosshair
+readout in the popover look, B (O9), in both packages, inside the shipped `chart` door. Core gains
+`timeTicks`, `formatTimeTick`, `formatTimePoint`, `isolatedPoints` and `nearestIndex`
+(`timeSeries.ts`). The x scale is chart.js's linear scale over epoch milliseconds; the ticks are
+core's, on wall-clock boundaries of `timeZone` (computed with `Intl.DateTimeFormat` parts, daylight
+saving included), and the door's libraries are unchanged. Series take the five series roles in order,
+dashed `[5, 4]` from the sixth on, a `role` replacing the colour; a hidden series keeps its slot. A
+`null` is a gap (`spanGaps` off); a value alone gets a 3.5px point ringed 2px in the ground. The
+grid is `--border`, the ticks and the crosshair `--muted-foreground`. A threshold is a 1.5px dashed
+line (`[6, 4]`, the mockup's dash) in `--warning` or `--destructive` with an optional 8% band and its
+label in the tone's on-wash ink, drawn by a plugin private to the family (`lineChartPlugins.ts`), as
+is the crosshair with a ringed point per shown series.
+
+New contract entries: two pairs, a threshold's label on its 8% band over a card, `--warning-on-wash`
+(7.13 at worst) and `--destructive-on-wash` (4.80 at worst, kingfisher light), both enforced. The
+figures are in `CLAUDE.md`, invariant 3.
+
+**Where it departs from the mockup.**
+
+- **The root holds the plot, the legend and the status line.** `data-slot="line-chart"` is the root,
+  which takes the attributes; the box that is `role="img"` and the tab stop is `line-chart-plot`, and
+  `class` lands on it (default `h-64`, the bar charts' height). The plan named the box `line-chart`;
+  a `role="img"` box cannot hold the legend, whose buttons would be presentational inside it.
+- **The readout's heading is `formatTimePoint`** ("Wed 9 Dec, 15:00", the mockup's), and the status
+  line mirrors the readout's text, so it says the same heading: "Wed 9 Dec, 15:00: Waiting for parts
+  4, Ready for pick-up 2". A missing value reads "–".
+- **The readout is the popover look drawn in place**, not the `PopoverPanel` shell, at layer 10
+  inside the plot, beside the crosshair on the side with more room and 8px below the plot's top.
+- **The label of a band below its line is written below the line**, on its band, so it stays on the
+  ground its pair is measured on. With no band it sits above the line on the bare card.
+- **The y axis widens past the outermost threshold** (core's `thresholdRange`, as `suggestedMin` /
+  `suggestedMax`) unless `yDomain` fixes it: a third of the range from the lowest to the highest
+  shown value or threshold beyond it, which is the mockup's capacity 12 over data to 10 on an axis
+  to 16; on the low side it stops at zero when nothing is negative. A threshold inside the data is
+  only kept on the axis. The mockup's axis starts at 0; this one is chart.js's automatic range
+  below. A label with no room on its side inside the plot is written on the other side of its line,
+  and a band whose line lies outside a fixed `yDomain` is clamped to the plot (fix wave).
+- **The 16-hour day is ticked every three hours** (06, 09 … 21), where the mockup ticks every two
+  through 22:00: the spec's step list has no 2-hour step, so the window's end is unlabelled.
+- **A window across days dates itself** (fix wave): the summary names its ends with their dates
+  ("8 Dec, 14:00 to 9 Dec, 14:00") and, under a day's step, the first tick of each day carries its
+  date ("9 Dec, 00:00"), through core's `formatTimeWindow` and `formatTimeTicks`. The mockup's one
+  window lies inside a day and shows neither.
+- **One timestamp is a point in a minute's window** (fix wave): the x axis runs half a minute either
+  side (core's `timeWindow`), so the live demo's first value is drawn before the second arrives.
+- **The empty box is a named group** (fix wave): `role="group"` with the chart's `label`, so three
+  empty charts on a page are told apart.
+- **The empty state is the shipped `EmptyState`** (its tile glyph), titled "No data in this window";
+  the mockup draws a chart glyph, which the icon door does not have.
+- **Times and values** follow `locale` and `timeZone`, the runtime's when not given, as the bar
+  charts' numbers do. `yUnit` follows a value after a no-break space.
+
+## SegmentedBar (`stage-3a-data-views.html`, "SegmentedBar")
+
+Shipped with B as the default and A as `palette="steps"` (owner decision O10), in the root barrel
+of both packages: the series roles in order, cycling past five, or `--primary` at 100, 80, 65, 50
+and 35 % over the card, mixed in oklab. A segment's `role` is drawn as `background-color: var(…)`.
+Core gains `segmentShares` (tenths of a percent by the largest remainder, ties to the earlier part)
+and `formatShare` (`segmentShares.ts`). No contract entry: the series palette is the `series` entry
+against `--card`, the legend's inks are entries already (`--foreground` and `--muted-foreground` on
+a card), and the steps are `color-mix()` values the gate refuses; their figures are in
+`docs/residuals.md`.
+
+**Where it departs from the mockup.**
+
+- **Shares print up to one decimal so they add up to 100.** The mockup's first bar printed whole
+  numbers ("12 %", "19 %", "52 %") that add up to 100 only by rounding; here 25 of 210 minutes is
+  "11.9%", not "12%", and the five read 11.9, 19.1, 52.4, 7.1 and 9.5.
+- **A legend item is read as one phrase from the label contract** (`segmentedBarPart`, "Diagnosis,
+  25 min, 11.9%"), held in a visually hidden span; the square, the label and the value beside it are
+  hidden from assistive technology, so nothing is read twice.
+- **The item always shows the value and the share.** The mockup's share-of-a-whole bar printed the
+  share alone; a caller who wants that passes the percent as the value and `unit="%"`.
+- **The bar's name without a legend** joins the parts with ", " after `label`, and lists a part at 0
+  too, where the mockup's names left absent phases out.
+- **Parts grow by their shares, not their values** (fix wave), so parts that add up to less than one
+  or to millions fill the track; a negative or non-finite value counts as 0.
+- **A drawn part never reads "0%"** (fix wave): a positive part whose share rounds to nothing gets a
+  tenth, taken from the largest, so `[9999, 1]` reads 99.9% and 0.1%, not 100% and 0%.
+- **A segment's `role` must be a custom property's name** (fix wave), as the line chart's; anything
+  else falls back to the palette.

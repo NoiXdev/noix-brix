@@ -103,7 +103,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **52**
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **54**
 `pairs`, ink on a ground at 4.5:1, **49** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -366,7 +366,7 @@ at worst in graphite dark. Whether it becomes a third pair is the owner's. The f
 also serves the page and shell parts (below), whose sites it names.
 
 **Eight pairs and nine indicators arrived with the page and shell parts**, ahead of the families
-that draw them, the forty-fifth to the fifty-second and last of `pairs` and the forty-first to the
+that draw them, the forty-fifth to the fifty-second of `pairs` and the forty-first to the
 forty-ninth and last of `indicators`. In house order (kingfisher light, kingfisher dark, graphite
 light, graphite dark, noix light, noix dark), all enforced at 4.5:1: an urgent navigation count,
 `--background` on a solid `--destructive`, 4.90 6.89 6.57 6.32 5.69 7.50, the first solid
@@ -385,6 +385,14 @@ ring, `--ring` against `--accent`, at **2.90-10.22**, under 3:1 in noix light on
 with the navigation-ring decision below because noix light binds `--accent` and `--sidebar-accent`
 to one value. Figures are the gate's own, pair path for the pairs and indicator path for the
 indicators, in all three themes and both dark preludes.
+
+**Two pairs arrived with the line chart**, the fifty-third and fifty-fourth and last of `pairs`: a threshold's
+label on its 8% band over a card, `--warning-on-wash` on `--warning` and `--destructive-on-wash` on
+`--destructive`, both enforced at 4.5:1. In house order the warning label reads 7.13 9.27 7.13 8.61
+7.13 8.89 and the danger label 4.80 5.66 5.75 5.23 5.02 6.12, kingfisher light the thinnest. Figures
+are the gate's own, pair path. The threshold lines are the sparkline's two indicators against
+`--card`, and the crosshair the radio's `--muted-foreground` against `--card`; their sites name the
+chart too.
 
 #### Six pairings this system draws that nothing measures
 
@@ -449,7 +457,9 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
    the caller names neither `tone` nor `hue`; the semantic `tone="neutral"` is `--foreground` on
    `--muted` and is a gated pair. Slice G gave the pairing a second site: the column menu's `off`
    tag, at 10px, where the playground's walk found it again at the same 4.34. Two sites is
-   not a new decision, but it is more weight on the parked one.
+   not a new decision, but it is more weight on the parked one. The line chart's legend gave it
+   a third: a hidden series' button under hover (`LEGEND_BUTTON`, `chart/LineChart.vue`), the same
+   4.34 at 12.5px.
 
    **Same pairing and same figure is not the same exposure, and the tag is the worse of the
    two sites.** Both sit well under WCAG's large-text threshold, so both are held to 4.5 and
@@ -552,13 +562,13 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 52 pairings
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 54 pairings
 over seventeen inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
 change diff's Show more button sit, plain on the page, where that button also sits, and plain on
 `--popover`, where a panel's retry line or see-all link sits —
-`--warning-on-wash` three times, over the page, over a card and over a popover, `--sidebar-foreground` twice, a
+`--warning-on-wash` four times, on a 10% wash over the page, over a card and over a popover and on an 8% one over a card, `--sidebar-foreground` twice, a
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
 `--card-foreground` once, the stat tile's value on `--card`, `--primary-foreground`, `--warning-foreground`, `--success-on-wash` three times, over the page, over a card and over a popover, `--success-foreground`,
@@ -570,8 +580,8 @@ chip's time and the copy field's value on the same two 40% washes, `--code-foreg
 `--code-surface`, `--accent-foreground` once, on `--accent`, `--background` twice, on `--foreground` and on a solid `--destructive` count,
 `--primary` twice, a link on the page and on a card,
 `--destructive` four times, over the page, a card, a popover and the column, and
-`--destructive-on-wash`, which carries five of the 52: the resting wash over the page, over a card and over a
-popover, and the hover wash over the page and over a card), but the system still draws four more
+`--destructive-on-wash`, which carries six of the 54: the resting wash over the page, over a card and over a
+popover, the hover wash over the page and over a card, and an 8% wash over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
 one in dark, while graphite and noix clear them, the table head by 0.26.
@@ -655,7 +665,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 52 entries and a gate that is
+Knowing this is the difference between a gate with 54 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -932,7 +942,7 @@ as `@noix-dev/brix-vue/image-crop-dialog` and `@noix-dev/brix-vue/image-upload`,
 declared the same way. `ImageUpload` carries no import of the library itself: it statically
 imports the crop dialog, which is why it is behind a door (the ADR's amendment of 2026-11-27).
 `FileUpload`, the plain dropzone of the same slice, needs no library and is in the barrel.
-`RichEditor`, `CodeEditor` and the two bar charts ship as `@noix-dev/brix-vue/rich-editor`,
+`RichEditor`, `CodeEditor`, the two bar charts and the line chart ship as `@noix-dev/brix-vue/rich-editor`,
 `@noix-dev/brix-vue/code-editor` and `@noix-dev/brix-vue/chart`, and carry the eight editor packages and
 `chart.js` with `vue-chartjs`. `CommentComposer` ships as `@noix-dev/brix-vue/comment-composer` and is
 the second door of `ImageUpload`'s kind and the first one step further out: it carries no library

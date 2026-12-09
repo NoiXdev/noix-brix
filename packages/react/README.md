@@ -314,7 +314,14 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   groups the numbers. A new `labels`, `values` or `datasets` array redraws the chart even when it
   holds the same entries, so pass the same arrays from one render to the next (`useMemo`). The
   chart is built in an effect and destroyed with it, and with no document only the wrapper is
-  drawn. Attributes and `className` land on the wrapper.
+  drawn. Attributes and `className` land on the wrapper. `LineChart`, from the same path, with the
+  types `LineSeries` and `LineThreshold`: a time series over shared `timestamps` (epoch ms, ISO
+  strings or dates) with one line per `series` entry, ticks on wall-clock boundaries of `timeZone`
+  and no date library. `null` is a gap; a value alone is a point. The plot is one tab stop named by
+  `label`: the arrow keys, Home and End move a crosshair and its readout, and a legend of toggle
+  buttons hides series by id (`hiddenSeries`, `onHiddenSeriesChange`, `defaultHiddenSeries`).
+  `thresholds` draw dashed levels with an optional 8% band, `empty` replaces the empty state, and
+  `className` lands on the plot (default `h-64`).
 - `CodeEditor`, from `@noix-dev/brix-react/code-editor` (see "Families behind their own path"
   above), with `SYNTAX_ROLES`, the eight syntax role names in order, `syntaxHighlighting`, the
   highlight extension built from them (it takes eight names of your own), and the type

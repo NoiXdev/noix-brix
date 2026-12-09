@@ -159,6 +159,14 @@ export interface UiLabels {
     sparklineFlatText: string;
     /** A sparkline's computed summary when it has fewer than two values to draw. */
     sparklineEmpty: string;
+    /** A line chart's computed summary; `{start}` and `{end}` are the window's ends, `{count}` its series. */
+    lineChartSummary: string;
+    /** The accessible name of a line chart's legend, the group of series toggles. */
+    lineChartSeries: string;
+    /** The title of a line chart's empty state, when it has no data in its window. */
+    lineChartEmptyTitle: string;
+    /** What a line chart says as keys move its crosshair; `{time}`, then `{values}` (label and value). */
+    lineChartReadout: string;
     /** The hidden word beside a stat tile's dash when it has no value. */
     statTileNoValue: string;
     /** What a loading stat tile announces; takes `{label}`, the tile's own label. */
@@ -661,6 +669,10 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     sparklineRangeText: '{min} to {max}',
     sparklineFlatText: '{value} throughout',
     sparklineEmpty: 'no data',
+    lineChartSummary: '{start} to {end}, {count} series',
+    lineChartSeries: 'Series',
+    lineChartEmptyTitle: 'No data in this window',
+    lineChartReadout: '{time}: {values}',
     statTileNoValue: 'No data',
     statTileLoading: 'Loading {label}',
     statTileError: 'This figure could not be loaded',

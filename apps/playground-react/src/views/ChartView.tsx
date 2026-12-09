@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+    Button,
     Card,
     CardContent,
     CardDescription,
@@ -8,9 +9,17 @@ import {
     Input,
     Label,
 } from '@noix-dev/brix-react';
-import { BarChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-react/chart';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
+import {
+    BENCH_ZONE,
+    benchCapacity,
+    benchHours,
+    benchSeries,
+    nextCount,
+    sevenBenches,
+} from '../../../playground/src/fixtures/benchDay';
 import { type JobStage, repairJobs, stageLabels } from '../../../playground/src/fixtures/workshop';
 
 /**
@@ -37,15 +46,37 @@ const jobsByStage = stages.map((stage) => ({
     ),
 }));
 
+// The live chart: a count appended every second while it runs, the oldest dropped after thirty.
+const MINUTE = 60_000;
+const liveStart = Date.parse('2026-12-09T15:00:00+01:00');
+const NO_STAMPS: number[] = [];
+const NO_SERIES: never[] = [];
+
 export function ChartView() {
     const [week, setWeek] = useState('Week 47');
+    const [hidden, setHidden] = useState<string[]>([]);
+    const [live, setLive] = useState({ stamps: [liveStart], counts: [6] });
+    const [running, setRunning] = useState(false);
+    useEffect(() => {
+        if (!running) return;
+        const timer = setInterval(() => {
+            setLive(({ stamps, counts }) => {
+                const at = stamps.length;
+                return {
+                    stamps: [...stamps, liveStart + at * MINUTE].slice(-30),
+                    counts: [...counts, nextCount(counts.at(-1)!, at)].slice(-30),
+                };
+            });
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [running]);
 
     return (
         <FamilyPage
             family="chart"
             crumb="Data · Chart"
             title="Chart"
-            lead="Two bar charts drawn to a canvas, behind their own entry point so an application that
+            lead="Two bar charts and a time-series line chart drawn to a canvas, behind their own entry point so an application that
               draws none carries none of the charting library. Every colour is a role read out of the
               stylesheet and resolved to a value the canvas can paint, again whenever the appearance
               changes: the bars take a role by name, the stacked chart takes the series palette by
@@ -93,22 +124,108 @@ export function ChartView() {
                             </CardContent>
                         </Card>
                     </DemoBlock>
+
+                    <DemoBlock
+                        title="Line chart"
+                        note="A day on a time axis with ticks on the hour in Berlin. Waiting for parts has a gap
+                      from 13:00 to 14:00, never bridged; Ready for pick-up has a count alone at 11:00,
+                      drawn as a point. The bench capacity is a threshold in the warning role over an 8%
+                      band. Focus the chart and use the arrow keys to read a time; press a legend entry
+                      to hide its series, and the others keep their colours."
+                    >
+                        <Card className="overflow-visible">
+                            <CardHeader>
+                                <CardTitle>Bikes in the workshop, today</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <LineChart
+                                    label="Bikes in the workshop, today"
+                                    timestamps={benchHours}
+                                    series={benchSeries}
+                                    thresholds={benchCapacity}
+                                    timeZone={BENCH_ZONE}
+                                    hiddenSeries={hidden}
+                                    onHiddenSeriesChange={setHidden}
+                                />
+                            </CardContent>
+                        </Card>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Past five series"
+                        note="Seven benches: the sixth and seventh repeat the first two series roles, dashed, in
+                      the chart and in the legend."
+                    >
+                        <Card className="overflow-visible">
+                            <CardContent>
+                                <LineChart
+                                    label="Bikes per bench"
+                                    timestamps={benchHours}
+                                    series={sevenBenches}
+                                    timeZone={BENCH_ZONE}
+                                />
+                            </CardContent>
+                        </Card>
+                    </DemoBlock>
                 </>
             }
             states={
-                <DemoBlock
-                    title="On a ground that is not the card"
-                    note="The grid is composited over the ground the chart names. A chart that sits on the
+                <>
+                    <DemoBlock
+                        title="Live"
+                        note="A count appended every second while it runs. A crosshair set by the keys stays on
+                      its time as points arrive, and hides when that time leaves the window."
+                    >
+                        <div className="grid gap-3">
+                            <Button
+                                variant="outline"
+                                className="justify-self-start"
+                                onClick={() => setRunning((on) => !on)}
+                            >
+                                {running ? 'Stop' : 'Start'}
+                            </Button>
+                            <LineChart
+                                label="Bikes on the bench, live"
+                                timestamps={live.stamps}
+                                series={[
+                                    { id: 'bench', label: 'On the bench', values: live.counts },
+                                ]}
+                                timeZone={BENCH_ZONE}
+                                ground="--background"
+                                yUnit="bikes"
+                                legend={false}
+                                className="h-48"
+                            />
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="No data"
+                        note="Nothing in the window: the empty state in the chart's own box, which keeps its
+                      height. No canvas is drawn."
+                    >
+                        <LineChart
+                            label="Bikes in the workshop"
+                            timestamps={NO_STAMPS}
+                            series={NO_SERIES}
+                            ground="--background"
+                        />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="On a ground that is not the card"
+                        note="The grid is composited over the ground the chart names. A chart that sits on the
                       page, not on a card, says so with `ground`."
-                >
-                    <BarChart
-                        labels={mechanics}
-                        values={hoursBooked}
-                        color="--series-3"
-                        ground="--background"
-                        className="h-48"
-                    />
-                </DemoBlock>
+                    >
+                        <BarChart
+                            labels={mechanics}
+                            values={hoursBooked}
+                            color="--series-3"
+                            ground="--background"
+                            className="h-48"
+                        />
+                    </DemoBlock>
+                </>
             }
             form={
                 <DemoBlock
@@ -137,10 +254,11 @@ export function ChartView() {
                 <DemoBlock title="Usage">
                     <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
                         <code>
-                            {`import { BarChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+                            {`import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-react/chart';
 
 <BarChart labels={names} values={hours} valueSuffix=" h" />
-<StackedBarChart labels={names} datasets={[{ label: 'Ready', values: [2, 1, 3] }]} />`}
+<StackedBarChart labels={names} datasets={[{ label: 'Ready', values: [2, 1, 3] }]} />
+<LineChart label="Bikes today" timestamps={hours} series={[{ id: 'bench', label: 'On the bench', values }]} />`}
                         </code>
                     </pre>
                 </DemoBlock>

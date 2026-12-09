@@ -1,0 +1,365 @@
+import type { ChartData, ChartOptions } from 'chart.js';
+import { applyTheme } from '@noix-dev/brix-core';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSSRApp, h, nextTick } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import { Line as LineStub } from 'vue-chartjs';
+import LineChart, { type LineSeries } from './LineChart.vue';
+
+// As the bar charts' suites do: `Line` is replaced, and what is asserted is what the component
+// HANDS to chart.js — the data, the options and the plugins' state.
+vi.mock('vue-chartjs', () => ({
+    Line: { name: 'LineStub', props: ['data', 'options', 'plugins'], template: '<canvas />' },
+}));
+
+const root = document.documentElement;
+function declare(roles: Record<string, string>): void {
+    for (const [name, value] of Object.entries(roles)) root.style.setProperty(name, value);
+}
+const PALETTE = {
+    '--card': '#ffffff',
+    '--border': '#dddddd',
+    '--muted-foreground': '#666666',
+    '--series-1': '#010101',
+    '--series-2': '#020202',
+    '--series-3': '#030303',
+    '--series-4': '#040404',
+    '--series-5': '#050505',
+    '--warning': '#aa6600',
+    '--warning-on-wash': '#663300',
+    '--destructive': '#cc0000',
+    '--destructive-on-wash': '#880000',
+};
+
+const HOUR = 3_600_000;
+const START = Date.parse('2026-12-09T13:00+01:00');
+const STAMPS = [START, START + HOUR, START + 2 * HOUR, START + 3 * HOUR];
+const SERIES: LineSeries[] = [
+    { id: 'bench', label: 'On the bench', values: [6, 7, 8, 7] },
+    { id: 'parts', label: 'Waiting for parts', values: [5, null, 4, 4] },
+    { id: 'ready', label: 'Ready for pick-up', values: [null, 3, 2, null] },
+];
+
+type Props = InstanceType<typeof LineChart>['$props'];
+const mounted: ReturnType<typeof mount>[] = [];
+function mountChart(props: Partial<Props> = {}, slots = {}): ReturnType<typeof mount> {
+    const wrapper = mount(LineChart, {
+        props: {
+            label: 'Bikes in the workshop',
+            timestamps: STAMPS,
+            series: SERIES,
+            locale: 'en-GB',
+            timeZone: 'Europe/Berlin',
+            ...props,
+        } as Props,
+        slots,
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+const stub = (wrapper: ReturnType<typeof mount>) => wrapper.findComponent(LineStub);
+const data = (wrapper: ReturnType<typeof mount>) =>
+    stub(wrapper).props('data') as ChartData<'line', { x: number; y: number | null }[]>;
+const options = (wrapper: ReturnType<typeof mount>) =>
+    stub(wrapper).props('options') as ChartOptions<'line'> & {
+        plugins: {
+            brixCrosshair: { timestamp: number | null };
+            brixThresholds: {
+                lines: { label: string; ink: string; line: string; band?: string }[];
+            };
+        };
+    };
+const plot = (wrapper: ReturnType<typeof mount>) => wrapper.get('[data-slot="line-chart-plot"]');
+const press = (wrapper: ReturnType<typeof mount>, key: string) =>
+    plot(wrapper).trigger('keydown', { key });
+
+beforeEach(() => declare(PALETTE));
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    root.removeAttribute('style');
+});
+
+describe('LineChart', () => {
+    it('passes gaps as gaps', () => {
+        const parts = data(mountChart()).datasets[1]!;
+        expect(parts.spanGaps).toBe(false);
+        expect(parts.data.map((point) => point.y)).toEqual([5, null, 4, 4]);
+        expect(parts.data.map((point) => point.x)).toEqual(STAMPS);
+    });
+
+    it('pads a shorter series with gaps', () => {
+        const wrapper = mountChart({ series: [{ id: 'a', label: 'A', values: [1, 2] }] });
+        expect(data(wrapper).datasets[0]!.data.map((point) => point.y)).toEqual([1, 2, null, null]);
+    });
+
+    it('points an isolated value', () => {
+        const wrapper = mountChart({
+            series: [{ id: 'a', label: 'A', values: [null, 3, null, 1] }],
+        });
+        const dataset = data(wrapper).datasets[0]!;
+        expect(dataset.pointRadius).toEqual([0, 3.5, 0, 3.5]);
+        expect(dataset.pointBorderColor).toBe('#ffffff');
+        expect(dataset.pointBorderWidth).toBe(2);
+    });
+
+    it('colours series in order and dashes the second cycle', () => {
+        const seven = Array.from({ length: 7 }, (_, i) => ({
+            id: `s${i}`,
+            label: `Bench ${i + 1}`,
+            values: [i, i, i, i],
+        }));
+        const datasets = data(mountChart({ series: seven })).datasets;
+        expect(datasets.map((dataset) => dataset.borderColor)).toEqual([
+            '#010101',
+            '#020202',
+            '#030303',
+            '#040404',
+            '#050505',
+            '#010101',
+            '#020202',
+        ]);
+        expect(datasets[4]!.borderDash).toEqual([]);
+        expect(datasets[5]!.borderDash).toEqual([5, 4]);
+    });
+
+    it('takes a series role', () => {
+        declare({ '--primary': '#336699' });
+        const wrapper = mountChart({
+            series: [SERIES[0]!, { ...SERIES[1]!, role: '--primary' }, SERIES[2]!],
+        });
+        expect(data(wrapper).datasets.map((dataset) => dataset.borderColor)).toEqual([
+            '#010101',
+            '#336699',
+            '#030303',
+        ]);
+    });
+
+    it('keeps colours when a series is hidden', () => {
+        const datasets = data(mountChart({ hiddenSeries: ['parts'] })).datasets;
+        expect(datasets[1]!.hidden).toBe(true);
+        expect(datasets[2]!.borderColor).toBe('#030303');
+        expect(datasets[2]!.hidden).toBe(false);
+    });
+
+    it('toggles series from the legend, uncontrolled', async () => {
+        const wrapper = mountChart();
+        const ready = wrapper.get('[data-series="ready"]');
+        expect(ready.attributes('aria-pressed')).toBe('true');
+        await ready.trigger('click');
+        expect(wrapper.emitted('update:hiddenSeries')).toEqual([[['ready']]]);
+        expect(ready.attributes('aria-pressed')).toBe('false');
+        expect(data(wrapper).datasets[2]!.hidden).toBe(true);
+    });
+
+    it('toggles series from the legend, controlled', async () => {
+        const wrapper = mountChart({ hiddenSeries: ['parts'] });
+        await wrapper.get('[data-series="parts"]').trigger('click');
+        expect(wrapper.emitted('update:hiddenSeries')).toEqual([[[]]]);
+        // The parent did not take the change: the series stays hidden.
+        expect(wrapper.get('[data-series="parts"]').attributes('aria-pressed')).toBe('false');
+        await wrapper.setProps({ hiddenSeries: [] });
+        expect(wrapper.get('[data-series="parts"]').attributes('aria-pressed')).toBe('true');
+    });
+
+    it('draws a hidden series as a ring', () => {
+        const wrapper = mountChart({ hiddenSeries: ['parts'] });
+        const shown = wrapper.get('[data-series="bench"]');
+        const hidden = wrapper.get('[data-series="parts"]');
+        expect(shown.find('line').exists()).toBe(true);
+        expect(shown.find('circle').exists()).toBe(false);
+        expect(hidden.find('line').exists()).toBe(false);
+        expect(hidden.get('circle').classes()).toContain('stroke-muted-foreground');
+        expect(hidden.classes()).toContain('aria-[pressed=false]:text-muted-foreground');
+    });
+
+    it('is one named image with a summary, and a named group of toggles', () => {
+        const wrapper = mountChart();
+        const box = plot(wrapper);
+        expect(box.attributes('role')).toBe('img');
+        expect(box.attributes('tabindex')).toBe('0');
+        expect(box.attributes('aria-label')).toBe('Bikes in the workshop');
+        const described = document.getElementById(box.attributes('aria-describedby')!);
+        expect(described?.textContent).toBe('13:00 to 16:00, 3 series');
+        const legend = wrapper.get('[data-slot="line-chart-legend"]');
+        expect(legend.attributes('role')).toBe('group');
+        expect(legend.attributes('aria-label')).toBe('Series');
+        expect(wrapper.findAll('[data-slot="line-chart-series"]')).toHaveLength(3);
+    });
+
+    it('takes a summary of its own', () => {
+        const wrapper = mountChart({ summary: 'Today' });
+        const id = plot(wrapper).attributes('aria-describedby')!;
+        expect(document.getElementById(id)?.textContent).toBe('Today');
+    });
+
+    it('draws no legend when asked not to', () => {
+        expect(mountChart({ legend: false }).find('[data-slot="line-chart-legend"]').exists()).toBe(
+            false,
+        );
+    });
+
+    it('moves the crosshair by keys and says the values', async () => {
+        const wrapper = mountChart({ hiddenSeries: ['bench'] });
+        const status = () => wrapper.get('[data-slot="line-chart-status"]');
+        expect(status().attributes('aria-live')).toBe('polite');
+        expect(status().text()).toBe('');
+
+        await press(wrapper, 'ArrowRight');
+        await press(wrapper, 'ArrowRight');
+        await press(wrapper, 'ArrowRight');
+        expect(options(wrapper).plugins.brixCrosshair.timestamp).toBe(STAMPS[2]);
+        expect(status().text()).toBe('Wed 9 Dec, 15:00: Waiting for parts 4, Ready for pick-up 2');
+        const readout = wrapper.get('[data-slot="line-chart-readout"]');
+        expect(readout.attributes('aria-hidden')).toBe('true');
+        expect(readout.text()).toContain('Wed 9 Dec, 15:00');
+
+        await press(wrapper, 'End');
+        expect(options(wrapper).plugins.brixCrosshair.timestamp).toBe(STAMPS[3]);
+        await press(wrapper, 'Home');
+        expect(options(wrapper).plugins.brixCrosshair.timestamp).toBe(STAMPS[0]);
+        await press(wrapper, 'ArrowLeft');
+        expect(options(wrapper).plugins.brixCrosshair.timestamp).toBe(STAMPS[0]);
+
+        await press(wrapper, 'Escape');
+        expect(options(wrapper).plugins.brixCrosshair.timestamp).toBeNull();
+        expect(wrapper.find('[data-slot="line-chart-readout"]').exists()).toBe(false);
+        expect(status().text()).toBe('');
+    });
+
+    it('keeps the crosshair on its timestamp when points are appended', async () => {
+        const wrapper = mountChart();
+        await press(wrapper, 'End');
+        const next = START + 4 * HOUR;
+        await wrapper.setProps({
+            timestamps: [...STAMPS, next],
+            series: SERIES.map((series) => ({ ...series, values: [...series.values, 1] })),
+        });
+        expect(options(wrapper).plugins.brixCrosshair.timestamp).toBe(STAMPS[3]);
+
+        // The window moves on: the crosshair's time has left the data, so it hides.
+        await wrapper.setProps({ timestamps: [STAMPS[1]!, STAMPS[2]!] });
+        expect(options(wrapper).plugins.brixCrosshair.timestamp).toBeNull();
+    });
+
+    it('formats values with the unit and the formatter', async () => {
+        const wrapper = mountChart({ yUnit: 'bikes', formatValue: (value) => `#${value}` });
+        await press(wrapper, 'Home');
+        expect(wrapper.get('[data-slot="line-chart-status"]').text()).toBe(
+            'Wed 9 Dec, 13:00: On the bench #6\u00a0bikes, Waiting for parts #5\u00a0bikes, Ready for pick-up –',
+        );
+        const yTick = (options(wrapper).scales!.y!.ticks as { callback: (v: number) => string })
+            .callback;
+        expect(yTick(4)).toBe('#4');
+    });
+
+    it('writes times with the caller formatter, ticks and readout alike', async () => {
+        const wrapper = mountChart({ formatTime: (ms) => `t${(ms - START) / HOUR}` });
+        const xTick = (options(wrapper).scales!.x!.ticks as { callback: (v: number) => string })
+            .callback;
+        expect(xTick(START + HOUR)).toBe('t1');
+        await press(wrapper, 'End');
+        expect(wrapper.get('[data-slot="line-chart-status"]').text()).toMatch(/^t3: /);
+    });
+
+    it('puts its x ticks on the hour, or the caller ticks', () => {
+        const ticksOf = (wrapper: ReturnType<typeof mount>) => {
+            const scale = { ticks: [] as { value: number }[] };
+            (
+                options(wrapper).scales!.x as { afterBuildTicks: (s: unknown) => void }
+            ).afterBuildTicks(scale);
+            return scale.ticks.map((tick) => tick.value);
+        };
+        // Three hours at most six intervals: every half hour, on the half hour.
+        expect(ticksOf(mountChart())).toEqual(
+            [0, 1, 2, 3, 4, 5, 6].map((i) => START + (i * HOUR) / 2),
+        );
+        expect(ticksOf(mountChart({ ticks: [STAMPS[1]!] }))).toEqual([STAMPS[1]]);
+    });
+
+    it('fixes the y domain', () => {
+        const y = options(mountChart({ yDomain: [0, 20] })).scales!.y!;
+        expect(y.min).toBe(0);
+        expect(y.max).toBe(20);
+    });
+
+    it('draws thresholds', () => {
+        const wrapper = mountChart({
+            thresholds: [
+                { value: 12, label: 'Bench capacity 12', tone: 'warning', band: 'above' },
+                { value: 2, label: 'Too few', tone: 'danger' },
+            ],
+        });
+        const { lines } = options(wrapper).plugins.brixThresholds;
+        expect(lines).toEqual([
+            expect.objectContaining({
+                label: 'Bench capacity 12',
+                line: '#aa6600',
+                ink: '#663300',
+                band: 'above',
+            }),
+            expect.objectContaining({ label: 'Too few', line: '#cc0000', ink: '#880000' }),
+        ]);
+        expect(stub(wrapper).props('plugins')).toHaveLength(2);
+        // The thresholds widen the automatic domain so a level above the data is still drawn.
+        expect(options(wrapper).scales!.y).toMatchObject({ suggestedMin: 2, suggestedMax: 12 });
+    });
+
+    it('repaints on an appearance change', async () => {
+        const wrapper = mountChart();
+        expect(data(wrapper).datasets[0]!.borderColor).toBe('#010101');
+        declare({ '--series-1': '#0000ff', '--border': '#121212' });
+        applyTheme('dark', 'line-chart-test-theme');
+        await nextTick();
+        expect(data(wrapper).datasets[0]!.borderColor).toBe('#0000ff');
+        expect((options(wrapper).scales!.y!.grid as { color: string }).color).toBe('#121212');
+    });
+
+    it('listens to nothing in chart.js and hands it no tooltip', () => {
+        const wrapper = mountChart();
+        expect(options(wrapper).events).toEqual([]);
+        expect(options(wrapper).plugins).toMatchObject({ legend: { display: false } });
+    });
+
+    it('draws the empty state without a canvas', () => {
+        const wrapper = mountChart({ series: [{ id: 'a', label: 'A', values: [null, null] }] });
+        expect(wrapper.find('canvas').exists()).toBe(false);
+        expect(wrapper.text()).toContain('No data in this window');
+        expect(plot(wrapper).attributes('role')).toBeUndefined();
+        expect(plot(wrapper).classes()).toContain('h-64');
+        expect(wrapper.find('[data-slot="line-chart-legend"]').exists()).toBe(false);
+    });
+
+    it('draws the caller empty slot', () => {
+        const wrapper = mountChart({ timestamps: [] }, { empty: () => h('p', 'Nothing yet') });
+        expect(wrapper.text()).toContain('Nothing yet');
+        expect(wrapper.text()).not.toContain('No data in this window');
+    });
+
+    it('puts the class on the plot and the attributes on the root', () => {
+        const wrapper = mount(LineChart, {
+            props: { label: 'L', timestamps: STAMPS, series: SERIES, class: 'h-40' },
+            attrs: { id: 'workshop' },
+        });
+        mounted.push(wrapper);
+        expect(wrapper.attributes('data-slot')).toBe('line-chart');
+        expect(wrapper.attributes('id')).toBe('workshop');
+        expect(plot(wrapper).classes()).toContain('h-40');
+        expect(plot(wrapper).classes()).not.toContain('h-64');
+    });
+
+    describe('without a document', () => {
+        afterEach(() => vi.unstubAllGlobals());
+        it('draws no canvas and does not throw', async () => {
+            root.removeAttribute('style');
+            vi.stubGlobal('document', undefined);
+            const html = await renderToString(
+                createSSRApp({
+                    render: () => h(LineChart, { label: 'L', timestamps: STAMPS, series: SERIES }),
+                }),
+            );
+            expect(html).not.toContain('canvas');
+        });
+    });
+});

@@ -3,7 +3,7 @@
   "family": "chart",
   "title": "Chart",
   "group": "Data",
-  "summary": "Bar and stacked column charts drawn in the theme's colour roles.",
+  "summary": "Bar and stacked column charts and a time-series line chart, drawn in the theme's colour roles.",
   "playground": {
     "vue": "/chart",
     "react": "/chart"
@@ -137,10 +137,171 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "LineChart",
+        "importPath": "@noix-dev/brix-vue/chart",
+        "peers": ["chart.js", "vue-chartjs"],
+        "description": "A time series: one line per series over shared timestamps, on a linear axis of epoch milliseconds with ticks on wall-clock boundaries of `timeZone` (core's `timeTicks`), and no date library. A `null` is a gap and is never bridged; a value alone between gaps is drawn as a point.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "timestamps",
+            "type": "(number | string | Date)[]",
+            "required": true,
+            "default": null,
+            "description": "The x position of every value, shared by every series, ascending.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "series",
+            "type": "LineSeries[]",
+            "required": true,
+            "default": null,
+            "description": "The lines, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Replaces the computed description (\"06:00 to 22:00, 3 series\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The zone the axis and the readout are written in; the runtime's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale of the times and the values; the runtime's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ticks",
+            "type": "number[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The caller's own x ticks, in epoch ms, in place of the computed ones.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatTime",
+            "type": "(ms: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Writes a time, for the ticks and the readout alike.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "yUnit",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Text after every value in the readout, such as a unit.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Writes a value, for the y ticks and the readout.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "yDomain",
+            "type": "[number, number]",
+            "required": false,
+            "default": "undefined",
+            "description": "A fixed `[low, high]` for the y axis; automatic from the shown series otherwise.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "thresholds",
+            "type": "LineThreshold[]",
+            "required": false,
+            "default": "() => []",
+            "description": "Levels drawn across the chart.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The ids of the series that are hidden.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "legend",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draw the legend of toggle buttons below the plot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ground",
+            "type": "string",
+            "required": false,
+            "default": "'--card'",
+            "description": "The opaque role the chart sits on, which the canvas colours are read against.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:hiddenSeries"],
+        "events": [
+          {
+            "name": "update:hiddenSeries",
+            "payload": "ids: string[]",
+            "description": "A legend press asks for this list of hidden series ids.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What the box shows when there is no data; an empty state by default."
+          }
+        ],
+        "exposed": []
       }
     ],
-    "types": [],
-    "example": "<script setup lang=\"ts\">\nimport { BarChart } from '@noix-dev/brix-vue/chart';\n</script>\n\n<template>\n    <BarChart :labels=\"['Mon', 'Tue', 'Wed']\" :values=\"[4, 7, 5]\" />\n</template>\n"
+    "types": ["LineSeries", "LineThreshold"],
+    "example": "<script setup lang=\"ts\">\nimport { BarChart, LineChart } from '@noix-dev/brix-vue/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\n</script>\n\n<template>\n    <BarChart :labels=\"['Mon', 'Tue', 'Wed']\" :values=\"[4, 7, 5]\" />\n    <LineChart label=\"Bikes on the bench\" :timestamps=\"hours\" :series=\"series\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -271,9 +432,184 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "LineChart",
+        "importPath": "@noix-dev/brix-react/chart",
+        "peers": ["chart.js"],
+        "description": "A time series: one line per series over shared timestamps, on a linear axis of epoch milliseconds with ticks on wall-clock boundaries of `timeZone` (core's `timeTicks`), and no date library. A `null` is a gap and is never bridged; a value alone between gaps is drawn as a point.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "timestamps",
+            "type": "(number | string | Date)[]",
+            "required": true,
+            "default": null,
+            "description": "The x position of every value, shared by every series, ascending.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "series",
+            "type": "LineSeries[]",
+            "required": true,
+            "default": null,
+            "description": "The lines, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the computed description (\"06:00 to 22:00, 3 series\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The zone the axis and the readout are written in; the runtime's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale of the times and the values; the runtime's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ticks",
+            "type": "number[]",
+            "required": false,
+            "default": null,
+            "description": "The caller's own x ticks, in epoch ms, in place of the computed ones.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatTime",
+            "type": "(ms: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Writes a time, for the ticks and the readout alike.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "yUnit",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Text after every value in the readout, such as a unit.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Writes a value, for the y ticks and the readout.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "yDomain",
+            "type": "[number, number]",
+            "required": false,
+            "default": null,
+            "description": "A fixed `[low, high]` for the y axis; automatic from the shown series otherwise.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "thresholds",
+            "type": "LineThreshold[]",
+            "required": false,
+            "default": "NO_THRESHOLDS",
+            "description": "Levels drawn across the chart.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The ids of the series that are hidden.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onHiddenSeriesChange",
+            "type": "(ids: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "A legend press asks for this list of hidden series ids.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultHiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": "NO_IDS",
+            "description": "The hidden series ids while the parent gives none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "legend",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draw the legend of toggle buttons below the plot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ground",
+            "type": "string",
+            "required": false,
+            "default": "'--card'",
+            "description": "The opaque role the chart sits on, which the canvas colours are read against.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the box shows when there is no data; an empty state by default.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
       }
     ],
-    "types": [],
-    "example": "import { BarChart } from '@noix-dev/brix-react/chart';\n\nexport function Example() {\n    return <BarChart labels={['Mon', 'Tue', 'Wed']} values={[4, 7, 5]} />;\n}\n"
+    "types": ["LineSeries", "LineThreshold"],
+    "example": "import { BarChart, LineChart } from '@noix-dev/brix-react/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\n\nexport function Example() {\n    return (\n        <>\n            <BarChart labels={['Mon', 'Tue', 'Wed']} values={[4, 7, 5]} />\n            <LineChart label=\"Bikes on the bench\" timestamps={hours} series={series} />\n        </>\n    );\n}\n"
   }
 }

@@ -1,0 +1,580 @@
+import type { ChartData, ChartOptions, Scale } from 'chart.js';
+import { Chart, LinearScale, LineController, LineElement, PointElement } from 'chart.js';
+import {
+    formatLabel,
+    formatTimePoint,
+    formatTimeTick,
+    isolatedPoints,
+    nearestIndex,
+    timeTicks,
+} from '@noix-dev/brix-core';
+import {
+    type ComponentProps,
+    type KeyboardEvent,
+    type PointerEvent,
+    type ReactNode,
+    useId,
+    useMemo,
+    useState,
+} from 'react';
+import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
+import { useControllableState } from '../../lib/useControllableState';
+import { useUiLabels } from '../../labels';
+import { EmptyState } from '../empty-state';
+import { useAppearanceRevision } from './appearanceRevision';
+import { readRoleColor, SERIES_ROLES } from './chartColor';
+import {
+    crosshairPlugin,
+    thresholdPlugin,
+    washOf,
+    type CrosshairOptions,
+    type ThresholdOptions,
+} from './lineChartPlugins';
+import { useChartInstance } from './useChartInstance';
+
+// Module scope, beside the bar charts' registration: it runs once, never per mount.
+Chart.register(LineController, LineElement, PointElement, LinearScale);
+
+/** One line of a line chart. */
+export interface LineSeries {
+    /** What the legend and the hidden list know it by. */
+    id: string;
+    /** Its name in the legend and the readout. */
+    label: string;
+    /** One value per timestamp; `null` is a gap. A shorter array is padded with gaps. */
+    values: (number | null)[];
+    /** A colour role by its custom property name, in place of its series role. */
+    role?: string;
+}
+
+/** A level drawn across the chart as a dashed line with a label. */
+export interface LineThreshold {
+    value: number;
+    label: string;
+    tone: 'warning' | 'danger';
+    /** An 8% band of the tone on the side of the line it names. */
+    band?: 'above' | 'below';
+}
+
+type LineChartProps = Omit<ComponentProps<'div'>, 'children'> & {
+    /** The x position of every value, shared by every series, ascending. */
+    timestamps: (number | string | Date)[];
+    /** The lines, in order. */
+    series: LineSeries[];
+    /** The chart's name. */
+    label: string;
+    /** Replaces the computed description ("06:00 to 22:00, 3 series"). */
+    summary?: string;
+    /** The zone the axis and the readout are written in; the runtime's own when not given. */
+    timeZone?: string;
+    /** The locale of the times and the values; the runtime's own when not given. */
+    locale?: string;
+    /** The caller's own x ticks, in epoch ms, in place of the computed ones. */
+    ticks?: number[];
+    /** Writes a time, for the ticks and the readout alike. */
+    formatTime?: (ms: number) => string;
+    /** Text after every value in the readout, such as a unit. */
+    yUnit?: string;
+    /** Writes a value, for the y ticks and the readout. */
+    formatValue?: (value: number) => string;
+    /** A fixed `[low, high]` for the y axis; automatic from the shown series otherwise. */
+    yDomain?: [number, number];
+    /** Levels drawn across the chart. */
+    thresholds?: LineThreshold[];
+    /** The ids of the series that are hidden. */
+    hiddenSeries?: string[];
+    /** A legend press asks for this list of hidden series ids. */
+    onHiddenSeriesChange?: (ids: string[]) => void;
+    /** The hidden series ids while the parent gives none. */
+    defaultHiddenSeries?: string[];
+    /** Draw the legend of toggle buttons below the plot. */
+    legend?: boolean;
+    /** The opaque role the chart sits on, which the canvas colours are read against. */
+    ground?: string;
+    /** What the box shows when there is no data; an empty state by default. */
+    empty?: ReactNode;
+};
+
+const ROLE = /^--[\w-]+$/;
+const NO_THRESHOLDS: LineThreshold[] = [];
+const NO_IDS: string[] = [];
+
+function toMs(value: number | string | Date): number {
+    if (typeof value === 'number') return value;
+    if (value instanceof Date) return value.getTime();
+    return Date.parse(value);
+}
+
+const PLOT =
+    'relative h-64 w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+const READOUT =
+    'pointer-events-none absolute z-10 grid min-w-[170px] gap-1 rounded-lg bg-popover px-2.5 py-2 text-xs leading-[1.35] text-popover-foreground shadow-[0_4px_12px_color-mix(in_oklab,var(--foreground)_14%,transparent)] ring-1 ring-foreground/10';
+const LEGEND_BUTTON =
+    'inline-flex items-center gap-[7px] rounded-md px-2 py-[3px] text-[12.5px] text-foreground hover:bg-muted aria-[pressed=false]:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+/**
+ * A time series: one line per series over shared timestamps, on a linear axis of epoch
+ * milliseconds with ticks on wall-clock boundaries of `timeZone` (core's `timeTicks`), and no date
+ * library. A `null` is a gap and is never bridged; a value alone between gaps is drawn as a point.
+ *
+ * COLOUR. Series `i` takes the `i % 5`th series role, dashed from the sixth on; a series' `role`
+ * replaces the colour. A series keeps its slot when another is hidden, so colours never move.
+ * Grid in `--border`, ticks and crosshair in `--muted-foreground`, thresholds in `--warning` or
+ * `--destructive` with their labels in the tone's on-wash ink, all read for the canvas over
+ * `ground` and again whenever the appearance changes.
+ *
+ * READING. The plot is one tab stop, `role="img"` named by `label` and described by `summary`
+ * (computed: "06:00 to 22:00, 3 series"). ArrowLeft and ArrowRight move the crosshair one
+ * timestamp, Home and End to the ends, Escape hides it; while keys drive it the readout's text is
+ * said through a polite status line. A pointer moves it too and says nothing. The legend below is a
+ * group of toggle buttons (`aria-pressed`, pressed = shown); a hidden series is an empty ring.
+ *
+ * The crosshair stands on a timestamp, not an index: points appended keep it where it is, and it
+ * hides when its timestamp leaves the data.
+ *
+ * Known limits: with no document the chart draws nothing but its box (as the bar charts). Inside
+ * a `Card`, the plot's outset focus ring is clipped by the card's `overflow-hidden`.
+ *
+ * `className` lands on the plot (default `h-64`); the other props on the root around the plot,
+ * the legend and the status line.
+ */
+export function LineChart({
+    timestamps,
+    series,
+    label,
+    summary,
+    timeZone,
+    locale,
+    ticks,
+    formatTime,
+    yUnit,
+    formatValue,
+    yDomain,
+    thresholds = NO_THRESHOLDS,
+    hiddenSeries,
+    onHiddenSeriesChange,
+    defaultHiddenSeries = NO_IDS,
+    legend = true,
+    ground = '--card',
+    empty: emptyNode,
+    className,
+    ...rest
+}: LineChartProps) {
+    const labels = useUiLabels();
+    const summaryId = useId();
+    const [hidden, setHidden] = useControllableState({
+        value: hiddenSeries,
+        defaultValue: defaultHiddenSeries,
+        onChange: onHiddenSeriesChange,
+    });
+    const hiddenSet = useMemo(() => new Set(hidden), [hidden]);
+    const toggle = (id: string) =>
+        setHidden(hiddenSet.has(id) ? hidden.filter((entry) => entry !== id) : [...hidden, id]);
+
+    const stamps = useMemo(() => timestamps.map(toMs), [timestamps]);
+
+    /** Each series with its slot's role, its dash and its values padded to the timestamps. */
+    const lines = useMemo(
+        () =>
+            series.map((line, index) => ({
+                ...line,
+                values: stamps.map((_, at) => {
+                    const value = line.values[at];
+                    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+                }),
+                role:
+                    line.role !== undefined && ROLE.test(line.role)
+                        ? line.role
+                        : SERIES_ROLES[index % SERIES_ROLES.length]!,
+                dashed: index >= SERIES_ROLES.length,
+                shown: !hiddenSet.has(line.id),
+            })),
+        [series, stamps, hiddenSet],
+    );
+
+    const empty =
+        stamps.length === 0 || lines.every((line) => line.values.every((value) => value === null));
+    const span = useMemo(
+        () => (stamps.length === 0 ? null : { min: stamps[0]!, max: stamps[stamps.length - 1]! }),
+        [stamps],
+    );
+
+    const axis = useMemo(() => {
+        if (span === null) return { ticks: [] as number[], step: 'hour' as const };
+        const computed = timeTicks(span.min, span.max, { timeZone });
+        return { ticks: ticks ?? computed.ticks, step: computed.step };
+    }, [span, timeZone, ticks]);
+
+    const tickText = (ms: number) =>
+        formatTime ? formatTime(ms) : formatTimeTick(ms, axis.step, { locale, timeZone });
+    const pointText = (ms: number) =>
+        formatTime ? formatTime(ms) : formatTimePoint(ms, { locale, timeZone });
+    const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+    const valueText = (value: number | null) => {
+        if (value === null) return '–';
+        const text = formatValue ? formatValue(value) : numberFormat.format(value);
+        return yUnit ? `${text}\u00a0${yUnit}` : text;
+    };
+
+    const description =
+        summary ??
+        (span === null
+            ? ''
+            : formatLabel(labels.lineChartSummary, {
+                  start: tickText(span.min),
+                  end: tickText(span.max),
+                  count: series.length,
+              }));
+
+    /*
+     * The canvas cannot take a role from CSS: each is read out of the stylesheet as a value it can
+     * paint, and read again whenever the appearance changes. A role no theme declares throws, from
+     * the render, as the Vue family's does from its computed.
+     */
+    const hasDocument = typeof document !== 'undefined';
+    const revision = useAppearanceRevision();
+    const roles = lines.map((line) => line.role).join(' ');
+    const tones = thresholds.map((threshold) => threshold.tone).join(' ');
+    const colours = useMemo(() => {
+        void revision;
+        if (!hasDocument || empty) return null;
+        const read = (role: string) => readRoleColor(role, ground);
+        const named = new Set(tones.split(' '));
+        return {
+            series: roles.split(' ').map(read),
+            ground: read(ground),
+            grid: read('--border'),
+            tick: read('--muted-foreground'),
+            warning: named.has('warning')
+                ? { line: read('--warning'), ink: read('--warning-on-wash') }
+                : null,
+            danger: named.has('danger')
+                ? { line: read('--destructive'), ink: read('--destructive-on-wash') }
+                : null,
+        };
+    }, [hasDocument, empty, revision, roles, tones, ground]);
+
+    /** The crosshair's timestamp: it stays on a time, and hides when that time leaves the data. */
+    const [active, setActive] = useState<number | null>(null);
+    const [keyed, setKeyed] = useState(false);
+    const activeIndex = active === null ? -1 : stamps.indexOf(active);
+
+    const chartData = useMemo<ChartData<'line', { x: number; y: number | null }[]>>(
+        () => ({
+            datasets: lines.map((line, index) => {
+                const colour = colours?.series[index];
+                const alone = isolatedPoints(line.values);
+                return {
+                    label: line.label,
+                    data: line.values.map((value, at) => ({ x: stamps[at]!, y: value })),
+                    hidden: !line.shown,
+                    borderColor: colour,
+                    backgroundColor: colour,
+                    borderWidth: 2,
+                    borderDash: line.dashed ? [5, 4] : [],
+                    borderCapStyle: 'round',
+                    borderJoinStyle: 'round',
+                    spanGaps: false,
+                    tension: 0,
+                    fill: false,
+                    pointRadius: alone.map((single) => (single ? 3.5 : 0)),
+                    pointHoverRadius: 0,
+                    pointBackgroundColor: colour,
+                    pointBorderColor: colours?.ground,
+                    pointBorderWidth: 2,
+                };
+            }),
+        }),
+        [lines, stamps, colours],
+    );
+
+    const crosshairAt = activeIndex === -1 ? null : active;
+    const chartOptions = useMemo<ChartOptions<'line'>>(() => {
+        const thresholdLines = thresholds.flatMap((threshold) => {
+            const tone = threshold.tone === 'danger' ? colours?.danger : colours?.warning;
+            if (!tone) return [];
+            return [
+                {
+                    value: threshold.value,
+                    label: threshold.label,
+                    band: threshold.band,
+                    line: tone.line,
+                    ink: tone.ink,
+                    wash: washOf(tone.line, 0.08),
+                },
+            ];
+        });
+        const levels = thresholds.map((threshold) => threshold.value);
+        const y = yDomain
+            ? { min: yDomain[0], max: yDomain[1] }
+            : levels.length > 0
+              ? { suggestedMin: Math.min(...levels), suggestedMax: Math.max(...levels) }
+              : {};
+        const tickValues = axis.ticks;
+        const xTick = (ms: number) =>
+            formatTime ? formatTime(ms) : formatTimeTick(ms, axis.step, { locale, timeZone });
+        return {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            // The component reads the pointer itself; chart.js listens to nothing.
+            events: [],
+            plugins: {
+                legend: { display: false },
+                tooltip: { enabled: false },
+                brixCrosshair: {
+                    timestamp: crosshairAt,
+                    color: colours?.tick ?? '',
+                    ground: colours?.ground ?? '',
+                } satisfies CrosshairOptions,
+                brixThresholds: { lines: thresholdLines } satisfies ThresholdOptions,
+            } as ChartOptions<'line'>['plugins'],
+            scales: {
+                x: {
+                    type: 'linear',
+                    min: span?.min,
+                    max: span?.max,
+                    grid: { display: false },
+                    border: { color: colours?.grid },
+                    afterBuildTicks: (scale: Scale) => {
+                        scale.ticks = tickValues.map((value) => ({ value }));
+                    },
+                    ticks: {
+                        color: colours?.tick,
+                        autoSkip: false,
+                        maxRotation: 0,
+                        callback: (value: number | string) => xTick(Number(value)),
+                    },
+                },
+                y: {
+                    ...y,
+                    grid: { color: colours?.grid },
+                    border: { display: false },
+                    ticks: {
+                        color: colours?.tick,
+                        callback: (value: number | string) =>
+                            formatValue
+                                ? formatValue(Number(value))
+                                : numberFormat.format(Number(value)),
+                    },
+                },
+            },
+        };
+    }, [
+        thresholds,
+        colours,
+        yDomain,
+        axis,
+        formatTime,
+        locale,
+        timeZone,
+        crosshairAt,
+        span,
+        formatValue,
+        numberFormat,
+    ]);
+
+    // The live chart, kept as state so the readout's position can ask it during render.
+    const [chart, setChart] = useState<Chart<'line', { x: number; y: number | null }[]> | null>(
+        null,
+    );
+    const plugins = useMemo(() => [crosshairPlugin, thresholdPlugin], []);
+    const canvasRef = useChartInstance(chartData, chartOptions, {
+        type: 'line',
+        plugins,
+        onChart: setChart,
+    });
+
+    /** The shown series' values at the crosshair, for the readout and the status line. */
+    const readout =
+        activeIndex === -1
+            ? null
+            : {
+                  time: pointText(stamps[activeIndex]!),
+                  rows: lines
+                      .filter((line) => line.shown)
+                      .map((line) => ({
+                          ...line,
+                          text: valueText(line.values[activeIndex] ?? null),
+                      })),
+              };
+    const status =
+        keyed && readout !== null
+            ? formatLabel(labels.lineChartReadout, {
+                  time: readout.time,
+                  values: readout.rows.map((row) => `${row.label} ${row.text}`).join(', '),
+              })
+            : '';
+
+    /** Where the readout sits: beside the crosshair, on the side with more room. */
+    const readoutStyle = (() => {
+        if (!chart || activeIndex === -1) return { left: '0px', top: '0px' };
+        const x = chart.scales.x?.getPixelForValue(stamps[activeIndex]!) ?? 0;
+        const top = `${chart.chartArea.top + 8}px`;
+        if (x > chart.width / 2) return { right: `${chart.width - x + 14}px`, top };
+        return { left: `${x + 14}px`, top };
+    })();
+
+    const move = (next: number) => {
+        if (stamps.length === 0) return;
+        setActive(stamps[Math.max(0, Math.min(stamps.length - 1, next))]!);
+        setKeyed(true);
+    };
+
+    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (empty || event.altKey || event.ctrlKey || event.metaKey) return;
+        const last = stamps.length - 1;
+        if (event.key === 'ArrowRight') move(activeIndex === -1 ? 0 : activeIndex + 1);
+        else if (event.key === 'ArrowLeft') move(activeIndex === -1 ? last : activeIndex - 1);
+        else if (event.key === 'Home') move(0);
+        else if (event.key === 'End') move(last);
+        else if (event.key === 'Escape' && active !== null) {
+            setActive(null);
+            setKeyed(false);
+        } else return;
+        event.preventDefault();
+    };
+
+    const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+        if (!chart || empty) return;
+        const box = chart.canvas.getBoundingClientRect();
+        const value = chart.scales.x?.getValueForPixel(event.clientX - box.left);
+        if (value === undefined) return;
+        const index = nearestIndex(stamps, value);
+        if (index === -1) return;
+        setActive(stamps[index]!);
+        setKeyed(false);
+    };
+
+    const onPointerLeave = () => {
+        if (!keyed) setActive(null);
+    };
+
+    return (
+        <div {...rest} data-slot="line-chart" className="w-full">
+            {empty ? (
+                <div
+                    data-slot="line-chart-plot"
+                    className={cn('relative h-64 w-full grid place-items-center', className)}
+                >
+                    {nodeOr(emptyNode, <EmptyState title={labels.lineChartEmptyTitle} />)}
+                </div>
+            ) : (
+                <div
+                    data-slot="line-chart-plot"
+                    role="img"
+                    tabIndex={0}
+                    aria-label={label}
+                    aria-describedby={summaryId}
+                    className={cn(PLOT, className)}
+                    onKeyDown={onKeyDown}
+                    onPointerMove={onPointerMove}
+                    onPointerLeave={onPointerLeave}
+                >
+                    {/* The canvas the Vue wrapper renders: an image role with no name, and an
+                        empty fallback paragraph. */}
+                    {hasDocument ? (
+                        <canvas ref={canvasRef} data-slot="line-chart-canvas" role="img">
+                            <p />
+                        </canvas>
+                    ) : null}
+                    {readout ? (
+                        <div
+                            data-slot="line-chart-readout"
+                            aria-hidden="true"
+                            className={READOUT}
+                            style={readoutStyle}
+                        >
+                            <span className="mb-0.5 font-bold">{readout.time}</span>
+                            {readout.rows.map((row) => (
+                                <span
+                                    key={row.id}
+                                    className="grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-2"
+                                >
+                                    <svg
+                                        viewBox="0 0 14 10"
+                                        className="block h-2.5 w-3.5"
+                                        aria-hidden="true"
+                                    >
+                                        <line
+                                            x1="1"
+                                            x2="13"
+                                            y1="5"
+                                            y2="5"
+                                            strokeWidth="2.5"
+                                            strokeLinecap={row.dashed ? 'butt' : 'round'}
+                                            strokeDasharray={row.dashed ? '3 2.5' : undefined}
+                                            style={{ stroke: `var(${row.role})` }}
+                                        />
+                                    </svg>
+                                    <span>{row.label}</span>
+                                    <span className="font-semibold tabular-nums">{row.text}</span>
+                                </span>
+                            ))}
+                        </div>
+                    ) : null}
+                </div>
+            )}
+            <span id={summaryId} className="sr-only">
+                {description}
+            </span>
+            {legend && !empty ? (
+                <div
+                    data-slot="line-chart-legend"
+                    role="group"
+                    aria-label={labels.lineChartSeries}
+                    className="mt-2.5 flex flex-wrap gap-x-1.5 gap-y-1"
+                >
+                    {lines.map((line) => (
+                        <button
+                            key={line.id}
+                            type="button"
+                            data-slot="line-chart-series"
+                            data-series={line.id}
+                            aria-pressed={line.shown ? 'true' : 'false'}
+                            className={LEGEND_BUTTON}
+                            onClick={() => toggle(line.id)}
+                        >
+                            <svg
+                                viewBox="0 0 14 10"
+                                className="block h-2.5 w-3.5"
+                                aria-hidden="true"
+                            >
+                                {line.shown ? (
+                                    <line
+                                        x1="1"
+                                        x2="13"
+                                        y1="5"
+                                        y2="5"
+                                        strokeWidth="2.5"
+                                        strokeLinecap={line.dashed ? 'butt' : 'round'}
+                                        strokeDasharray={line.dashed ? '3 2.5' : undefined}
+                                        style={{ stroke: `var(${line.role})` }}
+                                    />
+                                ) : (
+                                    <circle
+                                        cx="7"
+                                        cy="5"
+                                        r="3.5"
+                                        strokeWidth="1.5"
+                                        className="fill-none stroke-muted-foreground"
+                                    />
+                                )}
+                            </svg>
+                            {line.label}
+                        </button>
+                    ))}
+                </div>
+            ) : null}
+            <span
+                data-slot="line-chart-status"
+                role="status"
+                aria-live="polite"
+                className="sr-only"
+            >
+                {status}
+            </span>
+        </div>
+    );
+}

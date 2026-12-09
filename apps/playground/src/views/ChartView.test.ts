@@ -15,6 +15,7 @@ enableAutoUnmount((hook) => afterEach(hook));
 // is the page around it, and the panel counts that element exactly as it would a painted one.
 vi.mock('vue-chartjs', () => ({
     Bar: { name: 'BarStub', props: ['data', 'options'], template: '<canvas />' },
+    Line: { name: 'LineStub', props: ['data', 'options', 'plugins'], template: '<canvas />' },
 }));
 
 const ROLES = [
@@ -29,6 +30,8 @@ const ROLES = [
     '--series-3',
     '--series-4',
     '--series-5',
+    '--warning',
+    '--warning-on-wash',
 ];
 beforeEach(() => {
     for (const role of ROLES) document.documentElement.style.setProperty(role, '#336699');
@@ -44,16 +47,18 @@ afterEach(() => {
 });
 
 describe('the chart page', () => {
-    it('shows the one-series chart and the stacked chart', async () => {
+    it('shows the bar charts and the line charts', async () => {
         const page = mount(ChartView, { attachTo: document.body });
         await flushPromises();
 
         const text = page.text();
         expect(text).toContain('Hours booked this week');
         expect(text).toContain('Jobs by stage');
-        // One canvas per chart drawn: the card's two, the one on the page ground, the one by
-        // the form field.
-        expect(page.findAll('canvas')).toHaveLength(4);
+        expect(text).toContain('Bikes in the workshop, today');
+        expect(text).toContain('No data in this window');
+        // One canvas per chart drawn: the bar charts' four (two on cards, one on the page ground,
+        // one by the form field) and three line charts; the empty line chart draws none.
+        expect(page.findAll('canvas')).toHaveLength(7);
     });
 
     it('declares no open states, so the canvas line speaks for it', async () => {
@@ -61,6 +66,6 @@ describe('the chart page', () => {
         await flushPromises();
 
         expect(page.findComponent(FamilyPage).props('openStates') ?? []).toEqual([]);
-        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('4 canvases');
+        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('7 canvases');
     });
 });

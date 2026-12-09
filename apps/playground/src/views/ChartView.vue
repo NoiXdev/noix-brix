@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    Button,
     Card,
     CardContent,
     CardDescription,
@@ -8,10 +9,18 @@ import {
     Input,
     Label,
 } from '@noix-dev/brix-vue';
-import { BarChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
-import { ref } from 'vue';
+import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
+import { onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
+import {
+    BENCH_ZONE,
+    benchCapacity,
+    benchHours,
+    benchSeries,
+    nextCount,
+    sevenBenches,
+} from '../fixtures/benchDay';
 import { type JobStage, repairJobs, stageLabels } from '../fixtures/workshop';
 
 /**
@@ -36,6 +45,27 @@ const jobsByStage = stages.map((stage) => ({
 }));
 
 const week = ref('Week 47');
+
+const hidden = ref<string[]>([]);
+
+// The live chart: a count appended every second while it runs, the oldest dropped after thirty.
+const MINUTE = 60_000;
+const liveStart = Date.parse('2026-12-09T15:00:00+01:00');
+const liveStamps = ref<number[]>([liveStart]);
+const liveCounts = ref<number[]>([6]);
+const running = ref(false);
+let timer: ReturnType<typeof setInterval> | undefined;
+function tick(): void {
+    const at = liveStamps.value.length;
+    liveStamps.value = [...liveStamps.value, liveStart + at * MINUTE].slice(-30);
+    liveCounts.value = [...liveCounts.value, nextCount(liveCounts.value.at(-1)!, at)].slice(-30);
+}
+function toggleLive(): void {
+    running.value = !running.value;
+    if (running.value) timer = setInterval(tick, 1000);
+    else clearInterval(timer);
+}
+onBeforeUnmount(() => clearInterval(timer));
 </script>
 
 <template>
@@ -43,7 +73,7 @@ const week = ref('Week 47');
         family="chart"
         crumb="Data · Chart"
         title="Chart"
-        lead="Two bar charts drawn to a canvas, behind their own entry point so an application that
+        lead="Two bar charts and a time-series line chart drawn to a canvas, behind their own entry point so an application that
               draws none carries none of the charting library. Every colour is a role read out of the
               stylesheet and resolved to a value the canvas can paint, again whenever the appearance
               changes: the bars take a role by name, the stacked chart takes the series palette by
@@ -85,9 +115,85 @@ const week = ref('Week 47');
                     </CardContent>
                 </Card>
             </DemoBlock>
+            <DemoBlock
+                title="Line chart"
+                note="A day on a time axis with ticks on the hour in Berlin. Waiting for parts has a gap
+                      from 13:00 to 14:00, never bridged; Ready for pick-up has a count alone at 11:00,
+                      drawn as a point. The bench capacity is a threshold in the warning role over an 8%
+                      band. Focus the chart and use the arrow keys to read a time; press a legend entry
+                      to hide its series, and the others keep their colours."
+            >
+                <Card class="overflow-visible">
+                    <CardHeader>
+                        <CardTitle>Bikes in the workshop, today</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <LineChart
+                            v-model:hidden-series="hidden"
+                            label="Bikes in the workshop, today"
+                            :timestamps="benchHours"
+                            :series="benchSeries"
+                            :thresholds="benchCapacity"
+                            :time-zone="BENCH_ZONE"
+                        />
+                    </CardContent>
+                </Card>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Past five series"
+                note="Seven benches: the sixth and seventh repeat the first two series roles, dashed, in
+                      the chart and in the legend."
+            >
+                <Card class="overflow-visible">
+                    <CardContent>
+                        <LineChart
+                            label="Bikes per bench"
+                            :timestamps="benchHours"
+                            :series="sevenBenches"
+                            :time-zone="BENCH_ZONE"
+                        />
+                    </CardContent>
+                </Card>
+            </DemoBlock>
         </template>
 
         <template #states>
+            <DemoBlock
+                title="Live"
+                note="A count appended every second while it runs. A crosshair set by the keys stays on
+                      its time as points arrive, and hides when that time leaves the window."
+            >
+                <div class="grid gap-3">
+                    <Button variant="outline" class="justify-self-start" @click="toggleLive">
+                        {{ running ? 'Stop' : 'Start' }}
+                    </Button>
+                    <LineChart
+                        label="Bikes on the bench, live"
+                        :timestamps="liveStamps"
+                        :series="[{ id: 'bench', label: 'On the bench', values: liveCounts }]"
+                        :time-zone="BENCH_ZONE"
+                        ground="--background"
+                        y-unit="bikes"
+                        :legend="false"
+                        class="h-48"
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="No data"
+                note="Nothing in the window: the empty state in the chart's own box, which keeps its
+                      height. No canvas is drawn."
+            >
+                <LineChart
+                    label="Bikes in the workshop"
+                    :timestamps="[]"
+                    :series="[]"
+                    ground="--background"
+                />
+            </DemoBlock>
+
             <DemoBlock
                 title="On a ground that is not the card"
                 note="The grid is composited over the ground the chart names. A chart that sits on the
@@ -131,10 +237,11 @@ const week = ref('Week 47');
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { BarChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
+                ><code>import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
 
 &lt;BarChart :labels="names" :values="hours" value-suffix=" h" /&gt;
-&lt;StackedBarChart :labels="names" :datasets="[{ label: 'Ready', values: [2, 1, 3] }]" /&gt;</code></pre>
+&lt;StackedBarChart :labels="names" :datasets="[{ label: 'Ready', values: [2, 1, 3] }]" /&gt;
+&lt;LineChart label="Bikes today" :timestamps="hours" :series="[{ id: 'bench', label: 'On the bench', values }]" /&gt;</code></pre>
             </DemoBlock>
         </template>
     </FamilyPage>

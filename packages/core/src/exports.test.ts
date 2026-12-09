@@ -81,6 +81,26 @@ describe('package exports', () => {
         expect(typeof barrel.parseAspectRatio).toBe('function');
     });
 
+    it('offers the time axis helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.timeTicks).toBe('function');
+        expect(typeof barrel.formatTimeTick).toBe('function');
+        expect(typeof barrel.formatTimePoint).toBe('function');
+        expect(typeof barrel.isolatedPoints).toBe('function');
+        expect(typeof barrel.nearestIndex).toBe('function');
+        expect(typeof barrel.formatTimeTicks).toBe('function');
+        expect(typeof barrel.formatTimeWindow).toBe('function');
+        expect(typeof barrel.spansDays).toBe('function');
+        expect(typeof barrel.timeWindow).toBe('function');
+        expect(typeof barrel.thresholdRange).toBe('function');
+    });
+
+    it("offers a segmented bar's share helpers from the barrel", async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.segmentShares).toBe('function');
+        expect(typeof barrel.formatShare).toBe('function');
+    });
+
     it('offers the toast clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.startToastClock).toBe('function');

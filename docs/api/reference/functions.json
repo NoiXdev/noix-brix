@@ -1993,6 +1993,50 @@
         "types": ["StepperPosition", "StepperState", "StepperStep"]
       },
       {
+        "id": "time-series",
+        "title": "Time series",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "formatTimePoint",
+            "kind": "function",
+            "signature": "(ms: number, options?: { locale?: string; timeZone?: string; }) => string",
+            "value": null,
+            "description": "The text of one moment, as a chart's readout heads its values: the weekday, the day, the month and the time (`Wed 9 Dec, 15:00` in `en-GB`), in `locale` and `timeZone`."
+          },
+          {
+            "name": "formatTimeTick",
+            "kind": "function",
+            "signature": "(ms: number, step: TimeStep, options?: { locale?: string; timeZone?: string; }) => string",
+            "value": null,
+            "description": "The text of a tick, by its step: the time of day for a step under a day (`06:00`), the day and the month for a day, two days or a week (`7 Dec`), the month and the year for a month or a quarter (`Dec 2026`), the year for a year. In `locale` and `timeZone`, the runtime's own when they are not given."
+          },
+          {
+            "name": "isolatedPoints",
+            "kind": "function",
+            "signature": "(values: readonly (number | null)[]) => boolean[]",
+            "value": null,
+            "description": "Which values stand alone: a value (not `null`) whose neighbours on both sides are `null` or the end of the series. A line cannot be drawn through such a value, so a chart marks it with a point."
+          },
+          {
+            "name": "nearestIndex",
+            "kind": "function",
+            "signature": "(timestamps: readonly number[], x: number) => number",
+            "value": null,
+            "description": "The index of the timestamp nearest `x` in an ascending list, the earlier one on a tie; the first or last when `x` lies outside the list. `-1` for an empty list."
+          },
+          {
+            "name": "timeTicks",
+            "kind": "function",
+            "signature": "(min: number, max: number, options?: { timeZone?: string; target?: number; }) => { ticks: number[]; step: TimeStep; }",
+            "value": null,
+            "description": "Ticks for a time axis from `min` to `max` (epoch ms, both included when they fall on a tick)."
+          }
+        ],
+        "types": ["TimeStep"]
+      },
+      {
         "id": "time-of-day",
         "title": "Time of day",
         "family": null,

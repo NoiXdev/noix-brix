@@ -338,9 +338,14 @@ describe('the chart door', () => {
         peerDependenciesMeta: Record<string, unknown>;
     } => JSON.parse(read('../package.json'));
 
-    it('exports the two charts and the series role names, and nothing else', async () => {
+    it('exports the three charts and the series role names, and nothing else', async () => {
         const door = await import('./components/chart');
-        expect(Object.keys(door).sort()).toEqual(['BarChart', 'SERIES_ROLES', 'StackedBarChart']);
+        expect(Object.keys(door).sort()).toEqual([
+            'BarChart',
+            'LineChart',
+            'SERIES_ROLES',
+            'StackedBarChart',
+        ]);
     });
 
     it("lets the five role names out in the contract's own order", async () => {

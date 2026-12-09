@@ -22,6 +22,10 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     iconPickerGroupSport: 'The group heading "Sport" is the same word in German and English.',
     datePlaceholderMonth: 'The month placeholder "MM" is the same letters in German and English.',
     datePlaceholderTime: 'The time placeholder "HH:MM" is the same notation in German and English.',
+    lineChartReadout:
+        'The readout line is only its two placeholders and a colon in both languages.',
+    segmentedBarPart:
+        "A bar part's name is only its three placeholders and commas in both languages.",
 };
 
 const placeholders = (text: string): string[] => (text.match(/\{\w+\}/g) ?? []).sort();
@@ -68,5 +72,12 @@ describe('label catalogues', () => {
                 expect(value.trim(), key).not.toBe('');
             }
         }
+    });
+});
+
+describe('the line chart summary', () => {
+    it('reads with one series as with many in German, where the noun would have to agree', () => {
+        // "1 Reihen" is wrong German: the count follows a colon, which reads for one and many.
+        expect(german.lineChartSummary).toBe('{start} bis {end}, Reihen: {count}');
     });
 });

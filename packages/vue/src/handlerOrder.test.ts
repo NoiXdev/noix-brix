@@ -88,6 +88,7 @@ import ImageUpload from './components/image-upload/ImageUpload.vue';
 import RichEditor from './components/rich-editor/RichEditor.vue';
 import CodeEditor from './components/code-editor/CodeEditor.vue';
 import BarChart from './components/chart/BarChart.vue';
+import LineChart from './components/chart/LineChart.vue';
 import ToastHost from './components/toast/ToastHost.vue';
 import Dialog from './components/dialog/Dialog.vue';
 import DialogSurface from './components/dialog/DialogSurface.vue';
@@ -122,6 +123,7 @@ import { fileURLToPath } from 'node:url';
 // A real chart cannot paint in jsdom: the canvas is stood in for, as the chart's own suite does.
 vi.mock('vue-chartjs', () => ({
     Bar: { name: 'BarStub', props: ['data', 'options'], template: '<canvas />' },
+    Line: { name: 'LineStub', props: ['data', 'options', 'plugins'], template: '<canvas />' },
 }));
 
 beforeAll(() => {
@@ -131,6 +133,7 @@ beforeAll(() => {
         '--primary': '#336699',
         '--border': '#dddddd',
         '--muted-foreground': '#666666',
+        '--series-1': '#010101',
     };
     for (const [name, value] of Object.entries(roles))
         document.documentElement.style.setProperty(name, value);
@@ -1351,6 +1354,9 @@ type AncestorRow = {
     init?: KeyboardEventInit & MouseEventInit;
 };
 
+/** A line chart's one series, for its rows below. */
+const line = { id: 'bench', label: 'On the bench', values: [1, 2] };
+
 const ANCESTOR_ROWS: AncestorRow[] = [
     {
         family: 'address-field',
@@ -1518,6 +1524,23 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'chart',
+        part: "the line chart's plot",
+        mount: () =>
+            h(LineChart, { label: 'L', timestamps: [0, 1], series: [line], ...on('keydown') }),
+        acting: (root) => $(root, '[data-slot="line-chart-plot"]'),
+        event: 'keydown',
+        init: { key: 'ArrowRight' },
+    },
+    {
+        family: 'chart',
+        part: "the line chart's legend button",
+        mount: () =>
+            h(LineChart, { label: 'L', timestamps: [0, 1], series: [line], ...on('click') }),
+        acting: (root) => $(root, '[data-slot="line-chart-series"]'),
+        event: 'click',
+    },
+    {
         family: 'callout',
         part: 'the dismiss control',
         mount: () => h(Callout, { dismissible: true, ...on('click') }),
@@ -1655,7 +1678,7 @@ const ANCESTOR: Record<string, string> = {
     disclosure: 'The summary button acts; a consumer listener lands on the root around it.',
     'empty-state':
         'The built-in reset and retry buttons act; a consumer listener lands on the block around them.',
-    chart: "The canvas takes the chart library's listeners; a consumer listener lands on the wrapping div.",
+    chart: "The canvas takes the chart library's listeners, and the line chart's plot and legend buttons their own; a consumer listener lands on the wrapping div.",
     'code-editor':
         "The editing surface takes the editor library's listeners; a consumer listener lands on the root.",
     'change-diff':
