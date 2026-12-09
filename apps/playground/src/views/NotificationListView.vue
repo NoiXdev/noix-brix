@@ -183,6 +183,28 @@ const openStates: OpenState[] = [
                     </NotificationList>
                 </div>
             </DemoBlock>
+            <DemoBlock
+                title="A count the page does not hold"
+                note="The page has loaded three rows, and the workshop's server says 42 are unread.
+                      `unread-count` is then the trigger's number, its cap and its name."
+            >
+                <div data-testid="notifications-server-count">
+                    <NotificationList
+                        :items="
+                            Array.from({ length: 3 }, (_, index) => ({
+                                id: `s${index}`,
+                                readAt: null,
+                            }))
+                        "
+                        :filters="filters"
+                        active-filter="all"
+                        :unread-count="42"
+                        :cap="9"
+                    >
+                        <template #row="{ item }">{{ item.id }}</template>
+                    </NotificationList>
+                </div>
+            </DemoBlock>
         </template>
 
         <template #form>

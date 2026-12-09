@@ -17,6 +17,16 @@ describe('the notification list page', () => {
         expect(text).toContain('At the end of a header');
     });
 
+    it("takes the trigger's count from the server, not from the three rows it holds", async () => {
+        // Reddened by: dropping `:unread-count="42"` from the block.
+        const page = mount(NotificationListView, { attachTo: document.body });
+        await flushPromises();
+
+        const trigger = page.get('[data-testid="notifications-server-count"] button');
+        expect(trigger.text()).toContain('9+');
+        expect(trigger.attributes('aria-label')).toContain('42');
+    });
+
     it('declares the three open states the contrast walk drives', async () => {
         const page = mount(NotificationListView, { attachTo: document.body });
         await flushPromises();

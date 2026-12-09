@@ -148,33 +148,51 @@ export function NotificationListView() {
                 </DemoBlock>
             }
             states={
-                <DemoBlock
-                    title="Empty, loading, and a capped count"
-                    note="`cap` has no default: without it the count reads in full. Here the third
+                <>
+                    <DemoBlock
+                        title="Empty, loading, and a capped count"
+                        note="`cap` has no default: without it the count reads in full. Here the third
                       list caps at 9. The loading line is one neither source had, and it keeps
                       any rows it already holds."
-                >
-                    <div className="flex items-center gap-6">
-                        <div data-testid="notifications-empty">
-                            <NotificationList items={[]} filters={filters} activeFilter="all" />
-                        </div>
-                        <div data-testid="notifications-loading">
+                    >
+                        <div className="flex items-center gap-6">
+                            <div data-testid="notifications-empty">
+                                <NotificationList items={[]} filters={filters} activeFilter="all" />
+                            </div>
+                            <div data-testid="notifications-loading">
+                                <NotificationList
+                                    items={[]}
+                                    filters={filters}
+                                    activeFilter="all"
+                                    loading
+                                />
+                            </div>
                             <NotificationList
-                                items={[]}
+                                items={fourteen}
                                 filters={filters}
                                 activeFilter="all"
-                                loading
+                                cap={9}
+                                row={({ item }) => item.id}
                             />
                         </div>
-                        <NotificationList
-                            items={fourteen}
-                            filters={filters}
-                            activeFilter="all"
-                            cap={9}
-                            row={({ item }) => item.id}
-                        />
-                    </div>
-                </DemoBlock>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A count the page does not hold"
+                        note="The page has loaded three rows, and the workshop's server says 42 are
+                      unread. `unreadCount` is then the trigger's number, its cap and its name."
+                    >
+                        <div data-testid="notifications-server-count">
+                            <NotificationList
+                                items={fourteen.slice(0, 3)}
+                                filters={filters}
+                                activeFilter="all"
+                                unreadCount={42}
+                                cap={9}
+                                row={({ item }) => item.id}
+                            />
+                        </div>
+                    </DemoBlock>
+                </>
             }
             form={
                 <DemoBlock

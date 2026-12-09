@@ -25,10 +25,11 @@ import type { Notification, NotificationFilter } from './notifications';
  *   key is `activeFilter` (`aria-pressed`), and emits `filter` with the key chosen. It never
  *   filters `items`: what a filter means is the consumer's, which refetches or filters its own
  *   array.
- * - **The trigger's count is the unread items among the `items` it is given**, and nothing more.
- *   A consumer whose filter leaves unread rows out of `items` sees a smaller count than the
- *   truth: there is no separate count prop, by decision. Keep the unread rows in `items`, or
- *   draw the count yourself in the `bell` slot.
+ * - **The trigger's count is the unread items among the `items` it is given**, unless
+ *   `unread-count` is given. A consumer that loads a page of rows, or whose filter leaves unread
+ *   rows out of `items`, knows a count the list cannot see: `unread-count` is that count, and it
+ *   is then the trigger's number, its `cap` and the count in its name. A negative value reads as
+ *   0, a fractional one is floored, and `NaN` reads as 0 with a development warning.
  * - **`read-all` is not gated on that count.** It is an instruction the consumer fulfils against
  *   its own full data, not an operation on the list this family was handed; disabling it on the
  *   family's partial view would make it vanish exactly when a filter shows only read rows.
@@ -96,6 +97,11 @@ const props = withDefaults(
          * count reads in full.
          */
         cap?: number;
+        /**
+         * The unread count, where the application knows more than the `items` it handed over
+         * (a server's total). Without it the count is the unread items among `items`.
+         */
+        unreadCount?: number;
         /** The caller is fetching: the panel says so in place of the list. */
         loading?: boolean;
         /** Replaces the trigger's whole accessible name for this instance. */
@@ -113,6 +119,7 @@ const props = withDefaults(
     }>(),
     {
         cap: undefined,
+        unreadCount: undefined,
         loading: false,
         label: undefined,
         readAllLabel: undefined,
@@ -159,7 +166,23 @@ function triggerAttrs(): Record<string, unknown> {
     return Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class'));
 }
 
-const unread = computed(() => props.items.filter((item) => item.readAt === null).length);
+/** The unread items among `items`, or the application's own count when it gives one. */
+const unread = computed(() => {
+    const given = props.unreadCount;
+    if (given === undefined) return props.items.filter((item) => item.readAt === null).length;
+    return Number.isNaN(given) ? 0 : Math.max(0, Math.floor(given));
+});
+watch(
+    () => props.unreadCount,
+    (given) => {
+        if (given !== undefined && Number.isNaN(given) && process.env.NODE_ENV !== 'production') {
+            console.warn(
+                'Warning: `NotificationList` was given an `unreadCount` that is NaN; it reads as 0.',
+            );
+        }
+    },
+    { immediate: true },
+);
 
 const shown = computed(() =>
     props.cap !== undefined && unread.value > props.cap ? `${props.cap}+` : String(unread.value),

@@ -537,3 +537,57 @@ describe('NotificationList', () => {
         expect(document.body.querySelectorAll('ul')).toHaveLength(1);
     });
 });
+
+describe('the count from the application', () => {
+    const eight: Entry[] = Array.from({ length: 8 }, (_, index) => ({
+        id: `n${index}`,
+        title: `Job #${1042 + index}`,
+        readAt: index < 3 ? null : '2026-11-30T09:00:00Z',
+    }));
+
+    it('keeps the derived count without unreadCount', () => {
+        const wrapper = mountList({ items: eight });
+        expect(wrapper.get('[data-slot="badge"]').text()).toBe('3');
+        expect(trigger(wrapper).attributes('aria-label')).toBe('Notifications (3 unread)');
+    });
+
+    it('shows the server’s count', () => {
+        const wrapper = mountList({ items: eight, unreadCount: 30 });
+        expect(wrapper.get('[data-slot="badge"]').text()).toBe('30');
+        expect(trigger(wrapper).attributes('aria-label')).toBe('Notifications (30 unread)');
+    });
+
+    it('caps the server’s count', () => {
+        const wrapper = mountList({ items: eight, unreadCount: 30, cap: 9 });
+        expect(wrapper.get('[data-slot="badge"]').text()).toBe('9+');
+    });
+
+    it('offers mark-all from the server’s count', async () => {
+        const wrapper = mountList({ items: [items[1]], unreadCount: 4 });
+        expect(wrapper.get('[data-slot="badge"]').text()).toBe('4');
+        await open(wrapper);
+        expect(byTestid('notification-read-all')).not.toBeNull();
+    });
+
+    it('hides the count at zero', () => {
+        const wrapper = mountList({ unreadCount: 0 });
+        expect(wrapper.find('[data-slot="badge"]').exists()).toBe(false);
+        expect(trigger(wrapper).attributes('aria-label')).toBe('Notifications');
+    });
+
+    it('reads a negative or fractional count safely', () => {
+        const negative = mountList({ unreadCount: -2 });
+        expect(negative.find('[data-slot="badge"]').exists()).toBe(false);
+        const fractional = mountList({ unreadCount: 3.7 });
+        expect(fractional.get('[data-slot="badge"]').text()).toBe('3');
+    });
+
+    it('warns about NaN', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const wrapper = mountList({ unreadCount: Number.NaN });
+        expect(wrapper.find('[data-slot="badge"]').exists()).toBe(false);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('unreadCount');
+        warn.mockRestore();
+    });
+});

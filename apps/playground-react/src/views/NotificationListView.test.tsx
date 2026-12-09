@@ -27,6 +27,16 @@ const byTestid = (id: string) => document.querySelector<HTMLElement>(`[data-test
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 
 describe('the notification list page', () => {
+    it("takes the trigger's count from the server, not from the three rows it holds", async () => {
+        // Reddened by: dropping `unreadCount={42}` from the block.
+        render(<NotificationListView />);
+        await settle();
+
+        const trigger = byTestid('notifications-server-count')!.querySelector('button')!;
+        expect(trigger.textContent).toContain('9+');
+        expect(trigger.getAttribute('aria-label')).toContain('42');
+    });
+
     it('renders its sections', () => {
         const { container } = render(<NotificationListView />);
         const text = container.textContent ?? '';

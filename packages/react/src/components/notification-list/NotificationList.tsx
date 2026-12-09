@@ -26,6 +26,11 @@ type NotificationListProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 
      * reads in full.
      */
     cap?: number;
+    /**
+     * The unread count, where the application knows more than the `items` it handed over (a
+     * server's total). Without it the count is the unread items among `items`.
+     */
+    unreadCount?: number;
     /** The caller is fetching: the panel says so in place of the list. */
     loading?: boolean;
     /** Replaces the trigger's whole accessible name for this instance. */
@@ -88,8 +93,11 @@ function defined<T extends object>(props: T): T {
  * - **The family owns the chips, not the filtering.** It draws `filters`, presses the one whose
  *   key is `activeFilter` (`aria-pressed`; none when the key matches no chip), and calls
  *   `onFilter` with the key chosen. It never filters `items`.
- * - **The trigger's count is the unread items among the `items` it is given**, and nothing
- *   more. There is no separate count prop, by decision; draw the count yourself in `bell`.
+ * - **The trigger's count is the unread items among the `items` it is given**, unless
+ *   `unreadCount` is given. A consumer that loads a page of rows, or whose filter leaves unread
+ *   rows out of `items`, knows a count the list cannot see: `unreadCount` is that count, and it is
+ *   then the trigger's number, its `cap` and the count in its name. A negative value reads as 0,
+ *   a fractional one is floored, and `NaN` reads as 0 with a development warning.
  * - **`onReadAll` is not gated on that count.** It is an instruction the consumer fulfils
  *   against its own full data, so the button is enabled with no items, with nothing unread and
  *   under a filter that shows only read rows.
@@ -151,6 +159,7 @@ export function NotificationList({
     filters,
     activeFilter,
     cap,
+    unreadCount,
     loading = false,
     label,
     readAllLabel,
@@ -174,7 +183,21 @@ export function NotificationList({
     const labels = useUiLabels();
     const uid = useId();
 
-    const unread = items.filter((item) => item.readAt === null).length;
+    // The unread items among `items`, or the application's own count when it gives one.
+    const unread =
+        unreadCount === undefined
+            ? items.filter((item) => item.readAt === null).length
+            : Number.isNaN(unreadCount)
+              ? 0
+              : Math.max(0, Math.floor(unreadCount));
+    const nanCount = unreadCount !== undefined && Number.isNaN(unreadCount);
+    useEffect(() => {
+        if (nanCount && process.env.NODE_ENV !== 'production') {
+            console.warn(
+                'Warning: `NotificationList` was given an `unreadCount` that is NaN; it reads as 0.',
+            );
+        }
+    }, [nanCount]);
     const shown = cap !== undefined && unread > cap ? `${cap}+` : String(unread);
 
     const name =

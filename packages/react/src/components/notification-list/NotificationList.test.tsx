@@ -1042,3 +1042,58 @@ describe('NotificationList', () => {
         expect(Object.keys(barrel)).not.toContain('NotificationFilter');
     });
 });
+
+describe('the count from the application', () => {
+    const badge = () => trigger().querySelector('[data-slot="badge"]');
+    const eight: Entry[] = Array.from({ length: 8 }, (_, index) => ({
+        id: `n${index}`,
+        title: `Job #${1042 + index}`,
+        readAt: index < 3 ? null : '2026-11-30T09:00:00Z',
+    }));
+
+    it('keeps the derived count without unreadCount', () => {
+        mountList({ items: eight });
+        expect(badge()?.textContent).toBe('3');
+        expect(trigger().getAttribute('aria-label')).toBe('Notifications (3 unread)');
+    });
+
+    it('shows the server’s count', () => {
+        mountList({ items: eight, unreadCount: 30 });
+        expect(badge()?.textContent).toBe('30');
+        expect(trigger().getAttribute('aria-label')).toBe('Notifications (30 unread)');
+    });
+
+    it('caps the server’s count', () => {
+        mountList({ items: eight, unreadCount: 30, cap: 9 });
+        expect(badge()?.textContent).toBe('9+');
+    });
+
+    it('offers mark-all from the server’s count', async () => {
+        mountList({ items: [items[1]!], unreadCount: 4 });
+        expect(badge()?.textContent).toBe('4');
+        await open();
+        expect(byTestid('notification-read-all')).not.toBeNull();
+    });
+
+    it('hides the count at zero', () => {
+        mountList({ unreadCount: 0 });
+        expect(badge()).toBeNull();
+        expect(trigger().getAttribute('aria-label')).toBe('Notifications');
+    });
+
+    it('reads a negative or fractional count safely', () => {
+        const negative = mountList({ unreadCount: -2 });
+        expect(badge()).toBeNull();
+        negative.unmount();
+        mountList({ unreadCount: 3.7 });
+        expect(badge()?.textContent).toBe('3');
+    });
+
+    it('warns about NaN', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        mountList({ unreadCount: Number.NaN });
+        expect(badge()).toBeNull();
+        expect(warn).toHaveBeenCalled();
+        expect(String(warn.mock.calls[0]![0])).toContain('unreadCount');
+    });
+});
