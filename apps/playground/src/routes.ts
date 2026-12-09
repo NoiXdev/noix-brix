@@ -313,6 +313,12 @@ export const routes = [
         component: () => import('./views/ChartView.vue'),
     },
     {
+        path: '/segmented-bar',
+        name: 'segmented-bar',
+        meta: { nav: 'Segmented bar' },
+        component: () => import('./views/SegmentedBarView.vue'),
+    },
+    {
         path: '/sparkline',
         name: 'sparkline',
         meta: { nav: 'Sparkline' },

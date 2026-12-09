@@ -55,6 +55,8 @@ export { DescriptionList } from './components/description-list';
 export type { DescriptionItem } from './components/description-list';
 export { Switch, SwitchField } from './components/switch';
 export { Sparkline } from './components/sparkline';
+export { SegmentedBar } from './components/segmented-bar';
+export type { BarSegment } from './components/segmented-bar';
 export { Spinner } from './components/spinner';
 export { StatTile, StatSummary } from './components/stat-tile';
 export type { StatTileTrend, StatTileState } from './components/stat-tile';

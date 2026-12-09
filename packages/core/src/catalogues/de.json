@@ -264,6 +264,7 @@
   "lineChartSeries": "Reihen",
   "lineChartEmptyTitle": "Keine Daten in diesem Zeitraum",
   "lineChartReadout": "{time}: {values}",
+  "segmentedBarPart": "{label}, {value}, {share}",
   "statTileNoValue": "Keine Daten",
   "statTileLoading": "{label} wird geladen",
   "statTileError": "Dieser Wert konnte nicht geladen werden",

@@ -167,6 +167,8 @@ export interface UiLabels {
     lineChartEmptyTitle: string;
     /** What a line chart says as keys move its crosshair; `{time}`, then `{values}` (label and value). */
     lineChartReadout: string;
+    /** One part of a segmented bar as it is read; `{label}`, `{value}` (with its unit), `{share}`. */
+    segmentedBarPart: string;
     /** The hidden word beside a stat tile's dash when it has no value. */
     statTileNoValue: string;
     /** What a loading stat tile announces; takes `{label}`, the tile's own label. */
@@ -673,6 +675,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     lineChartSeries: 'Series',
     lineChartEmptyTitle: 'No data in this window',
     lineChartReadout: '{time}: {values}',
+    segmentedBarPart: '{label}, {value}, {share}',
     statTileNoValue: 'No data',
     statTileLoading: 'Loading {label}',
     statTileError: 'This figure could not be loaded',

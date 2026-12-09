@@ -191,6 +191,13 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   are in it, drawn vertical, horizontal or compact (a count and a bar, also below `compactBelow`
   pixels). The caller sets each step's state: done, current, upcoming or error. With `onStepSelect`
   the label of a done or error step is a button; without it nothing takes focus.
+- `SegmentedBar`, with the type `BarSegment`: one bar split into ordered parts, drawn in HTML, with
+  a legend that holds each part's value and share. Each part grows by its `value` with a 4px
+  minimum; a part at 0 is left out of the bar and kept in the legend. The shares add up to exactly
+  100 % and print with at most one decimal. `palette` is `series` (the five series roles) or
+  `steps` (`--primary` at five strengths), and a segment's `role` overrides either. `label` and
+  `total` draw a head, `unit` and `format` write the values, `size` is `sm` (10px) or `md` (14px).
+  With `legend={false}` the bar is an image named by its parts. It does not use the chart library.
 - `Sparkline`: a word-sized trend line with no axes, drawn as plain SVG from a list of numbers in
   which `null` is a gap. Its size is its box (`className="h-5 w-24"`), `color` names a custom
   property (default `--series-1`), and it is named by `label` plus a summary it computes, or hidden

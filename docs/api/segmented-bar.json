@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "family": "segmented-bar",
+  "title": "Segmented bar",
+  "group": "Data",
+  "summary": "One bar split into ordered parts, with a legend that holds the values.",
+  "playground": {
+    "vue": "/segmented-bar",
+    "react": "/segmented-bar"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SegmentedBar",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One horizontal bar split into ordered parts, drawn in HTML, with a legend that holds the values: a breakdown of time, or a share of a whole.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "segments",
+            "type": "BarSegment[]",
+            "required": true,
+            "default": null,
+            "description": "The parts, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The heading above the bar, the caller's own text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Text beside the heading, on the end side, such as a formatted sum.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Written after every value, after a no-break space (`min`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns a value into text; the number in `locale` when not given. `unit` still follows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "legend",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the legend. Without it the bar is an image named by its parts.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "palette",
+            "type": "'series' | 'steps'",
+            "required": false,
+            "default": "'series'",
+            "description": "`series`, the five series roles; `steps`, one role at five strengths.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'sm' | 'md'",
+            "required": false,
+            "default": "'sm'",
+            "description": "`sm` draws the bar 10px tall, `md` 14px.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale numbers and shares are written in; the runtime's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["BarSegment"],
+    "example": "<script setup lang=\"ts\">\nimport { SegmentedBar, type BarSegment } from '@noix-dev/brix-vue';\n\nconst phases: BarSegment[] = [\n    { id: 'diagnosis', label: 'Diagnosis', value: 25 },\n    { id: 'strip-down', label: 'Strip-down', value: 40 },\n    { id: 'repair', label: 'Repair', value: 110 },\n    { id: 'test-ride', label: 'Test ride', value: 15 },\n    { id: 'clean-up', label: 'Clean-up', value: 20 },\n];\n</script>\n\n<template>\n    <SegmentedBar :segments=\"phases\" unit=\"min\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SegmentedBar",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One horizontal bar split into ordered parts, drawn in HTML, with a legend that holds the values: a breakdown of time, or a share of a whole.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "segments",
+            "type": "BarSegment[]",
+            "required": true,
+            "default": null,
+            "description": "The parts, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The heading above the bar, the caller's own text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Text beside the heading, on the end side, such as a formatted sum.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Written after every value, after a no-break space (`min`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale` when not given. `unit` still follows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "legend",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the legend. Without it the bar is an image named by its parts.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "palette",
+            "type": "'series' | 'steps'",
+            "required": false,
+            "default": "'series'",
+            "description": "`series`, the five series roles; `steps`, one role at five strengths.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'sm' | 'md'",
+            "required": false,
+            "default": "'sm'",
+            "description": "`sm` draws the bar 10px tall, `md` 14px.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale numbers and shares are written in; the runtime's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["BarSegment"],
+    "example": "import { SegmentedBar, type BarSegment } from '@noix-dev/brix-react';\n\nconst phases: BarSegment[] = [\n    { id: 'diagnosis', label: 'Diagnosis', value: 25 },\n    { id: 'strip-down', label: 'Strip-down', value: 40 },\n    { id: 'repair', label: 'Repair', value: 110 },\n    { id: 'test-ride', label: 'Test ride', value: 15 },\n    { id: 'clean-up', label: 'Clean-up', value: 20 },\n];\n\nexport function Example() {\n    return <SegmentedBar segments={phases} unit=\"min\" />;\n}\n"
+  }
+}

@@ -1,0 +1,168 @@
+import { formatLabel, formatShare, segmentShares } from '@noix-dev/brix-core';
+import type { ComponentPropsWithRef } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import type { BarSegment } from './barSegment';
+import {
+    SEGMENTED_BAR_HEAD,
+    SEGMENTED_BAR_ITEM,
+    SEGMENTED_BAR_LABEL,
+    SEGMENTED_BAR_LEGEND,
+    SEGMENTED_BAR_PART,
+    SEGMENTED_BAR_SERIES,
+    SEGMENTED_BAR_SHARE,
+    SEGMENTED_BAR_SQUARE,
+    SEGMENTED_BAR_STEPS,
+    SEGMENTED_BAR_TOTAL,
+    SEGMENTED_BAR_TRACK,
+    SEGMENTED_BAR_TRACK_MD,
+    SEGMENTED_BAR_VALUE,
+} from './segmentedBarClasses';
+
+export type SegmentedBarProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /** The parts, in the order they are drawn. */
+    segments: BarSegment[];
+    /** The heading above the bar, the caller's own text. */
+    label?: string;
+    /** Text beside the heading, on the end side, such as a formatted sum. */
+    total?: string;
+    /** Written after every value, after a no-break space (`min`). */
+    unit?: string;
+    /** Turns a value into text; the number in `locale` when not given. `unit` still follows. */
+    format?: (value: number) => string;
+    /** Draws the legend. Without it the bar is an image named by its parts. */
+    legend?: boolean;
+    /** `series`, the five series roles; `steps`, one role at five strengths. */
+    palette?: 'series' | 'steps';
+    /** `sm` draws the bar 10px tall, `md` 14px. */
+    size?: 'sm' | 'md';
+    /** The locale numbers and shares are written in; the runtime's own when not given. */
+    locale?: string;
+};
+
+/**
+ * One horizontal bar split into ordered parts, drawn in HTML, with a legend that holds the values:
+ * a breakdown of time, or a share of a whole.
+ *
+ * Each part grows by its value, is never narrower than 4px and is rounded only at the bar's two
+ * outer ends; 2px gaps show the ground between parts. A part at 0 (a negative value is read as 0)
+ * is not drawn and is listed in the legend with its 0. The shares add up to exactly 100 %: they are
+ * tenths of a percent by the largest remainder (`segmentShares` in core), printed with at most one
+ * decimal.
+ *
+ * `palette="series"` takes the five series roles in order, the stacked bar chart's colours, and
+ * cycles past five. `palette="steps"` takes `--primary` at 100, 80, 65, 50 and 35 % over the card,
+ * for an order that matters more than telling the parts apart: the three lightest steps are under
+ * 3:1 against the card in some or all themes, and only the gaps keep neighbours apart, so the
+ * legend carries every value. A segment's `role` overrides either.
+ *
+ * With the legend, the bar is hidden from assistive technology and the legend is the content, each
+ * item read as its label, value and share. Without it the bar is an image named by its parts,
+ * prefixed by `label` when given. Nothing takes focus, no part has a tooltip, and nothing in the
+ * family listens for a consumer's events: `className` and any other attribute land on the root.
+ */
+export function SegmentedBar({
+    segments,
+    label,
+    total,
+    unit,
+    format,
+    legend = true,
+    palette = 'series',
+    size = 'sm',
+    locale,
+    className,
+    ...rest
+}: SegmentedBarProps) {
+    const labels = useUiLabels();
+    const fills = palette === 'steps' ? SEGMENTED_BAR_STEPS : SEGMENTED_BAR_SERIES;
+    const shares = segmentShares(segments.map((segment) => segment.value));
+    const number = new Intl.NumberFormat(locale);
+    const parts = segments.map((segment, index) => {
+        const value = Number.isFinite(segment.value) && segment.value > 0 ? segment.value : 0;
+        const written = format ? format(value) : number.format(value);
+        const valueText = unit ? `${written}\u00a0${unit}` : written;
+        const shareText = formatShare(shares[index]!, locale);
+        return {
+            segment,
+            value,
+            valueText,
+            shareText,
+            fill: segment.role ? undefined : fills[index % fills.length],
+            style: segment.role ? { backgroundColor: `var(${segment.role})` } : undefined,
+            spoken: formatLabel(labels.segmentedBarPart, {
+                label: segment.label,
+                value: valueText,
+                share: shareText,
+            }),
+        };
+    });
+    const name = [...(label ? [label] : []), ...parts.map((part) => part.spoken)].join(', ');
+
+    return (
+        <div {...rest} data-slot="segmented-bar" className={cn(className)}>
+            {label || total ? (
+                <div data-slot="segmented-bar-head" className={SEGMENTED_BAR_HEAD}>
+                    <span className={SEGMENTED_BAR_LABEL}>{label}</span>
+                    {total ? (
+                        <span data-slot="segmented-bar-total" className={SEGMENTED_BAR_TOTAL}>
+                            {total}
+                        </span>
+                    ) : null}
+                </div>
+            ) : null}
+            <div
+                data-slot="segmented-bar-track"
+                className={cn(SEGMENTED_BAR_TRACK, size === 'md' && SEGMENTED_BAR_TRACK_MD)}
+                aria-hidden={legend ? 'true' : undefined}
+                role={legend ? undefined : 'img'}
+                aria-label={legend ? undefined : name}
+            >
+                {parts
+                    .filter((part) => part.value > 0)
+                    .map((part) => (
+                        <span
+                            key={part.segment.id}
+                            data-slot="segmented-bar-part"
+                            data-segment={part.segment.id}
+                            className={cn(SEGMENTED_BAR_PART, part.fill)}
+                            style={{ flexGrow: part.value, ...part.style }}
+                        />
+                    ))}
+            </div>
+            {legend ? (
+                <ul data-slot="segmented-bar-legend" className={SEGMENTED_BAR_LEGEND}>
+                    {parts.map((part) => (
+                        <li
+                            key={part.segment.id}
+                            data-slot="segmented-bar-item"
+                            data-segment={part.segment.id}
+                            className={SEGMENTED_BAR_ITEM}
+                        >
+                            <span className="sr-only">{part.spoken}</span>
+                            <span
+                                aria-hidden="true"
+                                className={cn(SEGMENTED_BAR_SQUARE, part.fill)}
+                                style={part.style}
+                            />
+                            <span aria-hidden="true">{part.segment.label}</span>
+                            <span
+                                aria-hidden="true"
+                                data-slot="segmented-bar-value"
+                                className={SEGMENTED_BAR_VALUE}
+                            >
+                                {part.valueText}
+                                <span
+                                    data-slot="segmented-bar-share"
+                                    className={SEGMENTED_BAR_SHARE}
+                                >
+                                    {part.shareText}
+                                </span>
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+        </div>
+    );
+}

@@ -264,6 +264,7 @@
   "lineChartSeries": "Series",
   "lineChartEmptyTitle": "No data in this window",
   "lineChartReadout": "{time}: {values}",
+  "segmentedBarPart": "{label}, {value}, {share}",
   "statTileNoValue": "No data",
   "statTileLoading": "Loading {label}",
   "statTileError": "This figure could not be loaded",

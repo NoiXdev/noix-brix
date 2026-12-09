@@ -79,6 +79,7 @@ import TimerChip from './components/timer-chip/TimerChip.vue';
 import StatTile from './components/stat-tile/StatTile.vue';
 import Sparkline from './components/sparkline/Sparkline.vue';
 import Spinner from './components/spinner/Spinner.vue';
+import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
 import ColourPicker from './components/colour-picker/ColourPicker.vue';
 import IconPicker from './components/icon-picker/IconPicker.vue';
 import NotificationList from './components/notification-list/NotificationList.vue';
@@ -1755,6 +1756,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
         'A div with an image or initials: no listener on the element a consumer reaches.',
     session:
         'The idle timer is a bare div. The dialogs are two Dialog parts in a fragment root, so a consumer listener lands on no element (Vue warns): there is no same-element order to keep.',
+    'segmented-bar': 'A bar and a legend with no listener; a consumer listener lands on the root.',
     sparkline: 'One svg with no listener of its own; a consumer listener is its only one.',
     spinner: 'One svg, or a status span around it and its words: no listener of its own on either.',
     table: "The table's parts are bare table elements: no listener of their own.",
@@ -1941,6 +1943,13 @@ describe('where a part has no own handler', () => {
             avatar: () => h(RecordAvatar, { initials: 'AB', ...onAll(NO_OWN_EVENTS) }),
         },
         session: { idle: () => h(IdleTimer, { remainingMs: 1000, ...onAll(NO_OWN_EVENTS) }) },
+        'segmented-bar': {
+            bar: () =>
+                h(SegmentedBar, {
+                    segments: [{ id: 'repair', label: 'Repair', value: 1 }],
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
         sparkline: { sparkline: () => h(Sparkline, { values: [1, 2], ...onAll(NO_OWN_EVENTS) }) },
         spinner: {
             alone: () => h(Spinner, onAll(NO_OWN_EVENTS)),
@@ -2216,6 +2225,7 @@ describe('the families', () => {
             'icon',
             'keycap',
             'record-avatar',
+            'segmented-bar',
             'session',
             'sparkline',
             'spinner',

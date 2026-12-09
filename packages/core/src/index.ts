@@ -18,6 +18,7 @@ export * from './richEditorFeatures';
 export * from './sparkline';
 export * from './stepper';
 export * from './timeSeries';
+export * from './segmentShares';
 export * from './timeOfDay';
 export * from './toast';
 export * from './timerClock';

@@ -98,6 +98,7 @@ describe('familyFacts, over the real tree', () => {
             'rich-editor',
             'row-actions',
             'search-select',
+            'segmented-bar',
             'segmented-choice',
             'select',
             'session',

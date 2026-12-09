@@ -2037,6 +2037,29 @@
         "types": ["TimeStep"]
       },
       {
+        "id": "segment-shares",
+        "title": "Segment shares",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "formatShare",
+            "kind": "function",
+            "signature": "(tenths: number, locale?: string) => string",
+            "value": null,
+            "description": "A share in tenths of a percent as text, through `Intl.NumberFormat`'s percent in `locale` (the runtime's own when it is not given): at most one decimal, a trailing zero dropped, so `410` is \"41%\", `94` is \"9.4%\" and `6` is \"0.6%\" in English, and `520` is \"52 %\" in German."
+          },
+          {
+            "name": "segmentShares",
+            "kind": "function",
+            "signature": "(values: readonly number[]) => number[]",
+            "value": null,
+            "description": "The shares of a segmented bar's parts, in tenths of a percent."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "time-of-day",
         "title": "Time of day",
         "family": null,
