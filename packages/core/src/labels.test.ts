@@ -132,6 +132,21 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.chipLocked).toBe('Locked');
     });
 
+    it('ships the copy wording, with the shortcut as a template where it is named', () => {
+        expect(DEFAULT_UI_LABELS.copy).toBe('Copy');
+        expect(DEFAULT_UI_LABELS.copyCode).toBe('Copy the code');
+        expect(DEFAULT_UI_LABELS.copied).toBe('Copied');
+        expect(DEFAULT_UI_LABELS.copyFailed).toBe('Copying did not work. Press {keys} to copy.');
+        expect(DEFAULT_UI_LABELS.copyPressKeys).toBe('Press {keys} to copy.');
+        expect(DEFAULT_UI_LABELS.copyRevealFirst).toBe(
+            'Show the value, then press {keys} to copy.',
+        );
+        expect(DEFAULT_UI_LABELS.copyReveal).toBe('Show the value');
+        expect(DEFAULT_UI_LABELS.copyMasked).toBe('Hidden value');
+        expect(DEFAULT_UI_LABELS.copyOnceTitle).toBe('Copy this value now.');
+        expect(DEFAULT_UI_LABELS.copyOnceText).toBe('It is shown once and cannot be shown again.');
+    });
+
     it('ships twelve comment keys, and one warning that carries the level label inside it', () => {
         const keys = Object.keys(DEFAULT_UI_LABELS).filter((key) => key.startsWith('comments'));
 

@@ -29,6 +29,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/stat-tile', family: 'stat-tile' },
     { path: '/checkbox', family: 'checkbox' },
     { path: '/chip', family: 'chip' },
+    { path: '/copy', family: 'copy' },
     { path: '/code-editor', family: 'code-editor' },
     { path: '/colour-picker', family: 'colour-picker' },
     { path: '/combobox', family: 'combobox' },

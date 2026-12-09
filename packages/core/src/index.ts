@@ -1,5 +1,6 @@
 export * from './appearance';
 export * from './buildStamp';
+export * from './clipboard';
 export * from './colourPalette';
 export * from './cropVariant';
 export * from './dataTable';

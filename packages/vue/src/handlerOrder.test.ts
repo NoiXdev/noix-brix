@@ -24,6 +24,9 @@ import Switch from './components/switch/Switch.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
 import Chip from './components/chip/Chip.vue';
+import CopyButton from './components/copy/CopyButton.vue';
+import CopyField from './components/copy/CopyField.vue';
+import CodeSnippet from './components/copy/CodeSnippet.vue';
 import DataTable from './components/data-table/DataTable.vue';
 import RowActions from './components/row-actions/RowActions.vue';
 import AppearancePicker from './components/appearance-picker/AppearancePicker.vue';
@@ -139,6 +142,9 @@ beforeAll(() => {
 const here = dirname(fileURLToPath(import.meta.url));
 
 const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** How many times a row's stand-in clipboard has been written to. */
+let copyWrites = 0;
 
 /** What the parts under test report, reset for every row. */
 const seen = { emitted: [] as string[] };
@@ -265,6 +271,7 @@ const watchTrackedPress = () => {
     });
 };
 afterEach(() => {
+    Reflect.deleteProperty(navigator, 'clipboard');
     trackSpy?.mockRestore();
     trackSpy = undefined;
     Object.defineProperty(Object.getPrototypeOf(ref(false)), 'value', refValue);
@@ -1151,6 +1158,28 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'copy',
+        part: 'the button',
+        mount: () => {
+            copyWrites = 0;
+            Object.defineProperty(navigator, 'clipboard', {
+                configurable: true,
+                value: {
+                    writeText: () => {
+                        copyWrites += 1;
+                        return Promise.resolve();
+                    },
+                },
+            });
+            return h(CopyButton, { value: 'job 1042', label: 'Copy job link', ...on('click') });
+        },
+        target: (root) => $(root, '[data-slot="copy-button"]'),
+        event: 'click',
+        effect: () => copyWrites > 0,
+        applied: (root) => $(root, '[data-slot="copy-status"]').textContent === 'Copied',
+        veto: 'none',
+    },
+    {
         family: 'data-table',
         part: 'the root',
         mount: () =>
@@ -1316,6 +1345,20 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         part: 'the remove button',
         mount: () => h(Chip, { label: 'road bike', kind: 'removable', ...on('click') }),
         acting: (root) => $(root, '[data-slot="chip-remove"]'),
+        event: 'click',
+    },
+    {
+        family: 'copy',
+        part: "the field's reveal toggle",
+        mount: () => h(CopyField, { value: 'wk_test_4f9a', masked: true, ...on('click') }),
+        acting: (root) => $(root, '[data-slot="copy-field-reveal"]'),
+        event: 'click',
+    },
+    {
+        family: 'copy',
+        part: "the snippet's copy button",
+        mount: () => h(CodeSnippet, { code: 'workshop-labels print', ...on('click') }),
+        acting: (root) => $(root, '[data-slot="copy-button"]'),
         event: 'click',
     },
     {
@@ -1486,6 +1529,7 @@ const ANCESTOR: Record<string, string> = {
     'code-editor':
         "The editing surface takes the editor library's listeners; a consumer listener lands on the root.",
     chip: 'The remove button acts; a consumer listener lands on the chip around it.',
+    copy: "The field's reveal toggle and the snippet's copy button act; a consumer listener lands on the field or the snippet around them.",
     comments: "The composer's send button acts; a consumer listener lands on the composer's root.",
     'data-table':
         "A row click and a row key (own listeners on private rows) act on the row; a consumer listener lands on the table's root.",
@@ -1832,6 +1876,7 @@ describe('the families', () => {
             'label: the label, mousedown',
             'rating: the slider, keydown',
             'chip: the toggle, click',
+            'copy: the button, click',
             'data-table: the root, keydown',
             'row-actions: the root, contextmenu',
             'appearance-picker: the popover layout, keydown',
@@ -1881,6 +1926,7 @@ describe('the families', () => {
             'chip',
             'code-editor',
             'comments',
+            'copy',
             'data-table',
             'disclosure',
             'empty-state',

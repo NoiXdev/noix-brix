@@ -144,6 +144,7 @@ export {
 } from './components/menu';
 export { PinField } from './components/pin-field';
 export { Combobox } from './components/combobox';
+export { CodeSnippet, CopyButton, CopyField } from './components/copy';
 export { SearchSelect } from './components/search-select';
 export type { SearchSelectOption } from './components/search-select';
 export { BuildStamp } from './components/build-stamp';

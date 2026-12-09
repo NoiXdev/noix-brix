@@ -141,6 +141,12 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   hands focus on to its neighbour when it goes; `toggle` is a filter button with `pressed`,
   `defaultPressed` and `onPressedChange`. `locked` draws a lock, no remove button and a reason for
   assistive technology.
+- `Copy`: `CopyButton`, `CopyField` and `CodeSnippet`, which copy a value and say so for two
+  seconds. The button's name never changes; the tick, a polite announcement and (icon-only) a
+  tooltip say "Copied". The field is read-only and monospace, and can be `masked` (a reveal toggle;
+  the value stays out of the document until shown) or `once` (a warning strip). The snippet sits on
+  the code surface. When the clipboard refuses, the field and snippet select their text and hint
+  at the keys.
 - `Tooltip`: a short hint for a control that takes focus. It opens after 500 ms of hover (`delay`) and
   at once on keyboard focus, with no wait for a neighbour within 300 ms of the last one closing, and
   closes on Escape without closing the dialog that holds the trigger. It describes the trigger by

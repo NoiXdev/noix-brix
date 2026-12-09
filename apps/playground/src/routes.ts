@@ -199,6 +199,12 @@ export const routes = [
         component: () => import('./views/ChipView.vue'),
     },
     {
+        path: '/copy',
+        name: 'copy',
+        meta: { nav: 'Copy' },
+        component: () => import('./views/CopyView.vue'),
+    },
+    {
         path: '/keycap',
         name: 'keycap',
         meta: { nav: 'Keycap' },

@@ -1161,6 +1161,36 @@
         "types": ["Build"]
       },
       {
+        "id": "clipboard",
+        "title": "Clipboard",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "copyShortcutKeys",
+            "kind": "function",
+            "signature": "(platform?: string) => string[]",
+            "value": null,
+            "description": "The keys that copy the selection by hand: `['⌘', 'C']` on an Apple platform, `['Ctrl', 'C']` anywhere else. `platform` is read from `navigator.userAgentData?.platform`, then `navigator.platform`, when it is not given; with no `navigator` the answer is the Ctrl form."
+          },
+          {
+            "name": "selectElementText",
+            "kind": "function",
+            "signature": "(element: Element) => void",
+            "value": null,
+            "description": "Selects the whole text of `element` in the document's selection, replacing what was selected, so that the keys `copyShortcutKeys` names copy it. Does nothing where there is no selection API."
+          },
+          {
+            "name": "writeToClipboard",
+            "kind": "function",
+            "signature": "(text: string) => Promise<boolean>",
+            "value": null,
+            "description": "Writes `text` to the clipboard through the asynchronous Clipboard API and answers whether it got there: `true` once the write has resolved, `false` when the API is absent (no `navigator`, an insecure context) or the write is refused or throws. It never throws, and it never falls back to `document.execCommand`: a caller that gets `false` offers the text for the user to copy by hand (see `selectElementText` and `copyShortcutKeys`)."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "colour-palette",
         "title": "Colour palette",
         "family": null,

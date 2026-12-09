@@ -1,0 +1,249 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, ref } from 'vue';
+import CopyField from './CopyField.vue';
+
+const mounted: VueWrapper[] = [];
+const VALUE = 'https://workshop.example.test/jobs/1042';
+const KEY = 'wk_test_4f9a2c7e81b3d6a05e';
+
+class Observer {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+}
+
+/** The accessible name of `el`: `aria-labelledby`, else `aria-label`; hidden parts skipped. */
+function nameOf(el: Element): string {
+    const text = (node: Node): string => {
+        if (node.nodeType === 3) return node.textContent ?? '';
+        if (!(node instanceof Element) || node.getAttribute('aria-hidden') === 'true') return '';
+        return [...node.childNodes].map(text).join('');
+    };
+    const ids = el.getAttribute('aria-labelledby');
+    if (ids) {
+        return ids
+            .split(/\s+/)
+            .map((id) => document.getElementById(id))
+            .filter((node): node is HTMLElement => node !== null)
+            .map((node) => [...node.childNodes].map(text).join(''))
+            .join(' ')
+            .trim();
+    }
+    return el.getAttribute('aria-label') ?? text(el).trim();
+}
+
+function stubClipboard(write: (text: string) => Promise<void> = () => Promise.resolve()) {
+    const writeText = vi.fn(write);
+    vi.stubGlobal('navigator', { clipboard: { writeText }, platform: 'Win32' });
+    return writeText;
+}
+const refuse = (): void => void vi.stubGlobal('navigator', { platform: 'Win32' });
+
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.stubGlobal('ResizeObserver', Observer);
+    vi.stubGlobal('IntersectionObserver', Observer);
+});
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+    window.getSelection()?.removeAllRanges();
+});
+
+function mountField(
+    props: Record<string, unknown> = {},
+    slots: Record<string, () => unknown> = {},
+) {
+    const wrapper = mount(CopyField, {
+        props: { value: VALUE, label: 'Copy job link', ...props },
+        slots: slots as never,
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+const $ = <T extends Element = HTMLElement>(slot: string): T | null =>
+    document.querySelector<T>(`[data-slot="${slot}"]`);
+const copyButton = (): HTMLButtonElement => $<HTMLButtonElement>('copy-button')!;
+const reveal = (): HTMLButtonElement => $<HTMLButtonElement>('copy-field-reveal')!;
+const settle = async (): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+};
+const press = async (el: HTMLElement): Promise<void> => {
+    el.click();
+    await settle();
+};
+
+describe('CopyField', () => {
+    it('shows the value read-only in monospace', () => {
+        mountField();
+        const value = $('copy-field-value')!;
+        expect(value.tagName).toBe('CODE');
+        expect(value.textContent).toBe(VALUE);
+        for (const cls of ['font-mono', 'truncate', 'text-foreground', 'flex-1'])
+            expect(value.classList.contains(cls)).toBe(true);
+        expect($('copy-field-box')!.className).toContain('bg-muted/40');
+        expect($('copy-field-box')!.className).toContain('border-border');
+        expect(document.querySelector('input')).toBeNull();
+        expect(nameOf(copyButton())).toBe('Copy job link');
+        expect(copyButton().classList.contains('text-muted-foreground')).toBe(true);
+        expect(copyButton().getAttribute('data-size')).toBe('icon-sm');
+    });
+
+    it('copies the value and emits copied', async () => {
+        const writeText = stubClipboard();
+        const wrapper = mountField();
+        await press(copyButton());
+        expect(writeText).toHaveBeenCalledWith(VALUE);
+        expect(wrapper.emitted('copied')).toEqual([[VALUE]]);
+        expect($('copy-hint')).toBeNull();
+    });
+
+    it('selects its text and shows the shortcut hint when copying fails', async () => {
+        refuse();
+        const wrapper = mountField();
+        await press(copyButton());
+        expect(window.getSelection()?.toString()).toBe(VALUE);
+        const hint = $('copy-hint')!;
+        expect(hint.textContent).toBe('Press Ctrl+C to copy.');
+        expect(hint.querySelectorAll('kbd')).toHaveLength(2);
+        expect(wrapper.emitted('copy-failed')).toHaveLength(1);
+    });
+
+    it('takes the hint away on the next successful copy and when the value changes', async () => {
+        refuse();
+        const wrapper = mountField();
+        await press(copyButton());
+        expect($('copy-hint')).not.toBeNull();
+        stubClipboard();
+        await press(copyButton());
+        expect($('copy-hint')).toBeNull();
+        refuse();
+        await press(copyButton());
+        expect($('copy-hint')).not.toBeNull();
+        await wrapper.setProps({ value: 'https://workshop.example.test/jobs/1043' });
+        expect($('copy-hint')).toBeNull();
+    });
+
+    it('keeps a masked value out of the document until revealed', async () => {
+        const wrapper = mountField({ masked: true, value: KEY });
+        const value = $('copy-field-value')!;
+        expect(document.body.textContent).not.toContain(KEY);
+        expect(value.querySelector('[aria-hidden="true"]')!.textContent).toBe('•'.repeat(24));
+        expect(value.textContent).toContain('Hidden value');
+        expect(reveal().getAttribute('aria-pressed')).toBe('false');
+        await press(reveal());
+        expect(reveal().getAttribute('aria-pressed')).toBe('true');
+        expect($('copy-field-value')!.textContent).toBe(KEY);
+        expect(wrapper.emitted('update:revealed')).toEqual([[true]]);
+    });
+
+    it('draws the same number of bullets whatever the length', () => {
+        mountField({ masked: true, value: 'a' });
+        const a = $('copy-field-value')!.querySelector('[aria-hidden="true"]')!.textContent;
+        document.body.innerHTML = '';
+        mountField({ masked: true, value: KEY + KEY });
+        expect($('copy-field-value')!.querySelector('[aria-hidden="true"]')!.textContent).toBe(a);
+    });
+
+    it('copies a masked value without revealing it', async () => {
+        const writeText = stubClipboard();
+        mountField({ masked: true, value: KEY });
+        await press(copyButton());
+        expect(writeText).toHaveBeenCalledWith(KEY);
+        expect(document.body.textContent).not.toContain(KEY);
+    });
+
+    it('a masked field does not reveal itself when copying fails', async () => {
+        refuse();
+        mountField({ masked: true, value: KEY });
+        await press(copyButton());
+        expect($('copy-hint')!.textContent).toBe('Show the value, then press Ctrl+C to copy.');
+        expect(document.body.textContent).not.toContain(KEY);
+        expect(window.getSelection()?.toString()).toBe('');
+        expect(reveal().getAttribute('aria-pressed')).toBe('false');
+        await press(reveal());
+        expect($('copy-hint')!.textContent).toBe('Press Ctrl+C to copy.');
+        expect(window.getSelection()?.toString()).toBe(KEY);
+    });
+
+    it('toggles the reveal with aria-pressed and a stable name', async () => {
+        mountField({ masked: true, value: KEY });
+        expect(nameOf(reveal())).toBe('Show the value');
+        const before = reveal().querySelector('svg')!.innerHTML;
+        await press(reveal());
+        expect(nameOf(reveal())).toBe('Show the value');
+        expect(reveal().querySelector('svg')!.innerHTML).not.toBe(before);
+        expect(reveal().getAttribute('data-size')).toBe('icon-sm');
+        const buttons = [...document.querySelectorAll('[data-slot="copy-field-box"] button')];
+        expect(buttons.map((b) => b.getAttribute('data-slot'))).toEqual([
+            'copy-field-reveal',
+            'copy-button',
+        ]);
+    });
+
+    it('has no reveal toggle when it is not masked', () => {
+        mountField();
+        expect(reveal()).toBeNull();
+    });
+
+    it('lets the revealed state be driven', async () => {
+        const open = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(CopyField, {
+                        value: KEY,
+                        masked: true,
+                        revealed: open.value,
+                        'onUpdate:revealed': (next: boolean) => (open.value = next),
+                    }),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        expect($('copy-field-value')!.textContent).toBe(KEY);
+        await press(reveal());
+        expect(open.value).toBe(false);
+        expect(document.body.textContent).not.toContain(KEY);
+    });
+
+    it('draws the shown-once strip joined to the field', () => {
+        const wrapper = mountField({ once: true, value: KEY });
+        const root = wrapper.get('[data-slot="copy-field"]');
+        expect(root.classes()).toEqual(
+            expect.arrayContaining(['rounded-[10px]', 'border', 'border-warning/40']),
+        );
+        expect(root.classes()).not.toContain('overflow-hidden');
+        const strip = $('copy-field-warning')!;
+        expect(strip.className).toContain('bg-warning/10');
+        expect(strip.className).toContain('text-warning-on-wash');
+        expect(strip.textContent).toBe(
+            'Copy this value now. It is shown once and cannot be shown again.',
+        );
+        expect(strip.querySelector('b')!.textContent).toBe('Copy this value now.');
+        expect(strip.querySelector('svg')).not.toBeNull();
+        const box = $('copy-field-box')!;
+        for (const cls of ['rounded-none', 'border-0', 'bg-transparent'])
+            expect(box.classList.contains(cls)).toBe(true);
+        expect(strip.nextElementSibling).toBe(box);
+    });
+
+    it('takes the warning slot', () => {
+        mountField({ once: true }, { warning: () => 'Keep this key safe' });
+        expect($('copy-field-warning')!.textContent).toBe('Keep this key safe');
+    });
+
+    it('has no strip unless once, and merges a class onto the root', () => {
+        const wrapper = mount(CopyField, { props: { value: VALUE }, attrs: { class: 'max-w-md' } });
+        expect(wrapper.find('[data-slot="copy-field-warning"]').exists()).toBe(false);
+        expect(wrapper.get('[data-slot="copy-field"]').classes()).toContain('max-w-md');
+        wrapper.unmount();
+    });
+});

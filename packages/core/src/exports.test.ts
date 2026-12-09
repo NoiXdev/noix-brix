@@ -48,6 +48,13 @@ describe('package exports', () => {
         expect(typeof barrel.returnFocusTo).toBe('function');
     });
 
+    it('offers the clipboard helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.writeToClipboard).toBe('function');
+        expect(typeof barrel.copyShortcutKeys).toBe('function');
+        expect(typeof barrel.selectElementText).toBe('function');
+    });
+
     it('offers the toast clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.startToastClock).toBe('function');

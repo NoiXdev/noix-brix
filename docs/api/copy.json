@@ -1,0 +1,482 @@
+{
+  "schema": 1,
+  "family": "copy",
+  "title": "Copy",
+  "group": "Display",
+  "summary": "A button that copies a value, a read-only field with that button attached, and a code snippet with it in the corner.",
+  "playground": {
+    "vue": "/copy",
+    "react": "/copy"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "CodeSnippet",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A block of code to read and copy, on the code surface (`--code-foreground` on `--code-surface`, the editor's roles; the surface does not follow the mode). It draws the text as it is, with no syntax colouring and no wrapping: a long line scrolls, and the code is a tab stop so that it can be scrolled from the keyboard, with the ordinary focus ring (on the page, where the code ink would vanish in a light mode).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "code",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The code, as it is drawn and copied.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The copy button's name.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "copy-failed",
+            "payload": "",
+            "description": "The code could not be copied.",
+            "source": "brix"
+          },
+          {
+            "name": "copied",
+            "payload": "value: string",
+            "description": "The code is on the clipboard: what was copied.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "CopyButton",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A button that copies a value to the clipboard and says so for two seconds. Its name never changes (\"Copy job link\"): the confirmation is a polite announcement in a live region, the glyph turning into a tick, and, on the icon-only form, a tooltip reading \"Copied\" that the button holds open for the window. `getValue` wins over `value` and may be asynchronous; a throw or a rejection is a failure, like a clipboard that refuses.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What is copied.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "getValue",
+            "type": "() => string | Promise<string>",
+            "required": false,
+            "default": "undefined",
+            "description": "Where the text comes from instead of `value`: awaited; a throw or rejection is a failure.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The button's name. It never changes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labelled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the label as text beside the glyph, in an outlined small button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'default' | 'sm' | 'xs'",
+            "required": false,
+            "default": "'default'",
+            "description": "The icon-only button's size. A labelled button is always small.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "surface",
+            "type": "'default' | 'code'",
+            "required": false,
+            "default": "'default'",
+            "description": "`code` re-inks the button for the code surface.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the button out of use.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "copy-failed",
+            "payload": "",
+            "description": "The text could not be copied.",
+            "source": "brix"
+          },
+          {
+            "name": "copied",
+            "payload": "value: string",
+            "description": "The text is on the clipboard: what was copied.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "CopyField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A read-only field that shows one value in monospace, with a copy button attached. The value is on one line with an ellipsis where it does not fit; the whole value is what is copied.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The value shown and copied.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The copy button's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "masked",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows bullets in place of the value until it is revealed.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "once",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the shown-once warning strip.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "revealed",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether a masked value is shown, as `v-model:revealed`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:revealed"],
+        "events": [
+          {
+            "name": "copy-failed",
+            "payload": "",
+            "description": "The value could not be copied.",
+            "source": "brix"
+          },
+          {
+            "name": "copied",
+            "payload": "value: string",
+            "description": "The value is on the clipboard: what was copied.",
+            "source": "brix"
+          },
+          {
+            "name": "update:revealed",
+            "payload": "value: boolean",
+            "description": "Emitted with the new value when `revealed` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "warning",
+            "props": "",
+            "description": "The shown-once strip's text, in place of the default two sentences."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { CodeSnippet, CopyField } from '@noix-dev/brix-vue';\n\nconst commands = 'workshop-labels pair \"bench-2\"\\nworkshop-labels print --job 1042';\n</script>\n\n<template>\n    <CopyField value=\"https://workshop.example.test/jobs/1042\" label=\"Copy job link\" />\n    <CodeSnippet :code=\"commands\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "CodeSnippet",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A block of code to read and copy, on the code surface (`--code-foreground` on `--code-surface`, the editor's roles; the surface does not follow the mode). It draws the text as it is, with no syntax colouring and no wrapping: a long line scrolls, and the code is a tab stop so that it can be scrolled from the keyboard, with the ordinary focus ring (on the page, where the code ink would vanish in a light mode).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "code",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The code, as it is drawn and copied.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The copy button's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCopied",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The code is on the clipboard: what was copied.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCopyFailed",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The code could not be copied.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "CopyButton",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A button that copies a value to the clipboard and says so for two seconds. Its name never changes (\"Copy job link\"): the confirmation is a polite announcement in a live region, the glyph turning into a tick, and, on the icon-only form, a tooltip reading \"Copied\" that the button holds open for the window. `getValue` wins over `value` and may be asynchronous; a throw or a rejection is a failure, like a clipboard that refuses.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What is copied.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "getValue",
+            "type": "() => string | Promise<string>",
+            "required": false,
+            "default": null,
+            "description": "Where the text comes from instead of `value`: awaited; a throw or rejection is a failure.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The button's name. It never changes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labelled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the label as text beside the glyph, in an outlined small button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'default' | 'sm' | 'xs'",
+            "required": false,
+            "default": "'default'",
+            "description": "The icon-only button's size. A labelled button is always small.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "surface",
+            "type": "'default' | 'code'",
+            "required": false,
+            "default": "'default'",
+            "description": "`code` re-inks the button for the code surface.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCopied",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The text is on the clipboard: what was copied.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCopyFailed",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The text could not be copied.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "CopyField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A read-only field that shows one value in monospace, with a copy button attached. The value is on one line with an ellipsis where it does not fit; the whole value is what is copied.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The value shown and copied.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The copy button's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "masked",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows bullets in place of the value until it is revealed.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "once",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the shown-once warning strip.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "revealed",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether a masked value is shown. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultRevealed",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether a masked value starts shown while the field keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRevealedChange",
+            "type": "(revealed: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with what the toggle asks for.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCopied",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The value is on the clipboard: what was copied.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCopyFailed",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The value could not be copied.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "warning",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The shown-once strip's text, in place of the default two sentences.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { CodeSnippet, CopyField } from '@noix-dev/brix-react';\n\nconst commands = 'workshop-labels pair \"bench-2\"\\nworkshop-labels print --job 1042';\n\nexport function Example() {\n    return (\n        <>\n            <CopyField value=\"https://workshop.example.test/jobs/1042\" label=\"Copy job link\" />\n            <CodeSnippet code={commands} />\n        </>\n    );\n}\n"
+  }
+}
