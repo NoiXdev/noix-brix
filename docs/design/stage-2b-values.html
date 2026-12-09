@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 2b, values</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tokens/density.css?v=2">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 2 mockups — a proposal awaiting approval, not a record of one.
+
+   Every colour in this stylesheet is a role, with one labelled exception: the
+   block under "today's hue tones" restates the five fixed-palette badge tones
+   the badge ships today, so the proposed tones can be judged beside them.
+   Washes are color-mix in oklab at the share the contract gates (10%), which
+   is what a `/10` utility compiles to.
+
+   The same stylesheet is inlined in all three stage 2 pages, so a class means
+   the same thing on each of them.
+   --------------------------------------------------------------------------- */
+main{max-width:1180px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+h4{margin:0;font-family:var(--font-heading)}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:78ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.cap code,.ns code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.r{display:flex;flex-wrap:wrap;gap:var(--s5);align-items:flex-start}
+.r.tight{gap:var(--s3)}
+.r.mid{align-items:center}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5);align-items:start}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5);align-items:start}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s4)}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:46ch}
+.sub{margin:var(--s6) 0 var(--s3);font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.tok{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--primary-on-wash)}
+.fig{font-variant-numeric:tabular-nums}
+.cap b{white-space:nowrap}
+.alt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;background:var(--foreground);color:var(--background);font-size:11px;font-weight:800}
+.note{margin-top:var(--s5);padding:var(--s4);border-left:3px solid var(--primary);background:var(--muted);border-radius:0 var(--radius) var(--radius) 0}
+.note p{margin:0;max-width:86ch}
+.note p+p{margin-top:var(--s3)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:6px;max-width:92ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:92ch}
+.ns b{color:var(--foreground)}
+.host{padding:var(--s5);border:1px dashed var(--border);border-radius:var(--radius)}
+.oncard{padding:var(--s4);border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4)}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--destructive);font-weight:600}
+.ok{font-weight:600}
+
+/* ---- focus: the control-state recipe, live and drawn -------------------- */
+main :is(button,a,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)!important}
+.fvi{box-shadow:inset 0 0 0 2px var(--ring)!important}
+.off{opacity:.5;cursor:not-allowed!important}
+
+/* ---- the one tone vocabulary ------------------------------------------- */
+.t-neutral{--tg:var(--muted);--tb:var(--border);--ti:var(--foreground);--td:var(--muted-foreground)}
+.t-info{--tg:color-mix(in oklab,var(--primary) 10%,transparent);--tb:color-mix(in oklab,var(--primary) 40%,transparent);--ti:var(--primary-on-wash);--td:var(--primary)}
+.t-success{--tg:color-mix(in oklab,var(--success) 10%,transparent);--tb:color-mix(in oklab,var(--success) 40%,transparent);--ti:var(--success-on-wash);--td:var(--success)}
+.t-warning{--tg:color-mix(in oklab,var(--warning) 10%,transparent);--tb:color-mix(in oklab,var(--warning) 40%,transparent);--ti:var(--warning-on-wash);--td:var(--warning)}
+.t-danger{--tg:color-mix(in oklab,var(--destructive) 10%,transparent);--tb:color-mix(in oklab,var(--destructive) 40%,transparent);--ti:var(--destructive-on-wash);--td:var(--destructive)}
+.t-neutral-a{--tg:var(--muted);--tb:var(--border);--ti:var(--muted-foreground);--td:var(--muted-foreground)}
+
+/* ---- buttons, as the button family draws them --------------------------- */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:8px;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;background:transparent;color:var(--foreground);text-decoration:none}
+.bt.solid{background:var(--primary);color:var(--primary-foreground)}
+.bt.outline{border-color:var(--border);background:var(--background)}
+.bt.ghost:hover,.bt.outline:hover{background:var(--muted)}
+.bt.sm{height:28px;font-size:12.8px}
+.bt.ico{width:32px;padding:0}
+.bt.ico.sm{width:28px}
+.bt.ico.xs{width:24px;height:24px;border-radius:6px}
+.bt.ico.xs .ic{width:13px;height:13px}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer;border-radius:3px}
+.kbd{display:inline-flex;min-width:1.5em;justify-content:center;padding:1px 6px;border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;background:var(--muted);color:var(--foreground);font-size:10.5px;line-height:16px;font-weight:600}
+
+/* ---- tooltip ------------------------------------------------------------ */
+.tipw{display:inline-flex;flex-direction:column;align-items:center;gap:7px}
+.tipw.below{flex-direction:column-reverse}
+.tipw.left{flex-direction:row}
+.tipw.right{flex-direction:row-reverse}
+.tip{position:relative;display:inline-flex;align-items:center;gap:8px;padding:5px 9px;border-radius:6px;font-size:12px;font-weight:500;line-height:1.35;background:var(--foreground);color:var(--background);white-space:nowrap}
+.tip.wrap{white-space:normal;max-width:240px}
+.tip::after{content:"";position:absolute;width:8px;height:8px;background:inherit;transform:rotate(45deg);left:calc(50% - 4px);bottom:-3px}
+.tipw.below>.tip::after{bottom:auto;top:-3px}
+.tipw.left>.tip::after{left:auto;right:-3px;bottom:calc(50% - 4px)}
+.tipw.right>.tip::after{left:-3px;bottom:calc(50% - 4px)}
+.tip.pop{background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 12px color-mix(in oklab,var(--foreground) 16%,transparent)}
+.tip.pop::after{display:none}
+time.rt{border-radius:3px}
+
+/* ---- callout ------------------------------------------------------------ */
+.co{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px;align-items:start;padding:12px 14px;border:1px solid var(--tb);border-radius:var(--radius);background:var(--tg);color:var(--ti);font-size:13px;line-height:1.45}
+.co>.ic{width:18px;height:18px;margin-top:1px}
+.co .ti{display:block;font-weight:700}
+.co .ti+.bd{margin-top:2px}
+.co .ac{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:10px}
+.co .lk{color:inherit}
+.co .x{display:grid;place-items:center;width:24px;height:24px;margin:-3px -5px 0 0;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+.co.fg .bd{color:var(--foreground)}
+.co.banner{border-width:0 0 1px;border-radius:0;align-items:center;padding:9px 16px}
+.co.banner .ac{margin-top:0}
+.co.banner .row1{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.co.banner .x{margin-top:0}
+.co.solid{border-color:transparent}
+.co.solid.t-warning{background:var(--warning);color:var(--warning-foreground)}
+.co.solid.t-success{background:var(--success);color:var(--success-foreground)}
+.co.solid.t-info{background:var(--primary);color:var(--primary-foreground)}
+.shell{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--background)}
+.topbar{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--background);font-size:13px}
+.topbar .brand{font-weight:700}
+.topbar .sp{margin-left:auto}
+.pagearea{padding:var(--s4) var(--s5)}
+
+/* ---- empty and page states ---------------------------------------------- */
+.es{display:grid;justify-items:center;text-align:center;gap:6px;padding:32px 24px}
+.es .tile{display:grid;place-items:center;width:44px;height:44px;margin-bottom:6px;border-radius:12px;background:var(--muted);color:var(--muted-foreground)}
+.es .tile.tone{background:var(--tg);color:var(--ti)}
+.es .tile .ic{width:20px;height:20px}
+.es.bare .tile{background:transparent;width:auto;height:auto}
+.es.bare .tile .ic{width:28px;height:28px}
+.es h4{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.es p{font-size:13px;color:var(--muted-foreground);max-width:44ch}
+.es .ac{display:flex;gap:8px;margin-top:10px}
+.es.page{padding:72px 24px}
+.es.page .tile{width:56px;height:56px;border-radius:16px}
+.es.page .tile .ic{width:26px;height:26px}
+.es.page h4{font-size:20px}
+.es.page p{font-size:14px}
+.sk{display:block;height:10px;border-radius:5px;background:var(--muted)}
+.skrows{display:grid;gap:14px;padding:18px 16px}
+.skrows>div{display:grid;grid-template-columns:60px 1.2fr 1fr 80px;gap:16px;align-items:center}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{height:36px;padding:0 12px;text-align:left;font-size:12px;font-weight:600;color:var(--muted-foreground);border-bottom:1px solid var(--border)}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--border)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.num{font-variant-numeric:tabular-nums;text-align:right}
+
+/* ---- disclosure --------------------------------------------------------- */
+.ds>button{display:flex;width:100%;align-items:center;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--foreground);font-size:13.5px;font-weight:600;text-align:left;cursor:pointer}
+.ds>button:hover{background:var(--muted)}
+.ds .car{width:15px;height:15px;opacity:.5;stroke-width:2.5;transition:transform .15s}
+.ds[data-open=false] .car{transform:rotate(-90deg)}
+.ds .end{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
+.ds .pn{padding:2px 10px 12px 33px;font-size:13px;color:var(--muted-foreground)}
+.ds[data-open=false] .pn{display:none}
+.ds.endcar .pn{padding-left:10px}
+.dsl>.ds+.ds{border-top:1px solid var(--border)}
+.dsl>.ds{padding:2px 0}
+
+/* ---- badge and chip ------------------------------------------------------ */
+.bdg{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;font-size:10.5px;line-height:15px;font-weight:700;white-space:nowrap;background:var(--tg);color:var(--ti)}
+.bdg .dot,.dot{width:6px;height:6px;flex:none;border-radius:50%;background:var(--td)}
+.bdg .ic{width:11px;height:11px;stroke-width:2.6}
+/* today's hue tones: the fixed-palette values the badge family ships, restated */
+.hue-neutral{background:var(--muted);color:var(--muted-foreground)}
+.hue-gray{background:oklch(96.7% 0.003 264.542);color:oklch(44.6% 0.03 256.802)}
+.hue-blue{background:oklch(97% 0.014 254.604);color:oklch(48.8% 0.243 264.376)}
+.hue-teal{background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.hue-orange{background:color-mix(in oklab,var(--brand-alt) 10%,transparent);color:var(--brand-alt-dark)}
+.hue-purple{background:oklch(97.7% 0.014 308.299);color:oklch(49.6% 0.265 301.924)}
+.hue-green{background:oklch(98.2% 0.018 155.826);color:oklch(52.7% 0.154 150.069)}
+.hue-red{background:oklch(97.1% 0.013 17.38);color:oklch(50.5% 0.213 27.518)}
+html.dark .hue-gray{background:color-mix(in oklab,white 10%,transparent);color:color-mix(in oklab,white 70%,transparent)}
+html.dark .hue-blue{background:color-mix(in oklab,oklch(62.3% 0.214 259.815) 15%,transparent);color:oklch(80.9% 0.105 251.813)}
+html.dark .hue-teal{background:color-mix(in oklab,var(--primary) 15%,transparent)}
+html.dark .hue-orange{background:color-mix(in oklab,var(--brand-alt) 15%,transparent);color:var(--brand-alt-light)}
+html.dark .hue-purple{background:color-mix(in oklab,oklch(62.7% 0.265 303.9) 15%,transparent);color:oklch(82.7% 0.119 306.383)}
+html.dark .hue-green{background:color-mix(in oklab,oklch(72.3% 0.219 149.579) 15%,transparent);color:oklch(87.1% 0.15 154.449)}
+html.dark .hue-red{background:color-mix(in oklab,oklch(63.7% 0.237 25.331) 15%,transparent);color:oklch(80.8% 0.114 19.571)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border)}
+.tabs>span{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:12.5px;font-weight:600;color:var(--muted-foreground)}
+.tabs>span.on{color:var(--primary-on-wash);border-bottom-color:var(--primary);font-weight:700}
+.cnt{padding:0 6px;border-radius:99px;font-size:10px;line-height:16px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--tg);color:var(--ti)}
+.cnt.today{background:var(--accent-tint);color:var(--primary-on-wash)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid transparent;border-radius:99px;font:inherit;font-size:12px;line-height:18px;white-space:nowrap;background:var(--tg);color:var(--ti)}
+.chip .ic{width:13px;height:13px}
+.chip .n{font-variant-numeric:tabular-nums;font-weight:700}
+.chip .rm{display:grid;place-items:center;width:16px;height:16px;margin-right:-5px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.chip .rm .ic{width:11px;height:11px;stroke-width:2.6}
+.chip.tg{background:transparent;border-color:var(--border);color:var(--foreground);cursor:pointer}
+.chip.tg:hover{background:var(--accent)}
+.chip.tg[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground);font-weight:600}
+.chip.tg.wash[aria-pressed=true]{background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.chip.tg .ck{display:none}
+.chip.tg.wash[aria-pressed=true] .ck{display:block}
+.chip.tg[aria-pressed=true].fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)!important}
+
+/* ---- copy --------------------------------------------------------------- */
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.cf{display:flex;align-items:center;gap:2px;height:36px;padding:0 4px 0 10px;border:1px solid var(--border);border-radius:8px;background:color-mix(in oklab,var(--muted) 40%,transparent);max-width:440px}
+.cf code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--foreground)}
+.cf .bt{color:var(--muted-foreground)}
+.cf .bt:hover{color:var(--foreground)}
+.done-ink{color:var(--success)!important}
+.sel{background:Highlight;color:HighlightText}
+.snip{position:relative;max-width:560px;padding:12px 48px 12px 14px;border-radius:10px;background:var(--code-surface);color:var(--code-foreground);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.6;white-space:pre;overflow:auto}
+.snip .cm{color:var(--syntax-comment)}
+.snip .kw{color:var(--syntax-keyword)}
+.snip .st{color:var(--syntax-string)}
+.snip .bt{position:absolute;top:6px;right:6px;color:var(--code-foreground)}
+.snip .bt:hover{background:color-mix(in oklab,var(--code-foreground) 14%,transparent)}
+.snip .bt.fvc{box-shadow:0 0 0 2px var(--code-surface),0 0 0 4px var(--code-foreground)}
+.once{max-width:440px;border:1px solid color-mix(in oklab,var(--warning) 40%,transparent);border-radius:10px;overflow:hidden}
+.once .wn{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);font-size:12.5px}
+.once .wn .ic{margin-top:1px}
+.once .cf{border:0;border-radius:0;max-width:none;background:transparent}
+.hint{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--muted-foreground)}
+.hint.warn{color:var(--warning-on-wash)}
+
+/* ---- description list --------------------------------------------------- */
+dl.dl{display:grid;gap:10px 24px;margin:0;font-size:13.5px}
+dl.dl.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+dl.dl>div{min-width:0}
+dl.dl dt{font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+dl.dl dd{display:flex;align-items:center;gap:4px;min-width:0;margin:0}
+dl.dl dd>.v{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:3px}
+dl.dl dd .bt{color:var(--muted-foreground);margin:-4px 0}
+dl.dl.side{gap:0}
+dl.dl.side>div{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--border)}
+dl.dl.side>div:last-child{border-bottom:0}
+dl.dl.side dt{font-size:12.5px;font-weight:500}
+.ph{color:var(--muted-foreground)}
+.hovonly .bt{visibility:hidden}
+.hovonly>div:hover .bt,.hovonly .bt:focus-visible,.hovonly .show .bt{visibility:visible}
+
+/* ---- change diff -------------------------------------------------------- */
+.cd{display:grid;gap:8px;font-size:13px}
+.cd .rw{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:12px;align-items:baseline}
+.cd .f{font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.cd .v{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;min-width:0}
+.cd del{color:var(--muted-foreground);text-decoration:line-through}
+.cd ins{text-decoration:none;font-weight:600;color:var(--foreground)}
+.cd .ar{width:13px;height:13px;align-self:center;color:var(--muted-foreground)}
+.cd .none{font-style:italic;color:var(--muted-foreground)}
+.cd.col del{padding:0 5px;border-radius:4px;background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.cd.col ins{padding:0 5px;border-radius:4px;background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.cd.inline{display:inline-flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline}
+.cd .more{font-size:12px}
+
+/* ---- radio group and choice cards --------------------------------------- */
+.fld{display:grid;gap:8px;max-width:420px}
+.fld>.lg{font-size:13.5px;font-weight:500}
+.fld>.hn{font-size:12.5px;color:var(--muted-foreground);margin-top:-4px}
+.fld>.er{font-size:13.5px;color:var(--destructive)}
+.rg{display:grid;gap:10px}
+.rg.h{display:flex;flex-wrap:wrap;gap:8px 22px}
+.ro{display:grid;grid-template-columns:20px minmax(0,1fr);gap:1px 10px;align-items:start;font-size:13.5px;cursor:pointer}
+.ro .rd{display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--muted-foreground);border-radius:50%}
+.ro .rd::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--primary);display:none}
+.ro[aria-checked=true] .rd{border-color:var(--primary)}
+.ro[aria-checked=true] .rd::after{display:block}
+.fill .ro[aria-checked=true] .rd{background:var(--primary)}
+.fill .ro[aria-checked=true] .rd::after{width:8px;height:8px;background:var(--primary-foreground)}
+.ro .lb{font-weight:500;line-height:20px}
+.ro .de{grid-column:2;font-size:12.5px;color:var(--muted-foreground)}
+.ro[aria-disabled=true]{cursor:not-allowed}
+.ro[aria-disabled=true] .rd,.ro[aria-disabled=true] .lb{opacity:.5}
+.rg.inv .rd{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+html.dark .rg.inv .rd{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.ccs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.ccs{grid-template-columns:1fr}}
+.cc{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:start;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--card-foreground);cursor:pointer;font-size:13.5px}
+.cc[aria-checked=true]{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.cc .ict{grid-row:span 2;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--muted);color:var(--foreground)}
+.cc .ict .ic{width:18px;height:18px}
+.cc .tt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600}
+.cc .de{grid-column:2;font-size:12.5px;color:var(--muted-foreground)}
+.cc .why{grid-column:2;margin-top:4px;font-size:12.5px;color:var(--muted-foreground)}
+.cc[aria-disabled=true]{cursor:not-allowed}
+.cc[aria-disabled=true]>:not(.why){opacity:.5}
+.cc .rd{display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--muted-foreground);border-radius:50%}
+.cc[aria-checked=true] .rd{border-color:var(--primary);background:var(--primary)}
+.cc[aria-checked=true] .rd::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--primary-foreground)}
+.cc .ckb{display:none;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--primary);color:var(--primary-foreground)}
+.cc .ckb .ic{width:12px;height:12px;stroke-width:3}
+.cc[aria-checked=true] .ckb{display:grid}
+
+/* ---- breadcrumbs -------------------------------------------------------- */
+.bc{min-width:0}
+.bc ol{display:flex;align-items:center;gap:2px;min-width:0;margin:0;padding:0;list-style:none;font-size:13px}
+.bc li{display:flex;align-items:center;gap:2px;min-width:0}
+.bc li.keep{flex:none}
+.bc a{padding:2px 5px;border-radius:5px;color:var(--muted-foreground);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc a:hover{color:var(--foreground);text-decoration:underline}
+.bc .sep{width:13px;height:13px;color:var(--muted-foreground);opacity:.6;transform:rotate(-90deg)}
+.bc .sl{padding:0 3px;color:var(--muted-foreground);opacity:.6}
+.bc [aria-current]{padding:2px 5px;font-weight:600;color:var(--foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc .cut{max-width:16ch}
+.menu{display:inline-grid;min-width:220px;padding:4px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 12px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.menu .mi{padding:8px 10px;border-radius:6px;font-size:12.5px}
+.menu .mi.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+
+/* ---- stepper ------------------------------------------------------------ */
+.stp{display:grid;margin:0;padding:0;list-style:none}
+.stp li{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 12px;padding-bottom:22px}
+.stp li:last-child{padding-bottom:0}
+.stp li:not(:last-child)::before{content:"";position:absolute;left:11px;top:28px;bottom:4px;width:2px;border-radius:1px;background:var(--border)}
+.stp li.done:not(:last-child)::before{background:var(--primary)}
+.mk{display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--muted-foreground);border-radius:50%;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+.mk .ic{width:13px;height:13px;stroke-width:3}
+.done .mk{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+.cur .mk{border:2px solid var(--primary);background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.err .mk{border-color:var(--destructive);background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.stp .lb{font-size:13.5px;font-weight:600;line-height:24px}
+.stp a.lb{color:var(--foreground);text-decoration:none;border-radius:3px;justify-self:start}
+.stp a.lb:hover{text-decoration:underline}
+.stp .upc .lb{font-weight:500;color:var(--muted-foreground)}
+.stp .de{grid-column:2;font-size:12.5px;color:var(--muted-foreground)}
+.stp .err .de{color:var(--destructive)}
+.stp .stw{font-weight:600}
+.stp.h{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.stp.h li{grid-template-columns:minmax(0,1fr);gap:6px 0;padding:0 12px 0 0}
+.stp.h li:not(:last-child)::before{left:32px;right:8px;top:11px;bottom:auto;width:auto;height:2px}
+.stp.h .de{grid-column:1}
+.stp.h .lb{line-height:1.3}
+.stp.dots .mk{width:12px;height:12px;margin:6px;font-size:0}
+.stp.dots .mk .ic{display:none}
+.stp.dots .cur .mk{background:var(--background)}
+.stp.dots .err .mk{background:var(--destructive)}
+.stpc{display:grid;gap:6px;max-width:300px;font-size:13px}
+.stpc .of{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.stpc .trk{height:4px;border-radius:2px;overflow:hidden;background:var(--muted)}
+.stpc .trk>i{display:block;height:100%;background:var(--primary)}
+
+/* ---- sparkline and stat tile -------------------------------------------- */
+.spk{display:block;width:100%;height:28px;overflow:visible}
+.spk polyline,.spk path.ln{fill:none;stroke:var(--series-1);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.spk path.ar{fill:color-mix(in oklab,var(--series-1) 12%,transparent);stroke:none}
+.spk circle{fill:var(--series-1)}
+.spk.cell{width:96px;height:20px}
+.spk.t-warning polyline{stroke:var(--warning)}
+.spk.t-danger polyline{stroke:var(--destructive)}
+.spkbox{outline:1px dashed var(--border);outline-offset:3px}
+.stt{display:grid;gap:4px;align-content:start;min-width:0;padding:14px 16px;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);text-decoration:none}
+.stt .l{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.stt .v{font-family:var(--font-heading);font-size:28px;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stt .u{margin-left:4px;font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted-foreground)}
+.stt .s{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px;color:var(--muted-foreground)}
+.stt .spk{margin-top:8px}
+.stt.wash{background:var(--tg);box-shadow:0 0 0 1px var(--tb)}
+.stt.wash .l,.stt.wash .s,.stt.wash .v,.stt.wash .u{color:var(--ti)}
+a.stt:hover{background:color-mix(in oklab,var(--muted) 50%,var(--card))}
+.sumrow{display:flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px}
+.sumrow>div{flex:1;min-width:140px;padding:8px 14px;border-left:1px solid var(--border)}
+.sumrow>div:first-child{border-left:0}
+.sumrow .l{font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.sumrow .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.sumrow .u{margin-left:3px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+
+/* ---- timer chip, beside the idle-timer chip it must match --------------- */
+.tm{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:color-mix(in oklab,var(--muted) 40%,transparent);color:var(--muted-foreground);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
+.tm b{font-weight:600}
+.tm.warn{border-color:color-mix(in oklab,var(--warning) 40%,transparent);background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.tc{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 3px 0 8px;border:1px solid var(--border);border-radius:6px;background:color-mix(in oklab,var(--muted) 40%,transparent);color:var(--muted-foreground);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;max-width:100%}
+.tc b{font-weight:600;color:var(--foreground)}
+.tc .what{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-decoration:underline;text-underline-offset:2px;border-radius:3px}
+.tc .tb{display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer}
+.tc .tb:hover{background:color-mix(in oklab,var(--foreground) 10%,transparent)}
+.tc .tb .ic{width:12px;height:12px}
+.tc .tbs{display:inline-flex;gap:1px}
+.tc.run{border-color:color-mix(in oklab,var(--primary) 40%,transparent);background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.tc.run b{color:inherit}
+.tc .live{width:7px;height:7px;border-radius:50%;background:var(--primary)}
+.tc.start{padding:0 9px 0 7px;background:var(--background);color:var(--foreground);font-weight:500;cursor:pointer}
+.tc.nb{padding-right:8px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16v.5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 7l10 10M17 9v8H9"/></symbol>
+  <symbol id="i-flat" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2.5 5.8"/><path d="M4 19v-5h5"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.5-8.5"/><path d="M14.5 6.5 17 4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-5 8-5s6.5 1 8 5"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 8h.01"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Appearance switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>Mode</span><div class="opts" data-bar="mode"></div></div>
+  <div class="grp"><span>Page density</span><div class="opts" data-bar="pd"></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+<h1>Stage 2b — values and choices</h1>
+<p class="lede">Six sections: the <b>Badge</b>'s semantic tones (an addition to a shipped family, and the tone vocabulary every stage 2 family uses), then five new families: <b>Chip</b>, <b>CopyButton and CopyField</b>, <b>DescriptionList</b>, <b>ChangeDiff</b>, and <b>RadioGroup with choice cards</b>. Everything is drawn on the role tokens, so the review bar changes it as it would change the component. Where a real choice exists two alternatives are drawn, marked <span class="alt">A</span> and <span class="alt">B</span>, with a recommendation. Figures are contrast ratios computed with the package's own colour maths, in the order kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.</p>
+<p class="toc"><a class="lk" href="#badge">Badge tones</a><a class="lk" href="#chip">Chip</a><a class="lk" href="#copy">CopyButton and CopyField</a><a class="lk" href="#description-list">DescriptionList</a><a class="lk" href="#change-diff">ChangeDiff</a><a class="lk" href="#radio-group">RadioGroup and choice cards</a><span>·</span><a class="lk" href="stage-2a-feedback.html">Stage 2a</a><a class="lk" href="stage-2c-status.html">Stage 2c</a><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= BADGE ======================= -->
+<section class="sec" id="badge">
+  <header>
+    <p class="n">Stage 2b · 1 of 6 · request 38</p>
+    <h2>Badge — semantic tones</h2>
+    <p>Today's eight badge tones are hues. Five of them are fixed palette colours no theme can move, there is no warning tone, and none says what a state <i>is</i>. Proposed: five semantic tones on the state roles, an optional leading dot, and a door for a consumer's own role pair. The hue tones stay, for labels that are categories and not states.</p>
+  </header>
+
+  <div class="g2">
+    <div>
+      <div class="host" style="display:grid;gap:14px">
+        <div class="r tight mid"><span class="bdg t-neutral">Draft</span><span class="bdg t-info">In workshop</span><span class="bdg t-success">Ready</span><span class="bdg t-warning">Waiting for part</span><span class="bdg t-danger">Overdue</span></div>
+        <div class="r tight mid"><span class="bdg t-neutral"><span class="dot"></span>Draft</span><span class="bdg t-info"><span class="dot"></span>In workshop</span><span class="bdg t-success"><span class="dot"></span>Ready</span><span class="bdg t-warning"><span class="dot"></span>Waiting for part</span><span class="bdg t-danger"><span class="dot"></span>Overdue</span></div>
+        <div class="oncard r tight mid"><span class="bdg t-neutral"><span class="dot"></span>Draft</span><span class="bdg t-info"><span class="dot"></span>In workshop</span><span class="bdg t-success"><span class="dot"></span>Ready</span><span class="bdg t-warning"><span class="dot"></span>Waiting for part</span><span class="bdg t-danger"><span class="dot"></span>Overdue</span></div>
+      </div>
+      <div class="cap"><b>proposed</b><span><code>neutral · info · success · warning · danger</code>: on the page, with the dot, and on a card. Each is a 10&nbsp;% wash of its role under the role's on-wash ink, in both modes; the dot is the role itself at 6px, decorative.</span></div>
+    </div>
+    <div>
+      <div class="host" style="display:grid;gap:14px">
+        <div class="r tight mid"><span class="bdg hue-neutral">neutral</span><span class="bdg hue-gray">gray</span><span class="bdg hue-blue">blue</span><span class="bdg hue-teal">teal</span><span class="bdg hue-orange">orange</span><span class="bdg hue-purple">purple</span><span class="bdg hue-green">green</span><span class="bdg hue-red">red</span></div>
+        <div class="oncard r tight mid"><span class="bdg hue-neutral">neutral</span><span class="bdg hue-gray">gray</span><span class="bdg hue-blue">blue</span><span class="bdg hue-teal">teal</span><span class="bdg hue-orange">orange</span><span class="bdg hue-purple">purple</span><span class="bdg hue-green">green</span><span class="bdg hue-red">red</span></div>
+      </div>
+      <div class="cap"><b>today</b><span>the eight hue tones. Switch the theme: <code>gray</code>, <code>blue</code>, <code>purple</code>, <code>green</code> and <code>red</code> do not move, because they are not roles. They are the one place this page names a fixed colour, restated from the badge family so the two sets can be compared.</span></div>
+    </div>
+  </div>
+
+  <div class="g2 block">
+    <div>
+      <div class="r" style="gap:var(--s6)">
+        <div><span class="alt">A</span><div class="r tight" style="margin-top:8px"><span class="bdg t-neutral-a">Draft</span><span class="bdg t-neutral-a"><span class="dot"></span>Archived</span></div><p class="lab"><span class="tok">--muted-foreground</span> on <span class="tok">--muted</span>: today's <code>neutral</code>, unchanged. <span class="fig">4.35 5.86 5.13 6.21 5.09 6.56</span></p></div>
+        <div><span class="alt">B</span><div class="r tight" style="margin-top:8px"><span class="bdg t-neutral">Draft</span><span class="bdg t-neutral"><span class="dot"></span>Archived</span></div><p class="lab"><span class="tok">--foreground</span> on <span class="tok">--muted</span>. <span class="fig">18.16 14.50 16.31 12.18 15.96 12.58</span></p></div>
+      </div>
+      <div class="cap"><b>the neutral tone's ink</b></div>
+    </div>
+    <div>
+      <div class="host">
+        <div class="tabs"><span class="on">Jobs <span class="cnt t-info">12</span></span><span>Waiting <span class="cnt t-warning">3</span></span><span>Overdue <span class="cnt t-danger">2</span></span><span>Done <span class="cnt t-neutral">48</span></span></div>
+        <div class="tabs" style="margin-top:16px"><span class="on">Jobs <span class="cnt today">12</span></span><span>Waiting <span class="cnt today">3</span></span><span>Overdue <span class="cnt today">2</span></span><span>Done <span class="cnt today">48</span></span></div>
+      </div>
+      <div class="cap"><b>a tab's count</b><span>top: with a tone per tab, from the same five. Bottom: today, where every count is <span class="tok">--primary-on-wash</span> on <span class="tok">--accent-tint</span>, the one ground the gate cannot read in kingfisher dark.</span></div>
+    </div>
+  </div>
+
+  <table class="ch">
+    <thead><tr><th>tone</th><th>wash · ink</th><th>over <code>--background</code></th><th>over <code>--card</code></th><th>over <code>--popover</code></th></tr></thead>
+    <tbody>
+      <tr><td>info</td><td><span class="tok">--primary</span> 10&nbsp;% · <span class="tok">--primary-on-wash</span></td><td class="ok">exists, enforced</td><td><b>new</b> · <span class="fig">7.89 9.80 8.21 5.50 5.03 6.36</span></td><td class="ok">exists, enforced (the toast's)</td></tr>
+      <tr><td>success</td><td><span class="tok">--success</span> 10&nbsp;% · <span class="tok">--success-on-wash</span></td><td class="ok">exists, enforced</td><td><b>new</b> · <span class="fig">6.70 9.84 6.70 9.09 6.70 9.33</span></td><td><b>new</b> · <span class="fig">6.70 9.84 6.70 9.09 6.70 9.33</span></td></tr>
+      <tr><td>warning</td><td><span class="tok">--warning</span> 10&nbsp;% · <span class="tok">--warning-on-wash</span></td><td class="ok">exists, enforced</td><td class="ok">exists, enforced</td><td><b>new</b> · <span class="fig">6.94 8.89 6.96 8.25 6.96 8.54</span></td></tr>
+      <tr><td>danger</td><td><span class="tok">--destructive</span> 10&nbsp;% · <span class="tok">--destructive-on-wash</span></td><td class="ok">exists, enforced</td><td class="ok">exists, enforced</td><td><b>new</b> · <span class="fig">4.63 5.49 5.58 5.09 4.87 5.88</span></td></tr>
+      <tr><td>neutral (B)</td><td><span class="tok">--muted</span> · <span class="tok">--foreground</span></td><td colspan="3"><b>new</b>, one entry: the ground is opaque, so the host does not matter · <span class="fig">18.16 14.50 16.31 12.18 15.96 12.58</span></td></tr>
+      <tr><td>neutral (A)</td><td><span class="tok">--muted</span> · <span class="tok">--muted-foreground</span></td><td colspan="3" class="bad">cannot be enforced: 4.35 in kingfisher light</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <p><b>Recommendations.</b> <b>Neutral: B.</b> A is the parked pairing at 4.35; adding a semantic tone on it would put a second name on a known failure, and it could only enter the contract as recorded. B clears by a wide margin in all six and reads as "no state", which is what neutral means. The hue tone <code>neutral</code> stays as it is until its own palette decision. <b>Tab counts: toned.</b> A count that is the info tone on a 10&nbsp;% wash is a gated pair where today's is not measurable in one theme and mode.</p>
+    <p><b>Why 10&nbsp;% in dark as well.</b> The hue tone <code>teal</code> deepens its wash to 15&nbsp;% in dark. The contract measures 10&nbsp;%, so the semantic tones hold one share in both modes and need no per-mode entries.</p>
+  </div>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The vocabulary.</b> <code>neutral · info · success · warning · danger</code>, used unchanged by Badge, Chip, Callout, StatTile and a tab's count. The hue tones keep their names; <code>neutral</code> then exists in both sets, so either the semantic one replaces the hue one (a look change for every default badge, under B) or the two sets are two props (<code>tone</code> for a state, <code>hue</code> for a category). Proposed: two props, and the default badge stays today's.</li>
+    <li><b><code>info</code> has no role of its own.</b> It binds <span class="tok">--primary</span> and <span class="tok">--primary-on-wash</span>, so it is the hue tone <code>teal</code> at one share, and inside an accent set it follows the section's hue. A separate <span class="tok">--info</span> and <span class="tok">--info-on-wash</span> would be two new roles in three themes and both modes, and an accent set would have to restate them. Proposed: no new role.</li>
+    <li><b>Pairs that already exist</b>: all four state tones over <span class="tok">--background</span>; warning and danger over <span class="tok">--card</span>; info over <span class="tok">--popover</span>. <b>New, all clear 4.5 today and can enter enforced</b>: info and success over <span class="tok">--card</span>; success, warning and danger over <span class="tok">--popover</span> (a badge in a menu or a dialog); neutral B, once. Six entries, taking <code>pairs</code> from twenty to twenty-six.</li>
+    <li><b>The consumer's tone.</b> Proposed: <code>tone</code> also takes an object naming two custom properties, <code>{ wash, ink }</code>, which the badge writes as inline custom properties and draws at the same 10&nbsp;%. The package's gate cannot measure a consumer's roles; the theme check is exported, so the documentation tells the consumer to add the pair to their own run. The alternative, a <code>data-tone</code> hook styled in the consumer's CSS, measures nothing anywhere.</li>
+    <li><b>The dot</b> is the role at full strength on its own wash: <span class="fig">4.78–7.80</span> success, <span class="fig">4.38–7.96</span> warning, <span class="fig">4.11–5.88</span> danger. Decorative, since the label says the state; it clears the 3:1 of a graphic without being held to it. A dot-only badge (no label) is <b>not</b> proposed.</li>
+    <li><b>The neutral ink</b>, A or B above.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> A consumer tone (it would be drawn with two invented roles this page does not have), and the nine fixed-palette values of the hue tones that fall outside sRGB, whose colour depends on the display.</p>
+</section>
+
+<!-- ======================= CHIP ======================= -->
+<section class="sec" id="chip">
+  <header>
+    <p class="n">Stage 2b · 2 of 6 · request 25</p>
+    <h2>Chip</h2>
+    <p>Only the chip; the tag input that will hold it comes later. Three kinds on one shape, which is the notification list's filter chip made public: a full pill, 12px text, 26px high. A <b>filled</b> chip states a fact; an <b>outlined</b> chip is a control you press.</p>
+  </header>
+
+  <div class="g2">
+    <div class="host" style="display:grid;gap:16px">
+      <div><div class="r tight mid"><span class="chip t-neutral">road bike</span><span class="chip t-info">In workshop</span><span class="chip t-success">Ready</span><span class="chip t-warning">Waiting for part</span><span class="chip t-danger">Overdue</span></div><p class="lab"><b>static</b> · the five tones</p></div>
+      <div><div class="r tight mid"><span class="chip t-neutral"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg>road bike</span><span class="chip t-info"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg>In workshop<span class="n">12</span></span><span class="chip t-warning"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Waiting<span class="n">3</span></span></div><p class="lab"><b>with an icon and a count</b> · the count in tabular figures, bold</p></div>
+      <div><div class="r tight mid"><span class="chip t-neutral">road bike<button class="rm" type="button" aria-label="Remove tag road bike"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chip t-neutral">tubeless<button class="rm fv" type="button" aria-label="Remove tag tubeless"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chip t-info">Status: Ready<button class="rm" type="button" aria-label="Remove filter Status: Ready"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span></div><p class="lab"><b>removable</b> · the middle one has the keyboard focus on its remove button, which is named "Remove tag tubeless"</p></div>
+      <div><div class="r tight mid"><span class="chip t-neutral"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>warranty</span><span class="chip t-neutral off">road bike</span><span class="chip t-neutral off">tubeless<button class="rm" type="button" disabled aria-label="Remove tag tubeless"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span></div><p class="lab"><b>locked</b> (a lock, no remove button, full strength; the reason is its description) and <b>disabled</b> (half opacity, static and removable)</p></div>
+    </div>
+    <div style="display:grid;gap:var(--s4)">
+      <div>
+        <div class="host">
+          <div class="r tight mid"><button class="chip tg" type="button" aria-pressed="true">All<span class="n">63</span></button><button class="chip tg" type="button" aria-pressed="false">Repairs<span class="n">41</span></button><button class="chip tg fv" type="button" aria-pressed="false">Services<span class="n">17</span></button><button class="chip tg" type="button" aria-pressed="false">Builds<span class="n">5</span></button><button class="chip tg off" type="button" aria-pressed="false" disabled>Returns<span class="n">0</span></button></div>
+          <div class="r tight mid" style="margin-top:12px"><button class="chip tg fv" type="button" aria-pressed="true">Pressed, focused</button></div>
+        </div>
+        <div class="cap"><span class="alt">A</span><b>toggle, filled</b><span>pressed is solid <span class="tok">--primary</span> under <span class="tok">--primary-foreground</span>, exactly what the notification list draws. Live: press one.</span></div>
+      </div>
+      <div>
+        <div class="host">
+          <div class="r tight mid"><button class="chip tg wash" type="button" aria-pressed="true"><svg class="ic ck" aria-hidden="true"><use href="#i-check"/></svg>All<span class="n">63</span></button><button class="chip tg wash" type="button" aria-pressed="false"><svg class="ic ck" aria-hidden="true"><use href="#i-check"/></svg>Repairs<span class="n">41</span></button><button class="chip tg wash" type="button" aria-pressed="false"><svg class="ic ck" aria-hidden="true"><use href="#i-check"/></svg>Services<span class="n">17</span></button><button class="chip tg wash" type="button" aria-pressed="false"><svg class="ic ck" aria-hidden="true"><use href="#i-check"/></svg>Builds<span class="n">5</span></button></div>
+        </div>
+        <div class="cap"><span class="alt">B</span><b>toggle, washed with a tick</b><span>pressed is a 10&nbsp;% wash, a <span class="tok">--primary</span> edge, <span class="tok">--primary-on-wash</span> ink and a tick.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendation: A.</b> It is the look the one shipped chip already has, so the notification list can take the public chip without changing a pixel, and a filled pill among outlined ones is a difference of shape weight as well as colour. B's tick is a stronger "not by colour alone", but it changes every chip's width when pressed, so a row of filters shifts under the pointer.</p>
+  </div>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The tones are the semantic five</b>, not the badge's hue set, so every toned chip on the page is a gated pair (<span class="tok">--*-on-wash</span> on its 10&nbsp;% wash over <span class="tok">--background</span>). On a card, info and success need the two new pairs listed in the badge section. The request says "the same set as the badge tones"; with the badge section approved that is this set.</li>
+    <li><b>Filled is a fact, outlined is a control.</b> A static or removable chip has a ground and no edge; a toggle chip has an edge and no ground until pressed. That makes a neutral static chip (<span class="tok">--foreground</span> on <span class="tok">--muted</span>) and an unpressed toggle (<span class="tok">--foreground</span> on the page inside a <span class="tok">--border</span> edge) tell apart without a word. The unpressed edge is <span class="tok">--border</span>, 1.26–1.57 against the page, recorded and under 3:1: the notification list ships it, and the label is what identifies the control.</li>
+    <li><b>The remove button is 16px.</b> Its focus ring is the recipe's, whole, with the page-coloured gap, drawn on the chip (focused above). 16px is under the 24px a pointer target should have unless spacing makes up for it; the chip's own 26px height and the gap to the next chip do. If that is not acceptable the chip grows to 28px and the button to 20.</li>
+    <li><b>Locked is not disabled.</b> A locked chip stays at full strength with a lock glyph in place of the remove button, and its reason is wired as <code>aria-describedby</code> text (shown as a tooltip once that family exists). Disabled is the recipe's half opacity.</li>
+    <li><b>A pressed chip's focus ring</b> takes the recipe's gap, because <span class="tok">--ring</span> is <span class="tok">--primary</span> in five of six theme and mode pairs. Inside a clipping panel (the notification list) the inset form with <span class="tok">--primary-foreground</span> stays, as that family documents.</li>
+    <li><b>The notification list moves onto this chip</b> in the same slice or later. Proposed: the same slice, since alternative A is its look.</li>
+    <li><b>Filled or washed pressed state</b>, A or B above.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> The hover of each kind (an outlined chip takes <span class="tok">--accent</span>, as today), the locked chip's reason being read, the "removed" announcement, which belongs to the field that owns the list, and truncation of a very long label (proposed: an ellipsis at a caller-set width, the full text in the tooltip).</p>
+</section>
+
+<!-- ======================= COPY ======================= -->
+<section class="sec" id="copy">
+  <header>
+    <p class="n">Stage 2b · 3 of 6 · request 29</p>
+    <h2>CopyButton and CopyField</h2>
+    <p>A button that copies a value and says so for two seconds, and a read-only field or snippet with that button attached. The button's name never changes ("Copy job link"); the confirmation is a polite announcement and a glyph.</p>
+  </header>
+
+  <div class="g2">
+    <div class="host" style="display:grid;gap:18px">
+      <div class="r mid" style="gap:var(--s6)">
+        <div><button class="bt ghost ico" type="button" aria-label="Copy job link"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><p class="lab">idle</p></div>
+        <div><button class="bt ghost ico fv" type="button" aria-label="Copy job link"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><p class="lab">focused</p></div>
+        <div><span class="tipw"><span class="tip" role="status">Copied</span><button class="bt ghost ico done-ink" type="button" aria-label="Copy job link"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></span><p class="lab">copied, for 2&nbsp;s</p></div>
+        <div><button class="bt outline sm" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy link</button><p class="lab">with a label</p></div>
+        <div><button class="bt outline sm" type="button"><svg class="ic done-ink"><use href="#i-check"/></svg>Copied</button><p class="lab">label, copied</p></div>
+      </div>
+      <div class="r" style="gap:var(--s6)">
+        <div><span class="alt">A</span><div style="margin-top:8px"><button class="bt ghost ico done-ink" type="button" aria-label="Copy"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></div><p class="lab">the tick in <span class="tok">--success</span></p></div>
+        <div><span class="alt">B</span><div style="margin-top:8px"><button class="bt ghost ico" type="button" aria-label="Copy"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></div><p class="lab">the tick in the button's own ink</p></div>
+      </div>
+    </div>
+    <div style="display:grid;gap:18px">
+      <div>
+        <div class="cf"><code>https://workshop.example.test/jobs/1042?share=k7f2</code><button class="bt ghost ico sm" type="button" aria-label="Copy job link"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+        <div class="cap"><b>single line</b><span>read-only, monospace, an ellipsis when it does not fit; the whole value is still what is copied.</span></div>
+      </div>
+      <div>
+        <div class="cf"><code>••••••••••••••••••••••••</code><button class="bt ghost ico sm" type="button" aria-label="Show the key" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button><button class="bt ghost ico sm" type="button" aria-label="Copy the key"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+        <div class="cap"><b>masked</b><span>a reveal toggle before the copy button. Copying works without revealing.</span></div>
+      </div>
+      <div>
+        <div class="once"><div class="wn"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg><span><b>Copy this key now.</b> It is shown once and cannot be shown again.</span></div><div class="cf"><code>wk_test_4f9a2c7e81b3d6a05e</code><button class="bt ghost ico sm" type="button" aria-label="Copy the key"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div></div>
+        <div class="cap"><span class="alt">A</span><b>shown once</b><span>the warning is joined to the field: one edge of <span class="tok">--warning</span> at 40&nbsp;%, a strip in the warning wash and its on-wash ink.</span></div>
+      </div>
+      <div>
+        <div class="cf"><code>wk_test_4f9a2c7e81b3d6a05e</code><button class="bt ghost ico sm" type="button" aria-label="Copy the key"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+        <p class="hint warn"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg>Shown once. Copy it now.</p>
+        <div class="cap"><span class="alt">B</span><b>shown once</b><span>a hint line under an ordinary field, in the warning ink.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2 block">
+    <div>
+      <div class="snip"><button class="bt ghost ico sm" type="button" aria-label="Copy the commands"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="cm"># label printer, bench 2</span>
+<span class="kw">install</span> workshop-labels
+workshop-labels pair <span class="st">"bench-2"</span>
+workshop-labels print --job 1042</div>
+      <div class="cap"><b>multi-line snippet</b><span><span class="tok">--code-foreground</span> on <span class="tok">--code-surface</span>, the editor's roles; the surface does not follow the mode. The button is at the top right, in the code ink.</span></div>
+    </div>
+    <div>
+      <div class="snip"><button class="bt ghost ico sm fvc" type="button" aria-label="Copy the commands"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>workshop-labels pair <span class="st">"bench-2"</span></div>
+      <div class="cap"><b>focus on the code surface</b><span>the ring is <span class="tok">--code-foreground</span> with a gap of <span class="tok">--code-surface</span>, not <span class="tok">--ring</span>.</span></div>
+      <div class="cf" style="margin-top:18px"><code><span class="sel">https://workshop.example.test/jobs/1042?share=k7f2</span></code><button class="bt ghost ico sm" type="button" aria-label="Copy job link"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+      <p class="hint">Press <span class="kbd">⌘</span><span class="kbd">C</span> to copy.</p>
+      <div class="cap"><b>when the clipboard refuses</b><span>the text is selected and a hint line says which keys to press.</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendations.</b> <b>The tick: A.</b> The glyph change already says "copied" without colour; the success ink makes it land in the corner of the eye, and it is a graphic that clears 3:1 with room (<span class="tok">--success</span> against the page: <span class="fig">5.48 10.30 5.48 9.44 5.48 9.76</span>). <b>Shown once: A.</b> A value that can never be read again should not look like every other field with a note under it, and the strip is the callout's warning tone, so it costs no new pairing on the page.</p>
+    <p><b>The focus ring on the code surface is not optional.</b> <span class="tok">--ring</span> against <span class="tok">--code-surface</span> is <span class="fig">1.92 12.11 1.74 6.46 5.23 7.51</span>: invisible in two light themes, because the surface stays dark. <span class="tok">--code-foreground</span> against it is <span class="fig">17.16 17.16 14.11 14.11 14.59 14.59</span>.</p>
+  </div>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>One family, three parts</b>: <code>CopyButton</code>, <code>CopyField</code> (single line; <code>masked</code>, <code>once</code>) and <code>CodeSnippet</code> (multi-line). No library, so all three are in the barrel. Proposed family name: <code>copy</code>.</li>
+    <li><b>A new enforced indicator</b>: <span class="tok">--code-foreground</span> against <span class="tok">--code-surface</span> at 3:1, for the focus ring on the snippet's button (figures above). The contract holds that ink on that surface only at 55&nbsp;% alpha, for the gutter.</li>
+    <li><b>The tick's ink.</b> <span class="tok">--success</span> against <span class="tok">--background</span> and <span class="tok">--card</span> (<span class="fig">5.48 9.32 5.48 8.71 5.48 8.93</span>) is not an entry; the contract has it against <span class="tok">--popover</span> and <span class="tok">--muted</span>. Two more enforced indicators under A, none under B.</li>
+    <li><b>The read-only field's look</b>: a <span class="tok">--border</span> edge and a 40&nbsp;% <span class="tok">--muted</span> ground, which is the resting idle-timer chip. It is deliberately <b>not</b> the active field's <span class="tok">--muted-foreground</span> edge: nothing can be typed here. The value is <span class="tok">--foreground</span> on that ground (<span class="fig">19.13 16.15 17.20 13.34 16.76 13.82</span> over a card), not a pair; the nearest gated one is none.</li>
+    <li><b>The confirmation.</b> Proposed: the family announces "Copied" itself in a polite live region and shows it as a tooltip on the icon-only button; it raises no toast. A caller who wants a toast listens to the <code>copied</code> event.</li>
+    <li><b>Masking</b> hides the value from sight, and the real value is not in the DOM until it is revealed. Copy still works, from the prop. Proposed: revealing does not time out by itself.</li>
+    <li><b>The "Copied" tooltip needs the Tooltip family</b> (stage 2a). Until it ships the icon-only button has the glyph and the announcement only.</li>
+    <li><b>Tick colour and the shown-once shape</b>, A or B each, above.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> The two seconds, the announcement, the reveal toggle's pressed state swapping its glyph, horizontal scrolling of a long snippet line, syntax colouring of a snippet (the three coloured words above only show that the syntax roles are available; the family would not parse anything), and the selection made by the fallback, which is drawn here with the system's highlight colours.</p>
+</section>
+
+<!-- ======================= DESCRIPTION LIST ======================= -->
+<section class="sec" id="description-list">
+  <header>
+    <p class="n">Stage 2b · 4 of 6 · request 31</p>
+    <h2>DescriptionList</h2>
+    <p>Label and value facts as a real <code>dl</code>. The density rules already shape such a list through the <code>record-fields</code> slot; this is the markup they were written for. Change <b>Page density</b> in the review bar: the first block below follows it.</p>
+  </header>
+
+  <div class="g2">
+    <div>
+      <div class="oncard" data-brix-page-shape>
+        <dl class="dl c3" data-slot="record-fields">
+          <div><dt>Customer</dt><dd><span class="v">Mara Linden</span></dd></div>
+          <div><dt>Booked in</dt><dd><span class="v">2 December 2026</span></dd></div>
+          <div><dt>Frame number</dt><dd><span class="v">WKS-54-7781-0429</span><button class="bt ghost ico xs" type="button" aria-label="Copy frame number"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></dd></div>
+          <div><dt>Bike</dt><dd><span class="v">Gravel 700c, size 54, with the long-reach brake calipers</span></dd></div>
+          <div><dt>Pick-up note</dt><dd><span class="v ph">—<span class="sr">Not set</span></span></dd></div>
+          <div><dt>Mechanic</dt><dd><span class="v">Pavel Idris</span></dd></div>
+        </dl>
+      </div>
+      <div class="cap"><b>stacked</b><span>label above value, three columns here, one in a narrow container. A long value is cut with an ellipsis; an empty one prints a dash in <span class="tok">--muted-foreground</span> and reads "Not set".</span></div>
+    </div>
+    <div>
+      <div class="oncard">
+        <dl class="dl side">
+          <div><dt>Customer</dt><dd><span class="v">Mara Linden</span></dd></div>
+          <div><dt>Frame number</dt><dd><span class="v">WKS-54-7781-0429</span><button class="bt ghost ico xs" type="button" aria-label="Copy frame number"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></dd></div>
+          <div><dt>Bike</dt><dd><span class="tipw" style="align-items:flex-start;min-width:0;flex:1"><span class="tip wrap" role="tooltip">Gravel 700c, size 54, with the long-reach brake calipers</span><span class="v fv" tabindex="0" style="max-width:24ch">Gravel 700c, size 54, with the long-reach brake calipers</span></span></dd></div>
+          <div><dt>Pick-up note</dt><dd><span class="v ph">—<span class="sr">Not set</span></span></dd></div>
+        </dl>
+      </div>
+      <div class="cap"><b>two columns</b><span>label left at 8.5rem, value right, a hairline between rows. The cut value has the keyboard focus and shows its full text in the tooltip.</span></div>
+    </div>
+  </div>
+
+  <p class="sub">The three page densities, side by side</p>
+  <div style="display:grid;gap:var(--s4)">
+    <div><div class="oncard" data-brix-page-shape><dl class="dl c3" data-slot="record-fields"><div><dt>Customer</dt><dd><span class="v">Mara Linden</span></dd></div><div><dt>Booked in</dt><dd><span class="v">2 December 2026</span></dd></div><div><dt>Mechanic</dt><dd><span class="v">Pavel Idris</span></dd></div><div><dt>Frame number</dt><dd><span class="v">WKS-54-7781-0429</span></dd></div><div><dt>Quote</dt><dd><span class="v">84.00</span></dd></div><div><dt>Pick-up note</dt><dd><span class="v ph">—</span></dd></div></dl></div><p class="lab"><b>normal</b> · follows the review bar, like the first block</p></div>
+    <div data-brix-page-density="compact"><div class="oncard" data-brix-page-shape><dl class="dl c3" data-slot="record-fields"><div><dt>Customer</dt><dd><span class="v">Mara Linden</span></dd></div><div><dt>Booked in</dt><dd><span class="v">2 December 2026</span></dd></div><div><dt>Mechanic</dt><dd><span class="v">Pavel Idris</span></dd></div><div><dt>Frame number</dt><dd><span class="v">WKS-54-7781-0429</span></dd></div><div><dt>Quote</dt><dd><span class="v">84.00</span></dd></div><div><dt>Pick-up note</dt><dd><span class="v ph">—</span></dd></div></dl></div><p class="lab"><b>compact</b> · pinned: tighter rows, 13px values, 10.5px labels</p></div>
+    <div data-brix-page-density="dense"><div class="oncard" data-brix-page-shape><dl class="dl c3" data-slot="record-fields"><div><dt>Customer</dt><dd><span class="v">Mara Linden</span></dd></div><div><dt>Booked in</dt><dd><span class="v">2 December 2026</span></dd></div><div><dt>Mechanic</dt><dd><span class="v">Pavel Idris</span></dd></div><div><dt>Frame number</dt><dd><span class="v">WKS-54-7781-0429</span></dd></div><div><dt>Quote</dt><dd><span class="v">84.00</span></dd></div><div><dt>Pick-up note</dt><dd><span class="v ph">—</span></dd></div></dl></div><p class="lab"><b>dense</b> · pinned: the shipped rule turns each pair into one line, label right-aligned at 6.5rem, two columns from 640px</p></div>
+  </div>
+
+  <p class="sub">The copy button</p>
+  <div class="g2">
+    <div><div class="oncard"><dl class="dl side"><div><dt>Frame number</dt><dd><span class="v">WKS-54-7781-0429</span><button class="bt ghost ico xs" type="button" aria-label="Copy frame number"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></dd></div><div><dt>Order reference</dt><dd><span class="v">PO-2026-0193</span><button class="bt ghost ico xs" type="button" aria-label="Copy order reference"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></dd></div></dl></div><div class="cap"><span class="alt">A</span><b>always there</b><span>a 24px ghost button in <span class="tok">--muted-foreground</span> after each value that asks for one.</span></div></div>
+    <div><div class="oncard"><dl class="dl side hovonly"><div><dt>Frame number</dt><dd><span class="v">WKS-54-7781-0429</span><button class="bt ghost ico xs" type="button" aria-label="Copy frame number"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></dd></div><div class="show"><dt>Order reference</dt><dd><span class="v">PO-2026-0193</span><button class="bt ghost ico xs" type="button" aria-label="Copy order reference"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></dd></div></dl></div><div class="cap"><span class="alt">B</span><b>on hover and focus</b><span>hidden until the row is pointed at or the button is focused; the second row is drawn as hovered. Point at the first.</span></div></div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendation: A.</b> A control that only exists under a pointer does not exist on a touch screen, and a keyboard user meets a tab stop they could not see coming. At 24px in the quiet ink the button is a small mark at the end of the line, and it keeps the rows from changing as the pointer crosses them.</p>
+  </div>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The family draws the <code>record-fields</code> slot itself</b>, so the density rules reach it with no change to <code>density.css</code>, and only the stacked layout takes them (the shipped rules require pairs grouped in a <code>div</code> and a page-shape ancestor). The two-column layout is already one line per pair, which is what <code>dense</code> turns the stacked one into. Proposed: two-column ignores page density.</li>
+    <li><b>The inks</b> are <span class="tok">--muted-foreground</span> for the label and the placeholder (<span class="fig">4.74 6.93 5.60 7.20 5.54 7.61</span> on a card, <span class="fig">4.74 7.66 5.60 7.80 5.54 8.32</span> on the page) and <span class="tok">--foreground</span> for the value. Neither is a contract pair on a card or the page; the nearest gated one is <span class="tok">--muted-foreground</span> on <span class="tok">--sidebar</span>. At <code>compact</code> the shipped rule draws the label at 10.5px in that ink, which is small for a figure of 4.74. The same two entries proposed under EmptyState on stage 2a cover this family.</li>
+    <li><b>A cut value is a tab stop</b> only when it is actually cut (measured), so that its full text is reachable on focus; a value that fits is not focusable. That needs the Tooltip family.</li>
+    <li><b>The placeholder</b> is a dash from the label contract with hidden text ("Not set"), so a screen reader does not read "dash".</li>
+    <li><b>Falling back to stacked</b> in a narrow container is a container query on the list, at a width the caller can set. Proposed default: 22rem.</li>
+    <li><b>The copy button depends on the copy family</b> above; a <code>copy</code> flag per item, with the button's name built from the label ("Copy frame number").</li>
+    <li><b>Always visible or on hover</b>, A or B above.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> The container query flipping two-column to stacked, measuring whether a value is cut, the copied state of the button (the copy section has it), and values that are links or badges (the value is a slot).</p>
+</section>
+
+<!-- ======================= CHANGE DIFF ======================= -->
+<section class="sec" id="change-diff">
+  <header>
+    <p class="n">Stage 2b · 5 of 6 · request 9</p>
+    <h2>ChangeDiff</h2>
+    <p>What a field was and what it is now, one row per field, for a history entry. The caller passes values already formatted. Nothing here depends on colour: the old value is struck through, an arrow separates the two, an added or removed list entry carries a plus or a minus, and a screen reader hears "Status: from Waiting for part to Ready".</p>
+  </header>
+
+  <div class="g2">
+    <div>
+      <div class="oncard">
+        <div class="cd">
+          <div class="rw"><span class="f">Status</span><span class="v"><span class="sr">from</span><del>Waiting for part</del><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr">to</span><ins>Ready</ins></span></div>
+          <div class="rw"><span class="f">Quote</span><span class="v"><span class="sr">from</span><del class="fig">84.00</del><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr">to</span><ins class="fig">96.50</ins></span></div>
+          <div class="rw"><span class="f">Pick-up note</span><span class="v"><span class="sr">from</span><del>Call before noon</del><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr">to</span><span class="none">empty</span></span></div>
+          <div class="rw"><span class="f">Mechanic</span><span class="v"><span class="sr">from</span><span class="none">empty</span><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr">to</span><ins>Pavel Idris</ins></span></div>
+          <div class="rw"><span class="f">Parts</span><span class="v"><span>Chain, 11-speed</span><span>·</span><del>− Brake pads, front</del><span>·</span><ins>+ Brake pads, rear</ins><span>·</span><ins>+ Inner tube 700c</ins></span></div>
+          <div class="rw"><span class="f">Work done</span><span class="v"><del>Replaced the chain and indexed the gears.</del><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><ins>Replaced the chain, indexed the gears and trued the rear wheel, which had…</ins><button class="lk more" type="button">Show more</button></span></div>
+        </div>
+      </div>
+      <div class="cap"><span class="alt">A</span><b>quiet</b><span>text, number, a removed value, an added value, a list change and a long text. Old in <span class="tok">--muted-foreground</span> and struck through, new in <span class="tok">--foreground</span> at weight 600.</span></div>
+    </div>
+    <div>
+      <div class="oncard">
+        <div class="cd col">
+          <div class="rw"><span class="f">Status</span><span class="v"><del>Waiting for part</del><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><ins>Ready</ins></span></div>
+          <div class="rw"><span class="f">Quote</span><span class="v"><del class="fig">84.00</del><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><ins class="fig">96.50</ins></span></div>
+          <div class="rw"><span class="f">Pick-up note</span><span class="v"><del>Call before noon</del><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><span class="none">empty</span></span></div>
+          <div class="rw"><span class="f">Mechanic</span><span class="v"><span class="none">empty</span><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><ins>Pavel Idris</ins></span></div>
+          <div class="rw"><span class="f">Parts</span><span class="v"><span>Chain, 11-speed</span><span>·</span><del>− Brake pads, front</del><span>·</span><ins>+ Brake pads, rear</ins><span>·</span><ins>+ Inner tube 700c</ins></span></div>
+        </div>
+      </div>
+      <div class="cap"><span class="alt">B</span><b>coloured</b><span>the same marks, with the old value on the danger wash and the new one on the success wash.</span></div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="oncard" style="padding:0">
+      <table class="tbl">
+        <thead><tr><th>When</th><th>Who</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td>5 min ago</td><td>Pavel Idris</td><td><span class="cd inline"><span class="f">Status</span><del>Waiting for part</del><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><ins>Ready</ins></span></td></tr>
+          <tr><td>3 h ago</td><td>Hannah Voss</td><td><span class="cd inline"><span class="f">Quote</span><del class="fig">84.00</del><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><ins class="fig">96.50</ins></span> <span class="ph">and 2 more</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cap"><b>in a table cell</b><span>the inline form: one field on one line, the label before the values, and a count when the entry changed more than it shows.</span></div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendation: A.</b> A history is read far more often than it alarms: in B every routine edit paints a red and a green patch, and "removed" reads as "wrong". A needs no state colour, so it adds no pairing and looks the same in a table cell, in a card and in a popover. B's inks are gated over the page (<span class="tok">--destructive-on-wash</span> and <span class="tok">--success-on-wash</span> on their 10&nbsp;% washes), and over a card only the destructive one is; it is the right look for the line-by-line text diff, which is a different family.</p>
+  </div>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The elements.</b> Proposed: a <code>dl</code> (field as <code>dt</code>, change as <code>dd</code>) with <code>del</code> and <code>ins</code> for the two values, and hidden "from" and "to" words from the label contract, since <code>del</code> and <code>ins</code> are announced unevenly. The arrow is decorative.</li>
+    <li><b>The old value's ink</b> is <span class="tok">--muted-foreground</span> with a line through it, <span class="fig">4.74 6.93 5.60 7.20 5.54 7.61</span> on a card. Not a contract pair (the same proposal as for the description list covers it), and a strike-through costs legibility that a ratio does not show; at 4.74 in kingfisher light it is the thinnest text on this page. The alternative is <span class="tok">--foreground</span> struck through, set apart from the new value by weight alone.</li>
+    <li><b>"empty"</b> is italic <span class="tok">--muted-foreground</span> text from the label contract, not a dash: a dash beside an arrow reads as punctuation.</li>
+    <li><b>A list change</b> is the caller's to compute: the family takes <code>{ kept, removed, added }</code> for a list-valued field and draws the minus and the plus. Proposed: no diffing inside the family.</li>
+    <li><b>Long text</b> collapses to two lines with "Show more". A word-level diff inside the text is <b>not</b> proposed for this family; it belongs with the text diff.</li>
+    <li><b>Quiet or coloured</b>, A or B above.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> What a screen reader says, "Show more" opening, the stacked form in a narrow container (the label moves above the values), and values that are nodes (a badge as the old and the new status).</p>
+</section>
+
+<!-- ======================= RADIO GROUP ======================= -->
+<section class="sec" id="radio-group">
+  <header>
+    <p class="n">Stage 2b · 6 of 6 · request 34</p>
+    <h2>RadioGroup and choice cards</h2>
+    <p>One choice out of a few, as a form field: a list whose options can carry a description, and a card variant for options that need an icon and a sentence. One tab stop, arrows move and select and wrap at the ends, as the segmented choice does. Live: press an option.</p>
+  </header>
+
+  <div class="g2">
+    <div class="oncard" style="display:grid;gap:var(--s5)">
+      <div class="fld">
+        <span class="lg" id="rg1">How should we tell the customer?</span>
+        <div class="rg fill" role="radiogroup" aria-labelledby="rg1">
+          <div class="ro" role="radio" aria-checked="true" tabindex="0"><span class="rd"></span><span class="lb">Text message</span><span class="de">Sent as soon as the job is marked ready.</span></div>
+          <div class="ro" role="radio" aria-checked="false"><span class="rd fv"></span><span class="lb">Phone call</span><span class="de">Shows up on the front desk's call list.</span></div>
+          <div class="ro" role="radio" aria-checked="false" aria-disabled="true"><span class="rd"></span><span class="lb">Email</span><span class="de">No email address on file for this customer.</span></div>
+        </div>
+      </div>
+      <div class="fld">
+        <span class="lg" id="rg2">Priority</span>
+        <div class="rg h fill" role="radiogroup" aria-labelledby="rg2">
+          <div class="ro" role="radio" aria-checked="false" tabindex="0"><span class="rd"></span><span class="lb">Low</span></div>
+          <div class="ro" role="radio" aria-checked="true"><span class="rd"></span><span class="lb">Normal</span></div>
+          <div class="ro" role="radio" aria-checked="false"><span class="rd"></span><span class="lb">Urgent</span></div>
+        </div>
+        <span class="hn">Urgent jobs go to the top of the bench list.</span>
+      </div>
+      <div class="fld">
+        <span class="lg" id="rg3">Who pays? <span aria-hidden="true" style="color:var(--destructive)">*</span></span>
+        <div class="rg h fill inv" role="radiogroup" aria-labelledby="rg3" aria-invalid="true">
+          <div class="ro" role="radio" aria-checked="false" tabindex="0"><span class="rd"></span><span class="lb">Customer</span></div>
+          <div class="ro" role="radio" aria-checked="false"><span class="rd"></span><span class="lb">Warranty</span></div>
+          <div class="ro" role="radio" aria-checked="false"><span class="rd"></span><span class="lb">Workshop</span></div>
+        </div>
+        <span class="er" role="alert">Choose who pays for this job.</span>
+      </div>
+    </div>
+    <div style="display:grid;gap:var(--s4)">
+      <div class="cap" style="margin-top:0"><b>the list</b><span>top: vertical with descriptions; the second option has the keyboard focus (the ring is on the 20px circle), and the third is disabled with its reason at full strength. Middle: horizontal with a hint. Bottom: required and invalid, with the form field's error line.</span></div>
+      <div class="r" style="gap:var(--s6)">
+        <div><span class="alt">A</span><div class="rg" role="radiogroup" aria-label="Alternative A" style="margin-top:8px"><div class="ro" role="radio" aria-checked="true"><span class="rd"></span><span class="lb">Text message</span></div><div class="ro" role="radio" aria-checked="false"><span class="rd"></span><span class="lb">Phone call</span></div></div><p class="lab">a ring with a <span class="tok">--primary</span> dot</p></div>
+        <div><span class="alt">B</span><div class="rg fill" role="radiogroup" aria-label="Alternative B" style="margin-top:8px"><div class="ro" role="radio" aria-checked="true"><span class="rd"></span><span class="lb">Text message</span></div><div class="ro" role="radio" aria-checked="false"><span class="rd"></span><span class="lb">Phone call</span></div></div><p class="lab">filled <span class="tok">--primary</span> with a <span class="tok">--primary-foreground</span> dot, as the checkbox fills</p></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="sub">Choice cards</p>
+  <div style="display:grid;gap:var(--s5)">
+    <div>
+      <div class="ccs" role="radiogroup" aria-label="What kind of job is this?">
+        <div class="cc" role="radio" aria-checked="true" tabindex="0"><span class="ict"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span><span class="tt">Repair<span class="bdg t-info">Most common</span></span><span class="rd"></span><span class="de">Something is broken. You quote after a look at the bike.</span></div>
+        <div class="cc fv" role="radio" aria-checked="false"><span class="ict"><svg class="ic" aria-hidden="true"><use href="#i-retry"/></svg></span><span class="tt">Service</span><span class="rd"></span><span class="de">A fixed list of checks at a fixed price.</span></div>
+        <div class="cc" role="radio" aria-checked="false" aria-disabled="true"><span class="ict"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg></span><span class="tt">Custom build</span><span class="rd"></span><span class="de">A bike from a frame and a parts list.</span><span class="why">Not available: no frames in stock.</span></div>
+      </div>
+      <div class="cap"><span class="alt">A</span><b>with the radio drawn</b><span>selected, focused and disabled with a reason. Selected is a 2px <span class="tok">--primary</span> edge <b>and</b> the filled radio; the whole card is the hit area.</span></div>
+    </div>
+    <div>
+      <div class="ccs" role="radiogroup" aria-label="What kind of job is this? Alternative B">
+        <div class="cc" role="radio" aria-checked="true" tabindex="0"><span class="ict"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span><span class="tt">Repair<span class="bdg t-info">Most common</span></span><span class="ckb"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="de">Something is broken. You quote after a look at the bike.</span></div>
+        <div class="cc" role="radio" aria-checked="false"><span class="ict"><svg class="ic" aria-hidden="true"><use href="#i-retry"/></svg></span><span class="tt">Service</span><span class="ckb"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="de">A fixed list of checks at a fixed price.</span></div>
+        <div class="cc" role="radio" aria-checked="false"><span class="ict"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg></span><span class="tt">Custom build</span><span class="ckb"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="de">A bike from a frame and a parts list.</span></div>
+      </div>
+      <div class="cap"><span class="alt">B</span><b>with a tick when selected</b><span>no radio at rest; the selected card gets the edge and a tick in the corner.</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendations.</b> <b>The radio: B, filled.</b> The checkbox beside it in the same form is a filled <span class="tok">--primary</span> box with a <span class="tok">--primary-foreground</span> tick, and that pairing is gated; a ring with a dot is a second way of saying "on" in one form. <b>The card: A.</b> An unselected card in B is a box with a 1.26 edge and nothing that says it can be chosen; A's empty circle has the field edge (<span class="tok">--muted-foreground</span>, <span class="fig">4.74 6.93 5.60 7.20 5.54 7.61</span> against a card) and says "pick one" before anything is picked.</p>
+    <p><b>The selected card has no wash.</b> A 5&nbsp;% wash of <span class="tok">--primary</span> under the description was measured first: <span class="tok">--muted-foreground</span> on it is <span class="fig">4.36 6.26 5.17 6.64 5.17 7.04</span>, under 4.5 in kingfisher light. The edge and the radio carry the state, and the ground stays the card.</p>
+  </div>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>Two components, one family</b>: <code>RadioGroup</code> (with <code>orientation</code>) and <code>ChoiceCards</code>, both taking the same options and both wired like the segmented choice: <code>role="radiogroup"</code> named by the form field's label, one <code>aria-invalid</code> on the group.</li>
+    <li><b>The engine.</b> Both packages already have a radio group primitive in the library they wrap. Proposed: use it (it brings the roving tab stop and form participation), which makes this family one more importer of the library in each package; the alternative is the segmented choice's hand-written keyboard, restated.</li>
+    <li><b>The resting edge</b> of the radio is <span class="tok">--muted-foreground</span>, the rule for an active field. The card's own edge is <span class="tok">--border</span> (recorded at 1.26–1.43 against a card, under 3:1), which is acceptable only because alternative A draws the radio inside it.</li>
+    <li><b>The invalid state</b> is the recipe's on each circle: a full-strength <span class="tok">--destructive</span> edge and the 20&nbsp;% (40&nbsp;% in dark) halo, plus the form field's error line in <span class="tok">--destructive</span> (<span class="fig">4.90 6.24 6.57 5.83 5.69 6.86</span> on a card, what the form field ships; not a pair). On choice cards the edge and halo go on the card.</li>
+    <li><b>A disabled option's reason stays at full strength</b> and is the option's description for assistive technology. Only the circle, the label and the icon fade. If the description line itself is the reason, it does not fade either (drawn so in the list above).</li>
+    <li><b>The focus ring</b> is on the circle in the list and on the whole card in the card variant, the recipe's ring with its gap in both.</li>
+    <li><b>The badge in a card</b> is the info tone on a card, one of the two new pairs.</li>
+    <li><b>Ring or filled; radio or tick</b>, A or B each, above.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> Arrow keys moving and selecting, wrapping at the ends, the hover of a card (proposed: the <span class="tok">--border</span> edge becomes <span class="tok">--muted-foreground</span>), cards in one column on a narrow screen, and the reason being read with a disabled option.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var DENS=[['normal','Normal'],['compact','Compact'],['dense','Dense']];
+  var state={theme:'kingfisher',mode:'light',pd:'normal'};
+  var q=new URLSearchParams(location.search);
+  ['theme','mode','pd'].forEach(function(k){if(q.get(k))state[k]=q.get(k)});
+
+  function bar(name,items){
+    document.querySelector('[data-bar='+name+']').innerHTML=items.map(function(it){
+      return '<button type="button" data-bar-k="'+name+'" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+    }).join('');
+  }
+  bar('theme',THEMES);bar('mode',[['light','Light'],['dark','Dark']]);bar('pd',DENS);
+  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+
+  // The few live parts: a disclosure opens, a toggle chip presses, a radio is chosen.
+  document.addEventListener('click',function(e){
+    var d=e.target.closest('.ds>button');
+    if(d){var open=d.parentNode.getAttribute('data-open')!=='true';d.parentNode.setAttribute('data-open',String(open));d.setAttribute('aria-expanded',String(open));return;}
+    var c=e.target.closest('.chip.tg');
+    if(c&&!c.disabled){c.setAttribute('aria-pressed',String(c.getAttribute('aria-pressed')!=='true'));return;}
+    var r=e.target.closest('[role=radio]');
+    if(r&&r.getAttribute('aria-disabled')!=='true'){
+      r.closest('[role=radiogroup]').querySelectorAll('[role=radio]').forEach(function(o){o.setAttribute('aria-checked',String(o===r))});return;
+    }
+    var b=e.target.closest('[data-bar-k]');if(!b)return;
+    state[b.dataset.barK]=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    var dark=state.mode==='dark';
+    root.classList.toggle('dark',dark);
+    if(state.pd==='normal')root.removeAttribute('data-brix-page-density');else root.setAttribute('data-brix-page-density',state.pd);
+    document.querySelectorAll('[data-bar-k]').forEach(function(b){b.setAttribute('aria-pressed',String(state[b.dataset.barK]===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'"'+(dark?' · .dark':'')+(state.pd!=='normal'?' · data-brix-page-density="'+state.pd+'"':'');
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  mq.addEventListener&&mq.addEventListener('change',apply);
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

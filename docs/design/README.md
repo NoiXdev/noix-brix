@@ -1886,3 +1886,24 @@ Not read: a toast with a running countdown (no state declares one, because a run
 animation holds the walk); the countdown in a hidden tab, which the pane cannot produce and only
 unit tests cover; the focus rings. The instrument was not made to fail first in this walk, so the
 clean runs rest on the earlier proofs of it rather than on one of their own.
+
+## `stage-2a-feedback.html`, `stage-2b-values.html`, `stage-2c-status.html` — what they show
+
+Three pages of mockups for fifteen families that did not exist when they were drawn (tooltip,
+relative time, callout, empty state and the page states, disclosure; chip, the copy parts,
+description list, change diff, radio group and choice cards; breadcrumbs, stepper, sparkline,
+stat tile, timer chip) and for the badge's semantic tones. Each is drawn on the role tokens under
+the review bar, so theme, mode and page density change it as they would the component.
+
+**The approval.** The owner approved all three pages on 2026-12-09 "with the recommendations".
+Where a page draws two alternatives marked A and B, the recommended one is the decision, and each
+section's "Decisions for the owner" list is settled as the page proposes. Two proposals were left
+out of the stage on purpose and are not approved work: moving the notification list's filter
+chips onto the chip, and giving the data table the empty state as its empty slot.
+
+**What the figures are.** Every contrast figure on the pages is a declared-value reading from the
+package's colour maths, not a reading of painted pixels, and the pages were looked at in light
+mode at desktop width, with one page also in one dark theme. Phone width was not looked at.
+
+**What is not recorded yet.** Nothing here is built. Each family adds its own section to this
+file when it ships, with the places it departs from its mockup.
