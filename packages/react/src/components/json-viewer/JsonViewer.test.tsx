@@ -123,6 +123,68 @@ describe('JsonViewer', () => {
         expect(names()).toContain('Copy value of customer.name');
     });
 
+    it("keeps a leaf line's copy buttons reachable: hidden by paint, never by visibility", () => {
+        const { root } = view();
+        const buttons = [
+            ...line(root, 'customer.name').querySelectorAll('[data-slot="copy-button"]'),
+        ];
+        expect(buttons).toHaveLength(2);
+        for (const button of buttons) {
+            let node: Element | null = button;
+            while (node) {
+                expect(node.classList.contains('invisible')).toBe(false);
+                expect(node.classList.contains('hidden')).toBe(false);
+                node = node.parentElement;
+            }
+        }
+        const actions = line(root, 'customer.name').querySelector(
+            '[data-slot="json-viewer-actions"]',
+        )!;
+        for (const name of [
+            'opacity-0',
+            'group-hover:opacity-100',
+            'group-focus-within:opacity-100',
+            'pointer-coarse:opacity-100',
+        ])
+            expect(actions.classList.contains(name)).toBe(true);
+    });
+
+    it('applies the mask again at the copy, to a value changed in place', async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal('navigator', { clipboard: { writeText }, platform: 'Win32' });
+        const value: { customer: Record<string, string> } = { customer: { name: 'Mara Linden' } };
+        const { root } = view({ value, maskedPaths: ['customer.phone'] });
+        value.customer.phone = '0170 555 0142';
+        await act(async () => {
+            fireEvent.click(line(root, 'customer').querySelector('[data-slot="copy-button"]')!);
+        });
+        expect(writeText).toHaveBeenCalledTimes(1);
+        expect(String(writeText.mock.calls[0])).not.toContain('555');
+        expect(String(writeText.mock.calls[0])).toContain('"phone": "hidden"');
+    });
+
+    it('masks an all-digit key named with a dot', () => {
+        const { root } = view({
+            value: { pins: { '1042': 'SECRET-PIN' } },
+            maskedPaths: ['pins.1042'],
+        });
+        expect(names()).not.toContain('SECRET-PIN');
+        const pin = root.querySelector(`[data-slot="json-viewer-line"][data-path='pins["1042"]']`)!;
+        expect(pin.querySelector('[data-slot="json-viewer-masked"]')).not.toBeNull();
+    });
+
+    it('draws a deep nesting to a depth and says the rest is too deep', () => {
+        const deep = JSON.parse('['.repeat(12_000) + ']'.repeat(12_000)) as unknown;
+        const { root } = view({ value: deep });
+        expect(root.querySelectorAll('[data-slot="json-viewer-line"]')).toHaveLength(201);
+        expect(root.textContent).toContain('nested too deep to show');
+    });
+
+    it('offers no copy value on an empty string', () => {
+        const { root } = view({ value: { notes: '' } });
+        expect(line(root, 'notes').querySelectorAll('[data-slot="copy-button"]')).toHaveLength(1);
+    });
+
     it('copies a value and a path', async () => {
         const writeText = vi.fn(() => Promise.resolve());
         vi.stubGlobal('navigator', { clipboard: { writeText }, platform: 'Win32' });

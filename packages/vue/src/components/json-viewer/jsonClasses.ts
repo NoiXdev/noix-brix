@@ -31,8 +31,13 @@ export const JSON_MASKED = 'inline-flex items-center gap-1 text-(--syntax-attrib
 
 export const JSON_MASKED_ICON = 'size-3';
 
+/**
+ * A line's copy buttons: hidden by paint only, never by `visibility` or `display`, so that they stay
+ * in the Tab order and the accessibility tree on every line; shown on hover, while focus is within
+ * the line, and always on a coarse pointer, where there is no hover.
+ */
 export const JSON_ACTIONS =
-    'ms-4 inline-flex gap-0.5 invisible group-hover:visible group-focus-within:visible';
+    'ms-4 inline-flex gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100';
 
 /** A copy button's consumer class: the inset ring on the surface (tailwind-merge drops the gap). */
 export const JSON_COPY = 'focus-visible:ring-inset focus-visible:ring-offset-0';
@@ -46,4 +51,5 @@ export const JSON_TOKENS: Record<JsonToken['kind'], string | undefined> = {
     count: undefined,
     masked: undefined,
     circular: 'text-(--syntax-comment) italic',
+    deep: 'text-(--syntax-comment) italic',
 };

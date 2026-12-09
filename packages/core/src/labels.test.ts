@@ -182,6 +182,7 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.jsonViewerCopyPath).toBe('Copy path {path}');
         expect(DEFAULT_UI_LABELS.jsonViewerCopyDocument).toBe('Copy the document');
         expect(DEFAULT_UI_LABELS.jsonViewerCircular).toBe('circular reference');
+        expect(DEFAULT_UI_LABELS.jsonViewerTooDeep).toBe('nested too deep to show');
     });
 
     it('ships the log viewer wording, with its counts as templates', () => {

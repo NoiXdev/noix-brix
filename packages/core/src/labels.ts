@@ -313,6 +313,8 @@ export interface UiLabels {
     jsonViewerCopyDocument: string;
     /** Drawn in place of a value met again on its own ancestor chain. */
     jsonViewerCircular: string;
+    /** The words beside a JSON node nested past the depth the viewer draws. */
+    jsonViewerTooDeep: string;
     /** The copy button's name. */
     copy: string;
     /** The name of a code snippet's copy button. */
@@ -831,6 +833,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     jsonViewerCopyPath: 'Copy path {path}',
     jsonViewerCopyDocument: 'Copy the document',
     jsonViewerCircular: 'circular reference',
+    jsonViewerTooDeep: 'nested too deep to show',
     copy: 'Copy',
     copyCode: 'Copy the code',
     copied: 'Copied',

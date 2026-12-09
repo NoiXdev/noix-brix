@@ -40,11 +40,21 @@ import {
  * every non-empty object and array, and values that are never drawn.
  *
  * WHAT THE CALLER OWES. `value` is already parsed; a string is drawn as a string, never parsed.
- * `maskedPaths` and `isMasked` name the values that are never drawn; a masked value is not read
- * beyond the predicate, and no line above it offers Copy value, so the clipboard cannot carry what
- * the page does not show. The fold state is the family's own: `initiallyCollapsed` is read when
- * the viewer mounts and again when `value` is replaced, and a folded subtree is not mounted, which
- * keeps its buttons out of the Tab sequence. Nothing else is windowed.
+ * `maskedPaths` and `isMasked` name the values that are never drawn: a path segment matches a key
+ * by its text, number or string (`pins.1042`, `list[0]`, `list["0"]`), and no line above a masked
+ * value offers Copy value. Every copy applies the mask again at the press, from the value as it is
+ * then, so a value changed in place since the render never reaches the clipboard. A masked value is
+ * read only as far as `JSON.stringify` reads to decide it is not left out (its parent's
+ * `Object.entries`, a `toJSON` once). A malformed mask path and a predicate that throws fail the
+ * render, which hides everything. The fold state is the family's own: `initiallyCollapsed` is read
+ * when the viewer mounts and again whenever `value` is a new object (so a value parsed inline on
+ * every render loses its folds every render), and a folded subtree is not mounted, which keeps its
+ * buttons out of the Tab sequence. A container 100 levels down is one line that says it is nested
+ * too deep, and every walk is iterative. Nothing else is windowed.
+ *
+ * The copy buttons are hidden by paint only (`opacity`), so every line's two stops are in the Tab
+ * order and the accessibility tree; they show on hover, on focus within the line, and always on a
+ * coarse pointer. An empty string offers no Copy value.
  *
  * The region is one tab stop with the page's outset ring; inside it, per line, the fold button and
  * the copy buttons, each with an inset ring in the code ink. Consumer listeners land on the root,
@@ -90,12 +100,15 @@ watch(
 
 const patterns = computed(() => (props.maskedPaths ?? []).map((path) => parseJsonPath(path)));
 
+/** The mask, read at the call: by the render and again by every copy. */
+const masked = (path: JsonPath, value: unknown): boolean =>
+    patterns.value.some((pattern) => matchJsonPath(pattern, path)) ||
+    (props.isMasked?.(path, value) ?? false);
+
 const lines = computed(() =>
     jsonLines(props.value, {
         collapsed: collapsed.value,
-        isMasked: (path: JsonPath, value: unknown) =>
-            patterns.value.some((pattern) => matchJsonPath(pattern, path)) ||
-            (props.isMasked?.(path, value) ?? false),
+        isMasked: masked,
         countText: ({ kind, n }) =>
             kind === 'items'
                 ? n === 1
@@ -106,6 +119,7 @@ const lines = computed(() =>
                   : formatLabel(labels.value.jsonViewerKeys, { count: n }),
         maskedText: labels.value.jsonViewerMasked,
         circularText: labels.value.jsonViewerCircular,
+        deepText: labels.value.jsonViewerTooDeep,
     }),
 );
 
@@ -123,6 +137,16 @@ function toggle(line: JsonLine) {
     if (next.has(key)) next.delete(key);
     else next.add(key);
     collapsed.value = next;
+}
+
+/** What a line's Copy value writes, with the mask applied again from the value as it is now. */
+function copyText(line: JsonLine): string {
+    return jsonText(line.value, {
+        path: line.path,
+        isMasked: masked,
+        maskedText: labels.value.jsonViewerMasked,
+        circularText: labels.value.jsonViewerCircular,
+    });
 }
 
 function indent(depth: number): string {
@@ -218,7 +242,7 @@ function indent(depth: number): string {
                                           path: pathName(line.path),
                                       })
                             "
-                            :get-value="() => jsonText(line.value)"
+                            :get-value="() => copyText(line)"
                             :class="JSON_COPY"
                         />
                         <CopyButton

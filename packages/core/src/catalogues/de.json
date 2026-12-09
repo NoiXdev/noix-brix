@@ -337,6 +337,7 @@
   "jsonViewerCopyPath": "Pfad {path} kopieren",
   "jsonViewerCopyDocument": "Das Dokument kopieren",
   "jsonViewerCircular": "Zirkelbezug",
+  "jsonViewerTooDeep": "zu tief verschachtelt zum Zeigen",
   "copy": "Kopieren",
   "copyCode": "Code kopieren",
   "copied": "Kopiert",

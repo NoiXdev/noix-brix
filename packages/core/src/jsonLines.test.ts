@@ -123,6 +123,12 @@ describe('jsonLines', () => {
         expect(lines[0]!.copyValue).toBe(false);
     });
 
+    it('offers no copy value on an empty string', () => {
+        const lines = jsonLines({ notes: '' }, { collapsed: new Set(), isMasked: none });
+        expect(lines[1]!.copyValue).toBe(false);
+        expect(lines[1]!.copyPath).toBe(true);
+    });
+
     it('draws a top-level primitive as one line', () => {
         expect(jsonLines('Ready', { collapsed: new Set(), isMasked: none }).map(text)).toEqual([
             '"Ready"',
@@ -149,7 +155,43 @@ describe('paths', () => {
         expect(matchJsonPath(['customer', '*'], ['customer', 'phone'])).toBe(true);
         expect(matchJsonPath(['customer', '*'], ['customer'])).toBe(false);
         expect(matchJsonPath(['parts', '*', 'pin'], ['parts', 3, 'pin'])).toBe(true);
-        expect(matchJsonPath(['parts', 0], ['parts', '0'])).toBe(false);
+        // By text: a mask errs towards hiding.
+        expect(matchJsonPath(['parts', 0], ['parts', '0'])).toBe(true);
+        expect(matchJsonPath(['parts', '0'], ['parts', 0])).toBe(true);
+    });
+
+    const pins = { pins: { '1042': 'SECRET-A', '7': 'SECRET-B' }, list: ['SECRET-C', 'open'] };
+    const lockedBy = (paths: string[]): JsonViewerMask => {
+        const patterns = paths.map((path) => parseJsonPath(path));
+        return (path) => patterns.some((pattern) => matchJsonPath(pattern, path));
+    };
+    const drawn = (value: unknown, isMasked: JsonViewerMask) =>
+        jsonLines(value, { collapsed: new Set(), isMasked }).map(text).join('\n');
+
+    it.each([
+        ['pins.1042', 'SECRET-A'],
+        ['pins["1042"]', 'SECRET-A'],
+        ['list["0"]', 'SECRET-C'],
+        ['list[0]', 'SECRET-C'],
+        ['list.0', 'SECRET-C'],
+    ])('masks %s, whether the key or the segment is a number or a string', (path, secret) => {
+        const out = drawn(pins, lockedBy([path]));
+        expect(out).not.toContain(secret);
+        expect(out).toContain('hidden');
+    });
+
+    it('masks a key that holds a dot or a bracket', () => {
+        const value = { labour: { 'rate.eur': 'SECRET-D', 'a[0]': 'SECRET-E', a: ['open'] } };
+        const out = drawn(value, lockedBy(['labour["rate.eur"]', 'labour["a[0]"]']));
+        expect(out).not.toContain('SECRET-D');
+        expect(out).not.toContain('SECRET-E');
+        expect(out).toContain('"open"');
+    });
+
+    it('brackets a key named *, and refuses a bracket it cannot read', () => {
+        expect(formatJsonPath(['parts', '*'])).toBe('parts["*"]');
+        expect(parseJsonPath('customer[*]')).toEqual(['customer', '*']);
+        expect(() => parseJsonPath('customer[name]')).toThrow(SyntaxError);
     });
 
     it('folds every node below a depth, or the paths given', () => {
@@ -167,5 +209,56 @@ describe('jsonText', () => {
     it('copies a string raw and anything else as indented JSON', () => {
         expect(jsonText('Mara Linden')).toBe('Mara Linden');
         expect(jsonText({ a: [1, 2n] })).toBe('{\n  "a": [\n    1,\n    2\n  ]\n}');
+    });
+
+    it('applies the mask as the text is made, from the value as it is then', () => {
+        const value: { customer: Record<string, string> } = { customer: { name: 'Mara Linden' } };
+        const isMasked: JsonViewerMask = (path) => path.join('.') === 'customer.phone';
+        const lines = jsonLines(value, { collapsed: new Set(), isMasked });
+        const customer = lines.find((line) => formatJsonPath(line.path) === 'customer')!;
+        expect(customer.copyValue).toBe(true);
+        // Changed in place after the render: the copy must still leave it out.
+        value.customer.phone = '+49 30 1234567';
+        const copied = jsonText(customer.value, { path: customer.path, isMasked });
+        expect(copied).not.toContain('1234567');
+        expect(copied).toBe('{\n  "name": "Mara Linden",\n  "phone": "hidden"\n}');
+        expect(jsonText('+49', { path: ['customer', 'phone'], isMasked })).toBe('hidden');
+    });
+
+    it('writes a cycle as its words instead of following it', () => {
+        const node: Record<string, unknown> = { a: 1 };
+        node.self = node;
+        expect(jsonText(node)).toBe('{\n  "a": 1,\n  "self": "circular reference"\n}');
+    });
+});
+
+describe('a deep nesting', () => {
+    const levels = 12_000;
+    const deep = JSON.parse('['.repeat(levels) + ']'.repeat(levels)) as unknown;
+
+    it('draws to a depth and marks the rest, without a call per level', () => {
+        const lines = jsonLines(deep, { collapsed: new Set(), isMasked: none });
+        expect(lines).toHaveLength(201);
+        const marker = lines[100]!;
+        expect(marker.depth).toBe(100);
+        expect(text(marker)).toBe('[…] nested too deep to show');
+        expect(marker.tokens.at(-1)).toEqual({ kind: 'deep', text: 'nested too deep to show' });
+        expect(marker.fold).toBeUndefined();
+        expect(lines[0]!.copyValue).toBe(true);
+    });
+
+    it('walks a deep subtree for the mask, folded or not', () => {
+        const isMasked: JsonViewerMask = (path) => path.length === levels - 1;
+        for (const collapsed of [new Set<string>(), new Set([''])]) {
+            const lines = jsonLines(deep, { collapsed, isMasked });
+            expect(lines[0]!.copyValue).toBe(false);
+        }
+    });
+
+    it('folds by depth and writes the text without a call per level', () => {
+        expect(initialCollapsed(deep, 1).size).toBe(100);
+        const copied = jsonText(deep);
+        expect(copied.startsWith('[\n  [')).toBe(true);
+        expect(copied.replace(/\s/g, '')).toBe('['.repeat(levels) + ']'.repeat(levels));
     });
 });

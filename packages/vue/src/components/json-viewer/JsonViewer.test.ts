@@ -142,6 +142,64 @@ describe('JsonViewer', () => {
         expect(writeText.mock.calls).toEqual([['Mara Linden'], ['customer.name']]);
     });
 
+    it("keeps a leaf line's copy buttons reachable: hidden by paint, never by visibility", () => {
+        const wrapper = render();
+        const buttons = line(wrapper, 'customer.name').findAll('[data-slot="copy-button"]');
+        expect(buttons).toHaveLength(2);
+        for (const button of buttons) {
+            let node: Element | null = button.element;
+            while (node) {
+                expect(node.classList.contains('invisible')).toBe(false);
+                expect(node.classList.contains('hidden')).toBe(false);
+                node = node.parentElement;
+            }
+        }
+        const actions = line(wrapper, 'customer.name').get('[data-slot="json-viewer-actions"]');
+        expect(actions.classes()).toEqual(
+            expect.arrayContaining([
+                'opacity-0',
+                'group-hover:opacity-100',
+                'group-focus-within:opacity-100',
+                'pointer-coarse:opacity-100',
+            ]),
+        );
+    });
+
+    it('applies the mask again at the copy, to a value changed in place', async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal('navigator', { clipboard: { writeText }, platform: 'Win32' });
+        const value: { customer: Record<string, string> } = { customer: { name: 'Mara Linden' } };
+        const wrapper = render({ value, maskedPaths: ['customer.phone'] });
+        value.customer.phone = '0170 555 0142';
+        await line(wrapper, 'customer').get('[data-slot="copy-button"]').trigger('click');
+        await flushPromises();
+        expect(writeText).toHaveBeenCalledTimes(1);
+        expect(String(writeText.mock.calls[0])).not.toContain('555');
+        expect(String(writeText.mock.calls[0])).toContain('"phone": "hidden"');
+    });
+
+    it('masks an all-digit key named with a dot', () => {
+        const wrapper = render({
+            value: { pins: { '1042': 'SECRET-PIN' } },
+            maskedPaths: ['pins.1042'],
+        });
+        expect(names()).not.toContain('SECRET-PIN');
+        const pin = wrapper.get(`[data-slot="json-viewer-line"][data-path='pins["1042"]']`);
+        expect(pin.find('[data-slot="json-viewer-masked"]').exists()).toBe(true);
+    });
+
+    it('draws a deep nesting to a depth and says the rest is too deep', () => {
+        const deep = JSON.parse('['.repeat(12_000) + ']'.repeat(12_000)) as unknown;
+        const wrapper = render({ value: deep });
+        expect(wrapper.findAll('[data-slot="json-viewer-line"]')).toHaveLength(201);
+        expect(wrapper.text()).toContain('nested too deep to show');
+    });
+
+    it('offers no copy value on an empty string', () => {
+        const wrapper = render({ value: { notes: '' } });
+        expect(line(wrapper, 'notes').findAll('[data-slot="copy-button"]')).toHaveLength(1);
+    });
+
     it('keeps the inset ring on every inner control', () => {
         const wrapper = render();
         expect(fold(wrapper, 'customer').classes()).toContain('focus-visible:ring-inset');
