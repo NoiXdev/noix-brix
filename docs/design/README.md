@@ -2773,11 +2773,15 @@ No record file and no mockup: every part added is a shape a shipped family alrea
   `data-highlighted`, which this row does not carry.
 - **The second line's ink switches with the row.** Muted on the resting row (`--muted-foreground`
   on `--popover`, a new enforced pair, 4.73 at worst, kingfisher light); `--foreground` on a chosen
-  or hovered row, which is `--muted`, where the muted ink reads 4.34 in kingfisher light (the
-  neutral tone's `--foreground` on `--muted` entry holds it); and `--accent-foreground` on the
-  highlighted row, as `ResultWindow` switches its secondary line (a new enforced pair, 11.22 at
-  worst, graphite dark). The switch is drawn with `group-*/option` variants, so the row takes
-  `group/option` only when it has a description or a hint.
+  row and on a hovered row that is not the active one, which is `--muted`, where the muted ink
+  reads 4.34 in kingfisher light (the neutral tone's `--foreground` on `--muted` entry holds it);
+  and `--accent-foreground` on the active row, as `ResultWindow` switches its secondary line. On
+  the row the keyboard highlights that is on `--accent` (a new enforced pair, 11.22 at worst,
+  graphite dark). The pointer makes the row it moves over the active one too, and there
+  `hover:bg-muted` outranks `bg-accent`, so the row under the pointer draws `--accent-foreground`
+  on `--muted`: not an entry, 12.18 at worst by hand (graphite dark). The switch is drawn with
+  `group-*/option` variants, so the row takes `group/option` only when it has a description or a
+  hint.
 - **The tree's indent** is an inline `padding-inline-start` of `0.5rem` plus `1rem` per level, no
   caret and no collapsing. It is flagged for the owner's eyes: a step per level is the plan's
   reading of the shape, not one a shipped family draws.

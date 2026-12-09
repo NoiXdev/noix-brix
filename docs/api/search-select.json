@@ -149,7 +149,7 @@
           {
             "name": "search",
             "payload": "term: string",
-            "description": "The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set; with `searchOnOpen` too, opening the list emits `''` at once.",
+            "description": "The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set; with `searchOnOpen` too, opening the list emits `''` at once. A search still waiting when the list closes is dropped.",
             "source": "brix"
           },
           {
@@ -235,7 +235,7 @@
             "type": "(term: string) => void",
             "required": false,
             "default": null,
-            "description": "The text typed, debounced by a quarter of a second. Only reported when `serverFilter` is set; with `searchOnOpen` too, opening the list reports `''` at once.",
+            "description": "The text typed, debounced by a quarter of a second. Only reported when `serverFilter` is set; with `searchOnOpen` too, opening the list reports `''` at once. A search still waiting when the list closes is dropped.",
             "kind": "callback",
             "source": "brix"
           },

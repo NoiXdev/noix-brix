@@ -352,11 +352,17 @@ the chosen edge are what carry the state.
 **Two pairs arrived with the search select's second line**, the forty-third and forty-fourth and
 last of `pairs`, both enforced at 4.5:1: a resting row's description and hint and a group's
 heading, `--muted-foreground` on `--popover` (4.73 6.91 5.60 7.20 5.54 7.61 in house order,
-kingfisher light the thinnest), and the highlighted row's label, description and hint,
-`--accent-foreground` on `--accent` (16.43 14.49 12.80 11.22 12.75 11.50, graphite dark the
-thinnest). A chosen or hovered row is `--muted`, where the second line switches to `--foreground`,
-the neutral tone's entry. Figures are the gate's own, pair path, in all three themes and both
-dark preludes.
+kingfisher light the thinnest), and the label, description and hint of the row the keyboard
+highlights, `--accent-foreground` on `--accent` (16.43 14.49 12.80 11.22 12.75 11.50, graphite dark
+the thinnest). A chosen row, and a hovered row that is not the active one, is `--muted`, where the
+second line switches to `--foreground`, the neutral tone's entry. Figures are the gate's own, pair
+path, in all three themes and both dark preludes.
+
+**The row under the pointer is neither of those, and it is not an entry.** The pointer makes the
+row it moves over the active one, and on that row `hover:bg-muted` outranks `bg-accent`, so it
+draws the active row's `--accent-foreground` (label, description and hint) on `--muted`. By hand,
+with the gate's maths on the pair path: 16.43 14.49 13.40 12.18 13.25 12.58 in house order, 12.18
+at worst in graphite dark. Whether it becomes a third pair is the owner's.
 
 #### Six pairings this system draws that nothing measures
 
@@ -1105,9 +1111,10 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Seven kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **thirty declarations**, out of
-the **forty-two** lines that grep prints. The other twelve are not declarations: ten
+the **forty-three** lines that grep prints. The other thirteen are not declarations: eleven
 assertions and comments in the suites (`portability.test.ts` three, one each in
-`SplitButton`, `Menu`, `Select`, `ColumnMenu` and `AutoFillDialog`, and two in `DataTable`'s) and two comments in production source,
+`SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog` and `SearchSelect`, the last an
+inline snapshot, and two in `DataTable`'s) and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
 utility adds a line to the grep it is describing, so these three numbers have to be re-derived
@@ -1213,11 +1220,11 @@ table might cover the ring's end (`docs/residuals.md`).
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **fifty-one** lines: **thirty**
+`grep -rn ring-inset packages/react/src` prints **fifty-two** lines: **thirty**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's five, the third kind's thirteen, and one each of the fourth, fifth, sixth and seventh), **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **eighteen** lines in the suites. The counts above are the
+docblock in `AutoFillDialog.tsx`) and **nineteen** lines in the suites. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot

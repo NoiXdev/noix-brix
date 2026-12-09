@@ -1100,6 +1100,39 @@ describe('SearchSelect', () => {
             expect(plain.emitted('search')).toBeUndefined();
         });
 
+        it('lets no stale search overtake searchOnOpen after a quick close and reopen', async () => {
+            vi.useFakeTimers();
+            try {
+                const wrapper = mountInDocument({ serverFilter: true, searchOnOpen: true });
+                await openMenu(wrapper);
+                await search(wrapper).setValue('ab');
+                await search(wrapper).trigger('keydown', { key: 'Escape' });
+                vi.advanceTimersByTime(100);
+                await openMenu(wrapper);
+                vi.advanceTimersByTime(300);
+                expect(wrapper.emitted('search')).toEqual([[''], ['']]);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('shows a tree row without a path flat while searching', async () => {
+            const wrapper = mountInDocument({
+                options: [
+                    { value: 'w', label: 'Workshop', depth: 0 },
+                    { value: 'sk', label: 'Spoke key', depth: 2 },
+                ],
+            });
+            await openMenu(wrapper);
+            expect(row(wrapper, 'sk').attributes('style')).toContain(
+                'padding-inline-start: 2.5rem',
+            );
+            await search(wrapper).setValue('spoke');
+            expect(row(wrapper, 'sk').attributes('style') ?? '').not.toContain(
+                'padding-inline-start',
+            );
+        });
+
         it('accepts a readonly options array', () => {
             const frozen = Object.freeze([...options]) as readonly (typeof options)[number][];
             const wrapper = mount(SearchSelect, { props: { modelValue: 1, options: frozen } });

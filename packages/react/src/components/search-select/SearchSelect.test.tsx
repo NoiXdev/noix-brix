@@ -1348,6 +1348,35 @@ describe('SearchSelect', () => {
             expect(plain.onSearch).not.toHaveBeenCalled();
         });
 
+        it('lets no stale search overtake searchOnOpen after a quick close and reopen', () => {
+            vi.useFakeTimers();
+            const { onSearch } = setup({ serverFilter: true, searchOnOpen: true });
+            open();
+            type('ab');
+            key('Escape');
+            act(() => {
+                vi.advanceTimersByTime(100);
+            });
+            open();
+            act(() => {
+                vi.advanceTimersByTime(300);
+            });
+            expect(onSearch.mock.calls).toEqual([[''], ['']]);
+        });
+
+        it('shows a tree row without a path flat while searching', () => {
+            setup({
+                options: [
+                    { value: 'w', label: 'Workshop', depth: 0 },
+                    { value: 'sk', label: 'Spoke key', depth: 2 },
+                ],
+            });
+            open();
+            expect(row('sk').getAttribute('style')).toContain('padding-inline-start: 2.5rem');
+            type('spoke');
+            expect(row('sk').getAttribute('style') ?? '').not.toContain('padding-inline-start');
+        });
+
         it('accepts a readonly options array', () => {
             const frozen: readonly SearchSelectOption[] = Object.freeze([...options]);
             setup({ value: 1, options: frozen });

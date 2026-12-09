@@ -39,7 +39,8 @@ export type SearchSelectProps = Omit<
     onCreate?: (term: string) => void;
     /**
      * The text typed, debounced by a quarter of a second. Only reported when `serverFilter` is set;
-     * with `searchOnOpen` too, opening the list reports `''` at once.
+     * with `searchOnOpen` too, opening the list reports `''` at once. A search still waiting when
+     * the list closes is dropped.
      */
     onSearch?: (term: string) => void;
     /**
@@ -181,7 +182,9 @@ interface Placed {
  * items named by their heading, in the order of their first option, and options without one are
  * an unheaded run at the place of the first of them. A tree is a flat list too, in the order it
  * is drawn: `depth` indents a row one step per level and `path` names it with its place, and
- * while a term is typed the matches are shown flat, by their path. The search matches the label,
+ * while a term is typed every match is shown flat, by its path where it has one. Give `path` with
+ * `depth`: the indent is only seen, and the path is what tells a match's place, to a screen
+ * reader and while searching alike. The search matches the label,
  * the description, the hint and the path. Without any of these the list is drawn as before.
  *
  * **A value no option holds is kept.** The trigger shows `selectedLabel` for it (or the
@@ -324,10 +327,11 @@ export function SearchSelect({
     }
 
     // A tree row's indent: the row's own `0.5rem` plus `1rem` per level, as an inline
-    // `padding-inline-start` so a right-to-left page indents from the right. None while
-    // searching a row that has a path, which is then shown flat.
+    // `padding-inline-start` so a right-to-left page indents from the right. None while a term
+    // is typed: the matches are then shown flat, so a row is never left indented under ancestors
+    // the search took away, whether or not it has a path.
     function indentStyle(option: SearchSelectOption): CSSProperties | undefined {
-        if (option.depth === undefined || (searching && option.path !== undefined)) {
+        if (option.depth === undefined || searching) {
             return undefined;
         }
         const level = Number.isFinite(option.depth) ? Math.max(0, Math.floor(option.depth)) : 0;
@@ -354,7 +358,12 @@ export function SearchSelect({
         }
     }
 
-    const emitSearch = useDebouncedCallback((typed: string) => onSearch?.(typed), 250);
+    // The debounced call reads the latest render, so a search still waiting for a term that is
+    // gone (the list closed, or closed and opened again) is dropped: reported after a quick
+    // reopen it would overtake `searchOnOpen`'s `''` and fill the list with the old term's answer.
+    const emitSearch = useDebouncedCallback((typed: string) => {
+        if (open && typed === term) onSearch?.(typed);
+    }, 250);
 
     /**
      * The panel is `fixed` and positioned against the viewport rather than sitting beside the
@@ -649,9 +658,14 @@ export function SearchSelect({
                         <span className="min-w-0 flex-1">
                             {rowText(option)}
                             {/* Muted on the resting row (`--muted-foreground` on `--popover`, a
-                                gated pair); a chosen or hovered row is `--muted`, where the muted
-                                ink reads 4.34 in kingfisher light, so it takes `--foreground`
-                                there, and the highlighted row's own ink on `--accent`. */}
+                                gated pair). A chosen row, and a hovered row that is not the active
+                                one, is `--muted`, where the muted ink reads 4.34 in kingfisher
+                                light, so it takes `--foreground` there. The active row takes the
+                                row's own `--accent-foreground`: on `--accent` when the keyboard put
+                                it there, but on `--muted` when the pointer did, because
+                                `hover:bg-muted` outranks `bg-accent` and the pointer makes the row
+                                it moves over the active one. That pairing is not a gated entry; by
+                                hand it reads 12.18 at worst, graphite dark. */}
                             {option.description ? (
                                 <span
                                     id={`${rowId(index)}-description`}

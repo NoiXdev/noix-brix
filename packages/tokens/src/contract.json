@@ -638,7 +638,7 @@
       "on": "--accent",
       "over": "--accent",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — the highlighted row's label, description and hint on its --accent fill"
+      "site": "search-select/SearchSelect.vue — the row the keyboard highlights: its label, description and hint on its --accent fill (a row the pointer highlights is --muted, see CLAUDE.md)"
     }
   ],
   "indicators": [

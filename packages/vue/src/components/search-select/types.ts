@@ -11,9 +11,18 @@ export interface SearchSelectOption {
     value: string | number;
     label: string;
     disabled?: boolean;
-    /** A second line under the label, a sentence: muted at rest, and matched by the search. */
+    /**
+     * A second line under the label, a sentence: muted at rest, and matched by the search. It
+     * describes the row (`aria-describedby`) and is not part of its name, and screen readers
+     * announce the description of the list's active row unevenly, so nothing only it says should
+     * be needed to choose. No screen reader has been tried on it.
+     */
     description?: string;
-    /** A short text at the row's end, a code such as a part number, and matched by the search. */
+    /**
+     * A short text at the row's end, a code such as a part number, and matched by the search. It
+     * describes the row as `description` does, so two rows with the same label told apart only by
+     * their hint may sound alike: give them labels that differ, or a `path`.
+     */
     hint?: string;
     /**
      * The heading of the group the option belongs to. Rows are drawn grouped, groups in the order
