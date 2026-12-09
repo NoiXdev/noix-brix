@@ -24,6 +24,7 @@ import Switch from './components/switch/Switch.vue';
 import SwitchField from './components/switch/SwitchField.vue';
 import PinField from './components/pin-field/PinField.vue';
 import DurationField from './components/duration-field/DurationField.vue';
+import MoneyField from './components/money-field/MoneyField.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
 import ChangeDiff from './components/change-diff/ChangeDiff.vue';
@@ -908,6 +909,23 @@ const ROWS: Row[] = [
         part: 'the input',
         mount: () => h(DurationField, { 'onUpdate:modelValue': note('model'), ...on('blur') }),
         prepare: (root) => void typeInto(root, '1:30'),
+        target: (root) => $(root, 'input'),
+        event: 'blur',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'money-field',
+        part: 'the input',
+        mount: () =>
+            h(MoneyField, {
+                currency: 'EUR',
+                locale: 'de-DE',
+                'onUpdate:modelValue': note('model'),
+                ...on('blur'),
+            }),
+        prepare: (root) => void typeInto(root, '12,50'),
         target: (root) => $(root, 'input'),
         event: 'blur',
         effect: emittedAny,
@@ -2253,6 +2271,7 @@ describe('the families', () => {
         expect(ROWS.map((row) => `${row.family}: ${row.part}, ${row.event}`)).toEqual([
             'checkbox: the box, click',
             'duration-field: the input, blur',
+            'money-field: the input, blur',
             'pin-field: the single input, input',
             'switch: the track, click',
             "switch: the field's switch, click",

@@ -182,6 +182,7 @@ export {
 } from './components/menu';
 export { PinField } from './components/pin-field';
 export { DurationField } from './components/duration-field';
+export { MoneyField } from './components/money-field';
 export { Combobox } from './components/combobox';
 export { CodeSnippet, CopyButton, CopyField } from './components/copy';
 export { SearchSelect } from './components/search-select';

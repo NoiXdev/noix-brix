@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "family": "money-field",
+  "title": "Money field",
+  "group": "Controls",
+  "summary": "A text field for an amount of money.",
+  "playground": {
+    "vue": "/money-field",
+    "react": "/money-field"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "MoneyField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A text field for an amount of money. Its value is an integer of the currency's minor units (cents for euros, yen for yen), or `null` while it is empty (never 0); how many minor digits a currency has comes from `Intl`, never from an assumed 100. It reads either decimal separator and drops grouping, as core's `parseMoney` says, and never rounds: an amount with more minor digits than the currency has is refused.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "number | null",
+            "required": false,
+            "default": "undefined",
+            "description": "The amount in minor units, `null` when empty. Leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "currency",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The currency, an ISO 4217 code such as `EUR`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A BCP 47 tag, such as `de-DE`; else the document's `lang`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowNegative",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes a negative amount (a credit); refused otherwise.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The smallest amount taken, in minor units; a smaller one is refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The largest amount taken, in minor units; a larger one is refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Shown while the field is empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field out.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: number | null",
+            "description": "Called with the minor units, or `null`, when a blur or Enter writes a new amount.",
+            "source": "brix"
+          },
+          {
+            "name": "refusal-change",
+            "payload": "message: string | null",
+            "description": "Called with a refusal's message, and with `null` when the next keystroke clears it.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { FormField, MoneyField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst cents = ref<number | null>(2990);\nconst refusal = ref<string | null>(null);\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Brake pads, per pair\" :error=\"refusal ?? undefined\">\n        <MoneyField\n            v-bind=\"attrs\"\n            v-model=\"cents\"\n            currency=\"EUR\"\n            @refusal-change=\"refusal = $event\"\n        />\n    </FormField>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "MoneyField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A text field for an amount of money. Its value is an integer of the currency's minor units (cents for euros, yen for yen), or `null` while it is empty (never 0); how many minor digits a currency has comes from `Intl`, never from an assumed 100. It reads either decimal separator and drops grouping, as core's `parseMoney` says, and never rounds: an amount with more minor digits than the currency has is refused.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "number | null",
+            "required": false,
+            "default": null,
+            "description": "The amount in minor units, `null` when empty. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "number | null",
+            "required": false,
+            "default": "null",
+            "description": "The amount the field starts with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: number | null) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the minor units, or `null`, when a blur or Enter writes a new amount.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRefusalChange",
+            "type": "(message: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a refusal's message, and with `null` when the next keystroke clears it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "currency",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The currency, an ISO 4217 code such as `EUR`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A BCP 47 tag, such as `de-DE`; else the document's `lang`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowNegative",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes a negative amount (a credit); refused otherwise.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The smallest amount taken, in minor units; a smaller one is refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The largest amount taken, in minor units; a larger one is refused.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { FormField, MoneyField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [cents, setCents] = useState<number | null>(2990);\n    const [refusal, setRefusal] = useState<string | null>(null);\n    return (\n        <FormField label=\"Brake pads, per pair\" error={refusal ?? undefined}>\n            {(field) => (\n                <MoneyField\n                    {...field.attrs}\n                    value={cents}\n                    onValueChange={setCents}\n                    currency=\"EUR\"\n                    onRefusalChange={setRefusal}\n                />\n            )}\n        </FormField>\n    );\n}\n"
+  }
+}

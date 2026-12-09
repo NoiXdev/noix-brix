@@ -598,6 +598,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   said under the box. Text it cannot read, and a value out of range, stays as typed and is reported
   through `onRefusalChange`, for a `FormField`'s `error`. Core's `parseDuration` and
   `formatDuration` read and write the same forms.
+- `MoneyField`: a text field for an amount of money. `value` is an integer of the currency's minor
+  units or `null`, with `defaultValue` and `onValueChange`; `currency` (ISO 4217) is required, and
+  `locale` falls back to the document's `lang`. It takes either decimal separator, drops grouping
+  and never rounds; on blur it writes the locale's form with the currency's mark on its side. A
+  negative needs `allowNegative`; `min` and `max` are minor units. A refusal stays as typed and is
+  reported through `onRefusalChange`. Core's `parseMoney` and `formatMoney` read and write the same.
 - `Combobox`: a text field that searches a list and picks one entry from it. `value` is the chosen
   id or `null`, with `defaultValue` and `onValueChange`; `onSearch` reports what was typed after a
   quarter of a second, and `options` is whatever you answer with. The arrow keys, Home, End,

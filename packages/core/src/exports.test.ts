@@ -235,6 +235,16 @@ describe('package exports', () => {
         expect(barrel.formatDuration(90)).toBe('1:30');
     });
 
+    it('offers the money reading and writing from the barrel', async () => {
+        const barrel = await import('./index');
+        const de = { locale: 'de-DE', currency: 'EUR' };
+        expect(barrel.parseMoney('12,50', de)).toEqual({ kind: 'amount', minor: 1250 });
+        expect(barrel.formatMoney(1250, de).text).toBe('12,50');
+        expect(barrel.formatMoneyAmount(1250, de)).toBe('12,50\u00a0€');
+        expect(barrel.moneyFractionDigits(de)).toBe(2);
+        expect(barrel.moneyCurrencyName(de)).toBe('Euro');
+    });
+
     it('offers the typed time reading from the barrel', async () => {
         const barrel = await import('./index');
         expect(barrel.parseTypedTime('14.45')).toEqual({ hour: 14, minute: 45 });
