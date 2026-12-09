@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { formatLabel, timelineDayHeading, timelineDays } from '@noix-dev/brix-core';
-import { computed, nextTick, ref, useAttrs, useId, useSlots, watch } from 'vue';
+import {
+    computed,
+    defineComponent,
+    h,
+    nextTick,
+    type PropType,
+    ref,
+    useAttrs,
+    useId,
+    useSlots,
+    watch,
+} from 'vue';
 import { useUiLabels } from '../../labels';
 import { type ClassValue, cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
@@ -36,12 +47,26 @@ import type { TimelineDensity, TimelineItem } from './timelineItem';
  * named by it; each entry is an `li`. With `groupByDay` off, and always at compact density, there
  * is one `ol`, named by `label`.
  *
- * PAGING IS THE CALLER'S. `hasMore` draws "Load older activity" after the last list; a press emits
- * `load-more`, and `loadingMore` marks the button disabled and busy while the list keeps what it
- * has. When the entries grow after a press, a polite status line (always in the DOM) says how many
- * arrived and the focus stays on the button; if the button left with the last page, the focus
- * moves to the first new entry's first focusable part (its time), else to the root. Nothing else
- * is announced: arriving data the reader did not ask for is the caller's to announce.
+ * PAGING IS THE CALLER'S. `hasMore` draws "Load older activity" after the last list, a button of
+ * `type="button"` so that it never submits a form the timeline is in; a press emits `load-more`,
+ * and `loadingMore` marks the button disabled and busy while the list keeps what it has. Older
+ * entries are expected at the END of `items`. A press clears the polite status line (always in the
+ * DOM), and when the entries grow after it the line says how many arrived, so every load is
+ * announced, a second one of the same size too; the focus stays on the button, and if the button
+ * left with the last page it moves to the first new entry's first focusable part (its time), else
+ * to the root. A press whose load ends (`loadingMore` back to false) with no new entry is
+ * forgotten. Nothing else is announced: arriving data the reader did not ask for is the caller's
+ * to announce. An entry whose `at` is not an instant is drawn in a list with no heading, named by
+ * `label`.
+ *
+ * LOCALE. The headings, the times and the words follow one rule: the `locale` prop, else the
+ * document's `lang`, else the runtime's. The words ("Today", "Load older activity") are the label
+ * contract's, which the application gives in its own language.
+ *
+ * RE-RENDERING. An entry is drawn again only when its own inputs change (its item, the density,
+ * `timeZone`, `locale`, `now`, whether it is under a heading, which slots are passed); a busy flip
+ * or an appended page leaves the entries already drawn alone. Pass `now` as a value that keeps
+ * its identity (a number or a string), not a new `Date` on every render.
  *
  * `loading` draws three skeleton entries in the timeline's shape instead of the items; no items
  * and not loading draws the `empty` slot, by default the empty state with the label contract's
@@ -71,7 +96,10 @@ const props = withDefaults(
         label?: string;
         /** IANA zone the days are taken and the times worded in. Default: the runtime's. */
         timeZone?: string;
-        /** BCP 47 tag for the headings and the times. Default: the runtime's. */
+        /**
+         * BCP 47 tag for the headings and the times. Default: the document's `lang`, else the
+         * runtime's.
+         */
         locale?: string;
         /** The moment "today" and the times are measured from. Default: the shared clock. */
         now?: Date | number | string;
@@ -127,7 +155,10 @@ const nowMs = computed(() => {
     const ms = props.now instanceof Date ? props.now.getTime() : new Date(props.now).getTime();
     return Number.isFinite(ms) ? ms : setupNow;
 });
-/** The lists to draw: one per day run under its heading, or one named by `label`. */
+/**
+ * The lists to draw: one per day run under its heading, or one named by `label`. A run of entries
+ * whose `at` is not an instant has no day, so it has no heading either and is named by `label`.
+ */
 const lists = computed(() =>
     grouped.value
         ? days.value
@@ -136,15 +167,17 @@ const lists = computed(() =>
 const days = computed(() =>
     timelineDays(props.items, { timeZone: props.timeZone }).map((day, index) => ({
         id: `${uid}-day-${index}`,
-        heading: timelineDayHeading(day.day, {
-            now: nowMs.value,
-            timeZone: props.timeZone,
-            locale: props.locale,
-            labels: {
-                today: labels.value.timelineToday,
-                yesterday: labels.value.timelineYesterday,
-            },
-        }),
+        heading: (day.day === ''
+            ? null
+            : timelineDayHeading(day.day, {
+                  now: nowMs.value,
+                  timeZone: props.timeZone,
+                  locale: props.locale,
+                  labels: {
+                      today: labels.value.timelineToday,
+                      yesterday: labels.value.timelineYesterday,
+                  },
+              })) as string | null,
         items: day.items,
     })),
 );
@@ -163,9 +196,23 @@ let buttonHeldFocus = false;
 
 function loadMore() {
     askedAt = props.items.length;
+    status.value = '';
     buttonHeldFocus = button() !== null && document.activeElement === button();
     emit('load-more');
 }
+
+// A load that ended with nothing new: forget the press, so that a later entry the application adds
+// on its own is neither announced nor given the focus.
+watch(
+    () => props.loadingMore,
+    (busy, was) => {
+        if (was && !busy && askedAt !== null && props.items.length <= askedAt) {
+            askedAt = null;
+            buttonHeldFocus = false;
+        }
+    },
+    { flush: 'post' },
+);
 
 watch(
     () => props.items.length,
@@ -197,6 +244,55 @@ watch(
     },
     { flush: 'post' },
 );
+
+/** Which of the three entry slots the caller passes; a change draws every entry again. */
+const slotKey = () => `${slots.icon ? 'i' : ''}${slots.action ? 'a' : ''}${slots.body ? 'b' : ''}`;
+type EntryScope = { item: TimelineItem };
+const forward = {
+    icon: (scope: EntryScope) => slots.icon?.(scope),
+    action: (scope: EntryScope) => slots.action?.(scope),
+    body: (scope: EntryScope) => slots.body?.(scope),
+};
+
+/**
+ * One entry, drawn again only when its props change. Forwarding the slots in the template makes
+ * them dynamic, which draws every entry again on any render of the timeline; here the slots are
+ * functions that read the timeline's slots when called, so only a change of `slotKey` asks for a
+ * new render.
+ */
+const TimelineRow = defineComponent({
+    props: {
+        item: { type: Object as PropType<TimelineItem>, required: true },
+        density: { type: String as PropType<TimelineDensity>, required: true },
+        timeZone: { type: String, default: undefined },
+        locale: { type: String, default: undefined },
+        now: {
+            type: [Date, Number, String] as PropType<Date | number | string>,
+            default: undefined,
+        },
+        grouped: { type: Boolean, required: true },
+        slotKey: { type: String, required: true },
+    },
+    setup(row) {
+        return () =>
+            h(
+                TimelineEntry,
+                {
+                    item: row.item,
+                    density: row.density,
+                    timeZone: row.timeZone,
+                    locale: row.locale,
+                    now: row.now,
+                    grouped: row.grouped,
+                },
+                {
+                    ...(slots.icon ? { icon: forward.icon } : {}),
+                    ...(slots.action ? { action: forward.action } : {}),
+                    ...(slots.body ? { body: forward.body } : {}),
+                },
+            );
+    },
+});
 </script>
 
 <template>
@@ -247,8 +343,8 @@ watch(
                 :class="TIMELINE_LIST"
             >
                 <li
-                    v-for="(item, index) in day.items"
-                    :key="item.id"
+                    v-for="(entry, index) in day.items"
+                    :key="entry.id"
                     data-slot="timeline-item"
                     :class="compact ? TIMELINE_ITEM_COMPACT : TIMELINE_ITEM"
                 >
@@ -257,24 +353,15 @@ watch(
                         aria-hidden="true"
                         :class="compact ? TIMELINE_RAIL_COMPACT : TIMELINE_RAIL"
                     />
-                    <TimelineEntry
-                        :item="item"
+                    <TimelineRow
+                        :item="entry"
                         :density="props.density"
                         :time-zone="props.timeZone"
                         :locale="props.locale"
                         :now="props.now"
                         :grouped="day.heading !== null"
-                    >
-                        <template v-if="slots.icon" #icon="scope"
-                            ><slot name="icon" v-bind="scope"
-                        /></template>
-                        <template v-if="slots.action" #action="scope"
-                            ><slot name="action" v-bind="scope"
-                        /></template>
-                        <template v-if="slots.body" #body="scope"
-                            ><slot name="body" v-bind="scope"
-                        /></template>
-                    </TimelineEntry>
+                        :slot-key="slotKey()"
+                    />
                 </li>
             </ol>
         </template>
@@ -285,6 +372,7 @@ watch(
         >
             <Button
                 ref="more"
+                type="button"
                 variant="outline"
                 size="sm"
                 :disabled="props.loadingMore"

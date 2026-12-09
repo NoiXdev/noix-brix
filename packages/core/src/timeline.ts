@@ -19,10 +19,16 @@ export interface TimelineDayHeadingOptions {
     now: number;
     /** IANA zone the day keys were taken in. Left out: the runtime's. */
     timeZone?: string;
-    /** BCP 47 tag for the long date. Left out: the runtime's. */
+    /** BCP 47 tag for the long date. Left out: the document's `lang` where set, else the runtime's. */
     locale?: string;
     /** The two calendar words, from the label contract. */
     labels: { today: string; yesterday: string };
+}
+
+/** The document's `lang` where there is one and it is set, as `formatRelativeTime` reads it. */
+function documentLocale(): string | undefined {
+    if (typeof document === 'undefined') return undefined;
+    return document.documentElement.lang || undefined;
 }
 
 const keyFormatters = new Map<string, Intl.DateTimeFormat>();
@@ -104,7 +110,8 @@ function previousDay(day: string): string {
 /**
  * The heading of a day run: "Today" or "Yesterday" (the caller's two words) when the day is the
  * one `now` falls on in `timeZone` or the one before it, else the long date with the weekday, with
- * the year only when it is not the current year. A key that is not a day returns `''`.
+ * the year only when it is not the current year, in `locale`, else the document's `lang`, else the
+ * runtime's locale. A key that is not a day returns `''`.
  */
 export function timelineDayHeading(day: string, options: TimelineDayHeadingOptions): string {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return '';
@@ -124,7 +131,7 @@ export function timelineDayHeading(day: string, options: TimelineDayHeadingOptio
     };
     if (today.slice(0, 4) !== day.slice(0, 4)) format.year = 'numeric';
     try {
-        return new Intl.DateTimeFormat(options.locale, format).format(noon);
+        return new Intl.DateTimeFormat(options.locale ?? documentLocale(), format).format(noon);
     } catch (error) {
         if (!(error instanceof RangeError)) throw error;
         return new Intl.DateTimeFormat(undefined, format).format(noon);

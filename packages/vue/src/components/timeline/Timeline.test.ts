@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { stateToneClasses, stateToneDotClasses } from '../badge';
 import Timeline from './Timeline.vue';
 import type { TimelineItem } from './timelineItem';
@@ -287,6 +287,193 @@ describe('Timeline', () => {
         expect(wrapper.find('[data-slot="timeline-more"]').exists()).toBe(false);
         const second = wrapper.findAll('[data-slot="timeline-item"]')[1]!;
         expect(document.activeElement).toBe(second.get('time').element);
+    });
+
+    /** A host that pages by hand: a press only marks the load, `arrive` delivers it. */
+    function pager(start: TimelineItem[], extra: Record<string, unknown> = {}) {
+        const list = ref<TimelineItem[]>(start);
+        const busy = ref(false);
+        const Host = defineComponent({
+            setup() {
+                return () =>
+                    h(Timeline, {
+                        items: list.value,
+                        now: NOW,
+                        timeZone: ZONE,
+                        locale: 'en-GB',
+                        hasMore: true,
+                        loadingMore: busy.value,
+                        onLoadMore: () => {
+                            busy.value = true;
+                        },
+                        ...extra,
+                    });
+            },
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        const arrive = async (more: TimelineItem[]) => {
+            list.value = [...list.value, ...more];
+            busy.value = false;
+            await flushPromises();
+        };
+        return { wrapper, list, busy, arrive };
+    }
+    const page = (from: number, count: number): TimelineItem[] =>
+        Array.from({ length: count }, (_, i) => ({
+            id: `p${from + i}`,
+            at: new Date(NOW - (from + i + 1) * 60_000).toISOString(),
+            text: `entry ${from + i}`,
+        }));
+
+    it('announces every load, also a second one of the same size', async () => {
+        const { wrapper, arrive } = pager(page(0, 3));
+        const status = () => wrapper.get('[data-slot="timeline-status"]').text();
+        const press = async () => {
+            await wrapper.get('[data-slot="timeline-more"] button').trigger('click');
+            await flushPromises();
+        };
+        const seen: string[] = [];
+        const observer = new MutationObserver(() => seen.push(status()));
+        observer.observe(wrapper.get('[data-slot="timeline-status"]').element, {
+            childList: true,
+            characterData: true,
+            subtree: true,
+        });
+        await press();
+        await arrive(page(3, 3));
+        expect(status()).toBe('3 more entries');
+        await press();
+        expect(status()).toBe('');
+        await arrive(page(6, 3));
+        expect(status()).toBe('3 more entries');
+        await flushPromises();
+        observer.disconnect();
+        expect(seen.filter((text) => text === '3 more entries')).toHaveLength(2);
+    });
+
+    it('draws a button that does not submit the form it is in', async () => {
+        const submitted = vi.fn((event: Event) => event.preventDefault());
+        const Host = defineComponent({
+            setup: () => () =>
+                h('form', { onSubmit: submitted }, [
+                    h(Timeline, { items, now: NOW, timeZone: ZONE, hasMore: true }),
+                ]),
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        const button = wrapper.get('[data-slot="timeline-more"] button');
+        expect(button.attributes('type')).toBe('button');
+        await button.trigger('click');
+        expect(submitted).not.toHaveBeenCalled();
+    });
+
+    it('disarms a press whose load brought nothing', async () => {
+        const { wrapper, list, busy } = pager(page(0, 3));
+        await wrapper.get('[data-slot="timeline-more"] button').trigger('click');
+        await flushPromises();
+        busy.value = false;
+        await flushPromises();
+        list.value = [{ id: 'live', at: new Date(NOW).toISOString(), text: 'live' }, ...list.value];
+        await flushPromises();
+        expect(wrapper.get('[data-slot="timeline-status"]').text()).toBe('');
+    });
+
+    it('leaves the focus where the reader moved it during a load', async () => {
+        const { wrapper, arrive } = pager(page(0, 3));
+        const elsewhere = document.createElement('input');
+        document.body.append(elsewhere);
+        const button = wrapper.get('[data-slot="timeline-more"] button');
+        (button.element as HTMLElement).focus();
+        await button.trigger('click');
+        await flushPromises();
+        elsewhere.focus();
+        await arrive(page(3, 3));
+        expect(document.activeElement).toBe(elsewhere);
+    });
+
+    it('draws no heading for an entry whose time is not an instant', () => {
+        const wrapper = draw({
+            label: 'Activity',
+            items: [{ id: 'x', at: 'nonsense', text: 'broken' }, ...items],
+        });
+        const headings = all(wrapper, 'timeline-day');
+        expect(headings.map((el) => el.text())).toEqual(['Today', 'Yesterday']);
+        const first = all(wrapper, 'timeline-list')[0]!;
+        expect(first.attributes('aria-labelledby')).toBeUndefined();
+        expect(first.attributes('aria-label')).toBe('Activity');
+    });
+
+    it("takes the document's lang for the headings when no locale is given", () => {
+        expect(new Intl.DateTimeFormat().resolvedOptions().locale).not.toMatch(/^de/);
+        document.documentElement.lang = 'de-DE';
+        try {
+            const wrapper = draw({
+                locale: undefined,
+                items: [{ id: 1, at: '2026-12-05T10:00:00Z', text: 'older' }],
+            });
+            expect(wrapper.get('[data-slot="timeline-day"]').text()).toBe('Samstag, 5. Dezember');
+        } finally {
+            document.documentElement.lang = '';
+        }
+    });
+
+    describe('re-rendering', () => {
+        /** Counts the mounts and the updates of every entry under the timeline. */
+        function counted() {
+            const count = { mounted: 0, updated: 0 };
+            const mixin = {
+                mounted(this: { $options: { __name?: string } }) {
+                    if (this.$options.__name === 'TimelineEntry') count.mounted += 1;
+                },
+                updated(this: { $options: { __name?: string } }) {
+                    if (this.$options.__name === 'TimelineEntry') count.updated += 1;
+                },
+            };
+            return { count, mixin };
+        }
+
+        function host(withSlots: boolean) {
+            const { count, mixin } = counted();
+            const list = ref<TimelineItem[]>(page(0, 500));
+            const busy = ref(false);
+            const Host = defineComponent({
+                setup: () => () =>
+                    h(
+                        Timeline,
+                        {
+                            items: list.value,
+                            now: NOW,
+                            timeZone: ZONE,
+                            locale: 'en-GB',
+                            hasMore: true,
+                            loadingMore: busy.value,
+                        },
+                        withSlots
+                            ? { action: ({ item }: { item: TimelineItem }) => item.text }
+                            : undefined,
+                    ),
+            });
+            const wrapper = mount(Host, { global: { mixins: [mixin] } });
+            mounted.push(wrapper);
+            return { count, list, busy };
+        }
+
+        for (const withSlots of [false, true]) {
+            it(`re-renders no existing entry on a busy flip or a page (${withSlots ? 'with' : 'without'} slots)`, async () => {
+                const { count, list, busy } = host(withSlots);
+                expect(count.mounted).toBe(500);
+                busy.value = true;
+                await nextTick();
+                busy.value = false;
+                await nextTick();
+                expect(count.updated).toBe(0);
+                list.value = [...list.value, ...page(500, 50)];
+                await nextTick();
+                expect(count.mounted).toBe(550);
+                expect(count.updated).toBe(0);
+            }, 60_000);
+        }
     });
 
     it('draws skeletons while loading', () => {

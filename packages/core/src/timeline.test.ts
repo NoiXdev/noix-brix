@@ -52,6 +52,23 @@ describe('timelineDays', () => {
         expect(timelineDays([{ at: 'x' }, { at: 'y' }])).toHaveLength(1);
     });
 
+    it('opens the new day at local midnight, not a moment before', () => {
+        // 23:00 UTC on 9 December is midnight on the 10th in Berlin.
+        expect(timelineDayKey('2026-12-09T23:00:00Z', BERLIN)).toBe('2026-12-10');
+        expect(timelineDayKey('2026-12-09T22:59:59.999Z', BERLIN)).toBe('2026-12-09');
+    });
+
+    it('keeps the 25-hour day summer time ends on as one group', () => {
+        // 25 October 2026 in Berlin runs from 22:00 UTC on the 24th to 23:00 UTC on the 25th.
+        const items = [
+            { id: 'late', at: '2026-10-25T22:59:00Z' },
+            { id: 'early', at: '2026-10-24T22:00:00Z' },
+        ];
+        const days = timelineDays(items, { timeZone: BERLIN });
+        expect(days).toHaveLength(1);
+        expect(days[0]!.day).toBe('2026-10-25');
+    });
+
     it('returns no groups for no entries', () => {
         expect(timelineDays([])).toEqual([]);
     });
@@ -110,6 +127,18 @@ describe('timelineDayHeading', () => {
         expect(
             timelineDayHeading('2026-12-05', { now, timeZone: BERLIN, locale: 'de-DE', labels }),
         ).toBe('Samstag, 5. Dezember');
+    });
+
+    it("takes the document's lang when no locale is given", () => {
+        expect(new Intl.DateTimeFormat().resolvedOptions().locale).not.toMatch(/^de/);
+        document.documentElement.lang = 'de-DE';
+        try {
+            expect(timelineDayHeading('2026-12-05', { now, timeZone: BERLIN, labels })).toBe(
+                'Samstag, 5. Dezember',
+            );
+        } finally {
+            document.documentElement.lang = '';
+        }
     });
 
     it('returns nothing for a key that is not a day', () => {

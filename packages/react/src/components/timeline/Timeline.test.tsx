@@ -267,6 +267,147 @@ describe('Timeline', () => {
         expect(document.activeElement).toBe(one(second, 'time'));
     });
 
+    const page = (from: number, count: number): TimelineItem[] =>
+        Array.from({ length: count }, (_, i) => ({
+            id: `p${from + i}`,
+            at: new Date(NOW - (from + i + 1) * 60_000).toISOString(),
+            text: `entry ${from + i}`,
+        }));
+
+    /** A host that pages by hand: a press only marks the load, `arrive` delivers it. */
+    function pager(start: TimelineItem[], extra: Partial<TimelineProps> = {}) {
+        const handle: {
+            arrive: (more: TimelineItem[]) => void;
+            settle: () => void;
+            prepend: (item: TimelineItem) => void;
+        } = { arrive: () => {}, settle: () => {}, prepend: () => {} };
+        function Host() {
+            const [list, setList] = useState(start);
+            const [busy, setBusy] = useState(false);
+            handle.arrive = (more) => {
+                setList((was) => [...was, ...more]);
+                setBusy(false);
+            };
+            handle.settle = () => setBusy(false);
+            handle.prepend = (item) => setList((was) => [item, ...was]);
+            return (
+                <Timeline
+                    items={list}
+                    now={NOW}
+                    timeZone={ZONE}
+                    locale="en-GB"
+                    hasMore
+                    loadingMore={busy}
+                    onLoadMore={() => setBusy(true)}
+                    {...extra}
+                />
+            );
+        }
+        const { container } = render(<Host />);
+        return { container, handle };
+    }
+
+    it('announces every load, also a second one of the same size', async () => {
+        const { container, handle } = pager(page(0, 3));
+        const status = one(container, '[data-slot="timeline-status"]');
+        const seen: string[] = [];
+        const observer = new MutationObserver(() => seen.push(status.textContent ?? ''));
+        observer.observe(status, { childList: true, characterData: true, subtree: true });
+        const press = () =>
+            act(() => fireEvent.click(one(container, '[data-slot="timeline-more"] button')));
+        press();
+        act(() => handle.arrive(page(3, 3)));
+        await act(async () => {});
+        expect(status.textContent).toBe('3 more entries');
+        press();
+        await act(async () => {});
+        expect(status.textContent).toBe('');
+        act(() => handle.arrive(page(6, 3)));
+        await act(async () => {});
+        expect(status.textContent).toBe('3 more entries');
+        observer.disconnect();
+        expect(seen.filter((text) => text === '3 more entries')).toHaveLength(2);
+    });
+
+    it('draws a button that does not submit the form it is in', () => {
+        const submitted = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+        const { container } = render(
+            <form onSubmit={submitted}>
+                <Timeline items={items} now={NOW} timeZone={ZONE} hasMore />
+            </form>,
+        );
+        const button = one(container, '[data-slot="timeline-more"] button');
+        expect(button.getAttribute('type')).toBe('button');
+        fireEvent.click(button);
+        expect(submitted).not.toHaveBeenCalled();
+    });
+
+    it('disarms a press whose load brought nothing', () => {
+        const { container, handle } = pager(page(0, 3));
+        act(() => fireEvent.click(one(container, '[data-slot="timeline-more"] button')));
+        act(() => handle.settle());
+        act(() => handle.prepend({ id: 'live', at: new Date(NOW).toISOString(), text: 'live' }));
+        expect(one(container, '[data-slot="timeline-status"]').textContent).toBe('');
+    });
+
+    it('leaves the focus where the reader moved it during a load', () => {
+        const { container, handle } = pager(page(0, 3));
+        const elsewhere = document.createElement('input');
+        document.body.append(elsewhere);
+        const button = one(container, '[data-slot="timeline-more"] button');
+        button.focus();
+        act(() => fireEvent.click(button));
+        elsewhere.focus();
+        act(() => handle.arrive(page(3, 3)));
+        expect(document.activeElement).toBe(elsewhere);
+        elsewhere.remove();
+    });
+
+    it('draws no heading for an entry whose time is not an instant', () => {
+        const root = draw({
+            label: 'Activity',
+            items: [{ id: 'x', at: 'nonsense', text: 'broken' }, ...items],
+        });
+        expect(all(root, 'timeline-day').map((el) => el.textContent)).toEqual([
+            'Today',
+            'Yesterday',
+        ]);
+        const first = all(root, 'timeline-list')[0]!;
+        expect(first.getAttribute('aria-labelledby')).toBeNull();
+        expect(first.getAttribute('aria-label')).toBe('Activity');
+    });
+
+    it("takes the document's lang for the headings when no locale is given", () => {
+        expect(new Intl.DateTimeFormat().resolvedOptions().locale).not.toMatch(/^de/);
+        document.documentElement.lang = 'de-DE';
+        try {
+            const root = draw({
+                locale: undefined,
+                items: [{ id: 1, at: '2026-12-05T10:00:00Z', text: 'older' }],
+            });
+            expect(one(root, '[data-slot="timeline-day"]').textContent).toBe(
+                'Samstag, 5. Dezember',
+            );
+        } finally {
+            document.documentElement.lang = '';
+        }
+    });
+
+    it('re-renders no existing entry on a busy flip or a page', () => {
+        let renders = 0;
+        const action = ({ item }: { item: TimelineItem }) => {
+            renders += 1;
+            return item.text;
+        };
+        const { container, handle } = pager(page(0, 500), { action });
+        expect(renders).toBe(500);
+        act(() => fireEvent.click(one(container, '[data-slot="timeline-more"] button')));
+        act(() => handle.settle());
+        expect(renders).toBe(500);
+        act(() => handle.arrive(page(500, 50)));
+        expect(renders).toBe(550);
+    }, 60_000);
+
     it('draws skeletons while loading', () => {
         const root = draw({ loading: true });
         const list = one(root, '[data-slot="timeline-list"]');

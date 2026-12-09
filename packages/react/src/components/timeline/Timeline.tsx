@@ -1,5 +1,5 @@
 import { formatLabel, timelineDayHeading, timelineDays } from '@noix-dev/brix-core';
-import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, memo, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -37,7 +37,10 @@ export type TimelineProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
         label?: string;
         /** IANA zone the days are taken and the times worded in. Default: the runtime's. */
         timeZone?: string;
-        /** BCP 47 tag for the headings and the times. Default: the runtime's. */
+        /**
+         * BCP 47 tag for the headings and the times. Default: the document's `lang`, else the
+         * runtime's.
+         */
         locale?: string;
         /** The moment "today" and the times are measured from. Default: the shared clock. */
         now?: Date | number | string;
@@ -55,6 +58,12 @@ export type TimelineProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
         empty?: ReactNode;
     };
 
+/**
+ * The entry, drawn again only when one of its props changes, so that a busy flip or an appended
+ * page leaves the entries already drawn alone.
+ */
+const MemoEntry = memo(TimelineEntry);
+
 const FOCUSABLE =
     'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
@@ -71,12 +80,27 @@ const FOCUSABLE =
  * named by it; each entry is an `li`. With `groupByDay` off, and always at compact density, there
  * is one `ol`, named by `label`.
  *
- * PAGING IS THE CALLER'S. `hasMore` draws "Load older activity" after the last list; a press calls
- * `onLoadMore`, and `loadingMore` marks the button disabled and busy while the list keeps what it
- * has. When the entries grow after a press, a polite status line (always in the DOM) says how many
- * arrived and the focus stays on the button; if the button left with the last page, the focus
- * moves to the first new entry's first focusable part (its time), else to the root. Nothing else
- * is announced: arriving data the reader did not ask for is the caller's to announce.
+ * PAGING IS THE CALLER'S. `hasMore` draws "Load older activity" after the last list, a button of
+ * `type="button"` so that it never submits a form the timeline is in; a press calls `onLoadMore`,
+ * and `loadingMore` marks the button disabled and busy while the list keeps what it has. Older
+ * entries are expected at the END of `items`. A press clears the polite status line (always in the
+ * DOM), and when the entries grow after it the line says how many arrived, so every load is
+ * announced, a second one of the same size too; the focus stays on the button, and if the button
+ * left with the last page it moves to the first new entry's first focusable part (its time), else
+ * to the root. A press whose load ends (`loadingMore` back to false) with no new entry is
+ * forgotten. Nothing else is announced: arriving data the reader did not ask for is the caller's
+ * to announce. An entry whose `at` is not an instant is drawn in a list with no heading, named by
+ * `label`.
+ *
+ * LOCALE. The headings, the times and the words follow one rule: the `locale` prop, else the
+ * document's `lang`, else the runtime's. The words ("Today", "Load older activity") are the label
+ * contract's, which the application gives in its own language.
+ *
+ * RE-RENDERING. An entry is drawn again only when its own props change (its item, the density,
+ * `timeZone`, `locale`, `now`, whether it is under a heading, and `icon`, `action` and `body` by
+ * identity); a busy flip or an appended page leaves the entries already drawn alone. For a long
+ * feed, keep the render props stable (`useCallback`, or functions defined outside the component)
+ * and pass `now` as a number or a string, not a new `Date` on every render.
  *
  * `loading` draws three skeleton entries in the timeline's shape instead of the items; no items
  * and not loading draws `empty`, by default the empty state with the label contract's words.
@@ -156,8 +180,21 @@ export function Timeline({
         (target ?? rootRef.current)?.focus();
     }, [count, labels.timelineMoreLoaded]);
 
+    // A load that ended with nothing new: forget the press, so that a later entry the application
+    // adds on its own is neither announced nor given the focus.
+    const wasBusy = useRef(loadingMore);
+    useLayoutEffect(() => {
+        const was = wasBusy.current;
+        wasBusy.current = loadingMore;
+        if (was && !loadingMore && askedAt.current !== null && count <= askedAt.current) {
+            askedAt.current = null;
+            heldFocus.current = false;
+        }
+    }, [loadingMore, count]);
+
     const press = () => {
         askedAt.current = items.length;
+        setStatus('');
         heldFocus.current =
             buttonRef.current !== null && document.activeElement === buttonRef.current;
         onLoadMore?.();
@@ -200,16 +237,25 @@ export function Timeline({
             />
         );
     } else {
-        /** The lists to draw: one per day run under its heading, or one named by `label`. */
+        /**
+         * The lists to draw: one per day run under its heading, or one named by `label`. A run of
+         * entries whose `at` is not an instant has no day, so it has no heading either.
+         */
         const lists = grouped
             ? timelineDays(items, { timeZone }).map((day, index) => ({
                   id: `${uid}-day-${index}`,
-                  heading: timelineDayHeading(day.day, {
-                      now: nowMs,
-                      timeZone,
-                      locale,
-                      labels: { today: labels.timelineToday, yesterday: labels.timelineYesterday },
-                  }) as string | null,
+                  heading:
+                      day.day === ''
+                          ? null
+                          : timelineDayHeading(day.day, {
+                                now: nowMs,
+                                timeZone,
+                                locale,
+                                labels: {
+                                    today: labels.timelineToday,
+                                    yesterday: labels.timelineYesterday,
+                                },
+                            }),
                   items: day.items,
               }))
             : [{ id: `${uid}-list`, heading: null as string | null, items }];
@@ -239,7 +285,7 @@ export function Timeline({
                                     className={compact ? TIMELINE_RAIL_COMPACT : TIMELINE_RAIL}
                                 />
                             ) : null}
-                            <TimelineEntry
+                            <MemoEntry
                                 item={item}
                                 density={density}
                                 timeZone={timeZone}
@@ -271,6 +317,7 @@ export function Timeline({
                 <div data-slot="timeline-more" className={TIMELINE_MORE}>
                     <Button
                         ref={buttonRef}
+                        type="button"
                         variant="outline"
                         size="sm"
                         disabled={loadingMore}

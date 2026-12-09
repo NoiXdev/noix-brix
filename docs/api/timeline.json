@@ -79,7 +79,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "BCP 47 tag for the headings and the times. Default: the runtime's.",
+            "description": "BCP 47 tag for the headings and the times. Default: the document's `lang`, else the runtime's.",
             "kind": "prop",
             "source": "brix"
           },
@@ -347,7 +347,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "BCP 47 tag for the headings and the times. Default: the runtime's.",
+            "description": "BCP 47 tag for the headings and the times. Default: the document's `lang`, else the runtime's.",
             "kind": "prop",
             "source": "brix"
           },
