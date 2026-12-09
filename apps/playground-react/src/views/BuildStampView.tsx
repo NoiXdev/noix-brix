@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BuildStamp, FormField, Input } from '@noix-dev/brix-react';
+import { BuildStamp, FormField, Input, StatusDot } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -28,6 +28,39 @@ export function BuildStampView() {
                       separator."
                     >
                         <BuildStamp version="1.4.0" commit={null} />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="With status items"
+                        note="Status dots handed in as one group after the build. In a 216px column they move under the version together; in a page footer they stay on one line."
+                    >
+                        <div className="grid gap-4">
+                            <div className="bg-sidebar border-border w-[216px] rounded-lg border">
+                                <BuildStamp
+                                    version="1.8.2"
+                                    commit="4f2a91c"
+                                    status={
+                                        <>
+                                            <StatusDot label="Server" tone="success" size="sm" />
+                                            <StatusDot
+                                                label="Live updates"
+                                                tone="danger"
+                                                size="sm"
+                                            />
+                                        </>
+                                    }
+                                />
+                            </div>
+                            <BuildStamp
+                                version="1.8.2"
+                                commit="4f2a91c"
+                                status={
+                                    <>
+                                        <StatusDot label="Server" tone="success" size="sm" />
+                                        <StatusDot label="Live updates" tone="danger" size="sm" />
+                                    </>
+                                }
+                            />
+                        </div>
                     </DemoBlock>
                 </>
             }

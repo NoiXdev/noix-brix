@@ -1,5 +1,6 @@
-import { type ComponentProps } from 'react';
+import { type ComponentProps, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
 import { useUiLabels } from '../../labels';
 
 // `title` is omitted: it is derived, localised output (the build line from the label contract).
@@ -8,6 +9,8 @@ type BuildStampProps = Omit<ComponentProps<'p'>, 'children' | 'title'> & {
     version?: string;
     /** The short commit the build was cut from; null or absent where there is none to name. */
     commit?: string | null;
+    /** Trailing items drawn after the build as one group, such as status dots. */
+    status?: ReactNode;
 };
 
 /**
@@ -32,8 +35,13 @@ type BuildStampProps = Omit<ComponentProps<'p'>, 'children' | 'title'> & {
  * highest. The line's `--muted-foreground`: 4.53:1 lowest (kingfisher, light, on the sidebar),
  * 8.32:1 highest, against the 4.5:1 text bar. Nothing re-measures these; `pnpm theme:check` holds
  * the DEV pair, not this line.
+ *
+ * STATUS ITEMS. `status` takes trailing items, such as status dots, drawn after the build as one
+ * group. With it the line becomes a wrapping row: the build is its own part and the items follow it
+ * with no separator, so when the column is narrow they move under the version together. Without it,
+ * or with a node that renders nothing, the markup is exactly the line above.
  */
-export function BuildStamp({ version, commit, className, ...rest }: BuildStampProps) {
+export function BuildStamp({ version, commit, status, className, ...rest }: BuildStampProps) {
     const labels = useUiLabels();
 
     const title =
@@ -41,22 +49,42 @@ export function BuildStamp({ version, commit, className, ...rest }: BuildStampPr
             ? labels.buildStampDev
             : labels.buildStampTitle.replace('{version}', version) + (commit ? ` · ${commit}` : '');
 
+    const grouped = hasContent(status);
+    const line =
+        version === undefined ? (
+            <span className="bg-warning/10 text-warning-on-wash rounded px-1.5 py-0.5 font-bold tracking-wider">
+                DEV
+            </span>
+        ) : (
+            <>
+                {version}
+                {commit ? <span className="font-mono"> · {commit}</span> : null}
+            </>
+        );
+
     return (
         <p
             {...rest}
             data-slot="build-stamp"
             title={title}
-            className={cn('text-muted-foreground px-2.5 py-1.5 text-[10px]', className)}
+            className={cn(
+                'text-muted-foreground px-2.5 py-1.5 text-[10px]',
+                grouped && 'flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5',
+                className,
+            )}
         >
-            {version === undefined ? (
-                <span className="bg-warning/10 text-warning-on-wash rounded px-1.5 py-0.5 font-bold tracking-wider">
-                    DEV
-                </span>
-            ) : (
+            {grouped ? (
                 <>
-                    {version}
-                    {commit ? <span className="font-mono"> · {commit}</span> : null}
+                    <span data-slot="build-stamp-build">{line}</span>
+                    <span
+                        data-slot="build-stamp-status"
+                        className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5"
+                    >
+                        {status}
+                    </span>
                 </>
+            ) : (
+                line
             )}
         </p>
     );

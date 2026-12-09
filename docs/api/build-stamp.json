@@ -41,7 +41,13 @@
         ],
         "models": [],
         "events": [],
-        "slots": [],
+        "slots": [
+          {
+            "name": "status",
+            "props": "",
+            "description": "Trailing items drawn after the build as one group, such as status dots."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -76,6 +82,15 @@
             "default": null,
             "description": "The short commit the build was cut from; null or absent where there is none to name.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "status",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Trailing items drawn after the build as one group, such as status dots.",
+            "kind": "render",
             "source": "brix"
           }
         ],

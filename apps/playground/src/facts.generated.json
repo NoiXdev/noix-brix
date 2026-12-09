@@ -56,9 +56,9 @@
   "build-stamp": {
     "composes": {},
     "deps": [],
-    "files": 3,
+    "files": 4,
     "fixed": 0,
-    "lines": 143,
+    "lines": 267,
     "roles": 3,
     "source": "brix",
     "tests": 1

@@ -2,7 +2,9 @@ import { provideUiLabels } from '../../labels';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { defineComponent, h } from 'vue';
+import { StatusDot } from '../status-dot';
 import BuildStamp from './BuildStamp.vue';
+import BuildStampLine from './BuildStampLine.vue';
 
 describe('BuildStamp', () => {
     it('shows the version and the commit', () => {
@@ -76,5 +78,85 @@ describe('BuildStamp', () => {
             expect(rungs).toEqual([]);
             expect(classes).toContain('text-muted-foreground');
         }
+    });
+});
+
+describe('BuildStamp with status items', () => {
+    // Taken from the component before the status slot existed, and pinned verbatim.
+    const TODAY = [
+        '<p data-slot="build-stamp" title="Build 1.4.0 · 9c7faf4" class="text-muted-foreground px-2.5 py-1.5 text-[10px]">1.4.0<span class="font-mono"> · 9c7faf4</span></p>',
+        '<p data-slot="build-stamp" title="Build 1.4.0" class="text-muted-foreground px-2.5 py-1.5 text-[10px]">1.4.0<!--v-if--></p>',
+        '<p data-slot="build-stamp" title="Development build, not a release" class="text-muted-foreground px-2.5 py-1.5 text-[10px]"><span class="bg-warning/10 text-warning-on-wash rounded px-1.5 py-0.5 font-bold tracking-wider">DEV</span></p>',
+    ];
+
+    it("renders today's markup without a status", () => {
+        const cases = [
+            { version: '1.4.0', commit: '9c7faf4' },
+            { version: '1.4.0', commit: null },
+            {},
+        ];
+        cases.forEach((props, index) =>
+            expect(mount(BuildStamp, { props: props as never }).html({ raw: true })).toBe(
+                TODAY[index],
+            ),
+        );
+    });
+
+    it('counts an empty slot as absent', () => {
+        const wrapper = mount(BuildStamp, {
+            props: { version: '1.4.0', commit: '9c7faf4' },
+            slots: { status: () => [] },
+        });
+        expect(wrapper.html({ raw: true })).toBe(TODAY[0]);
+    });
+
+    it('draws the status items as one group after the build', () => {
+        const wrapper = mount(BuildStamp, {
+            props: { version: '1.4.0', commit: '9c7faf4' },
+            slots: {
+                status: () => [
+                    h(StatusDot, { label: 'Server', tone: 'success', size: 'sm' }),
+                    h(StatusDot, { label: 'Live updates', tone: 'danger', size: 'sm' }),
+                ],
+            },
+        });
+        const root = wrapper.get('[data-slot="build-stamp"]');
+        expect(root.classes()).toEqual(
+            expect.arrayContaining(['flex', 'flex-wrap', 'items-baseline']),
+        );
+        const parts = [...root.element.children].map((el) => el.getAttribute('data-slot'));
+        expect(parts).toEqual(['build-stamp-build', 'build-stamp-status']);
+        expect(wrapper.get('[data-slot="build-stamp-build"]').text()).toBe('1.4.0 · 9c7faf4');
+        expect(
+            wrapper.get('[data-slot="build-stamp-status"]').findAll('[data-slot="status-dot"]'),
+        ).toHaveLength(2);
+    });
+
+    it('keeps the DEV mark with a status', () => {
+        const wrapper = mount(BuildStamp, {
+            slots: { status: () => h(StatusDot, { label: 'Server', tone: 'success' }) },
+        });
+        const build = wrapper.get('[data-slot="build-stamp-build"]');
+        expect(build.text()).toBe('DEV');
+        expect(build.get('span').classes()).toContain('bg-warning/10');
+    });
+
+    it('keeps the title', () => {
+        const wrapper = mount(BuildStamp, {
+            props: { version: '1.4.0', commit: '9c7faf4' },
+            slots: { status: () => h(StatusDot, { label: 'Server', tone: 'success' }) },
+        });
+        expect(wrapper.get('p').attributes('title')).toBe('Build 1.4.0 · 9c7faf4');
+    });
+});
+
+describe('BuildStampLine', () => {
+    // The line has two roots, so it is mounted inside an element of its own.
+    const line = (props: Record<string, unknown>) =>
+        mount(defineComponent({ setup: () => () => h('p', h(BuildStampLine, props)) }));
+
+    it('draws the version and the commit, or the DEV mark', () => {
+        expect(line({ version: '1.4.0', commit: '9c7faf4' }).text()).toBe('1.4.0 · 9c7faf4');
+        expect(line({}).text()).toBe('DEV');
     });
 });

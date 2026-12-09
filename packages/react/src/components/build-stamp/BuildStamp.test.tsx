@@ -1,6 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
+import { StatusDot } from '../status-dot';
 import { BuildStamp } from './BuildStamp';
 
 afterEach(cleanup);
@@ -145,5 +146,77 @@ describe('BuildStamp', () => {
             );
             expect(stamp(container).getAttribute('title')).toBe('Build 1.4.0');
         });
+    });
+});
+
+describe('BuildStamp with status items', () => {
+    // Taken from the component before the status prop existed, and pinned verbatim.
+    const TODAY = [
+        '<p data-slot="build-stamp" title="Build 1.4.0 · 9c7faf4" class="text-muted-foreground px-2.5 py-1.5 text-[10px]">1.4.0<span class="font-mono"> · 9c7faf4</span></p>',
+        '<p data-slot="build-stamp" title="Build 1.4.0" class="text-muted-foreground px-2.5 py-1.5 text-[10px]">1.4.0</p>',
+        '<p data-slot="build-stamp" title="Development build, not a release" class="text-muted-foreground px-2.5 py-1.5 text-[10px]"><span class="bg-warning/10 text-warning-on-wash rounded px-1.5 py-0.5 font-bold tracking-wider">DEV</span></p>',
+    ];
+
+    it("renders today's markup without a status", () => {
+        expect(render(<BuildStamp version="1.4.0" commit="9c7faf4" />).container.innerHTML).toBe(
+            TODAY[0],
+        );
+        cleanup();
+        expect(render(<BuildStamp version="1.4.0" commit={null} />).container.innerHTML).toBe(
+            TODAY[1],
+        );
+        cleanup();
+        expect(render(<BuildStamp />).container.innerHTML).toBe(TODAY[2]);
+    });
+
+    it('counts an empty status as absent', () => {
+        const { container } = render(<BuildStamp version="1.4.0" commit="9c7faf4" status={null} />);
+        expect(container.innerHTML).toBe(TODAY[0]);
+    });
+
+    it('draws the status items as one group after the build', () => {
+        const { container } = render(
+            <BuildStamp
+                version="1.4.0"
+                commit="9c7faf4"
+                status={
+                    <>
+                        <StatusDot label="Server" tone="success" size="sm" />
+                        <StatusDot label="Live updates" tone="danger" size="sm" />
+                    </>
+                }
+            />,
+        );
+        const root = stamp(container);
+        for (const name of ['flex', 'flex-wrap', 'items-baseline'])
+            expect(root.classList).toContain(name);
+        const parts = [...root.children].map((el) => el.getAttribute('data-slot'));
+        expect(parts).toEqual(['build-stamp-build', 'build-stamp-status']);
+        expect(root.querySelector('[data-slot="build-stamp-build"]')!.textContent).toBe(
+            '1.4.0 · 9c7faf4',
+        );
+        expect(
+            root.querySelectorAll('[data-slot="build-stamp-status"] [data-slot="status-dot"]'),
+        ).toHaveLength(2);
+    });
+
+    it('keeps the DEV mark with a status', () => {
+        const { container } = render(
+            <BuildStamp status={<StatusDot label="Server" tone="success" />} />,
+        );
+        const build = container.querySelector('[data-slot="build-stamp-build"]')!;
+        expect(build.textContent).toBe('DEV');
+        expect(build.querySelector('span')!.classList).toContain('bg-warning/10');
+    });
+
+    it('keeps the title', () => {
+        const { container } = render(
+            <BuildStamp
+                version="1.4.0"
+                commit="9c7faf4"
+                status={<StatusDot label="Server" tone="success" />}
+            />,
+        );
+        expect(stamp(container).getAttribute('title')).toBe('Build 1.4.0 · 9c7faf4');
     });
 });
