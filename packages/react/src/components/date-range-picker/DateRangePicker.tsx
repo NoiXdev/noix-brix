@@ -1,4 +1,5 @@
 import {
+    BREAKPOINTS,
     dateInvalidFor,
     formatRange,
     parseRangeInput,
@@ -8,11 +9,11 @@ import {
     type RangePresetKey,
     type WeekStart,
 } from '@noix-dev/brix-core';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
-import { useMediaQuery } from '../../lib/useMediaQuery';
 import {
     CalendarPanel,
     resolveWeekStart,
@@ -231,7 +232,10 @@ export function DateRangePicker({
 
     // --- The calendar: a popover, or a bottom sheet below 768px (the popover is about 724px wide). ---
 
-    const narrow = useMediaQuery('(max-width: 767px)');
+    // The shared table's `md`, asked as "narrower than md" rather than `!useBreakpoint('md')`:
+    // without matchMedia (on the server, in jsdom) the answer is false either way, and here that
+    // must mean the popover, as it always has.
+    const narrow = useBreakpoint(`(max-width: ${BREAKPOINTS.md - 1}px)`);
 
     /**
      * The layer asks to open or close (the button, ArrowDown, Escape, a click outside). Closed

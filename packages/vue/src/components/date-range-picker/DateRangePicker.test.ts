@@ -6,6 +6,14 @@ import { provideUiLabels } from '../../labels';
 import CalendarPanel from '../date-picker/CalendarPanel.vue';
 import Dialog from '../dialog/Dialog.vue';
 import DateRangePicker from './DateRangePicker.vue';
+import { useBreakpoint } from '../../lib/useBreakpoint';
+
+// A transparent spy: every suite below runs the real composable, and the breakpoint case reads
+// which query the picker handed it.
+vi.mock('../../lib/useBreakpoint', async (actual) => {
+    const real = await actual<typeof import('../../lib/useBreakpoint')>();
+    return { useBreakpoint: vi.fn(real.useBreakpoint) };
+});
 
 const ERROR_TEXT = 'Enter a valid date (DD.MM.YYYY).';
 
@@ -983,5 +991,30 @@ describe('DateRangePicker locale, format and wording', () => {
         expect(emitted(wrapper, 'update:range')).toEqual([
             { from: '2026-11-01', to: '2026-11-07' },
         ]);
+    });
+});
+
+describe('DateRangePicker and the shared breakpoint', () => {
+    // Fails if: the narrow screen is asked of a media query of the family's own rather than
+    // through useBreakpoint, built from core's BREAKPOINTS.md.
+    it('asks the shared breakpoint', async () => {
+        stubMatchMedia(true);
+        const wrapper = mountPicker({ from: '2026-10-05', to: '2026-10-20' });
+        await open(wrapper);
+
+        expect(vi.mocked(useBreakpoint)).toHaveBeenCalledWith('(max-width: 767px)');
+        expect(document.body.querySelector('[data-testid="date-field-sheet"]')).not.toBeNull();
+    });
+
+    // Fails if: the default moves, which a bare `!useBreakpoint('md')` does: it answers false
+    // without matchMedia (on the server, in jsdom), and the picker would open its sheet there.
+    it("keeps today's popover where matchMedia is absent", async () => {
+        vi.unstubAllGlobals();
+        expect(typeof window.matchMedia).toBe('undefined');
+        const wrapper = mountPicker({ from: '2026-10-05', to: '2026-10-20' });
+        await open(wrapper);
+
+        expect(document.body.querySelector('[data-testid="date-field-sheet"]')).toBeNull();
+        expect(document.body.querySelector('[data-date="2026-10-15"]')).not.toBeNull();
     });
 });

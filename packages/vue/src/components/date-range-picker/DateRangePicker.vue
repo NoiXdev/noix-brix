@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    BREAKPOINTS,
     dateInvalidFor,
     formatRange,
     parseRangeInput,
@@ -10,8 +11,8 @@ import {
     type UiLabels,
     type WeekStart,
 } from '@noix-dev/brix-core';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useUiLabels } from '../../labels';
-import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -192,7 +193,10 @@ function commit(): void {
 
 // --- The calendar: a popover, or a bottom sheet below 768px (the popover is about 724px wide). ---
 
-const narrow = useMediaQuery('(max-width: 767px)');
+// The shared table's `md`, asked as "narrower than md" rather than `!useBreakpoint('md')`:
+// without matchMedia (on the server, in jsdom) the answer is false either way, and here that
+// must mean the popover, as it always has.
+const narrow = useBreakpoint(`(max-width: ${BREAKPOINTS.md - 1}px)`);
 
 watch(open, (isOpen) => {
     if (!isOpen && draft.value !== null) {
