@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { afterEach, describe, expect, it } from 'vitest';
 import Chip from './Chip.vue';
 import { stateToneClasses, type StateTone } from '../badge';
@@ -232,6 +232,75 @@ describe('Chip', () => {
         expect(root().attributes('aria-pressed')).toBe('true');
         await root().trigger('click');
         expect(root().attributes('aria-pressed')).toBe('false');
+    });
+
+    it('shows a v-model set back to undefined as not pressed', async () => {
+        const pressed = ref<boolean | undefined>(undefined);
+        const Host = defineComponent({
+            setup: () => () =>
+                h(Chip, {
+                    label: 'Repairs',
+                    kind: 'toggle',
+                    pressed: pressed.value,
+                    'onUpdate:pressed': (value: boolean) => (pressed.value = value),
+                }),
+        });
+        const wrapper = mountChip(Host);
+        const root = () => wrapper.get('[data-slot="chip"]');
+        await root().trigger('click');
+        expect(root().attributes('aria-pressed')).toBe('true');
+        pressed.value = undefined;
+        await nextTick();
+        expect(root().attributes('aria-pressed')).toBe('false');
+        expect(root().classes()).not.toContain('bg-primary');
+    });
+
+    it('hands focus past a disabled neighbour to a toggle chip', async () => {
+        const items = ref(['a', 'b']);
+        const Host = defineComponent({
+            setup: () => () =>
+                h('div', [
+                    ...items.value.map((label) =>
+                        h(Chip, {
+                            key: label,
+                            label,
+                            kind: 'removable',
+                            disabled: label === 'b',
+                            onRemove: () => (items.value = items.value.filter((i) => i !== label)),
+                        }),
+                    ),
+                    h(Chip, { key: 'toggle', label: 'Repairs', kind: 'toggle' }),
+                ]),
+        });
+        const wrapper = mountChip(Host, { attachTo: document.body });
+        const remove = wrapper.get('[aria-label="Remove a"]');
+        (remove.element as HTMLElement).focus();
+        await remove.trigger('click');
+        expect(document.activeElement).toBe(wrapper.get('[data-kind="toggle"]').element);
+    });
+
+    it('hands focus to nothing when every neighbour is disabled', async () => {
+        const items = ref(['a', 'b']);
+        const Host = defineComponent({
+            setup: () => () =>
+                h('div', [
+                    ...items.value.map((label) =>
+                        h(Chip, {
+                            key: label,
+                            label,
+                            kind: 'removable',
+                            disabled: label === 'b',
+                            onRemove: () => (items.value = items.value.filter((i) => i !== label)),
+                        }),
+                    ),
+                    h(Chip, { key: 'toggle', label: 'Repairs', kind: 'toggle', disabled: true }),
+                ]),
+        });
+        const wrapper = mountChip(Host, { attachTo: document.body });
+        const remove = wrapper.get('[aria-label="Remove a"]');
+        (remove.element as HTMLElement).focus();
+        await remove.trigger('click');
+        expect(document.activeElement).toBe(document.body);
     });
 
     it('does not toggle when disabled', async () => {

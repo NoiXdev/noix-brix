@@ -3,6 +3,7 @@ import { formatLabel } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, ref, useAttrs, useSlots } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
+import { latchedModel } from '../../lib/latchedModel';
 import { useUiLabels } from '../../labels';
 import { stateToneClasses, type StateTone } from '../badge';
 import { LockIcon, XIcon } from '../icon';
@@ -57,7 +58,8 @@ const props = withDefaults(
         removeLabel?: string;
         /**
          * Whether a toggle chip is pressed, as `v-model:pressed`. Toggle only. With no value given
-         * the chip keeps its own state, starting unpressed.
+         * the chip keeps its own state, starting unpressed. Once a value has been given the parent
+         * owns it, and a later `undefined` is drawn as not pressed.
          */
         pressed?: boolean;
     }>(),
@@ -80,8 +82,9 @@ const emit = defineEmits<{
     (e: 'update:pressed', value: boolean): void;
 }>();
 
-const own = ref(false);
-const isPressed = computed(() => props.pressed ?? own.value);
+// Once the parent has given `pressed`, it owns it: a later `undefined` is not pressed.
+const model = latchedModel(() => props.pressed, false);
+const isPressed = computed(() => model.current.value === true);
 const attrs = useAttrs();
 const slots = useSlots();
 const labels = useUiLabels();
@@ -103,15 +106,17 @@ const toneName = computed<StateTone>(() => (known.value ? props.tone : 'neutral'
 function toggle(): void {
     if (props.disabled) return;
     const next = !isPressed.value;
-    own.value = next;
+    model.set(next);
     emit('update:pressed', next);
 }
 
-const rootAttrs = computed(() => {
+// A function and not a computed: spreading the attributes reads no key while there are none, so
+// a computed would not see the first one arrive. The render calls it again on every update.
+function rootAttrs(): Record<string, unknown> {
     const rest = { ...attrs };
     delete rest.class;
     return isToggle.value ? consumerFirst(rest, { onClick: toggle as Listener }) : rest;
-});
+}
 
 function remove(): void {
     if (props.disabled) return;
@@ -159,7 +164,7 @@ onBeforeUnmount(() => {
     <component
         :is="isToggle ? 'button' : 'span'"
         ref="root"
-        v-bind="rootAttrs"
+        v-bind="rootAttrs()"
         data-slot="chip"
         :data-kind="props.kind"
         :data-tone="isToggle ? undefined : toneName"

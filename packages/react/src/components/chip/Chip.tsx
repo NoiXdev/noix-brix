@@ -38,7 +38,10 @@ export type ChipProps = Omit<ComponentPropsWithRef<'span'>, 'children' | 'color'
     lockedReason?: string;
     /** The remove button's whole name, in place of "Remove {label}". */
     removeLabel?: string;
-    /** Whether a toggle chip is pressed. Toggle only. */
+    /**
+     * Whether a toggle chip is pressed. Toggle only. Once a value has been given the caller owns
+     * it, and a later `undefined` is drawn as not pressed.
+     */
     pressed?: boolean;
     /** Whether a toggle chip starts pressed while it keeps its own state. Toggle only. */
     defaultPressed?: boolean;
@@ -98,11 +101,14 @@ export function Chip({
     const isToggle = kind === 'toggle';
     const showRemove = kind === 'removable' && !locked;
     const toneName: StateTone = Object.hasOwn(stateToneClasses, tone) ? tone : 'neutral';
-    const [isPressed, setPressed] = useControllableState({
+    const [held, setPressed] = useControllableState<boolean | undefined>({
         value: pressed,
         defaultValue: defaultPressed,
-        onChange: onPressedChange,
+        onChange: onPressedChange as ((next: boolean | undefined) => void) | undefined,
+        // Once given a value, the caller keeps it: a later `undefined` is not pressed.
+        latch: true,
     });
+    const isPressed = held === true;
 
     const node = useRef<HTMLElement | null>(null);
     const attach = useCallback(

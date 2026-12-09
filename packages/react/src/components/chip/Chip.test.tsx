@@ -211,6 +211,67 @@ describe('Chip', () => {
         expect(chip(container).getAttribute('aria-pressed')).toBe('true');
     });
 
+    it('shows a pressed value set back to undefined as not pressed', () => {
+        function Host() {
+            const [pressed, setPressed] = useState<boolean | undefined>(undefined);
+            return (
+                <>
+                    <Chip
+                        label="Repairs"
+                        kind="toggle"
+                        pressed={pressed}
+                        onPressedChange={setPressed}
+                    />
+                    <button type="button" onClick={() => setPressed(undefined)}>
+                        Reset
+                    </button>
+                </>
+            );
+        }
+        const { container, getByText } = render(<Host />);
+        fireEvent.click(chip(container));
+        expect(chip(container).getAttribute('aria-pressed')).toBe('true');
+        fireEvent.click(getByText('Reset'));
+        expect(chip(container).getAttribute('aria-pressed')).toBe('false');
+        expect(chip(container).classList.contains('bg-primary')).toBe(false);
+    });
+
+    function Neighbours({ toggleDisabled = false }: { toggleDisabled?: boolean }) {
+        const [items, setItems] = useState(['a', 'b']);
+        return (
+            <div>
+                {items.map((label) => (
+                    <Chip
+                        key={label}
+                        label={label}
+                        kind="removable"
+                        disabled={label === 'b'}
+                        onRemove={() => setItems((all) => all.filter((i) => i !== label))}
+                    />
+                ))}
+                <Chip label="Repairs" kind="toggle" disabled={toggleDisabled} />
+            </div>
+        );
+    }
+
+    it('hands focus past a disabled neighbour to a toggle chip', () => {
+        const { container } = render(<Neighbours />, {
+            container: document.body.appendChild(document.createElement('div')),
+        });
+        removeOf(container, 'a').focus();
+        fireEvent.click(removeOf(container, 'a'));
+        expect(document.activeElement).toBe(container.querySelector('[data-kind="toggle"]'));
+    });
+
+    it('hands focus to nothing when every neighbour is disabled', () => {
+        const { container } = render(<Neighbours toggleDisabled />, {
+            container: document.body.appendChild(document.createElement('div')),
+        });
+        removeOf(container, 'a').focus();
+        fireEvent.click(removeOf(container, 'a'));
+        expect(document.activeElement).toBe(document.body);
+    });
+
     it('does not toggle when disabled', () => {
         const onPressedChange = vi.fn();
         const { container } = render(

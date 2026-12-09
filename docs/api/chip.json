@@ -97,7 +97,7 @@
             "type": "boolean",
             "required": false,
             "default": "undefined",
-            "description": "Whether a toggle chip is pressed, as `v-model:pressed`. Toggle only. With no value given the chip keeps its own state, starting unpressed.",
+            "description": "Whether a toggle chip is pressed, as `v-model:pressed`. Toggle only. With no value given the chip keeps its own state, starting unpressed. Once a value has been given the parent owns it, and a later `undefined` is drawn as not pressed.",
             "kind": "prop",
             "source": "brix"
           }
@@ -219,7 +219,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "Whether a toggle chip is pressed. Toggle only.",
+            "description": "Whether a toggle chip is pressed. Toggle only. Once a value has been given the caller owns it, and a later `undefined` is drawn as not pressed.",
             "kind": "prop",
             "source": "brix"
           },
