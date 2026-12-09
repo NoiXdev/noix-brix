@@ -292,4 +292,40 @@ describe('Section', () => {
         );
         expect(slot(container, 'section').getAttribute('data-brix-accent')).toBe('teal');
     });
+
+    describe('SectionTitle as', () => {
+        const levels = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
+
+        it('is a div by default', () => {
+            const { getByText } = render(<SectionTitle>Open orders</SectionTitle>);
+
+            expect(getByText('Open orders').tagName).toBe('DIV');
+        });
+
+        it.each(levels)('renders %s with the same slot and classes as the div', (level) => {
+            const plain = render(<SectionTitle>Plain</SectionTitle>).getByText('Plain');
+            const heading = render(
+                <SectionTitle as={level} className="mine" id="orders-title" aria-label="Orders">
+                    Heading
+                </SectionTitle>,
+            ).getByText('Heading');
+
+            expect(heading.tagName).toBe(level.toUpperCase());
+            expect(heading.getAttribute('data-slot')).toBe('section-title');
+            expect(Array.from(heading.classList)).toStrictEqual([
+                ...Array.from(plain.classList),
+                'mine',
+            ]);
+            expect(heading.id).toBe('orders-title');
+            expect(heading.getAttribute('aria-label')).toBe('Orders');
+        });
+
+        // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+        it('does not accept an element that is not a div or a heading', () => {
+            // @ts-expect-error — `span` is not one of the elements a title can be
+            const element = <SectionTitle as="span">Orders</SectionTitle>;
+
+            expect(element).toBeTruthy();
+        });
+    });
 });

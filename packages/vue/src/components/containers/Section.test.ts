@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { h } from 'vue';
 import { describe, expect, it } from 'vitest';
 import Section from './Section.vue';
 import SectionAction from './SectionAction.vue';
@@ -242,5 +243,40 @@ describe('Section', () => {
     // assertion also excludes every reserved name.
     it('does not claim the form-section slot', () => {
         expect(mount(Bare).get('[data-slot="section"]').attributes('data-slot')).toBe('section');
+    });
+
+    describe('SectionTitle as', () => {
+        const levels = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
+
+        it('is a div by default', () => {
+            expect(mount(SectionTitle, { slots: { default: 'Open orders' } }).element.tagName).toBe(
+                'DIV',
+            );
+        });
+
+        it.each(levels)('renders %s with the same slot and classes as the div', (level) => {
+            const plain = mount(SectionTitle, { slots: { default: 'Open orders' } });
+            const heading = mount(SectionTitle, {
+                props: { as: level, class: 'mine' },
+                attrs: { id: 'orders-title', 'aria-label': 'Orders' },
+                slots: { default: 'Open orders' },
+            });
+
+            expect(heading.element.tagName).toBe(level.toUpperCase());
+            expect(heading.attributes('data-slot')).toBe('section-title');
+            expect(heading.classes()).toStrictEqual([...plain.classes(), 'mine']);
+            expect(heading.attributes('id')).toBe('orders-title');
+            expect(heading.attributes('aria-label')).toBe('Orders');
+            expect(heading.text()).toBe('Open orders');
+        });
+
+        // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+        it('does not accept an element that is not a div or a heading', () => {
+            const take = (): unknown =>
+                // @ts-expect-error — `span` is not one of the elements a title can be
+                h(SectionTitle, { as: 'span' });
+
+            expect(take).toBeTypeOf('function');
+        });
     });
 });

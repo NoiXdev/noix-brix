@@ -137,7 +137,17 @@
         "peers": [],
         "description": "The heading of a section.",
         "domTarget": null,
-        "props": [],
+        "props": [
+          {
+            "name": "as",
+            "type": "'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'div'",
+            "description": "The element the title is drawn as. The default is a `div`, so no existing page changes; a page that wants real headings picks the level its outline needs. The look does not depend on it.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
         "models": [],
         "events": [],
         "slots": [
@@ -246,7 +256,17 @@
         "peers": [],
         "description": "The heading of a section.",
         "domTarget": null,
-        "props": [],
+        "props": [
+          {
+            "name": "as",
+            "type": "'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'div'",
+            "description": "The element the title is drawn as. The default is a `div`, so no existing page changes; a page that wants real headings picks the level its outline needs. The look does not depend on it.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
         "models": [],
         "events": [],
         "slots": [],
