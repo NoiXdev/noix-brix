@@ -90,6 +90,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='search-select'] [role='option']": {},
     "[data-slot='chip']:is([data-kind='toggle'], [data-kind='removable'])": {},
     "[data-slot='tabs-trigger']": {},
+    // A split button is one control: its arrow is a 48 x 48 part of it.
+    "[data-slot='split-button'] > [data-slot='split-button-trigger']": { width: true },
     // The switch and the radio circle are smaller than a target; their row is the target.
     "[data-slot='switch-field']": {},
     "[data-slot='radio-option']": {},
@@ -128,7 +130,6 @@ const UNREACHED: Record<string, { slot: string; figure: string }> = {
     'SegmentedChoice option': { slot: 'segmented-choice-option', figure: 'about 27 high' },
     'Combobox field box': { slot: 'combobox-field', figure: '38 high' },
     'Combobox option row': { slot: 'combobox-option', figure: '32 high' },
-    'SplitButton arrow': { slot: 'split-button-trigger', figure: '32 x 32' },
     'CopyButton and the CopyField reveal': { slot: 'copy-button', figure: '28 x 28' },
     'calendar day cell': { slot: 'calendar-day', figure: '32 x 32' },
     'TimePicker option row': { slot: 'time-picker-option', figure: '30 high' },
@@ -148,6 +149,7 @@ const INSIDE = new Set([
 
 /** Type, glyphs, edges and the inner inputs: nothing here is a box a press is aimed at. */
 const NOT_A_TARGET = new Set([
+    "[data-slot='split-button'] > [data-slot='button']:not(:last-child)",
     "input[data-slot='input']",
     "[data-slot='input'] > input",
     `${DATES} > div > input`,
@@ -227,6 +229,25 @@ describe('touch hit targets', () => {
         expect([px(control.get('width')), px(control.get('height'))]).toEqual([56, 32]);
         const circle = declared.get("[data-slot='radio-indicator']")!;
         expect([px(circle.get('width')), px(circle.get('height'))]).toEqual([28, 28]);
+    });
+
+    it('squares the inner corners of a split button and rounds the outer ones', () => {
+        const main = declared.get(
+            "[data-slot='split-button'] > [data-slot='button']:not(:last-child)",
+        )!;
+        expect([main.get('border-start-end-radius'), main.get('border-end-end-radius')]).toEqual([
+            '0',
+            '0',
+        ]);
+        const arrow = declared.get(
+            "[data-slot='split-button'] > [data-slot='split-button-trigger']",
+        )!;
+        expect([
+            arrow.get('border-start-start-radius'),
+            arrow.get('border-end-start-radius'),
+            arrow.get('border-start-end-radius'),
+            arrow.get('border-end-end-radius'),
+        ]).toEqual(['0', '0', '0.75rem', '0.75rem']);
     });
 
     it('draws the PinField box at 64 x 48 and the type at 18px', () => {

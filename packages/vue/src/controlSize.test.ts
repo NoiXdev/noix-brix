@@ -13,6 +13,7 @@ import {
     PinField,
     RadioGroup,
     SearchSelect,
+    SplitButton,
     Select,
     SelectTrigger,
     SelectValue,
@@ -256,5 +257,40 @@ describe('the touch size reaches', () => {
                 new Set(['min-height', 'padding-inline', 'font-size']),
             );
         }
+    });
+
+    it('a split button as one control: both parts, the arrow square, the join square', () => {
+        const host = touch(() => [
+            h(SplitButton, {
+                testid: 'ready',
+                primary: { value: 'ready', label: 'Mark ready' },
+                items: [{ value: 'part', label: 'Order a part' }],
+            }),
+            h(SplitButton, {
+                testid: 'alone',
+                primary: { value: 'ready', label: 'Mark ready' },
+                items: [],
+            }),
+        ]);
+        const [joined, alone] = host.querySelectorAll('[data-slot="split-button"]');
+        const main = one(joined!, ':scope > [data-slot="button"]');
+        const arrow = one(joined!, ':scope > [data-slot="split-button-trigger"]');
+        expect(declared(main).has('min-height')).toBe(true);
+        for (const corner of ['border-start-end-radius', 'border-end-end-radius'])
+            expect(declared(main).has(corner), corner).toBe(true);
+        expect(declared(arrow)).toEqual(
+            new Set([
+                'min-height',
+                'min-width',
+                'padding-inline',
+                'border-start-start-radius',
+                'border-end-start-radius',
+                'border-start-end-radius',
+                'border-end-end-radius',
+            ]),
+        );
+        // Without a menu the main part is the whole control and keeps all four corners.
+        const lone = one(alone!, ':scope > [data-slot="button"]');
+        expect(declared(lone).has('border-start-end-radius')).toBe(false);
     });
 });

@@ -123,6 +123,25 @@
     height: 1.25rem;
 }
 
+/* A split button is ONE control: both parts at least 48px high, the arrow at least 48 x 48, and
+   the join's inner corners square, so the touch radius rounds the outer corners only. Without a
+   menu the main part is the last child, and the whole control, and keeps all four corners. */
+[data-brix-control-size='touch']
+    [data-slot='split-button']
+    > [data-slot='button']:not(:last-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+[data-brix-control-size='touch'] [data-slot='split-button'] > [data-slot='split-button-trigger'] {
+    min-height: 3rem;
+    min-width: 3rem;
+    padding-inline: 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    border-start-end-radius: 0.75rem;
+    border-end-end-radius: 0.75rem;
+}
+
 /* ---- Option rows: 48px, 18px type ----------------------------------------
    The select's items and the menu's four row kinds are flex rows that centre their content,
    so a minimum height is enough; the search select's rows are blocks and take padding too. */
