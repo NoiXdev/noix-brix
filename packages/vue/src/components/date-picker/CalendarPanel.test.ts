@@ -349,4 +349,15 @@ describe('CalendarPanel range', () => {
         expect(wrapper.get('[data-date="2026-11-11"]').attributes('data-in-range')).toBe('');
         expect(wrapper.get('[data-date="2026-11-14"]').attributes('data-in-range')).toBeUndefined();
     });
+
+    // Stage 3d fix: the muted ink read 4.00 on the 10% primary hover in kingfisher light.
+    it("darkens Clear's ink on hover, and leaves Today as it was", () => {
+        const wrapper = mountPanel();
+        const reset = wrapper.get('[data-testid="date-picker-reset"]').element;
+        expect(reset.className).toContain('text-muted-foreground');
+        expect(reset.className).toContain('hover:text-foreground');
+        const today = wrapper.get('[data-testid="date-picker-today"]').element;
+        expect(today.className).not.toContain('hover:text-foreground');
+        expect(today.className).toContain('text-primary');
+    });
 });

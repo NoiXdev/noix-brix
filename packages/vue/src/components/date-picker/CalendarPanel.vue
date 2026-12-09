@@ -487,7 +487,7 @@ const footerButton =
             <button
                 type="button"
                 data-testid="date-picker-reset"
-                :class="cn(footerButton, 'text-muted-foreground')"
+                :class="cn(footerButton, 'text-muted-foreground hover:text-foreground')"
                 @click="emit('clear')"
             >
                 {{ labels.dateClear }}

@@ -538,7 +538,7 @@ function PanelBody({
                 <button
                     type="button"
                     data-testid="date-picker-reset"
-                    className={cn(footerButton, 'text-muted-foreground')}
+                    className={cn(footerButton, 'text-muted-foreground hover:text-foreground')}
                     onClick={() => onClear?.()}
                 >
                     {labels.dateClear}
