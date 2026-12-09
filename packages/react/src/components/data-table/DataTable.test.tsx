@@ -2120,6 +2120,7 @@ describe('DataTable', () => {
             link?: boolean;
             withActions?: boolean;
             rowActions?: boolean;
+            onRemove?: (key: string | number) => void;
             onKeyDown?: (event: unknown) => void;
         }
 
@@ -2165,7 +2166,12 @@ describe('DataTable', () => {
                         options.rowActions
                             ? ({ row }) => (
                                   <RowActions
-                                      actions={[{ label: 'Remove', handler: () => undefined }]}
+                                      actions={[
+                                          {
+                                              label: 'Remove',
+                                              handler: () => options.onRemove?.(row.key),
+                                          },
+                                      ]}
                                       kebabTestid={`kebab-${String(row.key)}`}
                                   />
                               )
@@ -2307,6 +2313,7 @@ describe('DataTable', () => {
             act(() => rowEls(view)[1]!.focus());
             view.update({ rows: [bikes[2]!, bikes[1]!, bikes[0]!] });
             expect(stops(view)).toEqual(['-1', '0', '-1']);
+            expect(focused()).toBe('b');
         });
 
         it('skips group headings and does not reach the rows of a folded group', () => {
@@ -2358,6 +2365,18 @@ describe('DataTable', () => {
             expect(stops(view)).toEqual(['-1', '0', '-1']);
         });
 
+        it('ignores Shift and an Enter that is an auto-repeat', () => {
+            const view = mountKeys();
+            const second = rowEls(view)[1]!;
+            act(() => second.focus());
+            expect(press(second, 'ArrowDown', { shiftKey: true })).toBe(false);
+            expect(press(second, 'Enter', { shiftKey: true })).toBe(false);
+            expect(press(second, 'Enter', { repeat: true })).toBe(false);
+            expect(view.onRowActivate).not.toHaveBeenCalled();
+            expect(press(second, 'Enter')).toBe(true);
+            expect(view.onRowActivate).toHaveBeenCalledTimes(1);
+        });
+
         it('ignores a key held with Alt, Control or Meta on a focused row', () => {
             const view = mountKeys();
             const second = rowEls(view)[1]!;
@@ -2398,6 +2417,35 @@ describe('DataTable', () => {
                 act(() => get(view, '[data-testid="kebab-b"]').focus());
                 view.update({ rows: [bikes[0]!, bikes[2]!], rowActions: true });
                 expect(focused()).toBe('c');
+            });
+
+            it('moves focus to the neighbour when the row is removed from its own open menu', async () => {
+                const remaining = bikes.filter((b) => b.key !== 'b');
+                const removal = { run: () => {} };
+                const view = mountKeys({ rowActions: true, onRemove: () => removal.run() });
+                removal.run = () =>
+                    view.update({
+                        rows: remaining,
+                        rowActions: true,
+                        onRemove: () => removal.run(),
+                    });
+                const kebab = get(view, '[data-testid="kebab-b"]');
+                act(() => kebab.focus());
+                act(() => {
+                    fireEvent.pointerDown(kebab, { button: 0, pointerType: 'mouse' });
+                });
+                await settle();
+                const entry = document.querySelector<HTMLElement>('[role="menuitem"]');
+                expect(entry).not.toBeNull();
+                act(() => entry!.focus());
+                act(() => {
+                    fireEvent.click(entry!);
+                });
+                await settle();
+                await act(() => new Promise<void>((resolve) => setTimeout(resolve, 120)));
+                expect(rowEls(view).map((r) => r.getAttribute('data-row-key'))).toEqual(['a', 'c']);
+                expect(focused()).toBe('c');
+                expect(stops(view)).toEqual(['-1', '0']);
             });
 
             it('follows a folded group that held focus', () => {

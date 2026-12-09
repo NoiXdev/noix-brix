@@ -348,7 +348,7 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
             </DemoBlock>
             <DemoBlock
                 title="Rows from the keyboard"
-                note="`rowActivatable` makes each body row a stop of its own, with one tab stop for
+                note="`rowActivatable` makes the body rows focusable, with one tab stop for
                       the table: press Tab once to land on a row, then ArrowDown and ArrowUp to
                       walk the rows (they stop at the ends), Home and End to jump, and Enter to open
                       the row. Space does nothing. The ring is the inset one of the focus recipe.

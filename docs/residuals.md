@@ -1014,9 +1014,9 @@ presses Tab in a document that has focus, which a hidden browser pane does not g
   `inheritAttrs: false` binding does (`ToastHost.vue:432-433`). Each port follows its own Vue
   original, and the two originals disagree. The data table slice added the one port that does
   not: `DataTable` writes its own after the spread
-  (`packages/react/src/components/data-table/DataTable.tsx:571-573`, pinned at
+  (`packages/react/src/components/data-table/DataTable.tsx:605-607`, pinned at
   `DataTable.test.tsx:1647`), where the Vue root binds a consumer's attributes after its own
-  (`packages/vue/src/components/data-table/DataTable.vue:551-553`, under `inheritAttrs: false`),
+  (`packages/vue/src/components/data-table/DataTable.vue:605-607`, under `inheritAttrs: false`),
   so a consumer's `data-testid` wins there (read from the template, not probed). **Repair:** one rule for both packages,
   that a hook the component's own tests and playground read is never the consumer's to replace
   (or always is), applied to both families in both packages.
@@ -1495,9 +1495,9 @@ something still to decide or to do. **Probed** means what it means in the subsec
   - `NavFlyout.test.ts:282` reads the side, the alignment and the offsets off the engine's props;
     the React cases (`NavFlyout.test.tsx:297`, `:305` and `:311`) read the drawn transform under a
     viewport and a row rect they supply, because jsdom computes no layout.
-  - `packages/vue/src/components/data-table/DataTable.test.ts:222` has the head's instance emit
-    its choice; `DataTable.test.tsx:282` opens the head's menu and presses the entry.
-  - `DataTable.test.ts:1054` listens for the stopped Escape on the table's parent element;
+  - `packages/vue/src/components/data-table/DataTable.test.ts:223` has the head's instance emit
+    its choice; `DataTable.test.tsx:283` opens the head's menu and presses the entry.
+  - `DataTable.test.ts:1055` listens for the stopped Escape on the table's parent element;
     `DataTable.test.tsx:1255` listens on `document.body`, the first node a stopped key does not
     reach under React's root listener.
 
@@ -1534,42 +1534,66 @@ something still to decide or to do. **Probed** means what it means in the subsec
   edges are not probed.** The row is focusable (one tab stop, the arrows, Home, End, Enter;
   `rowKeyAction` in `packages/core/src/dataTable/rowKeys.ts`) and draws the recipe's inset ring on
   the `tr` itself. The ring was seen to paint on the React playground's `tr` in Chromium (an inset
-  2px box-shadow in the ring colour, `:focus-visible` true, with Tab, the arrows, End and Enter);
-  it has not been checked in Safari or Firefox, and the `--ring` ink over the washes a hovered or
-  chosen row has (`bg-muted/50`, the row's hover wash) has not been measured. The stop is kept by
-  the key of the row that last took focus, so a row that leaves the data and later returns does not
-  take it back, and a focus that goes to a control inside a row makes that row the stop (pinned in
-  both packages). A table with no drawn body row, empty or with every group folded, has no row
-  stop: headings are not focusable, and nothing throws. A key inside a control, including an open
-  row menu portalled out of the row, belongs to the control and never reaches the row's rule (a
-  plain button in the actions cell is pinned; a real open menu is not probed). A key held with
-  Alt, Control or Meta is ignored by the row. No role is added: the table is not a grid, and a
-  screen reader still reads a row as a row.
-  **Focus when the focused row leaves.** If a body row held focus, the row itself or an element in
-  it, when it leaves the drawn rows (removed from the data, filtered, paged away, or folded with
+  2px box-shadow in the ring colour, `:focus-visible` true, with Tab, the arrows, End and Enter).
+  **Not verified:** the ring in Safari and Firefox; the `--ring` ink over the washes a hovered or
+  chosen row has (`bg-muted/50`, the row's hover wash), which has not been measured; and whether
+  the opaque pinned actions cell of a `flush` table (`sticky right-0` with a card fill) hides the
+  ring's end, since a row's inset shadow is painted under its cells (reasoned from the CSS, not
+  seen). **Repair:** look at the ring in Safari and Firefox in the three themes and both modes,
+  with and without `flush`; if it does not paint on a row there, draw the same ink another way and
+  record how.
+  The stop is kept by the key of the row that last took focus, so a row that leaves the data and
+  later returns does not take it back, and a focus that goes to a control inside a row makes that
+  row the stop (pinned in both packages). A table with no drawn body row, empty or with every
+  group folded, has no row stop: headings are not focusable, and nothing throws. A key inside a
+  control belongs to the control and never reaches the row's rule (a plain button in the actions
+  cell is pinned). A key held with Alt, Control, Meta or Shift is ignored by the row, and so is an
+  Enter that is an auto-repeat (`event.repeat`): holding Enter opens the row once, where holding an
+  arrow keeps moving.
+  **Screen readers.** No screen reader was listened to. The row is a `tr` with a `tabindex` and
+  nothing else: no role, no `aria-*`, no description, so nothing tells a non-sighted user that Enter
+  opens it (the only cues are the pointer cursor and the ring). In the browse mode of a Windows
+  screen reader the arrow keys usually go to the virtual cursor and not to a focused element with
+  no widget role, so the row's arrows, Home and End may never fire there (general knowledge of
+  those readers, not measured here). No role or `aria-*` was added because the spec rules out a
+  grid role; whether the row gets a hint is with the owner. **Repair:** listen with a screen
+  reader; then decide on a description, or document "put a link in the primary cell as well".
+  **Focus when the focused row leaves.** If a body row held focus, the row itself, an element in
+  it, or a menu opened from it (a trigger with `aria-haspopup` and `aria-expanded="true"` in the
+  row) when it leaves the drawn rows (removed from the data, filtered, paged away, or folded with
   its group), focus moves to the row now at the same position, else the last drawn row, and that
   row holds the stop. A table that did not hold focus never takes it. When no body row is left,
-  focus is left alone and falls to the document. Pinned in both packages with a link and with a
-  real `RowActions` kebab focused. **Not probed:** a row menu that is OPEN when its row is
-  removed. The menu's own focus return then targets a trigger that has left the document; whether
-  it lands on `body` before or after the table's move is the menu engine's order and is unverified,
-  so a caller that removes a row from its own menu handler should not rely on either.
+  focus is left alone and falls to the document. The menu case matters because a menu entry that
+  removes its row at once leaves focus in the menu's panel, and the menu then hands focus back to a
+  trigger that has left the document, after the rows have changed: the table tries the move at
+  once, on the next task and 50 ms later, taking focus only while it is on the document. Pinned in
+  both packages with a link, with a real `RowActions` kebab focused, and with a real open
+  `RowActions` menu whose entry removes the row. **Not tested:** a confirm dialog between the menu
+  and the removal. That flow was not built as a case (it needs a dialog, a menu and a removal in
+  one small harness), so where focus lands there is unknown.
+  **Not followed:** a focused
+  row that moves to ANOTHER group is remounted under a different section and focus falls to the
+  document with the stop still on its key; and focus inside an expanded panel whose row leaves
+  does not count as the row holding focus, so it falls to the document too (the table rightly does
+  not take focus it did not hold).
+  **Reorder.** A row that only moves (a sort) keeps focus in both packages: React's commit keeps
+  the element focused, and in Vue the keyed diff re-inserts the `tr`, which drops focus, so the
+  watcher puts it back (on the element that held it if that is still in the row, else the row).
   `rowKeyAction` is not re-exported from the two family doors, unlike `isRowActivationTarget`: a
   hand-built table can use the press rule alone, but the key rule is only useful together with the
   table's own roving stop, which a hand-built table does not have. It stays in core, which both
-  packages import. **Repair:** look at the ring in Safari and Firefox in the three themes and both
-  modes; if it does not paint on a row there, draw the same ink another way and record how.
+  packages import.
 - **The React data table cancels Escape from a listener on `window` while rows are expanded.**
   Not a difference from the Vue family, which keeps a `Dialog` open on the first Escape too, but a
   mechanism a consumer should know of. The React `Dialog` answers Escape from a capture-phase
   listener on the document, before the table's React handler, so the table adds a capture-phase
   `keydown` listener on `window` while `expanded` is given and a row is expanded, and cancels an
-  Escape whose target is inside its root (`packages/react/src/components/data-table/DataTable.tsx:396-414`).
+  Escape whose target is inside its root (`packages/react/src/components/data-table/DataTable.tsx:435-449`).
   The dialog's layer then leaves it alone and the table's own handler collapses the rows; the
   next Escape is not cancelled and closes the dialog. An Escape in a panel the table portals out
   (the column menu, a sort menu, a row's actions menu) is not inside the root and is left to that
   panel. Pinned in `DataTable.test.tsx`, "inside a Dialog" (`:1295`). THE COST, stated in the
-  docblock (`DataTable.tsx:234-238`) and the README: while rows are expanded every handler inside
+  docblock (`DataTable.tsx:268-272`) and the README: while rows are expanded every handler inside
   the table, a consumer's `onKeyDown` included, sees that Escape already cancelled, and a handler
   that gives up on a cancelled key gives up on it. **Repair:** none planned; if a control inside
   a table needs an uncancelled Escape, the guard moves to the dialog, which is a decision with the
@@ -1578,11 +1602,11 @@ something still to decide or to do. **Probed** means what it means in the subsec
   shells end React's dispatch at their portal (ADR 0024). A node a consumer portals out of a cell
   or an expanded panel with its own `createPortal`, and no shell, still bubbles to the table,
   because React events follow the component tree. Probed: a press there calls `onRowActivate` on
-  a `rowActivatable` row (`DataTable.tsx:548-552` and `:714`), and an Escape there, in a
+  a `rowActivatable` row (`DataTable.tsx:582-586` and `:748`), and an Escape there, in a
   table with a row expanded inside a `Dialog`, closes the dialog and collapses the rows with one
   key (the window guard leaves it alone, its target being outside the root, and the root's
-  `onKeyDown` at `DataTable.tsx:416-421` still runs). The Vue table hears neither, since a
-  teleported node is outside its root element. The docblock says so (`DataTable.tsx:229-232`).
+  `onKeyDown` at `DataTable.tsx:452-457` still runs). The Vue table hears neither, since a
+  teleported node is outside its root element. The docblock says so (`DataTable.tsx:263-266`).
   **Repair:** none planned; a test that the event's target is inside the root, in
   `onRootKeyDown` and in the row's press handler, would close it, and is a decision with the
   owner.

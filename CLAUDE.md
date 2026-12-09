@@ -1063,7 +1063,8 @@ would be cut at the first and the last column. Its ink is `--ring`, over the row
 is the page while the row is at rest and a wash while the pointer is over it or the row is chosen
 (`bg-muted/50`). **No figure is recorded for those washes: that pairing has not been measured.**
 The paint was seen in Chromium (an inset box-shadow on the `tr`, with `:focus-visible` true) and
-has not been checked in Safari or Firefox (`docs/residuals.md`).
+has not been checked in Safari or Firefox, nor where an opaque pinned actions cell of a `flush`
+table might cover the ring's end (`docs/residuals.md`).
 
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches

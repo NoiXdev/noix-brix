@@ -63,18 +63,23 @@ defineOptions({ inheritAttrs: false });
  * The parts are published by ADR 0022.
  *
  * ROWS FROM THE KEYBOARD. With `rowActivatable` the body rows are focusable with ONE tab stop
- * for the table: the row that last held focus, else the first drawn body row, and a row that is
- * no longer drawn (filtered out, on another page, sorted away, in a folded group) hands the stop
- * to the first. A table with no drawn body row (empty, or every group folded) has no stop. If the
- * focused row, or an element in it, leaves the drawn rows, focus moves to the row now at that
- * position (else the last row); a table that did not hold focus never takes it. With focus on a row itself, `ArrowDown` and `ArrowUp` move to the next and the
- * previous body row and stay at the ends, `Home` and `End` go to the first and the last, and
- * `Enter` emits `rowActivate` with that row; `Space` does nothing, and a key held with Alt, Control
- * or Meta is ignored. The row acts only when the key
- * was pressed on the row itself (`rowKeyAction`): a key inside a link, a button, the selection
- * box, a field or the actions cell belongs to that control. Group headings, expanded panels and
- * progress rows are not stops. The row draws the inset focus ring. Without `rowActivatable` no
- * row has a `tabindex`, a key handler's effect or a ring. No role is added: this is not a grid.
+ * for the table: the row that last held focus, else the first drawn body row. A table with no
+ * drawn body row (empty, or every group folded) has no stop. With focus on a row itself,
+ * `ArrowDown` and `ArrowUp` move to the next and the previous body row and stay at the ends,
+ * `Home` and `End` go to the first and the last, and `Enter` emits `rowActivate` with that row.
+ * `Space` does nothing; a key held with Alt, Control, Meta or Shift is ignored, and so is an
+ * `Enter` that is an auto-repeat. The row acts only when the key was pressed on the row itself
+ * (`rowKeyAction`): a key inside a link, a button, the selection box, a field or the actions cell
+ * belongs to that control. Group headings, expanded panels and progress rows are not stops. The
+ * row draws the inset focus ring. Without `rowActivatable` no row has a `tabindex`, a key
+ * handler's effect or a ring. No role is added: this is not a grid.
+ *
+ * WHERE FOCUS GOES. If the row that holds focus, an element in it, or a menu opened from it
+ * leaves the drawn rows (removed, filtered out, paged away, in a folded group), focus moves to
+ * the row now at that position, else the last row, and that row holds the stop. A table that did
+ * not hold focus never takes it, and with no row left focus is left alone. A row that only moves
+ * (a sort) keeps its focus. A row that moves to another group, and focus inside an expanded panel
+ * whose row leaves, are not followed: focus falls to the document.
  *
  * WHAT THE CALLER OWNS. Everything that changes is the caller's: `visibleKeys`, `sort`,
  * `expandedKeys`, `collapsedGroups` and `selectedKeys` come in as props and go out as `update:*`
@@ -144,8 +149,9 @@ const props = withDefaults(
         // The rows are also reachable and openable from the keyboard: ONE tab stop for the
         // table (the row that last held focus, else the first drawn row), `ArrowDown` and
         // `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to
-        // emit `rowActivate`; `Space` does nothing, and a key held with Alt, Control or Meta
-        // is ignored. A key pressed inside a control in the row belongs to that control. Group headings, panels and progress rows are not stops.
+        // emit `rowActivate`; `Space` does nothing, and a key held with Alt, Control, Meta or
+        // Shift is ignored. A key pressed inside a control in the row belongs to that control.
+        // Group headings, panels and progress rows are not stops.
         rowActivatable?: boolean;
         // Row keys whose `expanded` slot is rendered. Owned by the caller, like
         // `visibleKeys`: the table asks for a change and renders what it is given back.
@@ -452,8 +458,8 @@ const stopKey = computed(() => {
     return last !== null && drawnKeys.value.includes(last) ? last : (drawnKeys.value[0] ?? null);
 });
 
-// The body rows of one `tbody`, in the order they are drawn. A group heading, a panel and a progress
-// row are other kinds of row and are not among them, and a row of a folded group is not in the
+// The body rows of one `tbody`, in the order they are drawn. A group heading, a panel and a
+// progress row are other kinds of row and are not among them, and a row of a folded group is not in the
 // document. The attribute is written on the rows of a `rowActivatable` table, for this.
 function bodyRowsOf(tbody: Element): HTMLElement[] {
     return Array.from(tbody.children).filter(
@@ -463,32 +469,80 @@ function bodyRowsOf(tbody: Element): HTMLElement[] {
 
 const rootEl = ref<HTMLElement | null>(null);
 
+const atBody = (): boolean =>
+    document.activeElement === null || document.activeElement === document.body;
+
+// Puts focus on the body row now at `index` (else the last), if focus is nowhere. A menu opened
+// from the leaving row returns focus to its trigger, which has left the document, AFTER the rows
+// have changed, so the move is tried again on the next task and once more shortly after.
+function settleFocus(tbody: Element, index: number): void {
+    const go = (): boolean => {
+        if (!tbody.isConnected || !atBody()) {
+            return false;
+        }
+        const rows = bodyRowsOf(tbody);
+        rows[Math.min(index, rows.length - 1)]?.focus();
+        return true;
+    };
+    if (!go()) {
+        setTimeout(() => {
+            if (!go()) {
+                setTimeout(go, 50);
+            }
+        }, 0);
+    }
+}
+
+// The body row of this table that holds focus, or that holds the trigger of a menu that is open
+// (focus is then in the menu's panel, which is portalled out of the row).
+function heldRow(): HTMLElement | null {
+    const table = rootEl.value?.querySelector('table');
+    const active = document.activeElement;
+    if (!table) {
+        return null;
+    }
+    const own = (row: Element | null): HTMLElement | null =>
+        row instanceof HTMLElement &&
+        row.hasAttribute('data-body-row') &&
+        row.closest('table') === table
+            ? row
+            : null;
+    const focused = active !== null && table.contains(active) ? own(active.closest('tr')) : null;
+    return (
+        focused ??
+        Array.from(table.querySelectorAll('tr[data-body-row]'))
+            .map(own)
+            .find((row) => row?.querySelector('[aria-haspopup][aria-expanded="true"]')) ??
+        null
+    );
+}
+
 // A row that leaves the drawn rows hands the stop back for good: it does not take it again if it
-// comes back later. If a body row held focus (the row itself, or an element inside it) when it
-// left, focus goes to the row now at its position, or the last drawn row, so a keyboard user does
-// not lose their place to the document; with no body row left, focus is left alone. A table that
-// did not hold focus never takes it. The watcher runs before the render, so the DOM is still the
-// old one when it looks.
+// comes back later. If a body row held focus (the row itself, an element inside it, or the menu
+// opened from it) when it left, focus goes to the row now at its position, or the last drawn row,
+// so a keyboard user does not lose their place to the document; with no body row left, focus is
+// left alone. A table that did not hold focus never takes it. If the row only MOVED (a sort), the
+// keyed diff re-inserts its element and the browser drops focus, so focus is put back. The watcher
+// runs before the render, so the DOM is still the old one when it looks.
 watch(drawnKeys, async (keys) => {
     const last = lastFocusedKey.value;
-    if (last === null || keys.includes(last)) {
-        return;
+    const left = last !== null && !keys.includes(last);
+    if (left) {
+        lastFocusedKey.value = null;
     }
-    lastFocusedKey.value = null;
+    const row = heldRow();
     const active = document.activeElement;
-    const table = rootEl.value?.querySelector('table');
-    const row = active !== null && table?.contains(active) ? active.closest('tr') : null;
     const tbody = row?.parentElement;
-    if (!row?.hasAttribute('data-body-row') || !tbody || row.closest('table') !== table) {
+    if (!row || !tbody) {
         return;
     }
     const index = bodyRowsOf(tbody).indexOf(row);
     await nextTick();
-    if (document.activeElement !== null && document.activeElement !== document.body) {
-        return;
+    if (left) {
+        settleFocus(tbody, index);
+    } else if (row.isConnected && atBody()) {
+        (active instanceof HTMLElement && row.contains(active) ? active : row).focus();
     }
-    const rows = bodyRowsOf(tbody);
-    rows[Math.min(index, rows.length - 1)]?.focus();
 });
 
 function rowTabindex(row: T): 0 | -1 | undefined {

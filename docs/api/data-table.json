@@ -157,7 +157,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "When true, a click on a row's data cells emits `rowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour. A press that ends a text selection inside the row does not activate it. The rows are also reachable and openable from the keyboard: ONE tab stop for the table (the row that last held focus, else the first drawn row), `ArrowDown` and `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to emit `rowActivate`; `Space` does nothing, and a key held with Alt, Control or Meta is ignored. A key pressed inside a control in the row belongs to that control. Group headings, panels and progress rows are not stops.",
+            "description": "When true, a click on a row's data cells emits `rowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour. A press that ends a text selection inside the row does not activate it. The rows are also reachable and openable from the keyboard: ONE tab stop for the table (the row that last held focus, else the first drawn row), `ArrowDown` and `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to emit `rowActivate`; `Space` does nothing, and a key held with Alt, Control, Meta or Shift is ignored. A key pressed inside a control in the row belongs to that control. Group headings, panels and progress rows are not stops.",
             "kind": "prop",
             "source": "brix"
           },
@@ -793,7 +793,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "When true, a click on a row's data cells calls `onRowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour. A press that ends a text selection inside the row does not activate it.",
+            "description": "When true, a click on a row's data cells calls `onRowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour. A press that ends a text selection inside the row does not activate it. The rows are also reachable and openable from the keyboard: ONE tab stop for the table (the row that last held focus, else the first drawn row), `ArrowDown` and `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to call `onRowActivate`; `Space` does nothing, and a key held with Alt, Control, Meta or Shift is ignored. A key pressed inside a control in the row belongs to that control. Group headings, panels and progress rows are not stops.",
             "kind": "prop",
             "source": "brix"
           },

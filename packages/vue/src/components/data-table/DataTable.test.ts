@@ -1553,6 +1553,7 @@ describe('DataTable', () => {
             selectedKeys?: (string | number)[];
             link?: boolean;
             rowActions?: boolean;
+            onRemove?: (key: string | number) => void;
         }
 
         function mountKeys(options: KeyOptions = {}) {
@@ -1570,7 +1571,7 @@ describe('DataTable', () => {
             if (options.rowActions) {
                 slots.actions = ({ row }: { row: Bike }) =>
                     h(RowActions, {
-                        actions: [{ label: 'Remove', handler: () => undefined }],
+                        actions: [{ label: 'Remove', handler: () => options.onRemove?.(row.key) }],
                         kebabTestid: `kebab-${String(row.key)}`,
                     });
             }
@@ -1753,7 +1754,9 @@ describe('DataTable', () => {
             (rowEls(wrapper)[1]!.element as HTMLElement).focus();
             await flushPromises();
             await wrapper.setProps({ rows: [bikes[2]!, bikes[1]!, bikes[0]!] });
+            await flushPromises();
             expect(stops(wrapper)).toEqual(['-1', '0', '-1']);
+            expect(focused()).toBe('b');
         });
 
         it('skips group headings and does not reach the rows of a folded group', async () => {
@@ -1800,6 +1803,18 @@ describe('DataTable', () => {
             (wrapper.get('[data-testid="link-b"]').element as HTMLElement).focus();
             await flushPromises();
             expect(stops(wrapper)).toEqual(['-1', '0', '-1']);
+        });
+
+        it('ignores Shift and an Enter that is an auto-repeat', async () => {
+            const wrapper = mountKeys();
+            const second = rowEls(wrapper)[1]!.element as HTMLElement;
+            second.focus();
+            expect(key(second, 'ArrowDown', { shiftKey: true }).defaultPrevented).toBe(false);
+            expect(key(second, 'Enter', { shiftKey: true }).defaultPrevented).toBe(false);
+            expect(key(second, 'Enter', { repeat: true }).defaultPrevented).toBe(false);
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+            expect(key(second, 'Enter').defaultPrevented).toBe(true);
+            expect(wrapper.emitted('rowActivate')).toHaveLength(1);
         });
 
         it('ignores a key held with Alt, Control or Meta on a focused row', async () => {
@@ -1851,6 +1866,31 @@ describe('DataTable', () => {
                 await wrapper.setProps({ rows: [bikes[0]!, bikes[2]!] });
                 await flushPromises();
                 expect(focused()).toBe('c');
+            });
+
+            it('moves focus to the neighbour when the row is removed from its own open menu', async () => {
+                const wrapper: VueWrapper = mountKeys({
+                    rowActions: true,
+                    onRemove: (removed) =>
+                        void wrapper.setProps({ rows: bikes.filter((b) => b.key !== removed) }),
+                });
+                const kebab = wrapper.get('[data-testid="kebab-b"]').element as HTMLElement;
+                kebab.focus();
+                await wrapper.get('[data-testid="kebab-b"]').trigger('click');
+                await flushPromises();
+                const entry = document.querySelector<HTMLElement>('[role="menuitem"]');
+                expect(entry).not.toBeNull();
+                entry!.focus();
+                entry!.click();
+                await flushPromises();
+                await new Promise((resolve) => setTimeout(resolve, 120));
+                await flushPromises();
+                expect(rowEls(wrapper).map((r) => r.attributes('data-row-key'))).toEqual([
+                    'a',
+                    'c',
+                ]);
+                expect(focused()).toBe('c');
+                expect(stops(wrapper)).toEqual(['-1', '0']);
             });
 
             it('follows a folded group that held focus', async () => {

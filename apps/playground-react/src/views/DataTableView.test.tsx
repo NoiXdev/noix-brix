@@ -190,8 +190,12 @@ describe('the table of rows from the keyboard', () => {
         fireEvent.keyDown(rows[1]!, { key: 'Enter' });
         expect(scope.textContent).toContain(`row ${rows[1]!.getAttribute('data-row-key')}`);
 
-        fireEvent.keyDown(scope.querySelector('button')!, { key: 'Enter' });
-        expect(document.activeElement).toBe(rows[1]);
+        // A key inside the row's own button belongs to the button: the row does not act.
+        const before = scope.textContent;
+        fireEvent.keyDown(rows[2]!.querySelector('button')!, { key: 'Enter' });
+        expect(scope.textContent).toBe(before);
+        fireEvent.keyDown(rows[2]!, { key: 'Enter' });
+        expect(scope.textContent).toContain(`row ${rows[2]!.getAttribute('data-row-key')}`);
     });
 });
 

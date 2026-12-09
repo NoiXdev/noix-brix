@@ -70,6 +70,12 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     // fields), on the trailing actions cell and inside an expanded panel keep their own
     // behaviour.
     // A press that ends a text selection inside the row does not activate it.
+    // The rows are also reachable and openable from the keyboard: ONE tab stop for the
+    // table (the row that last held focus, else the first drawn row), `ArrowDown` and
+    // `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to
+    // call `onRowActivate`; `Space` does nothing, and a key held with Alt, Control, Meta or
+    // Shift is ignored. A key pressed inside a control in the row belongs to that control.
+    // Group headings, panels and progress rows are not stops.
     rowActivatable?: boolean;
     /** A press on a row's data cells, or Enter on the row itself; only with `rowActivatable`. */
     onRowActivate?: (row: T) => void;
@@ -149,6 +155,34 @@ function bodyRowsOf(tbody: Element): HTMLElement[] {
     return Array.from(tbody.children).filter(
         (el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-body-row'),
     );
+}
+
+// Whether a menu opened from this row is open (focus is then in its panel, portalled out of it).
+function hasOpenMenu(row: Element): boolean {
+    return row.querySelector('[aria-haspopup][aria-expanded="true"]') !== null;
+}
+
+// Puts focus on the body row now at `index` (else the last), if focus is nowhere. A menu opened
+// from the leaving row returns focus to its trigger, which has left the document, AFTER the rows
+// have changed, so the move is tried again on the next task and once more shortly after.
+function settleFocus(tbody: Element, index: number): void {
+    const atBody = (): boolean =>
+        document.activeElement === null || document.activeElement === document.body;
+    const go = (): boolean => {
+        if (!tbody.isConnected || !atBody()) {
+            return false;
+        }
+        const rows = bodyRowsOf(tbody);
+        rows[Math.min(index, rows.length - 1)]?.focus();
+        return true;
+    };
+    if (!go()) {
+        setTimeout(() => {
+            if (!go()) {
+                setTimeout(go, 50);
+            }
+        }, 0);
+    }
 }
 
 // A chosen row's wash is the row's own hover wash, and it narrows `TableRow`'s full
@@ -240,14 +274,16 @@ function reactKey(key: SelectionKey): string {
  * ROW ACTIVATION is a press, by `isRowActivationTarget`: a press on a link, a button, a
  * field, a label, a menu row, the selection cell or the actions cell does not activate the row.
  * It is also a key, by `rowKeyAction`: with `rowActivatable` the body rows are focusable with ONE
- * tab stop for the table (the row that last held focus, else the first drawn row; a row that is no
- * longer drawn hands the stop to the first). A table with no drawn body row, empty or with every
- * group folded, has no stop. If the focused row, or an element in it, leaves the drawn rows, focus
- * moves to the row now at that position, else the last one; a table that did not hold focus never
- * takes it. With focus on a row itself `ArrowDown` and `ArrowUp` move to the next and the previous
- * row and stay at the ends, `Home` and `End` go to the first and the last, and `Enter` calls
- * `onRowActivate`; `Space` does nothing, and a key held with Alt, Control or Meta is ignored. A key
- * pressed inside a
+ * tab stop for the table (the row that last held focus, else the first drawn row). A table with
+ * no drawn body row, empty or with every group folded, has no stop. With focus on a row itself
+ * `ArrowDown` and `ArrowUp` move to the next and the previous row and stay at the ends, `Home` and
+ * `End` go to the first and the last, and `Enter` calls `onRowActivate`; `Space` does nothing, a
+ * key held with Alt, Control, Meta or Shift is ignored, and so is an `Enter` that is an
+ * auto-repeat. If the row that holds focus, an element in it, or a menu opened from it leaves the
+ * drawn rows, focus moves to the row now at that position, else the last, and that row holds the
+ * stop; a table that did not hold focus never takes it. A row that moves to another group, and
+ * focus inside an expanded panel whose row leaves, are not followed: focus falls to the document.
+ * A key pressed inside a
  * control in the row belongs to that control. Group headings, expanded panels and progress rows
  * are not stops. The row draws the inset focus ring. A group header folds its group from a
  * press anywhere in it but a link, a field or a label, including the caret, which carries no
@@ -496,25 +532,23 @@ export function DataTable<T>({
     // rows, focus goes to the row now at its position, or the last drawn row, so a keyboard user
     // does not lose their place to the document; with no body row left, focus is left alone. A
     // table that did not hold focus never takes it. The render still sees the old DOM, so this is
-    // where the position is read, from the row element the focus state holds; the layout effect below does the focusing once the rows are gone.
-    const [pending, setPending] = useState<{ tbody: Element; index: number } | null>(null);
+    // where the position is read, from the row element the focus state holds; the layout effect
+    // below does the focusing once the rows are gone. A menu opened from the leaving row counts as
+    // the row holding focus: focus is then in the menu's panel, portalled out of the row.
+    const [pending, setPending] = useState<{ tbody: WeakRef<Element>; index: number } | null>(null);
     if (lastFocused !== null && !drawnKeys.includes(lastFocused.key)) {
         const { row } = lastFocused;
         const tbody = row.parentElement;
-        if (tbody !== null && row.contains(document.activeElement)) {
-            setPending({ tbody, index: bodyRowsOf(tbody).indexOf(row) });
+        if (tbody !== null && (row.contains(document.activeElement) || hasOpenMenu(row))) {
+            setPending({ tbody: new WeakRef(tbody), index: bodyRowsOf(tbody).indexOf(row) });
         }
         setLastFocused(null);
     }
     useLayoutEffect(() => {
-        if (pending === null) {
-            return;
+        const tbody = pending?.tbody.deref();
+        if (pending !== null && tbody !== undefined) {
+            settleFocus(tbody, pending.index);
         }
-        if (document.activeElement !== null && document.activeElement !== document.body) {
-            return;
-        }
-        const rows = bodyRowsOf(pending.tbody);
-        rows[Math.min(pending.index, rows.length - 1)]?.focus();
     }, [pending]);
     const stopKey =
         lastFocusedKey !== null && drawnKeys.includes(lastFocusedKey)
@@ -717,10 +751,15 @@ export function DataTable<T>({
                                                         }
                                                         onFocus={(event) => {
                                                             if (rowActivatable) {
-                                                                setLastFocused({
-                                                                    key: rowKey(row),
-                                                                    row: event.currentTarget,
-                                                                });
+                                                                setLastFocused((prev) =>
+                                                                    prev?.key === rowKey(row) &&
+                                                                    prev.row === event.currentTarget
+                                                                        ? prev
+                                                                        : {
+                                                                              key: rowKey(row),
+                                                                              row: event.currentTarget,
+                                                                          },
+                                                                );
                                                             }
                                                         }}
                                                     >

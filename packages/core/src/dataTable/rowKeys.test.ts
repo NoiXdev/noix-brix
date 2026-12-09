@@ -39,6 +39,19 @@ describe('rowKeyAction', () => {
         }
     });
 
+    it('does nothing with Shift held', () => {
+        expect(rowKeyAction(press('Enter', { shiftKey: true }), 0, 3)).toBeNull();
+        expect(rowKeyAction(press('ArrowDown', { shiftKey: true }), 0, 3)).toBeNull();
+    });
+
+    it('ignores an Enter that is an auto-repeat, and keeps repeating the arrows', () => {
+        expect(rowKeyAction(press('Enter', { repeat: true }), 0, 3)).toBeNull();
+        expect(rowKeyAction(press('ArrowDown', { repeat: true }), 0, 3)).toEqual({
+            type: 'focus',
+            index: 1,
+        });
+    });
+
     it('does nothing with Alt, Control or Meta held', () => {
         expect(rowKeyAction(press('Enter', { altKey: true }), 0, 3)).toBeNull();
         expect(rowKeyAction(press('ArrowDown', { ctrlKey: true }), 0, 3)).toBeNull();
