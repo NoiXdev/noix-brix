@@ -85,6 +85,10 @@ element bought pixels for the words.
 Both are props on the private `AppearanceSegment` (`checks`, `glyphs`), defaulting to on, so
 the deviation is visible at the call site and the comments there carry the same reasoning.
 
+The application-owned options of stage 3 (`v-model`s, `persist`, `disabled`, `disabledReason`,
+`groups`, `portal`) draw no new look: a disabled option is the recipe's `opacity-50`, the reason
+is `sr-only`, and a `portal` panel carries the same panel classes inside the popover shell.
+
 ## `index.html` — the places the shipped `FrameSplit` departs from the split
 
 `FrameSplit` builds the second block of this record, `#split`: a brand region beside a form

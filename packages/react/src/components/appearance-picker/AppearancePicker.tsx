@@ -3,6 +3,7 @@ import {
     type KeyboardEvent,
     useCallback,
     useEffect,
+    useId,
     useMemo,
     useRef,
     useState,
@@ -18,13 +19,21 @@ import {
     asTableDensity,
     asThemePreference,
     formatLabel,
+    readAppearance,
     subscribeAppearance,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
+import { PopoverPanel } from '../popover-panel';
 import { AppearanceSegment } from './AppearanceSegment';
-import type { AppearanceAlign, AppearanceGroup, AppearanceLayout } from './index';
+import type {
+    AppearanceAlign,
+    AppearanceChange,
+    AppearanceGroup,
+    AppearanceGroupName,
+    AppearanceLayout,
+} from './index';
 
 type AppearancePickerProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** The theme names on offer, in order. A name is a `data-brix-theme` value. */
@@ -41,7 +50,55 @@ type AppearancePickerProps = Omit<ComponentProps<'div'>, 'children'> & {
      * existing mounting exactly where it is. Ignored by the `rows` layout.
      */
     align?: AppearanceAlign;
+    /** The named theme. Given, the theme group is controlled. */
+    theme?: string;
+    /** Called with a picked theme; applied first unless the theme is controlled. */
+    onThemeChange?: (value: string) => void;
+    /** The colour mode. Given, the mode group is controlled. */
+    mode?: ThemePreference;
+    /** Called with a picked colour mode; applied first unless the mode is controlled. */
+    onModeChange?: (value: ThemePreference) => void;
+    /** The table density. Given, that group is controlled. */
+    tableDensity?: TableDensity;
+    /** Called with a picked table density; applied first unless it is controlled. */
+    onTableDensityChange?: (value: TableDensity) => void;
+    /** The page density. Given, that group is controlled. */
+    pageDensity?: PageDensity;
+    /** Called with a picked page density; applied first unless it is controlled. */
+    onPageDensityChange?: (value: PageDensity) => void;
+    /**
+     * Saves an uncontrolled pick after it has been applied. A rejected promise, or a throw,
+     * rolls the latest pick of that group back and calls `onPersistError`.
+     */
+    persist?: (change: AppearanceChange) => void | Promise<void>;
+    /** `persist` rejected or threw; the latest pick of the group was rolled back. */
+    onPersistError?: (error: unknown, change: AppearanceChange) => void;
+    /** Disables every option; the popover's trigger still opens the panel. */
+    disabled?: boolean;
+    /** Why the picker is disabled, announced through every group's `aria-describedby`. */
+    disabledReason?: string;
+    /** The groups drawn, in the picker's own order whatever the array's. All four by default. */
+    groups?: AppearanceGroupName[];
+    /** Draws the popover panel portalled to the body, through `PopoverPanel`. */
+    portal?: boolean;
 };
+
+const ALL_GROUPS: AppearanceGroupName[] = ['theme', 'mode', 'tableDensity', 'pageDensity'];
+
+/** The `groups` name of each drawn group, whose own `name` is its `data-testid` part. */
+const GROUP_OF: Record<string, AppearanceGroupName> = {
+    theme: 'theme',
+    mode: 'mode',
+    density: 'tableDensity',
+    'page-density': 'pageDensity',
+};
+
+/**
+ * The panel's look, which the portal hands to the shell's panel as its `className`; in place it
+ * is positioned below the trigger as well. The shell then adds its layer and its caps.
+ */
+const PANEL_LOOK =
+    'border-border bg-popover text-popover-foreground grid w-85 max-w-[calc(100vw-2rem)] gap-4 rounded-xl border p-4 text-sm shadow-[0_12px_32px_color-mix(in_oklab,var(--foreground)_16%,transparent)]';
 
 // Glyphs, as the `d` of each path of a 24×24 stroke icon. They are data rather than
 // markup so that an option carries its own glyph and the segment stays one loop.
@@ -81,14 +138,11 @@ interface LiveState {
     pageDensity: PageDensity;
 }
 
-/** Storage throws in private mode and with site data blocked; an unreadable key is absent. */
-function readStored(key: string): string | null {
-    try {
-        return localStorage.getItem(key);
-    } catch {
-        return null;
-    }
-}
+/**
+ * Read through core's storage in force, which reads a throwing storage (private mode, blocked
+ * site data) as nothing stored.
+ */
+const readStored = readAppearance;
 
 /**
  * The live state as ONE STRING, which is what makes it a snapshot `useSyncExternalStore` can
@@ -149,18 +203,66 @@ function themeName(name: string): string {
  * `radiogroup` owning no `radio` — which is an ARIA violation, and a heading over nothing.
  * Only the theme group can end up empty: the other three carry fixed option lists.
  */
-const offeredGroups = (...given: AppearanceGroup[]): AppearanceGroup[] =>
-    given.filter((group) => group.options.length > 0);
+const offeredGroups = (
+    drawn: readonly AppearanceGroupName[],
+    ...given: AppearanceGroup[]
+): AppearanceGroup[] =>
+    given.filter((group) => group.options.length > 0 && drawn.includes(GROUP_OF[group.name]!));
+
+/**
+ * Counts the picks of each group, so that a settled `persist` of an older pick rolls nothing
+ * back: only the latest pick of a group is undone. Read and written in event handlers only.
+ */
+function usePickCounter() {
+    const counts = useRef<Record<AppearanceGroupName, number>>({
+        theme: 0,
+        mode: 0,
+        tableDensity: 0,
+        pageDensity: 0,
+    });
+
+    return useMemo(
+        () => ({
+            next: (group: AppearanceGroupName): number => ++counts.current[group],
+            isLatest: (group: AppearanceGroupName, token: number): boolean =>
+                counts.current[group] === token,
+        }),
+        [],
+    );
+}
 
 /**
  * Lets a person change the four things the appearance of an application is made of: the
  * named theme, the colour mode, and the table and page density axes.
  *
- * It has no callbacks and no model. A pick is applied to the document root and written to
- * `localStorage` by `@noix-dev/brix-core` on the spot, under the keys `initAppearance` reads
- * back on the next load — so a consumer mounts it and is done. The two storage keys
- * cross over, which is worth saying once: the theme's NAME lives under
- * `<prefix>.theme`, and the light/dark/system MODE under `<prefix>.mode`.
+ * Mounted with no value props, a pick is applied to the document root and written to the
+ * appearance storage (`localStorage` unless core's `setAppearanceStorage` names another) by
+ * `@noix-dev/brix-core` on the spot, under the keys `initAppearance` reads back on the next
+ * load — so a consumer mounts it and is done. The two storage keys cross over, which is worth
+ * saying once: the theme's NAME lives under `<prefix>.theme`, and the light/dark/system MODE
+ * under `<prefix>.mode`. Every pick is still reported (`onThemeChange`, `onModeChange`,
+ * `onTableDensityChange`, `onPageDensityChange`), after it has been applied, so an application
+ * can listen without taking control.
+ *
+ * Each of the four is also a controlled value of its own (`theme`, `mode`, `tableDensity`,
+ * `pageDensity`). A group whose value is given shows the value it is handed, and a pick only
+ * calls its change callback. The owner applies it (through core) and hands the value back; the
+ * picker applies nothing and calls no `persist` for that group. There is no `defaultTheme` or
+ * sibling: an uncontrolled picker's state is the document's, not an initial value, so a
+ * default would have nothing to seed.
+ *
+ * `persist` is the uncontrolled picker's way to save a pick somewhere of the application's own,
+ * a server say. It is called after the pick has been applied; if the promise it returns
+ * rejects (or it throws), the picker re-applies the previous value through core and calls
+ * `onPersistError` with the error and the change, so the application shows its own message.
+ * Only the latest pick of a group is rolled back: a rejection that arrives after a later pick
+ * of the same group is still reported and changes nothing.
+ *
+ * `disabled` disables every option with the recipe's fade, and in the popover layout leaves
+ * the trigger working, so the panel and the reason can still be read. `disabledReason` is
+ * announced to assistive technology only: an `sr-only` element every group's
+ * `aria-describedby` names. Nothing shows it on screen yet. `groups` says which of the four
+ * groups are drawn; they keep the picker's own order whatever the array's.
  *
  * The theme names are the consumer's data, not wording: `themes` lists them, their
  * display name is derived from the name itself, and the label contract — which cannot
@@ -172,9 +274,9 @@ const offeredGroups = (...given: AppearanceGroup[]): AppearanceGroup[] =>
  * the theme and the mode do fall back to storage: there a stored value is the only
  * evidence of a choice, since neither has an "absent means this" state.
  *
- * ONE LIMIT, and it is the kind that reads as a dead control rather than as a bug: in the
- * `popover` layout the panel is positioned `absolute` inside this component and is NOT
- * teleported to the body, so ANY ancestor with `overflow: hidden` clips it. `Card` is one
+ * ONE LIMIT, and it is the kind that reads as a dead control rather than as a bug: by
+ * default, in the `popover` layout the panel is positioned `absolute` inside this component
+ * and is NOT portalled to the body, so ANY ancestor with `overflow: hidden` clips it. `Card` is one
  * — it carries `overflow-hidden` in its base classes — so a picker dropped into a card
  * opens a panel that is cut off a few pixels below the trigger, and pressing the trigger
  * looks like nothing happening. Two ways out:
@@ -182,9 +284,10 @@ const offeredGroups = (...given: AppearanceGroup[]): AppearanceGroup[] =>
  *   - pass `overflow-visible` on the ancestor. A consumer class really does win here:
  *     both are in tailwind-merge's `overflow` group, so `cn` drops the component's own.
  *   - use `layout="rows"`, which has no panel and nothing to clip.
- *
- * Teleporting the panel to the body, with the positioning that then has to be computed
- * rather than inherited, is the real fix and is deliberately not in this version.
+ *   - pass `portal`: the panel is then drawn through the package's `PopoverPanel` shell,
+ *     which portals it to the body and positions it beside the trigger, with this picker's
+ *     own panel look. Escape, a press outside and the focus return are the shell's, and the
+ *     panel is named by its trigger rather than by the panel title.
  *
  * The consumer's spread sits before the component's own attributes, so a consumer cannot
  * overwrite `data-slot` or `data-layout`; a consumer's `onKeyDown` on the popover layout runs
@@ -195,6 +298,20 @@ export function AppearancePicker({
     storagePrefix,
     layout = 'rows',
     align = 'start',
+    theme: themeValue,
+    onThemeChange,
+    mode: modeValue,
+    onModeChange,
+    tableDensity: tableDensityValue,
+    onTableDensityChange,
+    pageDensity: pageDensityValue,
+    onPageDensityChange,
+    persist,
+    onPersistError,
+    disabled = false,
+    disabledReason,
+    groups: drawn = ALL_GROUPS,
+    portal = false,
     className,
     onKeyDown,
     ref,
@@ -217,30 +334,86 @@ export function AppearancePicker({
         () => readLiveState(storagePrefix, offeredThemes[0] ?? ''),
         () => readLiveState(storagePrefix, offeredThemes[0] ?? ''),
     );
-    const { theme, mode, density, pageDensity } = useMemo(
-        () => JSON.parse(snapshot) as LiveState,
-        [snapshot],
-    );
+    const live = useMemo(() => JSON.parse(snapshot) as LiveState, [snapshot]);
+    const theme = themeValue ?? live.theme;
+    const mode = modeValue ?? live.mode;
+    const density = tableDensityValue ?? live.density;
+    const pageDensity = pageDensityValue ?? live.pageDensity;
 
-    // Writing. Each pick hands core the value with the key it belongs under; core applies it
-    // to the document root, persists it and announces it, and the subscription above is what
-    // makes the picker show it.
+    // Writing. A pick is reported; for a controlled group that is all. Otherwise core applies
+    // and persists it and announces it, the subscription above is what makes the picker show
+    // it, and then the application's own `persist` is asked.
 
-    function chooseTheme(name: string): void {
-        applyThemeName(name, `${storagePrefix}.theme`);
+    /** Applies a value of a group through core, as the picker does for a pick and a rollback. */
+    function apply(group: AppearanceGroupName, value: string): void {
+        if (group === 'theme') applyThemeName(value, `${storagePrefix}.theme`);
+        else if (group === 'mode') applyTheme(asThemePreference(value), `${storagePrefix}.mode`);
+        else if (group === 'tableDensity') {
+            applyTableDensity(asTableDensity(value), `${storagePrefix}.tableDensity`);
+        } else applyPageDensity(asPageDensity(value), `${storagePrefix}.pageDensity`);
     }
 
-    function chooseMode(value: string): void {
-        applyTheme(asThemePreference(value), `${storagePrefix}.mode`);
+    const picks = usePickCounter();
+
+    function report(group: AppearanceGroupName, value: string): void {
+        if (group === 'theme') onThemeChange?.(value);
+        else if (group === 'mode') onModeChange?.(asThemePreference(value));
+        else if (group === 'tableDensity') onTableDensityChange?.(asTableDensity(value));
+        else onPageDensityChange?.(asPageDensity(value));
     }
 
-    function chooseDensity(value: string): void {
-        applyTableDensity(asTableDensity(value), `${storagePrefix}.tableDensity`);
+    const controlled: Record<AppearanceGroupName, boolean> = {
+        theme: themeValue !== undefined,
+        mode: modeValue !== undefined,
+        tableDensity: tableDensityValue !== undefined,
+        pageDensity: pageDensityValue !== undefined,
+    };
+
+    function pick(group: AppearanceGroupName, value: string): void {
+        if (disabled) return;
+        if (controlled[group]) {
+            report(group, value);
+            return;
+        }
+        const before: Record<AppearanceGroupName, string> = {
+            theme: live.theme,
+            mode: live.mode,
+            tableDensity: live.density,
+            pageDensity: live.pageDensity,
+        };
+        const previous = before[group];
+        apply(group, value);
+        const applied =
+            group === 'theme'
+                ? value.trim()
+                : group === 'mode'
+                  ? asThemePreference(value)
+                  : group === 'tableDensity'
+                    ? asTableDensity(value)
+                    : asPageDensity(value);
+        const change: AppearanceChange = { group, value: applied, previous };
+        report(group, applied);
+        if (persist === undefined) return;
+        const token = picks.next(group);
+        let saved: void | Promise<void>;
+        try {
+            saved = persist(change);
+        } catch (error) {
+            saved = Promise.reject(error);
+        }
+        if (saved === undefined || typeof (saved as Promise<void>).then !== 'function') return;
+        (saved as Promise<void>).then(undefined, (error: unknown) => {
+            if (picks.isLatest(group, token)) apply(group, previous);
+            onPersistError?.(error, change);
+        });
     }
 
-    function choosePageDensity(value: string): void {
-        applyPageDensity(asPageDensity(value), `${storagePrefix}.pageDensity`);
-    }
+    /**
+     * The id of the `sr-only` reason, while there is one to announce: disabled, with a reason.
+     * Every group names it in `aria-describedby`.
+     */
+    const reasonBase = useId();
+    const reasonId = disabled && disabledReason ? `${reasonBase}-reason` : undefined;
 
     const themeGroup: AppearanceGroup = {
         name: 'theme',
@@ -252,7 +425,9 @@ export function AppearancePicker({
             swatch: true,
         })),
         selected: theme,
-        choose: chooseTheme,
+        choose: (value) => pick('theme', value),
+        disabled,
+        describedBy: reasonId,
     };
 
     const modeGroup: AppearanceGroup = {
@@ -265,7 +440,9 @@ export function AppearancePicker({
             { value: 'system', label: labels.appearanceModeSystem, glyph: SCREEN },
         ],
         selected: mode,
-        choose: chooseMode,
+        choose: (value) => pick('mode', value),
+        disabled,
+        describedBy: reasonId,
     };
 
     /** The three steps both density axes offer, each with the glyph of its own line spacing. */
@@ -283,7 +460,9 @@ export function AppearancePicker({
         text: labels.appearanceTableDensityText,
         options: densityOptions(),
         selected: density,
-        choose: chooseDensity,
+        choose: (value) => pick('tableDensity', value),
+        disabled,
+        describedBy: reasonId,
     };
 
     const pageDensityGroup: AppearanceGroup = {
@@ -292,18 +471,20 @@ export function AppearancePicker({
         text: labels.appearancePageDensityText,
         options: densityOptions(),
         selected: pageDensity,
-        choose: choosePageDensity,
+        choose: (value) => pick('pageDensity', value),
+        disabled,
+        describedBy: reasonId,
     };
 
     /** The rows layout: one row per group, in this order. */
-    const groups = offeredGroups(themeGroup, modeGroup, densityGroup, pageDensityGroup);
+    const groups = offeredGroups(drawn, themeGroup, modeGroup, densityGroup, pageDensityGroup);
 
     /** The popover layout: theme and mode stand alone, the two density axes share a heading. */
-    const singleGroups = offeredGroups(themeGroup, modeGroup);
+    const singleGroups = offeredGroups(drawn, themeGroup, modeGroup);
     const densityAxes = [
         { label: labels.appearanceDensityTables, group: densityGroup },
         { label: labels.appearanceDensityPages, group: pageDensityGroup },
-    ];
+    ].filter((axis) => offeredGroups(drawn, axis.group).length > 0);
 
     /**
      * The trigger's visible text, and its accessible name — which has to contain that text
@@ -369,8 +550,10 @@ export function AppearancePicker({
 
     // Listening only while open, in the capture phase so that a handler which stops
     // propagation cannot leave the panel stuck open.
+    // A portalled panel is outside `wrap`, and the shell closes it on a press outside itself,
+    // so the portal listens for nothing here.
     useEffect(() => {
-        if (!open) return;
+        if (!open || portal) return;
 
         function onPointerDown(event: Event): void {
             if (event.target instanceof Node && wrap.current?.contains(event.target)) return;
@@ -387,7 +570,7 @@ export function AppearancePicker({
         return () => document.removeEventListener('pointerdown', onPointerDown, true);
         // `close` is this render's own, and it is the one that sees `open` as true.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [open]);
+    }, [open, portal]);
 
     // The two layouts are the only roots on purpose: both take what a consumer passes, an
     // `id`, an `aria-describedby`, a utility class, on one element. The notes on the two
@@ -405,7 +588,13 @@ export function AppearancePicker({
                     className,
                 )}
             >
-                {/* The settings-page shape: one card, one row per setting, hairlines between. */}
+                {/* The settings-page shape: one card, one row per setting, hairlines between. The
+                    reason is the first child so that the row rules (`divide-y`) stay on the rows. */}
+                {reasonId ? (
+                    <span id={reasonId} data-slot="appearance-disabled-reason" className="sr-only">
+                        {disabledReason}
+                    </span>
+                ) : null}
                 {groups.map((group) => (
                     <div
                         key={group.name}
@@ -421,6 +610,86 @@ export function AppearancePicker({
             </div>
         );
     }
+
+    // The trigger and the panel's groups are drawn once and used by both popover shapes, in
+    // place and portalled through the shell.
+    const triggerButton = (
+        <Button
+            ref={trigger}
+            type="button"
+            variant="outline"
+            size="lg"
+            aria-haspopup="dialog"
+            aria-expanded={portal ? undefined : open}
+            aria-label={triggerLabel}
+            data-testid="appearance-trigger"
+            className="aria-expanded:border-ring aria-expanded:ring-ring aria-expanded:ring-1"
+            onClick={portal ? undefined : toggle}
+        >
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+            >
+                {SLIDERS.map((d) => (
+                    <path key={d} d={d} />
+                ))}
+            </svg>
+            <span>{triggerText}</span>
+            <svg
+                className="text-muted-foreground size-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+            >
+                {CHEVRON.map((d) => (
+                    <path key={d} d={d} />
+                ))}
+            </svg>
+        </Button>
+    );
+    const panelBody = (
+        <>
+            {singleGroups.map((group) => (
+                <div key={group.name}>
+                    <div className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
+                        {group.title}
+                    </div>
+                    {/* No check on the selected theme here: the filled segment and
+                        `aria-checked` already say which one it is, and the 18 pixels it cost
+                        are what the theme names need to be read in full. */}
+                    <AppearanceSegment group={group} full checks={false} />
+                </div>
+            ))}
+            {densityAxes.length > 0 ? (
+                <div>
+                    <div className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+                        {labels.appearanceDensity}
+                    </div>
+                    {/* A 2.5rem column, not 3.5rem: "Tables" and "Pages" need about 38px at
+                        this size, and the 16 pixels that buys go to the three density
+                        labels, which are what the panel was cutting off. */}
+                    {densityAxes.map((axis) => (
+                        <div
+                            key={axis.group.name}
+                            className="mt-2 grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-2"
+                        >
+                            <span className="text-muted-foreground text-xs">{axis.label}</span>
+                            <AppearanceSegment group={axis.group} full glyphs={false} />
+                        </div>
+                    ))}
+                </div>
+            ) : null}
+        </>
+    );
 
     return (
         <div
@@ -442,98 +711,54 @@ export function AppearancePicker({
                 3.28-12.11:1 against a card. So it strengthens an edge rather than standing in for
                 a ring, which is why it has no offset and only 1px: an outset gap here would read
                 as a second focus ring beside the real one. */}
-            <Button
-                ref={trigger}
-                type="button"
-                variant="outline"
-                size="lg"
-                aria-haspopup="dialog"
-                aria-expanded={open}
-                aria-label={triggerLabel}
-                data-testid="appearance-trigger"
-                className="aria-expanded:border-ring aria-expanded:ring-ring aria-expanded:ring-1"
-                onClick={toggle}
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                >
-                    {SLIDERS.map((d) => (
-                        <path key={d} d={d} />
-                    ))}
-                </svg>
-                <span>{triggerText}</span>
-                <svg
-                    className="text-muted-foreground size-3.5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                >
-                    {CHEVRON.map((d) => (
-                        <path key={d} d={d} />
-                    ))}
-                </svg>
-            </Button>
-            {/* The width cap below is `2rem`, not `3rem`, and the difference is a phone. At
-                375px a `3rem` cap holds the panel to 327px instead of the 340 it is asking
-                for, and a group splits whatever it gets into equal thirds — so that cap, and
-                nothing else, was what left the longest theme name a pixel short of its box
-                there. A pixel is not a pixel on screen: the ellipsis needs room of its own,
-                so one pixel of overflow costs three characters. At `2rem` a phone renders the
-                same 340-wide panel a desktop does, where every label already fits, and it
-                still sits inside the `px-4` of the header it hangs from. Buying those pixels
-                out of the option padding instead would have fitted this one name and left the
-                next slightly longer one to find the same wall. */}
-            {open ? (
-                <div
-                    role="dialog"
-                    aria-label={labels.appearanceTitle}
-                    data-testid="appearance-panel"
-                    data-align={align}
-                    className={cn(
-                        'border-border bg-popover text-popover-foreground absolute top-full z-20 mt-2 grid w-85 max-w-[calc(100vw-2rem)] gap-4 rounded-xl border p-4 text-sm shadow-[0_12px_32px_color-mix(in_oklab,var(--foreground)_16%,transparent)]',
-                        align === 'end' ? 'right-0' : 'left-0',
-                    )}
-                >
-                    {singleGroups.map((group) => (
-                        <div key={group.name}>
-                            <div className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
-                                {group.title}
-                            </div>
-                            {/* No check on the selected theme here: the filled segment and
-                                `aria-checked` already say which one it is, and the 18 pixels it cost
-                                are what the theme names need to be read in full. */}
-                            <AppearanceSegment group={group} full checks={false} />
-                        </div>
-                    ))}
-                    <div>
-                        <div className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-                            {labels.appearanceDensity}
-                        </div>
-                        {/* A 2.5rem column, not 3.5rem: "Tables" and "Pages" need about 38px at
-                            this size, and the 16 pixels that buys go to the three density
-                            labels, which are what the panel was cutting off. */}
-                        {densityAxes.map((axis) => (
-                            <div
-                                key={axis.group.name}
-                                className="mt-2 grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-2"
-                            >
-                                <span className="text-muted-foreground text-xs">{axis.label}</span>
-                                <AppearanceSegment group={axis.group} full glyphs={false} />
-                            </div>
-                        ))}
-                    </div>
-                </div>
+            {reasonId ? (
+                <span id={reasonId} data-slot="appearance-disabled-reason" className="sr-only">
+                    {disabledReason}
+                </span>
             ) : null}
+            {portal ? (
+                // Portalled: the shell positions the panel, closes it on Escape and on a press
+                // outside, and gives focus back to the trigger. It names the panel by its trigger.
+                <PopoverPanel
+                    open={open}
+                    onOpenChange={setOpen}
+                    align={align}
+                    sideOffset={8}
+                    data-testid="appearance-panel"
+                    className={PANEL_LOOK}
+                    trigger={triggerButton}
+                    panel={panelBody}
+                />
+            ) : (
+                <>
+                    {triggerButton}
+                    {/* The width cap below is `2rem`, not `3rem`, and the difference is a phone. At
+                        375px a `3rem` cap holds the panel to 327px instead of the 340 it is asking
+                        for, and a group splits whatever it gets into equal thirds — so that cap, and
+                        nothing else, was what left the longest theme name a pixel short of its box
+                        there. A pixel is not a pixel on screen: the ellipsis needs room of its own,
+                        so one pixel of overflow costs three characters. At `2rem` a phone renders the
+                        same 340-wide panel a desktop does, where every label already fits, and it
+                        still sits inside the `px-4` of the header it hangs from. Buying those pixels
+                        out of the option padding instead would have fitted this one name and left the
+                        next slightly longer one to find the same wall. */}
+                    {open ? (
+                        <div
+                            role="dialog"
+                            aria-label={labels.appearanceTitle}
+                            data-testid="appearance-panel"
+                            data-align={align}
+                            className={cn(
+                                'absolute top-full z-20 mt-2',
+                                PANEL_LOOK,
+                                align === 'end' ? 'right-0' : 'left-0',
+                            )}
+                        >
+                            {panelBody}
+                        </div>
+                    ) : null}
+                </>
+            )}
         </div>
     );
 }

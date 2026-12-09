@@ -1078,3 +1078,367 @@ describe('AppearancePicker', () => {
         });
     });
 });
+
+describe('AppearancePicker owned by the application', () => {
+    /** A promise the test settles by hand. */
+    function deferred() {
+        let resolve!: () => void;
+        let reject!: (error: unknown) => void;
+        const promise = new Promise<void>((res, rej) => {
+            resolve = res;
+            reject = rej;
+        });
+        return { promise, resolve, reject };
+    }
+
+    const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    describe('models', () => {
+        // Fails if: the picker without models stops applying through core and writing storage.
+        it("keeps today's picker without models", () => {
+            const { container } = mountPicker();
+            click(container, 'appearance-mode-dark');
+            click(container, 'appearance-theme-kingfisher');
+
+            expect(root().classList.contains('dark')).toBe(true);
+            expect(root().dataset.brixTheme).toBe('kingfisher');
+            expect(localStorage.getItem('k.mode')).toBe('dark');
+            expect(localStorage.getItem('k.theme')).toBe('kingfisher');
+        });
+
+        it('emits a change uncontrolled too', () => {
+            const onModeChange = vi.fn(() => {
+                // Applied before it was told.
+                expect(root().classList.contains('dark')).toBe(true);
+            });
+            const onThemeChange = vi.fn();
+            const onTableDensityChange = vi.fn();
+            const onPageDensityChange = vi.fn();
+            const { container } = mountPicker({
+                onModeChange,
+                onThemeChange,
+                onTableDensityChange,
+                onPageDensityChange,
+            });
+            click(container, 'appearance-mode-dark');
+            click(container, 'appearance-theme-kingfisher');
+            click(container, 'appearance-density-dense');
+            click(container, 'appearance-page-density-compact');
+
+            expect(onModeChange.mock.calls).toEqual([['dark']]);
+            expect(onThemeChange.mock.calls).toEqual([['kingfisher']]);
+            expect(onTableDensityChange.mock.calls).toEqual([['dense']]);
+            expect(onPageDensityChange.mock.calls).toEqual([['compact']]);
+        });
+
+        it('shows a controlled value and applies nothing', () => {
+            const onModeChange = vi.fn();
+            const onThemeChange = vi.fn();
+            const { container, rerender } = mountPicker({
+                mode: 'dark',
+                theme: 'kingfisher',
+                onModeChange,
+                onThemeChange,
+            });
+            expect(checked(container, 'mode')).toEqual(['appearance-mode-dark']);
+            expect(checked(container, 'theme')).toEqual(['appearance-theme-kingfisher']);
+
+            click(container, 'appearance-mode-light');
+            click(container, 'appearance-theme-graphite');
+
+            expect(onModeChange.mock.calls).toEqual([['light']]);
+            expect(onThemeChange.mock.calls).toEqual([['graphite']]);
+            expect(root().classList.contains('dark')).toBe(false);
+            expect(root().dataset.brixTheme).toBeUndefined();
+            expect(localStorage.getItem('k.mode')).toBeNull();
+            // Still the handed value, until the owner hands another.
+            expect(checked(container, 'mode')).toEqual(['appearance-mode-dark']);
+
+            rerender(
+                <AppearancePicker
+                    themes={THEMES}
+                    storagePrefix="k"
+                    mode="light"
+                    theme="kingfisher"
+                />,
+            );
+            expect(checked(container, 'mode')).toEqual(['appearance-mode-light']);
+        });
+
+        it('controls one group and leaves the others to the document', () => {
+            const { container } = mountPicker({ mode: 'dark' });
+            click(container, 'appearance-density-dense');
+
+            expect(root().dataset.brixTableDensity).toBe('dense');
+            expect(checked(container, 'density')).toEqual(['appearance-density-dense']);
+        });
+
+        it('moves a controlled value with the arrow keys and still applies nothing', () => {
+            const onModeChange = vi.fn();
+            const { container } = mountPicker({ mode: 'light', onModeChange });
+            fireEvent.keyDown(byId(container, 'appearance-mode'), { key: 'ArrowRight' });
+
+            expect(onModeChange.mock.calls).toEqual([['dark']]);
+            expect(root().classList.contains('dark')).toBe(false);
+        });
+    });
+
+    describe('persist', () => {
+        it('calls persist after applying', () => {
+            const seen: { dark: boolean; change: unknown }[] = [];
+            const persist = vi.fn((change: unknown) => {
+                seen.push({ dark: root().classList.contains('dark'), change });
+            });
+            const { container } = mountPicker({ persist });
+            click(container, 'appearance-mode-dark');
+
+            expect(seen).toEqual([
+                { dark: true, change: { group: 'mode', value: 'dark', previous: 'light' } },
+            ]);
+        });
+
+        it('names each group in the change', () => {
+            const persist = vi.fn();
+            root().dataset.brixTheme = 'graphite';
+            const { container } = mountPicker({ persist });
+            click(container, 'appearance-theme-kingfisher');
+            click(container, 'appearance-density-compact');
+            click(container, 'appearance-page-density-dense');
+
+            expect(persist.mock.calls.map(([change]) => change)).toEqual([
+                { group: 'theme', value: 'kingfisher', previous: 'graphite' },
+                { group: 'tableDensity', value: 'compact', previous: 'normal' },
+                { group: 'pageDensity', value: 'dense', previous: 'normal' },
+            ]);
+        });
+
+        it('rolls back a rejected persist', async () => {
+            const error = new Error('offline');
+            const saving = deferred();
+            const onPersistError = vi.fn();
+            const { container } = mountPicker({ persist: () => saving.promise, onPersistError });
+            click(container, 'appearance-mode-dark');
+            expect(root().classList.contains('dark')).toBe(true);
+
+            saving.reject(error);
+            await flush();
+
+            expect(root().classList.contains('dark')).toBe(false);
+            expect(localStorage.getItem('k.mode')).toBe('light');
+            expect(onPersistError.mock.calls).toEqual([
+                [error, { group: 'mode', value: 'dark', previous: 'light' }],
+            ]);
+            expect(checked(container, 'mode')).toEqual(['appearance-mode-light']);
+        });
+
+        it('rolls back a persist that throws', async () => {
+            const error = new Error('no server');
+            const onPersistError = vi.fn();
+            const { container } = mountPicker({
+                persist: () => {
+                    throw error;
+                },
+                onPersistError,
+            });
+            click(container, 'appearance-density-dense');
+            await flush();
+
+            expect(root().dataset.brixTableDensity).toBeUndefined();
+            expect(onPersistError.mock.calls[0]?.[0]).toBe(error);
+        });
+
+        it('rolls back only the latest pick of a group', async () => {
+            const first = deferred();
+            const second = deferred();
+            const pending = [first, second];
+            const onPersistError = vi.fn();
+            const { container } = mountPicker({
+                persist: () => pending.shift()!.promise,
+                onPersistError,
+            });
+
+            click(container, 'appearance-mode-dark');
+            click(container, 'appearance-mode-system');
+            second.resolve();
+            await flush();
+            first.reject(new Error('late'));
+            await flush();
+
+            // The later pick stands; the stale rejection is still reported.
+            expect(localStorage.getItem('k.mode')).toBe('system');
+            expect(onPersistError.mock.calls).toEqual([
+                [expect.any(Error), { group: 'mode', value: 'dark', previous: 'light' }],
+            ]);
+        });
+
+        it('keeps the picks of other groups out of a rollback', async () => {
+            const mode = deferred();
+            const persist = vi.fn((change: { group: string }) =>
+                change.group === 'mode' ? mode.promise : undefined,
+            );
+            const { container } = mountPicker({ persist });
+            click(container, 'appearance-mode-dark');
+            click(container, 'appearance-density-dense');
+            mode.reject(new Error('offline'));
+            await flush();
+
+            expect(root().classList.contains('dark')).toBe(false);
+            expect(root().dataset.brixTableDensity).toBe('dense');
+        });
+
+        it('never persists a controlled pick', () => {
+            const persist = vi.fn();
+            const { container } = mountPicker({ mode: 'light', persist });
+            click(container, 'appearance-mode-dark');
+
+            expect(persist).not.toHaveBeenCalled();
+            expect(root().classList.contains('dark')).toBe(false);
+        });
+    });
+
+    describe('disabled', () => {
+        it('disables every option', () => {
+            const { container } = mountPicker({ disabled: true });
+            const options = [...container.querySelectorAll('[role="radio"]')];
+            expect(options.length).toBe(11);
+            for (const option of options) {
+                expect(option.hasAttribute('disabled')).toBe(true);
+                // The recipe's fade, from Button's own class string.
+                expect(option.className).toContain('disabled:opacity-50');
+            }
+        });
+
+        it('applies nothing while disabled', () => {
+            const onModeChange = vi.fn();
+            const { container } = mountPicker({ disabled: true, onModeChange });
+            click(container, 'appearance-mode-dark');
+            fireEvent.keyDown(byId(container, 'appearance-mode'), { key: 'ArrowRight' });
+
+            expect(root().classList.contains('dark')).toBe(false);
+            expect(onModeChange).not.toHaveBeenCalled();
+        });
+
+        it('announces the reason', () => {
+            const { container } = mountPicker({
+                disabled: true,
+                disabledReason: 'Set by the manager',
+            });
+            const reason = container.querySelector('[data-slot="appearance-disabled-reason"]')!;
+            expect(reason.textContent).toBe('Set by the manager');
+            expect(reason.className).toBe('sr-only');
+            const groups = [...container.querySelectorAll('[role="radiogroup"]')];
+            expect(groups.length).toBe(4);
+            for (const group of groups) {
+                expect(group.getAttribute('aria-describedby')).toBe(reason.id);
+            }
+        });
+
+        it('names no reason while enabled or without one', () => {
+            for (const props of [{ disabledReason: 'Set by the manager' }, { disabled: true }]) {
+                const { container, unmount } = mountPicker(props);
+                expect(container.querySelector('[data-slot="appearance-disabled-reason"]')).toBe(
+                    null,
+                );
+                for (const group of container.querySelectorAll('[role="radiogroup"]')) {
+                    expect(group.hasAttribute('aria-describedby')).toBe(false);
+                }
+                unmount();
+            }
+        });
+
+        it('opens the popover while disabled', () => {
+            const { container } = mountPicker({
+                layout: 'popover',
+                disabled: true,
+                disabledReason: 'Set by the manager',
+            });
+            const trigger = byId(container, 'appearance-trigger');
+            expect(trigger.hasAttribute('disabled')).toBe(false);
+            fireEvent.click(trigger);
+
+            expect(byId(container, 'appearance-panel')).not.toBeNull();
+            const id = container.querySelector('[data-slot="appearance-disabled-reason"]')!.id;
+            for (const group of container.querySelectorAll('[role="radiogroup"]')) {
+                expect(group.getAttribute('aria-describedby')).toBe(id);
+            }
+        });
+    });
+
+    describe('groups', () => {
+        it('draws only the groups asked for', () => {
+            const { container } = mountPicker({ groups: ['mode'] });
+            expect(byId(container, 'appearance-mode')).not.toBeNull();
+            expect(byId(container, 'appearance-theme')).toBeNull();
+            expect(byId(container, 'appearance-density')).toBeNull();
+            expect(byId(container, 'appearance-page-density')).toBeNull();
+        });
+
+        it("keeps the picker's own order, not the array's", () => {
+            const { container } = mountPicker({ groups: ['pageDensity', 'theme'] });
+            expect(
+                [...container.querySelectorAll('[role="radiogroup"]')].map((group) =>
+                    group.getAttribute('data-testid'),
+                ),
+            ).toEqual(['appearance-theme', 'appearance-page-density']);
+        });
+
+        it('keeps the density heading while one axis is drawn', () => {
+            const { container } = mountOpen({ groups: ['tableDensity'] });
+            const panel = byId(container, 'appearance-panel');
+
+            expect(panel.textContent).toContain('Density');
+            expect(byId(panel, 'appearance-density')).not.toBeNull();
+            expect(byId(panel, 'appearance-page-density')).toBeNull();
+            expect(byId(panel, 'appearance-mode')).toBeNull();
+        });
+
+        it('drops the density heading with both axes', () => {
+            const { container } = mountOpen({ groups: ['theme', 'mode'] });
+            expect(byId(container, 'appearance-panel').textContent).not.toContain('Density');
+        });
+    });
+
+    describe('portal', () => {
+        it('keeps the panel in place without portal', () => {
+            const { container } = mountOpen();
+            const picker = container.querySelector('[data-slot="appearance-picker"]')!;
+            const panel = byId(container, 'appearance-panel');
+            expect(panel.parentElement).toBe(picker);
+        });
+
+        it('teleports the panel with portal', async () => {
+            const { container } = mountPicker({ layout: 'popover', portal: true });
+            const trigger = byId(container, 'appearance-trigger');
+            trigger.focus();
+            fireEvent.click(trigger);
+            await flush();
+
+            const panel = document.querySelector<HTMLElement>('[data-testid="appearance-panel"]');
+            expect(panel).not.toBeNull();
+            expect(container.contains(panel)).toBe(false);
+            expect(document.body.contains(panel)).toBe(true);
+            expect(byId(panel!, 'appearance-mode')).not.toBeNull();
+            // The picker's own look, carried onto the shell's panel.
+            expect(panel!.className).toContain('w-85');
+            expect(panel!.className).toContain('rounded-xl');
+            expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+            fireEvent.keyDown(panel!, { key: 'Escape' });
+            await flush();
+
+            expect(document.querySelector('[data-testid="appearance-panel"]')).toBeNull();
+            expect(document.activeElement).toBe(trigger);
+        });
+
+        it('applies a pick made in the teleported panel', async () => {
+            const { container } = mountPicker({ layout: 'popover', portal: true });
+            fireEvent.click(byId(container, 'appearance-trigger'));
+            await flush();
+            fireEvent.click(byId(document, 'appearance-mode-dark'));
+            await flush();
+
+            expect(root().classList.contains('dark')).toBe(true);
+            expect(document.querySelector('[data-testid="appearance-panel"]')).not.toBeNull();
+        });
+    });
+});

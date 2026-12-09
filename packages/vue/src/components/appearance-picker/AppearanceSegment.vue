@@ -70,7 +70,7 @@ const STEP: Record<string, number> = {
 /** Arrow keys wrap around, Home and End jump to the ends; each move also selects. */
 function move(event: KeyboardEvent): void {
     const options = props.group.options;
-    if (options.length === 0) return;
+    if (options.length === 0 || props.group.disabled) return;
 
     const step = STEP[event.key];
     const to =
@@ -107,6 +107,7 @@ function optionClass(option: AppearanceOption): string {
     <div
         role="radiogroup"
         :aria-label="group.title"
+        :aria-describedby="group.describedBy"
         :data-testid="`appearance-${group.name}`"
         :class="
             cn(
@@ -129,6 +130,7 @@ function optionClass(option: AppearanceOption): string {
             role="radio"
             :aria-checked="option.value === group.selected"
             :tabindex="index === tabStop ? 0 : -1"
+            :disabled="group.disabled"
             :variant="option.value === group.selected ? 'default' : 'ghost'"
             :size="full ? 'sm' : 'default'"
             :class="optionClass(option)"

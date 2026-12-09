@@ -55,15 +55,127 @@
             "description": "Which edge of the trigger the `popover` panel lines up with. `end` is what a trigger at the right-hand end of a header wants; the default keeps every existing mounting exactly where it is. Ignored by the `rows` layout.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "theme",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The named theme, as `v-model:theme`. Given, the theme group is controlled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "mode",
+            "type": "ThemePreference",
+            "required": false,
+            "default": "undefined",
+            "description": "The colour mode, as `v-model:mode`. Given, the mode group is controlled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tableDensity",
+            "type": "TableDensity",
+            "required": false,
+            "default": "undefined",
+            "description": "The table density, as `v-model:table-density`. Given, that group is controlled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pageDensity",
+            "type": "PageDensity",
+            "required": false,
+            "default": "undefined",
+            "description": "The page density, as `v-model:page-density`. Given, that group is controlled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "persist",
+            "type": "(change: AppearanceChange) => void | Promise<void>",
+            "required": false,
+            "default": "undefined",
+            "description": "Saves an uncontrolled pick after it has been applied. A rejected promise, or a throw, rolls the latest pick of that group back and emits `persist-error`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Disables every option; the popover's trigger still opens the panel.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Why the picker is disabled, announced through every group's `aria-describedby`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groups",
+            "type": "AppearanceGroupName[]",
+            "required": false,
+            "default": "() => ['theme', 'mode', 'tableDensity', 'pageDensity']",
+            "description": "The groups drawn, in the picker's own order whatever the array's. All four by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "portal",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the popover panel teleported to the body, through `PopoverPanel`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
-        "models": [],
-        "events": [],
+        "models": ["v-model:theme", "v-model:mode", "v-model:tableDensity", "v-model:pageDensity"],
+        "events": [
+          {
+            "name": "update:theme",
+            "payload": "value: string",
+            "description": "A theme was picked; applied first unless the theme is controlled.",
+            "source": "brix"
+          },
+          {
+            "name": "update:mode",
+            "payload": "value: ThemePreference",
+            "description": "A colour mode was picked; applied first unless the mode is controlled.",
+            "source": "brix"
+          },
+          {
+            "name": "update:tableDensity",
+            "payload": "value: TableDensity",
+            "description": "A table density was picked; applied first unless it is controlled.",
+            "source": "brix"
+          },
+          {
+            "name": "update:pageDensity",
+            "payload": "value: PageDensity",
+            "description": "A page density was picked; applied first unless it is controlled.",
+            "source": "brix"
+          },
+          {
+            "name": "persist-error",
+            "payload": "error: unknown, change: AppearanceChange",
+            "description": "`persist` rejected or threw; the latest pick of the group was rolled back.",
+            "source": "brix"
+          }
+        ],
         "slots": [],
         "exposed": []
       }
     ],
-    "types": ["AppearanceAlign", "AppearanceLayout"],
+    "types": ["AppearanceAlign", "AppearanceChange", "AppearanceGroupName", "AppearanceLayout"],
     "example": "<script setup lang=\"ts\">\nimport { AppearancePicker } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <AppearancePicker :themes=\"['kingfisher', 'graphite']\" storage-prefix=\"workshop\" />\n</template>\n"
   },
   "react": {
@@ -113,6 +225,132 @@
             "description": "Which edge of the trigger the `popover` panel lines up with. `end` is what a trigger at the right-hand end of a header wants; the default keeps every existing mounting exactly where it is. Ignored by the `rows` layout.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "theme",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The named theme. Given, the theme group is controlled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onThemeChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a picked theme; applied first unless the theme is controlled.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "mode",
+            "type": "ThemePreference",
+            "required": false,
+            "default": null,
+            "description": "The colour mode. Given, the mode group is controlled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onModeChange",
+            "type": "(value: ThemePreference) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a picked colour mode; applied first unless the mode is controlled.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "tableDensity",
+            "type": "TableDensity",
+            "required": false,
+            "default": null,
+            "description": "The table density. Given, that group is controlled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onTableDensityChange",
+            "type": "(value: TableDensity) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a picked table density; applied first unless it is controlled.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "pageDensity",
+            "type": "PageDensity",
+            "required": false,
+            "default": null,
+            "description": "The page density. Given, that group is controlled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onPageDensityChange",
+            "type": "(value: PageDensity) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a picked page density; applied first unless it is controlled.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "persist",
+            "type": "(change: AppearanceChange) => void | Promise<void>",
+            "required": false,
+            "default": null,
+            "description": "Saves an uncontrolled pick after it has been applied. A rejected promise, or a throw, rolls the latest pick of that group back and calls `onPersistError`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onPersistError",
+            "type": "(error: unknown, change: AppearanceChange) => void",
+            "required": false,
+            "default": null,
+            "description": "`persist` rejected or threw; the latest pick of the group was rolled back.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Disables every option; the popover's trigger still opens the panel.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Why the picker is disabled, announced through every group's `aria-describedby`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groups",
+            "type": "AppearanceGroupName[]",
+            "required": false,
+            "default": "ALL_GROUPS",
+            "description": "The groups drawn, in the picker's own order whatever the array's. All four by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "portal",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the popover panel portalled to the body, through `PopoverPanel`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -121,7 +359,7 @@
         "exposed": []
       }
     ],
-    "types": ["AppearanceAlign", "AppearanceLayout"],
+    "types": ["AppearanceAlign", "AppearanceChange", "AppearanceGroupName", "AppearanceLayout"],
     "example": "import { AppearancePicker } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <AppearancePicker themes={['kingfisher', 'graphite']} storagePrefix=\"workshop\" />;\n}\n"
   }
 }

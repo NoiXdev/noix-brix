@@ -919,3 +919,347 @@ describe('AppearancePicker', () => {
         });
     });
 });
+
+describe('AppearancePicker owned by the application', () => {
+    /** A promise the test settles by hand. */
+    function deferred() {
+        let resolve!: () => void;
+        let reject!: (error: unknown) => void;
+        const promise = new Promise<void>((res, rej) => {
+            resolve = res;
+            reject = rej;
+        });
+        return { promise, resolve, reject };
+    }
+
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    describe('models', () => {
+        // Fails if: the picker without models stops applying through core and writing storage.
+        it("keeps today's picker without models", async () => {
+            const picker = mountPicker();
+            await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+            await picker.find('[data-testid="appearance-theme-kingfisher"]').trigger('click');
+
+            expect(root().classList.contains('dark')).toBe(true);
+            expect(root().dataset.brixTheme).toBe('kingfisher');
+            expect(localStorage.getItem('k.mode')).toBe('dark');
+            expect(localStorage.getItem('k.theme')).toBe('kingfisher');
+        });
+
+        it('emits a change uncontrolled too', async () => {
+            const picker = mountPicker();
+            await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+            await picker.find('[data-testid="appearance-theme-kingfisher"]').trigger('click');
+            await picker.find('[data-testid="appearance-density-dense"]').trigger('click');
+            await picker.find('[data-testid="appearance-page-density-compact"]').trigger('click');
+
+            expect(picker.emitted('update:mode')).toEqual([['dark']]);
+            expect(picker.emitted('update:theme')).toEqual([['kingfisher']]);
+            expect(picker.emitted('update:tableDensity')).toEqual([['dense']]);
+            expect(picker.emitted('update:pageDensity')).toEqual([['compact']]);
+            // Applied before it was told.
+            expect(root().classList.contains('dark')).toBe(true);
+        });
+
+        it('shows a controlled value and applies nothing', async () => {
+            const picker = mountPicker({ mode: 'dark', theme: 'kingfisher' });
+            expect(checked(picker, 'mode')).toEqual(['appearance-mode-dark']);
+            expect(checked(picker, 'theme')).toEqual(['appearance-theme-kingfisher']);
+
+            await picker.find('[data-testid="appearance-mode-light"]').trigger('click');
+            await picker.find('[data-testid="appearance-theme-graphite"]').trigger('click');
+
+            expect(picker.emitted('update:mode')).toEqual([['light']]);
+            expect(picker.emitted('update:theme')).toEqual([['graphite']]);
+            expect(root().classList.contains('dark')).toBe(false);
+            expect(root().dataset.brixTheme).toBeUndefined();
+            expect(localStorage.getItem('k.mode')).toBeNull();
+            // Still the handed value, until the owner hands another.
+            expect(checked(picker, 'mode')).toEqual(['appearance-mode-dark']);
+
+            await picker.setProps({ mode: 'light' });
+            expect(checked(picker, 'mode')).toEqual(['appearance-mode-light']);
+        });
+
+        it('controls one group and leaves the others to the document', async () => {
+            const picker = mountPicker({ mode: 'dark' });
+            await picker.find('[data-testid="appearance-density-dense"]').trigger('click');
+
+            expect(root().dataset.brixTableDensity).toBe('dense');
+            expect(checked(picker, 'density')).toEqual(['appearance-density-dense']);
+        });
+
+        it('moves a controlled value with the arrow keys and still applies nothing', async () => {
+            const picker = mountPicker({ mode: 'light' }, { attachTo: document.body });
+            await picker
+                .find('[data-testid="appearance-mode"]')
+                .trigger('keydown', { key: 'ArrowRight' });
+
+            expect(picker.emitted('update:mode')).toEqual([['dark']]);
+            expect(root().classList.contains('dark')).toBe(false);
+        });
+    });
+
+    describe('persist', () => {
+        it('calls persist after applying', async () => {
+            const seen: { dark: boolean; change: unknown }[] = [];
+            const persist = vi.fn((change: unknown) => {
+                seen.push({ dark: root().classList.contains('dark'), change });
+            });
+            const picker = mountPicker({ persist });
+            await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+
+            expect(seen).toEqual([
+                { dark: true, change: { group: 'mode', value: 'dark', previous: 'light' } },
+            ]);
+        });
+
+        it('names each group in the change', async () => {
+            const persist = vi.fn();
+            root().dataset.brixTheme = 'graphite';
+            const picker = mountPicker({ persist });
+            await picker.find('[data-testid="appearance-theme-kingfisher"]').trigger('click');
+            await picker.find('[data-testid="appearance-density-compact"]').trigger('click');
+            await picker.find('[data-testid="appearance-page-density-dense"]').trigger('click');
+
+            expect(persist.mock.calls.map(([change]) => change)).toEqual([
+                { group: 'theme', value: 'kingfisher', previous: 'graphite' },
+                { group: 'tableDensity', value: 'compact', previous: 'normal' },
+                { group: 'pageDensity', value: 'dense', previous: 'normal' },
+            ]);
+        });
+
+        it('rolls back a rejected persist', async () => {
+            const error = new Error('offline');
+            const saving = deferred();
+            const picker = mountPicker({ persist: () => saving.promise });
+            await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+            expect(root().classList.contains('dark')).toBe(true);
+
+            saving.reject(error);
+            await flush();
+
+            expect(root().classList.contains('dark')).toBe(false);
+            expect(localStorage.getItem('k.mode')).toBe('light');
+            expect(picker.emitted('persist-error')).toEqual([
+                [error, { group: 'mode', value: 'dark', previous: 'light' }],
+            ]);
+            await nextTick();
+            expect(checked(picker, 'mode')).toEqual(['appearance-mode-light']);
+        });
+
+        it('rolls back a persist that throws', async () => {
+            const error = new Error('no server');
+            const picker = mountPicker({
+                persist: () => {
+                    throw error;
+                },
+            });
+            await picker.find('[data-testid="appearance-density-dense"]').trigger('click');
+            await flush();
+
+            expect(root().dataset.brixTableDensity).toBeUndefined();
+            expect(picker.emitted('persist-error')?.[0]?.[0]).toBe(error);
+        });
+
+        it('rolls back only the latest pick of a group', async () => {
+            const first = deferred();
+            const second = deferred();
+            const pending = [first, second];
+            const picker = mountPicker({ persist: () => pending.shift()!.promise });
+
+            await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+            await picker.find('[data-testid="appearance-mode-system"]').trigger('click');
+            second.resolve();
+            await flush();
+            first.reject(new Error('late'));
+            await flush();
+
+            // The later pick stands; the stale rejection is still reported.
+            expect(localStorage.getItem('k.mode')).toBe('system');
+            expect(picker.emitted('persist-error')).toEqual([
+                [expect.any(Error), { group: 'mode', value: 'dark', previous: 'light' }],
+            ]);
+        });
+
+        it('keeps the picks of other groups out of a rollback', async () => {
+            const mode = deferred();
+            const persist = vi.fn((change: { group: string }) =>
+                change.group === 'mode' ? mode.promise : undefined,
+            );
+            const picker = mountPicker({ persist });
+            await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+            await picker.find('[data-testid="appearance-density-dense"]').trigger('click');
+            mode.reject(new Error('offline'));
+            await flush();
+
+            expect(root().classList.contains('dark')).toBe(false);
+            expect(root().dataset.brixTableDensity).toBe('dense');
+        });
+
+        it('never persists a controlled pick', async () => {
+            const persist = vi.fn();
+            const picker = mountPicker({ mode: 'light', persist });
+            await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+
+            expect(persist).not.toHaveBeenCalled();
+            expect(root().classList.contains('dark')).toBe(false);
+        });
+    });
+
+    describe('disabled', () => {
+        it('disables every option', () => {
+            const picker = mountPicker({ disabled: true });
+            const options = picker.findAll('[role="radio"]');
+            expect(options.length).toBe(11);
+            for (const option of options) {
+                expect(option.attributes('disabled')).toBeDefined();
+                // The recipe's fade, from Button's own class string.
+                expect(option.classes()).toContain('disabled:opacity-50');
+            }
+        });
+
+        it('applies nothing while disabled', async () => {
+            const picker = mountPicker({ disabled: true }, { attachTo: document.body });
+            await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+            await picker
+                .find('[data-testid="appearance-mode"]')
+                .trigger('keydown', { key: 'ArrowRight' });
+
+            expect(root().classList.contains('dark')).toBe(false);
+            expect(picker.emitted('update:mode')).toBeUndefined();
+        });
+
+        it('announces the reason', () => {
+            const picker = mountPicker({ disabled: true, disabledReason: 'Set by the manager' });
+            const reason = picker.get('[data-slot="appearance-disabled-reason"]');
+            expect(reason.text()).toBe('Set by the manager');
+            expect(reason.classes()).toEqual(['sr-only']);
+            const id = reason.attributes('id')!;
+            const groups = picker.findAll('[role="radiogroup"]');
+            expect(groups.length).toBe(4);
+            for (const group of groups) expect(group.attributes('aria-describedby')).toBe(id);
+        });
+
+        it('names no reason while enabled or without one', () => {
+            for (const props of [{ disabledReason: 'Set by the manager' }, { disabled: true }]) {
+                const picker = mountPicker(props);
+                expect(picker.find('[data-slot="appearance-disabled-reason"]').exists()).toBe(
+                    false,
+                );
+                for (const group of picker.findAll('[role="radiogroup"]')) {
+                    expect(group.attributes('aria-describedby')).toBeUndefined();
+                }
+            }
+        });
+
+        it('opens the popover while disabled', async () => {
+            const picker = mountPicker(
+                { layout: 'popover', disabled: true, disabledReason: 'Set by the manager' },
+                { attachTo: document.body },
+            );
+            const trigger = picker.get('[data-testid="appearance-trigger"]');
+            expect(trigger.attributes('disabled')).toBeUndefined();
+            await trigger.trigger('click');
+
+            expect(picker.find('[data-testid="appearance-panel"]').exists()).toBe(true);
+            const id = picker.get('[data-slot="appearance-disabled-reason"]').attributes('id');
+            for (const group of picker.findAll('[role="radiogroup"]')) {
+                expect(group.attributes('aria-describedby')).toBe(id);
+            }
+        });
+    });
+
+    describe('groups', () => {
+        it('draws only the groups asked for', () => {
+            const picker = mountPicker({ groups: ['mode'] });
+            expect(picker.find('[data-testid="appearance-mode"]').exists()).toBe(true);
+            expect(picker.find('[data-testid="appearance-theme"]').exists()).toBe(false);
+            expect(picker.find('[data-testid="appearance-density"]').exists()).toBe(false);
+            expect(picker.find('[data-testid="appearance-page-density"]').exists()).toBe(false);
+        });
+
+        it("keeps the picker's own order, not the array's", () => {
+            const picker = mountPicker({ groups: ['pageDensity', 'theme'] });
+            expect(
+                picker
+                    .findAll('[role="radiogroup"]')
+                    .map((group) => group.attributes('data-testid')),
+            ).toEqual(['appearance-theme', 'appearance-page-density']);
+        });
+
+        it('keeps the density heading while one axis is drawn', async () => {
+            const picker = mountPicker(
+                { layout: 'popover', groups: ['tableDensity'] },
+                { attachTo: document.body },
+            );
+            await picker.find('[data-testid="appearance-trigger"]').trigger('click');
+            const panel = picker.get('[data-testid="appearance-panel"]');
+
+            expect(panel.text()).toContain('Density');
+            expect(panel.find('[data-testid="appearance-density"]').exists()).toBe(true);
+            expect(panel.find('[data-testid="appearance-page-density"]').exists()).toBe(false);
+            expect(panel.find('[data-testid="appearance-mode"]').exists()).toBe(false);
+        });
+
+        it('drops the density heading with both axes', async () => {
+            const picker = mountPicker(
+                { layout: 'popover', groups: ['theme', 'mode'] },
+                { attachTo: document.body },
+            );
+            await picker.find('[data-testid="appearance-trigger"]').trigger('click');
+
+            expect(picker.get('[data-testid="appearance-panel"]').text()).not.toContain('Density');
+        });
+    });
+
+    describe('portal', () => {
+        it('keeps the panel in place without portal', async () => {
+            const picker = await mountOpen();
+            const panel = picker.get('[data-testid="appearance-panel"]').element;
+            expect(picker.element.contains(panel)).toBe(true);
+            expect(panel.parentElement).toBe(picker.element);
+        });
+
+        it('teleports the panel with portal', async () => {
+            const picker = mountPicker(
+                { layout: 'popover', portal: true },
+                { attachTo: document.body },
+            );
+            const trigger = picker.get('[data-testid="appearance-trigger"]');
+            await trigger.trigger('click');
+            await flush();
+
+            const panel = document.querySelector<HTMLElement>('[data-testid="appearance-panel"]');
+            expect(panel).not.toBeNull();
+            expect(picker.element.contains(panel)).toBe(false);
+            expect(document.body.contains(panel)).toBe(true);
+            expect(panel!.querySelector('[data-testid="appearance-mode"]')).not.toBeNull();
+            // The picker's own look, carried onto the shell's panel.
+            expect(panel!.className).toContain('w-85');
+            expect(panel!.className).toContain('rounded-xl');
+            expect(trigger.attributes('aria-expanded')).toBe('true');
+
+            panel!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            await flush();
+
+            expect(document.querySelector('[data-testid="appearance-panel"]')).toBeNull();
+            expect(document.activeElement).toBe(trigger.element);
+        });
+
+        it('applies a pick made in the teleported panel', async () => {
+            const picker = mountPicker(
+                { layout: 'popover', portal: true },
+                { attachTo: document.body },
+            );
+            await picker.get('[data-testid="appearance-trigger"]').trigger('click');
+            await flush();
+            document.querySelector<HTMLElement>('[data-testid="appearance-mode-dark"]')!.click();
+            await flush();
+
+            expect(root().classList.contains('dark')).toBe(true);
+            expect(document.querySelector('[data-testid="appearance-panel"]')).not.toBeNull();
+        });
+    });
+});

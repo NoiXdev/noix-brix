@@ -27,6 +27,17 @@ composes it inherits the margin and sits the counter low.
 public API in the `textarea` family plus regenerated figures for it, which is why the comment
 family worked around it by grouping rather than by cancelling it.
 
+### The appearance picker's disabled reason is not shown on screen
+
+`disabledReason` on `AppearancePicker` (`packages/vue/src/components/appearance-picker/AppearancePicker.vue`,
+`packages/react/src/components/appearance-picker/AppearancePicker.tsx`) is announced only: an
+`sr-only` element that every group's `aria-describedby` names. A sighted reader sees faded options
+and no reason, and in the popover layout the trigger, which is the one control still focusable,
+does not name it either. Where the reason is drawn is a mockup item that has not been drawn.
+
+**Repair:** the approved mockup, then the reason drawn where it places it, named by the trigger as
+well if the mockup puts it in the panel.
+
 ### A title is a `div` unless the page asks for a heading
 
 `CardTitle` and `SectionTitle`, in both packages, take `as` (`div`, or `h1` to `h6`). The default

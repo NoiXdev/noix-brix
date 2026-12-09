@@ -10,7 +10,8 @@ import {
     FormField,
     Input,
 } from '@noix-dev/brix-vue';
-import { subscribeAppearance } from '@noix-dev/brix-core';
+import { subscribeAppearance, type TableDensity, type ThemePreference } from '@noix-dev/brix-core';
+import type { AppearanceChange } from '@noix-dev/brix-vue';
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -84,6 +85,38 @@ const openStates: OpenState[] = [
     },
 ];
 
+/**
+ * "Owned by the application": a controlled picker whose two models live here and are applied
+ * nowhere, so the document does not move; and an uncontrolled one whose `persist` stands for a
+ * workshop server that turns down every second save after a short wait.
+ */
+const ownedMode = ref<ThemePreference>('light');
+const ownedDensity = ref<TableDensity>('normal');
+
+let saves = 0;
+const saveMessage = ref('');
+
+function saveToWorkshop(change: AppearanceChange): Promise<void> {
+    saves += 1;
+    const refused = saves % 2 === 0;
+    saveMessage.value = `Saving ${change.group} as ${change.value}…`;
+    return new Promise((resolve, reject) =>
+        setTimeout(() => {
+            if (refused) {
+                reject(new Error('The workshop server is not answering.'));
+            } else {
+                saveMessage.value = `Saved ${change.group} as ${change.value}.`;
+                resolve();
+            }
+        }, 400),
+    );
+}
+
+function onPersistError(error: unknown, change: AppearanceChange): void {
+    const reason = error instanceof Error ? error.message : String(error);
+    saveMessage.value = `Not saved: ${reason} ${change.group} is back to ${change.previous}.`;
+}
+
 let unsubscribe: (() => void) | null = null;
 
 onMounted(() => {
@@ -103,8 +136,8 @@ onUnmounted(() => {
         crumb="Appearance · Appearance picker"
         title="Appearance picker"
         :open-states="openStates"
-        lead="One component, two layouts, no model: a pick is applied to the document root and
-              written to storage on the spot. Both layouts are mounted below, and so is the one in
+        lead="One component, two layouts, and no model needed: a pick is applied to the document
+              root and written to storage on the spot. Both layouts are mounted below, and so is the one in
               the header — change any of them and watch the other two follow."
     >
         <template #variants>
@@ -238,6 +271,73 @@ onUnmounted(() => {
                         <AppearancePicker :themes="themes" storage-prefix="brix" layout="popover" />
                     </CardContent>
                 </Card>
+            </DemoBlock>
+            <DemoBlock
+                title="Owned by the application"
+                note="A controlled picker shows the values it is handed and only emits a pick: its
+                      models live in this page, which applies nothing, so the document stays as it
+                      is. The second picker applies a pick at once and then saves it with
+                      `persist`; the stand-in server turns down every second save, and the picker
+                      puts the previous value back. Below them, a disabled picker with its reason
+                      announced to assistive technology, and one that draws the mode group only."
+            >
+                <div class="grid max-w-2xl gap-4">
+                    <AppearancePicker
+                        v-model:mode="ownedMode"
+                        v-model:table-density="ownedDensity"
+                        :themes="themes"
+                        storage-prefix="brix"
+                        layout="rows"
+                        :groups="['mode', 'tableDensity']"
+                    />
+                    <p class="text-muted-foreground text-sm">
+                        The page holds mode {{ ownedMode }} and table density {{ ownedDensity }}.
+                    </p>
+                    <AppearancePicker
+                        :themes="themes"
+                        storage-prefix="brix"
+                        layout="rows"
+                        :groups="['mode']"
+                        :persist="saveToWorkshop"
+                        @persist-error="onPersistError"
+                    />
+                    <p class="text-muted-foreground text-sm" role="status">{{ saveMessage }}</p>
+                    <AppearancePicker
+                        :themes="themes"
+                        storage-prefix="brix"
+                        layout="rows"
+                        disabled
+                        disabled-reason="Set by the workshop manager"
+                    />
+                    <AppearancePicker
+                        :themes="themes"
+                        storage-prefix="brix"
+                        layout="popover"
+                        :groups="['mode']"
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="In a scrolling rail"
+                note="A popover inside a box that scrolls clips its panel. With `portal` the panel is
+                      drawn through the popover shell, teleported to the body and placed beside its
+                      trigger, so the rail cannot cut it off."
+            >
+                <div class="h-40 w-64 overflow-y-auto rounded-lg border p-3">
+                    <p class="text-muted-foreground mb-3 text-sm">
+                        Jobs on the bench: a wheel truing, two chain swaps and a brake bleed.
+                    </p>
+                    <AppearancePicker
+                        :themes="themes"
+                        storage-prefix="brix"
+                        layout="popover"
+                        portal
+                    />
+                    <p class="text-muted-foreground mt-3 text-sm">
+                        Parts on the shelf: inner tubes, brake pads, cassette tools and spokes.
+                    </p>
+                </div>
             </DemoBlock>
             <pre
                 class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"

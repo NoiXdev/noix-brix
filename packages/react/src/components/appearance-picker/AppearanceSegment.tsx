@@ -67,7 +67,7 @@ export function AppearanceSegment({
     /** Arrow keys wrap around, Home and End jump to the ends; each move also selects. */
     function move(event: KeyboardEvent<HTMLDivElement>): void {
         const options = group.options;
-        if (options.length === 0) return;
+        if (options.length === 0 || group.disabled) return;
 
         const step = STEP[event.key];
         const to =
@@ -101,6 +101,7 @@ export function AppearanceSegment({
         <div
             role="radiogroup"
             aria-label={group.title}
+            aria-describedby={group.describedBy}
             data-testid={`appearance-${group.name}`}
             className={cn(
                 // `flex-wrap` costs nothing where there is room and is what keeps a group
@@ -121,6 +122,7 @@ export function AppearanceSegment({
                     role="radio"
                     aria-checked={option.value === group.selected}
                     tabIndex={index === tabStop ? 0 : -1}
+                    disabled={group.disabled}
                     variant={option.value === group.selected ? 'default' : 'ghost'}
                     size={full ? 'sm' : 'default'}
                     className={optionClass(option)}

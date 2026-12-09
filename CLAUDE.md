@@ -972,14 +972,16 @@ whose whole premise is that another team installs it.
 
 ### 10. The popover panel is clipped by any `overflow: hidden` ancestor
 
-`AppearancePicker`'s `popover` layout positions its panel `absolute` inside the component
-and does **not** teleport it to the body. Any ancestor with `overflow: hidden` clips it —
-`Card` is one, it carries `overflow-hidden` in its base classes — and the symptom is not a
+`AppearancePicker`'s `popover` layout, by default, positions its panel `absolute` inside the
+component and does **not** teleport it to the body. Any ancestor with `overflow: hidden` clips
+it — `Card` is one, it carries `overflow-hidden` in its base classes — and the symptom is not a
 broken layout but a dead control: pressing the trigger looks like nothing happening. Pass
 `overflow-visible` on the ancestor (a consumer class wins: both are in `tailwind-merge`'s
-`overflow` group) or use `layout="rows"`, which has no panel. Teleporting it, with the
-positioning that then has to be computed rather than inherited, is the real fix and is
-deliberately not in this version.
+`overflow` group), use `layout="rows"`, which has no panel, or pass `portal`: the panel is then
+drawn through the `PopoverPanel` shell, which teleports it to the body and positions it beside
+the trigger, with the picker's own panel look; Escape, a press outside and the focus return are
+the shell's, and the panel is named by its trigger. `portal` is `false` by default, so a picker
+that does not pass it keeps the clipping described here.
 
 ### 11. `--accent-head-ink` is declared, dormant, and unreachable by anything
 

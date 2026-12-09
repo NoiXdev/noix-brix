@@ -12,6 +12,19 @@ export type AppearanceLayout = 'rows' | 'popover';
  */
 export type AppearanceAlign = 'start' | 'end';
 
+/** The four groups the picker can draw, by the names `groups` and `AppearanceChange` use. */
+export type AppearanceGroupName = 'theme' | 'mode' | 'tableDensity' | 'pageDensity';
+
+/** A pick an uncontrolled picker applied, as `persist` and `persist-error` are handed it. */
+export interface AppearanceChange {
+    /** Which of the four groups was picked in. */
+    group: AppearanceGroupName;
+    /** The value picked and applied. */
+    value: string;
+    /** The value in force before the pick, which a rollback re-applies. */
+    previous: string;
+}
+
 /** One option of a segmented group. */
 export interface AppearanceOption {
     /** What gets applied and stored, and the last part of the option's `data-testid`. */
@@ -41,4 +54,8 @@ export interface AppearanceGroup {
     options: AppearanceOption[];
     selected: string;
     choose: (value: string) => void;
+    /** Every option disabled: the picker's `disabled`. */
+    disabled?: boolean;
+    /** The id of the reason the group's `aria-describedby` names, while there is one. */
+    describedBy?: string;
 }

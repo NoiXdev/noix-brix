@@ -5,6 +5,8 @@ export { AddressField } from './components/address-field';
 export {
     AppearancePicker,
     type AppearanceAlign,
+    type AppearanceChange,
+    type AppearanceGroupName,
     type AppearanceLayout,
 } from './components/appearance-picker';
 export {

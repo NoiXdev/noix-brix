@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import {
     AppearancePicker,
     Badge,
@@ -10,7 +10,8 @@ import {
     FormField,
     Input,
 } from '@noix-dev/brix-react';
-import { subscribeAppearance } from '@noix-dev/brix-core';
+import { subscribeAppearance, type TableDensity, type ThemePreference } from '@noix-dev/brix-core';
+import type { AppearanceChange } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
@@ -95,14 +96,43 @@ export function AppearanceView() {
         readApplied,
     ).split(' ');
 
+    // "Owned by the application": a controlled picker whose two values live here and are
+    // applied nowhere, so the document does not move; and an uncontrolled one whose `persist`
+    // stands for a workshop server that turns down every second save after a short wait.
+    const [ownedMode, setOwnedMode] = useState<ThemePreference>('light');
+    const [ownedDensity, setOwnedDensity] = useState<TableDensity>('normal');
+    const saves = useRef(0);
+    const [saveMessage, setSaveMessage] = useState('');
+
+    function saveToWorkshop(change: AppearanceChange): Promise<void> {
+        saves.current += 1;
+        const refused = saves.current % 2 === 0;
+        setSaveMessage(`Saving ${change.group} as ${change.value}…`);
+        return new Promise((resolve, reject) =>
+            setTimeout(() => {
+                if (refused) {
+                    reject(new Error('The workshop server is not answering.'));
+                } else {
+                    setSaveMessage(`Saved ${change.group} as ${change.value}.`);
+                    resolve();
+                }
+            }, 400),
+        );
+    }
+
+    function onPersistError(error: unknown, change: AppearanceChange): void {
+        const reason = error instanceof Error ? error.message : String(error);
+        setSaveMessage(`Not saved: ${reason} ${change.group} is back to ${change.previous}.`);
+    }
+
     return (
         <FamilyPage
             family="appearance-picker"
             crumb="Appearance · Appearance picker"
             title="Appearance picker"
             openStates={openStates}
-            lead="One component, two layouts, no model: a pick is applied to the document root and
-              written to storage on the spot. Both layouts are mounted below, and so is the one in
+            lead="One component, two layouts, and no model needed: a pick is applied to the document
+              root and written to storage on the spot. Both layouts are mounted below, and so is the one in
               the header — change any of them and watch the other two follow."
             variants={
                 <>
@@ -249,6 +279,79 @@ export function AppearanceView() {
                                 />
                             </CardContent>
                         </Card>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Owned by the application"
+                        note="A controlled picker shows the values it is handed and only emits a pick: its
+                      models live in this page, which applies nothing, so the document stays as it
+                      is. The second picker applies a pick at once and then saves it with
+                      `persist`; the stand-in server turns down every second save, and the picker
+                      puts the previous value back. Below them, a disabled picker with its reason
+                      announced to assistive technology, and one that draws the mode group only."
+                    >
+                        <div className="grid max-w-2xl gap-4">
+                            <AppearancePicker
+                                themes={themes}
+                                storagePrefix="brix"
+                                layout="rows"
+                                groups={['mode', 'tableDensity']}
+                                mode={ownedMode}
+                                onModeChange={setOwnedMode}
+                                tableDensity={ownedDensity}
+                                onTableDensityChange={setOwnedDensity}
+                            />
+                            <p className="text-muted-foreground text-sm">
+                                The page holds mode {ownedMode} and table density {ownedDensity}.
+                            </p>
+                            <AppearancePicker
+                                themes={themes}
+                                storagePrefix="brix"
+                                layout="rows"
+                                groups={['mode']}
+                                persist={saveToWorkshop}
+                                onPersistError={onPersistError}
+                            />
+                            <p className="text-muted-foreground text-sm" role="status">
+                                {saveMessage}
+                            </p>
+                            <AppearancePicker
+                                themes={themes}
+                                storagePrefix="brix"
+                                layout="rows"
+                                disabled
+                                disabledReason="Set by the workshop manager"
+                            />
+                            <AppearancePicker
+                                themes={themes}
+                                storagePrefix="brix"
+                                layout="popover"
+                                groups={['mode']}
+                            />
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="In a scrolling rail"
+                        note="A popover inside a box that scrolls clips its panel. With `portal` the panel is
+                      drawn through the popover shell, teleported to the body and placed beside its
+                      trigger, so the rail cannot cut it off."
+                    >
+                        <div className="h-40 w-64 overflow-y-auto rounded-lg border p-3">
+                            <p className="text-muted-foreground mb-3 text-sm">
+                                Jobs on the bench: a wheel truing, two chain swaps and a brake
+                                bleed.
+                            </p>
+                            <AppearancePicker
+                                themes={themes}
+                                storagePrefix="brix"
+                                layout="popover"
+                                portal
+                            />
+                            <p className="text-muted-foreground mt-3 text-sm">
+                                Parts on the shelf: inner tubes, brake pads, cassette tools and
+                                spokes.
+                            </p>
+                        </div>
                     </DemoBlock>
                     <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
                         <code>

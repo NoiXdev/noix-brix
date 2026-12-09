@@ -13,10 +13,10 @@
   },
   "appearance-picker": {
     "composes": {},
-    "deps": ["@noix-dev/brix-core"],
+    "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 4,
     "fixed": 0,
-    "lines": 1664,
+    "lines": 2241,
     "roles": 19,
     "source": "brix",
     "tests": 1

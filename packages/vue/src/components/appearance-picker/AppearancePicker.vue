@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import type { AppearanceAlign, AppearanceGroup, AppearanceLayout } from '.';
+import type {
+    AppearanceAlign,
+    AppearanceChange,
+    AppearanceGroup,
+    AppearanceGroupName,
+    AppearanceLayout,
+} from '.';
 import type { PageDensity, TableDensity, ThemePreference } from '@noix-dev/brix-core';
 import type { ComponentPublicInstance, HTMLAttributes } from 'vue';
 import {
@@ -11,6 +17,7 @@ import {
     asTableDensity,
     asThemePreference,
     formatLabel,
+    readAppearance,
     subscribeAppearance,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
@@ -21,12 +28,15 @@ import {
     onUnmounted,
     ref,
     useAttrs,
+    useId,
     watch,
     withKeys,
 } from 'vue';
+import { createReusableTemplate } from '@vueuse/core';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { Button } from '../button';
+import { PopoverPanel } from '../popover-panel';
 import AppearanceSegment from './AppearanceSegment.vue';
 
 // The attributes are bound by hand on either layout: the popover's own Escape handler goes behind
@@ -37,11 +47,33 @@ defineOptions({ inheritAttrs: false });
  * Lets a person change the four things the appearance of an application is made of: the
  * named theme, the colour mode, and the table and page density axes.
  *
- * It has no emits and no model. A pick is applied to the document root and written to
- * `localStorage` by `@noix-dev/brix-core` on the spot, under the keys `initAppearance` reads
- * back on the next load — so a consumer mounts it and is done. The two storage keys
- * cross over, which is worth saying once: the theme's NAME lives under
- * `<prefix>.theme`, and the light/dark/system MODE under `<prefix>.mode`.
+ * Mounted with no model, a pick is applied to the document root and written to the
+ * appearance storage (`localStorage` unless core's `setAppearanceStorage` names another) by
+ * `@noix-dev/brix-core` on the spot, under the keys `initAppearance` reads back on the next
+ * load — so a consumer mounts it and is done. The two storage keys cross over, which is worth
+ * saying once: the theme's NAME lives under `<prefix>.theme`, and the light/dark/system MODE
+ * under `<prefix>.mode`. Every pick is still emitted (`update:theme`, `update:mode`,
+ * `update:tableDensity`, `update:pageDensity`), after it has been applied, so an application
+ * can listen without taking control.
+ *
+ * Each of the four is also a model of its own (`v-model:theme`, `v-model:mode`,
+ * `v-model:table-density`, `v-model:page-density`). A group whose model is given is
+ * controlled: it shows the value it is handed, and a pick only emits the change. The owner
+ * applies it (through core) and hands the value back; the picker applies nothing and calls no
+ * `persist` for that group.
+ *
+ * `persist` is the uncontrolled picker's way to save a pick somewhere of the application's own,
+ * a server say. It is called after the pick has been applied; if the promise it returns
+ * rejects (or it throws), the picker re-applies the previous value through core and emits
+ * `persist-error` with the error and the change, so the application shows its own message.
+ * Only the latest pick of a group is rolled back: a rejection that arrives after a later pick
+ * of the same group is still reported and changes nothing.
+ *
+ * `disabled` disables every option with the recipe's fade, and in the popover layout leaves
+ * the trigger working, so the panel and the reason can still be read. `disabledReason` is
+ * announced to assistive technology only: an `sr-only` element every group's
+ * `aria-describedby` names. Nothing shows it on screen yet. `groups` says which of the four
+ * groups are drawn; they keep the picker's own order whatever the array's.
  *
  * The theme names are the consumer's data, not wording: `themes` lists them, their
  * display name is derived from the name itself, and the label contract — which cannot
@@ -53,9 +85,9 @@ defineOptions({ inheritAttrs: false });
  * the theme and the mode do fall back to storage: there a stored value is the only
  * evidence of a choice, since neither has an "absent means this" state.
  *
- * ONE LIMIT, and it is the kind that reads as a dead control rather than as a bug: in the
- * `popover` layout the panel is positioned `absolute` inside this component and is NOT
- * teleported to the body, so ANY ancestor with `overflow: hidden` clips it. `Card` is one
+ * ONE LIMIT, and it is the kind that reads as a dead control rather than as a bug: by
+ * default, in the `popover` layout the panel is positioned `absolute` inside this component
+ * and is NOT teleported to the body, so ANY ancestor with `overflow: hidden` clips it. `Card` is one
  * — it carries `overflow-hidden` in its base classes — so a picker dropped into a card
  * opens a panel that is cut off a few pixels below the trigger, and pressing the trigger
  * looks like nothing happening. Two ways out:
@@ -63,9 +95,10 @@ defineOptions({ inheritAttrs: false });
  *   - pass `overflow-visible` on the ancestor. A consumer class really does win here:
  *     both are in tailwind-merge's `overflow` group, so `cn` drops the component's own.
  *   - use `layout="rows"`, which has no panel and nothing to clip.
- *
- * Teleporting the panel to the body, with the positioning that then has to be computed
- * rather than inherited, is the real fix and is deliberately not in this version.
+ *   - pass `portal`: the panel is then drawn through the package's `PopoverPanel` shell,
+ *     which teleports it to the body and positions it beside the trigger, with this
+ *     picker's own panel look. Escape, a press outside and the focus return are the
+ *     shell's, and the panel is named by its trigger rather than by the panel title.
  */
 const props = withDefaults(
     defineProps<{
@@ -84,10 +117,57 @@ const props = withDefaults(
          * existing mounting exactly where it is. Ignored by the `rows` layout.
          */
         align?: AppearanceAlign;
+        /** The named theme, as `v-model:theme`. Given, the theme group is controlled. */
+        theme?: string;
+        /** The colour mode, as `v-model:mode`. Given, the mode group is controlled. */
+        mode?: ThemePreference;
+        /** The table density, as `v-model:table-density`. Given, that group is controlled. */
+        tableDensity?: TableDensity;
+        /** The page density, as `v-model:page-density`. Given, that group is controlled. */
+        pageDensity?: PageDensity;
+        /**
+         * Saves an uncontrolled pick after it has been applied. A rejected promise, or a
+         * throw, rolls the latest pick of that group back and emits `persist-error`.
+         */
+        persist?: (change: AppearanceChange) => void | Promise<void>;
+        /** Disables every option; the popover's trigger still opens the panel. */
+        disabled?: boolean;
+        /** Why the picker is disabled, announced through every group's `aria-describedby`. */
+        disabledReason?: string;
+        /** The groups drawn, in the picker's own order whatever the array's. All four by default. */
+        groups?: AppearanceGroupName[];
+        /** Draws the popover panel teleported to the body, through `PopoverPanel`. */
+        portal?: boolean;
         class?: HTMLAttributes['class'];
     }>(),
-    { layout: 'rows', align: 'start', class: undefined },
+    {
+        layout: 'rows',
+        align: 'start',
+        theme: undefined,
+        mode: undefined,
+        tableDensity: undefined,
+        pageDensity: undefined,
+        persist: undefined,
+        disabled: false,
+        disabledReason: undefined,
+        groups: () => ['theme', 'mode', 'tableDensity', 'pageDensity'],
+        portal: false,
+        class: undefined,
+    },
 );
+
+const emit = defineEmits<{
+    /** A theme was picked; applied first unless the theme is controlled. */
+    'update:theme': [value: string];
+    /** A colour mode was picked; applied first unless the mode is controlled. */
+    'update:mode': [value: ThemePreference];
+    /** A table density was picked; applied first unless it is controlled. */
+    'update:tableDensity': [value: TableDensity];
+    /** A page density was picked; applied first unless it is controlled. */
+    'update:pageDensity': [value: PageDensity];
+    /** `persist` rejected or threw; the latest pick of the group was rolled back. */
+    'persist-error': [error: unknown, change: AppearanceChange];
+}>();
 
 const labels = useUiLabels();
 
@@ -132,25 +212,22 @@ const CHEVRON = ['m6 9 6 6 6-6'];
 // whenever anything else applies a change, which is what keeps two pickers on one page
 // (a popover in the chrome, a rows card on a settings page) telling the same story.
 
-const theme = ref('');
-const mode = ref<ThemePreference>('light');
-const density = ref<TableDensity>('normal');
-const pageDensity = ref<PageDensity>('normal');
+const liveTheme = ref('');
+const liveMode = ref<ThemePreference>('light');
+const liveDensity = ref<TableDensity>('normal');
+const livePageDensity = ref<PageDensity>('normal');
 
-/** Storage throws in private mode and with site data blocked; an unreadable key is absent. */
-function readStored(key: string): string | null {
-    try {
-        return localStorage.getItem(key);
-    } catch {
-        return null;
-    }
-}
+/**
+ * Read through core's storage in force, which reads a throwing storage (private mode, blocked
+ * site data) as nothing stored.
+ */
+const readStored = readAppearance;
 
 function readLiveState(): void {
     // Server-rendered: nothing is applied yet, so show the first theme on offer and the
     // defaults core itself falls back to. The client re-runs this at setup.
     if (typeof document === 'undefined') {
-        theme.value = offeredThemes.value[0] ?? '';
+        liveTheme.value = offeredThemes.value[0] ?? '';
 
         return;
     }
@@ -161,7 +238,7 @@ function readLiveState(): void {
     // a guess, deliberately not written anywhere.
     const applied = root.dataset.brixTheme?.trim() ?? '';
     const stored = readStored(`${props.storagePrefix}.theme`)?.trim() ?? '';
-    theme.value =
+    liveTheme.value =
         applied !== '' ? applied : stored !== '' ? stored : (offeredThemes.value[0] ?? '');
 
     // The `dark` class cannot tell 'system' from the colour it resolves to, so the
@@ -170,7 +247,7 @@ function readLiveState(): void {
     // also what core's own `initTheme` would have applied.
     const storedMode = readStored(`${props.storagePrefix}.mode`);
     const preference = asThemePreference(storedMode);
-    mode.value =
+    liveMode.value =
         storedMode !== null && preference === storedMode
             ? preference
             : root.classList.contains('dark')
@@ -179,42 +256,103 @@ function readLiveState(): void {
 
     // Both axes write 'normal' as a missing attribute, so the attribute is the whole
     // truth and storage is not consulted.
-    density.value = asTableDensity(root.dataset.brixTableDensity);
-    pageDensity.value = asPageDensity(root.dataset.brixPageDensity);
+    liveDensity.value = asTableDensity(root.dataset.brixTableDensity);
+    livePageDensity.value = asPageDensity(root.dataset.brixPageDensity);
 }
 
 readLiveState();
 
-// Writing. Each pick updates what the control shows and hands core the value with the
-// key it belongs under; core applies it to the document root and persists it.
+// Writing. A pick is emitted; for a controlled group that is all. Otherwise it updates what
+// the control shows and hands core the value with the key it belongs under, core applies and
+// persists it, and then the application's own `persist` is asked.
 
-function chooseTheme(name: string): void {
-    theme.value = name;
-    applyThemeName(name, `${props.storagePrefix}.theme`);
+const controlled = (group: AppearanceGroupName): boolean => props[group] !== undefined;
+
+/** Applies a value of a group through core, as the picker does for a pick and a rollback. */
+const APPLY: Record<AppearanceGroupName, (value: string) => void> = {
+    theme: (name) => {
+        liveTheme.value = name;
+        applyThemeName(name, `${props.storagePrefix}.theme`);
+    },
+    mode: (value) => {
+        const picked = asThemePreference(value);
+        liveMode.value = picked;
+        applyTheme(picked, `${props.storagePrefix}.mode`);
+    },
+    tableDensity: (value) => {
+        const picked = asTableDensity(value);
+        liveDensity.value = picked;
+        applyTableDensity(picked, `${props.storagePrefix}.tableDensity`);
+    },
+    pageDensity: (value) => {
+        const picked = asPageDensity(value);
+        livePageDensity.value = picked;
+        applyPageDensity(picked, `${props.storagePrefix}.pageDensity`);
+    },
+};
+
+/** What a group shows in force before a pick: the value a rollback re-applies. */
+const live = (group: AppearanceGroupName): string =>
+    ({
+        theme: liveTheme.value,
+        mode: liveMode.value,
+        tableDensity: liveDensity.value,
+        pageDensity: livePageDensity.value,
+    })[group];
+
+/** The latest pick of each group; a settled `persist` of an older one rolls nothing back. */
+const latest: Record<AppearanceGroupName, number> = {
+    theme: 0,
+    mode: 0,
+    tableDensity: 0,
+    pageDensity: 0,
+};
+
+function emitPick(group: AppearanceGroupName, value: string): void {
+    if (group === 'theme') emit('update:theme', value);
+    else if (group === 'mode') emit('update:mode', asThemePreference(value));
+    else if (group === 'tableDensity') emit('update:tableDensity', asTableDensity(value));
+    else emit('update:pageDensity', asPageDensity(value));
 }
 
-function chooseMode(value: string): void {
-    const picked = asThemePreference(value);
-    mode.value = picked;
-    applyTheme(picked, `${props.storagePrefix}.mode`);
-}
-
-function chooseDensity(value: string): void {
-    const picked = asTableDensity(value);
-    density.value = picked;
-    applyTableDensity(picked, `${props.storagePrefix}.tableDensity`);
-}
-
-function choosePageDensity(value: string): void {
-    const picked = asPageDensity(value);
-    pageDensity.value = picked;
-    applyPageDensity(picked, `${props.storagePrefix}.pageDensity`);
+function pick(group: AppearanceGroupName, value: string): void {
+    if (props.disabled) return;
+    if (controlled(group)) {
+        emitPick(group, value);
+        return;
+    }
+    const previous = live(group);
+    APPLY[group](value);
+    const change: AppearanceChange = { group, value: live(group), previous };
+    emitPick(group, change.value);
+    if (props.persist === undefined) return;
+    const token = ++latest[group];
+    let saved: void | Promise<void>;
+    try {
+        saved = props.persist(change);
+    } catch (error) {
+        saved = Promise.reject(error);
+    }
+    if (saved === undefined || typeof (saved as Promise<void>).then !== 'function') return;
+    (saved as Promise<void>).then(undefined, (error: unknown) => {
+        if (token === latest[group]) APPLY[group](previous);
+        emit('persist-error', error, change);
+    });
 }
 
 /** A theme's display name: its own name, capitalised. See the note on the props. */
 function themeName(name: string): string {
     return name.charAt(0).toUpperCase() + name.slice(1);
 }
+
+/**
+ * The id of the `sr-only` reason, while there is one to announce: disabled, with a reason.
+ * Every group names it in `aria-describedby`.
+ */
+const reasonBase = useId();
+const reasonId = computed(() =>
+    props.disabled && props.disabledReason ? `${reasonBase}-reason` : undefined,
+);
 
 const themeGroup = computed<AppearanceGroup>(() => ({
     name: 'theme',
@@ -225,8 +363,10 @@ const themeGroup = computed<AppearanceGroup>(() => ({
         label: themeName(name),
         swatch: true,
     })),
-    selected: theme.value,
-    choose: chooseTheme,
+    selected: props.theme ?? liveTheme.value,
+    choose: (value) => pick('theme', value),
+    disabled: props.disabled,
+    describedBy: reasonId.value,
 }));
 
 const modeGroup = computed<AppearanceGroup>(() => ({
@@ -238,8 +378,10 @@ const modeGroup = computed<AppearanceGroup>(() => ({
         { value: 'dark', label: labels.value.appearanceModeDark, glyph: MOON },
         { value: 'system', label: labels.value.appearanceModeSystem, glyph: SCREEN },
     ],
-    selected: mode.value,
-    choose: chooseMode,
+    selected: props.mode ?? liveMode.value,
+    choose: (value) => pick('mode', value),
+    disabled: props.disabled,
+    describedBy: reasonId.value,
 }));
 
 /** The three steps both density axes offer, each with the glyph of its own line spacing. */
@@ -256,8 +398,10 @@ const densityGroup = computed<AppearanceGroup>(() => ({
     title: labels.value.appearanceTableDensity,
     text: labels.value.appearanceTableDensityText,
     options: densityOptions(),
-    selected: density.value,
-    choose: chooseDensity,
+    selected: props.tableDensity ?? liveDensity.value,
+    choose: (value) => pick('tableDensity', value),
+    disabled: props.disabled,
+    describedBy: reasonId.value,
 }));
 
 const pageDensityGroup = computed<AppearanceGroup>(() => ({
@@ -265,8 +409,10 @@ const pageDensityGroup = computed<AppearanceGroup>(() => ({
     title: labels.value.appearancePageDensity,
     text: labels.value.appearancePageDensityText,
     options: densityOptions(),
-    selected: pageDensity.value,
-    choose: choosePageDensity,
+    selected: props.pageDensity ?? livePageDensity.value,
+    choose: (value) => pick('pageDensity', value),
+    disabled: props.disabled,
+    describedBy: reasonId.value,
 }));
 
 /**
@@ -275,19 +421,31 @@ const pageDensityGroup = computed<AppearanceGroup>(() => ({
  * Only the theme group can end up empty: the other three carry fixed option lists.
  */
 const offeredGroups = (...given: AppearanceGroup[]): AppearanceGroup[] =>
-    given.filter((group) => group.options.length > 0);
+    given.filter(
+        (group) => group.options.length > 0 && props.groups.includes(GROUP_OF[group.name]!),
+    );
+
+/** The `groups` name of each drawn group, whose own `name` is its `data-testid` part. */
+const GROUP_OF: Record<string, AppearanceGroupName> = {
+    theme: 'theme',
+    mode: 'mode',
+    density: 'tableDensity',
+    'page-density': 'pageDensity',
+};
 
 /** The rows layout: one row per group, in this order. */
-const groups = computed(() =>
+const rowGroups = computed(() =>
     offeredGroups(themeGroup.value, modeGroup.value, densityGroup.value, pageDensityGroup.value),
 );
 
 /** The popover layout: theme and mode stand alone, the two density axes share a heading. */
 const singleGroups = computed(() => offeredGroups(themeGroup.value, modeGroup.value));
-const densityAxes = computed(() => [
-    { label: labels.value.appearanceDensityTables, group: densityGroup.value },
-    { label: labels.value.appearanceDensityPages, group: pageDensityGroup.value },
-]);
+const densityAxes = computed(() =>
+    [
+        { label: labels.value.appearanceDensityTables, group: densityGroup.value },
+        { label: labels.value.appearanceDensityPages, group: pageDensityGroup.value },
+    ].filter((axis) => offeredGroups(axis.group).length > 0),
+);
 
 /**
  * The trigger's visible text, and its accessible name — which has to contain that text
@@ -295,11 +453,12 @@ const densityAxes = computed(() => [
  * the panel is called and carries no `aria-label` at all, so its name is that same word
  * rather than a label ending in a stranded colon.
  */
+const shownTheme = computed(() => props.theme ?? liveTheme.value);
 const triggerText = computed(() =>
-    theme.value === '' ? labels.value.appearanceTitle : themeName(theme.value),
+    shownTheme.value === '' ? labels.value.appearanceTitle : themeName(shownTheme.value),
 );
 const triggerLabel = computed(() =>
-    theme.value === ''
+    shownTheme.value === ''
         ? undefined
         : formatLabel(labels.value.appearanceOpen, { theme: triggerText.value }),
 );
@@ -359,9 +518,10 @@ function onPointerDown(event: Event): void {
 }
 
 // Listening only while open, in the capture phase so that a handler which stops
-// propagation cannot leave the panel stuck open.
+// propagation cannot leave the panel stuck open. A teleported panel is outside `wrap`, and
+// the shell closes it on a press outside itself, so the portal listens for nothing here.
 watch(open, (isOpen) => {
-    if (isOpen) document.addEventListener('pointerdown', onPointerDown, true);
+    if (isOpen && !props.portal) document.addEventListener('pointerdown', onPointerDown, true);
     else document.removeEventListener('pointerdown', onPointerDown, true);
 });
 
@@ -376,6 +536,23 @@ let unsubscribe: (() => void) | null = null;
 onMounted(() => {
     unsubscribe = subscribeAppearance(readLiveState);
 });
+
+/** The trigger's press: the picker's own toggle, or nothing where the portal's shell owns it. */
+function onTriggerClick(): void {
+    if (!props.portal) toggle();
+}
+
+/**
+ * The panel's look, which the portal hands to the shell's panel as its `class`; in place it
+ * is positioned below the trigger as well. The shell then adds its layer and its caps.
+ */
+const PANEL_LOOK =
+    'border-border bg-popover text-popover-foreground grid w-85 max-w-[calc(100vw-2rem)] gap-4 rounded-xl border p-4 text-sm shadow-[0_12px_32px_color-mix(in_oklab,var(--foreground)_16%,transparent)]';
+
+// The trigger and the panel's groups are drawn once and reused by both popover shapes, in
+// place and teleported through the shell.
+const [DefineTrigger, ReuseTrigger] = createReusableTemplate();
+const [DefinePanel, ReusePanel] = createReusableTemplate();
 onUnmounted(() => {
     unsubscribe?.();
     unsubscribe = null;
@@ -399,9 +576,17 @@ onUnmounted(() => {
         "
         v-bind="attrs"
     >
-        <!-- The settings-page shape: one card, one row per setting, hairlines between. -->
+        <!-- The settings-page shape: one card, one row per setting, hairlines between. The
+             reason is the first child so that the row rules (`divide-y`) stay on the rows. -->
+        <span
+            v-if="reasonId"
+            :id="reasonId"
+            data-slot="appearance-disabled-reason"
+            class="sr-only"
+            >{{ disabledReason }}</span
+        >
         <div
-            v-for="group in groups"
+            v-for="group in rowGroups"
             :key="group.name"
             class="grid gap-3 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
         >
@@ -432,66 +617,53 @@ onUnmounted(() => {
              3.28-12.11:1 against a card. So it strengthens an edge rather than standing in for
              a ring, which is why it has no offset and only 1px: an outset gap here would read
              as a second focus ring beside the real one. -->
-        <Button
-            ref="trigger"
-            type="button"
-            variant="outline"
-            size="lg"
-            aria-haspopup="dialog"
-            :aria-expanded="open"
-            :aria-label="triggerLabel"
-            data-testid="appearance-trigger"
-            class="aria-expanded:border-ring aria-expanded:ring-ring aria-expanded:ring-1"
-            @click="toggle"
+        <span
+            v-if="reasonId"
+            :id="reasonId"
+            data-slot="appearance-disabled-reason"
+            class="sr-only"
+            >{{ disabledReason }}</span
         >
-            <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
+        <DefineTrigger>
+            <Button
+                ref="trigger"
+                type="button"
+                variant="outline"
+                size="lg"
+                aria-haspopup="dialog"
+                :aria-expanded="open"
+                :aria-label="triggerLabel"
+                data-testid="appearance-trigger"
+                class="aria-expanded:border-ring aria-expanded:ring-ring aria-expanded:ring-1"
+                @click="onTriggerClick"
             >
-                <path v-for="d in SLIDERS" :key="d" :d="d" />
-            </svg>
-            <span>{{ triggerText }}</span>
-            <svg
-                class="text-muted-foreground size-3.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-            >
-                <path v-for="d in CHEVRON" :key="d" :d="d" />
-            </svg>
-        </Button>
-        <!-- The width cap below is `2rem`, not `3rem`, and the difference is a phone. At
-             375px a `3rem` cap holds the panel to 327px instead of the 340 it is asking
-             for, and a group splits whatever it gets into equal thirds — so that cap, and
-             nothing else, was what left the longest theme name a pixel short of its box
-             there. A pixel is not a pixel on screen: the ellipsis needs room of its own,
-             so one pixel of overflow costs three characters. At `2rem` a phone renders the
-             same 340-wide panel a desktop does, where every label already fits, and it
-             still sits inside the `px-4` of the header it hangs from. Buying those pixels
-             out of the option padding instead would have fitted this one name and left the
-             next slightly longer one to find the same wall. -->
-        <div
-            v-if="open"
-            role="dialog"
-            :aria-label="labels.appearanceTitle"
-            data-testid="appearance-panel"
-            :data-align="align"
-            :class="
-                cn(
-                    'border-border bg-popover text-popover-foreground absolute top-full z-20 mt-2 grid w-85 max-w-[calc(100vw-2rem)] gap-4 rounded-xl border p-4 text-sm shadow-[0_12px_32px_color-mix(in_oklab,var(--foreground)_16%,transparent)]',
-                    align === 'end' ? 'right-0' : 'left-0',
-                )
-            "
-        >
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path v-for="d in SLIDERS" :key="d" :d="d" />
+                </svg>
+                <span>{{ triggerText }}</span>
+                <svg
+                    class="text-muted-foreground size-3.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path v-for="d in CHEVRON" :key="d" :d="d" />
+                </svg>
+            </Button>
+        </DefineTrigger>
+        <DefinePanel>
             <div v-for="group in singleGroups" :key="group.name">
                 <div
                     class="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
@@ -499,17 +671,17 @@ onUnmounted(() => {
                     {{ group.title }}
                 </div>
                 <!-- No check on the selected theme here: the filled segment and
-                     `aria-checked` already say which one it is, and the 18 pixels it cost
-                     are what the theme names need to be read in full. -->
+                         `aria-checked` already say which one it is, and the 18 pixels it cost
+                         are what the theme names need to be read in full. -->
                 <AppearanceSegment :group="group" full :checks="false" />
             </div>
-            <div>
+            <div v-if="densityAxes.length > 0">
                 <div class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
                     {{ labels.appearanceDensity }}
                 </div>
                 <!-- A 2.5rem column, not 3.5rem: "Tables" and "Pages" need about 38px at
-                     this size, and the 16 pixels that buys go to the three density
-                     labels, which are what the panel was cutting off. -->
+                         this size, and the 16 pixels that buys go to the three density
+                         labels, which are what the panel was cutting off. -->
                 <div
                     v-for="axis in densityAxes"
                     :key="axis.group.name"
@@ -519,6 +691,48 @@ onUnmounted(() => {
                     <AppearanceSegment :group="axis.group" full :glyphs="false" />
                 </div>
             </div>
-        </div>
+        </DefinePanel>
+        <template v-if="!portal">
+            <ReuseTrigger />
+            <!-- The width cap below is `2rem`, not `3rem`, and the difference is a phone. At
+                 375px a `3rem` cap holds the panel to 327px instead of the 340 it is asking
+                 for, and a group splits whatever it gets into equal thirds — so that cap, and
+                 nothing else, was what left the longest theme name a pixel short of its box
+                 there. A pixel is not a pixel on screen: the ellipsis needs room of its own,
+                 so one pixel of overflow costs three characters. At `2rem` a phone renders the
+                 same 340-wide panel a desktop does, where every label already fits, and it
+                 still sits inside the `px-4` of the header it hangs from. Buying those pixels
+                 out of the option padding instead would have fitted this one name and left the
+                 next slightly longer one to find the same wall. -->
+            <div
+                v-if="open"
+                role="dialog"
+                :aria-label="labels.appearanceTitle"
+                data-testid="appearance-panel"
+                :data-align="align"
+                :class="
+                    cn(
+                        'absolute top-full z-20 mt-2',
+                        PANEL_LOOK,
+                        align === 'end' ? 'right-0' : 'left-0',
+                    )
+                "
+            >
+                <ReusePanel />
+            </div>
+        </template>
+        <!-- Teleported: the shell positions the panel, closes it on Escape and on a press
+             outside, and gives focus back to the trigger. It names the panel by its trigger. -->
+        <PopoverPanel
+            v-else
+            v-model:open="open"
+            :align="align"
+            :side-offset="8"
+            data-testid="appearance-panel"
+            :class="PANEL_LOOK"
+        >
+            <template #trigger><ReuseTrigger /></template>
+            <template #panel><ReusePanel /></template>
+        </PopoverPanel>
     </div>
 </template>

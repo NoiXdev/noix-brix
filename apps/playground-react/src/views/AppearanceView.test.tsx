@@ -71,6 +71,8 @@ describe('the appearance picker page', () => {
                 'Two pickers, one truth',
                 'On a settings page, beside its neighbours',
                 'Inside a card, the way round that works',
+                'Owned by the application',
+                'In a scrolling rail',
             ]),
         );
         const text = container.textContent ?? '';
@@ -83,7 +85,7 @@ describe('the appearance picker page', () => {
         );
     });
 
-    it('mounts the five pickers the Vue page mounts, with the same layouts', () => {
+    it('mounts the ten pickers the Vue page mounts, with the same layouts', () => {
         const { container } = render(<AppearanceView />);
         const pickers = [...container.querySelectorAll('[data-slot="appearance-picker"]')];
 
@@ -92,6 +94,11 @@ describe('the appearance picker page', () => {
             'rows',
             'popover',
             'rows',
+            'popover',
+            'rows',
+            'rows',
+            'rows',
+            'popover',
             'popover',
         ]);
     });
@@ -155,5 +162,21 @@ describe('the appearance picker page', () => {
         expect([...options].map((option) => option.getAttribute('data-testid'))).toEqual([
             'appearance-theme-kingfisher',
         ]);
+    });
+
+    it('keeps a controlled picker to the page and applies nothing', () => {
+        const { container } = render(<AppearanceView />);
+        const owned = [...container.querySelectorAll('[data-slot="appearance-picker"]')][5]!;
+        fireEvent.click(owned.querySelector('[data-testid="appearance-mode-dark"]')!);
+
+        expect(container.textContent).toContain('The page holds mode dark');
+        expect(root().classList.contains('dark')).toBe(false);
+    });
+
+    it("names the disabled picker's reason", () => {
+        const { container } = render(<AppearanceView />);
+        const reason = container.querySelector('[data-slot="appearance-disabled-reason"]');
+
+        expect(reason?.textContent).toBe('Set by the workshop manager');
     });
 });
