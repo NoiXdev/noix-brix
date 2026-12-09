@@ -127,8 +127,11 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
 <!-- The first code span of each bullet is a family, in PascalCase. `src/entry.test.ts` reads
      this list and requires it to equal the families of the reference application's facts. -->
 
-- `Badge`, with `badgeVariants`, `toneClasses` and the types `BadgeVariants` and `Tone`: a
-  small status label in one of eight tones.
+- `Badge`, with `badgeVariants`, `toneClasses`, `stateToneClasses`, `stateToneDotClasses` and the
+  types `BadgeVariants`, `Tone`, `StateTone`, `BadgeTone` and `CustomTone`: a small label. `tone`
+  names a state (`neutral`, `info`, `success`, `warning`, `danger`, each a gated pair on the state
+  roles) or a consumer's own `{ wash, ink }` pair of custom property names; `dot` adds a 6px
+  decorative dot; `hue` is one of eight hue tones for a label that is a category.
 - `BuildStamp`: which build is on screen, as one small line for the foot of a navigation. `version`
   and `commit` come in as props; with no `version` the line says DEV, and the tooltip comes from
   the label contract.

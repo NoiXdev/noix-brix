@@ -55,7 +55,7 @@ import { Button, Badge, Card, CardHeader, CardTitle, CardContent } from '@noix-d
       <CardTitle>Workshop</CardTitle>
     </CardHeader>
     <CardContent class="flex items-center gap-2">
-      <Badge tone="teal">open</Badge>
+      <Badge tone="info">open</Badge>
       <Button variant="brand" size="xl">Sign in</Button>
     </CardContent>
   </Card>

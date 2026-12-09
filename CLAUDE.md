@@ -245,13 +245,13 @@ and against its `--muted` track (4.50, kingfisher light again), both enforced at
 
 **Nine pairs and two indicators arrived with stage 2**, ahead of the families that draw them, and
 all nine pairs are the last nine of `pairs` (the twenty-first to the twenty-ninth), so the ordinals
-above still name the same rows. Six are the semantic tones on a ground the earlier entries did not
+above still name the same rows. Five are the semantic tones on a ground the earlier entries did not
 cover: info on a card (`--primary-on-wash`, 5.03 at worst, noix light), success on a card and on a
-popover (6.70, graphite and noix light), warning on a popover (6.95, kingfisher light) and danger on
-a popover (4.63, kingfisher light, the thinnest of the nine). The neutral tone is `--foreground` on
-`--muted`, 12.18 at worst (graphite dark), where the ink the badge draws today reads 4.35. Two are
+popover (6.70 in light, in all three themes), warning on a popover (6.95, kingfisher light) and danger on
+a popover (4.63, kingfisher light, the thinnest of the nine). The sixth is the neutral tone, `--foreground` on
+`--muted`, 12.18 at worst (graphite dark), where the ink the badge draws today reads 4.34. Two are
 the secondary text ink on the page and on a card, `--muted-foreground`, both 4.73 at worst
-(kingfisher light). The ninth is the tooltip's `--background` on `--foreground`, 15.29 at worst
+(kingfisher light). The last of the nine is the tooltip's `--background` on `--foreground`, 15.29 at worst
 (graphite dark). The two indicators are the focus ring on the code surface, `--code-foreground`
 against `--code-surface`, enforced at 3:1 and reading 14.11 at worst (graphite), and the skeleton
 block, `--muted` against `--card`, recorded at 1.09-1.18 and not enforced for the reason the toast's
@@ -468,6 +468,13 @@ outer edge — is now an entry, closed below.
   the group dot", which is verbatim what the entry's own site names. The entry is true of
   what the gate walks; this is the hole in what it walks. Closing it is either a gate that
   walks the accent sets or a palette decision, and both have an owner.
+
+The badge's semantic tones (`tone`: `neutral`, `info`, `success`, `warning`, `danger`) are the
+role-bound alternative to the hue tones: each is a 10% wash of its role under that role's on-wash
+ink in both modes with no per-mode share, and every pairing is a `pairs` entry that
+`pnpm theme:check` measures over the page, a card and a popover. A consumer's own `{ wash, ink }`
+pair is drawn the same way and is the one thing that gate cannot see, so its owner adds it to
+their own run of the exported theme check.
 
 One more thing worth knowing before reading this rule as absolute: the badge's `gray`,
 `blue`, `purple`, `green` and `red` tones name Tailwind's fixed palette (`bg-blue-50

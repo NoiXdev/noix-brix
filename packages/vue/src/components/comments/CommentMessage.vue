@@ -199,13 +199,13 @@ const tone = computed(() =>
                 <Badge
                     v-if="props.role !== undefined"
                     data-testid="comment-role"
-                    :tone="props.roleTone"
+                    :hue="props.roleTone"
                     >{{ props.role }}</Badge
                 >
                 <Badge
                     v-if="props.level !== undefined && tone !== undefined"
                     data-testid="comment-level"
-                    :tone="tone"
+                    :hue="tone"
                 >
                     <span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
                     {{ props.level.label }}

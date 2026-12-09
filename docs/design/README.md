@@ -1907,3 +1907,32 @@ mode at desktop width, with one page also in one dark theme. Phone width was not
 
 **What is not recorded yet.** Nothing here is built. Each family adds its own section to this
 file when it ships, with the places it departs from its mockup.
+
+## Badge semantic tones (`stage-2b-values.html`, "Badge — semantic tones")
+
+Shipped as the mockup draws it, in both packages, with the recommendations: five tones on the
+state roles, `neutral` as `--foreground` on `--muted` (alternative B), a 10% wash of the role in
+light and in dark alike, a leading 6px dot, and a consumer's `{ wash, ink }` pair of custom
+property names. Their class map, `stateToneClasses`, and the dot's, `stateToneDotClasses`, are
+public so the chip, the callout and the stat tile draw the same tones.
+
+**Where it departs from the mockup.**
+
+- **The hue prop is `hue`, and `tone` still takes the hue names.** The shipped `Badge` already had
+  a prop called `tone`, holding the eight hue names, so the mockup's "two props" could not leave
+  `tone` as it was. `tone` now names a state; `hue` takes the eight hue names (default `neutral`),
+  and `tone` still accepts the seven hue names other than `neutral`, drawn as before, so no
+  shipped `tone="teal"` changes. One shipped spelling changes meaning: an explicit
+  `tone="neutral"` is now the semantic neutral (`--foreground` ink), not the hue tone's
+  `--muted-foreground`. A badge given neither prop is byte for byte what it was, and the
+  library's own badges were moved to `hue`.
+- **The dot's neutral colour** is `--muted-foreground`, as the mockup's `--td`. A consumer tone's
+  dot is its `wash` property at full strength.
+- **A consumer tone** reaches the badge as two inline custom properties (`--brix-tone-wash`,
+  `--brix-tone-ink`) feeding fixed classes `bg-(color:--brix-tone-wash)/10` and
+  `text-(color:--brix-tone-ink)`, since Tailwind cannot compile a class built from a prop.
+- **`data-tone`** carries the state name, `custom` for a consumer's pair, or the hue name.
+
+**Not measured:** a semantic badge on a `--muted` row (the data table's hovered row, a selected
+row) or on a sidebar; see `docs/residuals.md`. The playground's `?dev` instrument has not been run
+on the two new sections.

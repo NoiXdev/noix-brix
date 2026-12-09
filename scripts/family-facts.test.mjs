@@ -421,9 +421,12 @@ describe('familyFacts, colours inside arbitrary values and comments', () => {
 });
 
 describe('familySignatures, over the committed tree', () => {
-    it('gives badge its slot, in both frameworks', () => {
+    it('gives badge its slots, in both frameworks', () => {
         for (const framework of ['vue', 'react']) {
-            assert.deepEqual(familySignatures(repoRoot, framework).badge.slots, ['badge']);
+            assert.deepEqual(familySignatures(repoRoot, framework).badge.slots, [
+                'badge',
+                'badge-dot',
+            ]);
         }
     });
 

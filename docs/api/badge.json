@@ -17,15 +17,33 @@
         "name": "Badge",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A small rounded label for a status or a count, coloured by its tone.",
+        "description": "A small rounded label for a status or a count. A `tone` says which state it names, on the theme's roles; a `hue` colours a label that is a category rather than a state.",
         "domTarget": null,
         "props": [
           {
             "name": "tone",
-            "type": "BadgeVariants['tone']",
+            "type": "BadgeTone",
+            "required": false,
+            "default": "undefined",
+            "description": "The state the badge names: `neutral`, `info`, `success`, `warning` or `danger`, each a 10% wash of a theme role under that role's on-wash ink, in both modes, or a consumer's own pair, `{ wash: '--maintenance', ink: '--maintenance-on-wash' }`, the names of two custom properties, drawn the same way. The package's gate cannot measure a consumer's pair: add it to your own run of the exported theme check. When both `tone` and `hue` are given, `tone` wins. The hue names a badge took here before `hue` existed still work.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hue",
+            "type": "Tone",
             "required": false,
             "default": "'neutral'",
-            "description": "The colour of the badge; `neutral` when not given.",
+            "description": "The hue of a badge that is a category, not a state; `neutral` when neither is given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dot",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A 6px dot in the tone's role before the label. It is decoration and only drawn with a `tone`.",
             "kind": "prop",
             "source": "brix"
           }
@@ -42,7 +60,7 @@
         "exposed": []
       }
     ],
-    "types": ["BadgeVariants", "Tone"],
+    "types": ["BadgeTone", "BadgeVariants", "CustomTone", "StateTone", "Tone"],
     "example": "<script setup lang=\"ts\">\nimport { Badge } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Badge>In workshop</Badge>\n</template>\n"
   },
   "react": {
@@ -54,15 +72,33 @@
         "name": "Badge",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A small rounded label for a status or a count, coloured by its tone.",
+        "description": "A small rounded label for a status or a count. A `tone` says which state it names, on the theme's roles; a `hue` colours a label that is a category rather than a state.",
         "domTarget": null,
         "props": [
           {
             "name": "tone",
-            "type": "BadgeVariants['tone']",
+            "type": "BadgeTone",
+            "required": false,
+            "default": null,
+            "description": "The state the badge names: `neutral`, `info`, `success`, `warning` or `danger`, each a 10% wash of a theme role under that role's on-wash ink, in both modes, or a consumer's own pair, `{ wash: '--maintenance', ink: '--maintenance-on-wash' }`, the names of two custom properties, drawn the same way. The package's gate cannot measure a consumer's pair: add it to your own run of the exported theme check. When both `tone` and `hue` are given, `tone` wins. The hue names a badge took here before `hue` existed still work.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hue",
+            "type": "Tone",
             "required": false,
             "default": "'neutral'",
-            "description": "The colour of the badge; `neutral` when not given.",
+            "description": "The hue of a badge that is a category, not a state; `neutral` when neither is given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dot",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A 6px dot in the tone's role before the label. It is decoration and only drawn with a `tone`.",
             "kind": "prop",
             "source": "brix"
           }
@@ -73,7 +109,7 @@
         "exposed": []
       }
     ],
-    "types": ["BadgeVariants", "Tone"],
+    "types": ["BadgeTone", "BadgeVariants", "CustomTone", "StateTone", "Tone"],
     "example": "import { Badge } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <Badge>In workshop</Badge>;\n}\n"
   }
 }

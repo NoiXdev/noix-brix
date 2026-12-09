@@ -10,8 +10,13 @@ export {
 export {
     Badge,
     badgeVariants,
+    stateToneClasses,
+    stateToneDotClasses,
     toneClasses,
+    type BadgeTone,
     type BadgeVariants,
+    type CustomTone,
+    type StateTone,
     type Tone,
 } from './components/badge';
 export { BuildStamp } from './components/build-stamp';

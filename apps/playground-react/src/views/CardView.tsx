@@ -83,7 +83,7 @@ export function CardView() {
                                 <CardContent className="grid gap-2">
                                     <p>{headline?.note}</p>
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <Badge tone={stageTones[headline?.stage ?? 'intake']}>
+                                        <Badge hue={stageTones[headline?.stage ?? 'intake']}>
                                             {stageLabels[headline?.stage ?? 'intake']}
                                         </Badge>
                                         <span className="text-muted-foreground text-xs">
@@ -199,7 +199,7 @@ export function CardView() {
                                 <CardHeader>
                                     <CardTitle>On the stands</CardTitle>
                                     <CardAction>
-                                        <Badge tone="teal">{bench.length}</Badge>
+                                        <Badge hue="teal">{bench.length}</Badge>
                                     </CardAction>
                                 </CardHeader>
                                 <CardContent>

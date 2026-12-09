@@ -2081,3 +2081,18 @@ Listed only so this file is not read as the whole picture.
   browser walk of both pages, are in `docs/design/README.md` under `toast-progress.html`.
 - The global attribute names that were unnamespaced, now `data-brix-`-prefixed, are decided in
   `docs/decisions/0019-namespaced-dom-attributes.md`, with the full old-to-new table.
+
+## Badge semantic tones: grounds nothing measures
+
+- **A semantic badge on a `--muted` or `--sidebar` ground.** The gate measures the tones over the
+  page, a card and a popover (`neutral` is opaque and needs one entry). A badge in a hovered or
+  selected data table row (`bg-muted/50` over the page), on a sidebar, or on any tinted surface
+  reads over a ground no entry names; the 10% washes are light, so the shift is small, but no
+  figure is recorded. `neutral` on `--muted` itself is invisible by design.
+- **A consumer's tone** is outside the package's gate by construction. The documentation tells the
+  consumer to add the pair to their own run of the exported theme check.
+- **The playground's `?dev` instrument was not run** on the new "Semantic tones" sections of the
+  two badge pages, because the work was done without a browser.
+- **An explicit `tone="neutral"` changed meaning** when `tone` became the state prop (see
+  `docs/design/README.md`, "Badge semantic tones"); a consumer who wanted the old look writes
+  `hue="neutral"`.

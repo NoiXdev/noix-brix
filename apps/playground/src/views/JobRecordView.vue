@@ -133,10 +133,10 @@ const BIKE = [
             </div>
 
             <div data-slot="status-band" class="flex flex-wrap items-center gap-2 px-4 pb-4">
-                <Badge :tone="stageTones[job.stage]">{{ stageLabels[job.stage] }}</Badge>
-                <Badge tone="neutral">{{ job.mechanic }}</Badge>
-                <Badge tone="blue">due {{ formatDate(job.dueOn) }}</Badge>
-                <Badge tone="purple">{{ formatHours(job.hours) }} booked</Badge>
+                <Badge :hue="stageTones[job.stage]">{{ stageLabels[job.stage] }}</Badge>
+                <Badge hue="neutral">{{ job.mechanic }}</Badge>
+                <Badge hue="blue">due {{ formatDate(job.dueOn) }}</Badge>
+                <Badge hue="purple">{{ formatHours(job.hours) }} booked</Badge>
                 <span
                     class="text-muted-foreground ml-auto inline-flex items-center gap-1.5 text-xs"
                 >
@@ -204,14 +204,14 @@ const BIKE = [
                     </div>
                     <ul class="grid gap-2 text-sm">
                         <li class="flex gap-2">
-                            <Badge tone="teal">{{ job.mechanic }}</Badge>
+                            <Badge hue="teal">{{ job.mechanic }}</Badge>
                             <span>
                                 Chain measured past the wear gauge, cassette the same. Replaced both
                                 and fitted a new shift cable set.
                             </span>
                         </li>
                         <li class="flex gap-2">
-                            <Badge tone="gray">Counter</Badge>
+                            <Badge hue="gray">Counter</Badge>
                             <span>
                                 Customer asked for a same-week slot. Promised
                                 {{ formatDate(job.dueOn) }}.

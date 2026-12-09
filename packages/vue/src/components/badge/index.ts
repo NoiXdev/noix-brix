@@ -93,19 +93,119 @@ export const toneClasses = {
     red: 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300',
 } as const;
 
-/** The tones a badge or a chip can carry. */
+/** The eight hue tones, the names of `toneClasses`: labels that are categories rather than states. */
 export type Tone = keyof typeof toneClasses;
+
+/**
+ * The semantic tones: five states on the theme's roles, drawn the same way by `Badge`, a chip,
+ * a callout and a stat tile. Every one is a 10% wash of its role under the role's on-wash ink,
+ * in light and in dark alike, and every pairing is a `pairs` entry of `contract.json`, so
+ * `pnpm theme:check` measures it over the page, a card and a popover in every theme and mode.
+ *
+ * - `info` has no role of its own: it is `--primary` and `--primary-on-wash`, so inside an accent
+ *   set it follows the section's hue.
+ * - `neutral` is `--foreground` on `--muted`, not the hue tone's `--muted-foreground`. It reads
+ *   "no state" and clears 12 to 18:1, where the hue tone reads 4.34 in one theme and mode.
+ *
+ * The map holds the colour half only, no size or shape, so a family that draws its own shape
+ * takes these classes directly. It is deliberately a separate map from `toneClasses`: that one
+ * is the hue set and its `neutral` is a different colour.
+ */
+export const stateToneClasses = {
+    neutral: 'bg-muted text-foreground',
+    info: 'bg-primary/10 text-primary-on-wash',
+    success: 'bg-success/10 text-success-on-wash',
+    warning: 'bg-warning/10 text-warning-on-wash',
+    danger: 'bg-destructive/10 text-destructive-on-wash',
+} as const;
+
+/** The semantic tones, the names of `stateToneClasses`. */
+export type StateTone = keyof typeof stateToneClasses;
+
+/**
+ * The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the
+ * label says the state), so it is a graphic and not held to a figure; it reads 4.1 to 7.96
+ * against its own wash for success, warning and danger.
+ */
+export const stateToneDotClasses = {
+    neutral: 'bg-muted-foreground',
+    info: 'bg-primary',
+    success: 'bg-success',
+    warning: 'bg-warning',
+    danger: 'bg-destructive',
+} as const;
+
+/**
+ * A consumer's own tone: the names of two custom properties, as written in CSS, one for the
+ * wash's colour and one for the ink on it, for example
+ * `{ wash: '--maintenance', ink: '--maintenance-on-wash' }`. It is drawn like a semantic tone,
+ * on a 10% wash. The package's gate cannot measure a consumer's roles: the consumer adds the
+ * pair to their own run of the exported theme check.
+ */
+export type CustomTone = { wash: string; ink: string };
+
+/**
+ * The classes of a consumer tone. They read two custom properties that `customToneStyle` writes
+ * inline, so no class is ever built from a prop (Tailwind compiles only what it can read).
+ */
+export const customToneClasses = {
+    tone: 'bg-(color:--brix-tone-wash)/10 text-(color:--brix-tone-ink)',
+    dot: 'bg-(color:--brix-tone-wash)',
+} as const;
+
+/** The inline custom properties that feed `customToneClasses` from a consumer's pair. */
+export function customToneStyle(tone: CustomTone): Record<string, string> {
+    return {
+        '--brix-tone-wash': `var(${tone.wash})`,
+        '--brix-tone-ink': `var(${tone.ink})`,
+    };
+}
+
+/** What `Badge`'s `tone` takes: a semantic tone, a consumer's pair, or a hue tone (see `hue`). */
+export type BadgeTone = StateTone | CustomTone | Exclude<Tone, 'neutral'>;
+
+/** What `Badge` draws for a `tone`: its colour classes, its dot's, its attribute and its style. */
+export function resolveBadgeTone(tone: BadgeTone): {
+    name: string;
+    classes: string;
+    dot: string;
+    style: Record<string, string> | undefined;
+} {
+    if (typeof tone === 'object') {
+        return {
+            name: 'custom',
+            classes: customToneClasses.tone,
+            dot: customToneClasses.dot,
+            style: customToneStyle(tone),
+        };
+    }
+
+    if (tone in stateToneClasses) {
+        const name = tone as StateTone;
+
+        return {
+            name,
+            classes: stateToneClasses[name],
+            dot: stateToneDotClasses[name],
+            style: undefined,
+        };
+    }
+
+    // A hue name given to `tone`, as the prop took before `hue` existed: still drawn as it was.
+    return { name: tone, classes: toneClasses[tone as Tone], dot: '', style: undefined };
+}
+
+/** The shape of every badge, whatever its colour. */
+export const BADGE_SHAPE =
+    'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap';
 
 /**
  * The class recipe of `Badge`: call it with a `tone`, one of the keys of `toneClasses` and
  * `neutral` when left out, to give another element a badge's look.
  */
-export const badgeVariants = cva(
-    'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap',
-    {
-        variants: { tone: toneClasses },
-        defaultVariants: { tone: 'neutral' },
-    },
-);
+export const badgeVariants = cva(BADGE_SHAPE, {
+    variants: { tone: toneClasses },
+    defaultVariants: { tone: 'neutral' },
+});
 
 export type BadgeVariants = VariantProps<typeof badgeVariants>;

@@ -1,21 +1,58 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
-import { badgeVariants, type BadgeVariants } from './index';
+import { badgeVariants, BADGE_SHAPE, resolveBadgeTone, type BadgeTone, type Tone } from './index';
 
+// `color` is the span's legacy presentation attribute; leaving it out of the props keeps it from
+// being mistaken for a colour of the badge.
 export type BadgeProps = Omit<ComponentProps<'span'>, 'color'> & {
-    /** The colour of the badge; `neutral` when not given. */
-    tone?: BadgeVariants['tone'];
+    /**
+     * The state the badge names: `neutral`, `info`, `success`, `warning` or `danger`, each a 10%
+     * wash of a theme role under that role's on-wash ink, in both modes, or a consumer's own
+     * pair, `{ wash: '--maintenance', ink: '--maintenance-on-wash' }`, the names of two custom
+     * properties, drawn the same way. The package's gate cannot measure a consumer's pair: add
+     * it to your own run of the exported theme check. When both `tone` and `hue` are given,
+     * `tone` wins. The hue names a badge took here before `hue` existed still work.
+     */
+    tone?: BadgeTone;
+    /** The hue of a badge that is a category, not a state; `neutral` when neither is given. */
+    hue?: Tone;
+    /** A 6px dot in the tone's role before the label. It is decoration and only drawn with a `tone`. */
+    dot?: boolean;
 };
 
-/** A small rounded label for a status or a count, coloured by its tone. */
-export function Badge({ tone = 'neutral', className, children, ...rest }: BadgeProps) {
+/**
+ * A small rounded label for a status or a count. A `tone` says which state it names, on the
+ * theme's roles; a `hue` colours a label that is a category rather than a state.
+ */
+export function Badge({
+    tone,
+    hue = 'neutral',
+    dot = false,
+    className,
+    style,
+    children,
+    ...rest
+}: BadgeProps) {
+    const resolved = tone === undefined ? null : resolveBadgeTone(tone);
+
     return (
         <span
             {...rest}
             data-slot="badge"
-            data-tone={tone}
-            className={cn(badgeVariants({ tone }), className)}
+            data-tone={resolved ? resolved.name : hue}
+            style={resolved?.style ? { ...resolved.style, ...style } : style}
+            className={cn(
+                resolved ? [BADGE_SHAPE, resolved.classes] : badgeVariants({ tone: hue }),
+                className,
+            )}
         >
+            {dot && resolved && resolved.dot ? (
+                <span
+                    data-slot="badge-dot"
+                    aria-hidden="true"
+                    className={cn('size-1.5 shrink-0 rounded-full', resolved.dot)}
+                />
+            ) : null}
             {children}
         </span>
     );

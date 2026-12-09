@@ -90,7 +90,7 @@ function chooseWidth(value: string): void {
             >
                 <div class="mb-1 flex items-center gap-2">
                     <span class="font-semibold">{{ job.bike }}</span>
-                    <Badge :tone="stageTones[job.stage]">{{ stageLabels[job.stage] }}</Badge>
+                    <Badge :hue="stageTones[job.stage]">{{ stageLabels[job.stage] }}</Badge>
                 </div>
                 <p class="text-muted-foreground text-xs">{{ job.service }}. {{ job.note }}</p>
             </li>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Tone } from '@noix-dev/brix-vue';
+import type { StateTone, Tone } from '@noix-dev/brix-vue';
 import {
     Badge,
     Button,
@@ -31,6 +31,24 @@ function shelfLabel(inStock: number, reorderAt: number): string {
     return inStock <= reorderAt ? `Low · ${inStock}` : `${inStock} on the shelf`;
 }
 
+/** The job stages as states: the tone says what the stage is, the label says which stage it is. */
+const stateStages: { label: string; tone: StateTone }[] = [
+    { label: 'Draft', tone: 'neutral' },
+    { label: 'In workshop', tone: 'info' },
+    { label: 'Ready', tone: 'success' },
+    { label: 'Waiting for part', tone: 'warning' },
+    { label: 'Overdue', tone: 'danger' },
+];
+
+/**
+ * A consumer's own pair. The two names are defined on the wrapper below from roles that exist
+ * in every theme, so the instrument reads the pair the page really draws.
+ */
+const maintenanceVars = {
+    '--maintenance': 'var(--primary)',
+    '--maintenance-on-wash': 'var(--primary-on-wash)',
+};
+
 const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
 </script>
 
@@ -39,17 +57,48 @@ const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
         family="badge"
         crumb="Display · Badge"
         title="Badge"
-        lead="Eight tones, each a wash of its own hue with ink to match, in both modes. `teal` is the
+        lead="Five semantic tones on the state roles, and eight hue tones for categories. The hue tones: eight, each a wash of its own hue with ink to match, in both modes. `teal` is the
               theme's primary pair rather than a fixed hue, so it is the one tone that changes
               colour with the theme — and the one the contrast gate covers."
     >
         <template #variants>
             <DemoBlock
+                title="Semantic tones"
+                note="Five states on the theme's roles, each a 10% wash under the role's on-wash ink,
+                      in both modes. `tone` names a state, `hue` a category; when both are given,
+                      `tone` wins. `info` is the primary pair, so inside an accent set it follows
+                      the section's hue."
+            >
+                <div class="grid gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Badge v-for="stage in stateStages" :key="stage.label" :tone="stage.tone">
+                            {{ stage.label }}
+                        </Badge>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Badge
+                            v-for="stage in stateStages"
+                            :key="stage.label"
+                            :tone="stage.tone"
+                            dot
+                        >
+                            {{ stage.label }}
+                        </Badge>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2" :style="maintenanceVars">
+                        <Badge :tone="{ wash: '--maintenance', ink: '--maintenance-on-wash' }" dot>
+                            Maintenance
+                        </Badge>
+                    </div>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
                 title="Every tone"
                 note="On the page background: the surface the tones are most often read against."
             >
                 <div class="flex flex-wrap items-center gap-2">
-                    <Badge v-for="tone in tones" :key="tone" :tone="tone">{{ tone }}</Badge>
+                    <Badge v-for="tone in tones" :key="tone" :hue="tone">{{ tone }}</Badge>
                 </div>
             </DemoBlock>
 
@@ -59,7 +108,7 @@ const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
                       without any extra class."
             >
                 <div class="flex flex-wrap items-center gap-2">
-                    <Badge v-for="tone in tones" :key="tone" :tone="tone">
+                    <Badge v-for="tone in tones" :key="tone" :hue="tone">
                         <svg
                             class="size-2.5"
                             viewBox="0 0 24 24"
@@ -70,13 +119,34 @@ const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
                         </svg>
                         {{ tone }}
                     </Badge>
-                    <Badge tone="teal">Jobs <span class="opacity-70">12</span></Badge>
-                    <Badge tone="neutral">A rather long badge label that does not wrap</Badge>
+                    <Badge hue="teal">Jobs <span class="opacity-70">12</span></Badge>
+                    <Badge hue="neutral">A rather long badge label that does not wrap</Badge>
                 </div>
             </DemoBlock>
         </template>
 
         <template #states>
+            <DemoBlock
+                title="The semantic tones, on a card"
+                note="A card is a different ground from the page in dark mode; every pairing here is
+                      a gated pair over the page, a card and a popover."
+            >
+                <Card class="max-w-xl">
+                    <CardHeader>
+                        <CardTitle>The semantic tones, on a card</CardTitle>
+                    </CardHeader>
+                    <CardContent class="flex flex-wrap items-center gap-2">
+                        <Badge
+                            v-for="stage in stateStages"
+                            :key="stage.label"
+                            :tone="stage.tone"
+                            dot
+                        >
+                            {{ stage.label }}
+                        </Badge>
+                    </CardContent>
+                </Card>
+            </DemoBlock>
             <p class="text-muted-foreground max-w-3xl text-sm">
                 A badge has no hover, focus or disabled state of its own. What can change is the
                 surface under it, and that is what is checked here.
@@ -91,7 +161,7 @@ const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
                         <CardTitle>The same eight, on a card</CardTitle>
                     </CardHeader>
                     <CardContent class="flex flex-wrap items-center gap-2">
-                        <Badge v-for="tone in tones" :key="tone" :tone="tone">{{ tone }}</Badge>
+                        <Badge v-for="tone in tones" :key="tone" :hue="tone">{{ tone }}</Badge>
                     </CardContent>
                 </Card>
             </DemoBlock>
@@ -109,7 +179,7 @@ const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
                             <Input :id="id" model-value="W-1054" :aria-describedby="describedBy" />
                         </template>
                         <template #note>
-                            <span><Badge tone="teal">In the workshop</Badge></span>
+                            <span><Badge hue="teal">In the workshop</Badge></span>
                         </template>
                     </FormField>
                     <label class="flex items-center gap-2 text-sm">
@@ -134,7 +204,7 @@ const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
                     <div class="grid gap-2">
                         <span class="text-muted-foreground text-xs font-semibold">Job stages</span>
                         <div class="flex flex-wrap gap-2">
-                            <Badge v-for="stage in stages" :key="stage" :tone="stageTones[stage]">
+                            <Badge v-for="stage in stages" :key="stage" :hue="stageTones[stage]">
                                 {{ stageLabels[stage] }}
                             </Badge>
                         </div>
@@ -145,7 +215,7 @@ const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
                                 class="flex items-center justify-between gap-3 py-1.5"
                             >
                                 <span class="truncate">{{ job.id }} · {{ job.service }}</span>
-                                <Badge :tone="stageTones[job.stage]">{{
+                                <Badge :hue="stageTones[job.stage]">{{
                                     stageLabels[job.stage]
                                 }}</Badge>
                             </li>
@@ -160,7 +230,7 @@ const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
                                 class="flex items-center justify-between gap-3 py-1.5"
                             >
                                 <span class="truncate">{{ part.name }}</span>
-                                <Badge :tone="shelfTone(part.inStock, part.reorderAt)">
+                                <Badge :hue="shelfTone(part.inStock, part.reorderAt)">
                                     {{ shelfLabel(part.inStock, part.reorderAt) }}
                                 </Badge>
                             </li>
@@ -170,7 +240,7 @@ const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
             </DemoBlock>
             <pre
                 class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-            ><code>&lt;Badge tone="teal"&gt;In the workshop&lt;/Badge&gt;</code></pre>
+            ><code>&lt;Badge tone="info"&gt;In the workshop&lt;/Badge&gt;</code></pre>
         </template>
     </FamilyPage>
 </template>

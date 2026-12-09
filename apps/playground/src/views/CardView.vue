@@ -71,7 +71,7 @@ const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
                         <CardContent class="grid gap-2">
                             <p>{{ headline?.note }}</p>
                             <div class="flex flex-wrap items-center gap-2">
-                                <Badge :tone="stageTones[headline?.stage ?? 'intake']">
+                                <Badge :hue="stageTones[headline?.stage ?? 'intake']">
                                     {{ stageLabels[headline?.stage ?? 'intake'] }}
                                 </Badge>
                                 <span class="text-muted-foreground text-xs">
@@ -182,7 +182,7 @@ const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
                         <CardHeader>
                             <CardTitle>On the stands</CardTitle>
                             <CardAction>
-                                <Badge tone="teal">{{ bench.length }}</Badge>
+                                <Badge hue="teal">{{ bench.length }}</Badge>
                             </CardAction>
                         </CardHeader>
                         <CardContent>

@@ -104,7 +104,7 @@ export function FrameCentredView() {
                     >
                         <div className="mb-1 flex items-center gap-2">
                             <span className="font-semibold">{job.bike}</span>
-                            <Badge tone={stageTones[job.stage]}>{stageLabels[job.stage]}</Badge>
+                            <Badge hue={stageTones[job.stage]}>{stageLabels[job.stage]}</Badge>
                         </div>
                         <p className="text-muted-foreground text-xs">
                             {job.service}. {job.note}

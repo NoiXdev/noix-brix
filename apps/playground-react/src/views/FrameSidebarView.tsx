@@ -155,7 +155,7 @@ export function FrameSidebarView() {
                             <span className="font-mono text-xs">{job.id}</span>
                             <span className="font-semibold">{job.bike}</span>
                             <span className="text-muted-foreground">{customer}</span>
-                            <Badge tone={stageTones[job.stage]}>{stageLabels[job.stage]}</Badge>
+                            <Badge hue={stageTones[job.stage]}>{stageLabels[job.stage]}</Badge>
                             <span className="text-muted-foreground ml-auto text-xs">
                                 due {formatDate(job.dueOn)}
                             </span>

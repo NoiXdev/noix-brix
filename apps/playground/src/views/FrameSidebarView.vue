@@ -113,7 +113,7 @@ const rows = repairJobs.map((job) => ({
                     <span class="font-mono text-xs">{{ job.id }}</span>
                     <span class="font-semibold">{{ job.bike }}</span>
                     <span class="text-muted-foreground">{{ customer }}</span>
-                    <Badge :tone="stageTones[job.stage]">{{ stageLabels[job.stage] }}</Badge>
+                    <Badge :hue="stageTones[job.stage]">{{ stageLabels[job.stage] }}</Badge>
                     <span class="text-muted-foreground ml-auto text-xs">
                         due {{ formatDate(job.dueOn) }}
                     </span>

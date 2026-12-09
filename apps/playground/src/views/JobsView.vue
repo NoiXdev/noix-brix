@@ -206,7 +206,7 @@ const SEARCH = ['M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14', 'm16 16 5 5'];
                                 {{ formatMoney(job.totalCents) }}
                             </td>
                             <td data-slot="table-cell" class="px-3 py-1.5">
-                                <Badge :tone="stageTones[job.stage]">
+                                <Badge :hue="stageTones[job.stage]">
                                     {{ stageLabels[job.stage] }}
                                 </Badge>
                             </td>

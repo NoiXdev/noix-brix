@@ -161,6 +161,20 @@
             "description": "The class recipe of `Badge`: call it with a `tone`, one of the keys of `toneClasses` and `neutral` when left out, to give another element a badge's look."
           },
           {
+            "name": "stateToneClasses",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The semantic tones: five states on the theme's roles, drawn the same way by `Badge`, a chip, a callout and a stat tile. Every one is a 10% wash of its role under the role's on-wash ink, in light and in dark alike, and every pairing is a `pairs` entry of `contract.json`, so `pnpm theme:check` measures it over the page, a card and a popover in every theme and mode."
+          },
+          {
+            "name": "stateToneDotClasses",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the label says the state), so it is a graphic and not held to a figure; it reads 4.1 to 7.96 against its own wash for success, warning and danger."
+          },
+          {
             "name": "toneClasses",
             "kind": "constant",
             "signature": null,
@@ -658,6 +672,20 @@
             "signature": null,
             "value": null,
             "description": "The class recipe of `Badge`: call it with a `tone`, one of the keys of `toneClasses` and `neutral` when left out, to give another element a badge's look."
+          },
+          {
+            "name": "stateToneClasses",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The semantic tones: five states on the theme's roles, drawn the same way by `Badge`, a chip, a callout and a stat tile. Every one is a 10% wash of its role under the role's on-wash ink, in light and in dark alike, and every pairing is a `pairs` entry of `contract.json`, so `pnpm theme:check` measures it over the page, a card and a popover in every theme and mode."
+          },
+          {
+            "name": "stateToneDotClasses",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the label says the state), so it is a graphic and not held to a figure; it reads 4.1 to 7.96 against its own wash for success, warning and danger."
           },
           {
             "name": "toneClasses",

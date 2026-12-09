@@ -227,12 +227,12 @@ export function CommentMessage({
                         {author}
                     </span>
                     {role !== undefined ? (
-                        <Badge data-testid="comment-role" tone={roleTone}>
+                        <Badge data-testid="comment-role" hue={roleTone}>
                             {role}
                         </Badge>
                     ) : null}
                     {level !== undefined && tone !== undefined ? (
-                        <Badge data-testid="comment-level" tone={tone}>
+                        <Badge data-testid="comment-level" hue={tone}>
                             <span
                                 className="size-1.5 shrink-0 rounded-full bg-current"
                                 aria-hidden="true"
