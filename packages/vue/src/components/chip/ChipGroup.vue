@@ -10,7 +10,8 @@ import { CHIP_GROUP } from './chipClasses';
  *
  * Name the group: `label` is written as `aria-label`, or give `aria-labelledby` pointing at a
  * visible heading, which wins over the label. A group with neither is unnamed. An empty or blank
- * `label` writes no `aria-label`.
+ * `label` writes no `aria-label`. Your own `aria-label` wins over `label`, as on `Rating` and
+ * `Combobox`.
  *
  * The chips are its DIRECT children: a removable chip that goes hands focus to a sibling chip,
  * and it finds its siblings among the elements beside it. The group holds no state and no

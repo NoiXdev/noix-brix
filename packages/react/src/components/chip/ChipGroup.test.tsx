@@ -34,6 +34,11 @@ describe('ChipGroup', () => {
         expect(group().getAttribute('aria-label')).toBe('Job type');
     });
 
+    it("lets a consumer's aria-label win over label", () => {
+        render(<ChipGroup label="Job type" aria-label="Kind of job" />);
+        expect(group().getAttribute('aria-label')).toBe('Kind of job');
+    });
+
     it('merges a class over its own', () => {
         render(<ChipGroup className="gap-1" />);
         const classes = group().className.split(/\s+/);

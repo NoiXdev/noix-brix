@@ -35,6 +35,15 @@ describe('ChipGroup', () => {
         expect(group().getAttribute('aria-labelledby')).toBe('job-type-heading');
     });
 
+    it("lets a consumer's aria-label win over label", () => {
+        mount(ChipGroup, {
+            props: { label: 'Job type' },
+            attrs: { 'aria-label': 'Kind of job' },
+            attachTo: document.body,
+        });
+        expect(group().getAttribute('aria-label')).toBe('Kind of job');
+    });
+
     it('merges a class over its own', () => {
         mount(ChipGroup, { props: { class: 'gap-1' }, attachTo: document.body });
         const classes = group().className.split(/\s+/);
