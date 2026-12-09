@@ -66,19 +66,19 @@ consumer `role` on a region card or section is overwritten by `region` in React 
 attributes follow the consumer's props) and wins in Vue (a fallthrough attribute lands last);
 recorded, not changed.
 
-A region card is not a region in server-rendered HTML. The title claims the name once it is
+A region card or section is not a region in server-rendered HTML. The title claims the name once it is
 mounted (Vue one tick after mount, React before paint), so the server render carries no `role`,
 no `aria-labelledby` and no title `id`, and the first client render equals it, so nothing
 mismatches at hydration. A landmark in the server's HTML needs a claim that does not wait for
-mount (the card would have to find its title while it renders), which is a rebuild of the claim
+mount (the root would have to find its title while it renders), which is a rebuild of the claim
 and the owner's decision. Until then a page that is read before its script runs has no landmark
 there.
 
-A card no longer calls the framework's `useId` for its region, so it leaves the ids generated
-elsewhere where they were; the title's generated id is a counter of the package's own
-(`lib/regionId.ts`), on `globalThis` so two copies never repeat one. Every card still provides the
-region context, opted in or not, and in React the claim is state, so a card that holds a title
-renders once more after mount whether or not it is a region. A second title takes the name over
+Neither a card nor a section calls the framework's `useId` for its region any more, so they
+leave the ids generated elsewhere where they were; the title's generated id is a counter of the package's own
+(`lib/regionId.ts`), on `globalThis` so two copies never repeat one. Every card and section still
+provides the region context, opted in or not, and in React the claim is state, so one that holds
+a title renders once more after mount whether or not it is a region. A second title takes the name over
 when the first is removed.
 
 ### Row selection leaves nine things open

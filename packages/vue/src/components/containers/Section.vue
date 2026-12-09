@@ -73,10 +73,15 @@
  * `region` for the few sections a page is navigated by, and give the title a real heading level
  * (`as`). The accent is unchanged by it.
  *
+ * A server render carries neither `role` nor `aria-labelledby`: the title claims the name once it
+ * is mounted, so the section becomes a region on the client, one tick after mount, with nothing for
+ * hydration to disagree with. The generated id is the package's own and is drawn only then; a
+ * section calls no `useId`, so the ids generated elsewhere in the application stay where they were.
+ *
  * @slot default - - The section's parts: a `SectionHeader` as a direct child, then a
  * `SectionContent`.
  */
-import { computed, provide, useAttrs, useId } from 'vue';
+import { computed, provide, useAttrs } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { createSectionRegion, sectionRegionKey } from './sectionRegion';
@@ -93,10 +98,7 @@ const props = defineProps<{
 }>();
 
 const attrs = useAttrs();
-const named = createSectionRegion(
-    useId(),
-    computed(() => props.region),
-);
+const named = createSectionRegion(computed(() => props.region));
 // Every section provides it, so a title inside a nested section never claims the outer name.
 provide(sectionRegionKey, named);
 

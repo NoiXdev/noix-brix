@@ -1,4 +1,5 @@
 import { createContext, useCallback, useMemo, useRef, useState } from 'react';
+import { nextRegionId } from '../../lib/regionId';
 
 /**
  * What a section hands the titles inside it, private to the family: a generated id and a claim.
@@ -21,7 +22,10 @@ export const SectionRegionContext = createContext<SectionRegion | null>(null);
  * The region one section provides, and the id of the title that holds its claim. Every section makes
  * one, `region` or not, so the nearest section wins.
  */
-export function useSectionRegion(id: string, active: boolean): [SectionRegion, string | null] {
+export function useSectionRegion(active: boolean): [SectionRegion, string | null] {
+    // The package's own counter, never `useId`, so a section leaves the ids React generates
+    // elsewhere where they were (the id is rendered only after mount, never on a server).
+    const [id] = useState(() => nextRegionId('section'));
     const [claimed, setClaimed] = useState<{ token: object; id: string } | null>(null);
     const holder = useRef<object | null>(null);
     const claim = useCallback((token: object, titleId: string) => {

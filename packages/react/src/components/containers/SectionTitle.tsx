@@ -16,8 +16,8 @@ export type SectionTitleProps = ComponentProps<'div'> & {
  *
  * The first title in a section names it when the section is a `region`: it renders its own `id`,
  * or a generated one when you give none, and the section points `aria-labelledby` at it. A second
- * title in the same section names nothing. A real heading level suits a title that names a
- * region.
+ * title in the same section names nothing until the first is removed, and then names it. A real
+ * heading level suits a title that names a region.
  */
 export function SectionTitle({ as: Tag = 'div', className, children, ...rest }: SectionTitleProps) {
     const region = use(SectionRegionContext);
@@ -26,12 +26,15 @@ export function SectionTitle({ as: Tag = 'div', className, children, ...rest }: 
     const holds = region?.holder === token;
     const claim = region?.claim;
     const regionId = region?.id;
+    // Whether the name is this title's or free: a title that found it taken claims it once the
+    // holder lets go, so a section whose first title is removed is named by the next one.
+    const open = holds || region?.holder === null;
     // The first title to mount in a section claims its name, before paint, with the id it renders.
     useLayoutEffect(() => {
         if (!claim || !regionId) return;
         const release = claim(token, ownId ?? regionId);
         return () => release?.();
-    }, [claim, regionId, ownId, token]);
+    }, [claim, regionId, ownId, token, open]);
     return (
         <Tag
             {...rest}

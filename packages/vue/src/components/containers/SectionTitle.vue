@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs } from 'vue';
+import { inject, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { sectionRegionKey } from './sectionRegion';
@@ -9,8 +9,8 @@ import { sectionRegionKey } from './sectionRegion';
  *
  * The first title in a section names it when the section is a `region`: it renders its own `id`,
  * or a generated one when you give none, and the section points `aria-labelledby` at it. A second
- * title in the same section names nothing. A real heading level suits a title that names a
- * region.
+ * title in the same section names nothing until the first is removed, and then names it. A real
+ * heading level suits a title that names a region.
  *
  * @slot default - - The title text.
  */
@@ -51,7 +51,18 @@ onUpdated(() => {
     release?.();
     claim();
 });
+// A title that found the name taken claims it once the holder lets go, so a section whose first
+// title is removed is named by the next one.
+let mounted = false;
+onMounted(() => (mounted = true));
+watch(
+    () => region?.claimed.value,
+    (now) => {
+        if (mounted && now === null && !holds.value) claim();
+    },
+);
 onBeforeUnmount(() => {
+    mounted = false;
     release?.();
     release = null;
 });

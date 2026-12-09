@@ -1,4 +1,5 @@
-import { createRef, StrictMode } from 'react';
+import { createRef, StrictMode, useId } from 'react';
+import { renderToString } from 'react-dom/server';
 import { Card } from '../card/Card';
 import { CardTitle } from '../card/CardTitle';
 import { cleanup, fireEvent, render } from '@testing-library/react';
@@ -517,5 +518,53 @@ describe('Section, region', () => {
         const [first, second] = titles();
         expect(roots()[0]!.getAttribute('aria-labelledby')).toBe(first!.id);
         expect(second!.hasAttribute('id')).toBe(false);
+    });
+    it('hands the name to the remaining title when the first is removed', () => {
+        const view = render(
+            <Section region>
+                <SectionHeader>
+                    <SectionTitle key="first">Jobs</SectionTitle>
+                    <SectionTitle key="second">Second title</SectionTitle>
+                </SectionHeader>
+            </Section>,
+        );
+        view.rerender(
+            <Section region>
+                <SectionHeader>
+                    <SectionTitle key="second">Second title</SectionTitle>
+                </SectionHeader>
+            </Section>,
+        );
+        const [remaining] = titles();
+        expect(remaining!.textContent).toBe('Second title');
+        expect(roots()[0]!.getAttribute('role')).toBe('region');
+        expect(remaining!.id).not.toBe('');
+        expect(roots()[0]!.getAttribute('aria-labelledby')).toBe(remaining!.id);
+    });
+
+    it('leaves the ids React generates elsewhere where they were', () => {
+        function Probe() {
+            return <i id={useId()} />;
+        }
+        const withSection = renderToString(
+            <div>
+                <Section>
+                    <SectionTitle>Jobs</SectionTitle>
+                    <Probe />
+                </Section>
+                <Probe />
+            </div>,
+        );
+        const without = renderToString(
+            <div>
+                <div>
+                    <div>Jobs</div>
+                    <Probe />
+                </div>
+                <Probe />
+            </div>,
+        );
+        const ids = (html: string) => [...html.matchAll(/<i id="([^"]+)"/g)].map((m) => m[1]);
+        expect(ids(withSection)).toEqual(ids(without));
     });
 });

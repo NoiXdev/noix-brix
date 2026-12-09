@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { defineComponent, h, nextTick, ref, type VNodeChild } from 'vue';
+import { defineComponent, h, nextTick, ref, useId, type VNodeChild } from 'vue';
 import Card from '../card/Card.vue';
 import CardTitle from '../card/CardTitle.vue';
 import Section from './Section.vue';
@@ -427,5 +427,47 @@ describe('Section, region', () => {
         expect(roots()[0]!.hasAttribute('aria-labelledby')).toBe(false);
         expect(titles()[0]!.hasAttribute('id')).toBe(false);
         wrapper.unmount();
+    });
+    it('hands the name to the remaining title when the first is removed', async () => {
+        const first = ref(true);
+        const wrapper = await mountSection(() =>
+            h(Section, { region: true }, () => [
+                h(SectionHeader, () => [
+                    first.value ? h(SectionTitle, () => 'Jobs') : null,
+                    h(SectionTitle, () => 'Second title'),
+                ]),
+            ]),
+        );
+        first.value = false;
+        await nextTick();
+        await nextTick();
+        const [remaining] = titles();
+        expect(remaining!.textContent).toBe('Second title');
+        expect(roots()[0]!.getAttribute('role')).toBe('region');
+        expect(remaining!.id).not.toBe('');
+        expect(roots()[0]!.getAttribute('aria-labelledby')).toBe(remaining!.id);
+        wrapper.unmount();
+    });
+
+    it('leaves the ids the application generates elsewhere where they were', async () => {
+        const Probe = defineComponent({ setup: () => () => h('i', { id: useId() }) });
+        const probeIds = async (section: boolean): Promise<string[]> => {
+            const wrapper = mount(
+                defineComponent({
+                    setup: () => () =>
+                        h('div', [
+                            section
+                                ? h(Section, () => [header({}, 'Jobs'), h(Probe)])
+                                : h('div', [h('div', 'Jobs'), h(Probe)]),
+                            h(Probe),
+                        ]),
+                }),
+            );
+            await nextTick();
+            const ids = [...wrapper.element.querySelectorAll('i')].map((el) => el.id);
+            wrapper.unmount();
+            return ids;
+        };
+        expect(await probeIds(true)).toEqual(await probeIds(false));
     });
 });

@@ -1,4 +1,4 @@
-import { useId, type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 import { SectionRegionContext, useSectionRegion } from './sectionRegion';
 
@@ -88,10 +88,16 @@ const says = (value: unknown): boolean => typeof value === 'string' && value.tri
  * so a title inside it never names the outer one, and a `CardTitle` never names a section. Use
  * `region` for the few sections a page is navigated by, and give the title a real heading level
  * (`as`). The accent is unchanged by it.
+ *
+ * A server render carries neither `role` nor `aria-labelledby`: the title claims the name once it
+ * is mounted, so the section becomes a region on the client, before paint, with nothing for hydration
+ * to disagree with. The generated id is the package's own and is drawn only then; a section calls
+ * no `useId`, so the ids React generates elsewhere stay where they were. The claim is state, so a
+ * section holding a title renders once more after mount, `region` or not.
  */
 export function Section({ accent, region = false, className, children, ...rest }: SectionProps) {
     // Every section provides it, so a title inside a nested section never claims the outer name.
-    const [named, claimed] = useSectionRegion(useId(), region);
+    const [named, claimed] = useSectionRegion(region);
     const ownName = says(rest['aria-label']) || says(rest['aria-labelledby']);
     const content = (
         <div
