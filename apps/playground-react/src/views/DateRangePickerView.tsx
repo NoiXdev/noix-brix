@@ -5,7 +5,6 @@ import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import {
     closeCalendar,
-    dayButton,
     inPanel,
     openCalendar,
     panel,
@@ -14,7 +13,8 @@ import type { OpenState } from '../../../playground/src/lib/measureContrast';
 
 /**
  * Empties the picker whose text input carries `data-testid="input"` with its own clear button,
- * as a person would; throws, naming it, when the button is not there.
+ * as a person would; throws, naming it, when the button is not there. The focus stays on the
+ * input, where closing the calendar from its own button puts it, as on the Vue page (probed).
  */
 function clearField(input: string): void {
     const button = document
@@ -54,7 +54,9 @@ const openStates: OpenState[] = [
         name: 'the calendar open, the start picked and the end to come',
         open: async () => {
             await openCalendar('date-range-step');
-            dayButton('2026-11-10').click();
+            // Any day of the month on show: the empty field opens on today's month, so a fixed
+            // date would be missing from the panel whenever today is in another month.
+            inPanel('[data-date]:not([disabled])', 'a day of the shown month').click();
             await new Promise((resolve) => setTimeout(resolve, 32));
             // A start, not a commit: no day lies inside a range, and the panel's hint line is
             // asking for the end, which is what this state is named after.

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../../../packages/react/src/test/dom';
 import { openButton, panel } from '../../../playground/src/lib/calendarDrive';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
@@ -23,12 +23,8 @@ import { DateRangePickerView } from './DateRangePickerView';
 
 installDomShims();
 
-beforeEach(() => {
-    // The second state clicks 10 November 2026, so the empty field has to open on November.
-    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
-    vi.setSystemTime(new Date(2026, 10, 3, 12));
-});
-
+// No clock is faked for the page as a whole: the empty field opens on today's month, and the
+// second state has to work whatever month that is.
 afterEach(() => {
     cleanup();
     document.body.innerHTML = '';
@@ -89,18 +85,28 @@ describe('the date range picker page', () => {
     });
 
     // Closing after one click commits the start; the state's close empties the field again, so
-    // the page is as it was for the next walk.
-    it('leaves the second field empty after the second state is driven open and shut', async () => {
+    // the page is as it was for the next walk. Run on today's clock and with the clock in months
+    // no fixture date is in: the empty field opens on that month.
+    it.each([
+        ['today', null],
+        ['March 2027', new Date(2027, 2, 15, 12)],
+        ['January 2026', new Date(2026, 0, 20, 12)],
+    ])('drives the second state open and shut with the clock at %s', async (_when, now) => {
+        if (now) {
+            vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+            vi.setSystemTime(now);
+        }
         const { container } = render(<DateRangePickerView />);
         const step = declared.current![1]!;
         await act(async () => {
             await step.open();
         });
-        expect(field(container, 'date-range-step').value).toBe('from 10.11.2026');
+        expect(field(container, 'date-range-step').value).toMatch(/^from \d\d\.\d\d\.\d{4}$/);
 
         await act(async () => {
             await step.close();
         });
+        expect(panel()).toBeNull();
         expect(field(container, 'date-range-step').value).toBe('');
     });
 

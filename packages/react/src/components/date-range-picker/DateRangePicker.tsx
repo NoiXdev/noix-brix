@@ -5,13 +5,7 @@ import {
     rangePreset,
     type RangePresetKey,
 } from '@noix-dev/brix-core';
-import {
-    useLayoutEffect,
-    useRef,
-    useState,
-    type ComponentPropsWithRef,
-    type CSSProperties,
-} from 'react';
+import { useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -117,22 +111,7 @@ export function DateRangePicker({
     /** The range this field last showed as committed: the values, or what it just reported. */
     const [current, setCurrent] = useState<DateRange>({ from: fromModel, to: toModel });
     /** Set between the first and the second click: a start that is picked but not committed. */
-    const [draft, setDraftState] = useState<DateRange | null>(null);
-    /**
-     * The draft as last set, for a close that asks before the next render: Escape in the input
-     * closes the layer twice in one keydown (the field's own handler, then the engine's), and
-     * only the first may commit the start. Written in handlers and after every commit, never in
-     * render.
-     */
-    const draftNow = useRef<DateRange | null>(null);
-    useLayoutEffect(() => {
-        draftNow.current = draft;
-    }, [draft]);
-
-    function setDraft(next: DateRange | null): void {
-        draftNow.current = next;
-        setDraftState(next);
-    }
+    const [draft, setDraft] = useState<DateRange | null>(null);
     /** What the field and the calendar show: the draft while a start is being picked. */
     const shown = draft ?? current;
 
@@ -152,7 +131,7 @@ export function DateRangePicker({
     if (seeded.from !== fromModel || seeded.to !== toModel) {
         setSeeded({ from: fromModel, to: toModel });
         setCurrent({ from: fromModel, to: toModel });
-        setDraftState(null);
+        setDraft(null);
         setText(formatRange(fromModel, toModel, labels));
         dropError();
     }
@@ -205,23 +184,21 @@ export function DateRangePicker({
      * first and close with `setOpen` itself, so they never reach this.
      */
     function onOpenChange(next: boolean): void {
-        const start = draftNow.current;
-        if (!next && start !== null) {
-            emitRange({ from: start.from, to: '' });
+        if (!next && draft !== null) {
+            emitRange({ from: draft.from, to: '' });
         }
         setOpen(next);
     }
 
     /** A day was clicked: the first click starts a range, the second ends it (earlier = swapped). */
     function pick(iso: string): void {
-        const start = draftNow.current;
-        if (start === null) {
+        if (draft === null) {
             setDraft({ from: iso, to: '' });
             setText(formatRange(iso, '', labels));
             setError(false);
             return;
         }
-        emitRange(iso < start.from ? { from: iso, to: start.from } : { from: start.from, to: iso });
+        emitRange(iso < draft.from ? { from: iso, to: draft.from } : { from: draft.from, to: iso });
         setOpen(false);
     }
 
