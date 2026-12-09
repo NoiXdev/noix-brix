@@ -41,9 +41,12 @@ const READ_TYPED_ISO = true;
  * read and dropped), with no zone at all. A zone the browser does not know, or a zone given with
  * `model="wall"`, is ignored with a warning in development.
  *
- * `min` and `max` are in the model's own form. A day outside them cannot be picked; on a bound's
- * day the times outside it are disabled; a typed value outside them keeps its text, shows the
- * error and emits nothing; a picked day whose time falls outside takes the bound's time.
+ * `min` and `max` are in the model's own form, or a date alone (`'2026-11-05'`) in either model:
+ * then `min` is the start of that day (00:00) and `max` its end (23:59), as wall time in the field's
+ * zone, so one date means the same day in both models. A day outside them cannot be picked; on a
+ * bound's day the times outside it are disabled; a typed value outside them keeps its text, shows
+ * the error and emits nothing; a picked day whose time falls outside takes the bound's time. A
+ * bound the field cannot read is no bound.
  *
  * It owns the calendar (`CalendarPanel`), which needs the optional peer
  * `@internationalized/date`; this is why the component is published on its own subpath,
@@ -73,9 +76,15 @@ const props = withDefaults(
         model?: 'instant' | 'wall';
         /** The IANA zone the field shows and takes an instant in; the browser's own when not given. */
         timeZone?: string;
-        /** The earliest moment that can be chosen, in the model's form; `''` for none. */
+        /**
+         * The earliest moment that can be chosen, in the model's form, or a date alone for the
+         * start of that day in the field's zone; `''` for none.
+         */
         min?: string;
-        /** The latest moment that can be chosen, in the model's form; `''` for none. */
+        /**
+         * The latest moment that can be chosen, in the model's form, or a date alone for the end
+         * of that day (23:59) in the field's zone; `''` for none.
+         */
         max?: string;
         /** The time a day takes when it is picked or typed alone, `'HH:MM'`; 09:00 when not given. */
         defaultTime?: string;
@@ -219,8 +228,22 @@ function same(a: WallDateTime | null, b: WallDateTime | null): boolean {
     return a === null || b === null ? a === b : a.date === b.date && a.time === b.time;
 }
 
-const minWall = computed(() => fromModel(props.min));
-const maxWall = computed(() => fromModel(props.max));
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * A bound as wall time: a date alone is the start (`min`) or the end (`max`) of that day in the
+ * field's zone, in either model; anything else is read in the model's form.
+ */
+function fromBound(value: string, side: 'min' | 'max'): WallDateTime | null {
+    const day = value.trim();
+    if (DATE_ONLY.test(day)) {
+        return parseWallDateTime(`${day}T${side === 'min' ? '00:00' : '23:59'}`);
+    }
+    return fromModel(value);
+}
+
+const minWall = computed(() => fromBound(props.min, 'min'));
+const maxWall = computed(() => fromBound(props.max, 'max'));
 
 const key = (value: WallDateTime) => `${value.date}T${value.time}`;
 
@@ -476,7 +499,7 @@ function onOpened(): void {
                             :disabled="timeDisabled(time)"
                             :class="
                                 cn(
-                                    'hover:bg-primary/10 block w-full rounded-md py-1.25 text-center tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-50 disabled:cursor-not-allowed',
+                                    'enabled:hover:bg-primary/10 block w-full rounded-md py-1.25 text-center tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-50 disabled:cursor-not-allowed',
                                     narrow ? 'text-sm' : 'text-[12.5px]',
                                     selectedTime === time &&
                                         'bg-primary text-primary-foreground hover:bg-primary focus-visible:ring-primary-foreground font-bold',

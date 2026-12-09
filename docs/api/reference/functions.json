@@ -2168,7 +2168,7 @@
             "kind": "function",
             "signature": "(wall: WallDateTime, timeZone?: string) => string",
             "value": null,
-            "description": "The instant at which `timeZone`'s clock shows `wall`, as `toISOString()` writes it; in the runtime's own zone when none is given (or one `Intl` refuses), exactly as `new Date('YYYY-MM-DDTHH:MM')` reads it. A wall time that does not exist (the hour the clocks skip in spring) moves forward by the gap; one that exists twice (the hour repeated in autumn) takes the earlier instant. That is `Temporal`'s `'compatible'` rule, and what `Date` does in the runtime's own zone."
+            "description": "The instant at which `timeZone`'s clock shows `wall`, as `toISOString()` writes it; in the runtime's own zone when none is given (or one `Intl` refuses), exactly as `new Date('YYYY-MM-DDTHH:MM')` reads it. A wall time that does not exist (the hour the clocks skip in spring) moves forward by the gap; one that exists twice (the hour repeated in autumn) takes the earlier instant. That is `Temporal`'s `'compatible'` rule, and what `Date` does in the runtime's own zone. A year from 1 to 99 is that year, in a zone as without one."
           }
         ],
         "types": ["WallDateTime"]

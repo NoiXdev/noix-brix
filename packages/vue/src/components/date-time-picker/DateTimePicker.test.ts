@@ -886,12 +886,71 @@ describe('DateTimePicker zones, models, limits and defaults', () => {
         expect(day('2026-11-21').hasAttribute('data-disabled')).toBe(true);
     });
 
+    it('runs in the zone the suite set', () => {
+        expect(new Date('2026-12-10T13:30:00.000Z').getHours()).toBe(14);
+    });
+
     it("picks today in the field's zone", async () => {
+        // 18:30 on the 9th in New York, already the 10th in the suite's Berlin.
         vi.setSystemTime(new Date('2026-12-09T23:30:00Z'));
-        const tokyo = mountPicker({ timeZone: 'Asia/Tokyo' });
-        await open(tokyo);
+        const newYork = mountPicker({ timeZone: 'America/New_York' });
+        await open(newYork);
         await click(find('[data-testid="date-picker-today"]'));
-        expect(emitted(tokyo)).toEqual(['2026-12-10T00:00:00.000Z']);
+        expect(emitted(newYork)).toEqual(['2026-12-09T14:00:00.000Z']);
+    });
+
+    it("takes a date-only min and max as the whole day in the field's zone", async () => {
+        const bounds = { timeZone: 'America/New_York', min: '2026-11-05', max: '2026-11-20' };
+        const early = mountPicker(bounds);
+        await type(early, '04.11.2026 23:45');
+        expect(emitted(early)).toEqual([]);
+        await type(early, '05.11.2026 00:00');
+        expect(emitted(early)).toEqual(['2026-11-05T05:00:00.000Z']);
+
+        const late = mountPicker(bounds);
+        await type(late, '21.11.2026 00:00');
+        expect(emitted(late)).toEqual([]);
+        await type(late, '20.11.2026 23:59');
+        expect(emitted(late)).toEqual(['2026-11-21T04:59:00.000Z']);
+    });
+
+    it('takes a date-only min and max as the whole day in the wall model', async () => {
+        const bounds = { model: 'wall', min: '2026-11-05', max: '2026-11-20' };
+        const early = mountPicker(bounds);
+        await type(early, '04.11.2026 23:45');
+        expect(emitted(early)).toEqual([]);
+        await type(early, '05.11.2026 00:00');
+        expect(emitted(early)).toEqual(['2026-11-05T00:00']);
+
+        const late = mountPicker(bounds);
+        await type(late, '21.11.2026 00:00');
+        expect(emitted(late)).toEqual([]);
+        await type(late, '20.11.2026 23:59');
+        expect(emitted(late)).toEqual(['2026-11-20T23:59']);
+    });
+
+    it('reads a year below 100 in a zone as that year', async () => {
+        const wrapper = mountPicker({ timeZone: 'Europe/Berlin' });
+        await type(wrapper, '05.03.0026 14:30');
+        expect(String(emitted(wrapper)[0])).toMatch(/^0026-03-05T13:/);
+        expect(input(wrapper).element.value).toBe('05.03.0026 14:30');
+    });
+
+    it('reads a pasted ISO date alone in a hyphen format', async () => {
+        const wrapper = mountPicker({ format: 'DD-MM-YYYY' });
+        await type(wrapper, '2026-03-05');
+        expect(emitted(wrapper)).toEqual([isoOf('2026-03-05T09:00')]);
+    });
+
+    it('draws no hover tint on a disabled time row', async () => {
+        const wrapper = mountPicker({
+            modelValue: isoOf('2026-11-05T15:00'),
+            min: isoOf('2026-11-05T14:00'),
+        });
+        await open(wrapper);
+        const tokens = time('13:45').className.split(/\s+/);
+        expect(tokens).toContain('enabled:hover:bg-primary/10');
+        expect(tokens).not.toContain('hover:bg-primary/10');
     });
 
     it('reads typed ISO', async () => {

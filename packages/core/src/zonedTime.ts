@@ -14,6 +14,17 @@ export interface WallDateTime {
 
 const pad = (n: number, width = 2): string => String(n).padStart(width, '0');
 
+/**
+ * `Date.UTC` for any year: `Date.UTC` itself reads a year from 0 to 99 as 1900 to 1999, so the
+ * year 26 would become 1926. `setUTCFullYear` takes the year as given.
+ */
+function utcMs(year: number, month: number, day: number, hour = 0, minute = 0, second = 0): number {
+    const d = new Date(0);
+    d.setUTCFullYear(year, month, day);
+    d.setUTCHours(hour, minute, second, 0);
+    return d.getTime();
+}
+
 /** Whether `Intl.DateTimeFormat` accepts `zone` as a time zone (an IANA name such as `Europe/Berlin`). */
 export function isTimeZone(zone: string): boolean {
     if (zone === '') {
@@ -58,7 +69,7 @@ function wallMsIn(ms: number, zone: string): number {
             parts[part.type] = Number(part.value);
         }
     }
-    return Date.UTC(
+    return utcMs(
         parts.year!,
         parts.month! - 1,
         parts.day!,
@@ -109,7 +120,7 @@ export function instantToWall(instant: string, timeZone?: string): WallDateTime 
  * `new Date('YYYY-MM-DDTHH:MM')` reads it. A wall time that does not exist (the hour the clocks
  * skip in spring) moves forward by the gap; one that exists twice (the hour repeated in autumn)
  * takes the earlier instant. That is `Temporal`'s `'compatible'` rule, and what `Date` does in
- * the runtime's own zone.
+ * the runtime's own zone. A year from 1 to 99 is that year, in a zone as without one.
  */
 export function wallToInstant(wall: WallDateTime, timeZone?: string): string {
     const zone = usable(timeZone);
@@ -118,7 +129,7 @@ export function wallToInstant(wall: WallDateTime, timeZone?: string): string {
     }
     const [year = 0, month = 1, day = 1] = wall.date.split('-').map(Number);
     const [hour = 0, minute = 0] = wall.time.split(':').map(Number);
-    const target = Date.UTC(year, month - 1, day, hour, minute);
+    const target = utcMs(year, month - 1, day, hour, minute);
 
     // The offsets a day either side: around a change they differ, elsewhere they agree.
     const before = offsetAt(target - 86_400_000, zone);
@@ -157,7 +168,7 @@ export function parseWallDateTime(value: string): WallDateTime | null {
         number,
         number,
     ];
-    const check = new Date(Date.UTC(year, month - 1, day));
+    const check = new Date(utcMs(year, month - 1, day));
     if (
         check.getUTCFullYear() !== year ||
         check.getUTCMonth() !== month - 1 ||

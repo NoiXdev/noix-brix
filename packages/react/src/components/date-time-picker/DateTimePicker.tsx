@@ -59,9 +59,15 @@ export type DateTimePickerProps = Omit<
     model?: 'instant' | 'wall';
     /** The IANA zone the field shows and takes an instant in; the browser's own when not given. */
     timeZone?: string;
-    /** The earliest moment that can be chosen, in the model's form; `''` for none. */
+    /**
+     * The earliest moment that can be chosen, in the model's form, or a date alone for the start
+     * of that day in the field's zone; `''` for none.
+     */
     min?: string;
-    /** The latest moment that can be chosen, in the model's form; `''` for none. */
+    /**
+     * The latest moment that can be chosen, in the model's form, or a date alone for the end of
+     * that day (23:59) in the field's zone; `''` for none.
+     */
     max?: string;
     /** The time a day takes when it is picked or typed alone, `'HH:MM'`; 09:00 when not given. */
     defaultTime?: string;
@@ -90,6 +96,7 @@ const DEFAULT_TIME = '09:00';
 /** Where the time list scrolls when no time is set and no `defaultTime` is given. */
 const SCROLL_DEFAULT = '08:00';
 const WALL_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 const pad = (n: number, width = 2): string => String(n).padStart(width, '0');
 
@@ -119,9 +126,12 @@ const wallKey = (value: WallDateTime) => `${value.date}T${value.time}`;
  * read and dropped), with no zone at all. A zone the browser does not know, or a zone given with
  * `model="wall"`, is ignored with a warning in development.
  *
- * `min` and `max` are in the value's own form. A day outside them cannot be picked; on a bound's
- * day the times outside it are disabled; a typed value outside them keeps its text, shows the
- * error and reports nothing; a picked day whose time falls outside takes the bound's time.
+ * `min` and `max` are in the value's own form, or a date alone (`'2026-11-05'`) in either model:
+ * then `min` is the start of that day (00:00) and `max` its end (23:59), as wall time in the field's
+ * zone, so one date means the same day in both models. A day outside them cannot be picked; on a
+ * bound's day the times outside it are disabled; a typed value outside them keeps its text, shows
+ * the error and reports nothing; a picked day whose time falls outside takes the bound's time. A
+ * bound the field cannot read is no bound.
  *
  * Picking a day commits it (with the time already set, else the default time) and keeps the
  * calendar open for the time. Picking a time commits and closes. A time picked before any day
@@ -224,8 +234,20 @@ export function DateTimePicker({
         defaultTime !== undefined && WALL_TIME.test(defaultTime) ? defaultTime : undefined;
     const dayTime = givenDefault ?? DEFAULT_TIME;
 
-    const minWall = fromModel(min);
-    const maxWall = fromModel(max);
+    /**
+     * A bound as wall time: a date alone is the start (`min`) or the end (`max`) of that day in the
+     * field's zone, in either model; anything else is read in the value's form.
+     */
+    function fromBound(bound: string, side: 'min' | 'max'): WallDateTime | null {
+        const day = bound.trim();
+        if (DATE_ONLY.test(day)) {
+            return parseWallDateTime(`${day}T${side === 'min' ? '00:00' : '23:59'}`);
+        }
+        return fromModel(bound);
+    }
+
+    const minWall = fromBound(min, 'min');
+    const maxWall = fromBound(max, 'max');
 
     /** Whether a wall time lies outside `min` / `max`. */
     function outside(next: WallDateTime): boolean {
@@ -517,7 +539,7 @@ export function DateTimePicker({
                                     tabIndex={time === anchorTime ? 0 : -1}
                                     disabled={timeDisabled(time)}
                                     className={cn(
-                                        'hover:bg-primary/10 block w-full rounded-md py-1.25 text-center tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-50 disabled:cursor-not-allowed',
+                                        'enabled:hover:bg-primary/10 block w-full rounded-md py-1.25 text-center tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-50 disabled:cursor-not-allowed',
                                         narrow ? 'text-sm' : 'text-[12.5px]',
                                         selectedTime === time &&
                                             'bg-primary text-primary-foreground hover:bg-primary focus-visible:ring-primary-foreground font-bold',

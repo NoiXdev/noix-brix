@@ -61,7 +61,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "The earliest moment that can be chosen, in the model's form; `''` for none.",
+            "description": "The earliest moment that can be chosen, in the model's form, or a date alone for the start of that day in the field's zone; `''` for none.",
             "kind": "prop",
             "source": "brix"
           },
@@ -70,7 +70,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "The latest moment that can be chosen, in the model's form; `''` for none.",
+            "description": "The latest moment that can be chosen, in the model's form, or a date alone for the end of that day (23:59) in the field's zone; `''` for none.",
             "kind": "prop",
             "source": "brix"
           },
@@ -207,7 +207,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "The earliest moment that can be chosen, in the model's form; `''` for none.",
+            "description": "The earliest moment that can be chosen, in the model's form, or a date alone for the start of that day in the field's zone; `''` for none.",
             "kind": "prop",
             "source": "brix"
           },
@@ -216,7 +216,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "The latest moment that can be chosen, in the model's form; `''` for none.",
+            "description": "The latest moment that can be chosen, in the model's form, or a date alone for the end of that day (23:59) in the field's zone; `''` for none.",
             "kind": "prop",
             "source": "brix"
           },

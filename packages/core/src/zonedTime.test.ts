@@ -24,6 +24,19 @@ afterAll(() => {
 });
 
 describe('zoned time', () => {
+    it('keeps a year from 1 to 99 in a zone', () => {
+        const instant = wallToInstant({ date: '0026-03-05', time: '14:30' }, 'Europe/Berlin');
+        expect(instant).toMatch(/^0026-03-05T13:/);
+        expect(instantToWall(instant, 'Europe/Berlin')).toEqual({
+            date: '0026-03-05',
+            time: '14:30',
+        });
+        expect(parseWallDateTime('0026-03-05T14:30')).toEqual({
+            date: '0026-03-05',
+            time: '14:30',
+        });
+    });
+
     it('runs in the zone the suite set', () => {
         expect(new Date('2026-12-10T13:30:00.000Z').getHours()).toBe(8);
     });
