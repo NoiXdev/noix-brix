@@ -1533,7 +1533,7 @@ code:
   `aria-describedby`; `Checkbox` and `Switch` for `aria-required`; every `Menu` part, and
   `PopoverPanel`'s panel and trigger child, for any key). The exceptions are
   deliberate and named: a consumer's `aria-label` wins over the computed one on `Rating`,
-  `Combobox` and `PinField`'s single input, and a consumer's `role="alertdialog"` replaces `role="dialog"` on `Dialog` and
+  `Combobox` and `PinField`'s single input and over `label` on `ChipGroup`, and a consumer's `role="alertdialog"` replaces `role="dialog"` on `Dialog` and
   `DialogSurface`, as the Vue family documents.
 - **A shell that portals ends React's dispatch at its portal.** React events follow the
   component tree, so the outermost element each shell renders in its portal (the popover panel,
