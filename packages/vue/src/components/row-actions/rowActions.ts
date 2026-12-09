@@ -21,6 +21,39 @@ export interface RowAction {
     hint?: string;
 }
 
+/**
+ * A row of the menu that is a link rather than a command: a page, a new tab, a file. It is drawn as
+ * the same menu row over a real anchor, so the browser's own gestures (a modified or middle press,
+ * "open in new tab", "copy link") work on it. `danger`, `testid`, `disabled` and `hint` mean what
+ * they mean on a `RowAction`. A disabled link row, and one whose `href` is empty, is drawn with no
+ * `href` at all, because a browser follows a disabled anchor that has one.
+ */
+export interface RowLinkAction {
+    label: string;
+    /** The destination. An in-app path (one leading `/`) is routed; anything else is the browser's. */
+    href: string;
+    /** The anchor's `target`; `_blank` adds `rel="noopener"`, and any target but `_self` is never routed. */
+    target?: string;
+    /** The anchor's `download`: `true` for the attribute with no value, a string for a file name. Never routed. */
+    download?: boolean | string;
+    /** Draws the row in the destructive ink. */
+    danger?: boolean;
+    /** Stable `data-testid` for the menu row, and its render key, as on a `RowAction`. */
+    testid?: string;
+    /** Renders the row greyed out, with no `href`, skipped by the arrow keys. */
+    disabled?: boolean;
+    /** A short reason drawn on the row beside its label, referenced by its `aria-describedby`. */
+    hint?: string;
+}
+
+/** One row of a row menu: a command or a link. Every `RowAction[]` is a `RowMenuAction[]`. */
+export type RowMenuAction = RowAction | RowLinkAction;
+
+/** True for a link row. Private to the family. */
+export function isLinkAction(action: RowMenuAction): action is RowLinkAction {
+    return 'href' in action;
+}
+
 // Only one row menu may be open at a time across ALL instances. Reka's modal menu already
 // dismisses an open one on any pointer press outside it, but a right-click on a second row is
 // swallowed by that dismissal, and an open driven from code (a test, a page) presses nothing;

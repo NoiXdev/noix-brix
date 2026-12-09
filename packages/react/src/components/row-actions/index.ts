@@ -1,2 +1,2 @@
 export { RowActions } from './RowActions';
-export type { RowAction } from './rowAction';
+export type { RowAction, RowLinkAction, RowMenuAction } from './rowAction';

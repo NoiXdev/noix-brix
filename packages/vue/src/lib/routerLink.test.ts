@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
-import { useLinkDoor } from './routerLink';
+import { useAnchorDoor, useLinkDoor } from './routerLink';
 
 function probe() {
     let door!: ReturnType<typeof useLinkDoor>;
@@ -42,5 +42,76 @@ describe('useLinkDoor', () => {
         mount(Probe);
         expect(warn).not.toHaveBeenCalled();
         warn.mockRestore();
+    });
+});
+
+describe('useAnchorDoor', () => {
+    const RouterLinkStub = defineComponent({
+        props: { to: { type: String, default: '' } },
+        template: '<a><slot /></a>',
+    });
+
+    function anchorProbe(withRouter: boolean) {
+        let door!: ReturnType<typeof useAnchorDoor>;
+        const Probe = defineComponent({
+            setup() {
+                door = useAnchorDoor();
+                return () => h('div');
+            },
+        });
+        mount(Probe, withRouter ? { global: { components: { RouterLink: RouterLinkStub } } } : {});
+        return door;
+    }
+
+    // Fails if: an in-app path stops reaching the application's router.
+    it('hands an in-app path to the registered RouterLink', () => {
+        const door = anchorProbe(true);
+        expect(door('/jobs/1042').is).toBe(RouterLinkStub);
+        expect(door('/jobs/1042').bind).toEqual({ to: '/jobs/1042' });
+        expect(door('/jobs/1042', { target: '_self' }).is).toBe(RouterLinkStub);
+    });
+
+    // Fails if: an address a router cannot route is handed to it.
+    it('draws a plain anchor for an absolute or protocol-relative address', () => {
+        const door = anchorProbe(true);
+        expect(door('https://parts.example/1')).toEqual({
+            is: 'a',
+            bind: { href: 'https://parts.example/1' },
+        });
+        expect(door('//cdn.example/x').is).toBe('a');
+        expect(door('jobs/1042').is).toBe('a');
+    });
+
+    // Fails if: a new-tab link loses rel, or is routed in place.
+    it('draws a plain anchor with rel for a link to another browsing context', () => {
+        const door = anchorProbe(true);
+        expect(door('/jobs/1042', { target: '_blank' })).toEqual({
+            is: 'a',
+            bind: { href: '/jobs/1042', target: '_blank', rel: 'noopener' },
+        });
+        expect(door('/jobs/1042', { target: 'workshop' }).bind).toEqual({
+            href: '/jobs/1042',
+            target: 'workshop',
+        });
+    });
+
+    // Fails if: a download is routed, or loses its attribute.
+    it('never routes a download', () => {
+        const door = anchorProbe(true);
+        expect(door('/invoices/7.pdf', { download: true })).toEqual({
+            is: 'a',
+            bind: { href: '/invoices/7.pdf', download: '' },
+        });
+        expect(door('/invoices/7.pdf', { download: 'invoice-7.pdf' }).bind).toEqual({
+            href: '/invoices/7.pdf',
+            download: 'invoice-7.pdf',
+        });
+        expect(door('/invoices/7.pdf', { download: false }).is).toBe(RouterLinkStub);
+    });
+
+    // Fails if: the fallback without a router stops being a plain anchor.
+    it('draws a plain anchor for an in-app path where no RouterLink is registered', () => {
+        const door = anchorProbe(false);
+        expect(door('/jobs/1042')).toEqual({ is: 'a', bind: { href: '/jobs/1042' } });
     });
 });

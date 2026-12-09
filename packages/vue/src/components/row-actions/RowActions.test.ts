@@ -6,7 +6,7 @@ import { defineComponent, h, ref } from 'vue';
 // The package barrel, not `./RowActions.vue`: the slot test below has to mount what a consumer
 // mounts. A slot that is tested through an inner file and never reaches the public export is
 // the one Critical the previous slice shipped.
-import { ConfirmDialog, RowActions, type RowAction } from '../../index';
+import { ConfirmDialog, RowActions, type RowAction, type RowMenuAction } from '../../index';
 
 const mounted: VueWrapper[] = [];
 
@@ -883,5 +883,151 @@ describe('RowActions', () => {
             expect(wrapper.classes()).toContain('extra');
             expect(wrapper.attributes('data-slot')).toBe('row-actions');
         });
+    });
+});
+
+describe('RowActions link actions', () => {
+    const push = vi.fn();
+    // vue-router's RouterLink, as far as a press goes: it routes a plain primary press and
+    // cancels it, and leaves a modified one to the browser.
+    const RouterLink = defineComponent({
+        props: { to: { type: String, required: true } },
+        setup(props, { slots }) {
+            return () =>
+                h(
+                    'a',
+                    {
+                        href: props.to,
+                        onClick: (event: MouseEvent) => {
+                            if (
+                                event.defaultPrevented ||
+                                event.button !== 0 ||
+                                event.metaKey ||
+                                event.ctrlKey ||
+                                event.shiftKey ||
+                                event.altKey
+                            ) {
+                                return;
+                            }
+                            event.preventDefault();
+                            push(props.to);
+                        },
+                    },
+                    slots.default?.(),
+                );
+        },
+    });
+
+    const linkActions: RowMenuAction[] = [
+        { label: 'Assign mechanic', handler: vi.fn(), testid: 'assign' },
+        { label: 'Open job card', href: '/jobs/1042', testid: 'open' },
+        {
+            label: 'Download invoice',
+            href: '/invoices/1042.pdf',
+            download: true,
+            testid: 'invoice',
+        },
+        {
+            label: 'Parts supplier',
+            href: 'https://parts.example/1042',
+            target: '_blank',
+            testid: 'supplier',
+            hint: 'New tab',
+        },
+        { label: 'Archive', href: '/jobs/1042/archive', disabled: true, testid: 'archive' },
+        { label: 'Nowhere', href: '', testid: 'nowhere' },
+        { label: 'Delete record', href: '/jobs/1042/delete', danger: true, testid: 'delete' },
+    ];
+
+    function mountLinks(withRouter = true) {
+        push.mockClear();
+        const wrapper = mount(RowActions, {
+            props: { actions: linkActions },
+            slots: { default: '<span>Job 1042</span>' },
+            attachTo: document.body,
+            global: withRouter ? { components: { RouterLink } } : {},
+        });
+        mounted.push(wrapper);
+        return wrapper;
+    }
+
+    const click = (testid: string, init: MouseEventInit = {}): MouseEvent => {
+        const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+        item(testid).dispatchEvent(event);
+        return event;
+    };
+
+    // Fails if: a link action stops being a real anchor that is still a menu row.
+    it('draws a link action as an anchor menu row', async () => {
+        await openKebab(mountLinks());
+        const open = item('open');
+        expect(open.tagName).toBe('A');
+        expect(open.getAttribute('role')).toBe('menuitem');
+        expect(open.getAttribute('href')).toBe('/jobs/1042');
+        expect(open.getAttribute('data-slot')).toBe('menu-item');
+    });
+
+    // Fails if: a plain press is not routed exactly once, or leaves the menu open.
+    it('routes a plain press on a link row', async () => {
+        const wrapper = mountLinks();
+        await openKebab(wrapper);
+        const event = click('open');
+        await afterFocusReturn();
+        expect(push).toHaveBeenCalledTimes(1);
+        expect(push).toHaveBeenCalledWith('/jobs/1042');
+        expect(event.defaultPrevented).toBe(true);
+        expect(menuOf()).toBeNull();
+        expect(document.activeElement).toBe(kebabOf(wrapper).element);
+    });
+
+    // Fails if: a modified press is taken from the browser.
+    it('leaves a modified press to the browser', async () => {
+        await openKebab(mountLinks());
+        const event = click('open', { metaKey: true });
+        await flushPromises();
+        expect(push).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    // Fails if: an absolute address, a new-tab link or a download is handed to the router.
+    it('never routes an external, target or download link', async () => {
+        await openKebab(mountLinks());
+        expect(item('invoice').getAttribute('href')).toBe('/invoices/1042.pdf');
+        expect(item('invoice').getAttribute('download')).toBe('');
+        expect(item('supplier').getAttribute('target')).toBe('_blank');
+        // A plain anchor, not the router's: a press on it is the browser's.
+        const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+        item('supplier').dispatchEvent(event);
+        expect(push).not.toHaveBeenCalled();
+    });
+
+    // Fails if: a disabled or empty link row keeps an href the browser would follow.
+    it('draws a disabled link row without an href', async () => {
+        await openKebab(mountLinks());
+        for (const testid of ['archive', 'nowhere']) {
+            expect(item(testid).hasAttribute('href'), testid).toBe(false);
+            expect(item(testid).getAttribute('aria-disabled'), testid).toBe('true');
+        }
+    });
+
+    // Fails if: a new-tab link loses rel="noopener".
+    it('adds rel="noopener" to a new-tab link', async () => {
+        await openKebab(mountLinks());
+        expect(item('supplier').getAttribute('rel')).toBe('noopener');
+    });
+
+    // Fails if: a link row loses the hint or the danger ink a command row draws.
+    it('gives a link row its hint and danger ink', async () => {
+        await openKebab(mountLinks());
+        const supplier = item('supplier');
+        const hint = document.getElementById(supplier.getAttribute('aria-describedby') ?? '');
+        expect(hint?.textContent).toBe('New tab');
+        expect(item('delete').classList).toContain('text-destructive');
+    });
+
+    // Fails if: without a router an in-app link stops being a plain anchor.
+    it('draws a plain anchor for an in-app link where no router is registered', async () => {
+        await openKebab(mountLinks(false));
+        expect(item('open').getAttribute('href')).toBe('/jobs/1042');
     });
 });

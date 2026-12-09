@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { useUiLabels } from '../../labels';
-import { computed, onBeforeUnmount, ref, useAttrs, useId, watch, withModifiers } from 'vue';
+import { ref, useAttrs, withModifiers } from 'vue';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
-import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
-import { claimRowMenu, type RowAction } from './rowActions';
+import RowActionsMenu from './RowActionsMenu.vue';
+import type { RowMenuAction } from './rowActions';
 
 // The attributes are bound by hand: the row's own contextmenu handler goes behind a consumer's.
 defineOptions({ inheritAttrs: false });
@@ -67,14 +66,22 @@ defineOptions({ inheritAttrs: false });
  *
  * The row itself carries `data-slot="row-actions"` and the kebab is its direct child button,
  * which are the hooks `density.css` reaches for inside a table cell.
+ *
+ * LINK ACTIONS. An action with an `href` (`RowLinkAction`) is a link row: the same menu row over
+ * a real anchor, routed through the application's `RouterLink` for an in-app path and left to
+ * the browser otherwise (a new tab, a download, another site, a modified press).
+ *
+ * The kebab and the panel are `RowActionsMenu.vue`, the family's private menu half, which a data
+ * table composes in its own rows; this component is that menu inside a list row.
  */
 const props = withDefaults(
     defineProps<{
         /**
-         * The row's actions, in order: each a label and a handler, optionally with a hint, danger
-         * ink or disabled. They fill both the kebab menu and the right-click menu.
+         * The row's actions, in order: each a label and a handler, or a label and an `href` (a
+         * `RowLinkAction`), optionally with a hint, danger ink or disabled. They fill both the
+         * kebab menu and the right-click menu.
          */
-        actions: RowAction[];
+        actions: RowMenuAction[];
         /** The kebab's `data-testid`. */
         kebabTestid?: string;
         /** Accessible name of the kebab, which has no text of its own. Defaults to the contract's `moreActions`. */
@@ -90,35 +97,9 @@ defineSlots<{
     'kebab-icon'?: () => unknown;
 }>();
 
-const labels = useUiLabels();
-
 const open = ref(false);
 /** Where a right-click happened; `null` when the menu belongs to the kebab. */
 const point = ref<{ x: number; y: number } | null>(null);
-/** This instance's prefix for hint ids, so two rows on a page never share one. */
-const uid = useId();
-
-// A zero-size rectangle at the cursor, which is all floating-ui asks of a reference.
-const reference = computed(() => {
-    const at = point.value;
-    if (at === null) {
-        return undefined;
-    }
-    return {
-        getBoundingClientRect: () =>
-            ({
-                x: at.x,
-                y: at.y,
-                left: at.x,
-                right: at.x,
-                top: at.y,
-                bottom: at.y,
-                width: 0,
-                height: 0,
-                toJSON: () => ({}),
-            }) as DOMRect,
-    };
-});
 
 function openAtPointer(event: MouseEvent): void {
     point.value = { x: event.clientX, y: event.clientY };
@@ -131,103 +112,6 @@ const ownContextmenu: Listener = withModifiers(
     (event: Event) => openAtPointer(event as MouseEvent),
     ['prevent'],
 );
-
-// Reka's own toggles (the kebab, Escape, an outside press, a chosen row) come through here,
-// and none of them has a cursor.
-function onUpdateOpen(next: boolean): void {
-    if (next) {
-        point.value = null;
-    }
-    open.value = next;
-}
-
-// Reka's default focuses the panel itself on a pointer open and the first row on a key open.
-// The source put focus on the first action either way, and a right-click that leaves nothing
-// focused is a menu a keyboard user has to find first.
-function focusFirstAction(event: Event): void {
-    event.preventDefault();
-    const panel = event.target as HTMLElement | null;
-    const first = panel?.querySelector<HTMLElement>('[role="menuitem"]:not([data-disabled])');
-    (first ?? panel)?.focus({ preventScroll: true });
-}
-
-function closeMenu(): void {
-    open.value = false;
-}
-
-/**
- * A scroll anywhere but inside the panel closes the menu, because the panel is fixed to the
- * window and its row would move away under it. The panel's **own** scroll is the exception and
- * not a nicety: a menu longer than the window caps its height and scrolls inside that cap
- * (`menu/menuClasses.ts`), and the capture listener below sees that scroll like any other — so
- * without this guard the first ArrowDown past the cap closes the menu, and the rows the cap
- * exists to reach are unreachable again by a second route. Measured in a browser: a 24-action
- * menu in a 520px window scrolls 842px of rows inside a 245px panel, and every scroll of it
- * dismissed the menu until this check was added.
- */
-function onScrollAnywhere(event: Event): void {
-    const target = event.target;
-    if (target instanceof Element && target.closest('[data-slot="menu-content"]') !== null) {
-        return;
-    }
-    closeMenu();
-}
-
-let release: (() => void) | undefined;
-watch(open, (isOpen) => {
-    release?.();
-    release = undefined;
-    if (isOpen) {
-        release = claimRowMenu(closeMenu);
-        // Capture: a scroll inside any box (a table's own) does not bubble.
-        window.addEventListener('scroll', onScrollAnywhere, true);
-    } else {
-        window.removeEventListener('scroll', onScrollAnywhere, true);
-    }
-});
-
-onBeforeUnmount(() => {
-    release?.();
-    window.removeEventListener('scroll', onScrollAnywhere, true);
-});
-
-function itemClass(action: RowAction): string | undefined {
-    if (action.disabled === true) {
-        // Nothing. A disabled row is the shared recipe's `opacity-50` over
-        // `--popover-foreground` and no more: an earlier revision added `text-muted-foreground`
-        // on top of that opacity, which halved the label against the panel — 1.96-2.92 where the
-        // shared form reads 3.33-5.12, in the six theme/mode pairs. Both are WCAG-exempt, so no
-        // gate saw it, and `portability.test.ts` cannot: it checks the opacity token, not an ink
-        // change. A disabled row in one menu reading as a different kind of unavailable from a
-        // disabled row in the next is exactly what the recipe exists to prevent.
-        //
-        // `cursor-not-allowed` and `data-disabled:pointer-events-auto` went with it: both were
-        // there so a `title` tooltip could be hovered, and the reason is now on the row itself.
-        return undefined;
-    }
-    // The destructive ink is the row's resting ink only. Highlighted, the row takes the shared
-    // `accent-foreground` (12.80 to 16.42): `--destructive` on the `--accent` wash is **4.495**
-    // in kingfisher light, under the 4.5 a 12.5px label needs (it is 4.64 to 5.76 in the other
-    // five pairs, and 4.90 to 6.86 on the popover at rest).
-    return action.danger === true ? 'text-destructive' : undefined;
-}
-
-/**
- * The quiet text beside a label, for an action that carries a hint. On an enabled row it is the
- * package's hint ink. On a **disabled** row it is the row's own ink at the row's own fade and
- * nothing more, for the reason the disabled row above takes no ink of its own: the row is
- * already at `opacity-50`, and the quiet ink underneath that fade measures 1.96-2.92 against the
- * panel where the row's own reads 3.33-5.12. The reason an action is unavailable is the last
- * thing to dim twice.
- */
-function hintClass(action: RowAction): string {
-    return action.disabled === true ? 'text-[11px]' : menuItemHintClass;
-}
-
-/** A hint's own id, so the row can point `aria-describedby` at it. */
-function hintId(index: number): string {
-    return `${uid}-hint-${index}`;
-}
 </script>
 
 <template>
@@ -237,41 +121,14 @@ function hintId(index: number): string {
         v-bind="consumerFirst(attrs, { onContextmenu: ownContextmenu })"
     >
         <slot />
-        <MenuRoot :open="open" @update:open="onUpdateOpen">
-            <MenuTrigger as-child>
-                <button
-                    type="button"
-                    :data-testid="props.kebabTestid"
-                    :aria-label="props.menuLabel ?? labels.moreActions"
-                    class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                >
-                    <slot name="kebab-icon">⋮</slot>
-                </button>
-            </MenuTrigger>
-            <MenuContent
-                :reference="reference"
-                :align="reference === undefined ? 'end' : 'start'"
-                class="min-w-36"
-                @open-auto-focus="focusFirstAction"
-            >
-                <MenuItem
-                    v-for="(action, index) in props.actions"
-                    :key="action.testid ?? index"
-                    :data-testid="action.testid"
-                    :disabled="action.disabled === true"
-                    :aria-describedby="action.hint === undefined ? undefined : hintId(index)"
-                    :class="itemClass(action)"
-                    @select="action.handler()"
-                >
-                    <span>{{ action.label }}</span>
-                    <span
-                        v-if="action.hint !== undefined"
-                        :id="hintId(index)"
-                        :class="hintClass(action)"
-                        >{{ action.hint }}</span
-                    >
-                </MenuItem>
-            </MenuContent>
-        </MenuRoot>
+        <RowActionsMenu
+            v-model:open="open"
+            v-model:point="point"
+            :actions="props.actions"
+            :kebab-testid="props.kebabTestid"
+            :menu-label="props.menuLabel"
+        >
+            <template v-if="$slots['kebab-icon']" #kebab-icon><slot name="kebab-icon" /></template>
+        </RowActionsMenu>
     </div>
 </template>

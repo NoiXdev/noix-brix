@@ -5,7 +5,7 @@ import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 // The package barrel, not `./RowActions`: the node props below have to be mounted the way a
 // consumer mounts them.
-import { ConfirmDialog, RowActions, type RowAction } from '../../index';
+import { ConfirmDialog, RowActions, type RowAction, type RowMenuAction } from '../../index';
 import * as family from './index';
 import { claimRowMenu } from './rowAction';
 
@@ -29,7 +29,7 @@ const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve
 
 type Props = Partial<Parameters<typeof RowActions>[0]> & Record<string, unknown>;
 
-async function mountRow(rowActions: RowAction[] = actions(), props: Props = {}) {
+async function mountRow(rowActions: RowMenuAction[] = actions(), props: Props = {}) {
     const result = render(
         <RowActions actions={rowActions} {...(props as object)}>
             <span data-testid="row-content">Courier bike</span>
@@ -1267,5 +1267,118 @@ describe('RowActions: events from inside its portals', () => {
         )!;
         fireEvent.click(anchor);
         expect(onClick).not.toHaveBeenCalled();
+    });
+});
+
+describe('RowActions link actions', () => {
+    const linkActions: RowMenuAction[] = [
+        { label: 'Assign mechanic', handler: vi.fn(), testid: 'assign' },
+        { label: 'Open job card', href: '/jobs/1042', testid: 'open' },
+        {
+            label: 'Download invoice',
+            href: '/invoices/1042.pdf',
+            download: true,
+            testid: 'invoice',
+        },
+        {
+            label: 'Parts supplier',
+            href: 'https://parts.example/1042',
+            target: '_blank',
+            testid: 'supplier',
+            hint: 'New tab',
+        },
+        { label: 'Archive', href: '/jobs/1042/archive', disabled: true, testid: 'archive' },
+        { label: 'Nowhere', href: '', testid: 'nowhere' },
+        { label: 'Delete record', href: '/jobs/1042/delete', danger: true, testid: 'delete' },
+    ];
+
+    /** What an application's handler does: cancel the press and route. */
+    function navigator() {
+        return vi.fn((_to: string, event: { preventDefault: () => void }) =>
+            event.preventDefault(),
+        );
+    }
+
+    function pressOn(testid: string, init: MouseEventInit = {}) {
+        const target = item(testid);
+        const event = createEvent.click(target, { button: 0, ...init });
+        fireEvent(target, event);
+        return event;
+    }
+
+    // Fails if: a link action stops being a real anchor that is still a menu row.
+    it('draws a link action as an anchor menu row', async () => {
+        await mountRow(linkActions);
+        await openKebab();
+        const open = item('open');
+        expect(open.tagName).toBe('A');
+        expect(open.getAttribute('role')).toBe('menuitem');
+        expect(open.getAttribute('href')).toBe('/jobs/1042');
+        expect(open.getAttribute('data-slot')).toBe('menu-item');
+    });
+
+    // Fails if: a plain press is not handed over exactly once, or leaves the menu open.
+    it('routes a plain press on a link row', async () => {
+        const onNavigate = navigator();
+        await mountRow(linkActions, { onNavigate });
+        await openKebab();
+        const event = pressOn('open');
+        await settle();
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(onNavigate.mock.calls[0]![0]).toBe('/jobs/1042');
+        expect(event.defaultPrevented).toBe(true);
+        expect(menuOf()).toBeNull();
+        expect(document.activeElement).toBe(kebabOf());
+    });
+
+    // Fails if: a modified press is taken from the browser.
+    it('leaves a modified press to the browser', async () => {
+        const onNavigate = navigator();
+        await mountRow(linkActions, { onNavigate });
+        await openKebab();
+        const event = pressOn('open', { metaKey: true });
+        expect(onNavigate).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    // Fails if: an absolute address, a new-tab link or a download is handed to onNavigate.
+    it('never routes an external, target or download link', async () => {
+        const onNavigate = navigator();
+        await mountRow(linkActions, { onNavigate });
+        await openKebab();
+        expect(item('invoice').getAttribute('download')).toBe('');
+        expect(item('supplier').getAttribute('target')).toBe('_blank');
+        for (const testid of ['invoice', 'supplier']) {
+            if (menuOf() === null) await openKebab();
+            expect(pressOn(testid).defaultPrevented, testid).toBe(false);
+            await settle();
+        }
+        expect(onNavigate).not.toHaveBeenCalled();
+    });
+
+    // Fails if: a disabled or empty link row keeps an href the browser would follow.
+    it('draws a disabled link row without an href', async () => {
+        await mountRow(linkActions);
+        await openKebab();
+        for (const testid of ['archive', 'nowhere']) {
+            expect(item(testid).hasAttribute('href'), testid).toBe(false);
+            expect(item(testid).getAttribute('aria-disabled'), testid).toBe('true');
+        }
+    });
+
+    // Fails if: a new-tab link loses rel="noopener".
+    it('adds rel="noopener" to a new-tab link', async () => {
+        await mountRow(linkActions);
+        await openKebab();
+        expect(item('supplier').getAttribute('rel')).toBe('noopener');
+    });
+
+    // Fails if: a link row loses the hint or the danger ink a command row draws.
+    it('gives a link row its hint and danger ink', async () => {
+        await mountRow(linkActions);
+        await openKebab();
+        const hint = document.getElementById(item('supplier').getAttribute('aria-describedby')!);
+        expect(hint?.textContent).toBe('New tab');
+        expect(item('delete').classList).toContain('text-destructive');
     });
 });

@@ -11,6 +11,7 @@ import {
     TableHeader,
     TableRow,
     type RowAction,
+    type RowMenuAction,
 } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -291,6 +292,18 @@ export function RowActionsView() {
      * right-click six pixels above the bottom edge, where the whole list is below the cursor
      * and flipping cannot help.
      */
+    /** The route a link row handed over: this page shows it rather than leaving. */
+    const [lastRoute, setLastRoute] = useState('none yet');
+
+    // Three kinds of link next to a command: a page of this application, which `onNavigate`
+    // routes, a file to save and another site in a new tab, which are the browser's.
+    const linked: RowMenuAction[] = [
+        { label: 'Mark as ready', handler: () => setDone('ready W-1042') },
+        { label: 'Open job card', href: '/jobs/w-1042' },
+        { label: 'Download invoice', href: '/invoices/w-1042.pdf', download: true },
+        { label: 'Parts supplier', href: 'https://parts.example.test/w-1042', target: '_blank' },
+    ];
+
     const longActions: RowAction[] = Array.from({ length: 24 }, (_, index) => ({
         label: `Spoke ${index + 1}, true and tension`,
         handler: () => setDone(`spoke ${index + 1}`),
@@ -309,37 +322,67 @@ export function RowActionsView() {
               ends, Enter chooses, Escape closes and returns to the kebab. It only calls the handler
               of the action chosen."
             variants={
-                <DemoBlock
-                    title="A listing, with both ways in"
-                    note="Right-click a row, or press its kebab. The panel is `--popover`; the row under
+                <>
+                    <DemoBlock
+                        title="A listing, with both ways in"
+                        note="Right-click a row, or press its kebab. The panel is `--popover`; the row under
                       focus takes a wash and an inset ring; the destructive action is red at rest and takes
                       the ordinary ink while highlighted. The last action chosen is shown below."
-                >
-                    <Card>
-                        <CardContent>
-                            {jobs.map((job, index) => (
+                    >
+                        <Card>
+                            <CardContent>
+                                {jobs.map((job, index) => (
+                                    <RowActions
+                                        key={job.id}
+                                        actions={actionsFor(
+                                            job.id,
+                                            index === 0 ? surfaceId : undefined,
+                                        )}
+                                        data-testid={index === 0 ? rowId : undefined}
+                                        kebabTestid={index === 0 ? kebabId : `kebab-${job.id}`}
+                                    >
+                                        <span className="w-20 text-sm font-medium">{job.id}</span>
+                                        <span className="text-sm">{job.bike}</span>
+                                        <span className="text-muted-foreground text-xs">
+                                            {stageLabels[job.stage]}
+                                        </span>
+                                    </RowActions>
+                                ))}
+                            </CardContent>
+                        </Card>
+                        <p className="text-muted-foreground mt-2 text-sm">
+                            Chosen: <b className="text-foreground">{done}</b>
+                        </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Link actions"
+                        note="An action with an `href` is a link row: the same menu row over a real
+                          anchor. Open job card is a page of this application and is handed to
+                          `onNavigate`, which this page shows below instead of routing; Download
+                          invoice saves a file and Parts supplier opens another site in a new tab,
+                          and both are the browser's. A modified or middle press on any of them is
+                          the browser's too: open in a new tab, copy the link."
+                    >
+                        <Card>
+                            <CardContent>
                                 <RowActions
-                                    key={job.id}
-                                    actions={actionsFor(
-                                        job.id,
-                                        index === 0 ? surfaceId : undefined,
-                                    )}
-                                    data-testid={index === 0 ? rowId : undefined}
-                                    kebabTestid={index === 0 ? kebabId : `kebab-${job.id}`}
+                                    actions={linked}
+                                    kebabTestid="kebab-linked"
+                                    onNavigate={(to, event) => {
+                                        event.preventDefault();
+                                        setLastRoute(to);
+                                    }}
                                 >
-                                    <span className="w-20 text-sm font-medium">{job.id}</span>
-                                    <span className="text-sm">{job.bike}</span>
-                                    <span className="text-muted-foreground text-xs">
-                                        {stageLabels[job.stage]}
-                                    </span>
+                                    <span className="w-20 text-sm font-medium">W-1042</span>
+                                    <span className="text-sm">Gravel 700c, frame 54</span>
                                 </RowActions>
-                            ))}
-                        </CardContent>
-                    </Card>
-                    <p className="text-muted-foreground mt-2 text-sm">
-                        Chosen: <b className="text-foreground">{done}</b>
-                    </p>
-                </DemoBlock>
+                            </CardContent>
+                        </Card>
+                        <p className="text-muted-foreground mt-2 text-sm">
+                            Last route: <b className="text-foreground">{lastRoute}</b>
+                        </p>
+                    </DemoBlock>
+                </>
             }
             states={
                 <>

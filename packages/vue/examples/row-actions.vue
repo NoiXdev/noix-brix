@@ -6,6 +6,7 @@ const status = ref('In workshop');
 const actions = [
     { label: 'Mark as ready', handler: () => (status.value = 'Ready') },
     { label: 'Order a part', handler: () => (status.value = 'Waiting for a part') },
+    { label: 'Open job card', href: '/jobs/1042' },
 ];
 </script>
 

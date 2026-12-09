@@ -50,6 +50,7 @@ describe('the row actions page', () => {
         const text = container.textContent ?? '';
         expect(text).toContain('Row actions');
         expect(text).toContain('A listing, with both ways in');
+        expect(text).toContain('Link actions');
         expect(text).toContain('Disabled actions, with their hint');
         expect(text).toContain('At the edge of the window, and inside a card that clips');
         expect(text).toContain('More actions than the window has room for');
@@ -163,5 +164,23 @@ describe('the row actions page', () => {
         expect(
             container.querySelectorAll('[data-slot="table-cell"] > [data-slot="row-actions"]'),
         ).toHaveLength(3);
+    });
+
+    // Fails if: the page stops handing an in-app link row to its onNavigate.
+    it('shows the route a link row handed over', async () => {
+        render(<RowActionsView />);
+        await settle();
+        fireEvent.pointerDown(at('kebab-linked')!, {
+            button: 0,
+            ctrlKey: false,
+            pointerType: 'mouse',
+        });
+        await settle();
+        const open = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+            (row) => row.textContent === 'Open job card',
+        )!;
+        fireEvent.click(open, { button: 0 });
+        await settle();
+        expect(document.body.textContent).toContain('Last route: /jobs/w-1042');
     });
 });

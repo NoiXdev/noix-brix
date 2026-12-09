@@ -11,6 +11,7 @@ import {
     TableHeader,
     TableRow,
     type RowAction,
+    type RowMenuAction,
 } from '@noix-dev/brix-vue';
 import { h, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -55,6 +56,15 @@ const guarded: RowAction[] = [
         hint: 'A job with parts on it cannot be deleted',
     },
     { label: 'Cancel job', handler: () => (done.value = 'cancel W-1042'), danger: true },
+];
+
+// Three kinds of link next to a command: a page of this application, which the router follows,
+// a file to save and another site in a new tab, which are the browser's.
+const linked: RowMenuAction[] = [
+    { label: 'Mark as ready', handler: () => (done.value = 'ready W-1042') },
+    { label: 'Open job card', href: '/jobs/w-1042' },
+    { label: 'Download invoice', href: '/invoices/w-1042.pdf', download: true },
+    { label: 'Parts supplier', href: 'https://parts.example.test/w-1042', target: '_blank' },
 ];
 
 const densities = [
@@ -339,6 +349,23 @@ const dots = () => h('span', { 'aria-hidden': 'true' }, '…');
                 <p class="text-muted-foreground mt-2 text-sm">
                     Chosen: <b class="text-foreground">{{ done }}</b>
                 </p>
+            </DemoBlock>
+            <DemoBlock
+                title="Link actions"
+                note="An action with an `href` is a link row: the same menu row over a real anchor.
+                      Open job card is a page of this application and goes through its router;
+                      Download invoice saves a file and Parts supplier opens another site in a new
+                      tab, and both are the browser's. A modified or middle press on any of them is
+                      the browser's too: open in a new tab, copy the link."
+            >
+                <Card>
+                    <CardContent>
+                        <RowActions :actions="linked" kebab-testid="kebab-linked">
+                            <span class="w-20 text-sm font-medium">W-1042</span>
+                            <span class="text-sm">Gravel 700c, frame 54</span>
+                        </RowActions>
+                    </CardContent>
+                </Card>
             </DemoBlock>
         </template>
 

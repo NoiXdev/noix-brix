@@ -1247,6 +1247,42 @@ two right-clicks, so this is a departure and not a limitation of the pattern.
   row's one gesture conditional on what is under the cursor — so it is the owner's call, not a
   defect of the port.
 
+**Link actions.** An action with an `href` (`RowLinkAction`, beside the unchanged `RowAction`)
+is drawn as the menu row the breadcrumbs' folded rows already draw: `MenuItem` as-child over a
+real anchor, with the same classes, hint, danger ink and disabled fade as a command row, so it
+is no new look. An in-app path goes through the application's router (Vue: its registered
+`RouterLink`; React: `onNavigate`); an absolute address, a `target` other than `_self` and a
+`download` are plain anchors and the browser's, and `target="_blank"` adds `rel="noopener"`. A
+disabled link row, and one whose `href` is empty, carries no `href`, because a browser follows a
+disabled anchor that has one; it keeps `aria-disabled` and the arrows step over it.
+
+**`RowActionsMenu`.** The menu half of the family, private: the kebab and the panel (in React
+also the cursor root and its portalled anchor), and no row. `RowActions` composes it inside its
+list row with its DOM, attributes and suites unchanged, and the data table composes it per row.
+It takes `returnFocus`, where focus goes on close instead of the kebab, which a command row also
+holds for a dialog its action opens.
+
+## Pagination: page sizes
+
+No record file; the look is the shipped pager's and nothing on screen is new. `pageSizes` replaces
+the offered sizes and `rangeLabel` the range text, in both packages. On that opt-in path the size
+button names the real `perPage` even when the list does not offer it, and then no row is ticked.
+The default path does the same since the fix that stopped naming a size outside
+`PAGE_SIZE_OPTIONS` as 25.
+
+## Data table: row links, the footer and the row menu
+
+No record file; nothing on screen is new. **The row link** draws the breadcrumbs link's classes
+(`breadcrumbs/Breadcrumbs.vue`, `LINK`) without its muted ink, padding and width cap, so a linked
+cell keeps the cell's own ink and gains the underline on hover and the recipe's outset focus ring.
+**The footer** is the shipped `TableFooter`, `bg-muted/50` and a top rule, with the body's weight:
+`FOOTER` in `DataTable` holds that choice in one constant (its figures are in
+`docs/residuals.md`). **The row menu** is `RowActionsMenu` inside a `row-actions` span in the
+trailing cell, so the density rules for a kebab in a table cell reach it unchanged. Its right-click
+leaves the browser's menu on links, fields, editable text and selected text, which `RowActions`
+does not, and it inherits the departure recorded above: with a menu open, a right-click on another
+row only closes it.
+
 ## The file families: what stage 3 adds without a mockup
 
 `crop-variants.html` covers the crop dialog's variants; nothing else in the file families has a

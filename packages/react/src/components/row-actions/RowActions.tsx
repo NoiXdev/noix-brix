@@ -1,30 +1,22 @@
 import {
     useCallback,
-    useEffect,
-    useId,
-    useLayoutEffect,
-    useRef,
     useState,
     type ComponentPropsWithRef,
-    type CSSProperties,
     type MouseEvent as ReactMouseEvent,
     type ReactNode,
 } from 'react';
-import { createPortal } from 'react-dom';
-import { holdFocusReturn } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
-import { portalBoundaryProps } from '../../lib/portalBoundary';
-import { nodeOr } from '../../lib/slotContent';
-import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
-import { claimRowMenu, type RowAction } from './rowAction';
+import type { LinkNavigate } from '../../lib/linkPress';
+import { RowActionsMenu, type RowMenuPoint } from './RowActionsMenu';
+import type { RowMenuAction } from './rowAction';
 
 export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     /**
-     * The row's actions, in order: each a label and a handler, optionally with a hint, danger ink
-     * or disabled. They fill both the kebab menu and the right-click menu.
+     * The row's actions, in order: each a label and a handler, or a label and an `href` (a
+     * `RowLinkAction`), optionally with a hint, danger ink or disabled. They fill both the kebab
+     * menu and the right-click menu.
      */
-    actions: RowAction[];
+    actions: RowMenuAction[];
     /** The kebab's `data-testid`. */
     kebabTestid?: string;
     /** Accessible name of the kebab, which has no text of its own. Defaults to the contract's `moreActions`. */
@@ -33,40 +25,13 @@ export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     children?: ReactNode;
     /** The character on the kebab. Defaults to `⋮`; an empty node falls back to it. */
     kebabIcon?: ReactNode;
+    /**
+     * Called with the destination and the press for a plain primary press on a link row whose
+     * `href` is an in-app path; cancel the event and route. Unset, every link row is the
+     * browser's.
+     */
+    onNavigate?: LinkNavigate;
 };
-
-/**
- * The panel both paths draw. `onOpenAutoFocus` is a loose prop: the menu engine hands it on to
- * its panel and runs the consumer's handler first, so a `preventDefault()` there replaces the
- * engine's own choice of what to focus (read in `@radix-ui/react-menu` 2.2.2), but the dropdown
- * wrapper's prop type leaves it out.
- */
-function RowActionsPanel({
-    align,
-    onOpenAutoFocus,
-    onCloseAutoFocus,
-    onInteractOutside,
-    children,
-}: {
-    align: 'start' | 'end';
-    onOpenAutoFocus: (event: Event) => void;
-    onCloseAutoFocus?: (event: Event) => void;
-    onInteractOutside?: (event: Event) => void;
-    children: ReactNode;
-}) {
-    return (
-        <MenuContent
-            align={align}
-            className="min-w-36"
-            // private prop of the engine's panel, absent from its public type
-            {...{ onOpenAutoFocus }}
-            onCloseAutoFocus={onCloseAutoFocus}
-            onInteractOutside={onInteractOutside}
-        >
-            {children}
-        </MenuContent>
-    );
-}
 
 /**
  * One row of a listing, with its actions. Every listing row exposes them twice and from the
@@ -161,6 +126,14 @@ function RowActionsPanel({
  * the two hooks `density.css` reaches for inside a table cell. A consumer's `onContextMenu`
  * runs first. The module `rowAction.ts` is the Vue family's `rowActions.ts` under another name,
  * because the two files are one on a case-insensitive filesystem.
+ *
+ * LINK ACTIONS. An action with an `href` (`RowLinkAction`) is a link row: the same menu row over
+ * a real anchor. A plain primary press on an in-app path is handed to `onNavigate`, which cancels
+ * it and routes; an absolute address, a new tab, a download and a modified press are the
+ * browser's.
+ *
+ * The kebab, both roots and the panel are `RowActionsMenu.tsx`, the family's private menu half,
+ * which a data table composes in its own rows; this component is that menu inside a list row.
  */
 export function RowActions({
     actions,
@@ -168,31 +141,21 @@ export function RowActions({
     menuLabel,
     children,
     kebabIcon,
+    onNavigate,
     className,
     onContextMenu,
     ...rest
 }: RowActionsProps) {
-    const labels = useUiLabels();
     /**
      * Whether a menu is open, and where a right-click happened. `point` is `null` when the menu
      * belongs to the kebab, and it is what mounts the cursor path's root: it is set with `open` by
-     * the right press and held until that menu has finished closing (`returnToKebab`), so one
-     * state carries both and a press can never mount the root without opening it.
+     * the right press and held until that menu has finished closing, so one state carries both
+     * and a press can never mount the root without opening it.
      */
-    const [menu, setMenu] = useState<{
-        open: boolean;
-        point: { x: number; y: number } | null;
-    }>({ open: false, point: null });
-    const { open, point } = menu;
-    const cursorOpen = open && point !== null;
-    /** This instance's prefix for hint ids, so two rows on a page never share one. */
-    const uid = useId();
-    const kebabRef = useRef<HTMLButtonElement>(null);
-    const anchorRef = useRef<HTMLSpanElement>(null);
-    /** Set by a press outside the right-click panel, so closing it does not take the focus. */
-    const pressedOutside = useRef(false);
-
-    const label = menuLabel ?? labels.moreActions;
+    const [menu, setMenu] = useState<{ open: boolean; point: RowMenuPoint | null }>({
+        open: false,
+        point: null,
+    });
 
     function openAtPointer(event: ReactMouseEvent<HTMLDivElement>): void {
         onContextMenu?.(event);
@@ -201,7 +164,6 @@ export function RowActions({
             return;
         }
         event.preventDefault();
-        pressedOutside.current = false;
         setMenu({ open: true, point: { x: event.clientX, y: event.clientY } });
     }
 
@@ -209,187 +171,10 @@ export function RowActions({
         (next: boolean) => setMenu((current) => ({ ...current, open: next })),
         [],
     );
-
-    // The engine's own toggles (the kebab, Escape, an outside press, a chosen row) come through
-    // here, and none of them has a cursor.
-    function onKebabOpenChange(next: boolean): void {
-        if (next) {
-            setMenu({ open: true, point: null });
-        } else {
-            setOpen(false);
-        }
-    }
-
-    // The engine's default focuses the panel itself on a pointer open and the first row on a
-    // key open. The source put focus on the first action either way, and a right-click that
-    // leaves nothing focused is a menu a keyboard user has to find first.
-    function focusFirstAction(event: Event): void {
-        event.preventDefault();
-        const panel = event.target as HTMLElement | null;
-        const first = panel?.querySelector<HTMLElement>('[role="menuitem"]:not([data-disabled])');
-        (first ?? panel)?.focus({ preventScroll: true });
-    }
-
-    // Only a right click (or ctrl+left, which is one on macOS) leaves focus where the press put
-    // it: the engine's own rule, because a modal menu makes the page inert, so any other press
-    // outside cannot have moved focus anywhere.
-    function markPressedOutside(event: Event): void {
-        const original = (event as CustomEvent<{ originalEvent: PointerEvent }>).detail
-            ?.originalEvent;
-        if (original && (original.button === 2 || (original.button === 0 && original.ctrlKey))) {
-            pressedOutside.current = true;
-        }
-    }
-
-    function returnToKebab(event: Event): void {
-        event.preventDefault();
-        if (!pressedOutside.current) {
-            kebabRef.current?.focus({ preventScroll: true });
-        }
-        pressedOutside.current = false;
-        // The engine has finished closing the cursor menu and handed back the focus, so its root
-        // can go. A right press that opened it again in the meantime keeps it.
-        setMenu((current) => (current.open ? current : { open: false, point: null }));
-    }
-
-    const closeMenu = useCallback(() => setOpen(false), [setOpen]);
-
-    /**
-     * The kebab speaks for both paths (KEBAB STATE in the docblock). Its own trigger writes the
-     * kebab root's state, which is closed while the cursor menu is open, so after every commit
-     * this restates `aria-expanded` as the row's state and, while the cursor menu is open, points
-     * `aria-controls` at that menu's panel. On every other commit the kebab root's own value is
-     * already the truth and stands; a value this wrote and React never rewrites is taken back.
-     */
-    useLayoutEffect(() => {
-        const kebab = kebabRef.current;
-        if (kebab === null) {
-            return;
-        }
-        // Written only when it differs, so a render that changes nothing leaves the kebab's
-        // attributes (and any observer of them) alone.
-        const write = (name: string, value: string | null): void => {
-            if (kebab.getAttribute(name) === value) {
-                return;
-            }
-            if (value === null) {
-                kebab.removeAttribute(name);
-            } else {
-                kebab.setAttribute(name, value);
-            }
-        };
-        write('aria-expanded', String(open));
-        const cursorPanel = cursorOpen ? anchorRef.current?.getAttribute('aria-controls') : null;
-        if (cursorPanel) {
-            write('aria-controls', cursorPanel);
-        } else if (!open) {
-            write('aria-controls', null);
-        }
-    });
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-        const release = claimRowMenu(closeMenu);
-        /**
-         * A scroll anywhere but inside the panel closes the menu, because the panel is fixed to
-         * the window and its row would move away under it. The panel's **own** scroll is the
-         * exception and not a nicety: a menu longer than the window caps its height and scrolls
-         * inside that cap (`menu/menuClasses.ts`), and the capture listener below sees that
-         * scroll like any other, so without this guard the first ArrowDown past the cap closes
-         * the menu and the rows the cap exists to reach are unreachable again by a second route.
-         */
-        const onScrollAnywhere = (event: Event): void => {
-            const target = event.target;
-            if (
-                target instanceof Element &&
-                target.closest('[data-slot="menu-content"]') !== null
-            ) {
-                return;
-            }
-            closeMenu();
-        };
-        // Capture: a scroll inside any box (a table's own) does not bubble.
-        window.addEventListener('scroll', onScrollAnywhere, true);
-        return () => {
-            release();
-            window.removeEventListener('scroll', onScrollAnywhere, true);
-        };
-    }, [open, closeMenu]);
-
-    function itemClass(action: RowAction): string | undefined {
-        if (action.disabled === true) {
-            // Nothing. A disabled row is the shared recipe's `opacity-50` over
-            // `--popover-foreground` and no more: an ink on top of that opacity halves the label
-            // against the panel (1.96-2.92 where the shared form reads 3.33-5.12, in the six
-            // theme/mode pairs). Both are WCAG-exempt, so no gate sees it, and
-            // `portability.test.ts` cannot: it checks the opacity token, not an ink change. A
-            // disabled row in one menu reading as a different kind of unavailable from a disabled
-            // row in the next is exactly what the recipe exists to prevent.
-            //
-            // `cursor-not-allowed` and `data-disabled:pointer-events-auto` are not there either:
-            // both existed so a `title` tooltip could be hovered, and the reason is on the row.
-            return undefined;
-        }
-        // The destructive ink is the row's resting ink only. Highlighted, the row takes the shared
-        // `accent-foreground` (12.80 to 16.42): `--destructive` on the `--accent` wash is **4.495**
-        // in kingfisher light, under the 4.5 a 12.5px label needs (it is 4.64 to 5.76 in the
-        // other five pairs, and 4.90 to 6.86 on the popover at rest).
-        return action.danger === true ? 'text-destructive' : undefined;
-    }
-
-    /**
-     * The quiet text beside a label, for an action that carries a hint. On an enabled row it is
-     * the package's hint ink. On a **disabled** row it is the row's own ink at the row's own
-     * fade and nothing more, for the reason the disabled row above takes no ink of its own: the
-     * row is already at `opacity-50`, and the quiet ink underneath that fade measures 1.96-2.92
-     * against the panel where the row's own reads 3.33-5.12. The reason an action is unavailable
-     * is the last thing to dim twice.
-     */
-    function hintClass(action: RowAction): string {
-        return action.disabled === true ? 'text-[11px]' : menuItemHintClass;
-    }
-
-    /** A hint's own id, so the row can point `aria-describedby` at it. */
-    function hintId(index: number): string {
-        return `${uid}-hint-${index}`;
-    }
-
-    const rows = actions.map((action, index) => (
-        <MenuItem
-            // Prefixed, as `DropdownItems` does: React compares keys as strings, so a `testid`
-            // of "0" would otherwise collide with the unnamed row at index 0.
-            key={action.testid === undefined ? `i:${index}` : `t:${action.testid}`}
-            data-testid={action.testid}
-            disabled={action.disabled === true}
-            aria-describedby={action.hint === undefined ? undefined : hintId(index)}
-            className={itemClass(action)}
-            onSelect={() => {
-                // The cursor path's trigger is the hidden anchor, which cannot take the focus back
-                // from a dialog the action opens; the kebab is held first and wins (FOCUS above).
-                holdFocusReturn(kebabRef.current);
-                action.handler();
-            }}
-        >
-            <span>{action.label}</span>
-            {action.hint !== undefined && (
-                <span id={hintId(index)} className={hintClass(action)}>
-                    {action.hint}
-                </span>
-            )}
-        </MenuItem>
-    ));
-
-    // A zero-size box at the cursor, which is all the collision logic asks of an anchor.
-    const anchorStyle: CSSProperties = {
-        position: 'fixed',
-        left: point?.x,
-        top: point?.y,
-        width: 0,
-        height: 0,
-        pointerEvents: 'none',
-    };
+    const setPoint = useCallback(
+        (next: RowMenuPoint | null) => setMenu((current) => ({ ...current, point: next })),
+        [],
+    );
 
     return (
         <div
@@ -402,46 +187,17 @@ export function RowActions({
             onContextMenu={openAtPointer}
         >
             {children}
-            <MenuRoot open={open && point === null} onOpenChange={onKebabOpenChange}>
-                <MenuTrigger asChild>
-                    <button
-                        ref={kebabRef}
-                        type="button"
-                        data-testid={kebabTestid}
-                        aria-label={label}
-                        className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                    >
-                        {nodeOr(kebabIcon, '⋮')}
-                    </button>
-                </MenuTrigger>
-                <RowActionsPanel align="end" onOpenAutoFocus={focusFirstAction}>
-                    {rows}
-                </RowActionsPanel>
-            </MenuRoot>
-            {point !== null && (
-                <MenuRoot open={cursorOpen} onOpenChange={setOpen}>
-                    {createPortal(
-                        <MenuTrigger asChild>
-                            <span
-                                ref={anchorRef}
-                                aria-hidden="true"
-                                aria-label={label}
-                                style={anchorStyle}
-                                {...portalBoundaryProps()}
-                            />
-                        </MenuTrigger>,
-                        document.body,
-                    )}
-                    <RowActionsPanel
-                        align="start"
-                        onOpenAutoFocus={focusFirstAction}
-                        onCloseAutoFocus={returnToKebab}
-                        onInteractOutside={markPressedOutside}
-                    >
-                        {rows}
-                    </RowActionsPanel>
-                </MenuRoot>
-            )}
+            <RowActionsMenu
+                actions={actions}
+                kebabTestid={kebabTestid}
+                menuLabel={menuLabel}
+                open={menu.open}
+                onOpenChange={setOpen}
+                point={menu.point}
+                onPointChange={setPoint}
+                onNavigate={onNavigate}
+                kebabIcon={kebabIcon}
+            />
         </div>
     );
 }

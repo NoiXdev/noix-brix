@@ -1,2 +1,2 @@
 export { default as RowActions } from './RowActions.vue';
-export type { RowAction } from './rowActions';
+export type { RowAction, RowLinkAction, RowMenuAction } from './rowActions';

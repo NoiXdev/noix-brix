@@ -22,10 +22,10 @@
         "props": [
           {
             "name": "actions",
-            "type": "RowAction[]",
+            "type": "RowMenuAction[]",
             "required": true,
             "default": null,
-            "description": "The row's actions, in order: each a label and a handler, optionally with a hint, danger ink or disabled. They fill both the kebab menu and the right-click menu.",
+            "description": "The row's actions, in order: each a label and a handler, or a label and an `href` (a `RowLinkAction`), optionally with a hint, danger ink or disabled. They fill both the kebab menu and the right-click menu.",
             "kind": "prop",
             "source": "brix"
           },
@@ -65,8 +65,8 @@
         "exposed": []
       }
     ],
-    "types": ["RowAction"],
-    "example": "<script setup lang=\"ts\">\nimport { RowActions } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst status = ref('In workshop');\nconst actions = [\n    { label: 'Mark as ready', handler: () => (status.value = 'Ready') },\n    { label: 'Order a part', handler: () => (status.value = 'Waiting for a part') },\n];\n</script>\n\n<template>\n    <RowActions :actions=\"actions\">Job 1042: {{ status }}</RowActions>\n</template>\n"
+    "types": ["RowAction", "RowLinkAction", "RowMenuAction"],
+    "example": "<script setup lang=\"ts\">\nimport { RowActions } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst status = ref('In workshop');\nconst actions = [\n    { label: 'Mark as ready', handler: () => (status.value = 'Ready') },\n    { label: 'Order a part', handler: () => (status.value = 'Waiting for a part') },\n    { label: 'Open job card', href: '/jobs/1042' },\n];\n</script>\n\n<template>\n    <RowActions :actions=\"actions\">Job 1042: {{ status }}</RowActions>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -82,10 +82,10 @@
         "props": [
           {
             "name": "actions",
-            "type": "RowAction[]",
+            "type": "RowMenuAction[]",
             "required": true,
             "default": null,
-            "description": "The row's actions, in order: each a label and a handler, optionally with a hint, danger ink or disabled. They fill both the kebab menu and the right-click menu.",
+            "description": "The row's actions, in order: each a label and a handler, or a label and an `href` (a `RowLinkAction`), optionally with a hint, danger ink or disabled. They fill both the kebab menu and the right-click menu.",
             "kind": "prop",
             "source": "brix"
           },
@@ -124,6 +124,15 @@
             "description": "The character on the kebab. Defaults to `⋮`; an empty node falls back to it.",
             "kind": "render",
             "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called with the destination and the press for a plain primary press on a link row whose `href` is an in-app path; cancel the event and route. Unset, every link row is the browser's.",
+            "kind": "callback",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -132,7 +141,7 @@
         "exposed": []
       }
     ],
-    "types": ["RowAction"],
-    "example": "import { RowActions } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [status, setStatus] = useState('In workshop');\n    const actions = [\n        { label: 'Mark as ready', handler: () => setStatus('Ready') },\n        { label: 'Order a part', handler: () => setStatus('Waiting for a part') },\n    ];\n    return <RowActions actions={actions}>Job 1042: {status}</RowActions>;\n}\n"
+    "types": ["RowAction", "RowLinkAction", "RowMenuAction"],
+    "example": "import { RowActions } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [status, setStatus] = useState('In workshop');\n    const actions = [\n        { label: 'Mark as ready', handler: () => setStatus('Ready') },\n        { label: 'Order a part', handler: () => setStatus('Waiting for a part') },\n        { label: 'Open job card', href: '/jobs/1042' },\n    ];\n    return <RowActions actions={actions}>Job 1042: {status}</RowActions>;\n}\n"
   }
 }

@@ -1111,10 +1111,10 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Seven kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **thirty declarations**, out of
-the **forty-three** lines that grep prints. The other thirteen are not declarations: eleven
+the **forty-four** lines that grep prints. The other fourteen are not declarations: twelve
 assertions and comments in the suites (`portability.test.ts` three, one each in
 `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog` and `SearchSelect`, the last an
-inline snapshot, and two in `DataTable`'s) and two comments in production source,
+inline snapshot, and three in `DataTable`'s) and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
 utility adds a line to the grep it is describing, so these three numbers have to be re-derived
@@ -1220,11 +1220,11 @@ table might cover the ring's end (`docs/residuals.md`).
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **fifty-two** lines: **thirty**
+`grep -rn ring-inset packages/react/src` prints **fifty-three** lines: **thirty**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's five, the third kind's thirteen, and one each of the fourth, fifth, sixth and seventh), **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **nineteen** lines in the suites. The counts above are the
+docblock in `AutoFillDialog.tsx`) and **twenty** lines in the suites. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
@@ -1660,7 +1660,9 @@ code:
   Vue families open on the click (ADR 0023). A suite opens them with `pointerDown`, and a bare
   `click` opens nothing, which all five suites pin. A data table head with `sortChoices` is a
   sixth: its menu opens the same way (probed), and its suite opens it with `pointerDown` and pins
-  the bare click too.
+  the bare click too. The data table's row kebab (`rowActions`) is a seventh, `RowActionsMenu`'s
+  kebab: `RowActionsMenu`'s suite opens it with `pointerDown`, and the table's opens it so and
+  pins the bare click.
 - **The families that draw a `to` link take one prop the Vue families do not.** The Vue row
   resolves the application's router link and the React package knows no router, so `NavSidebar`
   (and a lone `NavItem`), `Breadcrumbs`, `StatTile`, `TimerChip` and `UserMenu` take
@@ -1670,7 +1672,9 @@ code:
   every row the column draws, in the drawer and in every flyout panel (`docs/residuals.md`). A
   menu row it cancels (a folded crumb, a `UserMenu` link row) is closed by the family itself,
   because the menu library skips its own select on a cancelled click, and the `UserMenu` row
-  still calls `onSelect`.
+  still calls `onSelect`. `RowActions` and `DataTable` take `onNavigate` the same way, for a
+  menu's link rows and the table's row links, and only for an in-app path with no `download`
+  (`routesInApp` in `lib/linkPress.ts`; the Vue twin is `useAnchorDoor`).
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue
   provider does not feed a React tree, on purpose (ADR 0020).

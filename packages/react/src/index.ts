@@ -88,7 +88,7 @@ export type { DropdownItem } from './components/dropdown';
 export { SplitButton } from './components/split-button';
 export type { SplitButtonItem } from './components/split-button';
 export { RowActions } from './components/row-actions';
-export type { RowAction } from './components/row-actions';
+export type { RowAction, RowLinkAction, RowMenuAction } from './components/row-actions';
 export { UserMenu } from './components/user-menu';
 export type { UserMenuItem } from './components/user-menu';
 export { Pagination } from './components/pagination';
