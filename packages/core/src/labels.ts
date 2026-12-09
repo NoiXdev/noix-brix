@@ -690,6 +690,22 @@ export interface UiLabels {
     multiSelectAdded: string;
     /** What a multi-select announces when a value is removed. */
     multiSelectRemoved: string;
+    /** What a tag input's chips are called in the chip list's name, unless the caller names them. */
+    tagInputListLabel: string;
+    /** A tag's remove button; `{tag}` is the tag. */
+    tagInputRemove: string;
+    /** What a tag input announces when a tag is added. */
+    tagInputAdded: string;
+    /** What a tag input announces when a tag is removed. */
+    tagInputRemoved: string;
+    /** The line under a tag input when the text repeats a tag; also announced. */
+    tagInputDuplicate: string;
+    /** What a tag input announces after a split paste; `{added}` and `{refused}` count the parts. */
+    tagInputPasted: string;
+    /** A full tag input's placeholder; `{count}` is how many tags it holds, `{max}` the limit. */
+    tagInputCount: string;
+    /** The foot of a tag input's suggestion panel; `{term}` is the text as typed. */
+    tagInputSuggestionHint: string;
 }
 
 /**
@@ -1058,6 +1074,14 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     multiSelectLimitReached: 'Limit reached',
     multiSelectAdded: '{label} added. {count} chosen.',
     multiSelectRemoved: '{label} removed. {count} chosen.',
+    tagInputListLabel: 'Tags',
+    tagInputRemove: 'Remove tag {tag}',
+    tagInputAdded: 'Tag {tag} added',
+    tagInputRemoved: 'Tag {tag} removed',
+    tagInputDuplicate: '{tag} is already a tag.',
+    tagInputPasted: '{added} tags added, {refused} refused',
+    tagInputCount: '{count} of {max} tags',
+    tagInputSuggestionHint: 'Enter adds "{term}" as typed; ↓ picks a suggestion.',
 });
 
 /** Fills `{name}` placeholders in a label template; an unknown placeholder stays as written. */

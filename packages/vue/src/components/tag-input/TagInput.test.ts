@@ -1,0 +1,372 @@
+import { mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, nextTick, ref } from 'vue';
+import FormField from '../form-field/FormField.vue';
+import TagInput from './TagInput.vue';
+
+const LOWER = /^[a-z0-9-]+$/;
+const validate = (tag: string) =>
+    LOWER.test(tag) ? undefined : 'Tags take lowercase letters, digits and dashes.';
+
+const mounted: VueWrapper[] = [];
+afterEach(() => {
+    vi.useRealTimers();
+    while (mounted.length > 0) mounted.pop()?.unmount();
+    document.body.innerHTML = '';
+});
+
+/** Mounts the field with its own model, so every change is drawn, and records each one. */
+function render(props: Record<string, unknown> = {}) {
+    const changes: string[][] = [];
+    const refusals: (string | null)[] = [];
+    const model = ref<string[]>((props.modelValue as string[]) ?? []);
+    const Host = defineComponent({
+        setup() {
+            return () =>
+                h(TagInput, {
+                    ...props,
+                    modelValue: model.value,
+                    'onUpdate:modelValue': (next: string[]) => {
+                        changes.push(next);
+                        model.value = next;
+                    },
+                    'onRefusal-change': (message: string | null) => refusals.push(message),
+                });
+        },
+    });
+    const wrapper = mount(Host, { attachTo: document.body });
+    mounted.push(wrapper);
+    const input = () => wrapper.get<HTMLInputElement>('[data-slot="tag-input-input"]');
+    return { wrapper, changes, refusals, model, input };
+}
+
+/** Types `text` and presses `key`, the way a person does: the text lands, then the key. */
+async function type(wrapper: VueWrapper, text: string, key?: string) {
+    const input = wrapper.get<HTMLInputElement>('[data-slot="tag-input-input"]');
+    await input.setValue(text);
+    if (key) await input.trigger('keydown', { key });
+    await nextTick();
+}
+
+function paste(wrapper: VueWrapper, text: string) {
+    const input = wrapper.get('[data-slot="tag-input-input"]').element;
+    const event = new Event('paste', { bubbles: true, cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
+    input.dispatchEvent(event);
+    return nextTick();
+}
+
+const removeButtons = (wrapper: VueWrapper) =>
+    wrapper.findAll<HTMLButtonElement>('[data-slot="tag-input-chips"] li button');
+
+describe('TagInput', () => {
+    it('commits on Enter and on a comma, trimmed, and never the separator', async () => {
+        const { wrapper, changes, input } = render();
+        await type(wrapper, ' warranty ', ',');
+        await type(wrapper, 'e-bike', 'Enter');
+        expect(changes.at(-1)).toEqual(['warranty', 'e-bike']);
+        expect(input().element.value).toBe('');
+        await type(wrapper, '   ', 'Enter');
+        expect(changes).toHaveLength(2);
+    });
+
+    it('takes other separators, and splits text that arrives with one in it', async () => {
+        const { wrapper, changes, input } = render({ separators: [',', ';'] });
+        await type(wrapper, 'brakes', ';');
+        expect(changes.at(-1)).toEqual(['brakes']);
+        await type(wrapper, 'wheels,tyr');
+        expect(changes.at(-1)).toEqual(['brakes', 'wheels']);
+        expect(input().element.value).toBe('tyr');
+    });
+
+    it('keeps refused text and clears the refusal on the next keystroke', async () => {
+        const { wrapper, changes, refusals, input } = render({ validate });
+        await type(wrapper, 'Rear Brake!', 'Enter');
+        expect(input().element.value).toBe('Rear Brake!');
+        expect(refusals).toEqual(['Tags take lowercase letters, digits and dashes.']);
+        expect(changes).toEqual([]);
+        expect(wrapper.get('[data-slot="tag-input-box"]').attributes('aria-invalid')).toBe('true');
+        expect(input().attributes('aria-invalid')).toBe('true');
+        await type(wrapper, 'Rear Brake!x');
+        expect(refusals.at(-1)).toBeNull();
+        expect(
+            wrapper.get('[data-slot="tag-input-box"]').attributes('aria-invalid'),
+        ).toBeUndefined();
+    });
+
+    it('normalises before validating', async () => {
+        const { wrapper, changes, refusals } = render({
+            validate,
+            normalise: (tag: string) => tag.toLowerCase().replace(/\s+/g, '-'),
+        });
+        await type(wrapper, 'Rear Brake', 'Enter');
+        expect(refusals).toEqual([]);
+        expect(changes.at(-1)).toEqual(['rear-brake']);
+    });
+
+    it('marks a duplicate without refusing, ignoring case', async () => {
+        vi.useFakeTimers();
+        const { wrapper, changes, refusals, input } = render({
+            modelValue: ['warranty', 'e-bike'],
+        });
+        await type(wrapper, 'Warranty', 'Enter');
+        expect(changes).toEqual([]);
+        expect(refusals).toEqual([]);
+        expect(input().element.value).toBe('Warranty');
+        const status = wrapper.get('[data-slot="tag-input-status"]');
+        expect(status.text()).toBe('Warranty is already a tag.');
+        expect(input().attributes('aria-describedby')).toContain(status.attributes('id'));
+        const chip = wrapper.findAll('[data-slot="tag-input-chips"] li')[0]!.element
+            .firstElementChild!;
+        expect(chip.className).toContain('motion-safe:ring-warning');
+        vi.advanceTimersByTime(1200);
+        await nextTick();
+        expect(chip.className).not.toContain('motion-safe:ring-warning');
+        await type(wrapper, 'Warrantyx');
+        expect(wrapper.find('[data-slot="tag-input-status"]').exists()).toBe(false);
+    });
+
+    it('compares exactly with caseSensitive', async () => {
+        const { wrapper, changes } = render({ modelValue: ['warranty'], caseSensitive: true });
+        await type(wrapper, 'Warranty', 'Enter');
+        expect(changes.at(-1)).toEqual(['warranty', 'Warranty']);
+    });
+
+    it('splits a paste and keeps the first refused part', async () => {
+        const { wrapper, changes, refusals, input } = render({
+            modelValue: ['warranty'],
+            validate,
+        });
+        await paste(wrapper, 'tubeless, wheel-true\nRush!');
+        expect(changes.at(-1)).toEqual(['warranty', 'tubeless', 'wheel-true']);
+        expect(input().element.value).toBe('Rush!');
+        expect(refusals).toEqual(['Tags take lowercase letters, digits and dashes.']);
+        await nextTick();
+        expect(wrapper.get('[role="status"]').text()).toBe('2 tags added, 1 refused');
+    });
+
+    it('lets a paste with no separator land as text', async () => {
+        const { wrapper, changes } = render();
+        await paste(wrapper, 'tubeless');
+        expect(changes).toEqual([]);
+    });
+
+    it('does not commit on Tab or on blur', async () => {
+        const { wrapper, changes, input } = render();
+        await type(wrapper, 'warranty', 'Tab');
+        await input().trigger('blur');
+        expect(changes).toEqual([]);
+        expect(input().element.value).toBe('warranty');
+    });
+
+    it('commits on blur with commitOnBlur', async () => {
+        const { wrapper, changes } = render({ commitOnBlur: true });
+        await type(wrapper, 'warranty');
+        await wrapper.get('[data-slot="tag-input-input"]').trigger('blur');
+        expect(changes.at(-1)).toEqual(['warranty']);
+    });
+
+    it('skips a locked tag on Backspace, and draws its lock and reason', async () => {
+        const { wrapper, changes } = render({
+            modelValue: ['warranty', 'booked-online'],
+            isLocked: (tag: string) => tag === 'booked-online',
+            lockedReason: () => 'set by the booking form',
+        });
+        const lockedChip = wrapper.findAll('[data-slot="tag-input-chips"] li')[1]!;
+        expect(lockedChip.find('button').exists()).toBe(false);
+        expect(lockedChip.text()).toContain('set by the booking form');
+        await wrapper.get('[data-slot="tag-input-input"]').trigger('keydown', { key: 'Backspace' });
+        expect(changes.at(-1)).toEqual(['booked-online']);
+    });
+
+    it('names each remove button after its tag, and removes from it', async () => {
+        const { wrapper, changes } = render({ modelValue: ['warranty', 'e-bike'] });
+        const buttons = removeButtons(wrapper);
+        expect(buttons.map((b) => b.attributes('aria-label'))).toEqual([
+            'Remove tag warranty',
+            'Remove tag e-bike',
+        ]);
+        await buttons[0]!.trigger('click');
+        expect(changes.at(-1)).toEqual(['e-bike']);
+        await nextTick();
+        await nextTick();
+        expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove tag e-bike');
+    });
+
+    it('moves from the input to the last remove button and back', async () => {
+        const { wrapper, input } = render({ modelValue: ['warranty', 'e-bike'] });
+        input().element.focus();
+        await input().trigger('keydown', { key: 'ArrowLeft' });
+        expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove tag e-bike');
+        await removeButtons(wrapper)[1]!.trigger('keydown', { key: 'ArrowRight' });
+        expect(document.activeElement).toBe(input().element);
+    });
+
+    it('reads only at max, and keeps the chips removable', async () => {
+        const { wrapper, changes, input } = render({
+            modelValue: ['warranty', 'tubeless', 'rush'],
+            max: 3,
+        });
+        expect(input().attributes('readonly')).toBeDefined();
+        expect(input().attributes('placeholder')).toBe('3 of 3 tags');
+        await type(wrapper, 'more', 'Enter');
+        expect(changes).toEqual([]);
+        await removeButtons(wrapper)[0]!.trigger('click');
+        expect(changes.at(-1)).toEqual(['tubeless', 'rush']);
+    });
+
+    it('announces an addition and a removal', async () => {
+        const { wrapper } = render();
+        await type(wrapper, 'warranty', 'Enter');
+        await nextTick();
+        expect(wrapper.get('[role="status"]').text()).toBe('Tag warranty added');
+        await wrapper.get('[data-slot="tag-input-input"]').trigger('keydown', { key: 'Backspace' });
+        await nextTick();
+        await nextTick();
+        expect(wrapper.get('[role="status"]').text()).toBe('Tag warranty removed');
+    });
+
+    it('names the chip list with its label and count', () => {
+        const { wrapper } = render({ modelValue: ['warranty', 'e-bike'] });
+        const list = wrapper.get('[data-slot="tag-input-chips"]');
+        expect(document.getElementById(list.attributes('aria-labelledby')!)?.textContent).toBe(
+            'Tags: 2',
+        );
+    });
+
+    it('is a combobox only with suggestions', () => {
+        const plain = render();
+        expect(plain.input().attributes('role')).toBeUndefined();
+        expect(plain.input().attributes('aria-expanded')).toBeUndefined();
+        const offered = render({ suggestions: [{ value: 'wheel-true', label: 'wheel-true' }] });
+        expect(offered.input().attributes('role')).toBe('combobox');
+        expect(offered.input().attributes('aria-expanded')).toBe('false');
+    });
+
+    const suggestions = [
+        { value: 'wheel-true', label: 'wheel-true' },
+        { value: 'wheel-build', label: 'wheel-build' },
+        { value: 'warranty', label: 'warranty' },
+    ];
+
+    it('highlights no suggestion until an arrow, so Enter commits the typed text', async () => {
+        const { wrapper, changes, input } = render({ suggestions });
+        await type(wrapper, 'wh');
+        expect(input().attributes('aria-expanded')).toBe('true');
+        expect(wrapper.findAll('[data-slot="tag-input-suggestion"]')).toHaveLength(2);
+        expect(wrapper.find('[data-slot="tag-input-suggestion"][data-active]').exists()).toBe(
+            false,
+        );
+        expect(wrapper.get('[data-slot="tag-input-panel"]').text()).toContain(
+            'Enter adds "wh" as typed; ↓ picks a suggestion.',
+        );
+        await input().trigger('keydown', { key: 'Enter' });
+        expect(changes.at(-1)).toEqual(['wh']);
+    });
+
+    it("commits a chosen suggestion's value", async () => {
+        const { wrapper, changes, input } = render({ suggestions });
+        await type(wrapper, 'wh', 'ArrowDown');
+        expect(input().attributes('aria-activedescendant')).toBe(
+            wrapper.get('[data-slot="tag-input-suggestion"][data-active]').attributes('id'),
+        );
+        await input().trigger('keydown', { key: 'ArrowDown' });
+        await input().trigger('keydown', { key: 'Enter' });
+        expect(changes.at(-1)).toEqual(['wheel-build']);
+        expect(input().element.value).toBe('');
+        expect(input().attributes('aria-expanded')).toBe('false');
+    });
+
+    it('chooses a suggestion by pointer, and offers no tag that is already there', async () => {
+        const { wrapper, changes } = render({ suggestions, modelValue: ['warranty'] });
+        await type(wrapper, 'w');
+        const rows = wrapper.findAll('[data-slot="tag-input-suggestion"]');
+        expect(rows.map((row) => row.text())).toEqual(['wheel-true', 'wheel-build']);
+        await rows[0]!.trigger('click');
+        expect(changes.at(-1)).toEqual(['warranty', 'wheel-true']);
+    });
+
+    it('closes the panel on Escape and leaves a closed Escape alone', async () => {
+        const { wrapper, input } = render({ suggestions });
+        await type(wrapper, 'wh');
+        const open = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+        input().element.dispatchEvent(open);
+        await nextTick();
+        expect(open.defaultPrevented).toBe(true);
+        expect(input().attributes('aria-expanded')).toBe('false');
+        const closed = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+        input().element.dispatchEvent(closed);
+        expect(closed.defaultPrevented).toBe(false);
+    });
+
+    it('emits search with serverFilter and draws the loading line', async () => {
+        vi.useFakeTimers();
+        const { wrapper } = render({ suggestions: [], serverFilter: true, loading: true });
+        await type(wrapper, 'wh');
+        expect(wrapper.get('[data-slot="tag-input-panel"]').text()).toContain('Loading');
+        vi.advanceTimersByTime(250);
+        const host = wrapper.findComponent(TagInput);
+        expect(host.emitted('search')?.at(-1)).toEqual(['wh']);
+    });
+
+    it('takes everything out of use when disabled, and draws static chips when read only', async () => {
+        const off = render({ modelValue: ['warranty'], disabled: true });
+        expect(off.input().attributes('disabled')).toBeDefined();
+        expect(removeButtons(off.wrapper)).toHaveLength(0);
+        expect(off.wrapper.get('[data-slot="tag-input-box"]').classes()).toContain('opacity-50');
+        const still = render({ modelValue: ['warranty'], readonly: true });
+        expect(removeButtons(still.wrapper)).toHaveLength(0);
+        expect(still.input().attributes('readonly')).toBeDefined();
+        expect(still.wrapper.get('[data-slot="tag-input-box"]').classes()).toContain(
+            'border-dashed',
+        );
+        await type(still.wrapper, 'more', 'Enter');
+        expect(still.changes).toEqual([]);
+    });
+
+    it('binds a form field attrs', () => {
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        FormField,
+                        { label: 'Job tags', error: 'Something is wrong.', required: true },
+                        {
+                            default: ({ attrs }: { attrs: Record<string, unknown> }) =>
+                                h(TagInput, { ...attrs, modelValue: [], class: 'w-64' }),
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        const input = wrapper.get('[data-slot="tag-input-input"]');
+        const label = wrapper.get('[data-slot="label"]');
+        expect(input.attributes('aria-labelledby')).toBe(label.attributes('id'));
+        expect(input.attributes('id')).toBeTruthy();
+        expect(input.attributes('aria-invalid')).toBe('true');
+        expect(input.attributes('aria-required')).toBe('true');
+        expect(input.attributes('aria-describedby')).toBeTruthy();
+        expect(wrapper.get('[data-slot="tag-input-box"]').attributes('aria-invalid')).toBe('true');
+        expect(wrapper.get('[data-slot="tag-input"]').classes()).toContain('w-64');
+    });
+
+    it('draws no ring under reduced motion: the mark is behind motion-safe', async () => {
+        const { wrapper } = render({ modelValue: ['warranty'] });
+        await type(wrapper, 'warranty', 'Enter');
+        const chip = wrapper.findAll('[data-slot="tag-input-chips"] li')[0]!.element
+            .firstElementChild!;
+        const ringClasses = chip.className.split(' ').filter((c) => c.includes('ring'));
+        expect(ringClasses.length).toBeGreaterThan(0);
+        expect(ringClasses.every((c) => c.startsWith('motion-safe:'))).toBe(true);
+    });
+
+    it("runs a consumer's keydown first", async () => {
+        const seen: boolean[] = [];
+        const { wrapper } = render({
+            onKeydown: (event: KeyboardEvent) => seen.push(event.defaultPrevented),
+        });
+        await type(wrapper, 'warranty', 'Enter');
+        expect(seen).toEqual([false]);
+    });
+});

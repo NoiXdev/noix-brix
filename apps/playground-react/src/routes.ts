@@ -64,6 +64,7 @@ import { RichEditorView } from './views/RichEditorView';
 import { RowActionsView } from './views/RowActionsView';
 import { SearchSelectView } from './views/SearchSelectView';
 import { MultiSelectView } from './views/MultiSelectView';
+import { TagInputView } from './views/TagInputView';
 import { RadioGroupView } from './views/RadioGroupView';
 import { SegmentedChoiceView } from './views/SegmentedChoiceView';
 import { SelectView } from './views/SelectView';
@@ -173,6 +174,7 @@ export const routes: FamilyRoute[] = [
     { path: '/row-actions', family: 'row-actions', view: RowActionsView },
     { path: '/search-select', family: 'search-select', view: SearchSelectView },
     { path: '/multi-select', family: 'multi-select', view: MultiSelectView },
+    { path: '/tag-input', family: 'tag-input', view: TagInputView },
     { path: '/segmented-choice', family: 'segmented-choice', view: SegmentedChoiceView },
     { path: '/radio-group', family: 'radio-group', view: RadioGroupView },
     { path: '/select', family: 'select', view: SelectView },

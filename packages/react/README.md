@@ -578,6 +578,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   in the list, ticked. `max` shuts the picker by itself, `pickerDisabled` shuts it with
   `pickerDisabledReason`, and the chips stay removable. `maxVisible` folds the rest behind a
   "+N more" chip, and `missingLabel` labels a value no option holds.
+- `TagInput`: a field whose value is a list of free-text tags, with `value`, `defaultValue` and
+  `onValueChange`. Enter and each of `separators` commit the trimmed text, and a paste is split on
+  them and on newlines. `validate` refuses with a message that `onRefusalChange` reports, for a
+  `FormField`'s `error`; a duplicate is marked, not refused. `isLocked` and `lockedReason` lock a
+  tag, `max` makes the input read only at the limit, and `suggestions` offer tags in
+  `SearchSelect`'s option model.
 - `ColourPicker`: a colour field. A round swatch and the hex beside it open a panel of fifty
   swatches, a row for typing a hex of your own and an entry for no colour. `value` is `#RRGGBB` or
   `''` for none, with `defaultValue` and `onValueChange`; a colour the palette does not hold is

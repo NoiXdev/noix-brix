@@ -168,6 +168,7 @@ export { SearchSelect } from './components/search-select';
 export type { SearchSelectOption } from './components/search-select';
 export { MultiSelect } from './components/multi-select';
 export type { MultiSelectOption } from './components/multi-select';
+export { TagInput } from './components/tag-input';
 export { BuildStamp } from './components/build-stamp';
 export { RecordAvatar } from './components/record-avatar';
 export { FilePreview } from './components/file-preview';

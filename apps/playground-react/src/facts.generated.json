@@ -790,6 +790,16 @@
     "source": "brix",
     "tests": 1
   },
+  "tag-input": {
+    "composes": {},
+    "deps": ["@noix-dev/brix-core"],
+    "files": 4,
+    "fixed": 0,
+    "lines": 1192,
+    "roles": 16,
+    "source": "brix",
+    "tests": 1
+  },
   "textarea": {
     "composes": {},
     "deps": ["@noix-dev/brix-core"],

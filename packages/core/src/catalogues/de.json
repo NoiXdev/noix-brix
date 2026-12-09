@@ -357,5 +357,13 @@
   "multiSelectMaxReason": "Höchstens {max}. Entfernen Sie einen, um einen anderen zu wählen.",
   "multiSelectLimitReached": "Grenze erreicht",
   "multiSelectAdded": "{label} hinzugefügt. {count} ausgewählt.",
-  "multiSelectRemoved": "{label} entfernt. {count} ausgewählt."
+  "multiSelectRemoved": "{label} entfernt. {count} ausgewählt.",
+  "tagInputListLabel": "Schlagwörter",
+  "tagInputRemove": "Schlagwort {tag} entfernen",
+  "tagInputAdded": "Schlagwort {tag} hinzugefügt",
+  "tagInputRemoved": "Schlagwort {tag} entfernt",
+  "tagInputDuplicate": "{tag} ist schon ein Schlagwort.",
+  "tagInputPasted": "{added} Schlagwörter hinzugefügt, {refused} abgelehnt",
+  "tagInputCount": "{count} von {max} Schlagwörtern",
+  "tagInputSuggestionHint": "Enter übernimmt \"{term}\" wie getippt; ↓ wählt einen Vorschlag."
 }

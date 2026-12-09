@@ -114,6 +114,7 @@ describe('familyFacts, over the real tree', () => {
             'switch',
             'table',
             'tabs',
+            'tag-input',
             'textarea',
             'time-picker',
             'timer-chip',

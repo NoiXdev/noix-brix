@@ -357,5 +357,13 @@
   "multiSelectMaxReason": "Up to {max}. Remove one to choose another.",
   "multiSelectLimitReached": "Limit reached",
   "multiSelectAdded": "{label} added. {count} chosen.",
-  "multiSelectRemoved": "{label} removed. {count} chosen."
+  "multiSelectRemoved": "{label} removed. {count} chosen.",
+  "tagInputListLabel": "Tags",
+  "tagInputRemove": "Remove tag {tag}",
+  "tagInputAdded": "Tag {tag} added",
+  "tagInputRemoved": "Tag {tag} removed",
+  "tagInputDuplicate": "{tag} is already a tag.",
+  "tagInputPasted": "{added} tags added, {refused} refused",
+  "tagInputCount": "{count} of {max} tags",
+  "tagInputSuggestionHint": "Enter adds \"{term}\" as typed; ↓ picks a suggestion."
 }

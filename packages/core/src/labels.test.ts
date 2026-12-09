@@ -299,4 +299,24 @@ describe('formatLabel', () => {
             formatLabel(DEFAULT_UI_LABELS.multiSelectRemoved, { label: 'Hannah Voss', count: 2 }),
         ).toBe('Hannah Voss removed. 2 chosen.');
     });
+
+    it('ships the tag input wording, every tag and count a placeholder', () => {
+        const tag = { tag: 'warranty' };
+        expect(DEFAULT_UI_LABELS.tagInputListLabel).toBe('Tags');
+        expect(formatLabel(DEFAULT_UI_LABELS.tagInputRemove, tag)).toBe('Remove tag warranty');
+        expect(formatLabel(DEFAULT_UI_LABELS.tagInputAdded, tag)).toBe('Tag warranty added');
+        expect(formatLabel(DEFAULT_UI_LABELS.tagInputRemoved, tag)).toBe('Tag warranty removed');
+        expect(formatLabel(DEFAULT_UI_LABELS.tagInputDuplicate, tag)).toBe(
+            'warranty is already a tag.',
+        );
+        expect(formatLabel(DEFAULT_UI_LABELS.tagInputPasted, { added: 2, refused: 1 })).toBe(
+            '2 tags added, 1 refused',
+        );
+        expect(formatLabel(DEFAULT_UI_LABELS.tagInputCount, { count: 3, max: 3 })).toBe(
+            '3 of 3 tags',
+        );
+        expect(formatLabel(DEFAULT_UI_LABELS.tagInputSuggestionHint, { term: 'wh' })).toBe(
+            'Enter adds "wh" as typed; ↓ picks a suggestion.',
+        );
+    });
 });

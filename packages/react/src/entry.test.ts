@@ -150,6 +150,7 @@ describe('the root barrel', () => {
             'TableProgressRow',
             'TableRow',
             'Tabs',
+            'TagInput',
             'TextLimitCounter',
             'Textarea',
             'TimePicker',

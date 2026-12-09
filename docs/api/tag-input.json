@@ -1,0 +1,416 @@
+{
+  "schema": 1,
+  "family": "tag-input",
+  "title": "Tag input",
+  "group": "Controls",
+  "summary": "A field whose value is a list of free-text tags, in the order they were added.",
+  "playground": {
+    "vue": "/tag-input",
+    "react": "/tag-input"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "TagInput",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A field whose value is a list of free-text tags, in the order they were added. It is the multi select's box with a free-text input in place of a query: the tags are chips inside the box, and the input follows the last one.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "The tags, in the order they were added.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The input's id, so a `<label for>` can name it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "separators",
+            "type": "string[]",
+            "required": false,
+            "default": "() => [',']",
+            "description": "The keys that commit the text besides Enter; a paste is split on them and on newlines.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "validate",
+            "type": "(tag: string) => string | undefined",
+            "required": false,
+            "default": "undefined",
+            "description": "Refuses a tag with the message it returns; `undefined` lets it through.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "normalise",
+            "type": "(tag: string) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Rewrites a trimmed tag before it is validated and added.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "caseSensitive",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Compares tags exactly when looking for a duplicate, instead of ignoring case.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "commitOnBlur",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Commits the text when the input loses focus.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The most tags the field holds. At the limit the input is read only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "isLocked",
+            "type": "(tag: string) => boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws a tag with the chip's lock and no remove button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lockedReason",
+            "type": "(tag: string) => string | undefined",
+            "required": false,
+            "default": "undefined",
+            "description": "Why a locked tag is locked, read after it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "suggestions",
+            "type": "readonly SearchSelectOption[]",
+            "required": false,
+            "default": "undefined",
+            "description": "Tags to offer while typing, in `SearchSelect`'s option model; a choice adds its value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "serverFilter",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Stops filtering the suggestions locally: typing emits a debounced `search`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows a loading line in the suggestion panel while the caller fetches.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What the chips are called in the chip list's name; the label contract's \"Tags\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the field and takes every part of it out of use.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the chips without remove buttons; the input takes focus and commits nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The input's placeholder. At `max` it counts the tags instead.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string[]",
+            "description": "The tags, in the order they were added.",
+            "source": "brix"
+          },
+          {
+            "name": "search",
+            "payload": "term: string",
+            "description": "The text typed, debounced by a quarter of a second. Only emitted with `serverFilter`.",
+            "source": "brix"
+          },
+          {
+            "name": "refusal-change",
+            "payload": "message: string | null",
+            "description": "A refusal's message, or `null` once it is cleared by the next keystroke.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { FormField, TagInput } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst tags = ref<string[]>(['booked-online', 'warranty']);\nconst refusal = ref<string | null>(null);\n\nfunction validate(tag: string): string | undefined {\n    return /^[a-z0-9-]+$/.test(tag) ? undefined : 'Tags take lowercase letters, digits and dashes.';\n}\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Job tags\" :error=\"refusal ?? undefined\">\n        <TagInput\n            v-bind=\"attrs\"\n            v-model=\"tags\"\n            :validate=\"validate\"\n            :is-locked=\"(tag) => tag === 'booked-online'\"\n            @refusal-change=\"refusal = $event\"\n        />\n    </FormField>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "TagInput",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A field whose value is a list of free-text tags, in the order they were added. It is the multi select's box with a free-text input in place of a query: the tags are chips inside the box, and the input follows the last one.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the field and takes every part of it out of use.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The most tags the field holds. At the limit the input is read only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The tags, in the order they were added.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The tags the field starts with while it keeps its own value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The tags, in the order they were added.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRefusalChange",
+            "type": "(message: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "A refusal's message, or `null` once it is cleared by the next keystroke.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onSearch",
+            "type": "(term: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The text typed, debounced by a quarter of a second. Only reported with `serverFilter`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "separators",
+            "type": "string[]",
+            "required": false,
+            "default": "DEFAULT_SEPARATORS",
+            "description": "The keys that commit the text besides Enter; a paste is split on them and on newlines.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "validate",
+            "type": "(tag: string) => string | undefined",
+            "required": false,
+            "default": null,
+            "description": "Refuses a tag with the message it returns; `undefined` lets it through.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "normalise",
+            "type": "(tag: string) => string",
+            "required": false,
+            "default": null,
+            "description": "Rewrites a trimmed tag before it is validated and added.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "caseSensitive",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Compares tags exactly when looking for a duplicate, instead of ignoring case.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "commitOnBlur",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Commits the text when the input loses focus.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "isLocked",
+            "type": "(tag: string) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Draws a tag with the chip's lock and no remove button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lockedReason",
+            "type": "(tag: string) => string | undefined",
+            "required": false,
+            "default": null,
+            "description": "Why a locked tag is locked, read after it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "suggestions",
+            "type": "readonly SearchSelectOption[]",
+            "required": false,
+            "default": null,
+            "description": "Tags to offer while typing, in `SearchSelect`'s option model; a choice adds its value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "serverFilter",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Stops filtering the suggestions locally: typing calls a debounced `onSearch`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows a loading line in the suggestion panel while the caller fetches.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the chips are called in the chip list's name; the label contract's \"Tags\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the chips without remove buttons; the input takes focus and commits nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The input's placeholder. At `max` it counts the tags instead.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the root, around the box and the status line.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { FormField, TagInput } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nfunction validate(tag: string): string | undefined {\n    return /^[a-z0-9-]+$/.test(tag) ? undefined : 'Tags take lowercase letters, digits and dashes.';\n}\n\nexport function Example() {\n    const [tags, setTags] = useState<string[]>(['booked-online', 'warranty']);\n    const [refusal, setRefusal] = useState<string | null>(null);\n\n    return (\n        <FormField label=\"Job tags\" error={refusal ?? undefined}>\n            {({ attrs }) => (\n                <TagInput\n                    {...attrs}\n                    value={tags}\n                    onValueChange={setTags}\n                    validate={validate}\n                    isLocked={(tag) => tag === 'booked-online'}\n                    onRefusalChange={setRefusal}\n                />\n            )}\n        </FormField>\n    );\n}\n"
+  }
+}

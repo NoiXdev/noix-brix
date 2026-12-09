@@ -169,6 +169,12 @@ export const routes = [
         component: () => import('./views/MultiSelectView.vue'),
     },
     {
+        path: '/tag-input',
+        name: 'tag-input',
+        meta: { nav: 'Tag input' },
+        component: () => import('./views/TagInputView.vue'),
+    },
+    {
         path: '/morph-select',
         name: 'morph-select',
         meta: { nav: 'Morph select' },
