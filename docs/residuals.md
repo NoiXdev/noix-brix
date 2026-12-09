@@ -3277,3 +3277,47 @@ Object]`. A caller formats such a value first.
 - **Many parts overflow the track**: each keeps its 4px and its 2px gap and cannot shrink.
 - **The playground pages pass `locale="en"`** so their suites read "0.6%" on any runner; that suite
   could not fail on an English runner before the change.
+
+## Pointer drag engine: what jsdom cannot show
+
+`createPointerDrag` in core (ADR 0028) is held by `pointerDrag.test.ts` with synthetic pointer
+events, injected rects and scrollers and fake timers. jsdom has no layout, no pointer capture, no
+scrolling and no compositor, so none of the following has been seen, and the first family that
+wires the engine owes a look in a real browser:
+
+- **The guard on a real finger.** That the root `guard()`'s cancelled `touchmove` stops the page
+  scrolling under a dragging finger in Safari on iOS and Chrome on Android, and that a finger
+  moved before 250 ms scrolls the list (the browser's `pointercancel` is faked in the suite).
+- **The capture.** That a mouse drag keeps reporting after the pointer leaves the window; that a
+  capture taken at the drag's begin, after a finger's implicit capture on a child of the handle,
+  reports a lost capture at that child only (ignored); and that a click on a link or a button
+  inside a handle pressed and not dragged reaches it (no capture is taken before the drag).
+- **The click after a release.** That the one click a release fires is the one swallowed in every
+  browser, wherever it is dispatched; the engine swallows the next click in the capture phase, or
+  none after a zero-delay timer.
+- **The long press.** Whether the guard's `contextmenu` cancel is enough to keep the callout off a
+  handle on iOS, or a family also needs `[-webkit-touch-callout:none]`.
+- **Auto-scroll's feel.** The speed (960 px/s at the edge, linear over 40px) is the default, not
+  a measured choice.
+- **Right-to-left.** The index for a horizontal flow is reversed when the container's direction is
+  `rtl`; that it matches what a reader sees has not been looked at.
+- **A slot that pushes items.** Rects are measured when the drag starts and on a scroll or a
+  resize, so a board's slot that moves the cards after it puts the measured rects off the drawn
+  ones until the next re-measure.
+
+Parked from the branch review, one line each:
+
+- **A tap's click on touch.** The click swallower lasts one task, a mouse's timing; whether a held
+  press lifted unmoved fires a click after `touchend` that lands (a drop, then a lift) wants a device.
+- **Nested scrollers.** Auto-scroll drives one scroller per axis; a panel inside a scrolling page
+  does not hand over to the page when the pointer is at the viewport's edge and not the panel's.
+- **Virtualised lists.** `index` and a `null` `before` are of the rendered items; not served.
+- **The guard's cost.** Its non-passive `touchmove` makes every touch in the root ask the main
+  thread before it scrolls, dragging or not.
+- **The touch hold's travel.** Travel under 4px during the 250 ms hold is discarded, so the copy's
+  `translate` jumps by up to 4px on the first move; cosmetic.
+- **ADR number.** Another stream took 0027 as well; this engine's record is 0028.
+
+No playground page demonstrates the engine: the playgrounds' "Patterns" area holds whole
+application pages, not foundations, so a demonstration is a page of its own in both playgrounds
+rather than a small change, and the first family that wires the engine is its demonstration.

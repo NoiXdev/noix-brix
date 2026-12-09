@@ -12,6 +12,7 @@ export * from './iconCatalogue';
 export * from './labels';
 export * from './pageSize';
 export * from './panelFocus';
+export * from './pointerDrag';
 export * from './postalAddress';
 export * from './relativeTime';
 export * from './richEditorFeatures';

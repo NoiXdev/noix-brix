@@ -45,6 +45,11 @@ describe('package exports', () => {
         expect(typeof barrel.rowPanelId).toBe('function');
     });
 
+    it('offers the pointer drag engine from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.createPointerDrag).toBe('function');
+    });
+
     it('offers the focus-return hand-over from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.holdFocusReturn).toBe('function');
