@@ -216,6 +216,7 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `CardTitle` is a `div` unless `as` names a heading (`h1` to `h6`); choose the level your page's
   outline needs.
 - `Button`, with `buttonVariants` and the type `ButtonVariants`: seven variants and nine sizes.
+  `loading` makes it busy: a leading spinner, presses ignored, focus and full strength kept.
   `asChild` draws the single child element as the button, and `as` names another element.
 - `FormField`, with the type `FormFieldLabelVariant`: a label and its control as one unit.
   `children` is a function that receives `{ id, describedBy }`, and the control must set both

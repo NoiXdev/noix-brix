@@ -1,4 +1,5 @@
 import { Button, FormField, Input, type ButtonVariants } from '@noix-dev/brix-react';
+import { useEffect, useRef, useState } from 'react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -25,6 +26,77 @@ const SPANNER = [
 ];
 const PLUS = ['M12 5v14', 'M5 12h14'];
 const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
+const SEND = ['M22 2 11 13', 'M22 2 15 22l-4-9-9-4 20-7z'];
+const TRASH = ['M3 6h18', 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6', 'M8 6V4h8v2'];
+
+type BusyKey = 'save' | 'send' | 'remove';
+
+function Glyph({ paths }: { paths: string[] }) {
+    return (
+        <svg
+            data-icon="inline-start"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            {paths.map((d) => (
+                <path key={d} d={d} />
+            ))}
+        </svg>
+    );
+}
+
+/** The busy demo: each button runs a pretend request for two seconds after a press. */
+function BusyButtons() {
+    const [busy, setBusy] = useState<Record<BusyKey, boolean>>({
+        save: false,
+        send: false,
+        remove: false,
+    });
+    const timers = useRef<number[]>([]);
+    useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
+    const press = (key: BusyKey) => {
+        setBusy((now) => ({ ...now, [key]: true }));
+        timers.current.push(
+            window.setTimeout(() => setBusy((now) => ({ ...now, [key]: false })), 2000),
+        );
+    };
+    return (
+        <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(event) => event.preventDefault()}
+        >
+            <Button type="submit" loading={busy.save} onClick={() => press('save')}>
+                Save job
+            </Button>
+            <Button
+                type="button"
+                variant="outline"
+                loading={busy.send}
+                onClick={() => press('send')}
+            >
+                <Glyph paths={SEND} />
+                Send quote
+            </Button>
+            <Button
+                type="button"
+                variant="destructive"
+                loading={busy.remove}
+                onClick={() => press('remove')}
+            >
+                <Glyph paths={TRASH} />
+                Delete job
+            </Button>
+            <Button type="button" loading disabled>
+                Save job
+            </Button>
+        </form>
+    );
+}
 
 export function ButtonView() {
     return (
@@ -166,6 +238,16 @@ export function ButtonView() {
                                 </div>
                             ))}
                         </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Busy"
+                        note="`loading` while a request runs: the spinner takes the leading icon's place (or
+                      comes before an unmarked label), presses do nothing, and the button keeps its
+                      focus and its full strength. Press one: it is busy for two seconds. The last
+                      is disabled and busy, and disabled wins."
+                    >
+                        <BusyButtons />
                     </DemoBlock>
 
                     <DemoBlock

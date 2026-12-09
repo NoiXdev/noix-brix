@@ -1708,7 +1708,7 @@ const ENGINE_INTERNAL: Record<string, string> = {
 const NO_OWN_HANDLER: Record<string, string> = {
     badge: 'One span with no listener; a consumer listener is its only one.',
     'build-stamp': 'One paragraph with no listener.',
-    button: 'A bare primitive element: no listener of its own.',
+    button: 'A bare primitive element: no listener of its own. With `loading` it takes one, a capture-phase click guard that stops the press ahead of every consumer listener on purpose (a busy button does nothing); that order is pinned below.',
     card: 'A bare div: no listener of its own, in the card or its parts.',
     containers: 'Box and Section are bare divs: no listener of their own.',
     'description-list':
@@ -1948,6 +1948,32 @@ describe('where a part has no own handler', () => {
         );
         warn.mockRestore();
         expect(found).toEqual([]);
+    });
+
+    it("button: a busy button's guard stops the press before any consumer listener", async () => {
+        const order: string[] = [];
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        Button,
+                        {
+                            loading: true,
+                            onClick: () => order.push('click'),
+                            onClickCapture: () => order.push('capture'),
+                        },
+                        () => 'Save job',
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        const press = fire(wrapper.get('button').element, 'click');
+        // By design and not consumer-first: the guard is the part's whole reason to listen, and a
+        // consumer handler that ran first could not be told the press was refused.
+        expect(order).toEqual([]);
+        expect(press.defaultPrevented).toBe(true);
     });
 
     it('icon: no icon of the family draws a listener', () => {

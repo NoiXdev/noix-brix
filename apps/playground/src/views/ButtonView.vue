@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ButtonVariants } from '@noix-dev/brix-vue';
 import { Button, FormField, Input } from '@noix-dev/brix-vue';
+import { reactive } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 
@@ -27,6 +28,15 @@ const SPANNER = [
 ];
 const PLUS = ['M12 5v14', 'M5 12h14'];
 const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
+const SEND = ['M22 2 11 13', 'M22 2 15 22l-4-9-9-4 20-7z'];
+const TRASH = ['M3 6h18', 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6', 'M8 6V4h8v2'];
+
+/** Which of the busy demo's buttons is running its pretend request, two seconds after a press. */
+const busy = reactive({ save: false, send: false, remove: false });
+function press(key: keyof typeof busy): void {
+    busy[key] = true;
+    setTimeout(() => (busy[key] = false), 2000);
+}
 </script>
 
 <template>
@@ -153,6 +163,61 @@ const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
                         </div>
                     </div>
                 </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Busy"
+                note="`loading` while a request runs: the spinner takes the leading icon's place (or
+                      comes before an unmarked label), presses do nothing, and the button keeps its
+                      focus and its full strength. Press one: it is busy for two seconds. The last
+                      is disabled and busy, and disabled wins."
+            >
+                <form class="flex flex-wrap items-center gap-2" @submit.prevent>
+                    <Button type="submit" :loading="busy.save" @click="press('save')">
+                        Save job
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        :loading="busy.send"
+                        @click="press('send')"
+                    >
+                        <svg
+                            data-icon="inline-start"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path v-for="d in SEND" :key="d" :d="d" />
+                        </svg>
+                        Send quote
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        :loading="busy.remove"
+                        @click="press('remove')"
+                    >
+                        <svg
+                            data-icon="inline-start"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path v-for="d in TRASH" :key="d" :d="d" />
+                        </svg>
+                        Delete job
+                    </Button>
+                    <Button type="button" loading disabled>Save job</Button>
+                </form>
             </DemoBlock>
 
             <DemoBlock

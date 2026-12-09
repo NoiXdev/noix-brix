@@ -1,5 +1,5 @@
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ButtonView } from './ButtonView';
 
 afterEach(cleanup);
@@ -41,5 +41,32 @@ describe('the button page', () => {
         const input = field!.querySelector<HTMLInputElement>('input[data-slot="input"]')!;
         expect(input).not.toBeNull();
         expect(field!.querySelector('label')!.htmlFor).toBe(input.id);
+    });
+});
+
+describe('the busy demo', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('busies a pressed button for two seconds, and the disabled one stays both', () => {
+        vi.useFakeTimers();
+        const { container } = render(<ButtonView />);
+
+        const form = Array.from(container.querySelectorAll('form')).find((f) =>
+            f.textContent?.includes('Send quote'),
+        )!;
+        const buttons = Array.from(form.querySelectorAll('button'));
+        const send = buttons.find((b) => b.textContent === 'Send quote')!;
+        expect(send.hasAttribute('aria-busy')).toBe(false);
+        fireEvent.click(send);
+        expect(send.getAttribute('aria-busy')).toBe('true');
+        expect(send.querySelector('[data-slot="spinner"]')).not.toBeNull();
+        act(() => {
+            vi.advanceTimersByTime(2000);
+        });
+        expect(send.hasAttribute('aria-busy')).toBe(false);
+
+        const both = buttons.at(-1)!;
+        expect(both.disabled).toBe(true);
+        expect(both.getAttribute('aria-busy')).toBe('true');
     });
 });

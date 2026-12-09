@@ -1,0 +1,40 @@
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import FamilyPage from '../components/FamilyPage.vue';
+import ButtonView from './ButtonView.vue';
+
+enableAutoUnmount(afterEach);
+afterEach(() => vi.useRealTimers());
+
+describe('the button page', () => {
+    it('renders its sections and the family it takes its facts from', async () => {
+        const page = mount(ButtonView, { attachTo: document.body });
+        await flushPromises();
+
+        expect(page.findComponent(FamilyPage).props('family')).toBe('button');
+        const text = page.text();
+        expect(text).toContain('Disabled and invalid');
+        expect(text).toContain('Busy');
+        expect(text).toContain('Rendered as something else');
+    });
+
+    it('busies a pressed button for two seconds, and the disabled one stays both', async () => {
+        vi.useFakeTimers();
+        const page = mount(ButtonView, { attachTo: document.body });
+        await flushPromises();
+
+        const busyRow = page.findAll('form').find((form) => form.text().includes('Send quote'))!;
+        const send = busyRow.findAll('button').find((b) => b.text() === 'Send quote')!;
+        expect(send.attributes('aria-busy')).toBeUndefined();
+        await send.trigger('click');
+        expect(send.attributes('aria-busy')).toBe('true');
+        expect(send.find('[data-slot="spinner"]').exists()).toBe(true);
+        vi.advanceTimersByTime(2000);
+        await flushPromises();
+        expect(send.attributes('aria-busy')).toBeUndefined();
+
+        const both = busyRow.findAll('button').at(-1)!;
+        expect(both.attributes('disabled')).toBeDefined();
+        expect(both.attributes('aria-busy')).toBe('true');
+    });
+});

@@ -1,6 +1,7 @@
-import { fireEvent, render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from './Button';
+import { buttonVariants } from './index';
 
 const button = (container: HTMLElement): HTMLElement =>
     container.querySelector('[data-slot="button"]') as HTMLElement;
@@ -389,6 +390,175 @@ describe('Button', () => {
             expect(classes).not.toContain('h-13');
             expect(classes).toContain('text-sm');
             expect(classes).not.toContain('text-[15px]');
+        });
+    });
+
+    describe('loading', () => {
+        afterEach(cleanup);
+
+        const LOADING_CLASSES = [
+            'aria-busy:cursor-progress',
+            'aria-busy:[&>[data-icon=inline-start]:not([data-slot=spinner])]:hidden',
+        ];
+
+        it("keeps today's button without loading", () => {
+            const { container } = render(<Button>Save job</Button>);
+            const el = button(container);
+            // The exact class string of today: the recipe and nothing the loading state adds.
+            expect(el.className).toBe(buttonVariants({}));
+            for (const name of ['aria-busy', 'aria-disabled', 'data-loading', 'disabled']) {
+                expect(el.hasAttribute(name), name).toBe(false);
+            }
+            expect(container.querySelector('[data-slot="spinner"]')).toBeNull();
+            expect(el.innerHTML).toBe('Save job');
+            const html = container.innerHTML;
+            cleanup();
+            const off = render(<Button loading={false}>Save job</Button>);
+            expect(off.container.innerHTML).toBe(html);
+        });
+
+        it('marks a busy button', () => {
+            const { container } = render(<Button loading>Save job</Button>);
+            const el = button(container);
+            expect(el.getAttribute('aria-busy')).toBe('true');
+            expect(el.getAttribute('aria-disabled')).toBe('true');
+            expect(el.hasAttribute('data-loading')).toBe(true);
+            // The name is unchanged: the spinner says nothing.
+            expect(el.textContent).toBe('Save job');
+            const spinner = el.firstElementChild!;
+            expect(spinner.getAttribute('data-slot')).toBe('spinner');
+            expect(spinner.getAttribute('aria-hidden')).toBe('true');
+            expect(spinner.getAttribute('data-icon')).toBe('inline-start');
+            expect(spinner.getAttribute('class')).toContain('size-3.5');
+            for (const cls of LOADING_CLASSES) expect(el.classList.contains(cls), cls).toBe(true);
+            // Busy is not unavailable: no native disabled, and the button stays a tab stop.
+            expect(el.hasAttribute('disabled')).toBe(false);
+            expect(el.getAttribute('tabindex')).toBeNull();
+        });
+
+        it('ignores a press while loading', () => {
+            const onClick = vi.fn();
+            const onSubmit = vi.fn((event: { preventDefault: () => void }) =>
+                event.preventDefault(),
+            );
+            const { container } = render(
+                <form onSubmit={onSubmit}>
+                    <Button type="submit" loading onClick={onClick}>
+                        Save job
+                    </Button>
+                </form>,
+            );
+            const el = button(container) as HTMLButtonElement;
+            el.focus();
+            // A press, and the click a browser makes of Enter and of Space on a native button.
+            el.click();
+            fireEvent.keyDown(el, { key: 'Enter' });
+            fireEvent.click(el);
+            fireEvent.keyUp(el, { key: ' ' });
+            fireEvent.click(el);
+            expect(onClick).not.toHaveBeenCalled();
+            expect(onSubmit).not.toHaveBeenCalled();
+            expect(document.activeElement).toBe(el);
+            // Drawn at full strength: nothing but the recipe's `disabled:` branch fades it.
+            expect(Array.from(el.classList)).not.toContain('opacity-50');
+            expect(el.matches(':disabled')).toBe(false);
+        });
+
+        it('takes presses again once it is no longer busy', () => {
+            const onClick = vi.fn();
+            const { container, rerender } = render(
+                <Button loading onClick={onClick}>
+                    Save job
+                </Button>,
+            );
+            button(container).click();
+            expect(onClick).not.toHaveBeenCalled();
+            rerender(
+                <Button loading={false} onClick={onClick}>
+                    Save job
+                </Button>,
+            );
+            button(container).click();
+            expect(onClick).toHaveBeenCalledTimes(1);
+            expect(container.querySelector('[data-slot="spinner"]')).toBeNull();
+            expect(button(container).hasAttribute('aria-busy')).toBe(false);
+        });
+
+        it("puts the spinner in the leading icon's place", () => {
+            const { container } = render(
+                <Button loading variant="outline">
+                    <svg data-icon="inline-start" data-testid="icon" />
+                    Send quote
+                </Button>,
+            );
+            const el = button(container);
+            const children = Array.from(el.children);
+            expect(
+                children.map(
+                    (child) => child.getAttribute('data-slot') ?? child.getAttribute('data-testid'),
+                ),
+            ).toEqual(['spinner', 'icon']);
+            // The marked icon is a direct child, so the busy rule hides it and the spinner, which
+            // carries the same mark, is excluded from that rule by its own slot.
+            expect(el.classList.contains(LOADING_CLASSES[1]!)).toBe(true);
+            expect(children[0]!.getAttribute('data-icon')).toBe('inline-start');
+        });
+
+        it('adds the spinner before an unmarked label', () => {
+            const { container } = render(<Button loading>Save job</Button>);
+            const el = button(container);
+            expect(el.firstElementChild!.getAttribute('data-slot')).toBe('spinner');
+            expect(el.lastChild!.textContent).toBe('Save job');
+        });
+
+        it('lets disabled win', () => {
+            const { container } = render(
+                <Button loading disabled>
+                    Delete job
+                </Button>,
+            );
+            const el = button(container) as HTMLButtonElement;
+            expect(el.disabled).toBe(true);
+            expect(el.getAttribute('aria-busy')).toBe('true');
+            expect(container.querySelector('[data-slot="spinner"]')).not.toBeNull();
+        });
+
+        it('stays busy as a link', () => {
+            const onClick = vi.fn();
+            const { container } = render(
+                <Button as="a" href="#/jobs/1042" loading onClick={onClick}>
+                    Open job
+                </Button>,
+            );
+            const el = button(container);
+            expect(el.tagName).toBe('A');
+            expect(el.getAttribute('aria-disabled')).toBe('true');
+            expect(el.getAttribute('aria-busy')).toBe('true');
+            const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+            el.dispatchEvent(click);
+            expect(click.defaultPrevented).toBe(true);
+            expect(onClick).not.toHaveBeenCalled();
+        });
+
+        it('busies the element drawn with asChild, and draws no spinner into it', () => {
+            const onClick = vi.fn();
+            const { container } = render(
+                <Button asChild loading>
+                    <a href="#/jobs" onClick={onClick}>
+                        Jobs
+                    </a>
+                </Button>,
+            );
+            const el = button(container);
+            expect(el.tagName).toBe('A');
+            expect(el.getAttribute('aria-busy')).toBe('true');
+            expect(el.getAttribute('aria-disabled')).toBe('true');
+            expect(el.textContent).toBe('Jobs');
+            expect(el.querySelector('[data-slot="spinner"]')).toBeNull();
+            const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+            el.dispatchEvent(click);
+            expect(click.defaultPrevented).toBe(true);
+            expect(onClick).not.toHaveBeenCalled();
         });
     });
 });

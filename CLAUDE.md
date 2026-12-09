@@ -1259,6 +1259,11 @@ the words that explain it: the reason a disabled option gives stays at full stre
 `RadioGroup` and `ChoiceCards`, and so does a list option's description, which is read text
 rather than part of the control (a card's description fades with its card).
 
+`loading` is the one named exception: a busy control is working, not unavailable, so it stays at
+full strength with `aria-disabled` and ignores its presses (faded, a default button's label reads
+2.20-3.45 against its fill). `Button` draws it; `disabled` beside it still fades and disables
+natively.
+
 ### Invalid
 
 `aria-invalid:border-destructive` at **full strength**, on the element that draws the border,

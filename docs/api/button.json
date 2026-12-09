@@ -39,6 +39,15 @@
             "source": "brix"
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A request the button started is running: busy, presses ignored, a leading spinner, full strength and still focusable.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "asChild",
             "type": "boolean",
             "required": false,
@@ -108,6 +117,15 @@
             "required": false,
             "default": "false",
             "description": "Draw the single child element as the button instead of rendering an element of its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A request the button started is running: busy, presses ignored, a leading spinner, full strength and still focusable.",
             "kind": "prop",
             "source": "brix"
           },
