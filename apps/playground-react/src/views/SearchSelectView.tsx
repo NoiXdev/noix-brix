@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Button, FormField, Input, SearchSelect } from '@noix-dev/brix-react';
 import type { SearchSelectOption } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
@@ -20,6 +20,53 @@ const customers: SearchSelectOption[] = [
 ];
 
 const NONE: SearchSelectOption[] = [];
+
+// Parts on the shelf: a sentence under the label, a part number at the row's end, a group.
+const shelf: SearchSelectOption[] = [
+    {
+        value: 'bp-204',
+        label: 'Brake pads, disc',
+        description: 'Fits two-piston hydraulic calipers',
+        hint: 'BP-204',
+        group: 'Brakes',
+    },
+    {
+        value: 'rt-160',
+        label: 'Rotor, 160 mm',
+        description: 'Six-bolt mount',
+        hint: 'RT-160',
+        group: 'Brakes',
+    },
+    { value: 'bc-150', label: 'Brake cable', hint: 'BC-150', group: 'Brakes' },
+    {
+        value: 'ch-110',
+        label: 'Chain, 11-speed',
+        description: 'Comes with a quick link',
+        hint: 'CH-110',
+        group: 'Drivetrain',
+    },
+    { value: 'cs-132', label: 'Cassette, 11 to 32', hint: 'CS-132', group: 'Drivetrain' },
+    {
+        value: 'it-28',
+        label: 'Inner tube, 28 inch',
+        description: 'Presta valve',
+        hint: 'IT-28',
+        group: 'Wheels',
+    },
+    { value: 'sp-292', label: 'Spoke, 292 mm', hint: 'SP-292', group: 'Wheels', disabled: true },
+];
+const ungroupedShelf: SearchSelectOption[] = shelf.map((item) => ({ ...item, group: undefined }));
+
+// A tree of places, drawn flat in its own order: the depth indents, the path names.
+const places: SearchSelectOption[] = [
+    { value: 'workshop', label: 'Workshop', depth: 0, path: 'Workshop' },
+    { value: 'bench-1', label: 'Bench 1', depth: 1, path: 'Workshop / Bench 1' },
+    { value: 'bench-2', label: 'Bench 2', depth: 1, path: 'Workshop / Bench 2' },
+    { value: 'drawer-a', label: 'Drawer A', depth: 2, path: 'Workshop / Bench 2 / Drawer A' },
+    { value: 'drawer-b', label: 'Drawer B', depth: 2, path: 'Workshop / Bench 2 / Drawer B' },
+    { value: 'store', label: 'Storeroom', depth: 0, path: 'Storeroom' },
+    { value: 'shelf-1', label: 'Shelf 1', depth: 1, path: 'Storeroom / Shelf 1' },
+];
 
 /**
  * What the page hands the contrast instrument on top of the resting page. The whole panel is
@@ -49,6 +96,7 @@ const NONE: SearchSelectOption[] = [];
  */
 const WITH_A_VALUE = 'search-select-with-a-value';
 const CREATABLE = 'search-select-creatable';
+const SHELF = 'search-select-shelf';
 /** Nothing in the list matches it, so the quick-create row is the only row left. */
 const UNKNOWN_NAME = 'Alex Nakamura';
 
@@ -138,6 +186,20 @@ const openStates: OpenState[] = [
         },
         close: () => closePanel(CREATABLE),
     },
+    {
+        // The grouped shelf over a chosen chain: the headings, the resting second lines and
+        // hints, the chosen row's, and the highlighted row's on its accent fill.
+        name: 'the grouped list open, a described row highlighted',
+        open: async () => {
+            await openPanel(SHELF);
+            await pointerHighlight(
+                row('[data-testid="search-select-option-bp-204"]', 'described row'),
+                'data-active',
+                'the brake pads row',
+            );
+        },
+        close: () => closePanel(SHELF),
+    },
 ];
 
 export function SearchSelectView() {
@@ -163,6 +225,27 @@ export function SearchSelectView() {
         [term],
     );
     const [remote, setRemote] = useState<string | number | null>(null);
+
+    const [part, setPart] = useState<string | number | null>(null);
+    const [groupedPart, setGroupedPart] = useState<string | number | null>('ch-110');
+    const [place, setPlace] = useState<string | number | null>('drawer-a');
+    // A job whose customer was removed: the stored value is kept and shown, never rewritten.
+    const [keptCustomer, setKeptCustomer] = useState<string | number | null>(42);
+
+    // Search from open: the page answers every term after a short wait, the empty one included.
+    const [opened, setOpened] = useState<SearchSelectOption[]>(NONE);
+    const [openedLoading, setOpenedLoading] = useState(false);
+    const [openedValue, setOpenedValue] = useState<string | number | null>(null);
+    const answer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    function onOpenedSearch(text: string): void {
+        setOpenedLoading(true);
+        clearTimeout(answer.current);
+        answer.current = setTimeout(() => {
+            const needle = text.trim().toLowerCase();
+            setOpened(customers.filter((c) => c.label.toLowerCase().includes(needle)));
+            setOpenedLoading(false);
+        }, 400);
+    }
 
     const [customer, setCustomer] = useState<string | number | null>(null);
     const [bike, setBike] = useState('');
@@ -229,6 +312,84 @@ export function SearchSelectView() {
                                 serverFilter
                                 placeholder="Search the customer book"
                                 onSearch={setTerm}
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Descriptions and hints"
+                        note="A sentence under the label and a part number at the row's end; the search
+                      matches both, so typing BP-204 finds the pads. The row is named by its label
+                      and described by the other two."
+                    >
+                        <div className="grid max-w-md gap-3">
+                            <SearchSelect
+                                value={part}
+                                onValueChange={setPart}
+                                options={ungroupedShelf}
+                                placeholder="Pick a part"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Groups"
+                        note="The same parts under Brakes, Drivetrain and Wheels. The keyboard walks the rows
+                      in the order they are drawn and passes over the disabled spoke; a group whose
+                      parts are all filtered out loses its heading."
+                    >
+                        <div className="grid max-w-md gap-3">
+                            <SearchSelect
+                                id={SHELF}
+                                value={groupedPart}
+                                onValueChange={setGroupedPart}
+                                options={shelf}
+                                placeholder="Pick a part"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A tree of places"
+                        note="A flat list in tree order: each level indents one step, and each row is named
+                      by its path. Type a term and the matches are shown flat, by their path."
+                    >
+                        <div className="grid max-w-md gap-3">
+                            <SearchSelect
+                                value={place}
+                                onValueChange={setPlace}
+                                options={places}
+                                placeholder="Pick a place"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A kept value"
+                        note="This job's customer was removed from the book. The stored value is kept and
+                      shown with the caller's own text; nothing changes until a customer is picked."
+                    >
+                        <div className="grid max-w-md gap-3">
+                            <SearchSelect
+                                value={keptCustomer}
+                                onValueChange={setKeptCustomer}
+                                options={customers}
+                                selectedLabel="Former customer (removed)"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Search from open"
+                        note="With `serverFilter` and `searchOnOpen`, opening the list asks the page for the
+                      empty term at once, so the first page loads without typing. The page answers
+                      after a short wait."
+                    >
+                        <div className="grid max-w-md gap-3">
+                            <SearchSelect
+                                value={openedValue}
+                                onValueChange={setOpenedValue}
+                                options={opened}
+                                loading={openedLoading}
+                                serverFilter
+                                searchOnOpen
+                                placeholder="Open to load the customer book"
+                                onSearch={onOpenedSearch}
                             />
                         </div>
                     </DemoBlock>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { onClickOutside, useDebounceFn } from '@vueuse/core';
+import { createReusableTemplate, onClickOutside, useDebounceFn } from '@vueuse/core';
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import type { CSSProperties, HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -22,18 +22,48 @@ import type { SearchSelectOption } from './types';
  * closes it from the keyboard or from a click inside it puts focus back on the trigger, so the
  * keyboard is never left on a field that has just been removed.
  *
+ * **A migrating test types, presses ArrowDown, then Enter.** Enter chooses the highlighted row
+ * and nothing else, so a list narrowed to one entry by typing still needs one ArrowDown before
+ * Enter picks it (the ARIA combobox pattern; `Combobox` agrees). No row is highlighted for you.
+ *
+ * **An option may carry more than a label.** `description` is a second line under it and `hint`
+ * a short text at the row's end; the row's `aria-describedby` names them, description first, and
+ * the label alone names the row. `group` heads the option's group: groups are `role="group"`
+ * items named by their heading, in the order of their first option, and options without one are
+ * an unheaded run at the place of the first of them. A tree is a flat list too, in the order it
+ * is drawn: `depth` indents a row one step per level and `path` names it with its place, and
+ * while a term is typed the matches are shown flat, by their path. The search matches the label,
+ * the description, the hint and the path. Without any of these the list is drawn as before.
+ *
+ * **A value no option holds is kept.** The trigger shows `selectedLabel` for it (or the
+ * placeholder without one), the clear button shows, and nothing is emitted until the user picks.
+ *
  * `class` lands on the outer box, which is what the panel is measured against.
  */
 const props = withDefaults(
     defineProps<{
         /** The chosen option's value, or `null` for none. */
         modelValue: string | number | null;
-        /** The options to choose from, each a `value` and a `label`, optionally disabled. */
-        options: SearchSelectOption[];
+        /**
+         * The options to choose from, each a `value` and a `label`, optionally disabled, described,
+         * hinted, grouped and placed in a tree.
+         */
+        options: readonly SearchSelectOption[];
         /** The trigger's id, so a `<label for>` can name it. */
         id?: string;
         /** The trigger's text while nothing is chosen; `Select…` when not given. */
         placeholder?: string;
+        /**
+         * The trigger's text while `modelValue` is a value no option holds, so a stored value
+         * the list no longer offers is shown rather than read as empty. An option that holds the
+         * value wins. Without it such a value shows the placeholder.
+         */
+        selectedLabel?: string;
+        /**
+         * With `serverFilter`, opening the list emits `search` with `''` at once, not debounced,
+         * so a remote list loads its first page. Without `serverFilter` it does nothing.
+         */
+        searchOnOpen?: boolean;
         /** Overrides the label contract's `search` for this control's search field. */
         searchPlaceholder?: string;
         /** Overrides the label contract's `noMatches` for this control's empty list. */
@@ -53,6 +83,8 @@ const props = withDefaults(
     }>(),
     {
         placeholder: 'Select…',
+        selectedLabel: undefined,
+        searchOnOpen: false,
         searchPlaceholder: undefined,
         emptyText: undefined,
         disabled: false,
@@ -69,7 +101,8 @@ const emit = defineEmits<{
     /** The term typed in the quick-create row's offer, trimmed, when that row is chosen. */
     (e: 'create', term: string): void;
     /**
-     * The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set.
+     * The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set;
+     * with `searchOnOpen` too, opening the list emits `''` at once.
      */
     (e: 'search', term: string): void;
 }>();
@@ -108,17 +141,140 @@ const createText = computed(() =>
     formatLabel(labels.value.createOption, { term: term.value.trim() }),
 );
 
-const selectedLabel = computed(
-    () => props.options.find((o) => o.value === props.modelValue)?.label ?? '',
-);
+/**
+ * What the trigger shows: the chosen option's label, else `selectedLabel` for a value no option
+ * holds, else nothing (and the placeholder is drawn).
+ */
+const shownLabel = computed(() => {
+    const chosen = props.options.find((o) => o.value === props.modelValue);
+    if (chosen !== undefined) {
+        return chosen.label;
+    }
+    return props.modelValue !== null ? (props.selectedLabel ?? '') : '';
+});
+
+/** A non-empty trimmed term: matches are shown flat, by their path. */
+const searching = computed(() => term.value.trim() !== '');
+
+function matches(option: SearchSelectOption, needle: string): boolean {
+    return [option.label, option.description, option.hint, option.path].some(
+        (text) => text !== undefined && text.toLowerCase().includes(needle),
+    );
+}
+
+function groupOf(option: SearchSelectOption): string | undefined {
+    return option.group === undefined || option.group === '' ? undefined : option.group;
+}
+
+/**
+ * The options in the order they are drawn: grouped, groups in the order of their first option,
+ * the ungrouped ones as one run at the place of the first of them. Without a group the list is
+ * returned as it is, the same array, so nothing downstream sees a change.
+ */
+function drawOrder(list: readonly SearchSelectOption[]): readonly SearchSelectOption[] {
+    if (!list.some((o) => groupOf(o) !== undefined)) {
+        return list;
+    }
+    const runs = new Map<string | undefined, SearchSelectOption[]>();
+    for (const option of list) {
+        const key = groupOf(option);
+        const run = runs.get(key);
+        if (run === undefined) {
+            runs.set(key, [option]);
+        } else {
+            run.push(option);
+        }
+    }
+    return [...runs.values()].flat();
+}
 
 const filtered = computed(() => {
     if (props.serverFilter || term.value.trim() === '') {
         return props.options;
     }
     const needle = term.value.trim().toLowerCase();
-    return props.options.filter((o) => o.label.toLowerCase().includes(needle));
+    return props.options.filter((o) => matches(o, needle));
 });
+
+/**
+ * The single source for the rows: rendering, the highlight, the row ids and the keyboard all
+ * read this list, so the keyboard walks exactly what is drawn.
+ */
+const drawn = computed(() => drawOrder(filtered.value));
+
+interface Section {
+    key: string;
+    /** The group's heading, or `undefined` for the unheaded run. */
+    heading: string | undefined;
+    headingId: string;
+    rows: { option: SearchSelectOption; index: number }[];
+}
+
+/** The drawn rows cut into their groups, for the template; each row keeps its drawn index. */
+const sections = computed(() => {
+    const out: Section[] = [];
+    let groups = 0;
+    drawn.value.forEach((option, index) => {
+        const heading = groupOf(option);
+        const last = out.at(-1);
+        if (last !== undefined && last.heading === heading) {
+            last.rows.push({ option, index });
+            return;
+        }
+        out.push({
+            key: heading === undefined ? `run-${index}` : `group-${heading}`,
+            heading,
+            headingId: heading === undefined ? '' : `${listId}-group-${groups++}`,
+            rows: [{ option, index }],
+        });
+    });
+    return out;
+});
+
+/** A row with a second line or a hint draws its label in a block of its own. */
+function hasParts(option: SearchSelectOption): boolean {
+    return Boolean(option.description) || Boolean(option.hint);
+}
+
+/** The row's text: its path while a term is typed, else its label. */
+function rowText(option: SearchSelectOption): string {
+    return searching.value && option.path !== undefined ? option.path : option.label;
+}
+
+/** The path names the row; a row with parts is named by its text, so they only describe it. */
+function rowName(option: SearchSelectOption): string | undefined {
+    if (option.path !== undefined) {
+        return option.path;
+    }
+    return hasParts(option) ? option.label : undefined;
+}
+
+function describedBy(option: SearchSelectOption, index: number): string | undefined {
+    const ids = [
+        option.description ? `${rowId(index)}-description` : undefined,
+        option.hint ? `${rowId(index)}-hint` : undefined,
+    ].filter((id) => id !== undefined);
+    return ids.length > 0 ? ids.join(' ') : undefined;
+}
+
+/**
+ * A tree row's indent: the row's own `0.5rem` plus `1rem` per level, as an inline
+ * `padding-inline-start` so a right-to-left page indents from the right. None while searching
+ * a row that has a path, which is then shown flat.
+ */
+function indentStyle(option: SearchSelectOption): CSSProperties | undefined {
+    if (option.depth === undefined || (searching.value && option.path !== undefined)) {
+        return undefined;
+    }
+    const level = Number.isFinite(option.depth) ? Math.max(0, Math.floor(option.depth)) : 0;
+    return { paddingInlineStart: `${0.5 + level}rem` };
+}
+
+// `inheritAttrs: false`, or the two props would also land on the row as attributes.
+const [DefineRow, ReuseRow] = createReusableTemplate<{
+    option: SearchSelectOption;
+    index: number;
+}>({ inheritAttrs: false });
 
 const showCreate = computed(() => {
     const value = term.value.trim();
@@ -133,9 +289,9 @@ const showCreate = computed(() => {
 // navigation can land on either.
 // While loading, no row is rendered at all, so none can be counted or pointed at.
 const rowCount = computed(() =>
-    props.loading ? 0 : filtered.value.length + (showCreate.value ? 1 : 0),
+    props.loading ? 0 : drawn.value.length + (showCreate.value ? 1 : 0),
 );
-const createIndex = computed(() => (showCreate.value ? filtered.value.length : -1));
+const createIndex = computed(() => (showCreate.value ? drawn.value.length : -1));
 
 function rowId(index: number): string {
     return `${listId}-row-${index}`;
@@ -221,8 +377,11 @@ function openMenu(): void {
     open.value = true;
     term.value = '';
     // Open over a value and the highlight starts on it, so the keyboard and the screen reader
-    // begin where the choice is.
-    activeIndex.value = props.options.findIndex((o) => o.value === props.modelValue);
+    // begin where the choice is. A kept value no option holds highlights nothing.
+    activeIndex.value = drawOrder(props.options).findIndex((o) => o.value === props.modelValue);
+    if (props.serverFilter && props.searchOnOpen) {
+        emit('search', '');
+    }
     position();
     track();
     void nextTick(() => {
@@ -283,7 +442,7 @@ function clear(): void {
 }
 
 function isSkipped(index: number): boolean {
-    return index !== createIndex.value && filtered.value[index]?.disabled === true;
+    return index !== createIndex.value && drawn.value[index]?.disabled === true;
 }
 
 function scrollActiveIntoView(): void {
@@ -349,7 +508,7 @@ function confirmActive(): void {
         create();
         return;
     }
-    const option = filtered.value[activeIndex.value];
+    const option = drawn.value[activeIndex.value];
     if (option) {
         pick(option);
     }
@@ -409,7 +568,7 @@ function onTriggerKeydown(event: KeyboardEvent): void {
 }
 
 // Keep the highlight on the same entry when new results arrive, and drop it if it is gone.
-watch(filtered, (next, previous) => {
+watch(drawn, (next, previous) => {
     // The create row sits one past the last option, so its index moves with the list. Left
     // alone, a highlight on it became a highlight on whichever option took that index — under
     // `serverFilter` with `creatable`, a late result list could leave the keyboard on a real
@@ -469,12 +628,12 @@ onClickOutside(root, () => closeMenu());
                 :class="
                     cn(
                         'min-w-0 flex-1 truncate text-left',
-                        !selectedLabel && 'text-muted-foreground',
+                        !shownLabel && 'text-muted-foreground',
                         props.clearable && props.modelValue !== null && 'pr-6',
                     )
                 "
             >
-                {{ selectedLabel || props.placeholder }}
+                {{ shownLabel || props.placeholder }}
             </span>
             <span class="shrink-0 text-muted-foreground">
                 <slot name="chevron-icon">
@@ -536,32 +695,96 @@ onClickOutside(root, () => closeMenu());
                     {{ labels.loadingResults }}
                 </li>
                 <template v-else>
-                    <li
-                        v-for="(option, index) in filtered"
-                        :id="rowId(index)"
-                        :key="option.value"
-                        :data-testid="`search-select-option-${option.value}`"
-                        :data-active="index === activeIndex ? '' : undefined"
-                        role="option"
-                        :aria-selected="option.value === props.modelValue"
-                        :aria-disabled="option.disabled ? true : undefined"
-                        :class="
-                            cn(
-                                'cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-muted',
-                                option.value === props.modelValue && 'bg-muted font-semibold',
-                                option.disabled && 'cursor-not-allowed opacity-50',
-                                // The wash alone is 1.1-1.3:1 against the list, too faint to be the
-                                // only sign of where the keyboard is, so the highlighted entry also
-                                // takes the focus colour.
-                                index === activeIndex &&
-                                    'bg-accent text-accent-foreground ring-2 ring-ring ring-inset',
-                            )
-                        "
-                        @click="pick(option)"
-                        @mousemove="!option.disabled && (activeIndex = index)"
-                    >
-                        {{ option.label }}
-                    </li>
+                    <!-- One row, drawn from two places: inside a group and in the unheaded run. It is
+                         defined here, where it is used, so the root stays one element. -->
+                    <DefineRow v-slot="{ option, index }">
+                        <li
+                            :id="rowId(index)"
+                            :data-testid="`search-select-option-${option.value}`"
+                            :data-active="index === activeIndex ? '' : undefined"
+                            role="option"
+                            :aria-selected="option.value === props.modelValue"
+                            :aria-disabled="option.disabled ? true : undefined"
+                            :aria-label="rowName(option)"
+                            :aria-describedby="describedBy(option, index)"
+                            :style="indentStyle(option)"
+                            :class="
+                                cn(
+                                    'cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-muted',
+                                    hasParts(option) && 'group/option',
+                                    option.hint && 'flex items-start justify-between gap-4',
+                                    option.value === props.modelValue && 'bg-muted font-semibold',
+                                    option.disabled && 'cursor-not-allowed opacity-50',
+                                    // The wash alone is 1.1-1.3:1 against the list, too faint to be the
+                                    // only sign of where the keyboard is, so the highlighted entry also
+                                    // takes the focus colour.
+                                    index === activeIndex &&
+                                        'bg-accent text-accent-foreground ring-2 ring-ring ring-inset',
+                                )
+                            "
+                            @click="pick(option)"
+                            @mousemove="!option.disabled && (activeIndex = index)"
+                        >
+                            <template v-if="hasParts(option)">
+                                <span class="min-w-0 flex-1">
+                                    {{ rowText(option) }}
+                                    <!-- Muted on the resting row (`--muted-foreground` on `--popover`, a gated
+                                         pair); a chosen or hovered row is `--muted`, where the muted ink reads
+                                         4.34 in kingfisher light, so it takes `--foreground` there, and the
+                                         highlighted row's own ink on `--accent`. -->
+                                    <span
+                                        v-if="option.description"
+                                        :id="`${rowId(index)}-description`"
+                                        data-slot="search-select-description"
+                                        class="block truncate text-xs text-muted-foreground group-hover/option:text-foreground group-aria-selected/option:text-foreground group-data-active/option:text-accent-foreground"
+                                    >
+                                        {{ option.description }}
+                                    </span>
+                                </span>
+                                <span
+                                    v-if="option.hint"
+                                    :id="`${rowId(index)}-hint`"
+                                    data-slot="search-select-hint"
+                                    class="shrink-0 text-[11px] text-muted-foreground group-hover/option:text-foreground group-aria-selected/option:text-foreground group-data-active/option:text-accent-foreground"
+                                >
+                                    {{ option.hint }}
+                                </span>
+                            </template>
+                            <template v-else>{{ rowText(option) }}</template>
+                        </li>
+                    </DefineRow>
+                    <template v-for="section in sections" :key="section.key">
+                        <li
+                            v-if="section.heading !== undefined"
+                            role="group"
+                            data-slot="search-select-group"
+                            :aria-labelledby="section.headingId"
+                        >
+                            <div
+                                :id="section.headingId"
+                                data-slot="search-select-group-heading"
+                                class="px-2 pt-2 pb-1 text-xs font-semibold text-muted-foreground"
+                            >
+                                {{ section.heading }}
+                            </div>
+                            <ul role="none">
+                                <ReuseRow
+                                    v-for="row in section.rows"
+                                    :key="row.option.value"
+                                    :option="row.option"
+                                    :index="row.index"
+                                />
+                            </ul>
+                        </li>
+                        <template v-else>
+                            <ReuseRow
+                                v-for="row in section.rows"
+                                :key="row.option.value"
+                                :option="row.option"
+                                :index="row.index"
+                            />
+                        </template>
+                    </template>
                     <li
                         v-if="filtered.length === 0 && !showCreate"
                         class="px-2 py-1.5 text-xs text-muted-foreground"

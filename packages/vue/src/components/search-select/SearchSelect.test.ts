@@ -819,4 +819,291 @@ describe('SearchSelect', () => {
         expect(html).not.toMatch(/dark:(ring|border|text)/);
         expect(html).not.toMatch(/-teal/);
     });
+
+    describe('descriptions, hints, groups and tree options', () => {
+        const shelf = [
+            {
+                value: 'p1',
+                label: 'Brake pads, disc',
+                description: 'Fits two-piston hydraulic calipers',
+                hint: 'BP-204',
+                group: 'Brakes',
+            },
+            { value: 'p2', label: 'Brake cable', group: 'Brakes', disabled: true },
+            { value: 'p3', label: 'Chain, 11-speed', hint: 'CH-110', group: 'Drivetrain' },
+            { value: 'p4', label: 'Bar tape' },
+            { value: 'p5', label: 'Rotor, 160 mm', group: 'Brakes' },
+            { value: 'p6', label: 'Inner tube 28"', group: 'Wheels' },
+        ];
+        const places = [
+            { value: 'w', label: 'Workshop', depth: 0, path: 'Workshop' },
+            { value: 'b1', label: 'Bench 1', depth: 1, path: 'Workshop / Bench 1' },
+            { value: 'b2', label: 'Bench 2', depth: 1, path: 'Workshop / Bench 2' },
+            { value: 'da', label: 'Drawer A', depth: 2, path: 'Workshop / Bench 2 / Drawer A' },
+        ];
+
+        function row(wrapper: ReturnType<typeof mount>, value: string | number) {
+            return wrapper.get(`[data-testid="search-select-option-${value}"]`);
+        }
+        function drawnValues(wrapper: ReturnType<typeof mount>) {
+            return wrapper
+                .findAll('[role="option"]')
+                .map((el) => el.attributes('data-testid')?.replace('search-select-option-', ''));
+        }
+
+        it("keeps today's output without the new props", async () => {
+            const wrapper = mount(SearchSelect, { props: { modelValue: 2, options } });
+            expect(trigger(wrapper).text()).toBe('Tomas Rivera');
+            await openMenu(wrapper);
+            expect(wrapper.find('[data-slot="search-select-group"]').exists()).toBe(false);
+            const list = wrapper.get('[role="listbox"]');
+            // Comments are not the DOM a reader or a style sees, and the rows' template leaves one.
+            const html = list
+                .html()
+                .replaceAll(list.attributes('id')!, 'LIST')
+                .replace(/\s*<!--[^]*?-->/g, '');
+            expect(html).toMatchInlineSnapshot(`
+              "<ul id="LIST" role="listbox" tabindex="-1" class="max-h-56 overflow-auto p-1">
+                <li id="LIST-row-0" data-testid="search-select-option-1" role="option" aria-selected="false" class="cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-muted">Ines Kowalski</li>
+                <li id="LIST-row-1" data-testid="search-select-option-2" data-active="" role="option" aria-selected="true" class="cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-muted font-semibold bg-accent text-accent-foreground ring-2 ring-ring ring-inset">Tomas Rivera</li>
+                <li id="LIST-row-2" data-testid="search-select-option-3" role="option" aria-selected="false" class="cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-muted">Priya Nair</li>
+              </ul>"
+            `);
+        });
+
+        it('draws a description under the label and describes the row with it', async () => {
+            const wrapper = mountInDocument({
+                options: [
+                    {
+                        value: 'p1',
+                        label: 'Brake pads, disc',
+                        description: 'Fits two-piston hydraulic calipers',
+                    },
+                ],
+            });
+            await openMenu(wrapper);
+            const option = row(wrapper, 'p1');
+            const description = option.get('[data-slot="search-select-description"]');
+            expect(description.text()).toBe('Fits two-piston hydraulic calipers');
+            expect(option.attributes('aria-describedby')).toBe(description.attributes('id'));
+            expect(description.classes()).toEqual(
+                expect.arrayContaining(['truncate', 'text-xs', 'text-muted-foreground']),
+            );
+            // The label alone names the row; the second line describes it.
+            expect(option.attributes('aria-label')).toBe('Brake pads, disc');
+        });
+
+        it("draws a hint at the row's end and describes the row with both", async () => {
+            const wrapper = mountInDocument({ options: shelf });
+            await openMenu(wrapper);
+            const option = row(wrapper, 'p1');
+            const descId = option.get('[data-slot="search-select-description"]').attributes('id');
+            const hint = option.get('[data-slot="search-select-hint"]');
+            expect(hint.text()).toBe('BP-204');
+            expect(option.attributes('aria-describedby')).toBe(
+                `${descId} ${hint.attributes('id')}`,
+            );
+            expect(option.classes()).toEqual(
+                expect.arrayContaining(['flex', 'justify-between', 'group/option']),
+            );
+            // A row with neither draws neither, and no attribute.
+            expect(row(wrapper, 'p4').attributes('aria-describedby')).toBeUndefined();
+            expect(row(wrapper, 'p4').classes()).not.toContain('group/option');
+        });
+
+        it('matches the description, the hint and the path when filtering locally', async () => {
+            const wrapper = mountInDocument({ options: [...shelf, ...places] });
+            await openMenu(wrapper);
+            await search(wrapper).setValue('hydraulic');
+            expect(drawnValues(wrapper)).toEqual(['p1']);
+            await search(wrapper).setValue('ch-110');
+            expect(drawnValues(wrapper)).toEqual(['p3']);
+            await search(wrapper).setValue('bench 2 /');
+            expect(drawnValues(wrapper)).toEqual(['da']);
+        });
+
+        it('groups rows under headings named by role="group"', async () => {
+            const wrapper = mountInDocument({ options: shelf });
+            await openMenu(wrapper);
+            const group = wrapper.get('[data-slot="search-select-group"]');
+            expect(group.element.tagName).toBe('LI');
+            expect(group.attributes('role')).toBe('group');
+            const heading = group.get('[data-slot="search-select-group-heading"]');
+            expect(group.attributes('aria-labelledby')).toBe(heading.attributes('id'));
+            expect(heading.text()).toBe('Brakes');
+            expect(heading.classes()).toEqual([
+                'px-2',
+                'pt-2',
+                'pb-1',
+                'text-xs',
+                'font-semibold',
+                'text-muted-foreground',
+            ]);
+            expect(group.get('ul').attributes('role')).toBe('none');
+        });
+
+        it('orders groups by their first option and keeps ungrouped options in place', async () => {
+            const wrapper = mountInDocument({ options: shelf });
+            await openMenu(wrapper);
+            expect(
+                wrapper.findAll('[data-slot="search-select-group-heading"]').map((h) => h.text()),
+            ).toEqual(['Brakes', 'Drivetrain', 'Wheels']);
+            expect(drawnValues(wrapper)).toEqual(['p1', 'p2', 'p5', 'p3', 'p4', 'p6']);
+            // The ungrouped run is a plain row of the listbox, with no group around it.
+            expect(row(wrapper, 'p4').element.parentElement?.getAttribute('role')).toBe('listbox');
+        });
+
+        it('drops the heading of a group with no match', async () => {
+            const wrapper = mountInDocument({ options: shelf });
+            await openMenu(wrapper);
+            await search(wrapper).setValue('chain');
+            expect(
+                wrapper.findAll('[data-slot="search-select-group-heading"]').map((h) => h.text()),
+            ).toEqual(['Drivetrain']);
+        });
+
+        it('walks grouped rows in drawn order', async () => {
+            const wrapper = mountInDocument({ options: shelf });
+            await openMenu(wrapper);
+            const field = search(wrapper);
+            const active = () =>
+                wrapper
+                    .get('[data-active]')
+                    .attributes('data-testid')
+                    ?.replace('search-select-option-', '');
+
+            await field.trigger('keydown', { key: 'ArrowDown' });
+            expect(active()).toBe('p1');
+            // Over the disabled brake cable, still inside the first group.
+            await field.trigger('keydown', { key: 'ArrowDown' });
+            expect(active()).toBe('p5');
+            // Across the group boundary into the next group.
+            await field.trigger('keydown', { key: 'ArrowDown' });
+            expect(active()).toBe('p3');
+            expect(field.attributes('aria-activedescendant')).toBe(
+                wrapper.get('[data-active]').attributes('id'),
+            );
+            await field.trigger('keydown', { key: 'ArrowUp' });
+            await field.trigger('keydown', { key: 'ArrowUp' });
+            await field.trigger('keydown', { key: 'ArrowUp' });
+            // Clamped at the first row.
+            expect(active()).toBe('p1');
+            await field.trigger('keydown', { key: 'End' });
+            expect(active()).toBe('p6');
+            await field.trigger('keydown', { key: 'Enter' });
+            expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual(['p6']);
+        });
+
+        it('starts the highlight on the chosen option in drawn order', async () => {
+            const wrapper = mountInDocument({ options: shelf, modelValue: 'p4' });
+            await openMenu(wrapper);
+            const field = search(wrapper);
+            expect(wrapper.get('[data-active]').attributes('data-testid')).toBe(
+                'search-select-option-p4',
+            );
+            await field.trigger('keydown', { key: 'ArrowDown' });
+            expect(wrapper.get('[data-active]').attributes('data-testid')).toBe(
+                'search-select-option-p6',
+            );
+        });
+
+        it('indents a tree row by its depth', async () => {
+            const wrapper = mountInDocument({
+                options: [
+                    ...places,
+                    { value: 'neg', label: 'Below', depth: -1 },
+                    { value: 'frac', label: 'Between', depth: 1.7 },
+                ],
+            });
+            await openMenu(wrapper);
+            expect(row(wrapper, 'da').attributes('style')).toContain(
+                'padding-inline-start: 2.5rem',
+            );
+            expect(row(wrapper, 'w').attributes('style')).toContain('padding-inline-start: 0.5rem');
+            expect(row(wrapper, 'neg').attributes('style')).toContain(
+                'padding-inline-start: 0.5rem',
+            );
+            expect(row(wrapper, 'frac').attributes('style')).toContain(
+                'padding-inline-start: 1.5rem',
+            );
+            expect(row(wrapper, 'da').text()).toBe('Drawer A');
+        });
+
+        it('names a tree row by its path', async () => {
+            const wrapper = mountInDocument({ options: places });
+            await openMenu(wrapper);
+            expect(row(wrapper, 'da').attributes('aria-label')).toBe(
+                'Workshop / Bench 2 / Drawer A',
+            );
+        });
+
+        it('shows matches flat with their path while searching', async () => {
+            const wrapper = mountInDocument({ options: places });
+            await openMenu(wrapper);
+            await search(wrapper).setValue('drawer');
+            const option = row(wrapper, 'da');
+            expect(option.text()).toBe('Workshop / Bench 2 / Drawer A');
+            expect(option.attributes('style') ?? '').not.toContain('padding-inline-start');
+        });
+
+        it('keeps a chosen value the options do not hold', async () => {
+            const wrapper = mountInDocument({
+                modelValue: 99,
+                selectedLabel: 'Former customer',
+            });
+            const text = trigger(wrapper).get('span');
+            expect(text.text()).toBe('Former customer');
+            expect(text.classes()).not.toContain('text-muted-foreground');
+            expect(wrapper.find('[aria-label="Clear selection"]').exists()).toBe(true);
+            await openMenu(wrapper);
+            expect(wrapper.find('[data-active]').exists()).toBe(false);
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        });
+
+        it('lets an option that holds the value win over selectedLabel', () => {
+            const wrapper = mount(SearchSelect, {
+                props: { modelValue: 2, options, selectedLabel: 'Former customer' },
+            });
+            expect(trigger(wrapper).text()).toBe('Tomas Rivera');
+        });
+
+        it('shows the placeholder for a value the options do not hold without selectedLabel', () => {
+            const wrapper = mount(SearchSelect, { props: { modelValue: 99, options } });
+            const text = trigger(wrapper).get('span');
+            expect(text.text()).toBe('Select…');
+            expect(text.classes()).toContain('text-muted-foreground');
+        });
+
+        it('keeps the literal placeholder whatever the label contract provides', () => {
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels({ search: 'Suchen' });
+                    return () => h(SearchSelect, { modelValue: null, options });
+                },
+            });
+            const wrapper = mount(Host);
+            expect(wrapper.get('[data-testid="search-select-trigger"]').text()).toBe('Select…');
+        });
+
+        it('asks for the first page on open when searchOnOpen and serverFilter', async () => {
+            const wrapper = mountInDocument({ serverFilter: true, searchOnOpen: true });
+            await openMenu(wrapper);
+            expect(wrapper.emitted('search')).toEqual([['']]);
+        });
+
+        it('does not search on open without serverFilter', async () => {
+            const wrapper = mountInDocument({ searchOnOpen: true });
+            await openMenu(wrapper);
+            expect(wrapper.emitted('search')).toBeUndefined();
+            const plain = mountInDocument({ serverFilter: true });
+            await openMenu(plain);
+            expect(plain.emitted('search')).toBeUndefined();
+        });
+
+        it('accepts a readonly options array', () => {
+            const frozen = Object.freeze([...options]) as readonly (typeof options)[number][];
+            const wrapper = mount(SearchSelect, { props: { modelValue: 1, options: frozen } });
+            expect(trigger(wrapper).text()).toBe('Ines Kowalski');
+        });
+    });
 });

@@ -103,7 +103,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **42**
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **44**
 `pairs`, ink on a ground at 4.5:1, **40** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -336,7 +336,7 @@ there the button keeps `--code-foreground` for the tick, which the snippet's tex
 **Two more pairs arrived with the change diff**: the Show more button's `--primary-on-wash`, drawn
 unwashed, on the page and on a card. It is a text link with no fill, so the contract's washed
 entries for that ink did not cover it. The card entry is the stat tile's retry link, the
-thirty-fifth of `pairs`; the page entry is the forty-second and last. Both read 5.79 at worst (noix
+thirty-fifth of `pairs`; the page entry is the forty-second. Both read 5.79 at worst (noix
 light) against the 4.5 floor. The struck-through old value is `--muted-foreground` and the new one
 `--foreground`, both already entries on those grounds.
 
@@ -348,6 +348,15 @@ entries and name both families. All four are enforced at 3:1. The resting circle
 worst (kingfisher light) on both grounds and the chosen one 5.79 (noix light). A card's resting
 `--border` edge is the recorded `--border` entry, under 3:1 like every resting edge; the circle and
 the chosen edge are what carry the state.
+
+**Two pairs arrived with the search select's second line**, the forty-third and forty-fourth and
+last of `pairs`, both enforced at 4.5:1: a resting row's description and hint and a group's
+heading, `--muted-foreground` on `--popover` (4.73 6.91 5.60 7.20 5.54 7.61 in house order,
+kingfisher light the thinnest), and the highlighted row's label, description and hint,
+`--accent-foreground` on `--accent` (16.43 14.49 12.80 11.22 12.75 11.50, graphite dark the
+thinnest). A chosen or hovered row is `--muted`, where the second line switches to `--foreground`,
+the neutral tone's entry. Figures are the gate's own, pair path, in all three themes and both
+dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -514,8 +523,8 @@ column, is the enforced entry beside it: 3.12 at worst, also noix light.
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 42 pairings
-over fifteen inks (`--primary-on-wash` eight times — on its own 10% wash over `--background`, over
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 44 pairings
+over sixteen inks (`--primary-on-wash` eight times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
 change diff's Show more button sit, and plain on the page, where that button also sits —
@@ -523,14 +532,14 @@ change diff's Show more button sit, and plain on the page, where that button als
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
 `--card-foreground` once, the stat tile's value on `--card`, `--primary-foreground`, `--warning-foreground`, `--success-on-wash` three times, over the page, over a card and over a popover, `--success-foreground`,
-`--muted-foreground`, whose six entries are the idle chip's resting ink over a sidebar,
+`--muted-foreground`, whose seven entries are the idle chip's resting ink over a sidebar,
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
-page and on a card, and the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
+page, on a card and on a popover, and the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
 card, `--foreground` six times, on `--muted`, on `--background`, on a card, on `--accent`, and the paused
 chip's time and the copy field's value on the same two 40% washes, `--code-foreground` once, on
-`--code-surface`, `--background` once, on `--foreground`,
+`--code-surface`, `--accent-foreground` once, on `--accent`, `--background` once, on `--foreground`,
 `--destructive` twice, over the page and over a card, and
-`--destructive-on-wash`, which carries five of the 42: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries five of the 44: the resting wash over the page, over a card and over a
 popover, and the hover wash over the page and over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -615,7 +624,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 42 entries and a gate that is
+Knowing this is the difference between a gate with 44 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 

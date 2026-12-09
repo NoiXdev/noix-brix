@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { SearchSelect } from './SearchSelect';
+import type { SearchSelectOption } from './types';
 
 // What draws nothing, and so falls back to the default glyph, as a Vue slot that renders
 // nothing does.
@@ -1100,6 +1101,257 @@ describe('SearchSelect', () => {
             fireEvent.click(trigger());
             expect(onClick).toHaveBeenCalledTimes(1);
             expect(hasSearch()).toBe(false);
+        });
+    });
+
+    describe('descriptions, hints, groups and tree options', () => {
+        const shelf = [
+            {
+                value: 'p1',
+                label: 'Brake pads, disc',
+                description: 'Fits two-piston hydraulic calipers',
+                hint: 'BP-204',
+                group: 'Brakes',
+            },
+            { value: 'p2', label: 'Brake cable', group: 'Brakes', disabled: true },
+            { value: 'p3', label: 'Chain, 11-speed', hint: 'CH-110', group: 'Drivetrain' },
+            { value: 'p4', label: 'Bar tape' },
+            { value: 'p5', label: 'Rotor, 160 mm', group: 'Brakes' },
+            { value: 'p6', label: 'Inner tube 28"', group: 'Wheels' },
+        ] satisfies readonly SearchSelectOption[];
+        const places = [
+            { value: 'w', label: 'Workshop', depth: 0, path: 'Workshop' },
+            { value: 'b1', label: 'Bench 1', depth: 1, path: 'Workshop / Bench 1' },
+            { value: 'b2', label: 'Bench 2', depth: 1, path: 'Workshop / Bench 2' },
+            { value: 'da', label: 'Drawer A', depth: 2, path: 'Workshop / Bench 2 / Drawer A' },
+        ] satisfies readonly SearchSelectOption[];
+
+        const row = (value: string): HTMLElement =>
+            screen.getByTestId(`search-select-option-${value}`);
+        const drawnValues = (): (string | undefined)[] =>
+            screen
+                .getAllByRole('option')
+                .map((el) => el.getAttribute('data-testid')?.replace('search-select-option-', ''));
+        const active = (): string | undefined =>
+            document
+                .querySelector('[data-active]')
+                ?.getAttribute('data-testid')
+                ?.replace('search-select-option-', '');
+
+        it("keeps today's output without the new props", () => {
+            setup({ value: 2 });
+            expect(trigger().textContent).toBe('Tomas Rivera');
+            open();
+            expect(document.querySelector('[data-slot="search-select-group"]')).toBeNull();
+            const list = screen.getByRole('listbox');
+            const html = list.outerHTML.replaceAll(list.id, 'LIST');
+            expect(html).toBe(
+                '<ul id="LIST" role="listbox" tabindex="-1" class="max-h-56 overflow-auto p-1">' +
+                    '<li id="LIST-row-0" data-testid="search-select-option-1" role="option" aria-selected="false" class="cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-muted">Ines Kowalski</li>' +
+                    '<li id="LIST-row-1" data-testid="search-select-option-2" data-active="" role="option" aria-selected="true" class="cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-muted font-semibold bg-accent text-accent-foreground ring-2 ring-ring ring-inset">Tomas Rivera</li>' +
+                    '<li id="LIST-row-2" data-testid="search-select-option-3" role="option" aria-selected="false" class="cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-muted">Priya Nair</li>' +
+                    '</ul>',
+            );
+        });
+
+        it('draws a description under the label and describes the row with it', () => {
+            setup({
+                options: [
+                    {
+                        value: 'p1',
+                        label: 'Brake pads, disc',
+                        description: 'Fits two-piston hydraulic calipers',
+                    },
+                ],
+            });
+            open();
+            const option = row('p1');
+            const description = option.querySelector('[data-slot="search-select-description"]')!;
+            expect(description.textContent).toBe('Fits two-piston hydraulic calipers');
+            expect(option.getAttribute('aria-describedby')).toBe(description.id);
+            expect(description.classList).toContain('truncate');
+            expect(description.classList).toContain('text-muted-foreground');
+            expect(screen.getByRole('option', { name: 'Brake pads, disc' })).toBe(option);
+        });
+
+        it("draws a hint at the row's end and describes the row with both", () => {
+            setup({ options: shelf });
+            open();
+            const option = row('p1');
+            const descId = option.querySelector('[data-slot="search-select-description"]')!.id;
+            const hint = option.querySelector('[data-slot="search-select-hint"]')!;
+            expect(hint.textContent).toBe('BP-204');
+            expect(option.getAttribute('aria-describedby')).toBe(`${descId} ${hint.id}`);
+            expect(option.classList).toContain('justify-between');
+            expect(option.classList).toContain('group/option');
+            expect(row('p4').hasAttribute('aria-describedby')).toBe(false);
+            expect(row('p4').classList).not.toContain('group/option');
+        });
+
+        it('matches the description, the hint and the path when filtering locally', () => {
+            setup({ options: [...shelf, ...places] });
+            open();
+            type('hydraulic');
+            expect(drawnValues()).toEqual(['p1']);
+            type('ch-110');
+            expect(drawnValues()).toEqual(['p3']);
+            type('bench 2 /');
+            expect(drawnValues()).toEqual(['da']);
+        });
+
+        it('groups rows under headings named by role="group"', () => {
+            setup({ options: shelf });
+            open();
+            const group = document.querySelector('[data-slot="search-select-group"]')!;
+            expect(group.tagName).toBe('LI');
+            expect(group.getAttribute('role')).toBe('group');
+            const heading = group.querySelector('[data-slot="search-select-group-heading"]')!;
+            expect(group.getAttribute('aria-labelledby')).toBe(heading.id);
+            expect(heading.textContent).toBe('Brakes');
+            expect(heading.className).toBe(
+                'px-2 pt-2 pb-1 text-xs font-semibold text-muted-foreground',
+            );
+            expect(group.querySelector('ul')!.getAttribute('role')).toBe('none');
+            expect(screen.getByRole('group', { name: 'Brakes' })).toBe(group);
+        });
+
+        it('orders groups by their first option and keeps ungrouped options in place', () => {
+            setup({ options: shelf });
+            open();
+            expect(
+                [...document.querySelectorAll('[data-slot="search-select-group-heading"]')].map(
+                    (h) => h.textContent,
+                ),
+            ).toEqual(['Brakes', 'Drivetrain', 'Wheels']);
+            expect(drawnValues()).toEqual(['p1', 'p2', 'p5', 'p3', 'p4', 'p6']);
+            expect(row('p4').parentElement?.getAttribute('role')).toBe('listbox');
+        });
+
+        it('drops the heading of a group with no match', () => {
+            setup({ options: shelf });
+            open();
+            type('chain');
+            expect(
+                [...document.querySelectorAll('[data-slot="search-select-group-heading"]')].map(
+                    (h) => h.textContent,
+                ),
+            ).toEqual(['Drivetrain']);
+        });
+
+        it('walks grouped rows in drawn order', () => {
+            const { onValueChange } = setup({ options: shelf });
+            open();
+            key('ArrowDown');
+            expect(active()).toBe('p1');
+            key('ArrowDown');
+            expect(active()).toBe('p5');
+            key('ArrowDown');
+            expect(active()).toBe('p3');
+            expect(search().getAttribute('aria-activedescendant')).toBe(
+                document.querySelector('[data-active]')!.id,
+            );
+            key('ArrowUp');
+            key('ArrowUp');
+            key('ArrowUp');
+            expect(active()).toBe('p1');
+            key('End');
+            expect(active()).toBe('p6');
+            key('Enter');
+            expect(onValueChange).toHaveBeenLastCalledWith('p6');
+        });
+
+        it('starts the highlight on the chosen option in drawn order', () => {
+            setup({ options: shelf, value: 'p4' });
+            open();
+            expect(active()).toBe('p4');
+            key('ArrowDown');
+            expect(active()).toBe('p6');
+        });
+
+        it('indents a tree row by its depth', () => {
+            setup({
+                options: [
+                    ...places,
+                    { value: 'neg', label: 'Below', depth: -1 },
+                    { value: 'frac', label: 'Between', depth: 1.7 },
+                ],
+            });
+            open();
+            expect(row('da').getAttribute('style')).toContain('padding-inline-start: 2.5rem');
+            expect(row('w').getAttribute('style')).toContain('padding-inline-start: 0.5rem');
+            expect(row('neg').getAttribute('style')).toContain('padding-inline-start: 0.5rem');
+            expect(row('frac').getAttribute('style')).toContain('padding-inline-start: 1.5rem');
+            expect(row('da').textContent).toBe('Drawer A');
+        });
+
+        it('names a tree row by its path', () => {
+            setup({ options: places });
+            open();
+            expect(screen.getByRole('option', { name: 'Workshop / Bench 2 / Drawer A' })).toBe(
+                row('da'),
+            );
+        });
+
+        it('shows matches flat with their path while searching', () => {
+            setup({ options: places });
+            open();
+            type('drawer');
+            expect(row('da').textContent).toBe('Workshop / Bench 2 / Drawer A');
+            expect(row('da').getAttribute('style') ?? '').not.toContain('padding-inline-start');
+        });
+
+        it('keeps a chosen value the options do not hold', () => {
+            const { onValueChange } = setup({ value: 99, selectedLabel: 'Former customer' });
+            const text = trigger().querySelector('span')!;
+            expect(text.textContent).toBe('Former customer');
+            expect(text.classList).not.toContain('text-muted-foreground');
+            expect(screen.getByLabelText('Clear selection')).toBeTruthy();
+            open();
+            expect(document.querySelector('[data-active]')).toBeNull();
+            expect(onValueChange).not.toHaveBeenCalled();
+        });
+
+        it('lets an option that holds the value win over selectedLabel', () => {
+            setup({ value: 2, selectedLabel: 'Former customer' });
+            expect(trigger().textContent).toBe('Tomas Rivera');
+        });
+
+        it('shows the placeholder for a value the options do not hold without selectedLabel', () => {
+            setup({ value: 99 });
+            const text = trigger().querySelector('span')!;
+            expect(text.textContent).toBe('Select…');
+            expect(text.classList).toContain('text-muted-foreground');
+        });
+
+        it('keeps the literal placeholder whatever the label contract provides', () => {
+            render(
+                <UiLabelsProvider labels={{ search: 'Suchen' }}>
+                    <SearchSelect value={null} options={options} />
+                </UiLabelsProvider>,
+            );
+            expect(trigger().textContent).toBe('Select…');
+        });
+
+        it('asks for the first page on open when searchOnOpen and serverFilter', () => {
+            const { onSearch } = setup({ serverFilter: true, searchOnOpen: true });
+            open();
+            expect(onSearch.mock.calls).toEqual([['']]);
+        });
+
+        it('does not search on open without serverFilter', () => {
+            const { onSearch } = setup({ searchOnOpen: true });
+            open();
+            expect(onSearch).not.toHaveBeenCalled();
+            cleanup();
+            const plain = setup({ serverFilter: true });
+            open();
+            expect(plain.onSearch).not.toHaveBeenCalled();
+        });
+
+        it('accepts a readonly options array', () => {
+            const frozen: readonly SearchSelectOption[] = Object.freeze([...options]);
+            setup({ value: 1, options: frozen });
+            expect(trigger().textContent).toBe('Ines Kowalski');
         });
     });
 });

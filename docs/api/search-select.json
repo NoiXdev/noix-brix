@@ -31,10 +31,10 @@
           },
           {
             "name": "options",
-            "type": "SearchSelectOption[]",
+            "type": "readonly SearchSelectOption[]",
             "required": true,
             "default": null,
-            "description": "The options to choose from, each a `value` and a `label`, optionally disabled.",
+            "description": "The options to choose from, each a `value` and a `label`, optionally disabled, described, hinted, grouped and placed in a tree.",
             "kind": "prop",
             "source": "brix"
           },
@@ -53,6 +53,24 @@
             "required": false,
             "default": "'Select…'",
             "description": "The trigger's text while nothing is chosen; `Select…` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectedLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The trigger's text while `modelValue` is a value no option holds, so a stored value the list no longer offers is shown rather than read as empty. An option that holds the value wins. Without it such a value shows the placeholder.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchOnOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `serverFilter`, opening the list emits `search` with `''` at once, not debounced, so a remote list loads its first page. Without `serverFilter` it does nothing.",
             "kind": "prop",
             "source": "brix"
           },
@@ -131,7 +149,7 @@
           {
             "name": "search",
             "payload": "term: string",
-            "description": "The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set.",
+            "description": "The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set; with `searchOnOpen` too, opening the list emits `''` at once.",
             "source": "brix"
           },
           {
@@ -217,16 +235,16 @@
             "type": "(term: string) => void",
             "required": false,
             "default": null,
-            "description": "The text typed, debounced by a quarter of a second. Only reported when `serverFilter` is set.",
+            "description": "The text typed, debounced by a quarter of a second. Only reported when `serverFilter` is set; with `searchOnOpen` too, opening the list reports `''` at once.",
             "kind": "callback",
             "source": "brix"
           },
           {
             "name": "options",
-            "type": "SearchSelectOption[]",
+            "type": "readonly SearchSelectOption[]",
             "required": true,
             "default": null,
-            "description": "The options to choose from, each a `value` and a `label`, optionally disabled.",
+            "description": "The options to choose from, each a `value` and a `label`, optionally disabled, described, hinted, grouped and placed in a tree.",
             "kind": "prop",
             "source": "brix"
           },
@@ -236,6 +254,24 @@
             "required": false,
             "default": "'Select…'",
             "description": "The trigger's text while nothing is chosen; `Select…` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectedLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The trigger's text while `value` is a value no option holds, so a stored value the list no longer offers is shown rather than read as empty. An option that holds the value wins. Without it such a value shows the placeholder.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchOnOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `serverFilter`, opening the list calls `onSearch` with `''` at once, not debounced, so a remote list loads its first page. Without `serverFilter` it does nothing.",
             "kind": "prop",
             "source": "brix"
           },

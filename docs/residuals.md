@@ -2833,3 +2833,64 @@ Object]`. A caller formats such a value first.
   (Vue, walked by `hasContent`) or the render prop's node (React) holds content, so a comment with
   no files gets no row. A component inside it whose own render is empty still counts as content
   and draws an empty row, in both packages; a consumer decides before the element exists.
+
+## SearchSelect: what the descriptions, groups and tree options leave open
+
+- **A path that does not end with its label breaks label-in-name** (WCAG 2.5.3): the path is the
+  row's accessible name, so a voice user who says the visible label is not matched. The docblock
+  says a path should end with the label; nothing checks it.
+- **No mark before a label and no "unavailable" marker** (M1, M2 in the stage 3 stream E spec) are
+  drawn; they need a mockup.
+- **The heading of a group is read twice by some screen readers**: it is the group's name through
+  `aria-labelledby` and also text inside the group. `ResultWindow` draws the same shape. No screen
+  reader was tried.
+- **The pages were not looked at in a browser and the `?dev` instrument was not run on them.** The
+  two new pairs' figures are the contract gate's, and the instrument cannot drive a CSS hover. A
+  chosen row's, and a hovered row's that is not the active one, `--foreground` on `--muted` is the
+  neutral tone's entry. **The row under the pointer is no entry**: the pointer makes it the active
+  row and `hover:bg-muted` outranks `bg-accent`, so it draws `--accent-foreground` on `--muted`,
+  12.18 at worst by hand (graphite dark). A third pair for it is the owner's.
+- **No screen reader was tried on the second line or the hint.** A row with either is named by its
+  label alone and described by them (`aria-describedby`), as the spec words it. The row never has
+  focus: it is reached through the search field's `aria-activedescendant`, and screen readers
+  announce the description of an active-descendant option unevenly. Where it is not announced,
+  two rows with the same label told apart only by their hint (two parts named alike, by part
+  number) sound alike. A screen-reader pass, or the parts in the name, is the owner's.
+
+## Combobox: what string ids leave open
+
+- **A generic component's own type names no props for `findComponent`.** `Combobox` (and with it
+  `MorphSelect`'s inner field) is generic over its id type in both packages. A Vue test that wrote
+  `wrapper.findComponent(Combobox).props('options')` now fails to type-check, because the type of
+  a generic SFC gives test-utils nothing to name; `MorphSelect.test.ts` casts the wrapper for the
+  props it reads. Run time is unchanged, and a template or JSX call site infers the id type.
+- **A generic Vue SFC is no longer a constructor either**, so a consumer's
+  `InstanceType<typeof Combobox>` (or `typeof MorphSelect`) stops type-checking, as
+  `findComponent` does above. Read from the type, not tried in a consumer; neither family exposes
+  anything a template ref would need.
+- **The row's DOM id changed form** (from the option's id to its place in the list). It was
+  never documented, but a consumer's test that matched it breaks.
+
+## MorphSelect: what string entry ids leave open
+
+- **`ComponentProps<typeof MorphSelect>` (and of `Combobox`) reads the id type at its constraint**,
+  `string | number`, not at the default `number`: TypeScript instantiates a generic function's
+  parameter with its constraint there. A React caller who typed a helper that way now sees the
+  wider id; `MorphSelectProps` (and `ComboboxProps` from the module) still default to `number`.
+- **An inline literal id infers its literal.** `search={async () => [{ id: 7, label }]}` with no
+  other source of the id type gives `T = 7`; a search declared apart, or a typed `value`, widens
+  it to `number` as before. Nothing breaks, but a callback's parameter is narrower than a reader
+  expects.
+- **Vue's inner combobox reports its own constraint**, so `MorphSelect.vue` narrows the chosen id
+  back to `T` with a cast; the ids it can report are only the ones `search` answered with.
+
+## SelectField: what the one-tag select leaves open
+
+- **A value the options do not hold is mirrored in the React field.** The React engine shows
+  nothing for it, so `SelectField` keeps its own copy of the value to know when no option holds
+  it and hands the placeholder's words to `SelectValue` as its content. Both packages pin the
+  same reading; the plain React composition still shows nothing.
+- **The documented test path is exercised with the test library's `fireEvent`, not
+  `userEvent`.** Neither package depends on `@testing-library/user-event`, and adding it was out
+  of scope. The suites send the pointer down (React) and focus with Enter (Vue), which is what
+  `userEvent.click` sends to the engine; a caller with `userEvent` follows the same steps.

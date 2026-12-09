@@ -2760,3 +2760,26 @@ the pairs already in the file.
 
 **Residuals.** The keyboard arithmetic exists twice per package (here and in `SegmentedChoice`),
 and the field's label text is passed twice (to the field and as `groupLabel`).
+
+## SearchSelect: descriptions, hints, groups, tree options and a kept value (2026-12-10)
+
+No record file and no mockup: every part added is a shape a shipped family already draws.
+
+- **The second line** is `ResultWindow`'s secondary line (`truncate text-xs`, muted at rest), and
+  the **group heading** is `ResultWindow`'s section heading, with this family's row padding: `px-2`
+  where `ResultWindow` has `px-3`. That is the one deviation from the shape it copies.
+- **The hint** is the menu row's hint (`menu/menuClasses.ts`: the label, and apart from it an
+  11px muted text), restated here because the menu's string keys its ink on the menu row's own
+  `data-highlighted`, which this row does not carry.
+- **The second line's ink switches with the row.** Muted on the resting row (`--muted-foreground`
+  on `--popover`, a new enforced pair, 4.73 at worst, kingfisher light); `--foreground` on a chosen
+  or hovered row, which is `--muted`, where the muted ink reads 4.34 in kingfisher light (the
+  neutral tone's `--foreground` on `--muted` entry holds it); and `--accent-foreground` on the
+  highlighted row, as `ResultWindow` switches its secondary line (a new enforced pair, 11.22 at
+  worst, graphite dark). The switch is drawn with `group-*/option` variants, so the row takes
+  `group/option` only when it has a description or a hint.
+- **The tree's indent** is an inline `padding-inline-start` of `0.5rem` plus `1rem` per level, no
+  caret and no collapsing. It is flagged for the owner's eyes: a step per level is the plan's
+  reading of the shape, not one a shipped family draws.
+- **Not drawn**: a colour or icon mark before an option's label (M1) and an "unavailable" marker
+  beside a kept value (M2). A caller puts such a marker in `selectedLabel`'s text.

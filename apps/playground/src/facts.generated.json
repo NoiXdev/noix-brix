@@ -603,8 +603,8 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 4,
     "fixed": 0,
-    "lines": 1451,
-    "roles": 30,
+    "lines": 1982,
+    "roles": 39,
     "source": "brix",
     "tests": 1
   },

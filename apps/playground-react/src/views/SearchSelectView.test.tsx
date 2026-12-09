@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SearchSelectView } from './SearchSelectView';
 
@@ -15,13 +15,47 @@ describe('the search select page', () => {
         expect(text).toContain('Filtered by the caller');
         expect(text).toContain('Focus, loading, no matches and disabled');
         expect(text).toContain('Among its neighbours, with an error');
-        expect(container.querySelectorAll('[role="combobox"]').length).toBe(10);
+        expect(text).toContain('Descriptions and hints');
+        expect(text).toContain('Groups');
+        expect(text).toContain('A tree of places');
+        expect(text).toContain('A kept value');
+        expect(text).toContain('Search from open');
+        expect(container.querySelectorAll('[role="combobox"]').length).toBe(15);
     });
 
     it('puts the ids the measured states look for on one trigger each', () => {
         const { container } = render(<SearchSelectView />);
         expect(container.querySelector('#search-select-with-a-value')).not.toBeNull();
         expect(container.querySelector('#search-select-creatable')).not.toBeNull();
+        expect(container.querySelector('#search-select-shelf')).not.toBeNull();
+    });
+
+    it('draws the grouped shelf under its three headings', () => {
+        const { container } = render(<SearchSelectView />);
+        fireEvent.click(container.querySelector('#search-select-shelf')!);
+        const headings = [
+            ...container.querySelectorAll('[data-slot="search-select-group-heading"]'),
+        ].map((h) => h.textContent);
+        expect(headings).toEqual(['Brakes', 'Drivetrain', 'Wheels']);
+    });
+
+    it('shows the kept customer with the caller text', () => {
+        const { container } = render(<SearchSelectView />);
+        expect(container.textContent).toContain('Former customer (removed)');
+    });
+
+    it('loads the first page when the search-from-open list opens', async () => {
+        const { container } = render(<SearchSelectView />);
+        const buttons = container.querySelectorAll<HTMLElement>('[role="combobox"]');
+        const opener = [...buttons].find((b) =>
+            b.textContent?.includes('Open to load the customer book'),
+        )!;
+        fireEvent.click(opener);
+        expect(container.textContent).toContain('Loading');
+        await act(() => wait(500));
+        expect(container.querySelectorAll('[data-testid^="search-select-option-"]').length).toBe(
+            10,
+        );
     });
 
     it('appends a created entry to the list and selects it', () => {

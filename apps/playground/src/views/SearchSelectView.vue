@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button, FormField, Input, SearchSelect } from '@noix-dev/brix-vue';
+import type { SearchSelectOption } from '@noix-dev/brix-vue';
 import { computed, nextTick, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -41,6 +42,74 @@ const served = computed(() =>
 );
 const remote = ref<number | string | null>(null);
 
+// Parts on the shelf: a sentence under the label, a part number at the row's end, a group.
+const shelf: SearchSelectOption[] = [
+    {
+        value: 'bp-204',
+        label: 'Brake pads, disc',
+        description: 'Fits two-piston hydraulic calipers',
+        hint: 'BP-204',
+        group: 'Brakes',
+    },
+    {
+        value: 'rt-160',
+        label: 'Rotor, 160 mm',
+        description: 'Six-bolt mount',
+        hint: 'RT-160',
+        group: 'Brakes',
+    },
+    { value: 'bc-150', label: 'Brake cable', hint: 'BC-150', group: 'Brakes' },
+    {
+        value: 'ch-110',
+        label: 'Chain, 11-speed',
+        description: 'Comes with a quick link',
+        hint: 'CH-110',
+        group: 'Drivetrain',
+    },
+    { value: 'cs-132', label: 'Cassette, 11 to 32', hint: 'CS-132', group: 'Drivetrain' },
+    {
+        value: 'it-28',
+        label: 'Inner tube, 28 inch',
+        description: 'Presta valve',
+        hint: 'IT-28',
+        group: 'Wheels',
+    },
+    { value: 'sp-292', label: 'Spoke, 292 mm', hint: 'SP-292', group: 'Wheels', disabled: true },
+];
+const ungroupedShelf = shelf.map((item) => ({ ...item, group: undefined }));
+const part = ref<number | string | null>(null);
+const groupedPart = ref<number | string | null>('ch-110');
+
+// A tree of places, drawn flat in its own order: the depth indents, the path names.
+const places: SearchSelectOption[] = [
+    { value: 'workshop', label: 'Workshop', depth: 0, path: 'Workshop' },
+    { value: 'bench-1', label: 'Bench 1', depth: 1, path: 'Workshop / Bench 1' },
+    { value: 'bench-2', label: 'Bench 2', depth: 1, path: 'Workshop / Bench 2' },
+    { value: 'drawer-a', label: 'Drawer A', depth: 2, path: 'Workshop / Bench 2 / Drawer A' },
+    { value: 'drawer-b', label: 'Drawer B', depth: 2, path: 'Workshop / Bench 2 / Drawer B' },
+    { value: 'store', label: 'Storeroom', depth: 0, path: 'Storeroom' },
+    { value: 'shelf-1', label: 'Shelf 1', depth: 1, path: 'Storeroom / Shelf 1' },
+];
+const place = ref<number | string | null>('drawer-a');
+
+// A job whose customer was removed: the stored value is kept and shown, never rewritten.
+const keptCustomer = ref<number | string | null>(42);
+
+// Search from open: the page answers every term after a short wait, the empty one included.
+const opened = ref<SearchSelectOption[]>([]);
+const openedLoading = ref(false);
+const openedValue = ref<number | string | null>(null);
+let answer: ReturnType<typeof setTimeout> | undefined;
+function onOpenedSearch(text: string): void {
+    openedLoading.value = true;
+    clearTimeout(answer);
+    answer = setTimeout(() => {
+        const needle = text.trim().toLowerCase();
+        opened.value = customers.filter((c) => c.label.toLowerCase().includes(needle));
+        openedLoading.value = false;
+    }, 400);
+}
+
 const customer = ref<number | string | null>(null);
 const bike = ref('');
 const submitted = ref(false);
@@ -75,6 +144,7 @@ const customerError = computed(() =>
  */
 const WITH_A_VALUE = 'search-select-with-a-value';
 const CREATABLE = 'search-select-creatable';
+const SHELF = 'search-select-shelf';
 /** Nothing in the list matches it, so the quick-create row is the only row left. */
 const UNKNOWN_NAME = 'Alex Nakamura';
 
@@ -155,6 +225,20 @@ const openStates: OpenState[] = [
         },
         close: () => closePanel(CREATABLE),
     },
+    {
+        // The grouped shelf over a chosen chain: the headings, the resting second lines and
+        // hints, the chosen row's, and the highlighted row's on its accent fill.
+        name: 'the grouped list open, a described row highlighted',
+        open: async () => {
+            await openPanel(SHELF);
+            await pointerHighlight(
+                row('[data-testid="search-select-option-bp-204"]', 'described row'),
+                'data-active',
+                'the brake pads row',
+            );
+        },
+        close: () => closePanel(SHELF),
+    },
 ];
 </script>
 
@@ -209,6 +293,75 @@ const openStates: OpenState[] = [
                         server-filter
                         placeholder="Search the customer book"
                         @search="term = $event"
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Descriptions and hints"
+                note="A sentence under the label and a part number at the row's end; the search
+                      matches both, so typing BP-204 finds the pads. The row is named by its label
+                      and described by the other two."
+            >
+                <div class="grid max-w-md gap-3">
+                    <SearchSelect
+                        v-model="part"
+                        :options="ungroupedShelf"
+                        placeholder="Pick a part"
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Groups"
+                note="The same parts under Brakes, Drivetrain and Wheels. The keyboard walks the rows
+                      in the order they are drawn and passes over the disabled spoke; a group whose
+                      parts are all filtered out loses its heading."
+            >
+                <div class="grid max-w-md gap-3">
+                    <SearchSelect
+                        :id="SHELF"
+                        v-model="groupedPart"
+                        :options="shelf"
+                        placeholder="Pick a part"
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A tree of places"
+                note="A flat list in tree order: each level indents one step, and each row is named
+                      by its path. Type a term and the matches are shown flat, by their path."
+            >
+                <div class="grid max-w-md gap-3">
+                    <SearchSelect v-model="place" :options="places" placeholder="Pick a place" />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A kept value"
+                note="This job's customer was removed from the book. The stored value is kept and
+                      shown with the caller's own text; nothing changes until a customer is picked."
+            >
+                <div class="grid max-w-md gap-3">
+                    <SearchSelect
+                        v-model="keptCustomer"
+                        :options="customers"
+                        selected-label="Former customer (removed)"
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Search from open"
+                note="With `serverFilter` and `searchOnOpen`, opening the list asks the page for the
+                      empty term at once, so the first page loads without typing. The page answers
+                      after a short wait."
+            >
+                <div class="grid max-w-md gap-3">
+                    <SearchSelect
+                        v-model="openedValue"
+                        :options="opened"
+                        :loading="openedLoading"
+                        server-filter
+                        search-on-open
+                        placeholder="Open to load the customer book"
+                        @search="onOpenedSearch"
                     />
                 </div>
             </DemoBlock>
