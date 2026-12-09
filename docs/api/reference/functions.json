@@ -1371,7 +1371,7 @@
             "kind": "function",
             "signature": "(value?: number | string) => number | undefined",
             "value": null,
-            "description": "An aspect ratio as a number, from a number or from `'w:h'` text. A finite number above zero is itself; `'w:h'` with two finite numbers above zero (spaces allowed around each) is `w / h`. Anything else, `undefined` included, is `undefined`: no ratio, a free crop. It never warns; the component that reads a consumer's value says when it could not."
+            "description": "An aspect ratio as a number, from a number or from `'w:h'` text. A finite number above zero is itself; `'w:h'` with two decimal numbers above zero (digits, optionally a point and more digits; spaces allowed around each) is `w / h`. Hex, exponent and sign text is not a ratio. Anything else, `undefined` included, is `undefined`: no ratio, a free crop. It never warns; the component that reads a consumer's value says when it could not."
           },
           {
             "name": "resolveSelection",
@@ -1385,7 +1385,7 @@
             "kind": "function",
             "signature": "(rect: CropRect, rotate: Quarter, flip: boolean, natural: { width: number; height: number; }) => CropPixelRect",
             "value": null,
-            "description": "The rectangle a crop covers in the original's own pixels. `rect` is in fractions of the frame as displayed, which is the original turned clockwise by `rotate` and then mirrored when `flip` (the order `ImageCropDialog` lays them on the picture). So the mirror is undone first, in the displayed frame, and the turn after it: the displayed frame of a 90 or 270 degree turn is the original's height by its width. Each edge is then scaled by the original's size and rounded on its own (the size is what is left between them), clamped to the image, and the width and the height are kept at one pixel at least."
+            "description": "The rectangle a crop covers in the original's own pixels. `rect` is in fractions of the frame as displayed, which is the original turned clockwise by `rotate` and then mirrored when `flip` (the order `ImageCropDialog` lays them on the picture). So the mirror is undone first, in the displayed frame, and the turn after it: the displayed frame of a 90 or 270 degree turn is the original's height by its width. Each edge is then scaled by the original's size and rounded on its own (the size is what is left between them), clamped to the image, and the width and the height are kept at one pixel at least. `natural` is the size the browser decoded, EXIF orientation applied (see `CropPixelRect`), and a locked ratio can come out a pixel off."
           }
         ],
         "types": [

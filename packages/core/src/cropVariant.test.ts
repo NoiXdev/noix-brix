@@ -365,4 +365,9 @@ describe('parseAspectRatio', () => {
         ])
             expect(parseAspectRatio(v), String(v)).toBeUndefined();
     });
+
+    it('reads only decimal numbers, not what Number() also reads', () => {
+        for (const v of ['0x10:9', '1e1:1', 'Infinity:1', '16:0b1', '+4:3', '4.:3', '.5:1'])
+            expect(parseAspectRatio(v), v).toBeUndefined();
+    });
 });

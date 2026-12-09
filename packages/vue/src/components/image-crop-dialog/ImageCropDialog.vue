@@ -19,6 +19,7 @@ import {
     type Quarter,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
+import { createConfirmGuard } from '../../lib/confirmGuard';
 import Cropper, { type CropperCanvas, type CropperImage, type CropperSelection } from 'cropperjs';
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { Button } from '../button';
@@ -83,11 +84,21 @@ import CropVariantStrip from './CropVariantStrip.vue';
  *
  * A RECTANGLE INSTEAD OF A FILE. With `output="rect"` Apply renders nothing: it emits
  * `apply-rect` instead of `apply`, with the crop in the original's own pixels (`toPixelRect`
- * from `@noix-dev/brix-core`: integer edges in the grid of the image as stored, its natural size,
- * and the turn and the mirror the person applied, which whoever applies the crop applies after
- * it) and, with variants, one `CropPixelVariant` per variant in the given order as the second
- * argument, absent without variants as `crops` is. No canvas is drawn and the processing wording
- * is not shown. A picture that failed to load keeps Apply disabled, as for a file.
+ * from `@noix-dev/brix-core`: integer edges, its natural size, and the turn and the mirror the
+ * person applied, which whoever applies the crop applies after it) and, with variants, one
+ * `CropPixelVariant` per variant in the given order as the second argument, absent without
+ * variants as `crops` is. No canvas is drawn and the processing wording is not shown.
+ * THE PIXELS ARE THE PICTURE AS THE BROWSER DECODED IT, EXIF orientation applied (the `<img>`'s
+ * natural size): a server applies the file's own orientation first (auto-orient), then cuts the
+ * rectangle, then turns by `rotate` clockwise and mirrors by `flip`. Each edge is rounded on its
+ * own, so a locked ratio can be a pixel off. Apply stays disabled until the picture has loaded
+ * (and after it failed to), and a second press inside half a second is dropped. No gesture turns
+ * the picture off its axes in this mode: the library's own twist is off (the cropper image's
+ * `rotatable`, lifted for the dialog's quarter turns), so a pinch only zooms. With a locked
+ * `aspectRatio` the box is re-fitted to that ratio inside the picture before it is converted,
+ * since a box may lie on the stage beside the picture. The gesture flags are written when the
+ * cropper is built (a new picture, Reset): a change of `zoomable` or `output` while the dialog is
+ * open changes the buttons and the output at once and the gestures at the next build.
  *
  * CONTROLS LEFT OUT. `rotatable`, `flippable` and `zoomable` (each `true` by default) take their
  * group's buttons out of the toolbar, and a separator is drawn only between two groups that are
@@ -228,7 +239,10 @@ const props = withDefaults(
         rotatable?: boolean;
         /** Whether the flip button is drawn. */
         flippable?: boolean;
-        /** Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture. */
+        /**
+         * Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture. The
+         * gestures follow the value the cropper was built with (a new picture, Reset).
+         */
         zoomable?: boolean;
     }>(),
     {
@@ -284,6 +298,9 @@ const text = computed<ImageCropDialogLabels>(() => ({
 
 const heading = computed(() => props.title ?? contract.value.cropTitle);
 
+/** With `output="rect"` there is nothing to report before the picture has loaded. */
+const rectPending = computed(() => props.output === 'rect' && !(natural.value.width > 0));
+
 /** The single-crop ratio as a number, or undefined for a free crop. */
 const ratioInForce = computed(() => parseAspectRatio(props.aspectRatio));
 
@@ -309,6 +326,8 @@ watch(
 
 const imgRef = ref<HTMLImageElement>();
 const isExporting = ref(false);
+/** Drops the second press of a double press on Apply with `output="rect"`. */
+const guard = createConfirmGuard();
 // The source can simply fail to load (an expired link, a preview that is not written
 // yet). cropperjs renders its own broken-image placeholder, which reads as "the document is
 // gone" — so say what happened and block Apply instead.
@@ -385,6 +404,13 @@ function mountCropper(image: HTMLImageElement): void {
     const picture = cropper.getCropperImage();
     if (picture && !props.zoomable) {
         picture.scalable = false;
+    }
+    // A rectangle describes an axis-aligned frame, so with `output="rect"` no gesture may turn
+    // the picture off its axes: the library then reads a two-finger pinch as a scale alone (or as
+    // nothing when the picture is not scalable either). The quarter turns are the dialog's own
+    // and go through `movePicture`, which lifts the flag for them.
+    if (picture && props.output === 'rect') {
+        picture.rotatable = false;
     }
     const selection = cropper.getCropperSelection();
     if (!selection) {
@@ -781,6 +807,7 @@ let pictureGeneration = 0;
 let frameLaidOut = false;
 
 function resetVariantState(): void {
+    guard.release();
     pictureGeneration += 1;
     frameLaidOut = false;
     natural.value = { width: 0, height: 0 };
@@ -944,12 +971,17 @@ function movePicture(move: (image: CropperImage) => void): void {
     // nothing: not the wheel's alone but the mirror's too, which is a scale by -1. The dialog's
     // own moves are the ones the person asked for (or a stored turn and mirror being restored),
     // so the flag is lifted for exactly as long as one of them runs.
+    // `rotatable` the same way: with `output="rect"` the library's `$rotate` is off, and the
+    // dialog's quarter turns and a stored turn are rotations.
     const scalable = image.scalable;
+    const rotatable = image.rotatable;
     image.scalable = true;
+    image.rotatable = true;
     try {
         move(image);
     } finally {
         image.scalable = scalable;
+        image.rotatable = rotatable;
         movingPicture -= 1;
     }
 }
@@ -1405,7 +1437,13 @@ function applyRect(element: CropperSelection): void {
     if (!frame) {
         return;
     }
-    const rect = toRect(selectionBox(element), frame);
+    // A box can lie on the stage beside the picture, and clamping it to the picture changes its
+    // shape; a locked ratio is re-fitted inside the picture, so the rectangle keeps that ratio.
+    const rect = fitRectToRatio(
+        toRect(selectionBox(element), frame),
+        ratioInForce.value ?? null,
+        frame.width / frame.height,
+    );
     emit('apply-rect', toPixelRect(rect, rotate.value, flip.value, size));
 }
 
@@ -1415,7 +1453,10 @@ async function handleApply(): Promise<void> {
         return;
     }
     if (props.output === 'rect') {
-        applyRect(element);
+        // Nothing renders, so nothing is disabled while it runs: a double press is dropped here.
+        if (guard.take()) {
+            applyRect(element);
+        }
         return;
     }
     isExporting.value = true;
@@ -1668,7 +1709,7 @@ const TOOL_CLASS = 'text-muted-foreground hover:bg-background dark:hover:bg-back
             </Button>
             <Button
                 data-testid="crop-apply"
-                :disabled="isExporting || loadFailed"
+                :disabled="isExporting || loadFailed || rectPending"
                 @click="handleApply"
             >
                 {{ isExporting ? text.processing : applyText }}

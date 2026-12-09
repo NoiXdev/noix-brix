@@ -2165,10 +2165,13 @@ describe('ImageCropDialog', () => {
     // Stage 3: a pixel rectangle instead of a file, toolbars with groups left out, and a ratio
     // written as w:h. Without the new props everything is as it was.
     describe('a rectangle for the server', () => {
-        // The double has no `scalable` of its own until the dialog writes one.
+        // The double has no `scalable` or `rotatable` of its own until the dialog writes one.
         beforeEach(() => {
             delete (mockImage as unknown as { scalable?: boolean }).scalable;
+            delete (mockImage as unknown as { rotatable?: boolean }).rotatable;
         });
+
+        const flags = () => mockImage as unknown as { scalable?: boolean; rotatable?: boolean };
 
         const separators = (): number =>
             need('crop-toolbar').querySelectorAll('[role="separator"]').length;
@@ -2352,6 +2355,79 @@ describe('ImageCropDialog', () => {
             await click('crop-apply');
             const [rect] = wrapper.emitted('apply-rect')![0] as [CropPixelRect];
             expect(rect).toMatchObject({ rotate: 90, flip: true });
+        });
+
+        it('turns the library twist off with output rect, so a pinch cannot turn the picture', async () => {
+            await open({ output: 'rect' });
+            expect(flags().rotatable).toBe(false);
+        });
+
+        it('leaves the library gestures as they were for a file', async () => {
+            await open({ rotatable: false });
+            expect(flags().rotatable).toBeUndefined();
+            expect(flags().scalable).toBeUndefined();
+        });
+
+        it('turns the twist off again after Reset rebuilds the cropper', async () => {
+            await open({ output: 'rect' });
+            flags().rotatable = true;
+            await click('crop-reset');
+            expect(flags().rotatable).toBe(false);
+        });
+
+        it('still turns by a quarter with the twist off', async () => {
+            // The library's own `$rotate` does nothing while the picture is not rotatable.
+            mockImage.$rotate = vi.fn((angle: string) => {
+                if (flags().rotatable === false) return;
+                compose(rotateOperand(angle));
+            });
+            const wrapper = await openLoaded({ output: 'rect' });
+            await click('crop-rotate-right');
+
+            expect(stageOrientation()).toEqual([0, 1, -1, 0]);
+            expect(flags().rotatable).toBe(false);
+            await click('crop-apply');
+            const [rect] = wrapper.emitted('apply-rect')![0] as [CropPixelRect];
+            expect(rect.rotate).toBe(90);
+        });
+
+        it('keeps a locked square when the box overhangs a wide picture', async () => {
+            const wrapper = await openLoaded({ output: 'rect', aspectRatio: '1:1' });
+            // A square on the stage, taller than the 250px frame: it hangs over the top and the
+            // bottom of the picture.
+            Object.assign(mockSelection, { x: 90, y: 0, width: 300, height: 300 });
+            await click('crop-apply');
+
+            const [rect] = wrapper.emitted('apply-rect')![0] as [CropPixelRect];
+            expect(rect).toMatchObject({ x: 300, y: 0, width: 1000, height: 1000 });
+        });
+
+        it('reports one rectangle for a double press of Apply', async () => {
+            const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+            try {
+                const wrapper = await openLoaded({ output: 'rect' });
+                need('crop-apply').click();
+                need('crop-apply').click();
+                await flushPromises();
+                expect(wrapper.emitted('apply-rect')).toHaveLength(1);
+                now.mockReturnValue(1600);
+                await click('crop-apply');
+                expect(wrapper.emitted('apply-rect')).toHaveLength(2);
+            } finally {
+                now.mockRestore();
+            }
+        });
+
+        it('keeps Apply disabled with output rect until the picture has loaded', async () => {
+            await open({ output: 'rect' });
+            expect(need('crop-apply').hasAttribute('disabled')).toBe(true);
+            await load();
+            expect(need('crop-apply').hasAttribute('disabled')).toBe(false);
+        });
+
+        it('keeps Apply enabled before the load for a file, as before', async () => {
+            await open();
+            expect(need('crop-apply').hasAttribute('disabled')).toBe(false);
         });
 
         it('takes a ratio as 16:9', async () => {

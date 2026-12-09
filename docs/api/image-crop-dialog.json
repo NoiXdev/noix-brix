@@ -115,7 +115,7 @@
             "type": "boolean",
             "required": false,
             "default": "true",
-            "description": "Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture.",
+            "description": "Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture. The gestures follow the value the cropper was built with (a new picture, Reset).",
             "kind": "prop",
             "source": "brix"
           }
@@ -368,7 +368,7 @@
             "type": "boolean",
             "required": false,
             "default": "true",
-            "description": "Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture.",
+            "description": "Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture. The gestures follow the value the cropper was built with (a new picture, Reset).",
             "kind": "prop",
             "source": "brix"
           },

@@ -28,6 +28,7 @@ import {
     type ReactNode,
 } from 'react';
 import { useUiLabels } from '../../labels';
+import { createConfirmGuard } from '../../lib/confirmGuard';
 import { nodeOr } from '../../lib/slotContent';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
@@ -134,7 +135,10 @@ export type ImageCropDialogProps = Omit<
     rotatable?: boolean;
     /** Whether the flip button is drawn. */
     flippable?: boolean;
-    /** Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture. */
+    /**
+     * Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture. The
+     * gestures follow the value the cropper was built with (a new picture, Reset).
+     */
     zoomable?: boolean;
     /**
      * Every way out without applying: Cancel, the close button, Escape and a press outside. The
@@ -342,6 +346,8 @@ function layOnOrientation(image: CropperImage, turn: Quarter, mirrored: boolean)
  */
 function createCropSession() {
     let props: SessionProps = { outputType: 'image/jpeg' };
+    /** Drops the second press of a double press on Apply with `output="rect"`. */
+    const guard = createConfirmGuard();
     let state: CropState = INITIAL;
     const listeners = new Set<() => void>();
 
@@ -457,6 +463,13 @@ function createCropSession() {
         const picture = cropper.getCropperImage();
         if (picture && props.zoomable === false) {
             picture.scalable = false;
+        }
+        // A rectangle describes an axis-aligned frame, so with `output="rect"` no gesture may
+        // turn the picture off its axes: the library then reads a two-finger pinch as a scale
+        // alone (or as nothing when the picture is not scalable either). The quarter turns are
+        // the dialog's own and go through `movePicture`, which lifts the flag for them.
+        if (picture && props.output === 'rect') {
+            picture.rotatable = false;
         }
         const selection = cropper.getCropperSelection();
         if (!selection) {
@@ -665,6 +678,7 @@ function createCropSession() {
     }
 
     function resetVariantState(): void {
+        guard.release();
         pictureGeneration += 1;
         frameLaidOut = false;
         set({
@@ -742,12 +756,17 @@ function createCropSession() {
         // nothing: not the wheel's alone but the mirror's too, which is a scale by -1. The
         // dialog's own moves are the ones the person asked for (or a stored turn and mirror being
         // restored), so the flag is lifted for exactly as long as one of them runs.
+        // `rotatable` the same way: with `output="rect"` the library's `$rotate` is off, and the
+        // dialog's quarter turns and a stored turn are rotations.
         const scalable = picture.scalable;
+        const rotatable = picture.rotatable;
         picture.scalable = true;
+        picture.rotatable = true;
         try {
             move(picture);
         } finally {
             picture.scalable = scalable;
+            picture.rotatable = rotatable;
             movingPicture -= 1;
         }
     }
@@ -1180,7 +1199,13 @@ function createCropSession() {
         if (!frame) {
             return;
         }
-        const rect = toRect(selectionBox(element), frame);
+        // A box can lie on the stage beside the picture, and clamping it to the picture changes
+        // its shape; a locked ratio is re-fitted inside the picture, so the rectangle keeps it.
+        const rect = fitRectToRatio(
+            toRect(selectionBox(element), frame),
+            props.aspectRatio ?? null,
+            frame.width / frame.height,
+        );
         props.onApplyRect?.(toPixelRect(rect, state.rotate, state.flip, size));
     }
 
@@ -1190,7 +1215,10 @@ function createCropSession() {
             return;
         }
         if (props.output === 'rect') {
-            applyRect(element);
+            // Nothing renders, so nothing is disabled while it runs: a double press is dropped.
+            if (guard.take()) {
+                applyRect(element);
+            }
             return;
         }
         const current = run;
@@ -1366,11 +1394,21 @@ function createCropSession() {
  *
  * A RECTANGLE INSTEAD OF A FILE. With `output="rect"` Apply renders nothing: it calls
  * `onApplyRect` instead of `onApply`, with the crop in the original's own pixels (`toPixelRect`
- * from `@noix-dev/brix-core`: integer edges in the grid of the image as stored, its natural size,
- * and the turn and the mirror the person applied, which whoever applies the crop applies after
- * it) and, with variants, one `CropPixelVariant` per variant in the given order as the second
- * argument, absent without variants as `crops` is. No canvas is drawn and the processing wording
- * is not shown. A picture that failed to load keeps Apply disabled, as for a file.
+ * from `@noix-dev/brix-core`: integer edges, its natural size, and the turn and the mirror the
+ * person applied, which whoever applies the crop applies after it) and, with variants, one
+ * `CropPixelVariant` per variant in the given order as the second argument, absent without
+ * variants as `crops` is. No canvas is drawn and the processing wording is not shown.
+ * THE PIXELS ARE THE PICTURE AS THE BROWSER DECODED IT, EXIF orientation applied (the `<img>`'s
+ * natural size): a server applies the file's own orientation first (auto-orient), then cuts the
+ * rectangle, then turns by `rotate` clockwise and mirrors by `flip`. Each edge is rounded on its
+ * own, so a locked ratio can be a pixel off. Apply stays disabled until the picture has loaded
+ * (and after it failed to), and a second press inside half a second is dropped. No gesture turns
+ * the picture off its axes in this mode: the library's own twist is off (the cropper image's
+ * `rotatable`, lifted for the dialog's quarter turns), so a pinch only zooms. With a locked
+ * `aspectRatio` the box is re-fitted to that ratio inside the picture before it is converted,
+ * since a box may lie on the stage beside the picture. The gesture flags are written when the
+ * cropper is built (a new picture, Reset): a change of `zoomable` or `output` while the dialog is
+ * open changes the buttons and the output at once and the gestures at the next build.
  *
  * CONTROLS LEFT OUT. `rotatable`, `flippable` and `zoomable` (each `true` by default) take their
  * group's buttons out of the toolbar, and a separator is drawn only between two groups that are
@@ -1660,7 +1698,12 @@ export function ImageCropDialog({
                     </Button>
                     <Button
                         data-testid="crop-apply"
-                        disabled={state.isExporting || state.loadFailed}
+                        disabled={
+                            state.isExporting ||
+                            state.loadFailed ||
+                            // With `output="rect"` there is nothing to report before the load.
+                            (output === 'rect' && !(state.natural.width > 0))
+                        }
                         onClick={() => void session.apply()}
                     >
                         {state.isExporting ? text.processing : applyText}

@@ -1778,19 +1778,26 @@ Smaller things the slice knowingly deferred:
 ### What stage 3's file changes left open
 
 - **A rectangle carries the turn and the mirror, and the consumer applies them.** With
-  `output="rect"` the crop is in the grid of the original as stored; a stored or pressed turn and
-  mirror come back in `rotate` and `flip`, and cutting the original by the rectangle alone gives
-  the unturned, unmirrored crop. Whoever cuts it turns it clockwise and then mirrors it.
-- **A twisting pinch in a single crop with `output="rect"`.** Without variants the dialog does not
-  bracket the library's own transforms (the variant set does), so a pinch that turns the picture
-  off its axes leaves a frame no rectangle can describe, and the rectangle is read as if the
-  picture were still axis-aligned. A file export draws whatever is on the stage and is not
-  affected. With `zoomable` false the library turns a pinch into a turn alone. Not seen in a
-  browser.
+  `output="rect"` the crop is in the grid of the picture as the browser decodes it, which is the
+  file with its EXIF orientation already applied (the `<img>`'s natural size follows it), not the
+  grid as stored: a portrait photograph a camera stored sideways is a portrait grid. A stored or
+  pressed turn and mirror come back in `rotate` and `flip`. A server applies the file's own
+  orientation first (auto-orient), cuts the rectangle, then turns it clockwise and mirrors it. A
+  decoder that does not auto-orient cuts the wrong region. Each edge is rounded on its own, so a
+  locked ratio can be a pixel off (500 x 501): a server should not check the ratio exactly.
+- **`output="rect"` turns the library's twist off and lifts it for the dialog's own turns.** A
+  two-finger pinch is then read as a scale alone (or as nothing with `zoomable` false), so no
+  gesture turns the picture off its axes; `movePicture` sets `rotatable` for the length of one of
+  the dialog's moves, as it does `scalable`. A file output keeps the library's gestures as they
+  were. Read from the library's code (`$rotate` and the action handler), proved on a double; not
+  seen in a browser.
 - **`zoomable` false lifts `scalable` for the dialog's own moves.** The library's `$scale` does
   nothing while the picture is not scalable, and the mirror is a scale, so `movePicture` sets it
   for the length of one move and puts it back. Read from the library's code (`$scale`, `$zoom` and
   the action handler), proved on a double; not seen in a browser.
+- **The gesture flags are written when the cropper is built.** A change of `zoomable` or `output`
+  while the dialog is open changes the buttons and the output at once, and the library's wheel,
+  pinch and twist at the next build (a new picture, Reset). The prop docblocks say so.
 - **An image upload without a converter still says "PDF" in its default hint.** The contract's
   `uploadHint` names JPG, PNG and PDF, and the upload does not swap it when `convertPdf` is left
   out; a caller who offers images only passes `hint` (or `labels.hint`). A second hint key would

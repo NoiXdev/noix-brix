@@ -173,12 +173,16 @@ export function resolveSelection(variant: CropVariant, frameAspect: number): Cro
     };
 }
 
+/** One side of `'w:h'` text: digits, optionally a point and more digits. */
+const DECIMAL = /^\s*\d+(\.\d+)?\s*$/;
+
 /** A ratio written as width and height, such as `'16:9'`; `parseAspectRatio` reads it. */
 export type AspectRatioText = `${number}:${number}`;
 
 /**
  * An aspect ratio as a number, from a number or from `'w:h'` text. A finite number above zero is
- * itself; `'w:h'` with two finite numbers above zero (spaces allowed around each) is `w / h`.
+ * itself; `'w:h'` with two decimal numbers above zero (digits, optionally a point and more
+ * digits; spaces allowed around each) is `w / h`. Hex, exponent and sign text is not a ratio.
  * Anything else, `undefined` included, is `undefined`: no ratio, a free crop. It never warns; the
  * component that reads a consumer's value says when it could not.
  */
@@ -193,7 +197,7 @@ export function parseAspectRatio(value?: number | string): number | undefined {
     if (parts.length !== 2) {
         return undefined;
     }
-    const [width, height] = parts.map((part) => (part.trim() === '' ? NaN : Number(part)));
+    const [width, height] = parts.map((part) => (DECIMAL.test(part) ? Number(part) : NaN));
     if (!(width! > 0) || !(height! > 0) || !Number.isFinite(width) || !Number.isFinite(height)) {
         return undefined;
     }
@@ -201,9 +205,14 @@ export function parseAspectRatio(value?: number | string): number | undefined {
 }
 
 /**
- * A crop in the original's own pixels: the grid of the image as stored, not turned and not
- * mirrored. `rotate` and `flip` are the turn and the mirror the person applied, which whoever
- * applies the crop to the original applies after it.
+ * A crop in the original's own pixels, not turned and not mirrored by the person. THE GRID IS THE
+ * PICTURE AS THE BROWSER DECODES IT: a file's EXIF orientation is already applied (every current
+ * browser draws an `<img>` that way, and its `naturalWidth` and `naturalHeight` follow it), so a
+ * portrait photograph a camera stored sideways is a portrait grid here. A server cuts the same
+ * region only after applying the file's own orientation first (auto-orient), then the rectangle,
+ * then `rotate` (clockwise) and `flip` (horizontal), which are the turn and the mirror the person
+ * applied. Each edge is rounded on its own, so a locked ratio can come out a pixel off (500 x
+ * 501): a server should not check the ratio exactly.
  */
 export interface CropPixelRect {
     /** The left edge, in the original's pixels: an integer. */
@@ -212,7 +221,7 @@ export interface CropPixelRect {
     /** At least 1. */
     width: number;
     height: number;
-    /** The original's own size. */
+    /** The original's own size, as decoded: EXIF orientation applied. */
     naturalWidth: number;
     naturalHeight: number;
     rotate: Quarter;
@@ -242,7 +251,8 @@ function pixelSpan(start: number, length: number, size: number): [number, number
  * in the displayed frame, and the turn after it: the displayed frame of a 90 or 270 degree turn
  * is the original's height by its width. Each edge is then scaled by the original's size and
  * rounded on its own (the size is what is left between them), clamped to the image, and the
- * width and the height are kept at one pixel at least.
+ * width and the height are kept at one pixel at least. `natural` is the size the browser decoded,
+ * EXIF orientation applied (see `CropPixelRect`), and a locked ratio can come out a pixel off.
  */
 export function toPixelRect(
     rect: CropRect,
