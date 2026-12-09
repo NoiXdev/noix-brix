@@ -127,6 +127,11 @@ describe('ui labels', () => {
     //
     // Fails if: a comment key is dropped from the defaults (the count), the warning loses its
     // placeholder, or its English sentence changes.
+    it('ships the chip wording, with the label as a template in the remove name', () => {
+        expect(DEFAULT_UI_LABELS.chipRemove).toBe('Remove {label}');
+        expect(DEFAULT_UI_LABELS.chipLocked).toBe('Locked');
+    });
+
     it('ships twelve comment keys, and one warning that carries the level label inside it', () => {
         const keys = Object.keys(DEFAULT_UI_LABELS).filter((key) => key.startsWith('comments'));
 

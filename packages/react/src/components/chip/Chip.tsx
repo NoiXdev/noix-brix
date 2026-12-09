@@ -1,0 +1,221 @@
+import { formatLabel } from '@noix-dev/brix-core';
+import { useCallback, useLayoutEffect, useRef } from 'react';
+import type { ComponentPropsWithRef, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { useControllableState } from '../../lib/useControllableState';
+import { stateToneClasses, type StateTone } from '../badge';
+import { LockIcon, XIcon } from '../icon';
+import {
+    CHIP_BASE,
+    CHIP_COUNT,
+    CHIP_DISABLED,
+    CHIP_FILLED,
+    CHIP_ICON,
+    CHIP_LABEL,
+    CHIP_LOCK,
+    CHIP_LOCKED_REASON,
+    CHIP_REMOVE,
+    CHIP_REMOVE_ICON,
+    CHIP_TOGGLE,
+    CHIP_TOGGLE_PRESSED,
+} from './chipClasses';
+
+export type ChipProps = Omit<ComponentPropsWithRef<'span'>, 'children' | 'color'> & {
+    /** The visible text, and the base of the remove button's name. */
+    label: string;
+    /** `static`, `removable` (with a remove button) or `toggle` (a pressed-or-not button). */
+    kind?: 'static' | 'removable' | 'toggle';
+    /** One of the five semantic tones. Static and removable chips only: a toggle ignores it. */
+    tone?: StateTone;
+    /** A number drawn after the label. */
+    count?: number;
+    /** Fades the chip and takes its button out of use. */
+    disabled?: boolean;
+    /** Draws a lock and no remove button, at full strength. */
+    locked?: boolean;
+    /** Why the chip is locked, read by assistive technology after "Locked". */
+    lockedReason?: string;
+    /** The remove button's whole name, in place of "Remove {label}". */
+    removeLabel?: string;
+    /** Whether a toggle chip is pressed. Toggle only. */
+    pressed?: boolean;
+    /** Whether a toggle chip starts pressed while it keeps its own state. Toggle only. */
+    defaultPressed?: boolean;
+    /** Called with the value a press asks for. Toggle only. */
+    onPressedChange?: (pressed: boolean) => void;
+    /** Called when the remove button is pressed, or Delete or Backspace is pressed on it. */
+    onRemove?: () => void;
+    /** A leading glyph, drawn at 13px. A locked chip draws a lock in its place. */
+    icon?: ReactNode;
+};
+
+/** The control a chip offers focus: its remove button, or itself when it is a toggle. */
+function controlOf(chip: Element): HTMLElement | null {
+    if (chip.getAttribute('data-kind') === 'toggle') {
+        return (chip as HTMLButtonElement).disabled ? null : (chip as HTMLElement);
+    }
+    const button = chip.querySelector<HTMLButtonElement>('[data-slot="chip-remove"]');
+    return button && !button.disabled ? button : null;
+}
+
+function setRef<T>(ref: Ref<T> | undefined, value: T | null): void {
+    if (typeof ref === 'function') ref(value);
+    else if (ref) (ref as { current: T | null }).current = value;
+}
+
+/**
+ * A small rounded label in one of three kinds. `static` is a value to read, `removable` adds a
+ * remove button, `toggle` is a pressed-or-not filter. The first two take a `tone`, one of the
+ * badge's five semantic tones; a toggle has no tone, it is outlined at rest and filled when
+ * pressed.
+ *
+ * A removable chip never removes itself: the remove button (a press, Delete or Backspace) calls
+ * `onRemove` and the parent drops the chip. When a chip goes while its remove button holds focus,
+ * focus moves on to the next chip beside it, else the previous one. A `locked` chip has no remove
+ * button and says why, to assistive technology, in its own text.
+ */
+export function Chip({
+    label,
+    kind = 'static',
+    tone = 'neutral',
+    count,
+    disabled = false,
+    locked = false,
+    lockedReason,
+    removeLabel,
+    pressed,
+    defaultPressed = false,
+    onPressedChange,
+    onRemove,
+    icon,
+    className,
+    ref,
+    onClick,
+    ...rest
+}: ChipProps) {
+    const labels = useUiLabels();
+    const isToggle = kind === 'toggle';
+    const showRemove = kind === 'removable' && !locked;
+    const toneName: StateTone = Object.hasOwn(stateToneClasses, tone) ? tone : 'neutral';
+    const [isPressed, setPressed] = useControllableState({
+        value: pressed,
+        defaultValue: defaultPressed,
+        onChange: onPressedChange,
+    });
+
+    const node = useRef<HTMLElement | null>(null);
+    const attach = useCallback(
+        (element: HTMLElement | null) => {
+            node.current = element;
+            setRef(ref as Ref<HTMLElement> | undefined, element);
+        },
+        [ref],
+    );
+
+    // The chip goes while its remove button holds focus: hand the focus to a neighbour while the
+    // node is still in the document (React runs this before it detaches the host node), or it
+    // falls to the body and a keyboard user loses their place.
+    useLayoutEffect(
+        () => () => {
+            const self = node.current;
+            if (!self) return;
+            const held = self.querySelector('[data-slot="chip-remove"]');
+            if (!held || document.activeElement !== held) return;
+            for (const direction of ['nextElementSibling', 'previousElementSibling'] as const) {
+                for (let sibling = self[direction]; sibling; sibling = sibling[direction]) {
+                    if (sibling.getAttribute('data-slot') !== 'chip') continue;
+                    const control = controlOf(sibling);
+                    if (control) {
+                        control.focus();
+                        return;
+                    }
+                }
+            }
+        },
+        [],
+    );
+
+    const remove = (): void => {
+        if (disabled) return;
+        onRemove?.();
+    };
+    const onRemoveKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
+        if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+        event.preventDefault();
+        remove();
+    };
+
+    const content = (
+        <>
+            {locked ? (
+                <LockIcon data-slot="chip-lock" className={CHIP_LOCK} />
+            ) : icon ? (
+                <span data-slot="chip-icon" className={CHIP_ICON}>
+                    {icon}
+                </span>
+            ) : null}
+            <span data-slot="chip-label" className={CHIP_LABEL}>
+                {label}
+            </span>
+            {count !== undefined ? (
+                <span data-slot="chip-count" className={CHIP_COUNT}>
+                    {count}
+                </span>
+            ) : null}
+            {showRemove ? (
+                <button
+                    type="button"
+                    data-slot="chip-remove"
+                    aria-label={removeLabel ?? formatLabel(labels.chipRemove, { label })}
+                    disabled={disabled}
+                    className={CHIP_REMOVE}
+                    onClick={remove}
+                    onKeyDown={onRemoveKeyDown}
+                >
+                    <XIcon className={CHIP_REMOVE_ICON} strokeWidth="2.6" />
+                </button>
+            ) : null}
+            {locked ? (
+                <span data-slot="chip-locked-reason" className={CHIP_LOCKED_REASON}>
+                    {lockedReason ? `${labels.chipLocked}: ${lockedReason}` : labels.chipLocked}
+                </span>
+            ) : null}
+        </>
+    );
+
+    // A toggle is a button and the other kinds are spans; one element, so the class string is
+    // written once, as the Vue template writes it.
+    const Tag = (isToggle ? 'button' : 'span') as 'button';
+
+    return (
+        <Tag
+            {...(rest as ComponentPropsWithRef<'button'>)}
+            ref={attach}
+            type={isToggle ? 'button' : undefined}
+            data-slot="chip"
+            data-kind={kind}
+            data-tone={isToggle ? undefined : toneName}
+            data-disabled={disabled ? '' : undefined}
+            aria-pressed={isToggle ? isPressed : undefined}
+            disabled={isToggle ? disabled : undefined}
+            className={cn(
+                CHIP_BASE,
+                isToggle
+                    ? [CHIP_TOGGLE, isPressed && CHIP_TOGGLE_PRESSED]
+                    : [CHIP_FILLED, stateToneClasses[toneName], disabled && CHIP_DISABLED],
+                className,
+            )}
+            onClick={
+                isToggle
+                    ? (event: MouseEvent<HTMLButtonElement>) => {
+                          onClick?.(event as unknown as MouseEvent<HTMLSpanElement>);
+                          setPressed(!isPressed);
+                      }
+                    : onClick
+            }
+        >
+            {content}
+        </Tag>
+    );
+}

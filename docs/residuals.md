@@ -2435,3 +2435,128 @@ Listed only so this file is not read as the whole picture.
   no successor drawn (the toggle goes and no stop is given) focus falls to the page body. A parent
   that unmounts the whole chip loses focus as any unmount does. Whether `:focus-visible` shows
   after the handoff is a browser's decision and was not seen.
+
+## Chip: what the work did not see
+
+- **The playground's `?dev` instrument was not run** on the two chip pages, and neither page was
+  looked at in a browser. The figures for the three new pairs are the contract gate's.
+- **The focus hand-on is proved under jsdom** with real focus on an attached tree, in both
+  packages. It has not been seen in Safari, where a press does not focus a button, so a pointer
+  removal there moves no focus at all (nothing held it).
+- **The React hand-on relies on the layout-effect cleanup running before the host node leaves
+  the document.** That is how React orders a deletion today; an engine change would show as the
+  hand-on suite failing, not as a wrong figure.
+- **A cut static chip shows no full text**, and a locked chip's reason is for assistive
+  technology only; there is no tooltip for either (see the design record).
+- **The remove button is a 16px target** (mockup decision 3, kept).
+- **A toggle chip in a popover has no pair.** The contract measures its `--foreground` label on
+  the page, on a card and on its `--accent` hover fill, and not on `--popover`; a chip row put in a
+  menu or a panel is read on a ground nothing measures. Owner note.
+- **`pressed` latches in both packages.** Once a value has been given, the parent owns it and a
+  later `undefined` is not pressed, as the React package's other latched families hold it. A
+  parent that gives `pressed` without a listener holds the chip, in both packages.
+
+## Copy
+
+- **The labelled copy button's visible text and its name differ for two seconds.** It reads
+  "Copied" while `aria-label` stays the label, as the issue asks. A speech-input user who says the
+  visible word finds no control by that name during the window.
+- **There is no `execCommand` fallback.** Where the Clipboard API is absent (an insecure context)
+  or refuses, the field and the snippet select their text and show the keys; the button alone says
+  that copying did not work, names no keys (it has selected nothing) and does nothing more.
+- **The copy pages were not looked at in a browser, and the `?dev` instrument was not run on
+  them.** The figures for the new entries are the contract gate's. The refusal switch on the page
+  stands in for the clipboard in jsdom only; in a real browser it replaces `writeText` on the
+  clipboard object and has not been seen to.
+- **The selection a failed copy makes is proved under jsdom.** Whether a real browser keeps it
+  when the hint appears and focus has moved to the button is not.
+- **The tooltip holds "Copied" open by driving `open`**, so a pointer leaving the button during
+  the two seconds does not close it; it closes when the window ends.
+- **The icon-only button's name during the copied window is the suites' helper's reading.** The
+  tooltip's hidden copy holds `Copied` as an `aria-hidden` child beside the label; whether an
+  engine leaves that child out of a name computed from a `hidden` `aria-labelledby` target is not
+  settled. If one includes it, the name reads "Copied Copy job link" for two seconds beside the
+  live region saying "Copied". Not heard in any screen reader.
+- **Key names are not localised.** `copyShortcutKeys` in core returns `Ctrl` and `⌘` whatever the
+  language (a German keyboard says "Strg"), and the announcement joins them with `+` (`⌘+C`), which
+  not every reader speaks. Only the field and the snippet name keys at all. Owner note.
+- **The copy field's tick and glyphs sit on the field's 40% `--muted` ground**, which an indicator
+  cannot express (an indicator's `against` is a bare role): the tick's `--success` is measured
+  against the page and a card, the `--muted-foreground` glyphs not at all on that ground.
+- **Vue `CopyField` does not hold a `revealed` given without a listener.** `defineModel` lets the
+  toggle flip a local value when the parent passes `revealed` and no `update:revealed`; the React
+  field holds it, as `Tooltip` does in both. Owner note.
+
+- **Fix round 1 decisions.** Only a non-empty string is written; anything else is a failure with
+  the failure's announcement. A failure of a lone `CopyButton` also opens its tooltip with the
+  failure text for the two-second window (a labelled one shows it in place of its label), so a
+  sighted user sees it; the field and the snippet keep their persistent hint. A status equal to
+  the last one takes or loses a zero-width mark so it is announced again; the toast host has no
+  such mechanism. `CodeSnippet`'s `pre` is a tab stop and a named region only while it overflows,
+  read by a resize observer, which jsdom cannot drive: the suites call the observer's callback.
+  Not measured: the field's value pair on `--popover`. The tick there is covered by the toast's
+  `--success` against `--popover` entry.
+
+## DescriptionList
+
+- **At `compact` page density the shipped rule draws the term at 10.5px** in `--muted-foreground`,
+  which the gate holds at 4.73 at worst (kingfisher light, the pair on a card). Small text on a
+  figure that is only just above 4.5.
+- **A cut value given through the `value` slot is not measured.** The slot is drawn as given:
+  no measuring, no tooltip and no tab stop, so a caller who puts long text there makes it
+  reachable themselves.
+- **The cut check reads `scrollWidth` and `clientWidth`**, which jsdom does not lay out: both
+  suites stub them and the observer. A real browser's rounding at a width where the text fits to
+  the pixel is not exercised.
+- **The description list pages were not looked at in a browser, and the `?dev` instrument was not
+  run on them.** The figures are the contract gate's.
+- **A cut value is named through `aria-labelledby` on a span with no role.** Naming is prohibited
+  on the generic role; axe reports it for review rather than as a violation, because the span has
+  text. The whole text is in the document either way (the ellipsis is paint), so the tooltip
+  serves sighted users. Keeping `as="description"` instead would have a reader say the value twice
+  on focus. Owner note.
+- **A value that is not text is drawn as empty.** A string is drawn as it is and a number, bigint
+  or boolean through `String()`; an object, a `Date`, a function or a symbol prints the empty mark
+  rather than its string form, so loosely typed data never throws and never prints `[object
+Object]`. A caller formats such a value first.
+
+## ChangeDiff
+
+- **The struck-through old value is `--muted-foreground`, at 4.73 at worst** (kingfisher light, the
+  pair on a card). A line through the text costs legibility a contrast ratio does not show.
+- **The cut check reads `scrollHeight` and `clientHeight`**, which jsdom does not lay out: both
+  suites stub them and the observer. A real browser's rounding at a height where the text fits to
+  the pixel is not exercised, nor is the line clamp itself (`line-clamp-2`).
+- **A row whose cut was lifted is not measured again.** If the container later grows so that the
+  value would fit, the Show less button stays until the value is cut back and measured.
+- **A value given through a slot is clamped like the text** and measured as a whole: a node taller
+  than two lines is cut, and a node that is not text may be cut mid-element.
+- **"Show more" has no field in its name.** Each button is described by its row's `dt`, so a
+  reader that speaks descriptions tells several apart; one that lists buttons by name alone still
+  lists several "Show more".
+- **The change diff pages were not looked at in a browser, and the `?dev` instrument was not run
+  on them.** The figures are the contract gate's.
+
+## RadioGroup and ChoiceCards
+
+- **The keyboard arithmetic exists twice per package.** `radioKeys.ts` restates `SegmentedChoice`'s
+  `enabledFrom` rather than sharing it, because the spec rules out a library importer and the two
+  families' option types differ. A fix to one is a fix to the other by hand, in both packages.
+- **The field's label text is passed twice.** A `FormField`'s label points at no labelable element,
+  so the group is named by `groupLabel`; a caller writes the text for the field and again here.
+- **Space is chosen on keydown and its keyup is cancelled.** A native button would also click on
+  the keyup; both packages stop that, which jsdom does not model, so the single choice per press is
+  not exercised against a real browser's click.
+- **Horizontal arrows are not mirrored in a right-to-left page.** ArrowRight always moves to the
+  next option, as in `SegmentedChoice`.
+- **The invalid edge, the halo and the focus ring are proved on compiled CSS, not on pixels.**
+  `radioCascade.test.ts` compiles the rendered class strings with the workspace's Tailwind and
+  resolves each state with a small cascade of its own (specificity, then order, in both orders);
+  no browser has painted them. A focused invalid option shows no halo by design.
+- **The pure modules are written twice.** `radioKeys.ts`, `radioOption.ts`, `changeEntry.ts` and
+  the description list's `valueText` are byte-identical in both packages, against the rule that a
+  framework-free helper both packages need lives in core; the measured-overflow logic is written
+  three times per package (`CodeSnippet`, `DescriptionList`, `ChangeDiff`). Not moved in this
+  stream. Owner note: a move to core and a private overflow helper can follow the merge.
+- **The radio group pages were not looked at in a browser, and the `?dev` instrument was not run on
+  them.** The figures are the contract gate's.

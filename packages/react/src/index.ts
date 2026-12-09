@@ -45,6 +45,7 @@ export { RelativeTime } from './components/relative-time';
 export { EmptyState, Skeleton, SkeletonGroup } from './components/empty-state';
 export { Disclosure } from './components/disclosure';
 export { Checkbox } from './components/checkbox';
+export { Chip } from './components/chip';
 export { Switch } from './components/switch';
 export { Sparkline } from './components/sparkline';
 export { StatTile, StatSummary } from './components/stat-tile';

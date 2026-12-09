@@ -2405,3 +2405,269 @@ already; the start button's `--foreground` on `--background` came with the bread
 
 **Not shown here, and not proposed:** a countdown, a stored history of spans, a seconds-level
 announcement, alternative B (a resting running chip with only the dot in the primary colour).
+
+## Chip (`stage-2b-values.html`, "Chip")
+
+Shipped as the mockup draws it, in both packages, with alternative A: a toggle that is pressed is
+filled (`--primary` under `--primary-foreground`, weight 600), not washed with a tick. Three kinds
+on one pill (12px type, 26px high): a static chip and a removable one are filled and draw no edge
+("filled is a fact"), a toggle is outlined at rest and takes `--accent` under the pointer. A
+locked chip draws a lock in place of its remove button, at full strength. The pressed toggle keeps
+the recipe's outset focus ring and its gap, so it needs no `ring-primary-foreground` branch.
+
+**Contract.** The tone ink is the badge's: the pairs the semantic tones already have, over the
+page, a card and a popover. Three `pairs` entries arrived with the chip, all `--foreground` ink:
+on the page (15.29 at worst, graphite dark), on a card (14.11, graphite dark) and on `--accent`,
+a hovered toggle (11.22, graphite dark). The resting toggle's `--border` edge, 1.26-1.57 against
+the page, is already recorded among the indicators and is not enforced: the label is what
+identifies the control.
+
+**Where it departs from the mockup.**
+
+- **The tone set is the five semantic tones only.** No consumer pair and no hue is accepted, so
+  every toned chip is a gated pair and nothing needs the consumer's own run of the theme check.
+- **The locked reason and a cut label have no tooltip.** The mockup proposed the reason as a
+  tooltip once that family existed. A static chip is not a control and a tooltip opens only on
+  one that takes focus, so the reason is `sr-only` text in the chip itself ("Locked: <reason>" or
+  "Locked"), and no tab stop is added. A long label is cut by `truncate` at the width the caller
+  gives the chip, and the remove button's name carries the full label.
+- **The remove button's name is a template in the label contract**, `chipRemove`
+  ("Remove {label}" / "{label} entfernen"); the mockup's "Remove tag tubeless" is a caller's
+  `removeLabel`, which replaces the whole name. `chipLocked` ("Locked" / "Gesperrt") starts the
+  reason.
+- **A chip hands its focus on when it is removed** (the mockup left this open): while the chip
+  unmounts with its remove button holding focus, the next chip's control takes it (its remove
+  button, or the chip itself for a toggle), else the previous one's. Nothing moves when the chip
+  that goes did not hold the focus.
+- **A lock replaces the icon, and the lock is shown for any kind** that is `locked`, including a
+  toggle. It carries `shrink-0` beside the 13px size so a cut label cannot squeeze it.
+- **The notification list is untouched.** Moving its filter chips onto the chip was not part of
+  the approval.
+
+**Residuals.** A cut static chip's full text is not shown visually. The remove button is 16px,
+under the 24px a pointer target should have (decision 3 of the mockup, kept): the chip's own
+height and the gap to the next chip make up for it.
+
+## Copy (`stage-2b-values.html`, "CopyButton and CopyField")
+
+Shipped in both packages as one family, `copy`, with `CopyButton`, `CopyField` and `CodeSnippet`
+(no library, so all three are in the barrel). Alternative A twice: the tick is drawn in
+`--success`, and a value that is shown once carries its warning as a strip joined to the field
+(one `--warning` edge at 40%, the strip in the warning wash under `--warning-on-wash`). The
+button's name never changes; "Copied" is a polite announcement, the tick and, on the icon-only
+form, a tooltip the button holds open for two seconds. A press that fails copies nothing and says
+so: a lone button says only that copying did not work, in its live region and its tooltip (a
+lone button has selected nothing, so no key would copy anything), and the field and the snippet
+select their text and name the keys in the announcement and in a hint with the keys as caps. A masked field keeps its value out of the document until it is shown
+(24 bullets, whatever the length) and copies without showing it.
+
+**Contract.** Three `pairs` and two `indicators` arrived with it, each measured in every theme and
+mode: `--foreground` on the field's 40% wash of `--muted` over the page (14.11 at worst, graphite
+dark) and over a card (13.34, graphite dark); `--code-foreground` on `--code-surface` at full
+strength (14.11, graphite), where the contract held that ink on that surface at 55% alpha only;
+and the tick's `--success` against the page and against a card (5.48 at worst, light, in all
+three themes; 8.71 in dark). The snippet's ring (`--code-foreground` against `--code-surface`) and
+the hint's `--muted-foreground` were already entries.
+
+**Where it departs from the mockup.**
+
+- **The icon-only button is named through `Tooltip as="label"`.** The brief's first choice was
+  kept: the tooltip's hidden copy of the label is the button's name, and during the copied window
+  the tooltip shows `Copied` as `aria-hidden` text beside the label as `sr-only` text, so the name
+  is meant to read "Copy job link" before, during and after. That is the name as the suites' own
+  helper computes it, which leaves `aria-hidden` children out; whether a browser does so for a
+  `hidden` naming target is not settled, and no browser or screen reader has been heard (see the
+  residuals). The fallback (an `aria-label` and `as="description"`) stays the answer if one does
+  not.
+- **The labelled button's name is its label while its text says Copied.** The mockup draws the
+  label as text and the word Copied in its place for two seconds; `aria-label` stays the label,
+  which is the issue's behaviour, so for two seconds the visible text is not part of the name
+  (see the residuals).
+- **On the code surface the tick keeps `--code-foreground`.** No `--success` reading exists on
+  that surface, so the glyph still changes shape and the announcement says it. The text pair above
+  is what covers the tick there.
+- **The code-surface button restates two things the ghost variant sets.** `hover:text-` and the
+  `dark:` hover wash are written in the code ink, because the ghost variant's hover ink
+  (`--foreground`) and its dark wash (`--muted` at 50%) would otherwise land on the dark code
+  surface in light mode and in dark mode.
+- **The snippet's own ring is the recipe's ring on the page**, on the scrolling `pre`
+  (`ring-ring` with a `ring-offset-background` gap), and not the code-ink ring of its button: the
+  code ink would vanish against a light page.
+- **No `overflow-hidden` on the shown-once frame.** The mockup clips the strip's corners with it;
+  it would also clip the buttons' focus rings, so the strip carries its own top radius
+  (`rounded-t-[9px]`) inside a `rounded-[10px]` frame.
+- **The mask is a fixed 24 bullets**, `aria-hidden`, with `Hidden value` read in its place.
+- **Revealing does not time out** (mockup decision 6). A hint that asked for the value to be shown
+  turns into the keys hint, and selects the text, once it is shown.
+- **React draws its buttons as `<button>` with `buttonVariants`**, not through `Button`: that
+  component writes its own `data-slot` after the caller's, so a part could not carry
+  `copy-button` or `copy-field-reveal`. The class strings and the `data-variant` and `data-size`
+  attributes are the same as the Vue package's, which `parity:check` holds.
+- **Not shown in the mockup and drawn here:** the hint's wording (`copyPressKeys` and
+  `copyRevealFirst`, English and German), the live region's failure text (`copyFailed`, which names no keys) and the
+  labelled form's tick, which is `--success` as the icon-only one is.
+
+**Residuals.** The labelled form's two-second label-in-name mismatch. There is no `execCommand`
+fallback: a browser that gives no Clipboard API gets the selection and the hint.
+
+## DescriptionList (`stage-2b-values.html`, "DescriptionList")
+
+Shipped in both packages as the family `description-list` (`DescriptionList`, type
+`DescriptionItem`), in the barrel. Alternative A: the copy button is always visible, a 24px ghost
+button in `--muted-foreground` after the value, named from the label ("Copy frame number"). The
+stacked layout is the `record-fields` slot, so the shipped page density rules reach it with no
+change to `density.css`; the two-column layout is `description-rows`, which they do not reach
+(mockup decision 1). An empty value is a dash with hidden text from the label contract, "Not set".
+
+**Contract.** Nothing was added. The term and the empty mark are the two `--muted-foreground`
+pairs on the page and a card, and the value is the `--foreground` pair on the page and a card that
+the chip brought. The row rule is the recorded `--border` against a card.
+
+**Where it departs from the mockup.**
+
+- **The fallback width is fixed at 22rem.** The mockup proposed a width the caller sets; a
+  container query cannot take a runtime value, so `@max-[22rem]` is written in the class string.
+- **The copy name uses the label as written.** "Copy frame number" is a caller whose label reads
+  "frame number"; the template (`descriptionCopy`, "Copy {label}") changes no case.
+- **A cut value is reachable through a tooltip, on focus and on hover**, and only while it is
+  actually cut. The mockup draws a `tabindex` on a value cut at a width set in the page; the
+  component measures `scrollWidth` against `clientWidth` after mount and on each resize of the
+  value, and a value that fits is neither a tab stop nor a tooltip trigger. No `title` attribute.
+- **The cut value's tooltip names the value while it is cut** (`Tooltip as="label"`) instead of
+  describing it, so a screen reader reads the text once and not twice; a value that fits has no
+  tooltip and no hidden copy.
+- **A stacked item and a two-column item both carry `min-w-0`**, so an unbroken long value cannot
+  widen the list; the mockup draws it on the stacked item only.
+- **Not shown in the mockup and drawn here:** the value's focus ring with its gap (the recipe's
+  ring on a `rounded-[3px]` box), and a value given through the slot, which is drawn as given.
+
+**Residuals.** At `compact` the shipped rule sets the term at 10.5px in `--muted-foreground`
+(4.73 at worst, kingfisher light, from the gate's pair on a card). A cut value inside a slot is
+not measured.
+
+## ChangeDiff (`stage-2b-values.html`, "ChangeDiff")
+
+Shipped in both packages as the family `change-diff` (`ChangeDiff`, types `ChangeEntry` and
+`ChangeList`), in the barrel, with `ArrowRightIcon` added to the icon door. Alternative A, quiet:
+no state colour. The old value is `--muted-foreground` and struck through, the new one is
+`--foreground` at weight 600, and "empty" is italic `--muted-foreground` text from the label
+contract, not a dash (mockup decisions 2 and 3). The family is a `dl` (field as `dt`, change as
+`dd`) with `del` and `ins`, and hidden "from" and "to" words, so a screen reader hears "Status:
+from Waiting for part to Ready" (decision 1). A list change is the caller's to compute and the
+family only draws it (decision 4); there is no word-level diff in a long text (decision 5).
+
+**Contract.** The old value and "empty" are the two `--muted-foreground` pairs on the page and a
+card, and the new value is the `--foreground` pair on both. The Show more button is
+`--primary-on-wash`, unwashed, on the page and on a card: two `pairs` entries added here, 5.79 at
+worst (noix light), both enforced at 4.5.
+
+**Where it departs from the mockup.**
+
+- **An unchanged entry is not drawn, and an empty diff draws nothing.** The mockup shows only
+  changes. An entry is dropped when both sides are empty, when the two strings are equal, or when a
+  `list` has nothing removed and nothing added; an entry with a `before` or `after` slot value is
+  always drawn. With nothing left the root is not rendered (Vue draws no element, React `null`).
+  At a `limit` of 0 the root holds the rest line and no list, in both packages.
+- **The cut is measured, not drawn by hand.** The mockup puts "Show more" on the long text it
+  chose. The component sets a two-line clamp on each string row of the rows form, compares
+  `scrollHeight` with `clientHeight` after mount and whenever the values' size changes, and offers
+  the button only to a row that is cut. A row whose cut was lifted is not measured again, so the
+  button stays to put the cut back. The toggle is a block after the clamped values rather than
+  inline at their end, because a clamped box ends its line.
+- **The inline form never clamps** and has no toggle. Its list has no container query, so it is
+  `inline` and flows with the cell.
+- **The inline form runs several rows in one flow.** The mockup shows one field per cell. With
+  more than one drawn entry the component sets each row as an unbroken `inline-flex` unit in a list
+  that wraps between rows, and the rest line follows on the same line.
+- **A list row is never cut.** Only a string row of the rows form is clamped and measured; a long
+  list change wraps to as many lines as it needs, with no Show more. Owner note: a list that
+  outgrows its row has no cue and no limit of its own.
+- **Show more is described by its field.** Each button carries `aria-describedby` pointing at its
+  row's `dt`, so several long rows no longer offer buttons a screen reader cannot tell apart.
+- **New text under the same key is cut again.** A row whose drawn text changes, or that leaves and
+  comes back, forgets that its cut was lifted, so a reused instance does not open the next entry
+  already lifted.
+- **A value that is not text is printed or drawn as empty.** A number, bigint or boolean is drawn
+  through `String()`, and any other kind (an object, a `Date`) is the empty word; sides are
+  compared as they are drawn. A list item that would be empty is left out.
+- **A list change has hidden separators.** The dots between items are `aria-hidden`, so a hidden
+  "; " follows each, or a screen reader would run "Chain, 11-speed" into "removed Brake pads".
+- **The two slots apply to a string row only.** A `list` wins over `before`, `after` and the
+  slots. A slot value is wrapped in the same `del` or `ins` as the text it replaces.
+- **The toggle is not bound through `consumerFirst`.** The family's consumer listeners land on the
+  root, which is an ancestor of the toggle, so the order is the DOM's and `handlerOrder.test.ts`
+  lists the family under the ancestor exception.
+- **Not shown in the mockup and drawn here:** the toggle's focus ring with its gap, "and N more"
+  under the rows form as a line of its own, and the stacked form under 22rem of container width
+  (the field moves above its values).
+
+**Residuals.** The struck-through old value is `--muted-foreground`, which the gate holds at 4.73
+at worst (kingfisher light, the pair on a card). A line through text costs legibility that a ratio
+does not show, and this is the thinnest text on the page (mockup decision 2); the alternative is
+`--foreground` struck through, set apart by weight alone.
+
+## RadioGroup and choice cards (`stage-2b-values.html`, "RadioGroup and choice cards")
+
+Shipped in both packages as the family `radio-group` (`RadioGroup`, `ChoiceCards`, type
+`RadioOption`), in the barrel. The radio is alternative B, filled: the chosen circle is `--primary`
+with a `--primary-foreground` dot, as the checkbox beside it in a form is. The cards are alternative
+A, with the radio drawn: an empty circle at rest says "pick one" before anything is picked, and a
+chosen card has a 2px `--primary` edge (the border plus `inset-ring-1`) and the filled radio, with
+**no wash** behind its text, because `--muted-foreground` on a 5% wash measured under 4.5 in
+kingfisher light (4.36).
+
+**Contract.** Four enforced `indicators` at 3:1, site `radio-group/`: the resting circle
+(`--muted-foreground`) against the page and against a card, 4.74 to 8.32, and the filled circle and
+a chosen card's edge (`--primary`) against the page and against a card, 5.79 to 13.38. The
+card's resting `--border` edge stays the recorded entry. The title, labels and descriptions rely on
+the pairs already in the file.
+
+**Where it departs from the mockup and from the brief.**
+
+- **No library.** The mockup's decision 2 proposed the library's radio primitive; the spec says the
+  group restates the segmented choice's keyboard, so `radioKeys.ts` (pure, one per package)
+  restates `SegmentedChoice`'s `enabledFrom` arithmetic and serves both components.
+- **The group is named by `groupLabel`**, like `SegmentedChoice`, not by `aria-labelledby`: a
+  `FormField`'s label carries no id and points at a non-labelable element, so the field's label text
+  is passed twice.
+- **The card's description fades with a disabled card; the list's does not.** In the list only the
+  circle and the label fade, so the description and the reason stay readable; in a card every part
+  but the reason fades, as the mockup draws it.
+- **The cards' grid is `repeat(auto-fill, minmax(14rem, 1fr))`**, not the mockup's fixed three
+  columns, so a narrow container drops a column instead of squeezing three.
+- **A card with no icon starts its title at the first column.** The card's grid has three columns
+  with the tile first; without a tile the title spans two columns and the description and the reason
+  start at the first, so no empty column is left.
+- **A card's hover edge is `--muted-foreground`**, drawn only on a card that is enabled, not chosen
+  and in a valid group: a chosen card keeps `--primary` on hover, a disabled one takes no hover
+  edge, and an invalid one keeps its destructive edge. The mockup draws no hover.
+- **The invalid edge is read from the group.** A `FormField` hands the group one `aria-invalid`; each
+  circle (each card) names it through a `group/rg` variant, so the edge is at full strength and on
+  every part that is drawn, chosen, hovered or not. **A chosen card in an invalid group is
+  red:** its edge and its inset ring turn `--destructive`, and its radio stays filled with
+  `--primary`, which still says which one is chosen. A chosen circle's edge turns too.
+- **Focus outranks the halo.** On the circle and on the card the invalid string restates the focus
+  ring one variant deeper, so a focused invalid option shows the recipe's 2px `--ring` ring with its
+  gap, in light and dark, and no halo. Each winning rule wins by specificity, not by Tailwind's
+  emit order; `radioCascade.test.ts` in both packages compiles the strings and resolves every state
+  in both rule orders. Not seen in a browser.
+- **The options are not bound through `consumerFirst`.** A consumer's listeners land on the group,
+  an ancestor of the options, so the order is the DOM's and `handlerOrder.test.ts` lists the family
+  under the ancestor exception, with a row for an option and one for a card.
+- **A chosen value is not written again.** Choosing the option that is already chosen, by a click
+  or a key, asks for nothing; both suites pin it.
+- **A given value latches.** Once the parent has given a value it owns it, in both packages: a
+  later `undefined` is nothing chosen, and a value given without a listener holds.
+- **The hidden input submits what a native radio group would.** It is drawn only while an option
+  still among the options is chosen and the group is enabled; with nothing chosen, a disabled group
+  or a chosen option that left `options`, nothing is submitted. `required` sets `aria-required` and
+  blocks no submit.
+- **A card's badge is read with it**, through `aria-describedby`, after the description and before
+  the reason.
+- **An arrow pressed with Alt, Ctrl or Meta is left to the browser**, where `SegmentedChoice`
+  takes it.
+- **Horizontal arrows are not mirrored for right-to-left**, as in `SegmentedChoice`: ArrowRight is
+  always the next option.
+
+**Residuals.** The keyboard arithmetic exists twice per package (here and in `SegmentedChoice`),
+and the field's label text is passed twice (to the field and as `groupLabel`).

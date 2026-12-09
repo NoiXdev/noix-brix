@@ -48,7 +48,7 @@ describe('the token overview', () => {
         const armed = mount(OverviewView).text();
 
         expect(armed).toContain('readable on a tint of itself');
-        expect(armed).toContain('39 text-on-ground pairs and 36 indicators');
+        expect(armed).toContain('42 text-on-ground pairs and 40 indicators');
         expect(armed).toContain('theme:check');
     });
 

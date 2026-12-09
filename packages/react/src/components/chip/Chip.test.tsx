@@ -1,0 +1,270 @@
+import { useState } from 'react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { UiLabelsProvider } from '../../labels';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Chip } from './Chip';
+import { stateToneClasses, type StateTone } from '../badge';
+
+afterEach(cleanup);
+
+const TONES: StateTone[] = ['neutral', 'info', 'success', 'warning', 'danger'];
+const chip = (container: HTMLElement): HTMLElement =>
+    container.querySelector('[data-slot="chip"]') as HTMLElement;
+const slot = (container: HTMLElement, name: string): HTMLElement | null =>
+    container.querySelector(`[data-slot="${name}"]`);
+
+describe('Chip', () => {
+    it('draws a static chip in each of the five tones', () => {
+        for (const tone of TONES) {
+            const { container, unmount } = render(<Chip label="Open" tone={tone} />);
+            const root = chip(container);
+            expect(root.tagName).toBe('SPAN');
+            expect(root.getAttribute('data-kind')).toBe('static');
+            expect(root.getAttribute('data-tone')).toBe(tone);
+            expect(root.classList.contains('border-transparent')).toBe(true);
+            for (const cls of stateToneClasses[tone].split(' '))
+                expect(root.classList.contains(cls)).toBe(true);
+            unmount();
+        }
+    });
+
+    it('defaults to the neutral tone', () => {
+        const { container } = render(<Chip label="Open" />);
+        expect(chip(container).getAttribute('data-tone')).toBe('neutral');
+        expect(chip(container).classList.contains('bg-muted')).toBe(true);
+    });
+
+    it('draws an icon and a count', () => {
+        const { container } = render(
+            <Chip label="Open" count={12} icon={<svg data-testid="glyph" />} />,
+        );
+        expect(slot(container, 'chip-icon')!.querySelector('[data-testid="glyph"]')).not.toBeNull();
+        const count = slot(container, 'chip-count')!;
+        expect(count.textContent).toBe('12');
+        expect(count.classList.contains('tabular-nums')).toBe(true);
+        expect(slot(container, 'chip-label')!.textContent).toBe('Open');
+    });
+
+    it('names the remove button from the label', () => {
+        const { container } = render(<Chip label="road bike" kind="removable" />);
+        const button = slot(container, 'chip-remove')!;
+        expect(button.tagName).toBe('BUTTON');
+        expect(button.getAttribute('type')).toBe('button');
+        expect(button.getAttribute('aria-label')).toBe('Remove road bike');
+    });
+
+    it('takes the remove wording from the label contract', () => {
+        const { container } = render(
+            <UiLabelsProvider labels={{ chipRemove: '{label} entfernen' }}>
+                <Chip label="Rennrad" kind="removable" />
+            </UiLabelsProvider>,
+        );
+        expect(slot(container, 'chip-remove')!.getAttribute('aria-label')).toBe(
+            'Rennrad entfernen',
+        );
+    });
+
+    it('takes a whole remove name when given', () => {
+        const { container } = render(
+            <Chip label="tubeless" kind="removable" removeLabel="Remove tag tubeless" />,
+        );
+        expect(slot(container, 'chip-remove')!.getAttribute('aria-label')).toBe(
+            'Remove tag tubeless',
+        );
+    });
+
+    it('asks to be removed on a press, on Delete and on Backspace', () => {
+        const onRemove = vi.fn();
+        const { container } = render(
+            <Chip label="road bike" kind="removable" onRemove={onRemove} />,
+        );
+        const button = slot(container, 'chip-remove')!;
+        fireEvent.click(button);
+        fireEvent.keyDown(button, { key: 'Delete' });
+        fireEvent.keyDown(button, { key: 'Backspace' });
+        fireEvent.keyDown(button, { key: 'a' });
+        expect(onRemove).toHaveBeenCalledTimes(3);
+        expect(chip(container)).not.toBeNull();
+    });
+
+    it('does nothing when disabled', () => {
+        const onRemove = vi.fn();
+        const { container } = render(
+            <Chip label="road bike" kind="removable" disabled onRemove={onRemove} />,
+        );
+        const button = slot(container, 'chip-remove') as HTMLButtonElement;
+        expect(button.disabled).toBe(true);
+        fireEvent.click(button);
+        fireEvent.keyDown(button, { key: 'Delete' });
+        expect(onRemove).not.toHaveBeenCalled();
+        expect(chip(container).classList.contains('opacity-50')).toBe(true);
+        expect(chip(container).hasAttribute('data-disabled')).toBe(true);
+    });
+
+    function List({ outside = false }: { outside?: boolean }) {
+        const [items, setItems] = useState(['a', 'b', 'c']);
+        return (
+            <>
+                {outside ? <input id="outside" /> : null}
+                <div>
+                    {items.map((label) => (
+                        <Chip
+                            key={label}
+                            label={label}
+                            kind="removable"
+                            onRemove={() => setItems((all) => all.filter((i) => i !== label))}
+                        />
+                    ))}
+                </div>
+            </>
+        );
+    }
+    const removeOf = (container: HTMLElement, label: string) =>
+        container.querySelector(`[aria-label="Remove ${label}"]`) as HTMLElement;
+
+    it('hands focus on when it is removed while focused', () => {
+        const { container } = render(<List />, {
+            container: document.body.appendChild(document.createElement('div')),
+        });
+        removeOf(container, 'b').focus();
+        expect(document.activeElement).toBe(removeOf(container, 'b'));
+        fireEvent.click(removeOf(container, 'b'));
+        expect(document.activeElement).toBe(removeOf(container, 'c'));
+        // The last one, focused: the previous one takes it.
+        removeOf(container, 'c').focus();
+        fireEvent.click(removeOf(container, 'c'));
+        expect(document.activeElement).toBe(removeOf(container, 'a'));
+    });
+
+    it('moves no focus when the chip that goes did not hold it', () => {
+        const { container } = render(<List outside />, {
+            container: document.body.appendChild(document.createElement('div')),
+        });
+        const outside = container.querySelector('#outside') as HTMLElement;
+        outside.focus();
+        fireEvent.click(removeOf(container, 'a'));
+        expect(document.activeElement).toBe(outside);
+    });
+
+    it('draws a locked chip with a lock and no remove button', () => {
+        const { container } = render(<Chip label="warranty" kind="removable" locked />);
+        expect(slot(container, 'chip-remove')).toBeNull();
+        expect(slot(container, 'chip-lock')).not.toBeNull();
+        expect(chip(container).classList.contains('opacity-50')).toBe(false);
+    });
+
+    it('says why a chip is locked', () => {
+        const { container } = render(
+            <Chip label="warranty" locked lockedReason="Added automatically" />,
+        );
+        const reason = slot(container, 'chip-locked-reason')!;
+        expect(reason.textContent).toBe('Locked: Added automatically');
+        expect(reason.classList.contains('sr-only')).toBe(true);
+        const bare = render(<Chip label="warranty" locked />);
+        expect(slot(bare.container, 'chip-locked-reason')!.textContent).toBe('Locked');
+    });
+
+    it('is a pressed toggle with aria-pressed', () => {
+        const { container } = render(<Chip label="Repairs" kind="toggle" pressed />);
+        const root = chip(container);
+        expect(root.tagName).toBe('BUTTON');
+        expect(root.getAttribute('type')).toBe('button');
+        expect(root.getAttribute('aria-pressed')).toBe('true');
+        for (const cls of [
+            'border-primary',
+            'bg-primary',
+            'font-semibold',
+            'text-primary-foreground',
+        ])
+            expect(root.classList.contains(cls)).toBe(true);
+        expect(root.classList.contains('border-border')).toBe(false);
+        const rest = chip(render(<Chip label="Repairs" kind="toggle" />).container);
+        expect(rest.getAttribute('aria-pressed')).toBe('false');
+        expect(rest.classList.contains('border-border')).toBe(true);
+    });
+
+    it('asks for the other pressed value, controlled', () => {
+        const onPressedChange = vi.fn();
+        const { container, rerender } = render(
+            <Chip
+                label="Repairs"
+                kind="toggle"
+                pressed={false}
+                onPressedChange={onPressedChange}
+            />,
+        );
+        fireEvent.click(chip(container));
+        expect(onPressedChange).toHaveBeenLastCalledWith(true);
+        // The parent refused: still as given.
+        expect(chip(container).getAttribute('aria-pressed')).toBe('false');
+        rerender(<Chip label="Repairs" kind="toggle" pressed onPressedChange={onPressedChange} />);
+        fireEvent.click(chip(container));
+        expect(onPressedChange).toHaveBeenLastCalledWith(false);
+    });
+
+    it('asks for the other pressed value, uncontrolled', () => {
+        const { container } = render(<Chip label="Repairs" kind="toggle" defaultPressed />);
+        expect(chip(container).getAttribute('aria-pressed')).toBe('true');
+        fireEvent.click(chip(container));
+        expect(chip(container).getAttribute('aria-pressed')).toBe('false');
+        fireEvent.click(chip(container));
+        expect(chip(container).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('does not toggle when disabled', () => {
+        const onPressedChange = vi.fn();
+        const { container } = render(
+            <Chip label="Returns" kind="toggle" disabled onPressedChange={onPressedChange} />,
+        );
+        expect((chip(container) as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.click(chip(container));
+        expect(onPressedChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps the focus ring and its gap on a pressed toggle', () => {
+        for (const pressed of [false, true]) {
+            const { container, unmount } = render(
+                <Chip label="x" kind="toggle" pressed={pressed} />,
+            );
+            for (const cls of [
+                'focus-visible:ring-2',
+                'focus-visible:ring-ring',
+                'focus-visible:ring-offset-2',
+                'focus-visible:ring-offset-background',
+            ])
+                expect(chip(container).classList.contains(cls)).toBe(true);
+            unmount();
+        }
+    });
+
+    it('ignores the tone on a toggle', () => {
+        const { container } = render(<Chip label="x" kind="toggle" tone="danger" />);
+        expect(chip(container).hasAttribute('data-tone')).toBe(false);
+        expect(chip(container).classList.contains('bg-destructive/10')).toBe(false);
+    });
+
+    it('merges a consumer class', () => {
+        const { container } = render(<Chip label="x" className="max-w-24 px-4" />);
+        const root = chip(container);
+        expect(root.classList.contains('max-w-24')).toBe(true);
+        expect(root.classList.contains('px-4')).toBe(true);
+        expect(root.classList.contains('max-w-full')).toBe(false);
+        expect(root.classList.contains('px-2.5')).toBe(false);
+    });
+
+    it("passes the consumer's onClick first", () => {
+        const order: string[] = [];
+        const { container } = render(
+            <Chip
+                label="Repairs"
+                kind="toggle"
+                onClick={() =>
+                    order.push(`consumer:${chip(container).getAttribute('aria-pressed')}`)
+                }
+                onPressedChange={() => order.push('own')}
+            />,
+        );
+        fireEvent.click(chip(container));
+        expect(order).toEqual(['consumer:false', 'own']);
+    });
+});

@@ -193,6 +193,55 @@ export interface UiLabels {
     timerChipAnnouncePaused: string;
     /** What a timer chip announces when it is stopped. */
     timerChipAnnounceStopped: string;
+    /** A removable chip's remove button name; `{label}` is the chip's text. */
+    chipRemove: string;
+    /** The start of the reason a locked chip gives to assistive technology. */
+    chipLocked: string;
+    /** What assistive technology reads for an empty value of a description list. */
+    descriptionEmpty: string;
+    /** The name of a description list's copy button; `{label}` is the item's label as written. */
+    descriptionCopy: string;
+    /** The hidden word before the old value of a change: "from Waiting for part to Ready". */
+    changeFrom: string;
+    /** The hidden word before the new value of a change. */
+    changeTo: string;
+    /** What a change prints for a side that has no value, where a dash would read as punctuation. */
+    changeEmpty: string;
+    /** The hidden word before an item a list change took out. */
+    changeRemoved: string;
+    /** The hidden word before an item a list change put in. */
+    changeAdded: string;
+    /** The button that lifts the two-line cut of a long changed value. */
+    changeShowMore: string;
+    /** The same button while the value is whole. */
+    changeShowLess: string;
+    /** What follows the entries a change list shows; `{count}` is how many it left out. */
+    changeRest: string;
+    /** The copy button's name. */
+    copy: string;
+    /** The name of a code snippet's copy button. */
+    copyCode: string;
+    /** What a copy button says for two seconds after a copy worked. */
+    copied: string;
+    /**
+     * What a copy button announces and shows when the clipboard refused and nothing was selected
+     * for the user. It names no keys: with nothing selected, pressing them copies nothing.
+     */
+    copyFailed: string;
+    /** The hint under a field whose text was selected for a manual copy; `{keys}` is the shortcut. */
+    copyPressKeys: string;
+    /** The hint under a masked field that could not be copied; `{keys}` is the shortcut. */
+    copyRevealFirst: string;
+    /** The name of a masked field's reveal toggle. */
+    copyReveal: string;
+    /** What assistive technology reads for a masked value. */
+    copyMasked: string;
+    /** The bold first line of a shown-once field's strip. */
+    copyOnceTitle: string;
+    /** The rest of a shown-once field's strip. */
+    copyOnceText: string;
+    /** The name of a code snippet that scrolls, which is a tab stop. */
+    codeSnippet: string;
     updateTitle: string;
     updateText: string;
     updateReload: string;
@@ -586,6 +635,29 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     timerChipAnnounceRunning: 'Timer running',
     timerChipAnnouncePaused: 'Timer paused',
     timerChipAnnounceStopped: 'Timer stopped',
+    chipRemove: 'Remove {label}',
+    chipLocked: 'Locked',
+    descriptionEmpty: 'Not set',
+    descriptionCopy: 'Copy {label}',
+    changeFrom: 'from',
+    changeTo: 'to',
+    changeEmpty: 'empty',
+    changeRemoved: 'removed',
+    changeAdded: 'added',
+    changeShowMore: 'Show more',
+    changeShowLess: 'Show less',
+    changeRest: 'and {count} more',
+    copy: 'Copy',
+    copyCode: 'Copy the code',
+    copied: 'Copied',
+    copyFailed: 'Copying did not work.',
+    copyPressKeys: 'Press {keys} to copy.',
+    copyRevealFirst: 'Show the value, then press {keys} to copy.',
+    copyReveal: 'Show the value',
+    copyMasked: 'Hidden value',
+    copyOnceTitle: 'Copy this value now.',
+    copyOnceText: 'It is shown once and cannot be shown again.',
+    codeSnippet: 'Code snippet',
     updateTitle: 'New version available',
     updateText: 'Reload to use it.',
     updateReload: 'Reload',

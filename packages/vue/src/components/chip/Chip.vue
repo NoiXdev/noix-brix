@@ -1,0 +1,204 @@
+<script setup lang="ts">
+import { formatLabel } from '@noix-dev/brix-core';
+import { computed, onBeforeUnmount, ref, useAttrs, useSlots } from 'vue';
+import { cn } from '../../lib/cn';
+import { consumerFirst, type Listener } from '../../lib/consumerFirst';
+import { useUiLabels } from '../../labels';
+import { stateToneClasses, type StateTone } from '../badge';
+import { LockIcon, XIcon } from '../icon';
+import {
+    CHIP_BASE,
+    CHIP_COUNT,
+    CHIP_DISABLED,
+    CHIP_FILLED,
+    CHIP_ICON,
+    CHIP_LABEL,
+    CHIP_LOCK,
+    CHIP_LOCKED_REASON,
+    CHIP_REMOVE,
+    CHIP_REMOVE_ICON,
+    CHIP_TOGGLE,
+    CHIP_TOGGLE_PRESSED,
+} from './chipClasses';
+
+// The attributes are bound by hand: the toggle's own click goes behind a consumer's.
+defineOptions({ inheritAttrs: false });
+
+/**
+ * A small rounded label in one of three kinds. `static` is a value to read, `removable` adds a
+ * remove button, `toggle` is a pressed-or-not filter. The first two take a `tone`, one of the
+ * badge's five semantic tones; a toggle has no tone, it is outlined at rest and filled when
+ * pressed.
+ *
+ * A removable chip never removes itself: the remove button (a press, Delete or Backspace) emits
+ * `remove` and the parent drops the chip. When a chip goes while its remove button holds focus,
+ * focus moves on to the next chip beside it, else the previous one. A `locked` chip has no
+ * remove button and says why, to assistive technology, in its own text.
+ *
+ * @slot icon - - A leading glyph, drawn at 13px. A locked chip draws a lock in its place.
+ */
+const props = withDefaults(
+    defineProps<{
+        /** The visible text, and the base of the remove button's name. */
+        label: string;
+        /** `static`, `removable` (with a remove button) or `toggle` (a pressed-or-not button). */
+        kind?: 'static' | 'removable' | 'toggle';
+        /** One of the five semantic tones. Static and removable chips only: a toggle ignores it. */
+        tone?: StateTone;
+        /** A number drawn after the label. */
+        count?: number;
+        /** Fades the chip and takes its button out of use. */
+        disabled?: boolean;
+        /** Draws a lock and no remove button, at full strength. */
+        locked?: boolean;
+        /** Why the chip is locked, read by assistive technology after "Locked". */
+        lockedReason?: string;
+        /** The remove button's whole name, in place of "Remove {label}". */
+        removeLabel?: string;
+        /**
+         * Whether a toggle chip is pressed, as `v-model:pressed`. Toggle only. With no value given
+         * the chip keeps its own state, starting unpressed.
+         */
+        pressed?: boolean;
+    }>(),
+    {
+        kind: 'static',
+        tone: 'neutral',
+        count: undefined,
+        disabled: false,
+        locked: false,
+        lockedReason: undefined,
+        removeLabel: undefined,
+        pressed: undefined,
+    },
+);
+
+const emit = defineEmits<{
+    /** The remove button was pressed (or Delete or Backspace was pressed on it). */
+    (e: 'remove'): void;
+    /** A toggle chip was pressed: the value it asks for. */
+    (e: 'update:pressed', value: boolean): void;
+}>();
+
+const own = ref(false);
+const isPressed = computed(() => props.pressed ?? own.value);
+const attrs = useAttrs();
+const slots = useSlots();
+const labels = useUiLabels();
+
+const isToggle = computed(() => props.kind === 'toggle');
+const showRemove = computed(() => props.kind === 'removable' && !props.locked);
+const removeName = computed(
+    () => props.removeLabel ?? formatLabel(labels.value.chipRemove, { label: props.label }),
+);
+const reason = computed(() =>
+    props.lockedReason
+        ? `${labels.value.chipLocked}: ${props.lockedReason}`
+        : labels.value.chipLocked,
+);
+
+const known = computed(() => Object.hasOwn(stateToneClasses, props.tone));
+const toneName = computed<StateTone>(() => (known.value ? props.tone : 'neutral'));
+
+function toggle(): void {
+    if (props.disabled) return;
+    const next = !isPressed.value;
+    own.value = next;
+    emit('update:pressed', next);
+}
+
+const rootAttrs = computed(() => {
+    const rest = { ...attrs };
+    delete rest.class;
+    return isToggle.value ? consumerFirst(rest, { onClick: toggle as Listener }) : rest;
+});
+
+function remove(): void {
+    if (props.disabled) return;
+    emit('remove');
+}
+
+function onRemoveKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+    event.preventDefault();
+    remove();
+}
+
+const root = ref<HTMLElement | null>(null);
+
+/** The control a chip offers focus: its remove button, or itself when it is a toggle. */
+function controlOf(chip: Element): HTMLElement | null {
+    if (chip.getAttribute('data-kind') === 'toggle') {
+        return (chip as HTMLButtonElement).disabled ? null : (chip as HTMLElement);
+    }
+    const button = chip.querySelector<HTMLButtonElement>('[data-slot="chip-remove"]');
+    return button && !button.disabled ? button : null;
+}
+
+// The chip goes while its remove button holds focus: hand the focus to a neighbour while the
+// node is still in the document, or it falls to the body and a keyboard user loses their place.
+onBeforeUnmount(() => {
+    const node = root.value;
+    if (!node) return;
+    const held = node.querySelector('[data-slot="chip-remove"]');
+    if (!held || document.activeElement !== held) return;
+    for (const direction of ['nextElementSibling', 'previousElementSibling'] as const) {
+        for (let sibling = node[direction]; sibling; sibling = sibling[direction]) {
+            if (sibling.getAttribute('data-slot') !== 'chip') continue;
+            const control = controlOf(sibling);
+            if (control) {
+                control.focus();
+                return;
+            }
+        }
+    }
+});
+</script>
+
+<template>
+    <component
+        :is="isToggle ? 'button' : 'span'"
+        ref="root"
+        v-bind="rootAttrs"
+        data-slot="chip"
+        :data-kind="props.kind"
+        :data-tone="isToggle ? undefined : toneName"
+        :data-disabled="props.disabled ? '' : undefined"
+        :type="isToggle ? 'button' : undefined"
+        :aria-pressed="isToggle ? isPressed : undefined"
+        :disabled="isToggle ? props.disabled : undefined"
+        :class="
+            cn(
+                CHIP_BASE,
+                isToggle
+                    ? [CHIP_TOGGLE, isPressed && CHIP_TOGGLE_PRESSED]
+                    : [CHIP_FILLED, stateToneClasses[toneName], props.disabled && CHIP_DISABLED],
+                attrs.class as string | undefined,
+            )
+        "
+    >
+        <LockIcon v-if="props.locked" data-slot="chip-lock" :class="CHIP_LOCK" />
+        <span v-else-if="slots.icon" data-slot="chip-icon" :class="CHIP_ICON"
+            ><slot name="icon"
+        /></span>
+        <span data-slot="chip-label" :class="CHIP_LABEL">{{ props.label }}</span>
+        <span v-if="props.count !== undefined" data-slot="chip-count" :class="CHIP_COUNT">{{
+            props.count
+        }}</span>
+        <button
+            v-if="showRemove"
+            type="button"
+            data-slot="chip-remove"
+            :aria-label="removeName"
+            :disabled="props.disabled"
+            :class="CHIP_REMOVE"
+            @click="remove"
+            @keydown="onRemoveKeydown"
+        >
+            <XIcon :class="CHIP_REMOVE_ICON" stroke-width="2.6" />
+        </button>
+        <span v-if="props.locked" data-slot="chip-locked-reason" :class="CHIP_LOCKED_REASON">{{
+            reason
+        }}</span>
+    </component>
+</template>

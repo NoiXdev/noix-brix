@@ -156,6 +156,12 @@
             "source": "brix"
           },
           {
+            "name": "remove",
+            "payload": "",
+            "description": "The remove button was pressed.",
+            "source": "brix"
+          },
+          {
             "name": "select",
             "payload": "payload: { cropped: File; original: File; crops?: CropResult[] }",
             "description": "A new picture was picked and cropped: the cropped file, the original (a PDF converted to an image) and, with `variants`, every named crop.",
@@ -165,12 +171,6 @@
             "name": "recrop",
             "payload": "payload: { cropped: File; crops?: CropResult[] }",
             "description": "The stored picture was cropped again: the cropped file and, with `variants`, every named crop.",
-            "source": "brix"
-          },
-          {
-            "name": "remove",
-            "payload": "",
-            "description": "The remove button was pressed.",
             "source": "brix"
           }
         ],

@@ -1,0 +1,272 @@
+{
+  "schema": 1,
+  "family": "chip",
+  "title": "Chip",
+  "group": "Display",
+  "summary": "A small rounded label in one of three kinds.",
+  "playground": {
+    "vue": "/chip",
+    "react": "/chip"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Chip",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A small rounded label in one of three kinds. `static` is a value to read, `removable` adds a remove button, `toggle` is a pressed-or-not filter. The first two take a `tone`, one of the badge's five semantic tones; a toggle has no tone, it is outlined at rest and filled when pressed.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The visible text, and the base of the remove button's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "kind",
+            "type": "'static' | 'removable' | 'toggle'",
+            "required": false,
+            "default": "'static'",
+            "description": "`static`, `removable` (with a remove button) or `toggle` (a pressed-or-not button).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "StateTone",
+            "required": false,
+            "default": "'neutral'",
+            "description": "One of the five semantic tones. Static and removable chips only: a toggle ignores it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "count",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "A number drawn after the label.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the chip and takes its button out of use.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locked",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a lock and no remove button, at full strength.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lockedReason",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Why the chip is locked, read by assistive technology after \"Locked\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "removeLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The remove button's whole name, in place of \"Remove {label}\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pressed",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether a toggle chip is pressed, as `v-model:pressed`. Toggle only. With no value given the chip keeps its own state, starting unpressed.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:pressed"],
+        "events": [
+          {
+            "name": "remove",
+            "payload": "",
+            "description": "The remove button was pressed (or Delete or Backspace was pressed on it).",
+            "source": "brix"
+          },
+          {
+            "name": "update:pressed",
+            "payload": "value: boolean",
+            "description": "A toggle chip was pressed: the value it asks for.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "",
+            "description": "A leading glyph, drawn at 13px. A locked chip draws a lock in its place."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Chip } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst bikes = ref(['road bike']);\nconst repairs = ref(false);\n</script>\n\n<template>\n    <Chip label=\"In workshop\" tone=\"info\" :count=\"12\" />\n    <Chip\n        v-for=\"bike in bikes\"\n        :key=\"bike\"\n        :label=\"bike\"\n        kind=\"removable\"\n        @remove=\"bikes = bikes.filter((b) => b !== bike)\"\n    />\n    <Chip v-model:pressed=\"repairs\" label=\"Repairs\" kind=\"toggle\" :count=\"41\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Chip",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A small rounded label in one of three kinds. `static` is a value to read, `removable` adds a remove button, `toggle` is a pressed-or-not filter. The first two take a `tone`, one of the badge's five semantic tones; a toggle has no tone, it is outlined at rest and filled when pressed.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The visible text, and the base of the remove button's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "kind",
+            "type": "'static' | 'removable' | 'toggle'",
+            "required": false,
+            "default": "'static'",
+            "description": "`static`, `removable` (with a remove button) or `toggle` (a pressed-or-not button).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "StateTone",
+            "required": false,
+            "default": "'neutral'",
+            "description": "One of the five semantic tones. Static and removable chips only: a toggle ignores it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "count",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "A number drawn after the label.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the chip and takes its button out of use.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locked",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a lock and no remove button, at full strength.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lockedReason",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Why the chip is locked, read by assistive technology after \"Locked\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "removeLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The remove button's whole name, in place of \"Remove {label}\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pressed",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether a toggle chip is pressed. Toggle only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultPressed",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether a toggle chip starts pressed while it keeps its own state. Toggle only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onPressedChange",
+            "type": "(pressed: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the value a press asks for. Toggle only.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRemove",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "Called when the remove button is pressed, or Delete or Backspace is pressed on it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A leading glyph, drawn at 13px. A locked chip draws a lock in its place.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { useState } from 'react';\nimport { Chip } from '@noix-dev/brix-react';\n\nexport function Example() {\n    const [bikes, setBikes] = useState(['road bike']);\n\n    return (\n        <>\n            <Chip label=\"In workshop\" tone=\"info\" count={12} />\n            {bikes.map((bike) => (\n                <Chip\n                    key={bike}\n                    label={bike}\n                    kind=\"removable\"\n                    onRemove={() => setBikes(bikes.filter((b) => b !== bike))}\n                />\n            ))}\n            <Chip label=\"Repairs\" kind=\"toggle\" count={41} defaultPressed={false} />\n        </>\n    );\n}\n"
+  }
+}

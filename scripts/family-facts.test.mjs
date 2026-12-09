@@ -54,6 +54,7 @@ describe('familyFacts, over the real tree', () => {
             'card',
             'chart',
             'checkbox',
+            'chip',
             'code-editor',
             'colour-picker',
             'combobox',

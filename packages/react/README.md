@@ -136,6 +136,11 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   and `commit` come in as props; with no `version` the line says DEV, and the tooltip comes from
   the label contract.
 - `Keycap`: a keyboard shortcut drawn as one key cap per key, with a plus between them.
+- `Chip`: a small rounded label in three kinds. `static` and `removable` take one of the five
+  semantic tones (`tone`); a removable chip has a remove button that asks through `onRemove` and
+  hands focus on to its neighbour when it goes; `toggle` is a filter button with `pressed`,
+  `defaultPressed` and `onPressedChange`. `locked` draws a lock, no remove button and a reason for
+  assistive technology.
 - `Tooltip`: a short hint for a control that takes focus. It opens after 500 ms of hover (`delay`) and
   at once on keyboard focus, with no wait for a neighbour within 300 ms of the last one closing, and
   closes on Escape without closing the dialog that holds the trigger. It describes the trigger by

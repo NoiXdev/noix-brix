@@ -193,6 +193,12 @@ export const routes = [
         component: () => import('./views/RecordAvatarView.vue'),
     },
     {
+        path: '/chip',
+        name: 'chip',
+        meta: { nav: 'Chip' },
+        component: () => import('./views/ChipView.vue'),
+    },
+    {
         path: '/keycap',
         name: 'keycap',
         meta: { nav: 'Keycap' },

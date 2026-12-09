@@ -536,14 +536,14 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on"
+      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page"
     },
     {
       "text": "--foreground",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stepper/Stepper.vue — a step's label on a card"
+      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card"
     },
     {
       "text": "--destructive",
@@ -571,7 +571,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card"
+      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; 5.79 at worst, noix light"
     },
     {
       "text": "--muted-foreground",
@@ -595,7 +595,7 @@
       "over": "--background",
       "mix": 0.4,
       "min": 4.5,
-      "site": "timer-chip/TimerChip.vue — the paused chip's time, --foreground at weight 600 on the same 40% --muted wash, on the page"
+      "site": "timer-chip/TimerChip.vue — the paused chip's time, --foreground at weight 600 on the same 40% --muted wash, on the page; copy/CopyField.vue — the field's value: --foreground on its 40% --muted ground over the page; 14.11 at worst, graphite dark"
     },
     {
       "text": "--foreground",
@@ -603,7 +603,28 @@
       "over": "--card",
       "mix": 0.4,
       "min": 4.5,
-      "site": "timer-chip/TimerChip.vue — the paused chip's time on a card"
+      "site": "timer-chip/TimerChip.vue — the paused chip's time on a card; copy/CopyField.vue — the same value where the field sits on a card; 13.34 at worst, graphite dark"
+    },
+    {
+      "text": "--foreground",
+      "on": "--accent",
+      "over": "--accent",
+      "min": 4.5,
+      "site": "chip/Chip.vue — a hovered toggle chip: --foreground on the --accent hover fill"
+    },
+    {
+      "text": "--code-foreground",
+      "on": "--code-surface",
+      "over": "--code-surface",
+      "min": 4.5,
+      "site": "copy/CodeSnippet.vue — the snippet's text, in full strength on the code surface; 14.11 at worst, graphite"
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--background",
+      "over": "--background",
+      "min": 4.5,
+      "site": "change-diff/ChangeDiff.vue — the Show more button, unwashed, on the page; 5.79 at worst, noix light"
     }
   ],
   "indicators": [
@@ -893,13 +914,13 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; 5.79 at worst, noix light"
     },
     {
       "ink": "--primary",
       "against": "--background",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; 5.79 at worst, noix light"
     },
     {
       "ink": "--warning",
@@ -912,6 +933,30 @@
       "against": "--card",
       "min": 3,
       "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card"
+    },
+    {
+      "ink": "--success",
+      "against": "--background",
+      "min": 3,
+      "site": "copy/CopyButton.vue — the tick that replaces the copy glyph for two seconds, read against the page; 5.48 at worst, every theme in light"
+    },
+    {
+      "ink": "--success",
+      "against": "--card",
+      "min": 3,
+      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light"
+    },
+    {
+      "ink": "--muted-foreground",
+      "against": "--card",
+      "min": 3,
+      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; 4.74 at worst, kingfisher light"
+    },
+    {
+      "ink": "--muted-foreground",
+      "against": "--background",
+      "min": 3,
+      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light"
     }
   ]
 }

@@ -23,6 +23,7 @@ import Checkbox from './components/checkbox/Checkbox.vue';
 import Switch from './components/switch/Switch.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
+import Chip from './components/chip/Chip.vue';
 import DataTable from './components/data-table/DataTable.vue';
 import RowActions from './components/row-actions/RowActions.vue';
 import AppearancePicker from './components/appearance-picker/AppearancePicker.vue';
@@ -1140,6 +1141,16 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'chip',
+        part: 'the toggle',
+        mount: () => h(Chip, { label: 'Repairs', kind: 'toggle', ...on('click') }),
+        target: (root) => $(root, '[data-slot="chip"]'),
+        event: 'click',
+        effect: () => current!.findComponent(Chip).emitted('update:pressed') !== undefined,
+        applied: (root) => $(root, '[data-slot="chip"]').getAttribute('aria-pressed') === 'true',
+        veto: 'none',
+    },
+    {
         family: 'data-table',
         part: 'the root',
         mount: () =>
@@ -1298,6 +1309,13 @@ const ANCESTOR_ROWS: AncestorRow[] = [
                 ...on('click'),
             }),
         acting: (root) => $(root, '[role="button"]'),
+        event: 'click',
+    },
+    {
+        family: 'chip',
+        part: 'the remove button',
+        mount: () => h(Chip, { label: 'road bike', kind: 'removable', ...on('click') }),
+        acting: (root) => $(root, '[data-slot="chip-remove"]'),
         event: 'click',
     },
     {
@@ -1467,6 +1485,7 @@ const ANCESTOR: Record<string, string> = {
     chart: "The canvas takes the chart library's listeners; a consumer listener lands on the wrapping div.",
     'code-editor':
         "The editing surface takes the editor library's listeners; a consumer listener lands on the root.",
+    chip: 'The remove button acts; a consumer listener lands on the chip around it.',
     comments: "The composer's send button acts; a consumer listener lands on the composer's root.",
     'data-table':
         "A row click and a row key (own listeners on private rows) act on the row; a consumer listener lands on the table's root.",
@@ -1812,6 +1831,7 @@ describe('the families', () => {
             'textarea: the limited textarea, change',
             'label: the label, mousedown',
             'rating: the slider, keydown',
+            'chip: the toggle, click',
             'data-table: the root, keydown',
             'row-actions: the root, contextmenu',
             'appearance-picker: the popover layout, keydown',
@@ -1858,6 +1878,7 @@ describe('the families', () => {
             'breadcrumbs',
             'callout',
             'chart',
+            'chip',
             'code-editor',
             'comments',
             'data-table',

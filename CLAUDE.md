@@ -103,8 +103,8 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **39**
-`pairs`, ink on a ground at 4.5:1, **36** `indicators`, a shape against what surrounds
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **42**
+`pairs`, ink on a ground at 4.5:1, **40** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -244,7 +244,7 @@ duration drains a `--destructive` bar, read against `--popover` (4.90 at worst, 
 and against its `--muted` track (4.50, kingfisher light again), both enforced at 3:1.
 
 **Nine pairs and two indicators arrived with stage 2**, ahead of the families that draw them, and
-all nine pairs are the last nine of `pairs` (the twenty-first to the twenty-ninth), so the ordinals
+all nine pairs follow the twenty earlier ones in `pairs` (the twenty-first to the twenty-ninth), so the ordinals
 above still name the same rows. Five are the semantic tones on a ground the earlier entries did not
 cover: info on a card (`--primary-on-wash`, 5.03 at worst, noix light), success on a card and on a
 popover (6.70 in light, in all three themes), warning on a popover (6.95, kingfisher light) and danger on
@@ -259,24 +259,24 @@ track is not: a faint tint of its ground is what it is for, and the entry is the
 that binds the two to one value. Figures are the gate's own, pair path for the pairs and indicator
 path for the indicators, in all three themes and both dark preludes.
 
-**The thirtieth pair arrived with breadcrumbs**, and is the last of `pairs`, so the ordinals above
-still name the same rows: `--foreground` on `--background`, the current crumb's ink on the page it
-sits on, 15.29 at worst (graphite dark), the tooltip's pairing read the other way round.
+**The thirtieth pair arrived with breadcrumbs**: `--foreground` on `--background`, the current
+crumb's ink on the page it sits on, 15.29 at worst (graphite dark), the tooltip's pairing read the
+other way round. The chip names the same entry (below).
 
-**Three pairs and two indicators arrived with the stepper**, and the pairs are the last three of
-`pairs` (the thirty-first to the thirty-third), so the ordinals above still name the same rows: a
-step's label, `--foreground` on `--card`, 14.11 at worst (graphite dark), and the error message's
-ink, `--destructive`, on the page and on a card, both 4.90 at worst (kingfisher light), the form
-field's own error ink. The two indicators are the connector below a done step, `--primary` against
-`--card` and against `--background`, enforced at 3:1 and reading 5.79 at worst on both (noix light).
-Figures are the gate's own, in all three themes and both dark preludes.
+**Three pairs and two indicators arrived with the stepper**, the thirty-first to the thirty-third of
+`pairs`: a step's label, `--foreground` on `--card`, 14.11 at worst (graphite dark), and the error
+message's ink, `--destructive`, on the page and on a card, both 4.90 at worst (kingfisher light), the
+form field's own error ink. The two indicators are the connector below a done step, `--primary`
+against `--card` and against `--background` (the thirty-third and thirty-fourth of `indicators`),
+enforced at 3:1 and reading 5.79 at worst on both (noix light). Figures are the gate's own, in all
+three themes and both dark preludes.
 
-**Two indicators arrived with the sparkline**, the last two of `indicators`: a line drawn in a state
-role, `--warning` and `--destructive` against `--card`, enforced at 3:1 and reading 5.02 and 4.90 at
-worst (both light; `--warning` is the same 5.02 in all three themes, `--destructive` is lowest in
-kingfisher). The default line, `--series-1`, is held by the `series` entry against `--card` and
-needs none; any other role a caller names is theirs to measure. Figures are the gate's own, indicator
-path, in all three themes and both dark preludes.
+**Two indicators arrived with the sparkline**, the thirty-fifth and thirty-sixth of `indicators`: a
+line drawn in a state role, `--warning` and `--destructive` against `--card`, enforced at 3:1 and
+reading 5.02 and 4.90 at worst (both light; `--warning` is the same 5.02 in all three themes,
+`--destructive` is lowest in kingfisher). The default line, `--series-1`, is held by the `series`
+entry against `--card` and needs none; any other role a caller names is theirs to measure. Figures
+are the gate's own, indicator path, in all three themes and both dark preludes.
 
 **Two pairs arrived with the stat tile**, the thirty-fourth and thirty-fifth of `pairs`: the tile's
 value, `--card-foreground` on `--card`, and the retry link of a tile in error, `--primary-on-wash`
@@ -284,7 +284,8 @@ plain on `--card`, both enforced at 4.5:1. In house order (kingfisher light, kin
 light, graphite dark, noix light, noix dark) the value reads 19.79 17.17 17.80 14.11 17.39 14.59, graphite
 dark the thinnest, and the link 9.34 12.12 9.65 6.46 5.79 7.51, noix light the thinnest, the same
 readings as `--primary-on-wash` on the card in the sidebar entries beside it. Figures are the gate's
-own, pair path, in all three themes and both dark preludes. The tile's other grounds were entries
+own, pair path, in all three themes and both dark preludes. The change diff names the link's entry
+too (below). The tile's other grounds were entries
 already and are reused: the badges' tones on a card, the muted text on a card, `--destructive` on a
 card (the error line) and the skeleton's `--muted` against `--card`.
 
@@ -301,7 +302,7 @@ ordinary danger badge on a ground one step darker than the card it was measured 
 with the destructive-hover decision above. The summary size, which sits on the page, takes the same
 mix with `--card`.
 
-**Four pairs arrived with the timer chip**, the last four of `pairs`: the resting ground of a chip, a
+**Four pairs arrived with the timer chip**, the thirty-sixth to the thirty-ninth of `pairs`: the resting ground of a chip, a
 40% `--muted` wash, under the secondary ink (`--muted-foreground`) and under the primary ink
 (`--foreground`, the paused chip's time at weight 600), each over the page and over a card, all enforced
 at 4.5:1. The first two are also the idle-timer chip's resting look, which was recorded over a sidebar
@@ -311,6 +312,42 @@ only and now has its page and card grounds measured: 4.57 7.04 5.41 7.20 5.34 7.
 The running chip's ink is the info tone's, already an entry over the page and a card; over a sidebar it
 is not one (`docs/residuals.md`). Figures are the gate's own, pair path, in all three themes and both
 dark preludes.
+
+**Three more pairs arrived with the chip**, all `--foreground` ink: on the page, on a card and on
+`--accent`, the fill a hovered toggle chip takes. The first two are the body ink a resting toggle
+chip draws on a page or a card, and the one the description list's value, the change diff's new
+value and the radio labels set on those grounds; they read 15.29 and 14.11 at worst (graphite dark).
+They are the same entries as breadcrumbs' and the stepper's, the thirtieth and thirty-first of
+`pairs`, whose sites name both families. The third, the fortieth, reads 11.22 at worst (graphite
+dark). The resting toggle's `--border` edge is already recorded among the indicators and is not
+enforced.
+
+**Three more pairs and two indicators arrived with the copy family.** Two are the value of a copy
+field, `--foreground` on its 40% wash of `--muted`, over the page and over a card (14.11 and 13.34
+at worst, graphite dark; the field is a read-only ground, not an input's edge): the same entries as
+the paused timer chip's time, the thirty-eighth and thirty-ninth of `pairs`. The third, the
+forty-first, is the snippet's text, `--code-foreground` on `--code-surface` at full strength (14.11
+at worst, graphite): the contract held that ink on that surface only at 55% alpha, for the gutter.
+The two indicators, the thirty-seventh and thirty-eighth of `indicators`, are the tick that
+replaces the copy glyph, `--success` against the page and against a card, enforced at 3:1 (5.48 at
+worst in light, in all three themes; 8.71 in dark). The tick has no reading on the code surface:
+there the button keeps `--code-foreground` for the tick, which the snippet's text pair covers.
+
+**Two more pairs arrived with the change diff**: the Show more button's `--primary-on-wash`, drawn
+unwashed, on the page and on a card. It is a text link with no fill, so the contract's washed
+entries for that ink did not cover it. The card entry is the stat tile's retry link, the
+thirty-fifth of `pairs`; the page entry is the forty-second and last. Both read 5.79 at worst (noix
+light) against the 4.5 floor. The struck-through old value is `--muted-foreground` and the new one
+`--foreground`, both already entries on those grounds.
+
+**Four indicators arrived with the radio group.** Two are the resting circle of a radio option and
+of a choice card, `--muted-foreground` against a card and against the page, the thirty-ninth and
+fortieth and last of `indicators`; two are the filled circle of a chosen option and a chosen card's
+2px edge, `--primary` against a card and against the page, which are the stepper's connector
+entries and name both families. All four are enforced at 3:1. The resting circle reads 4.74 at
+worst (kingfisher light) on both grounds and the chosen one 5.79 (noix light). A card's resting
+`--border` edge is the recorded `--border` entry, under 3:1 like every resting edge; the circle and
+the chosen edge are what carry the state.
 
 #### Six pairings this system draws that nothing measures
 
@@ -477,10 +514,11 @@ column, is the enforced entry beside it: 3.12 at worst, also noix light.
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 39 pairings
-over fourteen inks (`--primary-on-wash` seven times — on its own 10% wash over `--background`, over
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 42 pairings
+over fifteen inks (`--primary-on-wash` eight times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
-plain on `--sidebar`, where a shut group names its page, and plain on `--card`, where a stat tile's retry link sits —
+plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
+change diff's Show more button sit, and plain on the page, where that button also sits —
 `--warning-on-wash` three times, over the page, over a card and over a popover, `--sidebar-foreground` twice, a
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
@@ -488,10 +526,11 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 `--muted-foreground`, whose six entries are the idle chip's resting ink over a sidebar,
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
 page and on a card, and the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
-card, `--foreground` five times, on `--muted`, on `--background` and on a card, and the paused chip's
-time on the same two 40% washes, `--background` once, on `--foreground`,
+card, `--foreground` six times, on `--muted`, on `--background`, on a card, on `--accent`, and the paused
+chip's time and the copy field's value on the same two 40% washes, `--code-foreground` once, on
+`--code-surface`, `--background` once, on `--foreground`,
 `--destructive` twice, over the page and over a card, and
-`--destructive-on-wash`, which carries five of the 39: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries five of the 42: the resting wash over the page, over a card and over a
 popover, and the hover wash over the page and over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -576,7 +615,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 39 entries and a gate that is
+Knowing this is the difference between a gate with 42 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -668,7 +707,7 @@ tile added, and five before that): `card/Card.vue`, `appearance-picker/Appearanc
 `date-picker/DateField.vue`, the small-screen sheet, which is a `--popover` panel like the
 Dialog's and so reads on the same pair, and `stat-tile/StatTile.vue`, the tile's card, which is
 a card's edge like `Card`'s. `grep -rn 'ring-foreground/10' packages/vue/src` is the whole list;
-it prints an eighth line, a comment in `menuClasses.ts`. It
+it prints two more lines, a comment in `menuClasses.ts` and an assertion in `dialog/Dialog.test.ts`. It
 has **two** rows because it is a `ring-1`, which Tailwind paints as a box-shadow _outside_ the
 border box: the translucent ink therefore composites over whatever is behind the panel rather
 than over the panel, and is then read on both of its sides. In light mode `--background`,
@@ -1030,9 +1069,11 @@ the scroller would sit outside its own clip. Three residuals came with it and ar
 the same 4px.
 
 **Three families pay it, and `grep -rnE -- "[^-a-z]-my?-1( |\"|')" packages/vue/src` is the whole
-list** — three declarations and the three assertions that pin them, and nothing else. (A bare
-`-m` also reaches the `-mx-1` a menu and a select separator use to cancel a panel's padding,
-which is a different thing entirely.)
+list** of them — three declarations and the three assertions that pin them. The grep prints one
+more declaration and its assertion, which pay nothing: the description list's copy button
+(`DESCRIPTION_COPY`, `description-list/descriptionClasses.ts`) takes `-my-1` to keep its 24px out
+of the line height. (A bare `-m` also reaches the `-mx-1` a menu and a select separator use to
+cancel a panel's padding, which is a different thing entirely.)
 `Tabs`'s list, `Table`'s container (`overflow-x-auto`, with checkboxes and row-actions kebabs
 in its cells) and `Dialog`'s scrolling body (`p-1 -m-1`, because a vertical scroller clips the
 inline axis too and a field in a dialog is full width). Two of them were shipped without it and
@@ -1195,7 +1236,10 @@ aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indic
 ### Disabled
 
 `opacity-50`. Every family, every variant, no exceptions — a variant that fades further or
-less is a variant that reads as a different kind of unavailable.
+less is a variant that reads as a different kind of unavailable. What fades is the control, not
+the words that explain it: the reason a disabled option gives stays at full strength in
+`RadioGroup` and `ChoiceCards`, and so does a list option's description, which is read text
+rather than part of the control (a card's description fades with its card).
 
 ### Invalid
 
@@ -1217,6 +1261,16 @@ One halved destructive border ships, and it is not an invalid edge: the danger t
 whose ink carries the state. `portability.test.ts` takes out exactly that entry, by name, before it
 applies the rule, so a second one anywhere fails.
 
+**Where the halo and the focus ring share an element, the ring wins by specificity.** Both are
+`ring-*` utilities and write the same two variables, so an invalid control that takes focus shows
+whichever rule Tailwind emitted last. On the radio circle and on a choice card the invalid string
+restates the recipe's `ring-2 ring-ring` one variant deeper (`group-aria-invalid/rg:` before
+`focus-visible:`, and a `dark:` twin), so it outranks the halo in both modes whatever the order;
+a chosen part's invalid edge is restated the same way under `aria-checked:`. The halo is not
+drawn under focus there, and the full-strength border still carries the state.
+`radio-group/radioCascade.test.ts` (and its React twin) compiles the class strings and resolves
+every state in both rule orders.
+
 `aria-invalid` has to reach the element the border is on. In a component that routes its
 attributes to an inner control, it goes on **both** — the inner control, because that is where
 assistive technology reads it, and the bordered wrapper, because that is where it is drawn.
@@ -1235,7 +1289,9 @@ third has a second axis that moves **between lists**, and that axis has no end t
   row while it shows rows, so it has no arrival from nothing.
 
 - **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
-  for. `SegmentedChoice` wraps.
+  for. `SegmentedChoice`, `RadioGroup` and `ChoiceCards` wrap, in both packages. The two radio
+  families leave an arrow pressed with Alt, Ctrl or Meta to the browser; `SegmentedChoice` still
+  takes it.
 - **A navigation tree's chain nests: its own axis neither wraps nor clamps.** `ArrowRight` on a
   row that has children opens its panel and enters it; `ArrowLeft` closes one link and returns
   to the trigger that opened it; `Escape` closes every link at once, never one of them, and

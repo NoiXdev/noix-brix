@@ -41,6 +41,10 @@ import InboxIcon from './InboxIcon.vue';
 import LockIcon from './LockIcon.vue';
 import CircleCheckIcon from './CircleCheckIcon.vue';
 import FileTextIcon from './FileTextIcon.vue';
+import ArrowRightIcon from './ArrowRightIcon.vue';
+import CopyIcon from './CopyIcon.vue';
+import EyeIcon from './EyeIcon.vue';
+import EyeOffIcon from './EyeOffIcon.vue';
 
 const ICONS = [
     ['ChevronDownIcon', ChevronDownIcon],
@@ -84,6 +88,10 @@ const ICONS = [
     ['LockIcon', LockIcon],
     ['CircleCheckIcon', CircleCheckIcon],
     ['FileTextIcon', FileTextIcon],
+    ['ArrowRightIcon', ArrowRightIcon],
+    ['CopyIcon', CopyIcon],
+    ['EyeIcon', EyeIcon],
+    ['EyeOffIcon', EyeOffIcon],
 ] as const;
 
 describe('icons', () => {

@@ -12,6 +12,7 @@ import { ChartView } from './views/ChartView';
 import { SparklineView } from './views/SparklineView';
 import { StatTileView } from './views/StatTileView';
 import { CheckboxView } from './views/CheckboxView';
+import { ChipView } from './views/ChipView';
 import { CodeEditorView } from './views/CodeEditorView';
 import { ColourPickerView } from './views/ColourPickerView';
 import { ComboboxView } from './views/ComboboxView';
@@ -107,6 +108,7 @@ export const routes: FamilyRoute[] = [
     { path: '/sparkline', family: 'sparkline', view: SparklineView },
     { path: '/stat-tile', family: 'stat-tile', view: StatTileView },
     { path: '/checkbox', family: 'checkbox', view: CheckboxView },
+    { path: '/chip', family: 'chip', view: ChipView },
     { path: '/code-editor', family: 'code-editor', view: CodeEditorView },
     { path: '/colour-picker', family: 'colour-picker', view: ColourPickerView },
     { path: '/combobox', family: 'combobox', view: ComboboxView },
