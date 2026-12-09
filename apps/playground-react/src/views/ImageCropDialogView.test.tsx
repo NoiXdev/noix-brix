@@ -75,6 +75,7 @@ describe('the image crop dialog page', () => {
         const order = [
             'Free, square, and a picture with no background',
             'Four named shapes from one picture',
+            'A rectangle for the server',
             'A source that cannot be loaded',
             'A crop inside a form field',
         ].map((title) => text.indexOf(title));
@@ -132,6 +133,23 @@ describe('the image crop dialog page', () => {
         const picture = state('the crop dialog open on a picture');
         unmount();
         await expect(picture.open()).rejects.toThrow('the image crop page is not mounted');
+    });
+
+    it('frames the part photo for the server with the rotate and flip buttons left out', async () => {
+        render(<ImageCropDialogView />);
+        expect(at('crop-rect-result')!.textContent).toBe('nothing applied yet');
+        fireEvent.click(at('crop-rect-open')!);
+        await settle();
+        const toolbar = at('crop-toolbar')!;
+        expect(
+            [...toolbar.querySelectorAll<HTMLElement>('[data-testid]')].map(
+                (b) => b.dataset.testid,
+            ),
+        ).toEqual(['crop-zoom-in', 'crop-zoom-out', 'crop-reset']);
+        expect(toolbar.querySelectorAll('[role="separator"]')).toHaveLength(1);
+        fireEvent.click(at('crop-cancel')!);
+        await settle();
+        expect(at('crop-stage')).toBeNull();
     });
 
     it('opens a dialog from its button and closes it on Cancel', async () => {

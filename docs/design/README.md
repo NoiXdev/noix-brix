@@ -1246,6 +1246,11 @@ file's readout and the sized previews it was asked for wait for a mockup.
   `aria-busy`. The one new element is a `role="status"` paragraph after the dropzone
   (`data-slot="file-upload-status"`), `sr-only`, empty at rest: no visible change. A spinner in
   the dropzone waits for a mockup (stream F's M2).
+- **`ImageCropDialog` with groups left out.** `rotatable`, `flippable` and `zoomable` false take
+  their group's buttons out of the toolbar; the separators follow the groups, one between each two
+  that are drawn and none at an edge, so the toolbar is a subset of the one `crop-variants.html`
+  shows, with Reset always last. `output="rect"` draws nothing new: Apply keeps its wording and
+  never shows the processing state. "Use as is" for a free ratio waits for a mockup (M3).
 
 ## About the files
 

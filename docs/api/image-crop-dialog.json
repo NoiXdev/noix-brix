@@ -40,10 +40,10 @@
           },
           {
             "name": "aspectRatio",
-            "type": "number",
+            "type": "number | AspectRatioText",
             "required": false,
             "default": null,
-            "description": "Locks the selection to this width-to-height ratio, such as `1` for a square; free when not given.",
+            "description": "Locks the selection to this width-to-height ratio, such as `1` or `'1:1'` for a square; free when not given or not readable.",
             "kind": "prop",
             "source": "brix"
           },
@@ -82,6 +82,42 @@
             "description": "JPEG keeps a full-resolution photo or scan small enough to upload. PNG keeps transparency, for logos.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "output",
+            "type": "'file' | 'rect'",
+            "required": false,
+            "default": "'file'",
+            "description": "What Apply hands back: `'file'` emits `apply` with the cropped file; `'rect'` renders nothing and emits `apply-rect` with the crop in the original's pixels.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rotatable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the two rotate buttons are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "flippable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the flip button is drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "zoomable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -96,6 +132,12 @@
             "name": "apply",
             "payload": "file: File, crops?: CropResult[]",
             "description": "`file` is the first variant's; `crops` is absent for a caller who passes no variants.",
+            "source": "brix"
+          },
+          {
+            "name": "apply-rect",
+            "payload": "rect: CropPixelRect, rects?: CropPixelVariant[]",
+            "description": "With `output=\"rect\"`, in place of `apply`: the crop in the original's pixels, the first variant's with variants; `rects` is one per variant, absent without variants.",
             "source": "brix"
           }
         ],
@@ -233,10 +275,10 @@
           },
           {
             "name": "aspectRatio",
-            "type": "number",
+            "type": "number | AspectRatioText",
             "required": false,
             "default": null,
-            "description": "Locks the selection to this width-to-height ratio, such as `1` for a square; free when not given.",
+            "description": "Locks the selection to this width-to-height ratio, such as `1` or `'1:1'` for a square; free when not given or not readable.",
             "kind": "prop",
             "source": "brix"
           },
@@ -283,6 +325,51 @@
             "default": null,
             "description": "`file` is the first variant's; `crops` is absent for a caller who passes no variants.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "output",
+            "type": "'file' | 'rect'",
+            "required": false,
+            "default": "'file'",
+            "description": "What Apply hands back: `'file'` calls `onApply` with the cropped file; `'rect'` renders nothing and calls `onApplyRect` with the crop in the original's pixels.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onApplyRect",
+            "type": "(rect: CropPixelRect, rects?: CropPixelVariant[]) => void",
+            "required": false,
+            "default": null,
+            "description": "With `output=\"rect\"`, in place of `onApply`: the crop in the original's pixels, the first variant's with variants; `rects` is one per variant, absent without variants.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "rotatable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the two rotate buttons are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "flippable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the flip button is drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "zoomable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture.",
+            "kind": "prop",
             "source": "brix"
           },
           {

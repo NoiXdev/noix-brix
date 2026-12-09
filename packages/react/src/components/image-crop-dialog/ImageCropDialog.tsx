@@ -5,7 +5,12 @@ import {
     fitRectToRatio,
     formatLabel,
     mirrorRect,
+    parseAspectRatio,
     resolveSelection,
+    toPixelRect,
+    type AspectRatioText,
+    type CropPixelRect,
+    type CropPixelVariant,
     type CropRect,
     type CropResult,
     type CropSelection,
@@ -94,10 +99,10 @@ export type ImageCropDialogProps = Omit<
     /** The address of the image to crop, or `null` for none. */
     src: string | null;
     /**
-     * Locks the selection to this width-to-height ratio, such as `1` for a square; free when
-     * not given.
+     * Locks the selection to this width-to-height ratio, such as `1` or `'1:1'` for a square;
+     * free when not given or not readable.
      */
-    aspectRatio?: number;
+    aspectRatio?: number | AspectRatioText;
     /**
      * The named shapes this image is cropped into. Absent, or an empty array, is the
      * single-crop dialog, unchanged. A variant whose `ratios` list is empty is free, and a
@@ -115,6 +120,22 @@ export type ImageCropDialogProps = Omit<
     outputType?: OutputType;
     /** `file` is the first variant's; `crops` is absent for a caller who passes no variants. */
     onApply?: (file: File, crops?: CropResult[]) => void;
+    /**
+     * What Apply hands back: `'file'` calls `onApply` with the cropped file; `'rect'` renders
+     * nothing and calls `onApplyRect` with the crop in the original's pixels.
+     */
+    output?: 'file' | 'rect';
+    /**
+     * With `output="rect"`, in place of `onApply`: the crop in the original's pixels, the first
+     * variant's with variants; `rects` is one per variant, absent without variants.
+     */
+    onApplyRect?: (rect: CropPixelRect, rects?: CropPixelVariant[]) => void;
+    /** Whether the two rotate buttons are drawn. */
+    rotatable?: boolean;
+    /** Whether the flip button is drawn. */
+    flippable?: boolean;
+    /** Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture. */
+    zoomable?: boolean;
     /**
      * Every way out without applying: Cancel, the close button, Escape and a press outside. The
      * caller closes the dialog.
@@ -188,10 +209,14 @@ const INITIAL: CropState = {
 
 /** The props the cropper reads after the render that passed them: kept current by an effect. */
 interface SessionProps {
+    /** The single-crop ratio as read by `parseAspectRatio`: a number, or undefined for free. */
     aspectRatio?: number;
     variants?: CropVariant[];
     outputType: OutputType;
     onApply?: (file: File, crops?: CropResult[]) => void;
+    output?: 'file' | 'rect';
+    onApplyRect?: (rect: CropPixelRect, rects?: CropPixelVariant[]) => void;
+    zoomable?: boolean;
     onCancel?: () => void;
 }
 
@@ -426,6 +451,12 @@ function createCropSession() {
             canvas.style.display = 'block';
             canvas.style.width = '100%';
             canvas.style.height = '100%';
+        }
+        // No wheel and no pinch zoom when the zoom buttons are left out. The library reads this
+        // before it scales the picture for a gesture; `movePicture` lifts it for the dialog's own.
+        const picture = cropper.getCropperImage();
+        if (picture && props.zoomable === false) {
+            picture.scalable = false;
         }
         const selection = cropper.getCropperSelection();
         if (!selection) {
@@ -707,9 +738,16 @@ function createCropSession() {
             return;
         }
         movingPicture += 1;
+        // With `zoomable` false the picture is not scalable, and the library's `$scale` then does
+        // nothing: not the wheel's alone but the mirror's too, which is a scale by -1. The
+        // dialog's own moves are the ones the person asked for (or a stored turn and mirror being
+        // restored), so the flag is lifted for exactly as long as one of them runs.
+        const scalable = picture.scalable;
+        picture.scalable = true;
         try {
             move(picture);
         } finally {
+            picture.scalable = scalable;
             movingPicture -= 1;
         }
     }
@@ -1107,9 +1145,52 @@ function createCropSession() {
      * tainted canvas — reports nothing either, and is logged rather than thrown past the handler,
      * where a React application has nothing to catch it.
      */
+    /**
+     * `output="rect"`: the crop as rectangles in the original's pixels, with no canvas drawn. The
+     * box a person may have just dragged is read back first, as the file export does. A picture
+     * that has not loaded has no natural size and so no rectangle, and nothing is reported.
+     */
+    function applyRect(element: CropperSelection): void {
+        const size = state.natural;
+        if (!(size.width > 0) || !(size.height > 0)) {
+            return;
+        }
+        if (view().variantsReady) {
+            readOpenSelection();
+            const rects: CropPixelVariant[] = [];
+            for (const variant of view().variantList) {
+                const selection = state.selections[variant.name];
+                if (!selection) {
+                    return;
+                }
+                rects.push({
+                    name: variant.name,
+                    ratio: selection.ratio,
+                    auto: selection.auto,
+                    rect: toPixelRect(selection.rect, selection.rotate, selection.flip, size),
+                });
+            }
+            const [primary] = rects;
+            if (primary) {
+                props.onApplyRect?.(primary.rect, rects);
+            }
+            return;
+        }
+        const frame = frameBox();
+        if (!frame) {
+            return;
+        }
+        const rect = toRect(selectionBox(element), frame);
+        props.onApplyRect?.(toPixelRect(rect, state.rotate, state.flip, size));
+    }
+
     async function apply(): Promise<void> {
         const element = cropper?.getCropperSelection();
         if (!element) {
+            return;
+        }
+        if (props.output === 'rect') {
+            applyRect(element);
             return;
         }
         const current = run;
@@ -1283,6 +1364,24 @@ function createCropSession() {
  * Everything the footer says of variants waits for the picture, as the strip does: before the
  * load there are no rectangles to count, and a press then exports the one crop that is framed.
  *
+ * A RECTANGLE INSTEAD OF A FILE. With `output="rect"` Apply renders nothing: it calls
+ * `onApplyRect` instead of `onApply`, with the crop in the original's own pixels (`toPixelRect`
+ * from `@noix-dev/brix-core`: integer edges in the grid of the image as stored, its natural size,
+ * and the turn and the mirror the person applied, which whoever applies the crop applies after
+ * it) and, with variants, one `CropPixelVariant` per variant in the given order as the second
+ * argument, absent without variants as `crops` is. No canvas is drawn and the processing wording
+ * is not shown. A picture that failed to load keeps Apply disabled, as for a file.
+ *
+ * CONTROLS LEFT OUT. `rotatable`, `flippable` and `zoomable` (each `true` by default) take their
+ * group's buttons out of the toolbar, and a separator is drawn only between two groups that are
+ * both drawn; Reset stays. `zoomable` false also turns off the library's wheel and pinch zoom
+ * (the cropper image's `scalable`, set after every construction), which the dialog lifts for its
+ * own moves alone, because a mirror is a scale too. Hiding a control takes the action away, not
+ * the data: a stored turn or mirror is still restored and still reported.
+ *
+ * `aspectRatio` is a number or `'w:h'` text (`parseAspectRatio`); a value it cannot read is a
+ * free crop, and says so once in development.
+ *
  * ICONS. Every glyph sits behind a node prop with the inline SVG as its default (ADR 0013):
  * `zoomInIcon`, `zoomOutIcon`, `rotateLeftIcon`, `rotateRightIcon`, `flipIcon`, `resetIcon`,
  * `closeIcon` (the dialog's X) and `loadErrorIcon`. A prop that holds nothing draws the default.
@@ -1349,6 +1448,11 @@ export function ImageCropDialog({
     labels,
     outputType = 'image/jpeg',
     onApply,
+    output = 'file',
+    onApplyRect,
+    rotatable = true,
+    flippable = true,
+    zoomable = true,
     onCancel,
     closeIcon,
     loadErrorIcon,
@@ -1368,10 +1472,42 @@ export function ImageCropDialog({
     /** The crop stage, named so that the strip's tiles can say which panel they switch. */
     const stageId = useId();
 
+    /** The single-crop ratio as a number, or undefined for a free crop. */
+    const ratioInForce = parseAspectRatio(aspectRatio);
+
     // First among the effects, so every effect after it, and every handler, reads these props.
     useLayoutEffect(() => {
-        session.setProps({ aspectRatio, variants, outputType, onApply, onCancel });
+        session.setProps({
+            aspectRatio: ratioInForce,
+            variants,
+            outputType,
+            onApply,
+            output,
+            onApplyRect,
+            zoomable,
+            onCancel,
+        });
     });
+
+    // An `aspectRatio` that cannot be read is a free crop, which is worth one word in
+    // development: once per value, so a re-render (or StrictMode's second run) that hands over
+    // the same text is not news.
+    const warnedRatio = useRef<number | string | undefined>(undefined);
+    useEffect(() => {
+        if (
+            process.env.NODE_ENV === 'production' ||
+            aspectRatio === undefined ||
+            ratioInForce !== undefined ||
+            warnedRatio.current === aspectRatio
+        ) {
+            return;
+        }
+        warnedRatio.current = aspectRatio;
+        console.warn(
+            `Warning: \`ImageCropDialog\` could not read the aspect ratio ${JSON.stringify(aspectRatio)}.\n\n` +
+                "Give a number above zero or 'w:h' text such as '16:9'; the crop is free meanwhile.",
+        );
+    }, [aspectRatio, ratioInForce]);
 
     useEffect(() => {
         session.setAlive(true);
@@ -1386,17 +1522,17 @@ export function ImageCropDialog({
     // A later change of either prop, not its first value: the Vue family watches both without
     // `immediate`. The value last seen is kept, so the second run `<StrictMode>` makes of an effect
     // finds nothing new.
-    const seen = useRef({ variants, aspectRatio });
+    const seen = useRef({ variants, aspectRatio: ratioInForce });
     useEffect(() => {
         if (seen.current.variants === variants) return;
         seen.current.variants = variants;
         session.syncVariantList();
     }, [session, variants]);
     useEffect(() => {
-        if (seen.current.aspectRatio === aspectRatio) return;
-        seen.current.aspectRatio = aspectRatio;
-        session.aspectRatioChanged(aspectRatio);
-    }, [session, aspectRatio]);
+        if (seen.current.aspectRatio === ratioInForce) return;
+        seen.current.aspectRatio = ratioInForce;
+        session.aspectRatioChanged(ratioInForce);
+    }, [session, ratioInForce]);
 
     const text: ImageCropDialogLabels = {
         close: contract.close,
@@ -1605,81 +1741,99 @@ export function ImageCropDialog({
                         data-testid="crop-toolbar"
                         className="border-border bg-muted flex flex-wrap items-center justify-center gap-1 rounded-b-lg border border-t-0 px-4 py-3"
                     >
-                        <Button
-                            variant="ghost"
-                            size="icon-lg"
-                            data-testid="crop-zoom-in"
-                            aria-label={text.zoomIn}
-                            title={text.zoomIn}
-                            className={TOOL_CLASS}
-                            onClick={session.zoomIn}
-                        >
-                            {nodeOr(zoomInIcon, <ZoomInIcon className="size-5" />)}
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="icon-lg"
-                            data-testid="crop-zoom-out"
-                            aria-label={text.zoomOut}
-                            title={text.zoomOut}
-                            className={TOOL_CLASS}
-                            onClick={session.zoomOut}
-                        >
-                            {nodeOr(zoomOutIcon, <ZoomOutIcon className="size-5" />)}
-                        </Button>
+                        {/* A group left out takes its buttons with it, and a separator stands only
+                            between two groups that are both drawn. */}
+                        {zoomable ? (
+                            <>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-lg"
+                                    data-testid="crop-zoom-in"
+                                    aria-label={text.zoomIn}
+                                    title={text.zoomIn}
+                                    className={TOOL_CLASS}
+                                    onClick={session.zoomIn}
+                                >
+                                    {nodeOr(zoomInIcon, <ZoomInIcon className="size-5" />)}
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-lg"
+                                    data-testid="crop-zoom-out"
+                                    aria-label={text.zoomOut}
+                                    title={text.zoomOut}
+                                    className={TOOL_CLASS}
+                                    onClick={session.zoomOut}
+                                >
+                                    {nodeOr(zoomOutIcon, <ZoomOutIcon className="size-5" />)}
+                                </Button>
+                            </>
+                        ) : null}
 
-                        <span
-                            role="separator"
-                            aria-orientation="vertical"
-                            className="bg-border mx-1 h-6 w-px"
-                        />
+                        {zoomable && rotatable ? (
+                            <span
+                                role="separator"
+                                aria-orientation="vertical"
+                                className="bg-border mx-1 h-6 w-px"
+                            />
+                        ) : null}
 
-                        <Button
-                            variant="ghost"
-                            size="icon-lg"
-                            data-testid="crop-rotate-left"
-                            aria-label={text.rotateLeft}
-                            title={text.rotateLeft}
-                            className={TOOL_CLASS}
-                            onClick={session.rotateLeft}
-                        >
-                            {nodeOr(rotateLeftIcon, <RotateCcwIcon className="size-5" />)}
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="icon-lg"
-                            data-testid="crop-rotate-right"
-                            aria-label={text.rotateRight}
-                            title={text.rotateRight}
-                            className={TOOL_CLASS}
-                            onClick={session.rotateRight}
-                        >
-                            {nodeOr(rotateRightIcon, <RotateCwIcon className="size-5" />)}
-                        </Button>
+                        {rotatable ? (
+                            <>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-lg"
+                                    data-testid="crop-rotate-left"
+                                    aria-label={text.rotateLeft}
+                                    title={text.rotateLeft}
+                                    className={TOOL_CLASS}
+                                    onClick={session.rotateLeft}
+                                >
+                                    {nodeOr(rotateLeftIcon, <RotateCcwIcon className="size-5" />)}
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-lg"
+                                    data-testid="crop-rotate-right"
+                                    aria-label={text.rotateRight}
+                                    title={text.rotateRight}
+                                    className={TOOL_CLASS}
+                                    onClick={session.rotateRight}
+                                >
+                                    {nodeOr(rotateRightIcon, <RotateCwIcon className="size-5" />)}
+                                </Button>
+                            </>
+                        ) : null}
 
-                        <span
-                            role="separator"
-                            aria-orientation="vertical"
-                            className="bg-border mx-1 h-6 w-px"
-                        />
+                        {flippable && (zoomable || rotatable) ? (
+                            <span
+                                role="separator"
+                                aria-orientation="vertical"
+                                className="bg-border mx-1 h-6 w-px"
+                            />
+                        ) : null}
 
-                        <Button
-                            variant="ghost"
-                            size="icon-lg"
-                            data-testid="crop-flip"
-                            aria-label={text.flip}
-                            title={text.flip}
-                            className={TOOL_CLASS}
-                            onClick={session.flipHorizontal}
-                        >
-                            {nodeOr(flipIcon, <FlipHorizontalIcon className="size-5" />)}
-                        </Button>
+                        {flippable ? (
+                            <Button
+                                variant="ghost"
+                                size="icon-lg"
+                                data-testid="crop-flip"
+                                aria-label={text.flip}
+                                title={text.flip}
+                                className={TOOL_CLASS}
+                                onClick={session.flipHorizontal}
+                            >
+                                {nodeOr(flipIcon, <FlipHorizontalIcon className="size-5" />)}
+                            </Button>
+                        ) : null}
 
-                        <span
-                            role="separator"
-                            aria-orientation="vertical"
-                            className="bg-border mx-1 h-6 w-px"
-                        />
+                        {zoomable || rotatable || flippable ? (
+                            <span
+                                role="separator"
+                                aria-orientation="vertical"
+                                className="bg-border mx-1 h-6 w-px"
+                            />
+                        ) : null}
 
                         <Button
                             variant="ghost"

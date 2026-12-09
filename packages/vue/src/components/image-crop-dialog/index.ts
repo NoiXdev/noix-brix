@@ -7,6 +7,9 @@ export type { ImageCropDialogLabels } from './ImageCropDialog.vue';
 // into a consumer that renders no cropper — which is the reason the door exists. It opens no new
 // one either, so ADR 0014's list is still eight.
 export type {
+    AspectRatioText,
+    CropPixelRect,
+    CropPixelVariant,
     CropRatio,
     CropRect,
     CropResult,

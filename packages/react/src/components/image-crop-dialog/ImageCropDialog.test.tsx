@@ -6,6 +6,8 @@ import {
     type CropRect,
     type CropResult,
     type CropSelection,
+    type CropPixelRect,
+    type CropPixelVariant,
     type CropVariant,
     type Quarter,
 } from '@noix-dev/brix-core';
@@ -2403,6 +2405,231 @@ describe('ImageCropDialog', () => {
             expect(
                 document.querySelector('[role="dialog"]')!.classList.contains('bg-popover'),
             ).toBe(true);
+        });
+    });
+
+    // Stage 3: a pixel rectangle instead of a file, toolbars with groups left out, and a ratio
+    // written as w:h. Without the new props everything is as it was.
+    describe('a rectangle for the server', () => {
+        // The double has no `scalable` of its own until the dialog writes one.
+        beforeEach(() => {
+            delete (mockImage as unknown as { scalable?: boolean }).scalable;
+        });
+
+        const scalable = (): boolean | undefined =>
+            (mockImage as unknown as { scalable?: boolean }).scalable;
+        const separators = (): number =>
+            need('crop-toolbar').querySelectorAll('[role="separator"]').length;
+        const tools = (): string[] =>
+            [...need('crop-toolbar').querySelectorAll('[data-testid]')].map((el) =>
+                el.getAttribute('data-testid')!,
+            );
+
+        /** The selection box on the stage: a quarter in from the left, a fifth down, half each. */
+        function placeBox(): void {
+            Object.assign(mockSelection, { x: 140, y: 70, width: 200, height: 125 });
+        }
+
+        it('applies a file as before without output', async () => {
+            const onApplyRect = vi.fn();
+            const wrapper = await openLoaded({ onApplyRect });
+            await click('crop-apply');
+            expect(wrapper.onApply.mock.calls[0]![0]).toBeInstanceOf(File);
+            expect(onApplyRect).not.toHaveBeenCalled();
+            expect(tools()).toEqual([
+                'crop-zoom-in',
+                'crop-zoom-out',
+                'crop-rotate-left',
+                'crop-rotate-right',
+                'crop-flip',
+                'crop-reset',
+            ]);
+            expect(separators()).toBe(3);
+        });
+
+        it('emits a pixel rectangle and renders no file with output rect', async () => {
+            const onApplyRect = vi.fn();
+            const wrapper = await openLoaded({ output: 'rect', onApplyRect });
+            placeBox();
+            await click('crop-apply');
+
+            expect(mockSelection.$toCanvas).not.toHaveBeenCalled();
+            expect(wrapper.onApply).not.toHaveBeenCalled();
+            expect(onApplyRect).toHaveBeenCalledTimes(1);
+            const [rect, rects] = onApplyRect.mock.calls[0] as [CropPixelRect, unknown];
+            // 0.25, 0.2, 0.5 x 0.5 of a 1600 x 1000 original.
+            expect(rect).toEqual({
+                x: 400,
+                y: 200,
+                width: 800,
+                height: 500,
+                naturalWidth: 1600,
+                naturalHeight: 1000,
+                rotate: 0,
+                flip: false,
+            });
+            expect(rects).toBeUndefined();
+            expect(need('crop-apply').textContent?.trim()).toBe(DEFAULT_UI_LABELS.cropApply);
+        });
+
+        it('reports the turn and the mirror with the rectangle, in the original grid', async () => {
+            const onApplyRect = vi.fn();
+            await openLoaded({ output: 'rect', onApplyRect });
+            await click('crop-rotate-right');
+            await click('crop-flip');
+            // The turned frame is 250 x 400 at the fit: its left half, top quarter.
+            Object.assign(mockSelection, { x: 40, y: 20, width: 125, height: 100 });
+            await click('crop-apply');
+
+            const [rect] = onApplyRect.mock.calls[0] as [CropPixelRect];
+            expect(rect).toEqual({
+                x: 0,
+                y: 0,
+                width: 400,
+                height: 500,
+                naturalWidth: 1600,
+                naturalHeight: 1000,
+                rotate: 90,
+                flip: true,
+            });
+        });
+
+        it('emits one pixel rectangle per variant', async () => {
+            const onApplyRect = vi.fn();
+            const wrapper = await openLoaded({
+                output: 'rect',
+                onApplyRect,
+                variants: framedVariants(),
+            });
+            await click('crop-apply');
+
+            expect(mockSelection.$toCanvas).not.toHaveBeenCalled();
+            expect(wrapper.onApply).not.toHaveBeenCalled();
+            const [rect, rects] = onApplyRect.mock.calls[0] as [CropPixelRect, CropPixelVariant[]];
+            const pixels = (x: number, y: number, width: number, height: number) => ({
+                x,
+                y,
+                width,
+                height,
+                naturalWidth: 1600,
+                naturalHeight: 1000,
+                rotate: 0,
+                flip: false,
+            });
+            expect(rects).toEqual([
+                {
+                    name: 'detail',
+                    ratio: 'standard',
+                    auto: false,
+                    rect: pixels(120, 150, 1000, 750),
+                },
+                { name: 'hero', ratio: 'wide', auto: false, rect: pixels(320, 100, 800, 450) },
+                { name: 'badge', ratio: 'square', auto: false, rect: pixels(480, 0, 1000, 1000) },
+            ]);
+            expect(rect).toEqual(rects[0]!.rect);
+        });
+
+        it('emits nothing for a picture that failed to load', async () => {
+            const onApplyRect = vi.fn();
+            await open({ output: 'rect', onApplyRect });
+            fail();
+            await flush();
+            expect(need('crop-apply').hasAttribute('disabled')).toBe(true);
+            await click('crop-apply');
+            expect(onApplyRect).not.toHaveBeenCalled();
+        });
+
+        it('hides the rotate buttons', async () => {
+            await open({ rotatable: false });
+            expect(tools()).toEqual(['crop-zoom-in', 'crop-zoom-out', 'crop-flip', 'crop-reset']);
+            expect(separators()).toBe(2);
+        });
+
+        it('hides the flip button', async () => {
+            await open({ flippable: false });
+            expect(tools()).toEqual([
+                'crop-zoom-in',
+                'crop-zoom-out',
+                'crop-rotate-left',
+                'crop-rotate-right',
+                'crop-reset',
+            ]);
+            expect(separators()).toBe(2);
+        });
+
+        it('hides the zoom buttons and turns off wheel zoom', async () => {
+            await open({ zoomable: false });
+            expect(tools()).toEqual([
+                'crop-rotate-left',
+                'crop-rotate-right',
+                'crop-flip',
+                'crop-reset',
+            ]);
+            expect(separators()).toBe(2);
+            expect(scalable()).toBe(false);
+        });
+
+        it('turns wheel zoom off again after Reset rebuilds the cropper', async () => {
+            await open({ zoomable: false });
+            (mockImage as unknown as { scalable?: boolean }).scalable = true;
+            await click('crop-reset');
+            expect(scalable()).toBe(false);
+        });
+
+        it('draws no separator at the edge when groups are hidden', async () => {
+            await open({ rotatable: false, flippable: false, zoomable: false });
+            expect(tools()).toEqual(['crop-reset']);
+            expect(separators()).toBe(0);
+        });
+
+        it('still restores a stored turn and mirror with the controls hidden', async () => {
+            // The library's own `$scale` does nothing while the picture is not scalable, which
+            // is what `zoomable` false sets; the mirror is a scale, so the dialog has to lift
+            // that for its own moves.
+            mockImage.$scale = vi.fn((x: number, y: number = x) => {
+                if (scalable() === false) return;
+                compose([x, 0, 0, y, 0, 0]);
+            });
+            const onApplyRect = vi.fn();
+            await openLoaded({
+                output: 'rect',
+                onApplyRect,
+                rotatable: false,
+                flippable: false,
+                zoomable: false,
+                variants: turnedVariants(90),
+            });
+
+            expect(mockImage.$rotate).toHaveBeenCalledWith('90deg');
+            // S·R(90) maps (x, y) to (y, x).
+            expect(stageOrientation()).toEqual([0, 1, 1, 0]);
+            expect(scalable()).toBe(false);
+            await click('crop-apply');
+            const [rect] = onApplyRect.mock.calls[0] as [CropPixelRect];
+            expect(rect).toMatchObject({ rotate: 90, flip: true });
+        });
+
+        it('takes a ratio as 16:9', async () => {
+            await open({ aspectRatio: '16:9' });
+            expect(mockSelection.aspectRatio).toBeCloseTo(16 / 9);
+        });
+
+        it('follows a later ratio written as w:h', async () => {
+            const wrapper = await open({ aspectRatio: '1:1' });
+            await wrapper.setProps({ aspectRatio: ' 4 : 3 ' });
+            expect(mockSelection.aspectRatio).toBeCloseTo(4 / 3);
+        });
+
+        it('crops freely and warns for an unreadable ratio', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+            const wrapper = await open({ aspectRatio: 'wide' }, (node) => (
+                <StrictMode>{node}</StrictMode>
+            ));
+            expect(mockSelection.aspectRatio).toBe(0);
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(String(warn.mock.calls[0]![0])).toContain('wide');
+            await wrapper.setProps({ title: 'Part photo' });
+            expect(warn).toHaveBeenCalledTimes(1);
         });
     });
 });

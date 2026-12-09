@@ -172,3 +172,105 @@ export function resolveSelection(variant: CropVariant, frameAspect: number): Cro
         auto: true,
     };
 }
+
+/** A ratio written as width and height, such as `'16:9'`; `parseAspectRatio` reads it. */
+export type AspectRatioText = `${number}:${number}`;
+
+/**
+ * An aspect ratio as a number, from a number or from `'w:h'` text. A finite number above zero is
+ * itself; `'w:h'` with two finite numbers above zero (spaces allowed around each) is `w / h`.
+ * Anything else, `undefined` included, is `undefined`: no ratio, a free crop. It never warns; the
+ * component that reads a consumer's value says when it could not.
+ */
+export function parseAspectRatio(value?: number | string): number | undefined {
+    if (typeof value === 'number') {
+        return Number.isFinite(value) && value > 0 ? value : undefined;
+    }
+    if (typeof value !== 'string') {
+        return undefined;
+    }
+    const parts = value.split(':');
+    if (parts.length !== 2) {
+        return undefined;
+    }
+    const [width, height] = parts.map((part) => (part.trim() === '' ? NaN : Number(part)));
+    if (!(width! > 0) || !(height! > 0) || !Number.isFinite(width) || !Number.isFinite(height)) {
+        return undefined;
+    }
+    return width! / height!;
+}
+
+/**
+ * A crop in the original's own pixels: the grid of the image as stored, not turned and not
+ * mirrored. `rotate` and `flip` are the turn and the mirror the person applied, which whoever
+ * applies the crop to the original applies after it.
+ */
+export interface CropPixelRect {
+    /** The left edge, in the original's pixels: an integer. */
+    x: number;
+    y: number;
+    /** At least 1. */
+    width: number;
+    height: number;
+    /** The original's own size. */
+    naturalWidth: number;
+    naturalHeight: number;
+    rotate: Quarter;
+    flip: boolean;
+}
+
+/** One variant's crop in the original's pixels, beside the variant's name and ratio. */
+export interface CropPixelVariant {
+    name: string;
+    ratio: string;
+    auto: boolean;
+    rect: CropPixelRect;
+}
+
+/** One edge pair, rounded each on its own and kept inside `0..size`, at least one pixel apart. */
+function pixelSpan(start: number, length: number, size: number): [number, number] {
+    const from = between(Math.round(start * size), 0, size);
+    const to = between(Math.round((start + length) * size), 0, size);
+    const span = Math.max(1, to - from);
+    return [Math.min(from, size - span), span];
+}
+
+/**
+ * The rectangle a crop covers in the original's own pixels. `rect` is in fractions of the frame
+ * as displayed, which is the original turned clockwise by `rotate` and then mirrored when
+ * `flip` (the order `ImageCropDialog` lays them on the picture). So the mirror is undone first,
+ * in the displayed frame, and the turn after it: the displayed frame of a 90 or 270 degree turn
+ * is the original's height by its width. Each edge is then scaled by the original's size and
+ * rounded on its own (the size is what is left between them), clamped to the image, and the
+ * width and the height are kept at one pixel at least.
+ */
+export function toPixelRect(
+    rect: CropRect,
+    rotate: Quarter,
+    flip: boolean,
+    natural: { width: number; height: number },
+): CropPixelRect {
+    const shown = flip ? { ...rect, x: 1 - rect.x - rect.width } : rect;
+    const { x, y, width, height } = shown;
+    // The same box in fractions of the original, for each quarter of a clockwise turn.
+    const original: CropRect =
+        rotate === 90
+            ? { x: y, y: 1 - x - width, width: height, height: width }
+            : rotate === 180
+              ? { x: 1 - x - width, y: 1 - y - height, width, height }
+              : rotate === 270
+                ? { x: 1 - y - height, y: x, width: height, height: width }
+                : { x, y, width, height };
+    const [left, spanX] = pixelSpan(original.x, original.width, natural.width);
+    const [top, spanY] = pixelSpan(original.y, original.height, natural.height);
+    return {
+        x: left,
+        y: top,
+        width: spanX,
+        height: spanY,
+        naturalWidth: natural.width,
+        naturalHeight: natural.height,
+        rotate,
+        flip,
+    };
+}

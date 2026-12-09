@@ -6,7 +6,12 @@ import {
     fitRectToRatio,
     formatLabel,
     mirrorRect,
+    parseAspectRatio,
     resolveSelection,
+    toPixelRect,
+    type AspectRatioText,
+    type CropPixelRect,
+    type CropPixelVariant,
     type CropRect,
     type CropResult,
     type CropSelection,
@@ -75,6 +80,24 @@ import CropVariantStrip from './CropVariantStrip.vue';
  * crops" is avoided by not asking the question.
  * Everything the footer says of variants waits for the picture, as the strip does: before the
  * load there are no rectangles to count, and a press then exports the one crop that is framed.
+ *
+ * A RECTANGLE INSTEAD OF A FILE. With `output="rect"` Apply renders nothing: it emits
+ * `apply-rect` instead of `apply`, with the crop in the original's own pixels (`toPixelRect`
+ * from `@noix-dev/brix-core`: integer edges in the grid of the image as stored, its natural size,
+ * and the turn and the mirror the person applied, which whoever applies the crop applies after
+ * it) and, with variants, one `CropPixelVariant` per variant in the given order as the second
+ * argument, absent without variants as `crops` is. No canvas is drawn and the processing wording
+ * is not shown. A picture that failed to load keeps Apply disabled, as for a file.
+ *
+ * CONTROLS LEFT OUT. `rotatable`, `flippable` and `zoomable` (each `true` by default) take their
+ * group's buttons out of the toolbar, and a separator is drawn only between two groups that are
+ * both drawn; Reset stays. `zoomable` false also turns off the library's wheel and pinch zoom
+ * (the cropper image's `scalable`, set after every construction), which the dialog lifts for its
+ * own moves alone, because a mirror is a scale too. Hiding a control takes the action away, not
+ * the data: a stored turn or mirror is still restored and still reported.
+ *
+ * `aspectRatio` is a number or `'w:h'` text (`parseAspectRatio`); a value it cannot read is a
+ * free crop, and says so once in development.
  *
  * ICONS. Every glyph sits behind a named slot with the inline SVG as its default (ADR 0013):
  * `zoom-in-icon`, `zoom-out-icon`, `rotate-left-icon`, `rotate-right-icon`, `flip-icon`,
@@ -177,10 +200,10 @@ const props = withDefaults(
         /** The address of the image to crop, or `null` for none. */
         src: string | null;
         /**
-         * Locks the selection to this width-to-height ratio, such as `1` for a square; free when
-         * not given.
+         * Locks the selection to this width-to-height ratio, such as `1` or `'1:1'` for a square;
+         * free when not given or not readable.
          */
-        aspectRatio?: number;
+        aspectRatio?: number | AspectRatioText;
         /**
          * The named shapes this image is cropped into. Absent, or an empty array, is the
          * single-crop dialog, unchanged. A variant whose `ratios` list is empty is free, and a
@@ -196,16 +219,36 @@ const props = withDefaults(
          * transparency, for logos.
          */
         outputType?: 'image/jpeg' | 'image/png';
+        /**
+         * What Apply hands back: `'file'` emits `apply` with the cropped file; `'rect'` renders
+         * nothing and emits `apply-rect` with the crop in the original's pixels.
+         */
+        output?: 'file' | 'rect';
+        /** Whether the two rotate buttons are drawn. */
+        rotatable?: boolean;
+        /** Whether the flip button is drawn. */
+        flippable?: boolean;
+        /** Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture. */
+        zoomable?: boolean;
     }>(),
     {
         title: undefined,
         outputType: 'image/jpeg',
+        output: 'file',
+        rotatable: true,
+        flippable: true,
+        zoomable: true,
     },
 );
 
 const emit = defineEmits<{
     /** `file` is the first variant's; `crops` is absent for a caller who passes no variants. */
     (e: 'apply', file: File, crops?: CropResult[]): void;
+    /**
+     * With `output="rect"`, in place of `apply`: the crop in the original's pixels, the first
+     * variant's with variants; `rects` is one per variant, absent without variants.
+     */
+    (e: 'apply-rect', rect: CropPixelRect, rects?: CropPixelVariant[]): void;
     /**
      * Every way out without applying: Cancel, the close button, Escape and a press outside. The
      * caller closes the dialog.
@@ -240,6 +283,29 @@ const text = computed<ImageCropDialogLabels>(() => ({
 }));
 
 const heading = computed(() => props.title ?? contract.value.cropTitle);
+
+/** The single-crop ratio as a number, or undefined for a free crop. */
+const ratioInForce = computed(() => parseAspectRatio(props.aspectRatio));
+
+// An `aspectRatio` that cannot be read is a free crop, which is worth one word in development:
+// once per value, so a re-render that hands over the same text is not news.
+watch(
+    () => props.aspectRatio,
+    (value) => {
+        if (
+            process.env.NODE_ENV === 'production' ||
+            value === undefined ||
+            parseAspectRatio(value) !== undefined
+        ) {
+            return;
+        }
+        console.warn(
+            `Warning: \`ImageCropDialog\` could not read the aspect ratio ${JSON.stringify(value)}.\n\n` +
+                "Give a number above zero or 'w:h' text such as '16:9'; the crop is free meanwhile.",
+        );
+    },
+    { immediate: true },
+);
 
 const imgRef = ref<HTMLImageElement>();
 const isExporting = ref(false);
@@ -314,12 +380,18 @@ function mountCropper(image: HTMLImageElement): void {
     if (canvas) {
         canvas.background = true;
     }
+    // No wheel and no pinch zoom when the zoom buttons are left out. The library reads this
+    // before it scales the picture for a gesture; `movePicture` lifts it for the dialog's own.
+    const picture = cropper.getCropperImage();
+    if (picture && !props.zoomable) {
+        picture.scalable = false;
+    }
     const selection = cropper.getCropperSelection();
     if (!selection) {
         return;
     }
-    if (props.aspectRatio !== undefined) {
-        selection.aspectRatio = props.aspectRatio;
+    if (ratioInForce.value !== undefined) {
+        selection.aspectRatio = ratioInForce.value;
     }
     selection.movable = true;
     selection.resizable = true;
@@ -844,7 +916,7 @@ watch(
 );
 
 watch(
-    () => props.aspectRatio,
+    () => ratioInForce.value,
     (ratio) => {
         // With variants the ratio in force is the open variant's, so this prop is the
         // single-crop caller's alone: a later change of it must not pull the cropper away from
@@ -868,9 +940,16 @@ function movePicture(move: (image: CropperImage) => void): void {
         return;
     }
     movingPicture += 1;
+    // With `zoomable` false the picture is not scalable, and the library's `$scale` then does
+    // nothing: not the wheel's alone but the mirror's too, which is a scale by -1. The dialog's
+    // own moves are the ones the person asked for (or a stored turn and mirror being restored),
+    // so the flag is lifted for exactly as long as one of them runs.
+    const scalable = image.scalable;
+    image.scalable = true;
     try {
         move(image);
     } finally {
+        image.scalable = scalable;
         movingPicture -= 1;
     }
 }
@@ -1291,9 +1370,52 @@ async function exportVariants(element: CropperSelection): Promise<void> {
     }
 }
 
+/**
+ * `output="rect"`: the crop as rectangles in the original's pixels, with no canvas drawn. The box
+ * a person may have just dragged is read back first, as the file export does. A picture that has
+ * not loaded has no natural size and so no rectangle, and nothing is emitted.
+ */
+function applyRect(element: CropperSelection): void {
+    const size = natural.value;
+    if (!(size.width > 0) || !(size.height > 0)) {
+        return;
+    }
+    if (variantsReady.value) {
+        readOpenSelection();
+        const rects: CropPixelVariant[] = [];
+        for (const variant of variantList.value) {
+            const selection = selections.value[variant.name];
+            if (!selection) {
+                return;
+            }
+            rects.push({
+                name: variant.name,
+                ratio: selection.ratio,
+                auto: selection.auto,
+                rect: toPixelRect(selection.rect, selection.rotate, selection.flip, size),
+            });
+        }
+        const [primary] = rects;
+        if (primary) {
+            emit('apply-rect', primary.rect, rects);
+        }
+        return;
+    }
+    const frame = frameBox();
+    if (!frame) {
+        return;
+    }
+    const rect = toRect(selectionBox(element), frame);
+    emit('apply-rect', toPixelRect(rect, rotate.value, flip.value, size));
+}
+
 async function handleApply(): Promise<void> {
     const element = cropper?.getCropperSelection();
     if (!element) {
+        return;
+    }
+    if (props.output === 'rect') {
+        applyRect(element);
         return;
     }
     isExporting.value = true;
@@ -1400,7 +1522,10 @@ const TOOL_CLASS = 'text-muted-foreground hover:bg-background dark:hover:bg-back
                     data-testid="crop-toolbar"
                     class="border-border bg-muted flex flex-wrap items-center justify-center gap-1 rounded-b-lg border border-t-0 px-4 py-3"
                 >
+                    <!-- A group left out takes its buttons with it, and a separator stands only
+                         between two groups that are both drawn. -->
                     <Button
+                        v-if="zoomable"
                         variant="ghost"
                         size="icon-lg"
                         data-testid="crop-zoom-in"
@@ -1412,6 +1537,7 @@ const TOOL_CLASS = 'text-muted-foreground hover:bg-background dark:hover:bg-back
                         <slot name="zoom-in-icon"><ZoomInIcon class="size-5" /></slot>
                     </Button>
                     <Button
+                        v-if="zoomable"
                         variant="ghost"
                         size="icon-lg"
                         data-testid="crop-zoom-out"
@@ -1424,12 +1550,14 @@ const TOOL_CLASS = 'text-muted-foreground hover:bg-background dark:hover:bg-back
                     </Button>
 
                     <span
+                        v-if="zoomable && rotatable"
                         role="separator"
                         aria-orientation="vertical"
                         class="bg-border mx-1 h-6 w-px"
                     />
 
                     <Button
+                        v-if="rotatable"
                         variant="ghost"
                         size="icon-lg"
                         data-testid="crop-rotate-left"
@@ -1441,6 +1569,7 @@ const TOOL_CLASS = 'text-muted-foreground hover:bg-background dark:hover:bg-back
                         <slot name="rotate-left-icon"><RotateCcwIcon class="size-5" /></slot>
                     </Button>
                     <Button
+                        v-if="rotatable"
                         variant="ghost"
                         size="icon-lg"
                         data-testid="crop-rotate-right"
@@ -1453,12 +1582,14 @@ const TOOL_CLASS = 'text-muted-foreground hover:bg-background dark:hover:bg-back
                     </Button>
 
                     <span
+                        v-if="flippable && (zoomable || rotatable)"
                         role="separator"
                         aria-orientation="vertical"
                         class="bg-border mx-1 h-6 w-px"
                     />
 
                     <Button
+                        v-if="flippable"
                         variant="ghost"
                         size="icon-lg"
                         data-testid="crop-flip"
@@ -1471,6 +1602,7 @@ const TOOL_CLASS = 'text-muted-foreground hover:bg-background dark:hover:bg-back
                     </Button>
 
                     <span
+                        v-if="zoomable || rotatable || flippable"
                         role="separator"
                         aria-orientation="vertical"
                         class="bg-border mx-1 h-6 w-px"

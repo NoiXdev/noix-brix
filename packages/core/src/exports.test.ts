@@ -55,6 +55,12 @@ describe('package exports', () => {
         expect(typeof barrel.selectElementText).toBe('function');
     });
 
+    it('offers the crop pixel rectangle and the ratio reader from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.toPixelRect).toBe('function');
+        expect(typeof barrel.parseAspectRatio).toBe('function');
+    });
+
     it('offers the toast clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.startToastClock).toBe('function');

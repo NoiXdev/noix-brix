@@ -1775,6 +1775,29 @@ Smaller things the slice knowingly deferred:
   does `apps/playground-react/src/views/FileUploadView.tsx:204`; `ImageCropDialogView.tsx` and
   `ImageUploadView.tsx` do not. **Repair:** the same wrapper.
 
+### What stage 3's file changes left open
+
+- **A rectangle carries the turn and the mirror, and the consumer applies them.** With
+  `output="rect"` the crop is in the grid of the original as stored; a stored or pressed turn and
+  mirror come back in `rotate` and `flip`, and cutting the original by the rectangle alone gives
+  the unturned, unmirrored crop. Whoever cuts it turns it clockwise and then mirrors it.
+- **A twisting pinch in a single crop with `output="rect"`.** Without variants the dialog does not
+  bracket the library's own transforms (the variant set does), so a pinch that turns the picture
+  off its axes leaves a frame no rectangle can describe, and the rectangle is read as if the
+  picture were still axis-aligned. A file export draws whatever is on the stage and is not
+  affected. With `zoomable` false the library turns a pinch into a turn alone. Not seen in a
+  browser.
+- **`zoomable` false lifts `scalable` for the dialog's own moves.** The library's `$scale` does
+  nothing while the picture is not scalable, and the mirror is a scale, so `movePicture` sets it
+  for the length of one move and puts it back. Read from the library's code (`$scale`, `$zoom` and
+  the action handler), proved on a double; not seen in a browser.
+- **The uploading announcement was not tried in a screen reader.** The status region is rendered
+  from the start and filled when `uploading` turns on, which is the pattern that is announced
+  reliably; that it is, and once, is reasoned rather than heard.
+- **The local preview's object URL was not watched in a browser.** Revocation on a new file, on
+  `null` and on unmount, and one URL under React's StrictMode, are pinned on stubs of
+  `URL.createObjectURL` and `URL.revokeObjectURL`.
+
 ### What the chart, editor and comment doors slice left open
 
 The slice put `BarChart` and `StackedBarChart`, `CodeEditor`, `RichEditor` and `CommentComposer`

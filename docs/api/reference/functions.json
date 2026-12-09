@@ -1367,14 +1367,38 @@
             "description": "The same box seen after a horizontal flip of the image."
           },
           {
+            "name": "parseAspectRatio",
+            "kind": "function",
+            "signature": "(value?: number | string) => number | undefined",
+            "value": null,
+            "description": "An aspect ratio as a number, from a number or from `'w:h'` text. A finite number above zero is itself; `'w:h'` with two finite numbers above zero (spaces allowed around each) is `w / h`. Anything else, `undefined` included, is `undefined`: no ratio, a free crop. It never warns; the component that reads a consumer's value says when it could not."
+          },
+          {
             "name": "resolveSelection",
             "kind": "function",
             "signature": "(variant: CropVariant, frameAspect: number) => CropSelection",
             "value": null,
             "description": "The selection a variant starts from: the stored one when its ratio is still allowed, otherwise a centred box of the first allowed ratio. A variant with no ratios is free: the whole image. A stored rectangle is re-fitted to its ratio at `frameAspect` (the displayed frame's width / height), so it never contradicts `ratio`; a free ratio is only clamped."
+          },
+          {
+            "name": "toPixelRect",
+            "kind": "function",
+            "signature": "(rect: CropRect, rotate: Quarter, flip: boolean, natural: { width: number; height: number; }) => CropPixelRect",
+            "value": null,
+            "description": "The rectangle a crop covers in the original's own pixels. `rect` is in fractions of the frame as displayed, which is the original turned clockwise by `rotate` and then mirrored when `flip` (the order `ImageCropDialog` lays them on the picture). So the mirror is undone first, in the displayed frame, and the turn after it: the displayed frame of a 90 or 270 degree turn is the original's height by its width. Each edge is then scaled by the original's size and rounded on its own (the size is what is left between them), clamped to the image, and the width and the height are kept at one pixel at least."
           }
         ],
-        "types": ["CropRatio", "CropRect", "CropResult", "CropSelection", "CropVariant", "Quarter"]
+        "types": [
+          "AspectRatioText",
+          "CropPixelRect",
+          "CropPixelVariant",
+          "CropRatio",
+          "CropRect",
+          "CropResult",
+          "CropSelection",
+          "CropVariant",
+          "Quarter"
+        ]
       },
       {
         "id": "data-table",

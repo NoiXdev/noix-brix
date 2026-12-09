@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button, FormField } from '@noix-dev/brix-vue';
-import type { CropResult, CropVariant } from '@noix-dev/brix-core';
+import type { CropPixelRect, CropResult, CropVariant } from '@noix-dev/brix-core';
 import { ImageCropDialog } from '@noix-dev/brix-vue/image-crop-dialog';
 import { onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -91,6 +91,14 @@ const sticker = ref(false);
 const broken = ref(false);
 const shapesOpen = ref(false);
 const avatarOpen = ref(false);
+const rectOpen = ref(false);
+/** The pixel rectangle the server-side crop last received, as JSON. */
+const pixelRect = ref('nothing applied yet');
+
+function applyRect(rect: CropPixelRect): void {
+    pixelRect.value = JSON.stringify(rect, null, 2);
+    rectOpen.value = false;
+}
 
 const result = ref('nothing applied yet');
 const saved = ref('none yet');
@@ -321,6 +329,34 @@ const openStates: OpenState[] = [
                     :labels="LONG_WORDS"
                     @apply="applySet"
                     @cancel="shapesOpen = false"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="A rectangle for the server"
+                note="`output=&quot;rect&quot;` renders no file: Apply hands back the crop in the
+                      original's own pixels, with its natural size and the turn and mirror applied,
+                      for a server that cuts the original itself. `aspect-ratio` reads '4:3' as
+                      text, and `rotatable` and `flippable` false leave the rotate and flip
+                      buttons out; the separators follow the groups that are left."
+            >
+                <Button data-testid="crop-rect-open" @click="rectOpen = true">
+                    Frame the part photo for the server
+                </Button>
+                <pre
+                    data-testid="crop-rect-result"
+                    class="bg-muted mt-2 max-h-72 overflow-auto rounded-lg p-3 text-xs leading-relaxed"
+                ><code>{{ pixelRect }}</code></pre>
+
+                <ImageCropDialog
+                    :open="rectOpen"
+                    :src="portrait"
+                    output="rect"
+                    aspect-ratio="4:3"
+                    :rotatable="false"
+                    :flippable="false"
+                    @apply-rect="applyRect"
+                    @cancel="rectOpen = false"
                 />
             </DemoBlock>
         </template>

@@ -5,8 +5,12 @@ import {
     clampRect,
     fitRectToRatio,
     mirrorRect,
+    parseAspectRatio,
     resolveSelection,
+    toPixelRect,
+    type CropRect,
     type CropSelection,
+    type Quarter,
 } from './cropVariant';
 
 describe('cropVariant', () => {
@@ -178,5 +182,187 @@ describe('cropVariant', () => {
 
         expect(resolved.auto).toBe(false);
         expect(resolved.flip).toBe(false);
+    });
+});
+
+describe('toPixelRect', () => {
+    // An original 4000 wide and 3000 tall. After a quarter turn the displayed frame is 3000 wide
+    // by 4000 tall, so a fraction of it is a fraction of the other edge of the original.
+    const natural = { width: 4000, height: 3000 };
+
+    it('maps a rectangle to pixels without a turn', () => {
+        expect(
+            toPixelRect({ x: 0.25, y: 0.1, width: 0.5, height: 0.5 }, 0, false, natural),
+        ).toEqual({
+            x: 1000,
+            y: 300,
+            width: 2000,
+            height: 1500,
+            naturalWidth: 4000,
+            naturalHeight: 3000,
+            rotate: 0,
+            flip: false,
+        });
+    });
+
+    // THE FIGURES FOLLOW THE DIALOG. `ImageCropDialog`'s restore (`buildSelections`, through
+    // `layOnOrientation`) lays the mirror on before the turn and cropperjs post-multiplies, so
+    // the picture's matrix is S^flip · R_rotate: the original is turned clockwise (CSS degrees on
+    // a y-down screen) and the TURNED frame is then mirrored. Undoing that is: mirror back in
+    // the displayed frame, then turn back. Each figure below is worked by hand from that rule;
+    // the next case checks every one of them against the matrix itself.
+    //
+    // The rectangle is (0.1, 0.2, 0.3 x 0.4) of the displayed frame throughout.
+    const box: CropRect = { x: 0.1, y: 0.2, width: 0.3, height: 0.4 };
+    const worked: [Quarter, boolean, { x: number; y: number; width: number; height: number }][] = [
+        // 0: 4000 x 3000 frame; x 0.1-0.4 of 4000, y 0.2-0.6 of 3000.
+        [0, false, { x: 400, y: 600, width: 1200, height: 1200 }],
+        // 0, mirrored: x becomes 1 - 0.1 - 0.3 = 0.6, so 0.6-0.9 of 4000.
+        [0, true, { x: 2400, y: 600, width: 1200, height: 1200 }],
+        // 90: the frame is 3000 x 4000. A displayed (X, Y) came from the original's (u, v) =
+        // (Y, 1 - X) in fractions, so u is 0.2-0.6 of 4000 and v is 1 - 0.4 .. 1 - 0.1 of 3000.
+        [90, false, { x: 800, y: 1800, width: 1600, height: 900 }],
+        // 90, mirrored: X is 0.6-0.9 first, so v is 0.1-0.4 of 3000.
+        [90, true, { x: 800, y: 300, width: 1600, height: 900 }],
+        // 180: (u, v) = (1 - X, 1 - Y); u 0.6-0.9 of 4000, v 0.4-0.8 of 3000.
+        [180, false, { x: 2400, y: 1200, width: 1200, height: 1200 }],
+        // 180, mirrored: X is 0.6-0.9 first, so u is 0.1-0.4 of 4000.
+        [180, true, { x: 400, y: 1200, width: 1200, height: 1200 }],
+        // 270: (u, v) = (1 - Y, X); u 0.4-0.8 of 4000, v 0.1-0.4 of 3000.
+        [270, false, { x: 1600, y: 300, width: 1600, height: 900 }],
+        // 270, mirrored: X is 0.6-0.9 first, so v is 0.6-0.9 of 3000.
+        [270, true, { x: 1600, y: 1800, width: 1600, height: 900 }],
+    ];
+
+    it.each(worked)(
+        'maps a rectangle back through a quarter turn of %i and a mirror (%s)',
+        (rotate, flip, expected) => {
+            expect(toPixelRect(box, rotate, flip, natural)).toEqual({
+                ...expected,
+                naturalWidth: 4000,
+                naturalHeight: 3000,
+                rotate,
+                flip,
+            });
+        },
+    );
+
+    it('keeps the two figures of the plan for a quarter turn and a mirror', () => {
+        expect(
+            toPixelRect({ x: 0, y: 0, width: 0.5, height: 0.5 }, 90, false, natural),
+        ).toMatchObject({
+            x: 0,
+            y: 1500,
+            width: 2000,
+            height: 1500,
+        });
+        expect(
+            toPixelRect({ x: 0, y: 0, width: 0.5, height: 0.5 }, 0, true, natural),
+        ).toMatchObject({
+            x: 2000,
+            y: 0,
+            width: 2000,
+            height: 1500,
+        });
+    });
+
+    // The dialog's own composition, with cropperjs's rotation operand `[cos, sin, -sin, cos]` and
+    // its post-multiplication: the mirror operand first, then the turn, as `layOnOrientation` calls
+    // them. The pixel rectangle's corners are pushed through that matrix and read as fractions of
+    // the turned and mirrored picture's own bounds, which must give back the displayed rectangle.
+    it('agrees with the matrix the dialog lays on the picture, in every quarter and mirror', () => {
+        const multiply = (m: number[], n: number[]): number[] => [
+            m[0]! * n[0]! + m[2]! * n[1]!,
+            m[1]! * n[0]! + m[3]! * n[1]!,
+            m[0]! * n[2]! + m[2]! * n[3]!,
+            m[1]! * n[2]! + m[3]! * n[3]!,
+        ];
+        for (const [rotate, flip] of worked) {
+            const radian = (rotate * Math.PI) / 180;
+            const turn = [Math.cos(radian), Math.sin(radian), -Math.sin(radian), Math.cos(radian)];
+            const m = multiply(flip ? [-1, 0, 0, 1] : [1, 0, 0, 1], turn);
+            const apply = ([u, v]: [number, number]): [number, number] => [
+                m[0]! * u + m[2]! * v,
+                m[1]! * u + m[3]! * v,
+            ];
+            const bounds = (points: [number, number][]) => {
+                const xs = points.map(([x]) => x);
+                const ys = points.map(([, y]) => y);
+                return {
+                    left: Math.min(...xs),
+                    top: Math.min(...ys),
+                    right: Math.max(...xs),
+                    bottom: Math.max(...ys),
+                };
+            };
+            const corners = (x: number, y: number, w: number, h: number): [number, number][] => [
+                [x, y],
+                [x + w, y],
+                [x, y + h],
+                [x + w, y + h],
+            ];
+            const pixel = toPixelRect(box, rotate, flip, natural);
+            const frame = bounds(corners(0, 0, natural.width, natural.height).map(apply));
+            const shown = bounds(corners(pixel.x, pixel.y, pixel.width, pixel.height).map(apply));
+            const fw = frame.right - frame.left;
+            const fh = frame.bottom - frame.top;
+            const read = {
+                x: (shown.left - frame.left) / fw,
+                y: (shown.top - frame.top) / fh,
+                width: (shown.right - shown.left) / fw,
+                height: (shown.bottom - shown.top) / fh,
+            };
+            for (const edge of ['x', 'y', 'width', 'height'] as const)
+                expect(read[edge], `${rotate} ${flip} ${edge}`).toBeCloseTo(box[edge], 9);
+        }
+    });
+
+    it('rounds edges and keeps the box inside the image', () => {
+        expect(
+            toPixelRect({ x: 0.99999, y: 0, width: 0.00002, height: 1 }, 0, false, natural),
+        ).toMatchObject({ x: 3999, width: 1 });
+        // Each edge is rounded, not the size: 0.33333-0.66667 of 4000 is 1333.32-2666.68.
+        expect(
+            toPixelRect({ x: 0.33333, y: 0, width: 0.33334, height: 1 }, 0, false, natural),
+        ).toMatchObject({ x: 1333, width: 1334 });
+        // A rectangle reaching past an edge is cut at the image.
+        expect(
+            toPixelRect({ x: -0.1, y: 0.5, width: 1.3, height: 0.6 }, 0, false, natural),
+        ).toMatchObject({
+            x: 0,
+            y: 1500,
+            width: 4000,
+            height: 1500,
+        });
+        // Nothing is narrower than one pixel, at the far edge as anywhere else.
+        expect(toPixelRect({ x: 0, y: 1, width: 0, height: 0 }, 0, false, natural)).toMatchObject({
+            y: 2999,
+            width: 1,
+            height: 1,
+        });
+    });
+});
+
+describe('parseAspectRatio', () => {
+    it('reads a ratio as w:h', () => {
+        expect(parseAspectRatio('16:9')).toBeCloseTo(16 / 9);
+        expect(parseAspectRatio(' 4 : 3 ')).toBeCloseTo(4 / 3);
+        expect(parseAspectRatio('1.5:1')).toBe(1.5);
+        expect(parseAspectRatio(1.5)).toBe(1.5);
+        expect(parseAspectRatio(undefined)).toBeUndefined();
+        for (const v of [
+            '16/9',
+            '0:1',
+            '1:0',
+            'wide',
+            '',
+            ':',
+            '4:3:2',
+            -1,
+            0,
+            Number.NaN,
+            Infinity,
+        ])
+            expect(parseAspectRatio(v), String(v)).toBeUndefined();
     });
 });

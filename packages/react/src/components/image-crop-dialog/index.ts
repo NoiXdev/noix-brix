@@ -6,6 +6,9 @@ export type { ImageCropDialogLabels } from './ImageCropDialog';
 // erased at build time, while a function imported through this door would drag `cropperjs` into
 // a consumer that renders no cropper — which is the reason the door exists.
 export type {
+    AspectRatioText,
+    CropPixelRect,
+    CropPixelVariant,
     CropRatio,
     CropRect,
     CropResult,
