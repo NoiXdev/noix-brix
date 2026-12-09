@@ -47,10 +47,14 @@ function opening(label: string, testid: string, set: () => void, undo: () => voi
     };
 }
 
+const OTHER_END = 'The bench was handed to the next shift, so this session was closed.';
+
 export function SessionView() {
     const [phase, setPhase] = useState<SessionPhase>('active');
     const [remainingMs, setRemainingMs] = useState(SESSION_WARNING_MS);
     const [reason, setReason] = useState<SessionEndReason | null>(null);
+    // The application's own sentence for an end the three reasons do not name.
+    const [endedText, setEndedText] = useState<string | undefined>(undefined);
     const [busy, setBusy] = useState(false);
     const [chipMs, setChipMs] = useState(RESTING_MS);
     const [note, setNote] = useState('Chain waxed');
@@ -65,8 +69,9 @@ export function SessionView() {
         setPhase('warning');
     }
 
-    function showEnded(why: SessionEndReason): void {
+    function showEnded(why: SessionEndReason, text?: string): void {
         setReason(why);
+        setEndedText(text);
         setPhase('ended');
     }
 
@@ -127,7 +132,8 @@ export function SessionView() {
                         title="The idle chip"
                         note="Whole minutes while a minute or more is left, seconds in the last one. From
                           five minutes (inclusive) it turns to the warning tone; one millisecond
-                          above, it rests. `collapsed` puts the unit under the number. The chip sits
+                          above, it rests. `warnFromMs` moves that point: the last chip in the first
+                          row warns from ten minutes. `collapsed` puts the unit under the number. The chip sits
                           on the page background, which is the ground its ink is measured on."
                     >
                         <div className="mb-4 flex flex-wrap items-center gap-4">
@@ -136,6 +142,11 @@ export function SessionView() {
                             <IdleTimer remainingMs={IDLE_TIMER_ORANGE_MS} />
                             <IdleTimer remainingMs={59_000} />
                             <IdleTimer remainingMs={IDLE_TIMER_ORANGE_MS} collapsed />
+                            <IdleTimer
+                                data-testid="chip-warn-from"
+                                remainingMs={9 * 60_000}
+                                warnFromMs={10 * 60_000}
+                            />
                         </div>
                         <div className="flex flex-wrap items-center gap-4">
                             <IdleTimer remainingMs={chipMs} />
@@ -181,6 +192,9 @@ export function SessionView() {
                             <Button variant="outline" onClick={() => showEnded('elsewhere')}>
                                 Ended: elsewhere
                             </Button>
+                            <Button variant="outline" onClick={() => showEnded('idle', OTHER_END)}>
+                                Ended: other wording
+                            </Button>
                             <span className="text-muted-foreground text-sm">{lastAnswer}</span>
                         </div>
                     </DemoBlock>
@@ -209,6 +223,7 @@ export function SessionView() {
                         remainingMs={remainingMs}
                         reason={reason}
                         busy={busy}
+                        endedText={endedText}
                         onStay={stay}
                         onLogout={logout}
                         onSignIn={signIn}

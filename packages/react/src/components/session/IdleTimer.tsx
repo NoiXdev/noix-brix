@@ -8,6 +8,8 @@ export type IdleTimerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & 
     remainingMs: number;
     /** Puts the unit under the number instead of beside it. */
     collapsed?: boolean;
+    /** The warning look from this many milliseconds on. `IDLE_TIMER_ORANGE_MS` when absent. */
+    warnFromMs?: number;
 };
 
 /**
@@ -47,10 +49,17 @@ export type IdleTimerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & 
  *   and recorded in the contract as an unenforced pair, a palette decision left to the
  *   decision that owns it; the resting chip is within AA on the page and on a card.
  */
-export function IdleTimer({ remainingMs, collapsed, className, title, ...rest }: IdleTimerProps) {
+export function IdleTimer({
+    remainingMs,
+    collapsed,
+    warnFromMs = IDLE_TIMER_ORANGE_MS,
+    className,
+    title,
+    ...rest
+}: IdleTimerProps) {
     const labels = useUiLabels();
 
-    const warn = remainingMs <= IDLE_TIMER_ORANGE_MS;
+    const warn = remainingMs <= warnFromMs;
     const shown = formatIdleRemaining(remainingMs);
     const unit = shown.unit === 'minutes' ? labels.idleTimerMinutes : labels.idleTimerSeconds;
     const testId = (rest as Record<string, unknown>)['data-testid'];

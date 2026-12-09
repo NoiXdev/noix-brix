@@ -168,4 +168,11 @@ describe('IdleTimer', () => {
             expect(el.getAttribute('title')).toBe('Idle sign-out');
         });
     });
+
+    it('warns from the given time', () => {
+        const el = chip({ remainingMs: 9_000, warnFromMs: 10_000 });
+        expect(el.getAttribute('data-tone')).toBe('warning');
+        const later = chip({ remainingMs: 11_000, warnFromMs: 10_000 });
+        expect(later.getAttribute('data-tone')).toBe('resting');
+    });
 });

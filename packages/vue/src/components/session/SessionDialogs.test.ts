@@ -13,6 +13,8 @@ interface Props {
     remainingMs: number;
     reason: SessionEndReason | null;
     busy?: boolean;
+    warningMs?: number;
+    endedText?: string;
 }
 
 /** reka teleports the content to the body, so assertions read the document. */
@@ -240,5 +242,23 @@ describe('SessionDialogs', () => {
             expect.arrayContaining(['bg-primary/10', 'text-primary-on-wash', 'size-11']),
         );
         done.unmount();
+    });
+
+    it('measures the bar against warningMs', async () => {
+        const wrapper = await show({ phase: 'warning', remainingMs: 5_000, warningMs: 10_000 });
+        expect(byId('session-countdown-bar').style.width).toBe('50%');
+        wrapper.unmount();
+    });
+
+    it('takes the ended sentence', async () => {
+        const wrapper = await show({
+            phase: 'ended',
+            reason: 'idle',
+            endedText: 'The bench was handed to the next shift.',
+        });
+        expect(byId('session-ended-reason').textContent?.trim()).toBe(
+            'The bench was handed to the next shift.',
+        );
+        wrapper.unmount();
     });
 });

@@ -39,11 +39,13 @@ const props = defineProps<{
     remainingMs: number;
     /** Puts the unit under the number instead of beside it. */
     collapsed?: boolean;
+    /** The warning look from this many milliseconds on. `IDLE_TIMER_ORANGE_MS` when absent. */
+    warnFromMs?: number;
 }>();
 
 const labels = useUiLabels();
 
-const warn = computed(() => props.remainingMs <= IDLE_TIMER_ORANGE_MS);
+const warn = computed(() => props.remainingMs <= (props.warnFromMs ?? IDLE_TIMER_ORANGE_MS));
 const shown = computed(() => formatIdleRemaining(props.remainingMs));
 const unit = computed(() =>
     shown.value.unit === 'minutes' ? labels.value.idleTimerMinutes : labels.value.idleTimerSeconds,

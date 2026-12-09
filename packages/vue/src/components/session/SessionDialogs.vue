@@ -56,6 +56,13 @@ const props = defineProps<{
     reason: SessionEndReason | null;
     /** A stay request is in flight: the action buttons lock. */
     busy?: boolean;
+    /**
+     * The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS`
+     * when absent.
+     */
+    warningMs?: number;
+    /** Replaces the ended dialog's reason sentence, for an end the three reasons do not name. */
+    endedText?: string;
 }>();
 
 const emit = defineEmits<{
@@ -79,9 +86,10 @@ function focusStay(event: Event): void {
 
 const countdown = computed(() => formatRemaining(props.remainingMs));
 const barPercent = computed(() =>
-    Math.min(100, Math.max(0, (props.remainingMs / SESSION_WARNING_MS) * 100)),
+    Math.min(100, Math.max(0, (props.remainingMs / (props.warningMs ?? SESSION_WARNING_MS)) * 100)),
 );
 const endedText = computed(() => {
+    if (props.endedText !== undefined) return props.endedText;
     switch (props.reason) {
         case 'expired':
             return labels.value.endedExpired;

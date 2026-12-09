@@ -25,6 +25,9 @@ const RESTING_MS = 7_182_000;
 const phase = ref<SessionPhase>('active');
 const remainingMs = ref(SESSION_WARNING_MS);
 const reason = ref<SessionEndReason | null>(null);
+/** The application's own sentence for an end the three reasons do not name. */
+const endedText = ref<string | undefined>(undefined);
+const OTHER_END = 'The bench was handed to the next shift, so this session was closed.';
 const busy = ref(false);
 const chipMs = ref(RESTING_MS);
 const note = ref('Chain waxed');
@@ -35,8 +38,9 @@ function showWarning(): void {
     phase.value = 'warning';
 }
 
-function showEnded(why: SessionEndReason): void {
+function showEnded(why: SessionEndReason, text?: string): void {
     reason.value = why;
+    endedText.value = text;
     phase.value = 'ended';
 }
 
@@ -128,7 +132,8 @@ const openStates: OpenState[] = [
                 title="The idle chip"
                 note="Whole minutes while a minute or more is left, seconds in the last one. From
                       five minutes (inclusive) it turns to the warning tone; one millisecond
-                      above, it rests. `collapsed` puts the unit under the number. The chip sits
+                      above, it rests. `warn-from-ms` moves that point: the last chip in the first
+                      row warns from ten minutes. `collapsed` puts the unit under the number. The chip sits
                       on the page background, which is the ground its ink is measured on."
             >
                 <div class="mb-4 flex flex-wrap items-center gap-4">
@@ -137,6 +142,11 @@ const openStates: OpenState[] = [
                     <IdleTimer :remaining-ms="IDLE_TIMER_ORANGE_MS" />
                     <IdleTimer :remaining-ms="59_000" />
                     <IdleTimer :remaining-ms="IDLE_TIMER_ORANGE_MS" collapsed />
+                    <IdleTimer
+                        data-testid="chip-warn-from"
+                        :remaining-ms="9 * 60_000"
+                        :warn-from-ms="10 * 60_000"
+                    />
                 </div>
                 <div class="flex flex-wrap items-center gap-4">
                     <IdleTimer :remaining-ms="chipMs" />
@@ -166,6 +176,9 @@ const openStates: OpenState[] = [
                     <Button variant="outline" @click="showEnded('elsewhere')">
                         Ended: elsewhere
                     </Button>
+                    <Button variant="outline" @click="showEnded('idle', OTHER_END)">
+                        Ended: other wording
+                    </Button>
                     <span class="text-muted-foreground text-sm">{{ lastAnswer }}</span>
                 </div>
             </DemoBlock>
@@ -192,6 +205,7 @@ const openStates: OpenState[] = [
                     :remaining-ms="remainingMs"
                     :reason="reason"
                     :busy="busy"
+                    :ended-text="endedText"
                     @stay="stay"
                     @logout="logout"
                     @sign-in="signIn"

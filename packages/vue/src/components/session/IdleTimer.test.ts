@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { IDLE_TIMER_ORANGE_MS } from '../../lib/sessionMonitor';
 import IdleTimer from './IdleTimer.vue';
 
-const chip = (props: { remainingMs: number; collapsed?: boolean }) => mount(IdleTimer, { props });
+const chip = (props: { remainingMs: number; collapsed?: boolean; warnFromMs?: number }) =>
+    mount(IdleTimer, { props });
 
 /** Every class on the chip and what is inside it, as exact tokens. */
 function classesOf(wrapper: ReturnType<typeof chip>): string[] {
@@ -84,5 +85,12 @@ describe('IdleTimer', () => {
         for (const cls of [...resting, ...warning]) {
             expect(cls).not.toMatch(/^dark:/);
         }
+    });
+
+    it('warns from the given time', () => {
+        const wrapper = chip({ remainingMs: 9_000, warnFromMs: 10_000 });
+        expect(wrapper.attributes('data-tone')).toBe('warning');
+        const later = chip({ remainingMs: 11_000, warnFromMs: 10_000 });
+        expect(later.attributes('data-tone')).toBe('resting');
     });
 });

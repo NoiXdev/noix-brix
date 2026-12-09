@@ -22,6 +22,13 @@ export interface SessionDialogsProps {
     reason: SessionEndReason | null;
     /** A stay request is in flight: the action buttons lock. */
     busy?: boolean;
+    /**
+     * The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS`
+     * when absent.
+     */
+    warningMs?: number;
+    /** Replaces the ended dialog's reason sentence, for an end the three reasons do not name. */
+    endedText?: string;
     /** The reader chose to stay signed in. */
     onStay?: () => void;
     /** The reader chose to sign out now. */
@@ -74,6 +81,8 @@ export function SessionDialogs({
     remainingMs,
     reason,
     busy,
+    warningMs = SESSION_WARNING_MS,
+    endedText: givenEndedText,
     onStay,
     onLogout,
     onSignIn,
@@ -87,13 +96,15 @@ export function SessionDialogs({
     }
 
     const countdown = formatRemaining(remainingMs);
-    const barPercent = Math.min(100, Math.max(0, (remainingMs / SESSION_WARNING_MS) * 100));
+    const barPercent = Math.min(100, Math.max(0, (remainingMs / warningMs) * 100));
     const endedText =
-        reason === 'expired'
-            ? labels.endedExpired
-            : reason === 'elsewhere'
-              ? labels.endedElsewhere
-              : labels.endedIdle;
+        givenEndedText !== undefined
+            ? givenEndedText
+            : reason === 'expired'
+              ? labels.endedExpired
+              : reason === 'elsewhere'
+                ? labels.endedElsewhere
+                : labels.endedIdle;
 
     return (
         <>

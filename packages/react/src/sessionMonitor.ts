@@ -4,7 +4,8 @@ import { useMemo, useSyncExternalStore } from 'react';
 export type SessionEndReason = 'idle' | 'expired' | 'elsewhere';
 export type SessionPhase = 'stopped' | 'active' | 'warning' | 'ended';
 /**
- * What a keep-alive request answers: the session lifetime in minutes, 'unauthorized' when the
+ * What a keep-alive request answers: the session lifetime (in minutes, or in the monitor's
+ * `lifetimeUnit`), 'unauthorized' when the
  * server said 401 (the session is gone), null for any other failure (5xx during a deploy, 429, a
  * network drop), which proves nothing about the session and must not end it.
  */
@@ -16,6 +17,8 @@ export const SESSION_WARNING_MS = 120_000;
 export const SESSION_MARGIN_MS = 60_000;
 /** Activity pings the server at most this often. Must not exceed the margin. */
 export const SESSION_KEEPALIVE_MS = 60_000;
+/** A confirmation at zero that failed is asked again this much later. */
+const CONFIRM_RETRY_MS = 10_000;
 /** An idle timer turns orange from here on. */
 export const IDLE_TIMER_ORANGE_MS = 300_000;
 
@@ -29,12 +32,36 @@ export interface SessionMonitorOptions {
     /** One key per app, e.g. 'my-app.session'; its tabs share the activity under it. */
     storageKey: string;
     /**
-     * The keep-alive request: the lifetime in minutes; 'unauthorized' only for an HTTP 401; null
-     * for any other failure. Only a 401 ends the session, anything else is retried later.
+     * The keep-alive request: the lifetime in `lifetimeUnit`; 'unauthorized' only for an HTTP 401;
+     * null for any other failure. Only a 401 ends the session, anything else is retried later.
+     * Without it activity resets the clock and pings nothing, and "stay signed in" restarts the
+     * clock with the current lifetime.
      */
-    keepAlive: () => Promise<KeepAliveResult>;
-    /** The logout request. Must not redirect; may throw (swallowed). */
-    logout: () => Promise<void>;
+    keepAlive?: () => Promise<KeepAliveResult>;
+    /**
+     * The logout request. Must not redirect; may throw (swallowed). Without it reaching zero, or
+     * `logoutNow`, only ends the clock.
+     */
+    logout?: () => Promise<void>;
+    /**
+     * Asked at zero instead of logging out, for a server that may know of activity this tab did
+     * not see. 'alive' restarts the clock from now with the current lifetime, in this tab only (it
+     * saw no activity to share); 'expired' logs out and ends with 'idle', as zero does without it.
+     * A rejection or a throw leaves the warning at zero and asks again 10 seconds later.
+     */
+    confirmExpiry?: () => Promise<'alive' | 'expired'>;
+    /** How long before the deadline the warning opens. `SESSION_WARNING_MS` when absent. */
+    warningMs?: number;
+    /** How much earlier than the server the client gives up. `SESSION_MARGIN_MS` when absent. */
+    marginMs?: number;
+    /**
+     * How often activity pings the server, at most. `SESSION_KEEPALIVE_MS` when absent, and never
+     * more than `marginMs`: a larger value is clamped to it. A timing that is not a finite number
+     * of zero or more falls back to its default.
+     */
+    keepAliveMs?: number;
+    /** The unit of `start()`'s lifetime and of `keepAlive`'s answer. Minutes when absent. */
+    lifetimeUnit?: 'minutes' | 'seconds';
     /** The application's way back to its sign-in page, e.g. a redirect with a return address. */
     signInAgain: () => void;
     /** Test seam, default Date.now. */
@@ -65,8 +92,8 @@ export interface SessionMonitor {
      * of a change through `subscribe` (or `useSessionMonitor`).
      */
     running(): boolean;
-    /** Idempotent while running. Counts as activity. */
-    start(lifetimeMinutes: number): void;
+    /** Idempotent while running. Counts as activity. The lifetime is in `lifetimeUnit`. */
+    start(lifetime: number): void;
     stayLoggedIn(): Promise<void>;
     logoutNow(): Promise<void>;
     /**
@@ -116,6 +143,11 @@ function report(error: unknown): void {
             throw error;
         });
     }
+}
+
+/** A timing as given, or its default where it is not a finite number of zero or more. */
+function timing(value: number | undefined, fallback: number): number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
 /**
@@ -185,6 +217,14 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
     let leaving = false;
     /** Bumped by start() and stop(), so a logout still on its way cannot end a later session. */
     let generation = 0;
+    /** The confirmation at zero is on its way; and when a failed one may be asked again. */
+    let asking = false;
+    let askAgainAt = 0;
+
+    const warningMs = timing(options.warningMs, SESSION_WARNING_MS);
+    const marginMs = timing(options.marginMs, SESSION_MARGIN_MS);
+    const keepAliveMs = Math.min(timing(options.keepAliveMs, SESSION_KEEPALIVE_MS), marginMs);
+    const unitMs = options.lifetimeUnit === 'seconds' ? 1_000 : 60_000;
 
     function storage(): Pick<Storage, 'getItem' | 'setItem'> {
         return options.storage ?? window.localStorage;
@@ -240,10 +280,11 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         if (!running() || leaving) {
             return;
         }
-        const left = Math.max(0, lastActivity + lifetimeMs - SESSION_MARGIN_MS - now());
-        set({ remainingMs: left, phase: left <= SESSION_WARNING_MS ? 'warning' : 'active' });
+        const left = Math.max(0, lastActivity + lifetimeMs - marginMs - now());
+        set({ remainingMs: left, phase: left <= warningMs ? 'warning' : 'active' });
         if (left === 0 && !staying) {
-            void expire();
+            if (options.confirmExpiry) ask();
+            else void expire();
         }
     }
 
@@ -252,12 +293,51 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         update();
     }
 
+    /**
+     * Asks `confirmExpiry` at zero, once at a time. An answer to a question asked before a
+     * `start()` or a `stop()` is ignored (the `generation` guard `expire` takes), and so is one that
+     * arrives after the clock was restarted meanwhile ("stay signed in").
+     */
+    function ask(): void {
+        const confirm = options.confirmExpiry;
+        if (!confirm || asking || now() < askAgainAt) {
+            return;
+        }
+        asking = true;
+        const mine = generation;
+        let answer: Promise<'alive' | 'expired'>;
+        try {
+            answer = Promise.resolve(confirm());
+        } catch (error) {
+            answer = Promise.reject(error);
+        }
+        answer.then(
+            (verdict) => {
+                if (generation !== mine) return;
+                asking = false;
+                if (!running() || leaving || lastActivity + lifetimeMs - marginMs > now()) return;
+                if (verdict === 'alive') {
+                    // Not `touch`: this tab saw no activity, so it has none to share.
+                    lastActivity = now();
+                    update();
+                } else {
+                    void expire();
+                }
+            },
+            () => {
+                if (generation !== mine) return;
+                asking = false;
+                askAgainAt = now() + CONFIRM_RETRY_MS;
+            },
+        );
+    }
+
     async function expire(): Promise<void> {
         const mine = generation;
         leaving = true;
         teardown();
         try {
-            await options.logout();
+            await options.logout?.();
         } catch {
             // The server may already have ended it; the client ends either way.
         }
@@ -268,12 +348,16 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
 
     function ping(): void {
         lastPing = now();
-        options.keepAlive().then(
+        const keepAlive = options.keepAlive;
+        if (!keepAlive) {
+            return;
+        }
+        keepAlive().then(
             (minutes) => {
                 if (minutes === 'unauthorized') {
                     end('expired');
                 } else if (minutes !== null && running()) {
-                    lifetimeMs = minutes * 60_000;
+                    lifetimeMs = minutes * unitMs;
                     update();
                 }
             },
@@ -300,7 +384,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             touch(at);
             update();
         }
-        if (at - lastPing >= SESSION_KEEPALIVE_MS) {
+        if (at - lastPing >= keepAliveMs) {
             ping();
         }
     }
@@ -340,18 +424,20 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         }
     }
 
-    function start(lifetimeMinutes: number): void {
+    function start(lifetime: number): void {
         if (running()) {
             return;
         }
         const at = now();
-        lifetimeMs = lifetimeMinutes * 60_000;
+        lifetimeMs = lifetime * unitMs;
         // start() follows the bootstrap's own request, which already kept the server alive.
         lastPing = at;
         lastActivity = 0;
         lastMouseMove = -Infinity;
         staying = false;
         leaving = false;
+        asking = false;
+        askAgainAt = 0;
         generation++;
         // Written directly: the update() below tells the subscribers, once (see `set`).
         reason = null;
@@ -366,10 +452,18 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         if (!running() || leaving || staying) {
             return;
         }
+        const keepAlive = options.keepAlive;
+        if (!keepAlive) {
+            const at = now();
+            lastPing = at;
+            touch(at);
+            update();
+            return;
+        }
         staying = true;
         let minutes: KeepAliveResult;
         try {
-            minutes = await options.keepAlive();
+            minutes = await keepAlive();
         } catch {
             minutes = null;
         } finally {
@@ -387,7 +481,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             return;
         }
         const at = now();
-        lifetimeMs = minutes * 60_000;
+        lifetimeMs = minutes * unitMs;
         lastPing = at;
         touch(at);
         update();
@@ -400,7 +494,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         leaving = true;
         teardown();
         try {
-            await options.logout();
+            await options.logout?.();
         } catch {
             // Leaving anyway; the login page starts a fresh session.
         }
@@ -435,6 +529,8 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         teardown();
         staying = false;
         leaving = false;
+        asking = false;
+        askAgainAt = 0;
         generation++;
         set({ phase: 'stopped', reason: null });
     }

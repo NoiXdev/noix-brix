@@ -9,6 +9,7 @@ import {
     formatIdleRemaining,
     formatRemaining,
     type SessionMonitor,
+    type SessionMonitorOptions,
 } from './sessionMonitor';
 
 const KEY = 'brix.test.session';
@@ -780,6 +781,185 @@ describe('createSessionMonitor, two tabs', () => {
 
             expect(a.logout).toHaveBeenCalledTimes(1);
             expect(a.monitor.reason.value).toBe('idle');
+        });
+    });
+});
+
+describe('createSessionMonitor, timings and optional requests', () => {
+    /** One tab with options of its own; the requests are left out unless given. */
+    function tabWith(options: Partial<SessionMonitorOptions>) {
+        const shared = sharedStorage();
+        const target = new EventTarget();
+        shared.tabs.push(target);
+        const storage = shared.storageFor(target);
+        const setItem = vi.spyOn(storage, 'setItem');
+        const monitor = createSessionMonitor({
+            storageKey: KEY,
+            signInAgain: () => undefined,
+            storage,
+            target,
+            ...options,
+        });
+        monitors.push(monitor);
+        return { monitor, setItem, act: () => target.dispatchEvent(new Event('keydown')) };
+    }
+
+    it('keeps today’s timings without options', async () => {
+        const { monitor } = tabWith({ keepAlive: async () => 120, logout: async () => {} });
+        monitor.start(10);
+        expect(monitor.remainingMs.value).toBe(10 * MINUTE - SESSION_MARGIN_MS);
+        await advance(10 * MINUTE - SESSION_MARGIN_MS - SESSION_WARNING_MS - 1_000);
+        expect(monitor.phase.value).toBe('active');
+        await advance(1_000);
+        expect(monitor.phase.value).toBe('warning');
+    });
+
+    it('warns and gives up at the given windows', async () => {
+        const logout = vi.fn(async () => {});
+        const { monitor } = tabWith({
+            logout,
+            warningMs: 10_000,
+            marginMs: 0,
+            lifetimeUnit: 'seconds',
+        });
+        monitor.start(60);
+        expect(monitor.remainingMs.value).toBe(60_000);
+        await advance(49_000);
+        expect(monitor.phase.value).toBe('active');
+        await advance(1_000);
+        expect(monitor.phase.value).toBe('warning');
+        await advance(9_000);
+        expect(logout).not.toHaveBeenCalled();
+        await advance(1_000);
+        expect(logout).toHaveBeenCalledOnce();
+        expect(monitor.reason.value).toBe('idle');
+    });
+
+    it('clamps keepAliveMs to the margin', async () => {
+        const keepAlive = vi.fn(async () => 120);
+        const { monitor, act } = tabWith({ keepAlive, marginMs: 10_000, keepAliveMs: 60_000 });
+        monitor.start(120);
+        await advance(10_000);
+        act();
+        await flushPromises();
+        expect(keepAlive).toHaveBeenCalledOnce();
+    });
+
+    it('falls back on a negative timing', async () => {
+        const { monitor } = tabWith({
+            warningMs: -1,
+            marginMs: Number.NaN,
+            keepAliveMs: Number.POSITIVE_INFINITY,
+        });
+        monitor.start(10);
+        expect(monitor.remainingMs.value).toBe(10 * MINUTE - SESSION_MARGIN_MS);
+        await advance(10 * MINUTE - SESSION_MARGIN_MS - SESSION_WARNING_MS);
+        expect(monitor.phase.value).toBe('warning');
+    });
+
+    it('counts keepAlive’s answer in the given unit', async () => {
+        const { monitor, act } = tabWith({
+            keepAlive: async () => 90,
+            lifetimeUnit: 'seconds',
+            warningMs: 10_000,
+            marginMs: 0,
+            keepAliveMs: 0,
+        });
+        monitor.start(60);
+        await advance(1_000);
+        act();
+        await flushPromises();
+        expect(monitor.remainingMs.value).toBe(90_000);
+    });
+
+    it('runs without keepAlive', async () => {
+        const { monitor, act } = tabWith({});
+        monitor.start(10);
+        await advance(60_000);
+        act();
+        expect(monitor.remainingMs.value).toBe(10 * MINUTE - SESSION_MARGIN_MS);
+        await advance(10 * MINUTE - SESSION_MARGIN_MS - SESSION_WARNING_MS);
+        expect(monitor.phase.value).toBe('warning');
+        await monitor.stayLoggedIn();
+        expect(monitor.phase.value).toBe('active');
+        expect(monitor.remainingMs.value).toBe(10 * MINUTE - SESSION_MARGIN_MS);
+    });
+
+    it('runs without logout', async () => {
+        const { monitor } = tabWith({});
+        monitor.start(10);
+        await advance(10 * MINUTE - SESSION_MARGIN_MS);
+        expect(monitor.phase.value).toBe('ended');
+        expect(monitor.reason.value).toBe('idle');
+    });
+
+    describe('confirmExpiry', () => {
+        function asking() {
+            const answers: Array<{
+                resolve: (answer: 'alive' | 'expired') => void;
+                reject: (error: unknown) => void;
+            }> = [];
+            const confirmExpiry = vi.fn(
+                () =>
+                    new Promise<'alive' | 'expired'>((resolve, reject) => {
+                        answers.push({ resolve, reject });
+                    }),
+            );
+            const logout = vi.fn(async () => {});
+            const tab = tabWith({ confirmExpiry, logout });
+            tab.monitor.start(10);
+            return { ...tab, confirmExpiry, logout, answers };
+        }
+        const zero = () => advance(10 * MINUTE - SESSION_MARGIN_MS);
+
+        it('asks before logging out, and restarts on alive, sharing nothing', async () => {
+            const { monitor, confirmExpiry, logout, answers, setItem } = asking();
+            await zero();
+            expect(confirmExpiry).toHaveBeenCalledOnce();
+            expect(logout).not.toHaveBeenCalled();
+            expect(monitor.phase.value).toBe('warning');
+            await advance(5_000);
+            expect(confirmExpiry).toHaveBeenCalledOnce();
+            setItem.mockClear();
+            answers[0]!.resolve('alive');
+            await flushPromises();
+            expect(monitor.phase.value).toBe('active');
+            expect(monitor.remainingMs.value).toBe(10 * MINUTE - SESSION_MARGIN_MS);
+            expect(setItem).not.toHaveBeenCalledWith(KEY, expect.anything());
+        });
+
+        it('ends on expired', async () => {
+            const { monitor, logout, answers } = asking();
+            await zero();
+            answers[0]!.resolve('expired');
+            await flushPromises();
+            expect(logout).toHaveBeenCalledOnce();
+            expect(monitor.phase.value).toBe('ended');
+            expect(monitor.reason.value).toBe('idle');
+        });
+
+        it('retries after a rejection', async () => {
+            const { monitor, confirmExpiry, logout, answers } = asking();
+            await zero();
+            answers[0]!.reject(new Error('offline'));
+            await flushPromises();
+            expect(monitor.phase.value).toBe('warning');
+            expect(monitor.remainingMs.value).toBe(0);
+            await advance(9_000);
+            expect(confirmExpiry).toHaveBeenCalledOnce();
+            await advance(1_000);
+            expect(confirmExpiry).toHaveBeenCalledTimes(2);
+            expect(logout).not.toHaveBeenCalled();
+        });
+
+        it('ignores an answer after stop', async () => {
+            const { monitor, logout, answers } = asking();
+            await zero();
+            monitor.stop();
+            answers[0]!.resolve('expired');
+            await flushPromises();
+            expect(monitor.phase.value).toBe('stopped');
+            expect(logout).not.toHaveBeenCalled();
         });
     });
 });

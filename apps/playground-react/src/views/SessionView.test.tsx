@@ -105,6 +105,17 @@ describe('the session page', () => {
         expect(at('session-ended-reason')?.textContent).toContain(text);
     });
 
+    it("takes the application's wording for an end, and warns a chip from its own time", async () => {
+        // Reddened by: dropping `endedText` from the dialogs or `warnFromMs` from the chip.
+        render(<SessionView />);
+        expect(at('chip-warn-from')?.getAttribute('data-tone')).toBe('warning');
+        await press(buttonsReading('Ended: other wording')[0]!);
+        expect(at('session-ended-reason')?.textContent).toContain('handed to the next shift');
+        await press(at('session-sign-in')!);
+        await press(buttonsReading('Ended: expired')[0]!);
+        expect(at('session-ended-reason')?.textContent).toContain('Your session has expired.');
+    });
+
     it('declares the two dialogs as open states that open and close again', async () => {
         render(<SessionView />);
         const states = declared.current ?? [];

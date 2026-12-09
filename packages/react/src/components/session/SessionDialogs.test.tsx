@@ -41,6 +41,8 @@ interface Props {
     remainingMs: number;
     reason: SessionEndReason | null;
     busy?: boolean;
+    warningMs?: number;
+    endedText?: string;
     onStay?: () => void;
     onLogout?: () => void;
     onSignIn?: () => void;
@@ -436,5 +438,21 @@ describe('SessionDialogs, driven by a monitor', () => {
         expect(keepAlive).not.toHaveBeenCalled();
         expect(logout).not.toHaveBeenCalled();
         expect(errors).not.toHaveBeenCalled();
+    });
+
+    it('measures the bar against warningMs', async () => {
+        await show({ phase: 'warning', remainingMs: 5_000, warningMs: 10_000 });
+        expect(byId('session-countdown-bar').style.width).toBe('50%');
+    });
+
+    it('takes the ended sentence', async () => {
+        await show({
+            phase: 'ended',
+            reason: 'idle',
+            endedText: 'The bench was handed to the next shift.',
+        });
+        expect(byId('session-ended-reason').textContent?.trim()).toBe(
+            'The bench was handed to the next shift.',
+        );
     });
 });

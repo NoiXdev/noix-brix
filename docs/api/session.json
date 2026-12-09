@@ -37,6 +37,15 @@
             "description": "Puts the unit under the number instead of beside it.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "warnFromMs",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The warning look from this many milliseconds on. `IDLE_TIMER_ORANGE_MS` when absent.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -84,6 +93,24 @@
             "required": false,
             "default": "false",
             "description": "A stay request is in flight: the action buttons lock.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "warningMs",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS` when absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "endedText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the ended dialog's reason sentence, for an end the three reasons do not name.",
             "kind": "prop",
             "source": "brix"
           }
@@ -145,6 +172,15 @@
             "description": "Puts the unit under the number instead of beside it.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "warnFromMs",
+            "type": "number",
+            "required": false,
+            "default": "IDLE_TIMER_ORANGE_MS",
+            "description": "The warning look from this many milliseconds on. `IDLE_TIMER_ORANGE_MS` when absent.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -192,6 +228,24 @@
             "required": false,
             "default": null,
             "description": "A stay request is in flight: the action buttons lock.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "warningMs",
+            "type": "number",
+            "required": false,
+            "default": "SESSION_WARNING_MS",
+            "description": "The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS` when absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "endedText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the ended dialog's reason sentence, for an end the three reasons do not name.",
             "kind": "prop",
             "source": "brix"
           },
