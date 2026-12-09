@@ -23,9 +23,10 @@ const props = withDefaults(
          * `tone="neutral"` is this semantic neutral; the earlier neutral look is `hue="neutral"`.
          * The package's gate cannot measure a consumer's pair: add it to your own run of the
          * exported theme check. When both `tone` and `hue` are given, `tone` wins. The hue names a
-         * badge took here before `hue` existed still work in `tone`.
+         * badge took here before `hue` existed still work in `tone`. `null`, and a name that is no
+         * tone, draw as with no `tone`.
          */
-        tone?: BadgeTone;
+        tone?: BadgeTone | null;
         /** The hue of a badge that is a category, not a state; `neutral` when neither is given. */
         hue?: Tone;
         /** A 6px dot in the tone's role before the label. It is decoration and only drawn with a `tone`. */
@@ -41,7 +42,7 @@ const props = withDefaults(
 
 // The template has two branches (v-if/v-else on the root) so that a badge with no tone has no
 // placeholder comment inside it, which keeps its output byte for byte what it was.
-const resolved = computed(() => (props.tone === undefined ? null : resolveBadgeTone(props.tone)));
+const resolved = computed(() => resolveBadgeTone(props.tone));
 </script>
 
 <template>

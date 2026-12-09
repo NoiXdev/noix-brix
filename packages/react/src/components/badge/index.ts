@@ -135,6 +135,20 @@ export const stateToneDotClasses = {
 } as const;
 
 /**
+ * The edge of a semantic tone, for a part that draws one (a callout, a chip): 40% of the role, and
+ * `--border` for `neutral`, as the approved mockups draw it. Border colour only, so the part says
+ * its own width and side. The badge has no edge and does not draw it. The edge is decoration
+ * beside an ink that carries the state, so no contract entry holds it to a figure.
+ */
+export const stateToneEdgeClasses = {
+    neutral: 'border-border',
+    info: 'border-primary/40',
+    success: 'border-success/40',
+    warning: 'border-warning/40',
+    danger: 'border-destructive/40',
+} as const;
+
+/**
  * A consumer's own tone: the names of two custom properties, each matching `--` and word
  * characters or hyphens (a pair that does not is ignored: the badge draws as with no `tone`, with
  * no dot and no error), one for the wash's colour and one for the ink on
@@ -176,16 +190,22 @@ function isCustomTone(tone: CustomTone): boolean {
 /** What `Badge`'s `tone` takes: a semantic tone, a consumer's pair, or a hue tone (see `hue`). */
 export type BadgeTone = StateTone | CustomTone | Exclude<Tone, 'neutral'>;
 
-/** What `Badge` draws for a `tone`: its colour classes, its dot's, its attribute and its style. */
-export function resolveBadgeTone(tone: BadgeTone): {
+/**
+ * What `Badge` draws for a `tone`: its colour classes, its dot's, its attribute and its style, or
+ * `null` for no tone. `null` and `undefined` are no tone, and so are a string that names no tone
+ * and a pair that is not two custom property names: each falls back to `hue`, with no dot and no
+ * error, because a throw while rendering unmounts a React root. Only a map's own names count, so
+ * `toString` is not a tone.
+ */
+export function resolveBadgeTone(tone: BadgeTone | null | undefined): {
     name: string;
     classes: string;
     dot: string;
     style: Record<string, string> | undefined;
 } | null {
+    if (tone === null || tone === undefined) return null;
+
     if (typeof tone === 'object') {
-        // A pair that is not two custom property names is ignored, not thrown on: a throw while
-        // rendering unmounts a React root.
         if (!isCustomTone(tone)) return null;
         return {
             name: 'custom',
@@ -195,7 +215,9 @@ export function resolveBadgeTone(tone: BadgeTone): {
         };
     }
 
-    if (tone in stateToneClasses) {
+    if (typeof tone !== 'string') return null;
+
+    if (Object.hasOwn(stateToneClasses, tone)) {
         const name = tone as StateTone;
 
         return {
@@ -207,7 +229,11 @@ export function resolveBadgeTone(tone: BadgeTone): {
     }
 
     // A hue name given to `tone`, as the prop took before `hue` existed: still drawn as it was.
-    return { name: tone, classes: toneClasses[tone as Tone], dot: '', style: undefined };
+    if (Object.hasOwn(toneClasses, tone)) {
+        return { name: tone, classes: toneClasses[tone as Tone], dot: '', style: undefined };
+    }
+
+    return null;
 }
 
 /** The shape of every badge, whatever its colour. */

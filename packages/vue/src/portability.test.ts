@@ -179,14 +179,25 @@ describe('portability', () => {
         });
 
         it('leaves no focus ring and no invalid edge at half strength', () => {
+            // The one halved destructive border is not an invalid edge: it is the danger tone's
+            // decorative edge in `stateToneEdgeClasses`, beside an ink the gate holds at 4.5:1.
+            // It reads 1.95-2.15 against the page, under the 3:1 a state's edge needs, which is
+            // why it is taken out by name, once, from the badge family's index and nowhere else.
+            const toneEdge = "danger: 'border-destructive/40',";
+            let toneEdges = 0;
             for (const file of componentFiles) {
-                const source = markup(file);
+                let source = markup(file);
+                if (file.endsWith('components/badge/index.ts')) {
+                    toneEdges = source.split(toneEdge).length - 1;
+                    source = source.replace(toneEdge, '');
+                }
                 // `/50` on the ring was the whole of a button's focus indication at
                 // 1.79-3.92 against the page; `/50` on the edge measured 2.34-2.72.
                 expect(source, file).not.toMatch(/ring-ring\/\d/);
                 expect(source, file).not.toMatch(/border-destructive\/\d/);
                 expect(source, file).not.toMatch(/border-ring\/\d/);
             }
+            expect(toneEdges).toBe(1);
         });
 
         it('draws every focus ring on a background gap, or inset inside a list', () => {

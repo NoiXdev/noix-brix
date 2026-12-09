@@ -2096,6 +2096,12 @@ Listed only so this file is not read as the whole picture.
 - **An explicit `tone="neutral"` changed meaning** when `tone` became the state prop (see
   `docs/design/README.md`, "Badge semantic tones"); a consumer who wanted the old look writes
   `hue="neutral"`.
+- **The 40% edge of a tone is measured nowhere.** `stateToneEdgeClasses` gives a part with an
+  edge (a callout, a chip) the mockup's edge, and no `indicators` entry names it: it is decoration
+  beside an ink the gate does hold. Read by hand with `contrast.ts` against the page, a card and a
+  popover, the four 40% edges are 1.79 to 2.92 in the three themes and both modes, under 3:1
+  everywhere; `neutral`'s is `--border`, whose figures are in the contract. A family that makes its edge the only cue for a state owes it an
+  entry of its own.
 
 ## Tooltip: what the work did not see
 

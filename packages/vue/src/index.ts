@@ -12,6 +12,7 @@ export {
     badgeVariants,
     stateToneClasses,
     stateToneDotClasses,
+    stateToneEdgeClasses,
     toneClasses,
     type BadgeTone,
     type BadgeVariants,

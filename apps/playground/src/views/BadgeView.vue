@@ -64,8 +64,9 @@ const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
         <template #variants>
             <DemoBlock
                 title="Semantic tones"
-                note="Five states on the theme's roles, each a 10% wash under the role's on-wash ink,
-                      in both modes. `tone` names a state, `hue` a category; when both are given,
+                note="Five states on the theme's roles, in both modes: `neutral` is the opaque
+                      `--muted` under `--foreground`, and the other four are each a 10% wash under
+                      the role's on-wash ink. `tone` names a state, `hue` a category; when both are given,
                       `tone` wins. `info` is the primary pair, so inside an accent set it follows
                       the section's hue."
             >

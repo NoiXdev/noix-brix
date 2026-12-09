@@ -15,9 +15,10 @@ export type BadgeProps = Omit<ComponentProps<'span'>, 'color'> & {
      * `tone="neutral"` is this semantic neutral; the earlier neutral look is `hue="neutral"`.
      * The package's gate cannot measure a consumer's pair: add it to your own run of the exported
      * theme check. When both `tone` and `hue` are given, `tone` wins. The hue names a badge took
-     * here before `hue` existed still work in `tone`.
+     * here before `hue` existed still work in `tone`. `null`, and a name that is no tone, draw as
+     * with no `tone`.
      */
-    tone?: BadgeTone;
+    tone?: BadgeTone | null;
     /** The hue of a badge that is a category, not a state; `neutral` when neither is given. */
     hue?: Tone;
     /** A 6px dot in the tone's role before the label. It is decoration and only drawn with a `tone`. */
@@ -37,7 +38,7 @@ export function Badge({
     children,
     ...rest
 }: BadgeProps) {
-    const resolved = tone === undefined ? null : resolveBadgeTone(tone);
+    const resolved = resolveBadgeTone(tone);
 
     return (
         <span

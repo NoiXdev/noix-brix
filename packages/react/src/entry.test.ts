@@ -153,6 +153,7 @@ describe('the root barrel', () => {
             'nextSort',
             'stateToneClasses',
             'stateToneDotClasses',
+            'stateToneEdgeClasses',
             'textLength',
             'textLimitFieldClass',
             'textLimitState',

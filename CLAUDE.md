@@ -279,14 +279,14 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
 
 | the pairing                                              | where it is written                                           | kingfisher          | graphite / noix |
 | -------------------------------------------------------- | ------------------------------------------------------------- | ------------------- | --------------- |
-| badge `orange`: rung ink on a rung's wash                | `packages/vue/src/components/badge/index.ts`                  | **3.40** light      | 6.99 / 7.84     |
-| badge `neutral` and the column menu's `off` tag          | `badge/index.ts`, `data-table/ColumnMenu.vue`                 | **4.34** light      | 5.13 / 5.09     |
+| badge hue `orange`: rung ink on a rung's wash            | `packages/vue/src/components/badge/index.ts`                  | **3.40** light      | 6.99 / 7.84     |
+| badge hue `neutral` and the column menu's `off` tag      | `badge/index.ts`, `data-table/ColumnMenu.vue`                 | **4.34** light      | 5.13 / 5.09     |
 | button `variant="destructive"` — **hover only**          | `packages/vue/src/components/button/index.ts`                 | **3.83** light      | 4.68 / 4.14     |
 | the demo's table head on an accent tint                  | `apps/playground/src/views/JobsView.vue`, `JobRecordView.vue` | **4.05–4.20** light | 4.76 / 4.96     |
 | kingfisher dark `--brand-ink` on `--background`          | `packages/tokens/src/themes/kingfisher.css`                   | **3.54** dark       | both restated   |
 | the code editor's selection band under the comment token | `packages/vue/src/components/code-editor/CodeEditor.vue`      | **1.67** both modes | 2.12 / 2.06     |
 
-1. **badge `orange`** — `--brand-alt-dark` / `--brand-alt-light` on a wash of `--brand-alt`.
+1. **badge hue `orange`** (the `hue` prop, not a semantic `tone`) — `--brand-alt-dark` / `--brand-alt-light` on a wash of `--brand-alt`.
    The one rung pairing **with text on it**, and the rule's cost rather than a precedent: the
    alternate ramp has rungs and no role pair to bind. All three themes are above 7 in dark, and
    the comment above the `brand` variant in `components/button/index.ts` says why that button
@@ -318,8 +318,9 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
      `text-brand` until the date-component fix wave, measured **2.93** in noix light, and now
      names `text-primary`, which `noix` binds to `--brand-dark` for exactly this reason.
 
-2. **badge `neutral`** — `bg-muted text-muted-foreground`, and the tone a badge gets when
-   the caller names none. Slice G gave the pairing a second site: the column menu's `off`
+2. **badge hue `neutral`** — `bg-muted text-muted-foreground`, and the hue a badge gets when
+   the caller names neither `tone` nor `hue`; the semantic `tone="neutral"` is `--foreground` on
+   `--muted` and is a gated pair. Slice G gave the pairing a second site: the column menu's `off`
    tag, at 10px, where the playground's walk found it again at the same 4.34. Two sites is
    not a new decision, but it is more weight on the parked one.
 
@@ -478,13 +479,13 @@ pair is drawn the same way and is the one thing that gate cannot see, so its own
 their own run of the exported theme check.
 
 One more thing worth knowing before reading this rule as absolute: the badge's `gray`,
-`blue`, `purple`, `green` and `red` tones name Tailwind's fixed palette (`bg-blue-50
+`blue`, `purple`, `green` and `red` hue tones (the `hue` prop) name Tailwind's fixed palette (`bg-blue-50
 text-blue-700`), which is neither a role nor a rung of a theme — deliberately
 theme-independent status colour, and outside the gates because no `pairs` entry
 measures it in any theme.
 
 **"Not listed" is the weaker half of it, and an earlier revision of this paragraph stopped
-there.** Four of those five tones hold at least one value this repository cannot evaluate
+there.** Four of those five hue tones hold at least one value this repository cannot evaluate
 **at all**: Tailwind 4 writes its palette in `oklch()`, several of those rungs are outside
 sRGB, and `src/contrast.ts` refuses an out-of-gamut colour outright rather than clipping it —
 a clipped colour is not the one the value names, so a figure for it would describe a different
@@ -1153,6 +1154,11 @@ edge needs; at full strength the same edge is **4.90–7.50** against the page a
 **4.90–6.86** against a card. And the halo is not a substitute: `ring-destructive/20`
 measures **1.38–1.44** against the page and the dark `/40` **1.95–2.15**. The halo is weight,
 the border is the state.
+
+One halved destructive border ships, and it is not an invalid edge: the danger tone's edge in
+`stateToneEdgeClasses` (`border-destructive/40`, 1.95–2.15 against the page), decoration on a part
+whose ink carries the state. `portability.test.ts` takes out exactly that entry, by name, before it
+applies the rule, so a second one anywhere fails.
 
 `aria-invalid` has to reach the element the border is on. In a component that routes its
 attributes to an inner control, it goes on **both** — the inner control, because that is where

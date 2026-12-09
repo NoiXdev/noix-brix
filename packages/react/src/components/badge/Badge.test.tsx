@@ -2,8 +2,10 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Badge } from './Badge';
 import {
+    resolveBadgeTone,
     stateToneClasses,
     stateToneDotClasses,
+    stateToneEdgeClasses,
     toneClasses,
     type BadgeTone,
     type Tone,
@@ -222,5 +224,41 @@ describe('Badge semantic tones', () => {
         expect(el.className).toBe(plain.className);
         expect(el.getAttribute('style')).toBeNull();
         expect(el.querySelector('[data-slot="badge-dot"]')).toBeNull();
+    });
+
+    it.each([
+        ['null', null],
+        ['undefined', undefined],
+    ])('treats a tone of %s as no tone, and draws the hue', (_name, tone) => {
+        const plain = wrap({ hue: 'teal' });
+        const el = wrap({ tone, hue: 'teal', dot: true });
+        expect(el.outerHTML).toBe(plain.outerHTML);
+        expect(resolveBadgeTone(tone)).toBeNull();
+    });
+
+    it.each(['bogus', 'toString', 'constructor', '__proto__'])(
+        'ignores an unknown tone %s and draws the hue, with no dot',
+        (tone) => {
+            const plain = wrap({ hue: 'teal' });
+            const el = wrap({ tone, hue: 'teal', dot: true });
+            expect(el.outerHTML).toBe(plain.outerHTML);
+            expect(resolveBadgeTone(tone as BadgeTone)).toBeNull();
+        },
+    );
+
+    it('pins the edge of each state tone, which the badge itself does not draw', () => {
+        expect(stateToneEdgeClasses).toEqual({
+            neutral: 'border-border',
+            info: 'border-primary/40',
+            success: 'border-success/40',
+            warning: 'border-warning/40',
+            danger: 'border-destructive/40',
+        });
+        expect(Object.keys(stateToneEdgeClasses)).toEqual(Object.keys(stateToneClasses));
+        for (const tone of Object.keys(stateToneClasses)) {
+            expect(classes(wrap({ tone }))).not.toContain(
+                stateToneEdgeClasses[tone as keyof typeof stateToneEdgeClasses],
+            );
+        }
     });
 });

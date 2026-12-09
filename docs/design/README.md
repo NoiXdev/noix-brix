@@ -1913,8 +1913,11 @@ file when it ships, with the places it departs from its mockup.
 Shipped as the mockup draws it, in both packages, with the recommendations: five tones on the
 state roles, `neutral` as `--foreground` on `--muted` (alternative B), a 10% wash of the role in
 light and in dark alike, a leading 6px dot, and a consumer's `{ wash, ink }` pair of custom
-property names. Their class map, `stateToneClasses`, and the dot's, `stateToneDotClasses`, are
-public so the chip, the callout and the stat tile draw the same tones.
+property names. Their class map, `stateToneClasses`, the dot's, `stateToneDotClasses`, and the
+edge's, `stateToneEdgeClasses` (the mockup's `--tb`: `border-border` for `neutral` and 40% of the
+role for the other four), are public so the chip, the callout and the stat tile draw the same
+tones. The badge itself draws no edge, and no contract entry holds the edge to a figure: it is
+decoration beside an ink that carries the state.
 
 **Where it departs from the mockup.**
 
@@ -1931,7 +1934,9 @@ public so the chip, the callout and the stat tile draw the same tones.
   re-derived here, and no contract entry holds the dot.
 - **A malformed consumer pair is ignored, not thrown on.** A pair is valid only when `wash` and
   `ink` are both strings of the form `--name`; otherwise the badge draws as with no `tone` (from
-  `hue`, with no dot), because a throw while rendering unmounts a React root.
+  `hue`, with no dot), because a throw while rendering unmounts a React root. `tone` of `null` or
+  `undefined`, and a string that names no tone (`toString` included: only a map's own names
+  count), fall back the same way.
 - **A consumer tone** reaches the badge as two inline custom properties (`--brix-tone-wash`,
   `--brix-tone-ink`) feeding fixed classes `bg-(color:--brix-tone-wash)/10` and
   `text-(color:--brix-tone-ink)`, since Tailwind cannot compile a class built from a prop.

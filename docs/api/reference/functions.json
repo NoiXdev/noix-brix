@@ -175,6 +175,13 @@
             "description": "The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the label says the state), so it is a graphic and no contract entry holds it to a figure."
           },
           {
+            "name": "stateToneEdgeClasses",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The edge of a semantic tone, for a part that draws one (a callout, a chip): 40% of the role, and `--border` for `neutral`, as the approved mockups draw it. Border colour only, so the part says its own width and side. The badge has no edge and does not draw it. The edge is decoration beside an ink that carries the state, so no contract entry holds it to a figure."
+          },
+          {
             "name": "toneClasses",
             "kind": "constant",
             "signature": null,
@@ -686,6 +693,13 @@
             "signature": null,
             "value": null,
             "description": "The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the label says the state), so it is a graphic and no contract entry holds it to a figure."
+          },
+          {
+            "name": "stateToneEdgeClasses",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The edge of a semantic tone, for a part that draws one (a callout, a chip): 40% of the role, and `--border` for `neutral`, as the approved mockups draw it. Border colour only, so the part says its own width and side. The badge has no edge and does not draw it. The edge is decoration beside an ink that carries the state, so no contract entry holds it to a figure."
           },
           {
             "name": "toneClasses",

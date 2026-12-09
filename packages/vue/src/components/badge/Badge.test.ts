@@ -2,8 +2,10 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import Badge from './Badge.vue';
 import {
+    resolveBadgeTone,
     stateToneClasses,
     stateToneDotClasses,
+    stateToneEdgeClasses,
     toneClasses,
     type BadgeTone,
     type Tone,
@@ -198,5 +200,41 @@ describe('Badge semantic tones', () => {
         expect(wrapper.attributes('class')).toBe(plain.attributes('class'));
         expect(wrapper.attributes('style')).toBeUndefined();
         expect(wrapper.find('[data-slot="badge-dot"]').exists()).toBe(false);
+    });
+
+    it.each([
+        ['null', null],
+        ['undefined', undefined],
+    ])('treats a tone of %s as no tone, and draws the hue', (_name, tone) => {
+        const plain = wrap({ hue: 'teal' });
+        const wrapper = wrap({ tone, hue: 'teal', dot: true });
+        expect(wrapper.html()).toBe(plain.html());
+        expect(resolveBadgeTone(tone)).toBeNull();
+    });
+
+    it.each(['bogus', 'toString', 'constructor', '__proto__'])(
+        'ignores an unknown tone %s and draws the hue, with no dot',
+        (tone) => {
+            const plain = wrap({ hue: 'teal' });
+            const wrapper = wrap({ tone, hue: 'teal', dot: true });
+            expect(wrapper.html()).toBe(plain.html());
+            expect(resolveBadgeTone(tone as BadgeTone)).toBeNull();
+        },
+    );
+
+    it('pins the edge of each state tone, which the badge itself does not draw', () => {
+        expect(stateToneEdgeClasses).toEqual({
+            neutral: 'border-border',
+            info: 'border-primary/40',
+            success: 'border-success/40',
+            warning: 'border-warning/40',
+            danger: 'border-destructive/40',
+        });
+        expect(Object.keys(stateToneEdgeClasses)).toEqual(Object.keys(stateToneClasses));
+        for (const tone of Object.keys(stateToneClasses)) {
+            expect(wrap({ tone }).classes()).not.toContain(
+                stateToneEdgeClasses[tone as keyof typeof stateToneEdgeClasses],
+            );
+        }
     });
 });

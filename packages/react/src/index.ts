@@ -6,6 +6,7 @@ export {
     badgeVariants,
     stateToneClasses,
     stateToneDotClasses,
+    stateToneEdgeClasses,
     toneClasses,
 } from './components/badge';
 export type { BadgeTone, BadgeVariants, CustomTone, StateTone, Tone } from './components/badge';
