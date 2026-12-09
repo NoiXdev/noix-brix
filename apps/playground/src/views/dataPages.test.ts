@@ -249,11 +249,28 @@ describe('the data table page, stage 3 sections', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(10);
+        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(11);
         expect(document.querySelector('a[data-slot="data-table-row-link"]')).not.toBeNull();
         expect(document.querySelector('tfoot [data-slot="pagination"]')).not.toBeNull();
         expect(
             document.querySelector('[data-testid="datatable-row-menu"] [data-slot="row-actions"]'),
         ).not.toBeNull();
+    });
+
+    // Fails if: the shelf is not drawn as a tree, or the flat switch does not reach the table.
+    it('draws the shelf as a tree, seven levels deep, and flat on demand', async () => {
+        mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        const shelf = () => document.querySelector('[data-testid="datatable-tree"]')!;
+        expect(shelf().querySelector('table')!.getAttribute('role')).toBe('treegrid');
+        const deepest = Array.from(shelf().querySelectorAll('tbody tr')).find((tr) =>
+            tr.textContent?.includes('Pads, finned, 2 pairs'),
+        )!;
+        expect(deepest.getAttribute('aria-level')).toBe('7');
+        expect(deepest.querySelector('[data-slot="data-table-tree-deep"]')).not.toBeNull();
+        shelf().querySelector<HTMLElement>('label [role="checkbox"]')!.click();
+        await flushPromises();
+        expect(shelf().querySelector('table')!.hasAttribute('role')).toBe(false);
+        expect(shelf().querySelectorAll('tbody tr[data-row-key]')).toHaveLength(16);
     });
 });

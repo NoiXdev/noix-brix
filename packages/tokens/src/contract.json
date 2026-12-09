@@ -536,14 +536,14 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page"
+      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page"
     },
     {
       "text": "--foreground",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card"
+      "site": "stepper/Stepper.vue — a step's label on a card; chip/Chip.vue — body ink on a card: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a card; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a card (in a table footer it sits on a 50% --muted wash, which no entry reads)"
     },
     {
       "text": "--destructive",
@@ -667,7 +667,7 @@
       "over": "--background",
       "mix": 0.5,
       "min": 4.5,
-      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over the page"
+      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over the page; data-table/DataTable.vue — a flat tree row's path and a deep row's marker on a hovered row, on the same wash over the page; file-upload/FileUpload.vue — the dropzone's hint on the same wash"
     },
     {
       "text": "--muted-foreground",
@@ -675,7 +675,7 @@
       "over": "--card",
       "mix": 0.5,
       "min": 4.5,
-      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card"
+      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card"
     },
     {
       "text": "--destructive",
@@ -1057,13 +1057,13 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
     },
     {
       "ink": "--primary",
       "against": "--background",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
     },
     {
       "ink": "--warning",

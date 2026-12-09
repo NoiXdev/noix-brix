@@ -1571,6 +1571,20 @@
             "description": "The id of the panel a row opens, built from a scope that is unique to the table and the row's key, so rows keyed `1` and `'1'`, and rows of two tables on one page, get ids of their own. The scope is the framework's own id for the table instance; Vue counts those per application, so two separately mounted Vue applications on one page give equal scopes unless each sets `app.config.idPrefix`."
           },
           {
+            "name": "treeKeyAction",
+            "kind": "function",
+            "signature": "(key: string, row: TreeRow<unknown>) => TreeKeyAction | null",
+            "value": null,
+            "description": "What a key pressed on a tree row asks for, or `null`: the treegrid pattern's two keys. `ArrowRight` opens a closed row that has children and moves into an open one (to its first child); `ArrowLeft` closes an open row and otherwise moves to the row's parent. A row without children has nothing to open, and a row at level 1 has no parent to move to. Every other key is `null`, for the caller's own handling (the arrows up and down, Home, End, Enter)."
+          },
+          {
+            "name": "treeRows",
+            "kind": "function",
+            "signature": "<T>(rows: readonly T[], keyOf: (row: T) => SelectionKey, parentKey: (row: T) => SelectionKey | null, openKeys: ReadonlySet<SelectionKey>) => TreeRow<T>[]",
+            "value": null,
+            "description": "The rows of a tree in the order a table draws them: each row followed by its children, in the order the rows are given, and nothing under a row that is not open. Every row carries its level (from 1), its position among its siblings and their count, whether it has children and whether it is open, which is what `aria-level`, `aria-posinset`, `aria-setsize` and `aria-expanded` say."
+          },
+          {
             "name": "withPageSelected",
             "kind": "function",
             "signature": "(selected: readonly SelectionKey[], pageKeys: readonly SelectionKey[], on: boolean) => SelectionKey[]",
@@ -1591,7 +1605,9 @@
           "RowKeyAction",
           "SelectionKey",
           "SortCycle",
-          "TableSort"
+          "TableSort",
+          "TreeKeyAction",
+          "TreeRow"
         ]
       },
       {

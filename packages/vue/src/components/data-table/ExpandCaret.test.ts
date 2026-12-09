@@ -45,4 +45,17 @@ describe('ExpandCaret', () => {
         await wrapper.get('button').trigger('click');
         expect(clicks).toBe(1);
     });
+
+    it('is a pointer target only when it is not focusable, and still turns', () => {
+        const caret = mount(ExpandCaret, { props: { expanded: true, focusable: false } });
+        const button = caret.get('button');
+        expect(button.attributes('tabindex')).toBe('-1');
+        expect(button.attributes('aria-hidden')).toBe('true');
+        expect(button.attributes('aria-expanded')).toBeUndefined();
+        expect(caret.get('[data-testid="expand-caret-glyph"]').classes()).toContain('rotate-90');
+
+        const own = mount(ExpandCaret, { props: { expanded: false } });
+        expect(own.get('button').attributes('tabindex')).toBeUndefined();
+        expect(own.get('button').attributes('aria-hidden')).toBeUndefined();
+    });
 });

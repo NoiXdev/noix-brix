@@ -295,6 +295,51 @@
             "description": "A row's menu: a kebab in the actions cell, and a right-click on the row.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "parentKey",
+            "type": "(row: T) => string | number | null",
+            "required": false,
+            "default": "undefined",
+            "description": "The key of the row a row is drawn under, or `null` for a row at the top. Given, the table draws its rows as a tree.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "openKeys",
+            "type": "(string | number)[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The keys of the rows whose children are drawn, separate from `expandedKeys`. Owned by the caller; unbound, the table holds them itself, starting with none open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "treeFlat",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a tree's rows as a plain list, every row at level 1, with its path when given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowPath",
+            "type": "(row: T) => readonly string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The names of a row's ancestors, outermost first.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "treeIndentLimit",
+            "type": "number",
+            "required": false,
+            "default": "4",
+            "description": "How many indent steps a tree draws at most; a deeper row keeps the last.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [
@@ -302,7 +347,8 @@
           "v-model:sort",
           "v-model:expandedKeys",
           "v-model:collapsedGroups",
-          "v-model:selectedKeys"
+          "v-model:selectedKeys",
+          "v-model:openKeys"
         ],
         "events": [
           {
@@ -339,6 +385,12 @@
             "name": "update:selectedKeys",
             "payload": "keys: (string | number)[]",
             "description": "Asked for with the new keys, after a row's box or the header box is pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "update:openKeys",
+            "payload": "keys: (string | number)[]",
+            "description": "Asked for with the new keys, after a tree row's caret or a side arrow opens or closes it.",
             "source": "brix"
           }
         ],
@@ -409,6 +461,15 @@
             "required": true,
             "default": null,
             "description": "Whether the group or panel the caret controls is open; the chevron turns down when it is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "focusable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the caret is a control of its own. `false` takes it out of the tab order and the accessibility tree and leaves the open state to the element around it.",
             "kind": "prop",
             "source": "brix"
           }
@@ -1145,6 +1206,69 @@
             "source": "brix"
           },
           {
+            "name": "parentKey",
+            "type": "(row: T) => string | number | null",
+            "required": false,
+            "default": null,
+            "description": "The key of the row a row is drawn under, or `null` for a row at the top. Given, the table draws its rows as a tree.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "openKeys",
+            "type": "(string | number)[]",
+            "required": false,
+            "default": null,
+            "description": "The keys of the rows whose children are drawn, separate from `expandedKeys`. Given, the caller owns them; not given, the table holds them, starting from `defaultOpenKeys`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenKeysChange",
+            "type": "(keys: (string | number)[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the new keys, after a tree row's caret or a side arrow opens or closes it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpenKeys",
+            "type": "(string | number)[]",
+            "required": false,
+            "default": null,
+            "description": "The open rows a table that holds them itself starts with.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "treeFlat",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a tree's rows as a plain list, every row at level 1, with its path when given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowPath",
+            "type": "(row: T) => readonly string[]",
+            "required": false,
+            "default": null,
+            "description": "The names of a row's ancestors, outermost first.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "treeIndentLimit",
+            "type": "number",
+            "required": false,
+            "default": "4",
+            "description": "How many indent steps a tree draws at most; a deeper row keeps the last.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onNavigate",
             "type": "LinkNavigate",
             "required": false,
@@ -1191,6 +1315,15 @@
             "default": null,
             "description": "The glyph (the Vue `#icon` slot). Defaults to a chevron pointing right, which turns down when open.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "focusable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the caret is a control of its own. `false` takes it out of the tab order and the accessibility tree and leaves the open state to the element around it.",
+            "kind": "prop",
             "source": "brix"
           }
         ],

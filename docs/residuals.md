@@ -3669,3 +3669,65 @@ not), that a stretched button fills a box whose `height` a density set under the
   so one `applyControlSize('normal')` (or the playgrounds' `?touch=off`, or a `?dev` sweep there) on
   a kiosk takes its hand-written `data-brix-control-size="touch"` away on every later load of that
   browser, until the key is cleared. Kept: it is what the user's choice of normal means (ADR 0027).
+
+## Data table: what the tree rows leave open
+
+- **The treegrid's role and name are written imperatively.** `role="treegrid"` and the table's
+  `aria-label` / `aria-labelledby` are written on the `table` element by the family after each
+  render, because `Table` lands every attribute on its scrolling box. A server render carries
+  neither (server rendering is not promised).
+- **The reading direction is read from the row** on every side-arrow press: the computed
+  `direction` decides, and the nearest `dir` attribute is read only when that is empty, so it never
+  overrules a computed `ltr`. A page that flips direction while a row holds focus is followed on
+  the next key. jsdom answers an empty `direction`, so its suites pin the computed half with a
+  stubbed `getComputedStyle` (`rtl`, `ltr` under an `rtl` ancestor, empty); no browser has run it.
+- **Without `rowLabel` every caret is named plain "Expand" or "Collapse"**, so a reader who lists
+  the buttons hears the same name on every branch and tells them apart only by the row around
+  each, as with the selection box's plain "Select row".
+- **Selection does not roll up (owner item).** A parent's box picks the parent alone, and the
+  header box works on the drawn rows, so the children of a closed parent are neither added nor
+  removed by it: with two children selected under a closed parent the header box reads unchecked,
+  "select all" emits the drawn rows plus the hidden selected two, and "deselect all" leaves the
+  hidden two selected, so a bulk bar counts rows nobody can see. It matches the folded-group rule;
+  whether a tree should differ, and what "select all" means with hidden selected children, is the
+  owner's.
+- **A caret press moves focus to its row**, and the caret's pointer down is cancelled so the
+  caret never holds focus; whether a browser then shows the row's ring after a pointer press is the
+  browser's focus-visible rule. Seen in jsdom only. The caret is a named button out of the tab
+  order, a departure from spec 3.6 that the owner may reverse (`docs/design/README.md`).
+- **Orphans under pagination announce a wrong level and set (owner item).** The alternative is a
+  caller-supplied true level for a row whose parent is not in `rows`.
+- **`parentKey` and `rowKey` must answer one type.** `'1'` names no row keyed `1`; such a row's
+  children are drawn at level 1 and nothing warns. A key given twice keeps its first row in a tree,
+  where the flat table draws both.
+- **Pagination over a tree is the caller's.** A row whose parent is on another page is drawn at
+  level 1, as an orphan. A caller who pages by top-level rows keeps each branch whole.
+- **An expansion panel and a tree in one table** both work, each with its own caret and its own
+  keys (`expandedKeys`, `openKeys`), and were not designed together: the panel row is drawn under
+  its row and before that row's children.
+- **Not seen in a browser.** The stream ran without a browser pane; the tree's indent, the caret's
+  turn and the focus moves are read from jsdom and the class strings.
+
+## Pagination: what the page buttons leave open
+
+- **The fold measures the whole pager, and needs a parent that gives it width (owner item).**
+  30rem of the pager's own width was chosen for a range, a size switch and the buttons; a pager
+  without the switch folds up to about 480px although it fits from about 350px, one with long
+  labels or four-digit pages can overflow just above it (the row does not wrap), and as a flex
+  item beside other content the size container shrinks to nothing and stays folded. A `min-w-0
+flex-1` container round the `nav` alone, at about 19rem, would answer all three; not seen in a
+  browser.
+- **The current page's edge in dark is measured by hand, not by the gate.** Against the outline
+  button's `bg-input/30` fill it reads 12.34 / 6.24 / 7.13 over the page and 10.75 / 5.81 / 6.56
+  over a card (`docs/design/README.md`); no contract entry reads that side.
+- **Variant B's edge in forced colours (owner item).** The inset ring is a box shadow and is
+  dropped; only the border (in the system colour), the weight and `aria-current` remain.
+- **A press is held for one task.** A parent that changes the page later than the next task
+  (after a fetch) keeps the focus on the pressed number only because the row keeps its buttons; if
+  the focus fell to the document meanwhile, it is not put back.
+- **One more comment node in the Vue pager without the prop**: `<!--v-if-->` between the arrows,
+  for the page buttons' branch. Not an element and no layout effect; a consumer test that reads
+  `childNodes` would see it. Accepted.
+- **A pager past the cap ("Show all") draws its row from the pages it is given.** Shown all at
+  once the list has one page and the row is `1` alone; past the cap the arrows and the row walk
+  the remaining pages, as the arrows did.

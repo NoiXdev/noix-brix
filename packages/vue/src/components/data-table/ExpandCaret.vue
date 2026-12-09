@@ -19,11 +19,23 @@ import { cn } from '../../lib/cn';
  *
  * The glyph is the `icon` slot (ADR 0013). The turn belongs to the wrapper around it and not
  * to the chevron, so a glyph of the caller's turns with the state too.
+ *
+ * `focusable: false` makes it a pointer target only, for a place where the element around it
+ * carries the state and the keys (a tree row of `DataTable`): `tabindex="-1"`, `aria-hidden`,
+ * and no `aria-expanded`, which the row says instead. The chevron still turns.
  */
-defineProps<{
-    /** Whether the group or panel the caret controls is open; the chevron turns down when it is. */
-    expanded: boolean;
-}>();
+withDefaults(
+    defineProps<{
+        /** Whether the group or panel the caret controls is open; the chevron turns down when it is. */
+        expanded: boolean;
+        /**
+         * Whether the caret is a control of its own. `false` takes it out of the tab order and the
+         * accessibility tree and leaves the open state to the element around it.
+         */
+        focusable?: boolean;
+    }>(),
+    { focusable: true },
+);
 
 defineSlots<{
     /** The glyph. Defaults to a chevron pointing right, which turns down when open. */
@@ -34,7 +46,9 @@ defineSlots<{
 <template>
     <button
         type="button"
-        :aria-expanded="expanded"
+        :aria-expanded="focusable ? expanded : undefined"
+        :tabindex="focusable ? undefined : -1"
+        :aria-hidden="focusable ? undefined : 'true'"
         class="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex size-5 shrink-0 items-center justify-center rounded outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
         <span

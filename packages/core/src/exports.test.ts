@@ -49,6 +49,8 @@ describe('package exports', () => {
         expect(typeof barrel.rowMenuPoint).toBe('function');
         expect(typeof barrel.holdKeyContextmenu).toBe('function');
         expect(typeof barrel.rowPanelId).toBe('function');
+        expect(typeof barrel.treeRows).toBe('function');
+        expect(typeof barrel.treeKeyAction).toBe('function');
     });
 
     it('offers the pointer drag engine from the barrel', async () => {

@@ -3494,3 +3494,109 @@ reached, because their families were being edited by other streams: the calendar
 page), the time picker's rows and clock button, `UntilDatePicker`'s toggle, the search select's
 clear button and the row kebab (`docs/residuals.md`). A static chip keeps its size: it is a fact
 to read, not a target. Nothing was looked at in a browser.
+
+## DataTable: tree rows (`stage-3d-additions.html`, "DataTable: tree rows", 2026-12-10)
+
+Variant A of the page (no guide lines), as owner decision 3 recommends.
+
+- **The step is 24px a level**, an inline `padding-inline-start` on a flex span inside the first
+  drawn data cell (`TREE_STEP_PX`), so a right-to-left page indents from the right and the cell
+  keeps its own 10px padding. Level 1 writes `0px`.
+- **The caret** is the shipped `ExpandCaret` (20px, a 14px chevron, `--muted-foreground`) before
+  the content with a 4px gap (`gap-1`), drawn with its new `focusable: false`: `tabindex="-1"`
+  and no `aria-expanded`, and since the fix wave a named button in the accessibility tree
+  ("Expand" / "Collapse", or `tableExpandRowNamed` / `tableCollapseRowNamed` with the row's
+  `rowLabel`). A row without children keeps the caret's room as an empty `size-5` span, so the
+  labels of one level line up.
+- **A row with children** draws its content `font-semibold` (the page's weight 600).
+- **The depth limit** is `treeIndentLimit`, 4 steps (96px). A deeper row keeps the last step and
+  starts with a muted, `aria-hidden` "… / " (`whitespace-pre`, so its trailing space survives the
+  flex line).
+- **Flat mode** draws the ancestors joined by " / " in `--muted-foreground` before the content,
+  and in `--foreground` on a chosen row, inside the label as the page draws it: in the same run of
+  text as the name (inside a truncating column's cut text, and a row link's text), so the two wrap
+  or are cut together and the path never paints over the next cell. The drawn path is ordinary
+  cell text, read when a reader walks the cells (the cell reads "Brakes / Disc brakes / Brake pads,
+  resin"), and the row carries no `aria-description`, so the path is not said twice. The fix wave
+  had hidden it and moved it to the row's description, which a reader walking the cells never
+  hears and older Safari does not map; the second fix round reversed that.
+- **Contract**: no new entry. A hovered row's path and marker are `--muted-foreground` on a 50%
+  `--muted` wash over the page and over a card, two enforced pairs `main` already held (the page and
+  shell parts' table-row entries), whose sites now name the tree rows too. The gate reads **4.53 6.85 5.37 7.03 5.33
+  7.52** and **4.53 6.36 5.37 6.70 5.33 7.07** (kingfisher, graphite, noix; light then dark), where
+  the page's report wrote 4.54 and 6.87 for two of them.
+
+Deviations from the page:
+
+- **The deep marker's `title` is the whole `rowPath`**, every ancestor joined by " / ", where the
+  page wrote "Level 7". Which ancestors are "hidden" depends on what has scrolled away, so the
+  table names all of them.
+- **The page's caret writes `aria-expanded` on an open parent; the shipped one does not.** The row
+  says it, and `TableRow`'s `has-aria-expanded:bg-muted/50` would otherwise draw every open parent
+  in the hover wash.
+- **The chosen row's wash is `bg-muted/50` in this table, not the page's `bg-muted`.** The table
+  already narrows the chosen wash to the half one (`SELECTED_ROW_WASH`), where the muted path would
+  read 4.53 in kingfisher light, over its floor; the switch to `--foreground` is kept as the owner
+  decision states it.
+- **The treegrid is named by the table's own `aria-label` or `aria-labelledby`**, which in tree
+  mode move from the outer box to the `table` element that carries the role (the page names its
+  grid "Parts on the shelf"). A table that is not a tree keeps them on its outer box, where they
+  always landed. A tree with neither warns once in development. The role follows the data: it is
+  written while the table has rows to show, every group folded included (in both packages), and
+  not round a skeleton or the empty row.
+- **The caret is a control for a reader without arrow keys, where the page made it a pointer
+  target only (`aria-hidden`).** This departs from spec 3.6 as written and is the controller's
+  ruling in the fix wave, for the owner to confirm or reverse: hidden, it left touch, switch and
+  voice-control users no way to open a branch, because the row's `aria-expanded` has no action
+  that toggles it. It stays out of the tab sequence (`tabindex="-1"`; the row keeps the one stop
+  and the arrows) and without `aria-expanded` (the row says it). A press keeps the focus on the row.
+- **The side arrows follow the reading direction**: on a right-to-left row ArrowLeft opens and
+  moves in and ArrowRight closes and moves out, as the treegrid pattern says. The computed
+  `direction` decides; the nearest `dir` attribute is read only when that is empty (jsdom), so it
+  never overrules a computed `ltr`. A held key moves but never opens or closes.
+- **The deep marker's `title` reaches a pointer's hover only.** It is an `aria-hidden`, unfocusable
+  three-character span, so a keyboard or touch reader never sees it; nothing is lost, because the
+  ancestors are the rows above. It is a convenience, not the way the path is told.
+
+## Pagination: numbered page buttons (`stage-3d-additions.html`, "Pagination: numbered page buttons", 2026-12-10)
+
+Variant B of the page, as the owner decisions recommend: opt in with `pageButtons`, seven places,
+the fold at the pager's own width.
+
+- **The row** replaces the page text between the arrows, and the arrows and the row are one `nav`
+  named by `pagerPages`. Each place is the pager's own `xs` outline button (`text-foreground`,
+  `min-w-6 px-1.5`, tabular figures), named by `pagerPageButton` ("Page 7"), with a 4px gap
+  (`gap-1`). An ellipsis is a muted, `aria-hidden` "…" in a 16px cell.
+- **The places** come from core's `pageButtons(current, last)`: the first and the last page, the
+  current one and one on each side, an ellipsis for two pages or more, the five first or last
+  near an end, so the count of places never changes while one pages through.
+- **The current page** keeps `aria-current="page"` and its tab stop, and draws the chosen edge: a
+  1px `--primary` border (restated under `dark:`, where the outline variant's
+  `dark:border-input` would win) and a 1px `--primary` inset ring, 2px in all with no shift of
+  layout, and the number at weight 700. Its edge is the existing `--primary` indicator against the
+  page and a card (5.79 at worst, noix light), whose sites now name the pager. No new entry.
+- **The fold** is a container query on the pager's root (`@container`): below 30rem of the
+  pager's own width (`PAGE_ROW_MIN`) the row is hidden and the page text is drawn between the
+  arrows, in `--foreground` as the page draws it.
+- **The current page's edge in dark**, measured in the fix wave by hand with
+  `packages/tokens/src/contrast.ts`: `--primary` against the button's own dark fill (`--input` at
+  30% over the ground, composited in sRGB) reads **12.34 / 6.24 / 7.13** over the page and
+  **10.75 / 5.81 / 6.56** over a card (kingfisher, graphite, noix). In light the fill is
+  `--background`, so the edge reads the existing `--primary` entries (9.34 / 9.65 / 5.79). All
+  clear 3:1; the worst is 5.79, noix light. These are the review's figures, not re-derived here.
+
+Deviations from the page:
+
+- **The folded text is the shipped page text, "Page 3 / 12"**, where the page drew a bare
+  "3 / 12" named "Page 3 of 12". The shipped label (`pagerPage`) is kept and no label is added for
+  the shorter form. It is the same words as without the prop, not the same drawing: it sits
+  between the arrows (without the prop, before them), inside the `nav` landmark, and in
+  `--foreground` (without the prop, the strip's muted ink).
+- **Variant B's edge in forced colours** is the 1px border and a 1px `inset-ring`, as spec 2.3
+  says. The ring is a box shadow, which a forced-colours mode drops, and the border takes the
+  system colour, so there only the weight 700 and `aria-current` remain; the page argued that B
+  survives that mode. A `border-2` with 1px less padding would keep a thicker edge. Parked for the
+  owner (`docs/residuals.md`).
+- **The threshold is 30rem (480px) of the whole pager, not about 300px.** The container is the
+  pager's root, which also holds the range and the size switch; 300px was the width of the nav
+  alone. Measured from the class strings only, not in a browser.

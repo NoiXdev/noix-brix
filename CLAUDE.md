@@ -630,7 +630,8 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 `--muted-foreground`, whose nine entries are the idle chip's resting ink over a sidebar,
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
-card, and a target or chosen table row's secondary text on a 50% wash over the same two, `--foreground` six times, on `--muted`, on `--background`, on a card, on `--accent`, and the paused
+card, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
+row, on a 50% wash over the same two, `--foreground` six times, on `--muted`, on `--background`, on a card, on `--accent`, and the paused
 chip's time and the copy field's value on the same two 40% washes, `--code-foreground` six times, on
 `--code-surface`, on a 10% wash of `--destructive` and of `--success` over it, where a diff
 marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
@@ -1218,11 +1219,12 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Nine kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **thirty-three declarations**, out of
-the **fifty** lines that grep prints. The other seventeen are not declarations: fifteen
-assertions and comments in the suites (`portability.test.ts` three, one each in
-`SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last an
-inline snapshot, and `DiffView`, two in `JsonViewer`'s and three in `DataTable`'s) and two
-comments in production source,
+the **fifty-seven** lines that grep prints. The other twenty-four are not declarations:
+twenty-two assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
+an inline snapshot, and `DiffView`, two in `JsonViewer`'s, three in `DataTable`'s and seven in its
+tree suite's, `DataTable.tree.test.ts`, where the pinned flat tables' snapshots carry the row ring)
+and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
 utility adds a line to the grep it is describing, so these three numbers have to be re-derived
@@ -1316,8 +1318,8 @@ invariant 3 above. Earlier revisions of this section counted five kinds, twenty-
 thirty-eight, and had missed it.
 
 **The seventh kind is one declaration in one family**: the body row of an activatable
-`data-table/DataTable` (`ROW_FOCUS_RING`, on the `tr` of a table with `rowActivatable` and on no
-other). The row takes focus so that a keyboard user can reach it and open it (one tab stop for the
+`data-table/DataTable` (`ROW_FOCUS_RING`, on the `tr` of a table with `rowActivatable` and on
+every body row of a tree, `parentKey` without `treeFlat`, and on no other). The row takes focus so that a keyboard user can reach it and open it (one tab stop for the
 table, the arrows, `Home`, `End`, `Enter`), and it stays inset for the reason the sort head
 gives: the table's box scrolls sideways and clips the inline axis, so an outset ring and its gap
 would be cut at the first and the last column. Its ink is `--ring`, over the row's own fill, which
@@ -1343,12 +1345,13 @@ measures; `--ring` reads under 3:1 against the surface in two light themes.
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **fifty-nine** lines: **thirty-three**
+`grep -rn ring-inset packages/react/src` prints **sixty-two** lines: **thirty-three**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's five, the third kind's thirteen, one each of the fourth to the eighth, and the ninth's
 two), **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **twenty-three** lines in the suites. The counts above are the
+docblock in `AutoFillDialog.tsx`) and **twenty-six** lines in the suites, three of them in
+`DataTable.tree.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot

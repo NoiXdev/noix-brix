@@ -46,13 +46,14 @@ function named(name: string): OpenState {
 }
 
 describe('the data table page', () => {
-    it('renders its sections and its ten data tables', () => {
+    it('renders its sections and its eleven data tables', () => {
         const { container } = render(<DataTableView />);
         const text = container.textContent ?? '';
 
         expect(text).toContain('A listing with every part');
         expect(text).toContain('Rows from the keyboard');
         expect(text).toContain('Rows that are links');
+        expect(text).toContain('Parts on the shelf, as a tree');
         expect(text).toContain('Your own columns');
         expect(text).toContain('Small table');
         expect(text).toContain('Right-click a row');
@@ -60,7 +61,7 @@ describe('the data table page', () => {
         expect(text).toContain('Loading, reloading and empty');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(10);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(11);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',
@@ -284,5 +285,19 @@ describe('the table built by hand', () => {
         )!;
         fireEvent.click(link);
         expect(container.textContent).toContain(`Last route: ${link.getAttribute('href')}`);
+    });
+
+    it('draws the shelf as a tree, seven levels deep, and flat on demand', () => {
+        render(<DataTableView />);
+        const shelf = () => document.querySelector('[data-testid="datatable-tree"]')!;
+        expect(shelf().querySelector('table')!.getAttribute('role')).toBe('treegrid');
+        const deepest = Array.from(shelf().querySelectorAll('tbody tr')).find((tr) =>
+            tr.textContent?.includes('Pads, finned, 2 pairs'),
+        )!;
+        expect(deepest.getAttribute('aria-level')).toBe('7');
+        expect(deepest.querySelector('[data-slot="data-table-tree-deep"]')).not.toBeNull();
+        act(() => shelf().querySelector<HTMLElement>('label [role="checkbox"]')!.click());
+        expect(shelf().querySelector('table')!.hasAttribute('role')).toBe(false);
+        expect(shelf().querySelectorAll('tbody tr[data-row-key]')).toHaveLength(16);
     });
 });

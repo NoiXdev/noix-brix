@@ -81,4 +81,16 @@ describe('ExpandCaret', () => {
         const { container } = render(<ExpandCaret expanded={false} icon={null} />);
         expect(container.querySelectorAll('svg')).toHaveLength(1);
     });
+
+    // Fails if: a caret that is not focusable stays in the tab order or speaks the row's state.
+    it('is a pointer target only when it is not focusable, and still turns', () => {
+        const { container } = render(<ExpandCaret expanded focusable={false} />);
+        const button = container.querySelector('button')!;
+        expect(button.getAttribute('tabindex')).toBe('-1');
+        expect(button.getAttribute('aria-hidden')).toBe('true');
+        expect(button.hasAttribute('aria-expanded')).toBe(false);
+        expect(container.querySelector('[data-testid="expand-caret-glyph"]')!.className).toContain(
+            'rotate-90',
+        );
+    });
 });

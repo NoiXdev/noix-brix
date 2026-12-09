@@ -4,6 +4,7 @@ import {
     computed,
     type FunctionalComponent,
     h,
+    type VNode,
     nextTick,
     onBeforeUnmount,
     onMounted,
@@ -46,12 +47,15 @@ import {
     rowKeyAction,
     rowMenuPoint,
     rowPanelId,
+    treeKeyAction,
+    treeRows,
     withPageSelected,
     withRowSelected,
     type DataTableColumn,
     type SelectionKey,
     type SortCycle,
     type TableSort,
+    type TreeRow,
 } from '@noix-dev/brix-core';
 import {
     PINNED_CELL,
@@ -87,7 +91,7 @@ defineOptions({ inheritAttrs: false });
  * (`rowKeyAction`): a key inside a link, a button, the selection box, a field or the actions cell
  * belongs to that control. Group headings, expanded panels and progress rows are not stops. The
  * row draws the inset focus ring. Without `rowActivatable` no row has a `tabindex`, a key
- * handler's effect or a ring. No role is added: this is not a grid.
+ * handler's effect or a ring. No role is added: this is not a grid (a tree is, below).
  *
  * WHERE FOCUS GOES. If the row that holds focus, an element in it, or a menu opened from it
  * leaves the drawn rows (removed, filtered out, paged away, in a folded group), focus moves to
@@ -165,6 +169,30 @@ defineOptions({ inheritAttrs: false });
  * another row only closes it (`docs/design/README.md`, "Row actions"). Opened from the row of a
  * `rowActivatable` table, the menu gives focus back to the row on close, and a dialog an action
  * opens returns there; otherwise to the kebab.
+ *
+ * TREE ROWS (`parentKey`). A row whose `parentKey` names another row's key is drawn under it,
+ * in the first drawn column: one 24px step of `padding-inline-start` per level, and the caret
+ * before the content (`ExpandCaret`, not focusable), whose press opens or closes the row's
+ * children through `openKeys` and never activates the row; a row without children keeps the
+ * caret's room empty, and a row with children draws its content `font-semibold`. Nothing is drawn
+ * under a row that is not open. The rows keep the order they are given among their siblings, so
+ * sorting is the caller's and stays within a level (`treeRows`); a row whose parent is not in
+ * `rows` (another page, a filter) is drawn at level 1, and a cycle is broken at its first row.
+ * With `groupKey` the tree is built inside each group. The indent stops at `treeIndentLimit`
+ * steps (4; below 1 reads as 1), and a deeper row starts with an `aria-hidden` "… / " whose
+ * `title` is its `rowPath`. The table is then a `treegrid` (written on the `table` element), every
+ * body row is focusable as with `rowActivatable` and carries `aria-level`, `aria-setsize`,
+ * `aria-posinset` and, with children, `aria-expanded`. On a row itself ArrowRight opens a closed
+ * row or moves to its first child and ArrowLeft closes an open row or moves to its parent
+ * (`treeKeyAction`; physical keys, not mirrored on a right-to-left page); the other keys are the
+ * activatable row's, and Enter activates only with `rowActivatable`. A row that holds focus and
+ * leaves because an ancestor closed hands the focus to its nearest drawn ancestor. Selection and
+ * the row menu are per row, as without a tree: a parent's box picks the parent alone, and the
+ * header box works on the drawn rows, so the children of a closed row are neither added nor
+ * removed. `treeFlat` draws every row at level 1 in the given order, a plain table, with no caret
+ * and no indent; with `rowPath` the first cell draws the ancestors joined by " / " in
+ * `--muted-foreground` before the content (`--foreground` on a chosen row) and the row carries them
+ * in `aria-description`. Without `parentKey`, none of the tree props does anything.
  *
  * THE FOOTER slot is drawn inside the table, as `TableFooter` with one cell across every column,
  * in every state (loading, empty, every column hidden). A `Pagination` is its usual content.
@@ -252,6 +280,22 @@ const props = withDefaults(
         rowLabel?: (row: T) => string;
         /** A row's menu: a kebab in the actions cell, and a right-click on the row. */
         rowActions?: (row: T) => RowMenuAction[];
+        /**
+         * The key of the row a row is drawn under, or `null` for a row at the top. Given, the
+         * table draws its rows as a tree.
+         */
+        parentKey?: (row: T) => string | number | null;
+        /**
+         * The keys of the rows whose children are drawn, separate from `expandedKeys`. Owned by the
+         * caller; unbound, the table holds them itself, starting with none open.
+         */
+        openKeys?: (string | number)[];
+        /** Draws a tree's rows as a plain list, every row at level 1, with its path when given. */
+        treeFlat?: boolean;
+        /** The names of a row's ancestors, outermost first. */
+        rowPath?: (row: T) => readonly string[];
+        /** How many indent steps a tree draws at most; a deeper row keeps the last. */
+        treeIndentLimit?: number;
     }>(),
     {
         loading: false,
@@ -275,6 +319,12 @@ const props = withDefaults(
         rowLinkColumn: undefined,
         rowLabel: undefined,
         rowActions: undefined,
+        parentKey: undefined,
+        // No default: `undefined` is the switch that has the table hold the open rows.
+        openKeys: undefined,
+        treeFlat: false,
+        rowPath: undefined,
+        treeIndentLimit: 4,
     },
 );
 
@@ -294,6 +344,8 @@ const emit = defineEmits<{
     (e: 'update:collapsedGroups', keys: (string | number)[]): void;
     /** Asked for with the new keys, after a row's box or the header box is pressed. */
     (e: 'update:selectedKeys', keys: (string | number)[]): void;
+    /** Asked for with the new keys, after a tree row's caret or a side arrow opens or closes it. */
+    (e: 'update:openKeys', keys: (string | number)[]): void;
 }>();
 
 // One `cell:<key>` slot per column renders that column's cell body; `actions` renders the
@@ -385,9 +437,44 @@ function toggleRow(row: T): void {
     );
 }
 
+// TREE ROWS. A tree is drawn with `parentKey`, unless `treeFlat` lays it out as a plain list.
+const isTree = computed(() => props.parentKey !== undefined && !props.treeFlat);
+const isFlatTree = computed(() => props.parentKey !== undefined && props.treeFlat);
+// The rows a keyboard reaches: an activatable table's, and every tree's.
+const rowsFocusable = computed(() => props.rowActivatable || isTree.value);
+
+// The open rows the table holds itself while `openKeys` is unbound.
+const ownOpen = ref<(string | number)[]>([]);
+const openList = computed(() => props.openKeys ?? ownOpen.value);
+const openSet = computed(() => new Set(openList.value));
+
+function setOpen(key: string | number, on: boolean): void {
+    const list = openList.value;
+    if (list.includes(key) === on) {
+        return;
+    }
+    const next = on ? [...list, key] : list.filter((k) => k !== key);
+    if (props.openKeys === undefined) {
+        ownOpen.value = next;
+    }
+    emit('update:openKeys', next);
+}
+
+// One step of indent: the caret's 20px and its 4px gap, so a child's caret sits under its
+// parent's content.
+const TREE_STEP_PX = 24;
+// The marker a row deeper than the indent limit starts with.
+const TREE_DEEP_MARKER = '… / ';
+// The first cell of a tree row: the indent, the caret's room and the content, on one line.
+const TREE_CELL = 'flex min-w-0 items-center gap-1';
+// The path of a flat row, and the marker of a row past the limit: muted, kept whole.
+const TREE_MUTED = 'text-muted-foreground shrink-0 whitespace-pre';
+
+const treeLimit = computed(() => Math.max(1, Math.floor(props.treeIndentLimit) || 1));
+
 // The rows as the body draws them: one section per group, or a single headless section
 // holding every row when the table does not group.
-const sections = computed<{ key: string | number | null; rows: T[] }[]>(() => {
+const plainSections = computed<{ key: string | number | null; rows: T[] }[]>(() => {
     const groupKey = props.groupKey;
     if (groupKey === undefined) {
         return [{ key: null, rows: props.rows }];
@@ -404,6 +491,179 @@ const sections = computed<{ key: string | number | null; rows: T[] }[]>(() => {
     }
     return out;
 });
+
+// A tree is built inside each section: what `treeRows` says of the rows it draws, in its order.
+const treeSections = computed<TreeRow<T>[][] | null>(() => {
+    const parentKey = props.parentKey;
+    if (!isTree.value || parentKey === undefined) {
+        return null;
+    }
+    return plainSections.value.map((section) =>
+        treeRows(section.rows, props.rowKey, parentKey, openSet.value),
+    );
+});
+
+const sections = computed<{ key: string | number | null; rows: T[] }[]>(() => {
+    const tree = treeSections.value;
+    return tree === null
+        ? plainSections.value
+        : plainSections.value.map((section, i) => ({
+              key: section.key,
+              rows: tree[i]!.map((t) => t.row),
+          }));
+});
+
+const treeInfo = computed(
+    () => new Map((treeSections.value ?? []).flat().map((t) => [t.key, t] as const)),
+);
+
+function treeOf(row: T): TreeRow<T> | undefined {
+    return treeInfo.value.get(props.rowKey(row));
+}
+
+/** The path a flat row draws before its content, or `''` for none. */
+function flatPath(row: T): string {
+    if (!isFlatTree.value || props.rowPath === undefined) {
+        return '';
+    }
+    return props.rowPath(row).join(' / ');
+}
+
+// The tree's attributes on a body row: the treegrid's in tree mode, the path in flat mode.
+function treeRowAttrs(row: T): Record<string, string | number | boolean | undefined> {
+    const info = treeOf(row);
+    if (info !== undefined) {
+        return {
+            'aria-level': info.level,
+            'aria-setsize': info.setSize,
+            'aria-posinset': info.position,
+            'aria-expanded': info.hasChildren ? info.open : undefined,
+        };
+    }
+    const path = flatPath(row);
+    return path === '' ? {} : { 'aria-description': path };
+}
+
+// The nearest ancestor of `key` that is drawn, walking the given rows' parents.
+function drawnAncestor(key: string | number, drawn: readonly (string | number)[]) {
+    const parentKey = props.parentKey;
+    if (parentKey === undefined) {
+        return null;
+    }
+    const parents = new Map(props.rows.map((row) => [props.rowKey(row), parentKey(row)]));
+    let at = parents.get(key) ?? null;
+    for (let step = 0; at !== null && step < props.rows.length; step += 1) {
+        if (drawn.includes(at)) {
+            return at;
+        }
+        at = parents.get(at) ?? null;
+    }
+    return null;
+}
+
+// A caret press opens or closes its row and puts the focus on that row, so the keys go on from
+// where the pointer acted; its pointer down is cancelled, so the caret never holds focus itself.
+function onTreeCaret(event: MouseEvent, row: T): void {
+    const info = treeOf(row);
+    if (info === undefined) {
+        return;
+    }
+    setOpen(info.key, !info.open);
+    const tr = event.currentTarget instanceof Element ? event.currentTarget.closest('tr') : null;
+    tr?.focus();
+}
+
+// The first drawn column's frame: the tree cell (indent, caret, marker, content) in tree mode,
+// the path before the content in flat mode, and nothing at all otherwise, so a table without a
+// tree draws exactly what it drew.
+type Frame = { kind: 'tree'; info: TreeRow<T>; row: T } | { kind: 'flat'; path: string; row: T };
+
+function frameOf(row: T, column: DataTableColumn): Frame | null {
+    if (column.key !== visibleColumns.value[0]?.key) {
+        return null;
+    }
+    const info = treeOf(row);
+    if (info !== undefined) {
+        return { kind: 'tree', info, row };
+    }
+    const path = flatPath(row);
+    return path === '' ? null : { kind: 'flat', path: `${path} / `, row };
+}
+
+const TreeFrame: FunctionalComponent<{ frame: Frame | null }> = ({ frame }, { slots }) => {
+    if (frame === null) {
+        return slots.default?.();
+    }
+    if (frame.kind === 'flat') {
+        return h('span', { class: TREE_CELL }, [
+            h(
+                'span',
+                {
+                    'data-slot': 'data-table-tree-path',
+                    class: cn(TREE_MUTED, isChosen(frame.row) && 'text-foreground'),
+                },
+                frame.path,
+            ),
+            h('span', { class: 'min-w-0' }, slots.default?.()),
+        ]);
+    }
+    const { info, row } = frame;
+    const steps = Math.min(info.level - 1, treeLimit.value);
+    const deep = info.level - 1 > treeLimit.value;
+    const icon = slots['expand-icon'];
+    const children: VNode[] = [
+        info.hasChildren
+            ? h(
+                  ExpandCaret,
+                  {
+                      expanded: info.open,
+                      focusable: false,
+                      onMousedown: (event: MouseEvent) => event.preventDefault(),
+                      onClick: (event: MouseEvent) => onTreeCaret(event, row),
+                  },
+                  icon === undefined ? undefined : { icon },
+              )
+            : h('span', {
+                  'data-slot': 'data-table-tree-leaf',
+                  'aria-hidden': 'true',
+                  class: 'size-5 shrink-0',
+              }),
+    ];
+    if (deep) {
+        children.push(
+            h(
+                'span',
+                {
+                    'data-slot': 'data-table-tree-deep',
+                    'aria-hidden': 'true',
+                    title: props.rowPath?.(row).join(' / '),
+                    class: TREE_MUTED,
+                },
+                TREE_DEEP_MARKER,
+            ),
+        );
+    }
+    children.push(
+        h(
+            'span',
+            {
+                'data-slot': 'data-table-tree-label',
+                class: cn('min-w-0', info.hasChildren && 'font-semibold'),
+            },
+            slots.default?.(),
+        ),
+    );
+    return h(
+        'span',
+        {
+            'data-slot': 'data-table-tree-cell',
+            class: TREE_CELL,
+            style: { paddingInlineStart: `${steps * TREE_STEP_PX}px` },
+        },
+        children,
+    );
+};
+TreeFrame.props = ['frame'];
 
 const collapsed = computed(() => new Set(props.collapsedGroups));
 
@@ -720,7 +980,7 @@ function onMenuPoint(row: T, point: { x: number; y: number } | null): void {
 
 function menuReturn(row: T): (() => HTMLElement | null) | undefined {
     const held = isMenuOf(row) ? rowMenu.value!.row : null;
-    return props.rowActivatable && held !== null
+    return rowsFocusable.value && held !== null
         ? () => (held.isConnected ? held : null)
         : undefined;
 }
@@ -800,14 +1060,19 @@ const atBody = (): boolean =>
 
 // Puts focus on the body row now at `index` (else the last), if focus is nowhere. A menu opened
 // from the leaving row returns focus to its trigger, which has left the document, AFTER the rows
-// have changed, so the move is tried again on the next task and once more shortly after.
-function settleFocus(tbody: Element, index: number): void {
+// have changed, so the move is tried again on the next task and once more shortly after. A tree
+// row that left under a closed ancestor names that ancestor (`toKey`), which is taken first.
+function settleFocus(tbody: Element, index: number, toKey: string | number | null = null): void {
     const go = (): boolean => {
         if (!tbody.isConnected || !atBody()) {
             return false;
         }
         const rows = bodyRowsOf(tbody);
-        rows[Math.min(index, rows.length - 1)]?.focus();
+        const ancestor =
+            toKey === null
+                ? undefined
+                : rows.find((el) => el.getAttribute('data-row-key') === String(toKey));
+        (ancestor ?? rows[Math.min(index, rows.length - 1)])?.focus();
         return true;
     };
     if (!go()) {
@@ -865,21 +1130,21 @@ watch(drawnKeys, async (keys) => {
     const index = bodyRowsOf(tbody).indexOf(row);
     await nextTick();
     if (left) {
-        settleFocus(tbody, index);
+        settleFocus(tbody, index, isTree.value ? drawnAncestor(last, keys) : null);
     } else if (row.isConnected && atBody()) {
         (active instanceof HTMLElement && row.contains(active) ? active : row).focus();
     }
 });
 
 function rowTabindex(row: T): 0 | -1 | undefined {
-    if (!props.rowActivatable) {
+    if (!rowsFocusable.value) {
         return undefined;
     }
     return props.rowKey(row) === stopKey.value ? 0 : -1;
 }
 
 function onRowFocusin(row: T): void {
-    if (props.rowActivatable) {
+    if (rowsFocusable.value) {
         lastFocusedKey.value = props.rowKey(row);
     }
 }
@@ -889,7 +1154,7 @@ function onRowFocusin(row: T): void {
 // are not among them, and a row of a folded group is not in the document.
 function onRowKeydown(event: KeyboardEvent, row: T): void {
     const element = event.currentTarget;
-    if (!props.rowActivatable || !(element instanceof HTMLElement)) {
+    if (!rowsFocusable.value || !(element instanceof HTMLElement)) {
         return;
     }
     // The ContextMenu key and Shift+F10 on the row itself open its menu under the kebab, and hold
@@ -908,8 +1173,28 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
         return;
     }
     const siblings = bodyRowsOf(element.parentElement ?? element);
+    const info = treeOf(row);
+    const plainKey =
+        event.target === element &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey;
+    const treeAction = info !== undefined && plainKey ? treeKeyAction(event.key, info) : null;
+    if (info !== undefined && treeAction !== null) {
+        event.preventDefault();
+        if (treeAction === 'open' || treeAction === 'close') {
+            setOpen(info.key, treeAction === 'open');
+        } else if (treeAction === 'first-child') {
+            siblings[siblings.indexOf(element) + 1]?.focus();
+        } else {
+            siblings.find((el) => el.getAttribute('data-row-key') === String(info.parent))?.focus();
+        }
+        return;
+    }
     const action = rowKeyAction(event, siblings.indexOf(element), siblings.length);
-    if (action === null) {
+    // A tree row without `rowActivatable` moves, and Enter does nothing.
+    if (action === null || (action.type === 'activate' && !props.rowActivatable)) {
         return;
     }
     event.preventDefault();
@@ -923,6 +1208,25 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
         siblings[action.index]?.focus();
     }
 }
+
+// The table element is drawn by `Table`, whose attributes land on its scrolling box, so the
+// treegrid role is written on the element itself, and taken off again when the tree goes.
+let wroteRole = false;
+function syncRole(): void {
+    const table = rootEl.value?.querySelector(':scope > [data-slot="table-container"] > table');
+    if (!(table instanceof HTMLElement)) {
+        return;
+    }
+    if (isTree.value) {
+        table.setAttribute('role', 'treegrid');
+        wroteRole = true;
+    } else if (wroteRole) {
+        table.removeAttribute('role');
+        wroteRole = false;
+    }
+}
+onMounted(syncRole);
+onUpdated(syncRole);
 
 // The ColumnMenu bound to this table. Created once so its identity is stable across
 // re-renders: a fresh component per render would remount the menu and close its panel. The
@@ -1067,15 +1371,17 @@ const BoundColumnMenu: FunctionalComponent = () =>
                             <template v-for="row in section.rows" :key="rowKey(row)">
                                 <TableRow
                                     data-testid="data-table-row"
-                                    :data-body-row="rowActivatable ? '' : undefined"
+                                    :data-body-row="rowsFocusable ? '' : undefined"
                                     :data-row-key="rowKey(row)"
                                     :data-state="
                                         hasSelection && isChosen(row) ? 'selected' : undefined
                                     "
                                     :tabindex="rowTabindex(row)"
+                                    v-bind="treeRowAttrs(row)"
                                     :class="
                                         cn(
-                                            rowActivatable && ['cursor-pointer', ROW_FOCUS_RING],
+                                            rowActivatable && 'cursor-pointer',
+                                            rowsFocusable && ROW_FOCUS_RING,
                                             hasExpansion && isExpanded(row) && 'border-b-0',
                                             hasSelection && SELECTED_ROW_WASH,
                                         )
@@ -1125,56 +1431,69 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             )
                                         "
                                     >
-                                        <Tooltip
-                                            v-if="column.truncate"
-                                            :as="
-                                                cut.has(cellId(row, column)) &&
-                                                (linkIn(row, column) === undefined ||
-                                                    linkLabel(row) === undefined)
-                                                    ? 'label'
-                                                    : 'description'
-                                            "
-                                            :disabled="!cut.has(cellId(row, column))"
-                                        >
-                                            <template #trigger>
-                                                <component
-                                                    :is="rowDoor(linkIn(row, column)!).is"
-                                                    v-if="linkIn(row, column) !== undefined"
-                                                    :ref="
-                                                        (el: unknown) =>
-                                                            track(cellId(row, column), el)
-                                                    "
-                                                    v-bind="rowDoor(linkIn(row, column)!).bind"
-                                                    data-slot="data-table-row-link"
-                                                    :aria-label="linkLabel(row)"
-                                                    :class="cn(ROW_LINK, CELL_TEXT)"
-                                                    ><slot :name="`cell:${column.key}`" :row="row"
-                                                /></component>
-                                                <span
-                                                    v-else
-                                                    :ref="(el) => track(cellId(row, column), el)"
-                                                    data-slot="data-table-cell-text"
-                                                    :tabindex="
-                                                        cut.has(cellId(row, column)) ? 0 : undefined
-                                                    "
-                                                    :class="cn(CELL_TEXT, CUT_TEXT_FOCUS)"
-                                                    ><slot :name="`cell:${column.key}`" :row="row"
-                                                /></span>
+                                        <TreeFrame :frame="frameOf(row, column)">
+                                            <Tooltip
+                                                v-if="column.truncate"
+                                                :as="
+                                                    cut.has(cellId(row, column)) &&
+                                                    (linkIn(row, column) === undefined ||
+                                                        linkLabel(row) === undefined)
+                                                        ? 'label'
+                                                        : 'description'
+                                                "
+                                                :disabled="!cut.has(cellId(row, column))"
+                                            >
+                                                <template #trigger>
+                                                    <component
+                                                        :is="rowDoor(linkIn(row, column)!).is"
+                                                        v-if="linkIn(row, column) !== undefined"
+                                                        :ref="
+                                                            (el: unknown) =>
+                                                                track(cellId(row, column), el)
+                                                        "
+                                                        v-bind="rowDoor(linkIn(row, column)!).bind"
+                                                        data-slot="data-table-row-link"
+                                                        :aria-label="linkLabel(row)"
+                                                        :class="cn(ROW_LINK, CELL_TEXT)"
+                                                        ><slot
+                                                            :name="`cell:${column.key}`"
+                                                            :row="row"
+                                                    /></component>
+                                                    <span
+                                                        v-else
+                                                        :ref="
+                                                            (el) => track(cellId(row, column), el)
+                                                        "
+                                                        data-slot="data-table-cell-text"
+                                                        :tabindex="
+                                                            cut.has(cellId(row, column))
+                                                                ? 0
+                                                                : undefined
+                                                        "
+                                                        :class="cn(CELL_TEXT, CUT_TEXT_FOCUS)"
+                                                        ><slot
+                                                            :name="`cell:${column.key}`"
+                                                            :row="row"
+                                                    /></span>
+                                                </template>
+                                                <template #content>{{
+                                                    cutText.get(cellId(row, column))
+                                                }}</template>
+                                            </Tooltip>
+                                            <component
+                                                :is="rowDoor(linkIn(row, column)!).is"
+                                                v-else-if="linkIn(row, column) !== undefined"
+                                                v-bind="rowDoor(linkIn(row, column)!).bind"
+                                                data-slot="data-table-row-link"
+                                                :aria-label="linkLabel(row)"
+                                                :class="ROW_LINK"
+                                                ><slot :name="`cell:${column.key}`" :row="row"
+                                            /></component>
+                                            <slot v-else :name="`cell:${column.key}`" :row="row" />
+                                            <template v-if="$slots['expand-icon']" #expand-icon>
+                                                <slot name="expand-icon" />
                                             </template>
-                                            <template #content>{{
-                                                cutText.get(cellId(row, column))
-                                            }}</template>
-                                        </Tooltip>
-                                        <component
-                                            :is="rowDoor(linkIn(row, column)!).is"
-                                            v-else-if="linkIn(row, column) !== undefined"
-                                            v-bind="rowDoor(linkIn(row, column)!).bind"
-                                            data-slot="data-table-row-link"
-                                            :aria-label="linkLabel(row)"
-                                            :class="ROW_LINK"
-                                            ><slot :name="`cell:${column.key}`" :row="row"
-                                        /></component>
-                                        <slot v-else :name="`cell:${column.key}`" :row="row" />
+                                        </TreeFrame>
                                     </TableCell>
                                     <TableCell
                                         v-if="hasActions"

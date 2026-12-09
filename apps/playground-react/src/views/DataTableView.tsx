@@ -2,6 +2,7 @@ import { Fragment, useState, type MouseEvent, type ReactNode } from 'react';
 import {
     Button,
     Card,
+    Checkbox,
     ConfirmDialog,
     DataTable,
     ExpandCaret,
@@ -287,6 +288,47 @@ const partColumns: DataTableColumn[] = [
 const partLines = repairJobs[0]?.parts ?? [];
 const noSort: TableSort = null;
 
+// "Parts on the shelf, as a tree": seven levels deep in one branch, so the indent limit shows.
+interface ShelfPart {
+    id: string;
+    parent: string | null;
+    name: string;
+    stock: number;
+    shelf: string;
+}
+const SHELF = 'datatable-tree';
+const shelfParts: ShelfPart[] = [
+    { id: 'brakes', parent: null, name: 'Brakes', stock: 30, shelf: 'B' },
+    { id: 'disc', parent: 'brakes', name: 'Disc brakes', stock: 30, shelf: 'B2' },
+    { id: 'pads', parent: 'disc', name: 'Brake pads', stock: 20, shelf: 'B2' },
+    { id: 'resin', parent: 'pads', name: 'Brake pads, resin', stock: 12, shelf: 'B2' },
+    { id: 'sintered', parent: 'pads', name: 'Sintered', stock: 8, shelf: 'B2' },
+    { id: 'four', parent: 'sintered', name: 'Four-piston fit', stock: 8, shelf: 'B2' },
+    { id: 'finned', parent: 'four', name: 'Finned', stock: 4, shelf: 'B2' },
+    { id: 'pairs', parent: 'finned', name: 'Pads, finned, 2 pairs', stock: 4, shelf: 'B2' },
+    { id: 'rotor', parent: 'disc', name: 'Disc rotor, 160 mm', stock: 6, shelf: 'B2' },
+    { id: 'rim', parent: 'brakes', name: 'Rim brakes', stock: 0, shelf: 'B3' },
+    { id: 'blocks', parent: 'rim', name: 'Rim brake blocks', stock: 0, shelf: 'B3' },
+    { id: 'drive', parent: null, name: 'Drivetrain', stock: 41, shelf: 'D' },
+    { id: 'chains', parent: 'drive', name: 'Chains', stock: 18, shelf: 'D1' },
+    { id: 'chain11', parent: 'chains', name: 'Chain, 11-speed', stock: 11, shelf: 'D1' },
+    { id: 'chain12', parent: 'chains', name: 'Chain, 12-speed', stock: 7, shelf: 'D1' },
+    { id: 'cassette', parent: 'drive', name: 'Cassette, 11-34', stock: 23, shelf: 'D2' },
+];
+const shelfById = new Map(shelfParts.map((part) => [part.id, part]));
+const shelfColumns: DataTableColumn[] = [
+    { key: 'name', label: 'Part' },
+    { key: 'stock', label: 'Stock', align: 'right' },
+    { key: 'shelf', label: 'Shelf' },
+];
+function shelfPath(part: ShelfPart): string[] {
+    const out: string[] = [];
+    for (let at = shelfById.get(part.parent ?? ''); at; at = shelfById.get(at.parent ?? '')) {
+        out.unshift(at.name);
+    }
+    return out;
+}
+
 // "Rows that are links": four jobs, each row a link to its job card.
 const linkRows = repairJobs.slice(0, 4);
 const linkColumns: DataTableColumn[] = [
@@ -392,6 +434,18 @@ export function DataTableView() {
     const [partKeys, setPartKeys] = useState(() => defaultVisibleKeys(partColumns));
     const [keyVisible, setKeyVisible] = useState(() => defaultVisibleKeys(keyColumns));
     const [keyOpened, setKeyOpened] = useState('nothing yet');
+    const [shelfVisible, setShelfVisible] = useState(() => defaultVisibleKeys(shelfColumns));
+    const [shelfOpen, setShelfOpen] = useState<(string | number)[]>([
+        'brakes',
+        'disc',
+        'pads',
+        'sintered',
+        'four',
+        'finned',
+    ]);
+    const [shelfChosen, setShelfChosen] = useState<(string | number)[]>(['rotor']);
+    const [shelfFlat, setShelfFlat] = useState(false);
+    const [shelfOpened, setShelfOpened] = useState('nothing yet');
     const [lastRoute, setLastRoute] = useState('none yet');
     const [ownKeys, setOwnKeys] = useState<string[]>(OWN_KEYS);
     const [smallSort, setSmallSort] = useState<TableSort>({ column: 'id', direction: 'asc' });
@@ -611,6 +665,46 @@ export function DataTableView() {
                             </Card>
                             <p className="text-muted-foreground mt-2 text-sm">
                                 Opened: <b className="text-foreground">{keyOpened}</b>
+                            </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Parts on the shelf, as a tree"
+                        note="`parentKey` draws each part under its parent: one 24px step per level, a caret that opens and closes a part's children, and a part with children in bold. The table is a treegrid with one tab stop: ArrowRight opens a part or moves into it, ArrowLeft closes it or moves to its parent, ArrowDown and ArrowUp walk the drawn rows, and Enter opens the row. The indent stops at four steps; the seven-deep pads start with a muted marker and name their path in a tooltip. Flat lists every part at level 1 with its path before the name."
+                    >
+                        <div data-testid={SHELF} className="max-w-xl">
+                            <label className="mb-2 flex items-center gap-2 text-sm">
+                                <Checkbox value={shelfFlat} onValueChange={setShelfFlat} />
+                                Flat list
+                            </label>
+                            <Card className="gap-0 py-3">
+                                <DataTable<ShelfPart>
+                                    visibleKeys={shelfVisible}
+                                    onVisibleKeysChange={setShelfVisible}
+                                    openKeys={shelfOpen}
+                                    onOpenKeysChange={setShelfOpen}
+                                    selectedKeys={shelfChosen}
+                                    onSelectedKeysChange={setShelfChosen}
+                                    sort={noSort}
+                                    columnMenu={false}
+                                    rowActivatable
+                                    columns={shelfColumns}
+                                    rows={shelfParts}
+                                    rowKey={(part) => part.id}
+                                    parentKey={(part) => part.parent}
+                                    rowPath={shelfPath}
+                                    rowLabel={(part) => part.name}
+                                    treeFlat={shelfFlat}
+                                    onRowActivate={(part) => setShelfOpened(part.name)}
+                                    cells={{
+                                        name: ({ row }) => row.name,
+                                        stock: ({ row }) => row.stock,
+                                        shelf: ({ row }) => row.shelf,
+                                    }}
+                                />
+                            </Card>
+                            <p className="text-muted-foreground mt-2 text-sm">
+                                Opened: <b className="text-foreground">{shelfOpened}</b>
                             </p>
                         </div>
                     </DemoBlock>
