@@ -1,11 +1,12 @@
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 // The package barrel, not `./Pagination.vue`: the slot cases below have to mount what a
 // consumer mounts, so the whole suite does.
 import { Pagination } from '../../index';
+import type { PageSize, PerPageChoice } from '@noix-dev/brix-core';
 
 const base = { currentPage: 2, lastPage: 4, total: 83, perPage: 25 };
 const paged = { currentPage: 2, lastPage: 13, total: 312, perPage: 25 };
@@ -578,6 +579,98 @@ describe('Pagination', () => {
             const svg = trigger(wrapper).find('svg');
             expect(svg.exists()).toBe(true);
             expect(svg.attributes('aria-hidden')).toBe('true');
+        });
+    });
+
+    describe('your own sizes and wording', () => {
+        const optionTestids = (): string[] =>
+            [
+                ...document.body.querySelectorAll<HTMLElement>(
+                    '[data-testid^="page-size-option-"]',
+                ),
+            ].map((row) => row.dataset.testid ?? '');
+        const checked = (): Element[] => [
+            ...document.body.querySelectorAll('[role="menuitemradio"][aria-checked="true"]'),
+        ];
+
+        // Fails if: the list stops being the caller's, in the caller's order.
+        it('offers the sizes it is given, in order', async () => {
+            const wrapper = await mountSwitch({ pageSizes: [10, 25, 50, 100], perPage: 25 });
+            await openSwitch(wrapper);
+            expect(optionTestids()).toEqual([
+                'page-size-option-10',
+                'page-size-option-25',
+                'page-size-option-50',
+                'page-size-option-100',
+                'page-size-option-all',
+            ]);
+        });
+
+        // Fails if: a size outside the list is shown as another size, or ticks a row.
+        it('shows the real size when it is not offered', async () => {
+            const wrapper = await mountSwitch({ pageSizes: [10, 25, 50], perPage: 100 });
+            expect(trigger(wrapper).text()).toBe('100 per page');
+            expect(trigger(wrapper).attributes('aria-label')).toContain('100 per page');
+            await openSwitch(wrapper);
+            expect(checked()).toEqual([]);
+        });
+
+        // Fails if: an offered size is coerced to one of the default sizes.
+        it('emits an offered size as given', async () => {
+            const wrapper = await mountSwitch({ pageSizes: [10, 25, 50, 100], perPage: 25 });
+            await choose(wrapper, 100);
+            expect(wrapper.emitted('update:perPage')).toEqual([[100]]);
+        });
+
+        // Fails if: a size that is not a positive integer, or a repeat, becomes a row.
+        it('drops sizes that are not positive integers and repeats', async () => {
+            const wrapper = await mountSwitch({ pageSizes: [0, 25, 25, 2.5, -1], perPage: 25 });
+            await openSwitch(wrapper);
+            expect(optionTestids()).toEqual(['page-size-option-25', 'page-size-option-all']);
+        });
+
+        // Fails if: an empty list draws a separator with nothing above it.
+        it('draws only show-all for an empty list', async () => {
+            const wrapper = await mountSwitch({ pageSizes: [], perPage: 25 });
+            await openSwitch(wrapper);
+            expect(optionTestids()).toEqual(['page-size-option-all']);
+            expect(document.body.querySelector('[role="separator"]')).toBeNull();
+        });
+
+        // Fails if: rangeLabel is not handed the shown range.
+        it('says the range with rangeLabel', () => {
+            const wrapper = mountPager({
+                ...paged,
+                rangeLabel: (from: number, to: number, total: number) =>
+                    total === 0 ? 'No jobs' : `${from}–${to} of ${total} jobs`,
+            });
+            expect(rangeOf(wrapper)).toBe('26–50 of 312 jobs');
+        });
+
+        // Fails if: an empty list keeps the contract's own wording beside a rangeLabel.
+        it('asks rangeLabel for the empty list too', () => {
+            const rangeLabel = vi.fn((_from: number, _to: number, total: number) =>
+                total === 0 ? 'No jobs' : 'some jobs',
+            );
+            const wrapper = mountPager({
+                currentPage: 1,
+                lastPage: 0,
+                total: 0,
+                perPage: 25,
+                rangeLabel,
+            });
+            expect(rangeLabel).toHaveBeenLastCalledWith(0, 0, 0);
+            expect(rangeOf(wrapper)).toBe('No jobs');
+        });
+
+        // Fails to compile if: the size event's argument stops following the sizes.
+        it('types the size event by the sizes it is given', () => {
+            type SizeEvent<S extends number> = Parameters<
+                NonNullable<Parameters<typeof Pagination<S>>[0]['onUpdate:perPage']>
+            >[0];
+            expectTypeOf<SizeEvent<PageSize>>().toEqualTypeOf<PerPageChoice>();
+            expectTypeOf<SizeEvent<10 | 25 | 100>>().toEqualTypeOf<10 | 25 | 100 | 'all'>();
+            expect(h(Pagination, { ...paged, pageSizes: [10, 25, 100] })).toBeTruthy();
         });
     });
 });

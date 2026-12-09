@@ -1,9 +1,9 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="S extends number = PageSize">
 import {
     asPageSize,
     formatLabel,
     PAGE_SIZE_OPTIONS,
-    type PerPageChoice,
+    type PageSize,
     SHOW_ALL_LIMIT,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
@@ -84,6 +84,16 @@ import {
  * `next-icon` on the arrows. The arrows default to the characters ‹ and ›, which are text, not
  * an SVG, and are hidden from assistive technology: the buttons are named by `aria-label`.
  *
+ * YOUR OWN SIZES. `pageSizes` replaces the offered list: positive integers only, each once, in the
+ * order given, with "Show all" below its separator as always (an empty list offers only that). On
+ * this path the button shows the real `perPage` even when it is not in the list, and then no row
+ * is ticked; a pick is reported as the size given. The component is generic over the sizes, so
+ * the size event carries the caller's own type. Without `pageSizes` the list is
+ * `PAGE_SIZE_OPTIONS` and every type is as before.
+ *
+ * `rangeLabel` replaces the range text in every state: it is called with the shown range and the
+ * total, and with `(0, 0, 0)` for an empty list.
+ *
  * Test ids are fixed (`page-range`, `page-prev`, `page-next`, `page-size-select`,
  * `page-size-option-{size|all}`, `page-limit-hint`, `page-show-all-dialog`), because the family
  * is one fixed shape; `data-testid` and `class` given to `Pagination` itself reach its root.
@@ -106,8 +116,24 @@ const props = withDefaults(
         pageSizeSwitch?: boolean;
         /** True while the list shows all entries (up to the cap): the switch reads "All". */
         showAll?: boolean;
+        /**
+         * The sizes the switch offers, in order; positive integers only, each once. Defaults to
+         * `PAGE_SIZE_OPTIONS`.
+         */
+        pageSizes?: readonly S[];
+        /**
+         * Replaces the range text: receives the first and the last entry shown and the total, and
+         * `(0, 0, 0)` for an empty list.
+         */
+        rangeLabel?: (from: number, to: number, total: number) => string;
     }>(),
-    { pageLabel: undefined, pageSizeSwitch: false, showAll: false },
+    {
+        pageLabel: undefined,
+        pageSizeSwitch: false,
+        showAll: false,
+        pageSizes: undefined,
+        rangeLabel: undefined,
+    },
 );
 
 const emit = defineEmits<{
@@ -120,7 +146,7 @@ const emit = defineEmits<{
      * The page size a reader chose. The list resets to page 1 itself; the pager never also emits
      * `update:page`.
      */
-    (e: 'update:perPage', choice: PerPageChoice): void;
+    (e: 'update:perPage', choice: S | 'all'): void;
 }>();
 
 defineSlots<{
@@ -172,27 +198,51 @@ const pageText = computed(() =>
 
 const rangeText = computed(() => {
     if (props.total === 0) {
-        return labels.value.pagerEmpty;
+        return props.rangeLabel !== undefined ? props.rangeLabel(0, 0, 0) : labels.value.pagerEmpty;
+    }
+    const from = (current.value - 1) * props.perPage + 1;
+    const to = Math.min(current.value * props.perPage, props.total);
+    if (props.rangeLabel !== undefined) {
+        return props.rangeLabel(from, to, props.total);
     }
 
-    return formatLabel(labels.value.pagerRange, {
-        from: (current.value - 1) * props.perPage + 1,
-        to: Math.min(current.value * props.perPage, props.total),
-        total: props.total,
-    });
+    return formatLabel(labels.value.pagerRange, { from, to, total: props.total });
 });
 
 const showLimitHint = computed(() => props.showAll && props.total > SHOW_ALL_LIMIT);
 
-/** Always what the list is really using (the props), never the last thing picked. */
-const selected = computed<string>(() =>
-    props.showAll ? 'all' : String(asPageSize(props.perPage)),
+/**
+ * The sizes on offer: the caller's, as positive integers each once in the order given, or the
+ * package's list.
+ */
+const offered = computed<readonly number[]>(() => {
+    if (props.pageSizes === undefined) {
+        return PAGE_SIZE_OPTIONS;
+    }
+    const out: number[] = [];
+    for (const size of props.pageSizes) {
+        if (Number.isInteger(size) && size > 0 && !out.includes(size)) {
+            out.push(size);
+        }
+    }
+    return out;
+});
+
+/**
+ * The size the switch names. With `pageSizes` it is the real `perPage`, offered or not; without,
+ * a size outside the list still reads as the default size, as it always has.
+ */
+const shownSize = computed<number>(() =>
+    props.pageSizes !== undefined ? props.perPage : asPageSize(props.perPage),
 );
+
+/** Always what the list is really using (the props), never the last thing picked. */
+const selected = computed<string>(() => (props.showAll ? 'all' : String(shownSize.value)));
 
 const selectedLabel = computed(() =>
     props.showAll
         ? labels.value.pagerShowAllActive
-        : formatLabel(labels.value.pagerPerPage, { size: asPageSize(props.perPage) }),
+        : formatLabel(labels.value.pagerPerPage, { size: shownSize.value }),
 );
 
 const confirmOpen = ref(false);
@@ -208,7 +258,11 @@ function pick(value: string): void {
 
         return;
     }
-    emit('update:perPage', asPageSize(Number(value)));
+    // An offered size is reported as given; the package's own list keeps its coercion.
+    emit(
+        'update:perPage',
+        props.pageSizes !== undefined ? (Number(value) as S) : (asPageSize(Number(value)) as S),
+    );
 }
 
 function confirmShowAll(): void {
@@ -250,7 +304,7 @@ function confirmShowAll(): void {
                          row's `select`, so a pick is reported and never applied here. -->
                     <MenuRadioGroup :model-value="selected">
                         <MenuRadioItem
-                            v-for="size in PAGE_SIZE_OPTIONS"
+                            v-for="size in offered"
                             :key="size"
                             :value="String(size)"
                             :data-testid="`page-size-option-${size}`"
@@ -258,7 +312,7 @@ function confirmShowAll(): void {
                         >
                             {{ formatLabel(labels.pagerPerPage, { size }) }}
                         </MenuRadioItem>
-                        <MenuSeparator />
+                        <MenuSeparator v-if="offered.length > 0" />
                         <MenuRadioItem
                             value="all"
                             data-testid="page-size-option-all"

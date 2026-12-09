@@ -1,12 +1,13 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { StrictMode, type ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 // The package barrel, not `./Pagination`: the node props below have to be mounted the way a
 // consumer mounts them, so the whole suite does.
 import { Pagination } from '../../index';
 import type { PaginationProps } from './Pagination';
+import type { PerPageChoice } from '@noix-dev/brix-core';
 import * as family from './index';
 
 installDomShims();
@@ -35,7 +36,7 @@ const range = () => byTestId('page-range')!.textContent;
 const prev = () => byTestId('page-prev') as HTMLButtonElement;
 const next = () => byTestId('page-next') as HTMLButtonElement;
 
-type Props = Partial<PaginationProps>;
+type Props = Partial<PaginationProps<number>>;
 
 /**
  * Mounts a pager whose two callbacks are spies, and returns a `setProps` that re-renders it
@@ -44,12 +45,12 @@ type Props = Partial<PaginationProps>;
 function mountPager(props: Props = {}, wrap: (node: ReactElement) => ReactElement = (n) => n) {
     const onPageChange = vi.fn();
     const onPerPageChange = vi.fn();
-    let current: PaginationProps = {
+    let current: PaginationProps<number> = {
         ...base,
         onPageChange,
         onPerPageChange,
         ...props,
-    } as PaginationProps;
+    } as PaginationProps<number>;
     const result = render(wrap(<Pagination {...current} />));
     const setProps = async (nextProps: Props) => {
         current = { ...current, ...nextProps };
@@ -809,6 +810,113 @@ describe('Pagination', () => {
                 expect(button.className.split(/\s+/)).toContain('text-foreground');
             }
             expect(trigger().getAttribute('data-value')).toBe('25');
+        });
+    });
+
+    describe('your own sizes and wording', () => {
+        const optionTestids = (): string[] =>
+            [
+                ...document.body.querySelectorAll<HTMLElement>(
+                    '[data-testid^="page-size-option-"]',
+                ),
+            ].map((row) => row.dataset.testid ?? '');
+        const checked = (): Element[] => [
+            ...document.body.querySelectorAll('[role="menuitemradio"][aria-checked="true"]'),
+        ];
+
+        // Fails if: the list stops being the caller's, in the caller's order.
+        it('offers the sizes it is given, in order', async () => {
+            await mountSwitch({ pageSizes: [10, 25, 50, 100], perPage: 25 });
+            await openSwitch();
+            expect(optionTestids()).toEqual([
+                'page-size-option-10',
+                'page-size-option-25',
+                'page-size-option-50',
+                'page-size-option-100',
+                'page-size-option-all',
+            ]);
+        });
+
+        // Fails if: a size outside the list is shown as another size, or ticks a row.
+        it('shows the real size when it is not offered', async () => {
+            await mountSwitch({ pageSizes: [10, 25, 50], perPage: 100 });
+            expect(trigger().textContent).toBe('100 per page');
+            expect(trigger().getAttribute('aria-label')).toContain('100 per page');
+            await openSwitch();
+            expect(checked()).toEqual([]);
+        });
+
+        // Fails if: an offered size is coerced to one of the default sizes.
+        it('emits an offered size as given', async () => {
+            const { onPerPageChange } = await mountSwitch({
+                pageSizes: [10, 25, 50, 100],
+                perPage: 25,
+            });
+            await choose(100);
+            expect(onPerPageChange.mock.calls).toEqual([[100]]);
+        });
+
+        // Fails if: a size that is not a positive integer, or a repeat, becomes a row.
+        it('drops sizes that are not positive integers and repeats', async () => {
+            await mountSwitch({ pageSizes: [0, 25, 25, 2.5, -1], perPage: 25 });
+            await openSwitch();
+            expect(optionTestids()).toEqual(['page-size-option-25', 'page-size-option-all']);
+        });
+
+        // Fails if: an empty list draws a separator with nothing above it.
+        it('draws only show-all for an empty list', async () => {
+            await mountSwitch({ pageSizes: [], perPage: 25 });
+            await openSwitch();
+            expect(optionTestids()).toEqual(['page-size-option-all']);
+            expect(document.body.querySelector('[role="separator"]')).toBeNull();
+        });
+
+        // Fails if: rangeLabel is not handed the shown range.
+        it('says the range with rangeLabel', () => {
+            render(
+                <Pagination
+                    {...paged}
+                    rangeLabel={(from, to, total) =>
+                        total === 0 ? 'No jobs' : `${from}–${to} of ${total} jobs`
+                    }
+                />,
+            );
+            expect(range()).toBe('26–50 of 312 jobs');
+        });
+
+        // Fails if: an empty list keeps the contract's own wording beside a rangeLabel.
+        it('asks rangeLabel for the empty list too', () => {
+            const rangeLabel = vi.fn((_from: number, _to: number, total: number) =>
+                total === 0 ? 'No jobs' : 'some jobs',
+            );
+            render(
+                <Pagination
+                    currentPage={1}
+                    lastPage={0}
+                    total={0}
+                    perPage={25}
+                    rangeLabel={rangeLabel}
+                />,
+            );
+            expect(rangeLabel).toHaveBeenLastCalledWith(0, 0, 0);
+            expect(range()).toBe('No jobs');
+        });
+
+        // Fails to compile if: the size handler's argument stops following the sizes.
+        it('types the size handler by the sizes it is given', () => {
+            expectTypeOf<NonNullable<PaginationProps['onPerPageChange']>>()
+                .parameter(0)
+                .toEqualTypeOf<PerPageChoice>();
+            const own = (
+                <Pagination
+                    {...paged}
+                    pageSizes={[10, 25, 100] as const}
+                    onPerPageChange={(choice) => {
+                        expectTypeOf(choice).toEqualTypeOf<10 | 25 | 100 | 'all'>();
+                    }}
+                />
+            );
+            expect(own).toBeTruthy();
         });
     });
 });

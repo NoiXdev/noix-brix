@@ -28,6 +28,20 @@ const perPage = ref(25);
 const showAll = ref(false);
 const lastPage = computed(() => Math.max(1, Math.ceil(total / perPage.value)));
 
+// Your own sizes: a list view that offers its own steps and words its own range.
+const ownSizes = [10, 25, 50, 100] as const;
+const ownTotal = 412;
+const ownPage = ref(1);
+const ownPerPage = ref<number>(100);
+const ownLastPage = computed(() => Math.max(1, Math.ceil(ownTotal / ownPerPage.value)));
+function jobsRange(from: number, to: number, count: number): string {
+    return count === 0 ? 'No jobs' : `${from}–${to} of ${count} jobs`;
+}
+function setOwnPerPage(choice: (typeof ownSizes)[number] | 'all'): void {
+    ownPerPage.value = choice === 'all' ? SHOW_ALL_LIMIT : choice;
+    ownPage.value = 1;
+}
+
 function setPerPage(choice: PerPageChoice): void {
     showAll.value = choice === 'all';
     perPage.value = choice === 'all' ? SHOW_ALL_LIMIT : choice;
@@ -212,6 +226,36 @@ const openStates: OpenState[] = [
                         :total="1234"
                         :per-page="500"
                         show-all
+                        page-size-switch
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Your own sizes and wording"
+                note="The first offers 10, 25, 50 and 100 and words its own range. The second was
+                      handed 200, a size it does not offer: the button names 200 and no row is
+                      ticked."
+            >
+                <div class="grid max-w-xl gap-4">
+                    <Pagination
+                        :current-page="ownPage"
+                        :last-page="ownLastPage"
+                        :total="ownTotal"
+                        :per-page="ownPerPage"
+                        :page-sizes="ownSizes"
+                        :range-label="jobsRange"
+                        page-size-switch
+                        @update:page="ownPage = $event"
+                        @update:per-page="setOwnPerPage"
+                    />
+                    <Pagination
+                        :current-page="1"
+                        :last-page="3"
+                        :total="412"
+                        :per-page="200"
+                        :page-sizes="ownSizes"
+                        :range-label="jobsRange"
                         page-size-switch
                     />
                 </div>

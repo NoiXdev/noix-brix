@@ -82,6 +82,24 @@
             "description": "True while the list shows all entries (up to the cap): the switch reads \"All\".",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "pageSizes",
+            "type": "readonly S[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The sizes the switch offers, in order; positive integers only, each once. Defaults to `PAGE_SIZE_OPTIONS`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rangeLabel",
+            "type": "(from: number, to: number, total: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Replaces the range text: receives the first and the last entry shown and the total, and `(0, 0, 0)` for an empty list.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:perPage"],
@@ -94,7 +112,7 @@
           },
           {
             "name": "update:perPage",
-            "payload": "choice: PerPageChoice",
+            "payload": "choice: S | 'all'",
             "description": "The page size a reader chose. The list resets to page 1 itself; the pager never also emits `update:page`.",
             "source": "brix"
           }
@@ -208,11 +226,29 @@
           },
           {
             "name": "onPerPageChange",
-            "type": "(choice: PerPageChoice) => void",
+            "type": "(choice: S | 'all') => void",
             "required": false,
             "default": null,
             "description": "The page size a reader chose. The list resets to page 1 itself; the pager never also calls `onPageChange`.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "pageSizes",
+            "type": "readonly S[]",
+            "required": false,
+            "default": null,
+            "description": "The sizes the switch offers, in order; positive integers only, each once. Defaults to `PAGE_SIZE_OPTIONS`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rangeLabel",
+            "type": "(from: number, to: number, total: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the range text: receives the first and the last entry shown and the total, and `(0, 0, 0)` for an empty list.",
+            "kind": "prop",
             "source": "brix"
           },
           {

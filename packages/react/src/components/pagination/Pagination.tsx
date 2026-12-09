@@ -2,7 +2,7 @@ import {
     asPageSize,
     formatLabel,
     PAGE_SIZE_OPTIONS,
-    type PerPageChoice,
+    type PageSize,
     SHOW_ALL_LIMIT,
 } from '@noix-dev/brix-core';
 import { useEffect, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
@@ -21,7 +21,10 @@ import {
     MenuTrigger,
 } from '../menu';
 
-export type PaginationProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+export type PaginationProps<S extends number = PageSize> = Omit<
+    ComponentPropsWithRef<'div'>,
+    'children'
+> & {
     /** The page the list holds, counted from 1; a page past the last one is shown as the last. */
     currentPage: number;
     /** The number of the last page; `0` before anything has loaded reads as page 1 of 1. */
@@ -45,7 +48,17 @@ export type PaginationProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
      * The page size a reader chose. The list resets to page 1 itself; the pager never also calls
      * `onPageChange`.
      */
-    onPerPageChange?: (choice: PerPageChoice) => void;
+    onPerPageChange?: (choice: S | 'all') => void;
+    /**
+     * The sizes the switch offers, in order; positive integers only, each once. Defaults to
+     * `PAGE_SIZE_OPTIONS`.
+     */
+    pageSizes?: readonly S[];
+    /**
+     * Replaces the range text: receives the first and the last entry shown and the total, and
+     * `(0, 0, 0)` for an empty list.
+     */
+    rangeLabel?: (from: number, to: number, total: number) => string;
     /** The glyph on the size button. Defaults to the package's own chevron. */
     triggerIcon?: ReactNode;
     /** The glyph on the previous-page arrow. Defaults to the character ‹. */
@@ -129,12 +142,22 @@ type Inputs = readonly [number, number, number, number];
  * the default. The arrows default to the characters ‹ and ›, which are text, not an SVG, and
  * are hidden from assistive technology: the buttons are named by `aria-label`.
  *
+ * YOUR OWN SIZES. `pageSizes` replaces the offered list: positive integers only, each once, in the
+ * order given, with "Show all" below its separator as always (an empty list offers only that). On
+ * this path the button shows the real `perPage` even when it is not in the list, and then no row
+ * is ticked; a pick is reported as the size given. The component is generic over the sizes, so
+ * `onPerPageChange` takes the caller's own type. Without `pageSizes` the list is
+ * `PAGE_SIZE_OPTIONS` and every type is as before.
+ *
+ * `rangeLabel` replaces the range text in every state: it is called with the shown range and the
+ * total, and with `(0, 0, 0)` for an empty list.
+ *
  * Test ids are fixed (`page-range`, `page-prev`, `page-next`, `page-size-select`,
  * `page-size-option-{size|all}`, `page-limit-hint`, `page-show-all-dialog`), because the family
  * is one fixed shape; `data-testid`, `className` and any other attribute given to `Pagination`
  * itself reach its root, which is always `data-slot="pagination"`.
  */
-export function Pagination({
+export function Pagination<S extends number = PageSize>({
     currentPage,
     lastPage,
     total,
@@ -144,12 +167,14 @@ export function Pagination({
     showAll = false,
     onPageChange,
     onPerPageChange,
+    pageSizes,
+    rangeLabel,
     triggerIcon,
     previousIcon,
     nextIcon,
     className,
     ...rest
-}: PaginationProps) {
+}: PaginationProps<S>) {
     const labels = useUiLabels();
 
     /** There is always a last page, even for an empty result: "page 1 of 1", never "0 / 0". */
@@ -186,23 +211,44 @@ export function Pagination({
             ? pageLabel(current, last)
             : formatLabel(labels.pagerPage, { current, last });
 
-    const rangeText =
-        total === 0
-            ? labels.pagerEmpty
-            : formatLabel(labels.pagerRange, {
-                  from: (current - 1) * perPage + 1,
-                  to: Math.min(current * perPage, total),
-                  total,
-              });
+    const from = (current - 1) * perPage + 1;
+    const to = Math.min(current * perPage, total);
+    let rangeText: string;
+    if (total === 0) {
+        rangeText = rangeLabel !== undefined ? rangeLabel(0, 0, 0) : labels.pagerEmpty;
+    } else {
+        rangeText =
+            rangeLabel !== undefined
+                ? rangeLabel(from, to, total)
+                : formatLabel(labels.pagerRange, { from, to, total });
+    }
 
     const showLimitHint = showAll && total > SHOW_ALL_LIMIT;
 
+    /**
+     * The sizes on offer: the caller's, as positive integers each once in the order given, or the
+     * package's list.
+     */
+    const offered: readonly number[] =
+        pageSizes === undefined
+            ? PAGE_SIZE_OPTIONS
+            : pageSizes.filter(
+                  (size, index) =>
+                      Number.isInteger(size) && size > 0 && pageSizes.indexOf(size) === index,
+              );
+
+    /**
+     * The size the switch names. With `pageSizes` it is the real `perPage`, offered or not;
+     * without, a size outside the list still reads as the default size, as it always has.
+     */
+    const shownSize = pageSizes !== undefined ? perPage : asPageSize(perPage);
+
     /** Always what the list is really using (the props), never the last thing picked. */
-    const selected = showAll ? 'all' : String(asPageSize(perPage));
+    const selected = showAll ? 'all' : String(shownSize);
 
     const selectedLabel = showAll
         ? labels.pagerShowAllActive
-        : formatLabel(labels.pagerPerPage, { size: asPageSize(perPage) });
+        : formatLabel(labels.pagerPerPage, { size: shownSize });
 
     const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -217,7 +263,10 @@ export function Pagination({
 
             return;
         }
-        onPerPageChange?.(asPageSize(Number(value)));
+        // An offered size is reported as given; the package's own list keeps its coercion.
+        onPerPageChange?.(
+            pageSizes !== undefined ? (Number(value) as S) : (asPageSize(Number(value)) as S),
+        );
     }
 
     function confirmShowAll(): void {
@@ -261,7 +310,7 @@ export function Pagination({
                             {/* The group's value only draws the tick from the props; choosing is
                                 each row's `onSelect`, so a pick is reported and never applied here. */}
                             <MenuRadioGroup value={selected}>
-                                {PAGE_SIZE_OPTIONS.map((size) => (
+                                {offered.map((size) => (
                                     <MenuRadioItem
                                         key={size}
                                         value={String(size)}
@@ -271,7 +320,7 @@ export function Pagination({
                                         {formatLabel(labels.pagerPerPage, { size })}
                                     </MenuRadioItem>
                                 ))}
-                                <MenuSeparator />
+                                {offered.length > 0 ? <MenuSeparator /> : null}
                                 <MenuRadioItem
                                     value="all"
                                     data-testid="page-size-option-all"

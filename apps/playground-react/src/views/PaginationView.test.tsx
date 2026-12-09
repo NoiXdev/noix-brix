@@ -56,9 +56,13 @@ describe('the pagination page', () => {
         expect(text).toContain('With the size switch, and without');
         expect(text).toContain('Nothing, one page, and a page past the end');
         expect(text).toContain('Showing everything, past the cap');
+        expect(text).toContain('Your own sizes and wording');
         expect(text).toContain('Its own glyphs');
         expect(text).toContain('Under a list that a filter narrows');
-        expect(document.body.querySelectorAll('[data-slot="pagination"]')).toHaveLength(8);
+        expect(document.body.querySelectorAll('[data-slot="pagination"]')).toHaveLength(10);
+        // The unoffered size reads as itself, and the caller's wording replaces the range.
+        expect(text).toContain('200 per page');
+        expect(text).toContain('1–100 of 412 jobs');
         expect(menus()).toBe(0);
     });
 

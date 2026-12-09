@@ -28,6 +28,13 @@ const total = 312;
 // is slow to correct itself is exactly the case it must not lie in.
 const PART_PAGE_SIZE = 5;
 
+// Your own sizes: a list view that offers its own steps and words its own range.
+const ownSizes = [10, 25, 50, 100] as const;
+const ownTotal = 412;
+function jobsRange(from: number, to: number, count: number): string {
+    return count === 0 ? 'No jobs' : `${from}–${to} of ${count} jobs`;
+}
+
 /**
  * What the page hands the contrast instrument on top of the resting page. The page-size menu
  * and the show-all prompt draw nothing until they are open, and both are portalled to
@@ -137,6 +144,15 @@ export function PaginationView() {
         setPage(1);
     }
 
+    const [ownPage, setOwnPage] = useState(1);
+    const [ownPerPage, setOwnPerPage] = useState<number>(100);
+    const ownLastPage = Math.max(1, Math.ceil(ownTotal / ownPerPage));
+
+    function pickOwnSize(choice: (typeof ownSizes)[number] | 'all'): void {
+        setOwnPerPage(choice === 'all' ? SHOW_ALL_LIMIT : choice);
+        setOwnPage(1);
+    }
+
     const [filter, setFilter] = useState('');
     const [partsPage, setPartsPage] = useState(3);
     const matching = spareParts.filter((part) =>
@@ -210,6 +226,34 @@ export function PaginationView() {
                                 total={1234}
                                 perPage={500}
                                 showAll
+                                pageSizeSwitch
+                            />
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Your own sizes and wording"
+                        note="The first offers 10, 25, 50 and 100 and words its own range. The second was handed 200, a size it does not offer: the button names 200 and no row is ticked."
+                    >
+                        <div className="grid max-w-xl gap-4">
+                            <Pagination
+                                currentPage={ownPage}
+                                lastPage={ownLastPage}
+                                total={ownTotal}
+                                perPage={ownPerPage}
+                                pageSizes={ownSizes}
+                                rangeLabel={jobsRange}
+                                pageSizeSwitch
+                                onPageChange={setOwnPage}
+                                onPerPageChange={pickOwnSize}
+                            />
+                            <Pagination
+                                currentPage={1}
+                                lastPage={3}
+                                total={412}
+                                perPage={200}
+                                pageSizes={ownSizes}
+                                rangeLabel={jobsRange}
                                 pageSizeSwitch
                             />
                         </div>
