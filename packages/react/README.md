@@ -245,6 +245,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the half-ticked state, which is display only. `check` and `indeterminate` draw your own glyphs.
 - `Switch`: an on-or-off setting for one boolean. `value`, `defaultValue` and `onValueChange` hold
   it; `size` is `default` or `sm`. A wrapping `<label>` or a `<label for>` toggles it.
+  `SwitchField` puts it in a row with its `label` and an optional `description`, both of which
+  toggle it; `className` and `style` land on the row and every other prop on the switch.
 - `Tabs`: a tab bar with one panel per tab. `items` lists the tabs (`value`, `label`, optional
   `count` and `tag`); `value`, `defaultValue` and `onValueChange` hold the active one, and `panels`
   maps each item's `value` to its content. `variant` is `underline` or `pill`, `listLabel` names

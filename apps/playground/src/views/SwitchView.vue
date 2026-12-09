@@ -1,5 +1,17 @@
 <script setup lang="ts">
-import { Button, FormField, Input, Label, Switch } from '@noix-dev/brix-vue';
+import {
+    Button,
+    Card,
+    CardAction,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    FormField,
+    Input,
+    Label,
+    Switch,
+    SwitchField,
+} from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -12,6 +24,11 @@ const small = ref(true);
 const remind = ref(true);
 const express = ref(false);
 const note = ref('');
+
+const textDone = ref(true);
+const photos = ref(false);
+const loanBike = ref(false);
+const bookings = ref(true);
 </script>
 
 <template>
@@ -41,6 +58,49 @@ const note = ref('');
                         <span class="text-muted-foreground text-xs">size="sm" — 28 by 16</span>
                     </div>
                 </div>
+            </DemoBlock>
+            <DemoBlock
+                title="With a label and a description"
+                note="`SwitchField` puts the switch in the leading column of a row, with its label and a
+                      line under it. A press on the label or on the line toggles it; the line is the
+                      switch's description. The last row is the small switch, which sits on the
+                      label line."
+            >
+                <div class="grid max-w-md gap-4">
+                    <SwitchField
+                        v-model="textDone"
+                        label="Text the customer"
+                        description="Sent once, when the job is marked done."
+                    />
+                    <SwitchField
+                        :model-value="loanBike"
+                        label="Offer a loan bike"
+                        description="The loan fleet is out for service this week."
+                        disabled
+                    />
+                    <SwitchField
+                        v-model="photos"
+                        size="sm"
+                        label="Attach photos of the repair"
+                        description="Added to the invoice."
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Without a visible label"
+                note="A switch in a card header, named by `aria-label` alone."
+            >
+                <Card class="max-w-md">
+                    <CardHeader>
+                        <CardTitle>Online bookings</CardTitle>
+                        <CardAction>
+                            <Switch v-model="bookings" aria-label="Take online bookings" />
+                        </CardAction>
+                    </CardHeader>
+                    <CardContent class="text-muted-foreground text-sm">
+                        Customers can book a slot on the bench from the website.
+                    </CardContent>
+                </Card>
             </DemoBlock>
         </template>
 

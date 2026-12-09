@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { installDomShims } from '../../../../packages/react/src/test/dom';
 import { SwitchView } from './SwitchView';
@@ -27,5 +27,19 @@ describe('the switch page', () => {
         )!;
         const target = document.getElementById(label.htmlFor)!;
         expect(target.getAttribute('role')).toBe('switch');
+    });
+
+    it('draws the switch rows and toggles one from its description', () => {
+        const { container } = render(<SwitchView />);
+        const notify = screen.getByRole('switch', { name: 'Text the customer' });
+        expect(notify.getAttribute('aria-checked')).toBe('true');
+        fireEvent.click(screen.getByText('Sent once, when the job is marked done.'));
+        expect(notify.getAttribute('aria-checked')).toBe('false');
+        expect(
+            (screen.getByRole('switch', { name: 'Offer a loan bike' }) as HTMLButtonElement)
+                .disabled,
+        ).toBe(true);
+        expect(screen.getByRole('switch', { name: 'Take online bookings' })).toBeTruthy();
+        expect(container.textContent).toContain('Without a visible label');
     });
 });

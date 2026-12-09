@@ -21,6 +21,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { createApp, defineComponent, h, ref, type Component, type VNode } from 'vue';
 import Checkbox from './components/checkbox/Checkbox.vue';
 import Switch from './components/switch/Switch.vue';
+import SwitchField from './components/switch/SwitchField.vue';
 import PinField from './components/pin-field/PinField.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
@@ -894,6 +895,22 @@ const ROWS: Row[] = [
         part: 'the track',
         mount: () =>
             h(Switch, { modelValue: false, 'onUpdate:modelValue': note('model'), ...on('click') }),
+        target: (root) => $(root, '[role="switch"]'),
+        event: 'click',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'switch',
+        part: "the field's switch",
+        mount: () =>
+            h(SwitchField, {
+                label: 'Text the customer',
+                modelValue: false,
+                'onUpdate:modelValue': note('model'),
+                ...on('click'),
+            }),
         target: (root) => $(root, '[role="switch"]'),
         event: 'click',
         effect: emittedAny,
@@ -1980,6 +1997,7 @@ describe('the families', () => {
             'checkbox: the box, click',
             'pin-field: the single input, input',
             'switch: the track, click',
+            "switch: the field's switch, click",
             'select: the trigger, keydown',
             'select: an item, click',
             'select: the field trigger, keydown',

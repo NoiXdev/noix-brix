@@ -129,6 +129,7 @@ describe('the root barrel', () => {
             'StatTile',
             'Stepper',
             'Switch',
+            'SwitchField',
             'TOAST_HOST_ATTRIBUTE',
             'Table',
             'TableBody',

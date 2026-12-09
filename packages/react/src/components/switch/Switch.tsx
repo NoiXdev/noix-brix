@@ -24,7 +24,10 @@ export type SwitchProps = Omit<
  * An on/off switch for a single boolean setting. Picking items from a list and accepting terms
  * stay checkboxes. Renders `<button role="switch">` with `aria-checked`, `data-state` and
  * `data-disabled`; `id` and any test id land on the button, so a `<label for>` or a wrapping
- * `<label>` names and toggles it.
+ * `<label>` names and toggles it, and so does an `aria-label`. A test finds it with
+ * `getByRole('switch', { name })`.
+ *
+ * `SwitchField` is the switch in a row with its label and an optional description.
  *
  * The off track is the switch's only boundary, so it has to clear 3:1 non-text contrast
  * against the card in both modes. That is why it is `muted-foreground` and not `input`: the

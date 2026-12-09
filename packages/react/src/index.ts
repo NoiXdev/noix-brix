@@ -53,7 +53,7 @@ export { ChangeDiff } from './components/change-diff';
 export type { ChangeEntry, ChangeList } from './components/change-diff';
 export { DescriptionList } from './components/description-list';
 export type { DescriptionItem } from './components/description-list';
-export { Switch } from './components/switch';
+export { Switch, SwitchField } from './components/switch';
 export { Sparkline } from './components/sparkline';
 export { StatTile, StatSummary } from './components/stat-tile';
 export type { StatTileTrend, StatTileState } from './components/stat-tile';

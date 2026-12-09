@@ -1,5 +1,17 @@
 import { useState } from 'react';
-import { Button, FormField, Input, Label, Switch } from '@noix-dev/brix-react';
+import {
+    Button,
+    Card,
+    CardAction,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    FormField,
+    Input,
+    Label,
+    Switch,
+    SwitchField,
+} from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -13,6 +25,10 @@ export function SwitchView() {
     const [express, setExpress] = useState(false);
     const [note, setNote] = useState('');
 
+    const [textDone, setTextDone] = useState(true);
+    const [photos, setPhotos] = useState(false);
+    const [bookings, setBookings] = useState(true);
+
     return (
         <FamilyPage
             family="switch"
@@ -21,39 +37,90 @@ export function SwitchView() {
             lead="An on-or-off setting that takes effect as it is flipped. Picking items from a list, or
               agreeing to something, stays a checkbox; a switch is for a single setting."
             variants={
-                <DemoBlock
-                    title="Off and on, in both sizes"
-                    note="The on track is `--primary`; the thumb on it is `--primary-foreground`, so in
+                <>
+                    <DemoBlock
+                        title="Off and on, in both sizes"
+                        note="The on track is `--primary`; the thumb on it is `--primary-foreground`, so in
                       dark mode it is a light track with a dark thumb. The off track is
                       `--muted-foreground`, and the off thumb is `--background`."
-                >
-                    <div className="grid gap-4">
-                        <div className="flex items-center gap-6">
-                            <Switch value={off} onValueChange={setOff} aria-label="Off" />
-                            <Switch value={on} onValueChange={setOn} aria-label="On" />
-                            <span className="text-muted-foreground text-xs">
-                                {'size="default"'} — 36 by 20
-                            </span>
+                    >
+                        <div className="grid gap-4">
+                            <div className="flex items-center gap-6">
+                                <Switch value={off} onValueChange={setOff} aria-label="Off" />
+                                <Switch value={on} onValueChange={setOn} aria-label="On" />
+                                <span className="text-muted-foreground text-xs">
+                                    {'size="default"'} — 36 by 20
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-6">
+                                <Switch
+                                    value={off}
+                                    onValueChange={setOff}
+                                    size="sm"
+                                    aria-label="Off, small"
+                                />
+                                <Switch
+                                    value={small}
+                                    onValueChange={setSmall}
+                                    size="sm"
+                                    aria-label="On, small"
+                                />
+                                <span className="text-muted-foreground text-xs">
+                                    {'size="sm"'} — 28 by 16
+                                </span>
+                            </div>
                         </div>
-                        <div className="flex items-center gap-6">
-                            <Switch
-                                value={off}
-                                onValueChange={setOff}
-                                size="sm"
-                                aria-label="Off, small"
+                    </DemoBlock>
+                    <DemoBlock
+                        title="With a label and a description"
+                        note="`SwitchField` puts the switch in the leading column of a row, with its label and a
+                      line under it. A press on the label or on the line toggles it; the line is the
+                      switch's description. The last row is the small switch, which sits on the
+                      label line."
+                    >
+                        <div className="grid max-w-md gap-4">
+                            <SwitchField
+                                value={textDone}
+                                onValueChange={setTextDone}
+                                label="Text the customer"
+                                description="Sent once, when the job is marked done."
                             />
-                            <Switch
-                                value={small}
-                                onValueChange={setSmall}
-                                size="sm"
-                                aria-label="On, small"
+                            <SwitchField
+                                value={false}
+                                label="Offer a loan bike"
+                                description="The loan fleet is out for service this week."
+                                disabled
                             />
-                            <span className="text-muted-foreground text-xs">
-                                {'size="sm"'} — 28 by 16
-                            </span>
+                            <SwitchField
+                                value={photos}
+                                onValueChange={setPhotos}
+                                size="sm"
+                                label="Attach photos of the repair"
+                                description="Added to the invoice."
+                            />
                         </div>
-                    </div>
-                </DemoBlock>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Without a visible label"
+                        note="A switch in a card header, named by `aria-label` alone."
+                    >
+                        <Card className="max-w-md">
+                            <CardHeader>
+                                <CardTitle>Online bookings</CardTitle>
+                                <CardAction>
+                                    <Switch
+                                        value={bookings}
+                                        onValueChange={setBookings}
+                                        aria-label="Take online bookings"
+                                    />
+                                </CardAction>
+                            </CardHeader>
+                            <CardContent className="text-muted-foreground text-sm">
+                                Customers can book a slot on the bench from the website.
+                            </CardContent>
+                        </Card>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

@@ -691,12 +691,12 @@
   "switch": {
     "composes": {},
     "deps": ["reka-ui"],
-    "files": 3,
+    "files": 6,
     "fixed": 0,
-    "lines": 175,
-    "roles": 6,
+    "lines": 496,
+    "roles": 8,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "table": {
     "composes": {},

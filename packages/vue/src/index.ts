@@ -147,7 +147,7 @@ export {
     type SelectFieldOption,
 } from './components/select';
 export { SplitButton, type SplitButtonItem } from './components/split-button';
-export { Switch } from './components/switch';
+export { Switch, SwitchField } from './components/switch';
 export { Sparkline } from './components/sparkline';
 export {
     StatTile,

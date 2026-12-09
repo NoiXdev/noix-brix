@@ -697,12 +697,12 @@
   "switch": {
     "composes": {},
     "deps": ["radix-ui"],
-    "files": 3,
+    "files": 6,
     "fixed": 0,
-    "lines": 343,
-    "roles": 6,
+    "lines": 645,
+    "roles": 8,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "table": {
     "composes": {},

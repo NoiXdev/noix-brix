@@ -2,12 +2,19 @@
 import { SwitchRoot, SwitchThumb } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import { latchedModel } from '../../lib/latchedModel';
 
 /**
  * An on/off switch for a single boolean setting. Picking items from a list and accepting terms
  * stay checkboxes. Renders `<button role="switch">` with `aria-checked`, `data-state` and
  * `data-disabled`; `id` and any test id land on the button, so a `<label for>` or a wrapping
- * `<label>` names and toggles it.
+ * `<label>` names and toggles it, and so does an `aria-label`. A test finds it with
+ * `getByRole('switch', { name })`.
+ *
+ * Without `modelValue` the switch keeps its own state, starting off. Once a parent has given a
+ * value, the parent owns it from then on.
+ *
+ * `SwitchField` is the switch in a row with its label and an optional description.
  *
  * The off track is the switch's only boundary, so it has to clear 3:1 non-text contrast
  * against the card in both modes. That is why it is `muted-foreground` and not `input`: the
@@ -15,8 +22,8 @@ import { cn } from '../../lib/cn';
  */
 const props = withDefaults(
     defineProps<{
-        /** Whether the switch is on. */
-        modelValue: boolean;
+        /** Whether the switch is on. Leave it out and the switch keeps its own state. */
+        modelValue?: boolean;
         /** Greys the switch out and ignores presses. */
         disabled?: boolean;
         /** The id of the button, so a `<label for>` can name it. */
@@ -25,18 +32,26 @@ const props = withDefaults(
         size?: 'default' | 'sm';
         class?: HTMLAttributes['class'];
     }>(),
-    { size: 'default' },
+    // `undefined`, so Vue's boolean casting does not turn an absent model into a controlled `false`.
+    { modelValue: undefined, size: 'default' },
 );
 const emits = defineEmits<{
     /** Called with the new state after a press. */
     (e: 'update:modelValue', value: boolean): void;
 }>();
+
+const model = latchedModel(() => props.modelValue, false);
+
+function onChange(value: boolean): void {
+    model.set(value);
+    emits('update:modelValue', value);
+}
 </script>
 
 <template>
     <SwitchRoot
         :id="id"
-        :model-value="modelValue"
+        :model-value="model.current.value ?? false"
         :disabled="disabled"
         :class="
             cn(
@@ -50,7 +65,7 @@ const emits = defineEmits<{
                 props.class,
             )
         "
-        @update:model-value="(v: boolean) => emits('update:modelValue', v)"
+        @update:model-value="onChange"
     >
         <SwitchThumb
             :class="

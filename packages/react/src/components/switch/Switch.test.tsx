@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 import { Switch } from './Switch';
@@ -255,5 +255,10 @@ describe('Switch', () => {
         fireEvent.click(control(container));
         expect(onValueChange).not.toHaveBeenCalled();
         expect(control(container).getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('takes an aria-label', () => {
+        render(<Switch aria-label="Notify the customer" />);
+        expect(screen.getByRole('switch', { name: 'Notify the customer' })).toBeTruthy();
     });
 });

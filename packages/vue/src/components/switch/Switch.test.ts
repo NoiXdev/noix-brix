@@ -104,4 +104,29 @@ describe('Switch', () => {
         expect(wrapper.html()).toContain('bg-background');
         expect(wrapper.html()).not.toMatch(/bg-(white|gray-\d+)/);
     });
+
+    it('keeps its own state without a model', async () => {
+        const wrapper = mount(Switch);
+        const button = wrapper.get('[role="switch"]');
+        expect(button.attributes('aria-checked')).toBe('false');
+        await button.trigger('click');
+        expect(button.attributes('aria-checked')).toBe('true');
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([true]);
+    });
+
+    it('follows the model once given', async () => {
+        const wrapper = mount(Switch);
+        await wrapper.setProps({ modelValue: true });
+        const button = wrapper.get('[role="switch"]');
+        expect(button.attributes('aria-checked')).toBe('true');
+        await button.trigger('click');
+        // The parent did not take the change: the switch shows what it was given.
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false]);
+        expect(button.attributes('aria-checked')).toBe('true');
+    });
+
+    it('takes an aria-label', () => {
+        const wrapper = mount(Switch, { attrs: { 'aria-label': 'Notify the customer' } });
+        expect(wrapper.get('[role="switch"]').attributes('aria-label')).toBe('Notify the customer');
+    });
 });
