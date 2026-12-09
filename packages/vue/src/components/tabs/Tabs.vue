@@ -125,15 +125,22 @@ const links = computed(() => props.kind === 'links');
 const door = useLinkDoor();
 
 /**
- * Set by a key press on the list for the change that follows it, and cleared by that change and
- * by the next pointer press, so a stale flag never names a later press `keyboard`.
+ * Set by a key press on the list for the change that follows it, and cleared by that change, by
+ * the next pointer or mouse press on the list (an assistive technology's simulated press sends no
+ * pointer event) and when focus leaves the list, so a stale flag never names a later change
+ * `keyboard`.
  */
 let keyed = false;
 function onListKeydown(): void {
     keyed = true;
 }
-function onListPointerdown(): void {
+function onListPress(): void {
     keyed = false;
+}
+function onListFocusout(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    const list = event.currentTarget as HTMLElement;
+    if (!(next instanceof Node) || !list.contains(next)) keyed = false;
 }
 function onChange(value: unknown): void {
     const source = keyed ? 'keyboard' : 'pointer';
@@ -240,7 +247,9 @@ const countClass = computed(() =>
                         ? {}
                         : {
                               onKeydownCapture: onListKeydown,
-                              onPointerdownCapture: onListPointerdown,
+                              onPointerdownCapture: onListPress,
+                              onMousedownCapture: onListPress,
+                              onFocusout: onListFocusout,
                           }
                 "
             >

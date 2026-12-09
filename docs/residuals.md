@@ -2576,9 +2576,17 @@ Object]`. A caller formats such a value first.
   as it mounts, so changing it on a mounted bar changes nothing in Vue, where Radix reads it on
   every render. **Repair:** key the bar on the mode, or ask the engine for a reactive context.
 - **The source is a flag, not the event that changed the value.** A key press on the list marks
-  the change that follows; that change or the next `pointerdown` clears it. Radix moves focus on a
-  timer after an arrow, so the flag cannot end with the task, and a change that arrives with
-  neither (none is known today) would read as the last key's. Measured in jsdom only.
+  the change that follows; that change, the next `pointerdown` or `mousedown` on the list, or focus
+  leaving the list clears it. Radix moves focus on a timer after an arrow, inside the list, so the
+  flag cannot end with the task. One way to a stale flag is known: a key on the list that selects
+  nothing (an arrow in manual mode, Enter on the selected tab, a bare modifier), then, with focus
+  still in the list, a change that starts with no press on it, such as a consumer's `.focus()` on
+  another tab in automatic mode; it reads `keyboard`. The cost is a replaced history entry where a
+  pushed one was meant. Measured in jsdom only.
+- **The count's name is read in jsdom by its parts.** The suites take a tab's name from the parts
+  not hidden from assistive technology (`Alerts`, `3 open`); the space between them comes from the
+  browser laying each child of the `inline-flex` trigger out as a block, as today's `Alerts 3`
+  does. No browser has read the computed name; Chromium and Safari want one look.
 - **`to` is a string.** A route object is the package-wide door's question (issues 43 and 49).
 
 ## Frames: document scroll, the scroll reset and the content width

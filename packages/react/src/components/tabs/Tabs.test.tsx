@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 import { Tabs } from './Tabs';
@@ -683,6 +683,22 @@ describe('Tabs', () => {
         });
     });
     describe('links, activation mode, the change and the count', () => {
+        /**
+         * The tab whose accessible name is `name`. jsdom lays nothing out, and a browser makes
+         * every child of the `inline-flex` trigger a block, which is what puts a space between
+         * the parts of the name; the style stands in for that, for the length of one query.
+         */
+        const nameAsLaidOut = (container: HTMLElement, name: string): HTMLElement => {
+            const style = document.createElement('style');
+            style.textContent = '[data-slot="tabs-trigger"] > * { display: block; }';
+            document.head.append(style);
+            try {
+                return within(container).getByRole('tab', { name });
+            } finally {
+                style.remove();
+            }
+        };
+
         const pointer = (container: HTMLElement, value: string): void => {
             fireEvent.pointerDown(trigger(container, value));
             fireEvent.mouseDown(trigger(container, value));
@@ -728,6 +744,43 @@ describe('Tabs', () => {
             expect(onValueChange).toHaveBeenLastCalledWith('jobs', { source: 'keyboard' });
         });
 
+        it('clears a key press once focus leaves the list', () => {
+            const onValueChange = vi.fn();
+            const { container } = render(
+                <>
+                    <Tabs
+                        items={items}
+                        value="overview"
+                        listLabel="Sections"
+                        panels={panels}
+                        onValueChange={onValueChange}
+                    />
+                    <button type="button">After</button>
+                </>,
+            );
+            arriveOn(container, 'overview');
+            // Tab leaves the bar: a key on the list that changes nothing.
+            fireEvent.keyDown(trigger(container, 'overview'), { key: 'Tab' });
+            fireEvent.focusOut(trigger(container, 'overview'), {
+                relatedTarget: container.querySelector('button:not([role])'),
+            });
+            // Later, a change that starts with no pointer press on the list: focus put on a tab.
+            act(() => trigger(container, 'parts').focus());
+            expect(onValueChange).toHaveBeenLastCalledWith('parts', { source: 'pointer' });
+        });
+
+        it('clears a key press on a mouse press that comes with no pointer event', async () => {
+            const onValueChange = vi.fn();
+            const { container } = mountTabs({ onValueChange, activationMode: 'manual' });
+            arriveOn(container, 'overview');
+            fireEvent.keyDown(trigger(container, 'overview'), { key: 'ArrowRight' });
+            await waitFor(() => expect(document.activeElement).toBe(trigger(container, 'jobs')));
+            expect(onValueChange).not.toHaveBeenCalled();
+            // An assistive technology's default action: a simulated mouse press, no pointerdown.
+            fireEvent.mouseDown(trigger(container, 'parts'));
+            expect(onValueChange).toHaveBeenLastCalledWith('parts', { source: 'pointer' });
+        });
+
         const linkItems: TabItem[] = [
             { value: 'overview', label: 'Overview', to: '/jobs/1042' },
             { value: 'parts', label: 'Parts', to: '/jobs/1042/parts', count: 3 },
@@ -743,6 +796,27 @@ describe('Tabs', () => {
                     {...overrides}
                 />,
             );
+
+        it('marks no link current when the bar is given no value', () => {
+            const { container } = render(
+                <Tabs items={linkItems} listLabel="Repair job" kind="links" />,
+            );
+            expect(container.querySelector('[aria-current]')).toBeNull();
+            expect(container.querySelector('[data-state="active"]')).toBeNull();
+        });
+
+        it('marks the link defaultValue names when the bar is given no value', () => {
+            const { container } = render(
+                <Tabs
+                    items={linkItems}
+                    defaultValue="history"
+                    listLabel="Repair job"
+                    kind="links"
+                />,
+            );
+            expect(trigger(container, 'history').getAttribute('aria-current')).toBe('page');
+            expect(container.querySelectorAll('[aria-current]')).toHaveLength(1);
+        });
 
         it('draws a link bar', () => {
             const { container } = mountLinks();
@@ -810,7 +884,8 @@ describe('Tabs', () => {
             const read = tab.querySelector('[data-slot="tabs-count-label"]')!;
             expect(read.textContent).toBe('3 open');
             expect(read.className).toBe('sr-only');
-            expect(tab.textContent).toBe('Alerts33 open');
+            // The name, not the text: the visible count is hidden and the label stands for it.
+            expect(nameAsLaidOut(container, 'Alerts 3 open')).toBe(tab);
         });
 
         it('caps the count', () => {
@@ -825,6 +900,9 @@ describe('Tabs', () => {
             expect(count().getAttribute('aria-hidden')).toBe('true');
             expect(container.querySelector('[data-slot="tabs-count-label"]')!.textContent).toBe(
                 '140',
+            );
+            expect(nameAsLaidOut(container, 'Alerts 140')).toBe(
+                container.querySelector('[data-testid="tab-alerts"]'),
             );
             rerender(<Tabs items={alerts} value="alerts" listLabel="Sections" countCap={200} />);
             expect(count().textContent).toBe('140');

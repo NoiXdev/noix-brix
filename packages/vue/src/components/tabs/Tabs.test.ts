@@ -620,6 +620,15 @@ describe('Tabs', () => {
             await trigger(wrapper, from).trigger('keydown', { key: name });
             await settled();
         };
+        /**
+         * The parts of a tab's accessible name, in order: the text of each child that is not
+         * hidden from assistive technology. A browser lays each child of the `inline-flex`
+         * trigger out as a block, so it reads the parts with a space between them.
+         */
+        const nameParts = (tab: Element): string[] =>
+            Array.from(tab.children)
+                .filter((child) => child.getAttribute('aria-hidden') !== 'true')
+                .map((child) => child.textContent ?? '');
         const lastChange = (wrapper: VueWrapper) =>
             wrapper.emitted<[string, { source: string }]>('update:modelValue')!.at(-1);
 
@@ -670,6 +679,44 @@ describe('Tabs', () => {
             expect(lastChange(wrapper)).toEqual(['jobs', { source: 'keyboard' }]);
         });
 
+        it('clears a key press once focus leaves the list', async () => {
+            const wrapper = mountTabs();
+            const after = document.createElement('button');
+            document.body.append(after);
+            try {
+                await arrive(wrapper, 'overview');
+                // Tab leaves the bar: a key on the list that changes nothing.
+                await trigger(wrapper, 'overview').trigger('keydown', { key: 'Tab' });
+                trigger(wrapper, 'overview').element.dispatchEvent(
+                    new FocusEvent('focusout', { bubbles: true, relatedTarget: after }),
+                );
+                // Later, a change that starts with no pointer press on the list: focus put on a tab.
+                await arrive(wrapper, 'parts');
+                expect(lastChange(wrapper)).toEqual(['parts', { source: 'pointer' }]);
+            } finally {
+                after.remove();
+            }
+        });
+
+        it('clears a key press on a mouse press that comes with no pointer event', async () => {
+            const wrapper = mount(Tabs, {
+                props: {
+                    items,
+                    modelValue: 'overview',
+                    listLabel: 'Sections',
+                    activationMode: 'manual',
+                },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            await arrive(wrapper, 'overview');
+            await key(wrapper, 'overview', 'ArrowRight');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            // An assistive technology's default action: a simulated mouse press, no pointerdown.
+            await trigger(wrapper, 'parts').trigger('mousedown');
+            expect(lastChange(wrapper)).toEqual(['parts', { source: 'pointer' }]);
+        });
+
         const linkItems: TabItem[] = [
             { value: 'overview', label: 'Overview', to: '/jobs/1042' },
             { value: 'parts', label: 'Parts', to: '/jobs/1042/parts', count: 3 },
@@ -690,6 +737,16 @@ describe('Tabs', () => {
             mounted.push(wrapper);
             return wrapper;
         }
+
+        it('marks no link current when the value names no item', () => {
+            const wrapper = mount(Tabs, {
+                props: { items: linkItems, modelValue: '', listLabel: 'Repair job', kind: 'links' },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            expect(wrapper.find('[aria-current]').exists()).toBe(false);
+            expect(wrapper.find('[data-state="active"]').exists()).toBe(false);
+        });
 
         it('draws a link bar', () => {
             const wrapper = mountLinks(false);
@@ -756,7 +813,8 @@ describe('Tabs', () => {
             const read = tab.get('[data-slot="tabs-count-label"]');
             expect(read.text()).toBe('3 open');
             expect(read.classes()).toEqual(['sr-only']);
-            expect(tab.text()).toBe('Alerts33 open');
+            // The name, not the text: what is not hidden from assistive technology, in order.
+            expect(nameParts(tab.element)).toEqual(['Alerts', '3 open']);
         });
 
         it('caps the count', async () => {
@@ -771,6 +829,7 @@ describe('Tabs', () => {
                 'true',
             );
             expect(tab.get('[data-slot="tabs-count-label"]').text()).toBe('140');
+            expect(nameParts(tab.element)).toEqual(['Alerts', '140']);
             await wrapper.setProps({ countCap: 200 });
             expect(tab.get('[data-testid="tab-count-alerts"]').text()).toBe('140');
             expect(tab.find('[data-slot="tabs-count-label"]').exists()).toBe(false);

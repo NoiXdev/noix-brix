@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { ComponentPropsWithRef, ElementType, MouseEvent, ReactNode } from 'react';
+import type { ComponentPropsWithRef, ElementType, FocusEvent, MouseEvent, ReactNode } from 'react';
 import { Tabs as TabsPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
 import { followsInPlace } from '../../lib/linkPress';
@@ -123,7 +123,8 @@ const FOCUS_RING =
  * `href={to}`. An application routes through `onNavigate`, which is called with the destination
  * and the press for a primary press without modifier keys; it cancels the event and routes. The
  * item whose `value` is the current value (`value`, else `defaultValue`) carries
- * `aria-current="page"` and `data-state="active"`, so it is drawn with the active tab's classes.
+ * `aria-current="page"` and `data-state="active"`, so it is drawn with the active tab's classes;
+ * with neither, no link is current (a tab bar falls back to its first item, a link bar does not).
  * No tab roles and no panels are drawn, the arrow keys do nothing (each link is an ordinary tab
  * stop), and `onValueChange` is not called: the page below is the router's. An item without `to`
  * is drawn as plain text in the resting look, with a development warning.
@@ -155,9 +156,11 @@ export function Tabs({
     for (const name of ['data-state', 'data-orientation', 'dir']) delete rest[name];
 
     /**
-     * Set by a key press on the list for the change that follows it, and cleared by that change
-     * and by the next pointer press, so a stale flag never names a later press `keyboard`. The
-     * library moves focus on a timer after an arrow, so the flag cannot end with the task.
+     * Set by a key press on the list for the change that follows it, and cleared by that change,
+     * by the next pointer or mouse press on the list (an assistive technology's simulated press
+     * sends no pointer event) and when focus leaves the list, so a stale flag never names a later
+     * change `keyboard`. The library moves focus on a timer after an arrow, inside the list, so
+     * the flag cannot end with the task.
      */
     const keyed = useRef(false);
     const [current, setCurrent] = useControllableState<string>({
@@ -220,12 +223,23 @@ export function Tabs({
               onPointerDownCapture: () => {
                   keyed.current = false;
               },
+              onMouseDownCapture: () => {
+                  keyed.current = false;
+              },
+              onBlur: (event: FocusEvent<HTMLElement>) => {
+                  const next = event.relatedTarget;
+                  if (!(next instanceof Node) || !event.currentTarget.contains(next)) {
+                      keyed.current = false;
+                  }
+              },
           };
     /** A trigger's value for the library, or a link's destination and state in a link bar. */
     const itemProps = (item: TabItem): Record<string, unknown> => {
         if (!links) return { value: item.value };
         if (!item.to) return { 'data-state': 'inactive' };
-        const active = item.value === current;
+        // A link bar never changes its value, so it has no first-item fallback: with neither
+        // `value` nor `defaultValue` no link is the current page.
+        const active = item.value === (value ?? defaultValue);
         return {
             href: item.to,
             onClick: press(item.to),
