@@ -22,9 +22,10 @@ import {
  * needs a sentence; `SegmentedChoice` is the compact row for short labels, `ChoiceCards` the
  * larger target.
  *
- * A radiogroup named by `groupLabel`, the way `SegmentedChoice` is: a `FormField`'s label points at
- * no labelable element, so pass the field's label text here as well. Keyboard, as a native radio
- * group: one tab stop (the chosen option, or the first enabled one while nothing is chosen), the
+ * A radiogroup named by `groupLabel`, the way `SegmentedChoice` is, or by the `aria-labelledby` it
+ * is given: a `FormField`'s label points at no labelable element, so bind the field's `attrs`
+ * (which name the group by the label) or pass the label text here as well. Keyboard, as a
+ * native radio group: one tab stop (the chosen option, or the first enabled one while nothing is chosen), the
  * arrows move to the next or previous enabled option and choose it, wrapping at the ends, Home and
  * End jump to the first and last, Space chooses and Enter does nothing. A disabled option stays in
  * the tree, is skipped by the keys, and its `reason` is read with it. Give `name` and a hidden
@@ -39,8 +40,11 @@ const props = withDefaults(
         modelValue?: string;
         /** The options: each a `value` and a `label`, optionally a description, a reason and `disabled`. */
         options: RadioOption[];
-        /** Names the group for a screen reader. */
-        groupLabel: string;
+        /**
+         * Names the group for a screen reader. May be left out when the group is given an
+         * `aria-labelledby` (a `FormField`'s `attrs` carry one), which names it instead.
+         */
+        groupLabel?: string;
         /** `vertical` stacks the options, `horizontal` lays them in a row that wraps. */
         orientation?: 'vertical' | 'horizontal';
         /** Greys every option out; none can be chosen. */
@@ -59,6 +63,7 @@ const props = withDefaults(
     }>(),
     {
         modelValue: undefined,
+        groupLabel: undefined,
         orientation: 'vertical',
         disabled: false,
         required: false,

@@ -1,6 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h, nextTick, ref } from 'vue';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import RadioGroup from './RadioGroup.vue';
 import type { RadioOption } from './radioOption';
 
@@ -300,6 +300,31 @@ describe('RadioGroup', () => {
             make({ required: true }).get('[role="radiogroup"]').attributes('aria-required'),
         ).toBe('true');
         expect(make().get('[role="radiogroup"]').attributes('aria-required')).toBeUndefined();
+    });
+
+    // Pins the Vue half of what the React group now does: a fallthrough attribute reaches the
+    // group whatever `required` is.
+    it('takes aria-required from the attributes it is given', () => {
+        expect(
+            make({}, { 'aria-required': 'true' })
+                .get('[role="radiogroup"]')
+                .attributes('aria-required'),
+        ).toBe('true');
+    });
+
+    // Fails if: `groupLabel` is required again (Vue warns of a missing required prop).
+    it('is named by an aria-labelledby without groupLabel', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const wrapper = mount(RadioGroup, {
+            props: { options: OPTIONS },
+            attrs: { 'aria-labelledby': 'contact-label' },
+        });
+        const root = wrapper.get('[data-slot="radio-group"]');
+        expect(root.attributes('aria-labelledby')).toBe('contact-label');
+        expect(root.attributes('aria-label')).toBeUndefined();
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+        wrapper.unmount();
     });
 
     it('writes the value into a hidden input when named', async () => {

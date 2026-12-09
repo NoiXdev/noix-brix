@@ -25,10 +25,10 @@ import {
  * radio, and no wash: the edge and the radio carry the state, and the ground stays the card.
  *
  * It takes the same `options` as `RadioGroup` and behaves the same way: a radiogroup named by
- * `groupLabel`, one tab stop, arrows that move and choose and wrap, Home and End, Space to choose,
- * Enter does nothing, disabled cards skipped with their `reason` read with them, and a hidden
- * input when `name` is given. `badge` draws an info badge after the title, read with the card after
- * its description and before its reason.
+ * `groupLabel` or by the `aria-labelledby` it is given, one tab stop, arrows that move and choose
+ * and wrap, Home and End, Space to choose, Enter does nothing, disabled cards skipped with their
+ * `reason` read with them, and a hidden input when `name` is given. `badge` draws an info badge
+ * after the title, read with the card after its description and before its reason.
  *
  * @slot icon - - A glyph in the card's tile, given the `option`. No tile is drawn without it.
  */
@@ -41,8 +41,11 @@ const props = withDefaults(
         modelValue?: string;
         /** The options: each a `value` and a `label`, optionally a description, badge, reason and `disabled`. */
         options: RadioOption[];
-        /** Names the group for a screen reader. */
-        groupLabel: string;
+        /**
+         * Names the group for a screen reader. May be left out when the group is given an
+         * `aria-labelledby` (a `FormField`'s `attrs` carry one), which names it instead.
+         */
+        groupLabel?: string;
         /** Greys every card out; none can be chosen. */
         disabled?: boolean;
         /** Sets `aria-required` on the group. */
@@ -59,6 +62,7 @@ const props = withDefaults(
     }>(),
     {
         modelValue: undefined,
+        groupLabel: undefined,
         disabled: false,
         required: false,
         name: undefined,

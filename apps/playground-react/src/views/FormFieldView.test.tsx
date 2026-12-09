@@ -75,5 +75,7 @@ describe('the form field page', () => {
             'Handover*',
         );
         expect(group.getAttribute('aria-required')).toBe('true');
+        // Named by the field's label alone: the page gives no group label.
+        expect(group.getAttribute('aria-label')).toBeNull();
     });
 });

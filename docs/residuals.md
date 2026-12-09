@@ -2708,17 +2708,9 @@ Object]`. A caller formats such a value first.
 - **The keyboard arithmetic exists twice per package.** `radioKeys.ts` restates `SegmentedChoice`'s
   `enabledFrom` rather than sharing it, because the spec rules out a library importer and the two
   families' option types differ. A fix to one is a fix to the other by hand, in both packages.
-- **The field's label text is passed twice.** A `FormField`'s label points at no labelable element,
-  so the group is named by `groupLabel`; a caller writes the text for the field and again here.
-  A group that binds the field's `attrs` is named by the label as well (`aria-labelledby`, which
-  wins over the group's `aria-label`), but `groupLabel` is still required, and the group's
-  docblock still says to pass the text twice. **Repair:** make `groupLabel` optional where an
-  `aria-labelledby` arrives, in `radio-group/`.
-- **The React group drops the field's `aria-required`.** `RadioGroup.tsx` and `ChoiceCards.tsx`
-  write `aria-required` from their own `required` after the consumer's spread, so
-  `{...field.attrs}` alone leaves the group unmarked; the caller gives `required={field.required}`
-  too. A Vue fallthrough attribute wins over the group's own binding, so `v-bind="attrs"` is
-  enough there. **Repair:** read `aria-required` from the rest props as well, in `radio-group/`.
+- **A group with neither `groupLabel` nor an `aria-labelledby` has no name.** `groupLabel` is
+  optional so that a group bound to a `FormField`'s `attrs` is named by the field's label alone;
+  nothing warns when a group is given neither.
 - **Space is chosen on keydown and its keyup is cancelled.** A native button would also click on
   the keyup; both packages stop that, which jsdom does not model, so the single choice per press is
   not exercised against a real browser's click.

@@ -310,6 +310,34 @@ describe('RadioGroup', () => {
         ).toBeNull();
     });
 
+    // Fails if: the group's own `required` binding overwrites the one a FormField's attrs carry.
+    it('takes aria-required from the attributes it is given', () => {
+        const group = (c: HTMLElement) => c.querySelector('[role="radiogroup"]')!;
+        expect(
+            group(make({ 'aria-required': 'true' }).container).getAttribute('aria-required'),
+        ).toBe('true');
+        cleanup();
+        // `required` still says it on its own, and wins over a contrary attribute.
+        expect(
+            group(make({ required: true, 'aria-required': 'false' }).container).getAttribute(
+                'aria-required',
+            ),
+        ).toBe('true');
+    });
+
+    // Fails (typecheck) if: `groupLabel` is required again.
+    it('is named by an aria-labelledby without groupLabel', () => {
+        const { container } = render(
+            <>
+                <span id="contact-label">Contact by</span>
+                <RadioGroup options={OPTIONS} aria-labelledby="contact-label" />
+            </>,
+        );
+        const root = container.querySelector('[data-slot="radio-group"]')!;
+        expect(root.getAttribute('aria-labelledby')).toBe('contact-label');
+        expect(root.hasAttribute('aria-label')).toBe(false);
+    });
+
     it('writes the value into a hidden input when named', () => {
         const { container } = make({ name: 'contact', value: 'phone' });
         const input = container.querySelector<HTMLInputElement>('[data-slot="radio-input"]')!;

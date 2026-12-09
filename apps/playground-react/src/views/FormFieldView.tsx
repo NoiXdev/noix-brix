@@ -187,9 +187,9 @@ export function FormFieldView() {
                     <DemoBlock
                         title="Around a radio group"
                         note="A group is no labelable element, so `htmlFor` reaches nothing there.
-                      `attrs` carries `aria-labelledby`, so the field's label names the group, and
-                      the group takes the hint and the error from the same object; it writes
-                      `aria-required` from its own `required`, so that is given as well."
+                      `attrs` carries `aria-labelledby`, so the field's label names the group
+                      with no `groupLabel`, and the group takes the hint, `aria-required` and the
+                      error from the same object."
                     >
                         <div className="grid max-w-md gap-4">
                             <FormField
@@ -200,10 +200,8 @@ export function FormFieldView() {
                                 {(field) => (
                                     <RadioGroup
                                         {...field.attrs}
-                                        required={field.required}
                                         value={handover}
                                         onValueChange={setHandover}
-                                        groupLabel="Handover"
                                         options={handoverOptions}
                                     />
                                 )}

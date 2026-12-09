@@ -166,8 +166,9 @@ const invalidFrameProblem = computed(() =>
             <DemoBlock
                 title="Around a radio group"
                 note="A group is no labelable element, so `for` reaches nothing there. `attrs`
-                      carries `aria-labelledby`, so the field's label names the group, and the
-                      group takes the hint, `aria-required` and the error from the same object."
+                      carries `aria-labelledby`, so the field's label names the group with no
+                      `group-label`, and the group takes the hint, `aria-required` and the error
+                      from the same object."
             >
                 <div class="grid max-w-md gap-4">
                     <FormField
@@ -176,12 +177,7 @@ const invalidFrameProblem = computed(() =>
                         required
                         hint="How the bike goes back to the customer."
                     >
-                        <RadioGroup
-                            v-bind="attrs"
-                            v-model="handover"
-                            group-label="Handover"
-                            :options="handoverOptions"
-                        />
+                        <RadioGroup v-bind="attrs" v-model="handover" :options="handoverOptions" />
                     </FormField>
                 </div>
             </DemoBlock>
