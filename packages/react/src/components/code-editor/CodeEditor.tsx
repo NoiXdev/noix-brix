@@ -66,13 +66,13 @@ type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
     /** The least room the box takes, so a short document still reads as an editor. */
     minHeight?: string;
     /**
-     * Fixes the box's height; the editor scrolls inside it. Live. Beside `minHeight`, which still
-     * applies.
+     * Fixes the box's height; the editor scrolls inside it. Live. Below `minHeight` (320px unless
+     * given) the height still takes effect: the minimum yields to it.
      */
     height?: string;
     /**
      * Lets the box grow with the document from `minHeight` up to this, and then scroll. Live.
-     * Below `minHeight` the minimum wins, as CSS decides.
+     * Below `minHeight` the cap still takes effect: the minimum yields to it.
      */
     maxHeight?: string;
     /** Shown in the gutter's ink while the document is empty. Live. */
@@ -124,6 +124,19 @@ type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
     /** Reaches `view`, `focus`, `revealLine` and `insertAtCursor`. */
     ref?: Ref<CodeEditorHandle>;
 };
+
+/**
+ * The box's least height. A `height` or a `maxHeight` below `minHeight` takes effect: the minimum
+ * is the smallest of the three given, so the box is the height it was asked to be.
+ */
+function minimumOf(
+    minHeight: string | undefined,
+    height: string | undefined,
+    maxHeight: string | undefined,
+): string | undefined {
+    const given = [minHeight, height, maxHeight].filter((size) => size !== undefined);
+    return given.length > 1 ? `min(${given.join(', ')})` : given[0];
+}
 
 /**
  * A code editor on the eight syntax roles: a text surface with line numbers, undo history,
@@ -270,6 +283,10 @@ export function CodeEditor({
                     const { selectionStart, selectionEnd, value: before } = area;
                     const next =
                         before.slice(0, selectionStart) + text + before.slice(selectionEnd);
+                    // The view's limit, which `maxLength` does not apply to a script's write: an
+                    // insertion that grows the text past it is refused whole.
+                    const max = limitOf(maxLength);
+                    if (max !== null && next.length > max && next.length > before.length) return;
                     area.value = next;
                     area.setSelectionRange(
                         selectionStart + text.length,
@@ -289,7 +306,7 @@ export function CodeEditor({
                 view.focus();
             },
         }),
-        [viewRef, fallback, reveal, setCurrent],
+        [viewRef, fallback, reveal, setCurrent, maxLength],
     );
 
     // The text area's own attributes: the consumer's, with `class` merged into the field's look.
@@ -301,7 +318,12 @@ export function CodeEditor({
             data-slot="code-editor"
             data-fallback={fallback ? 'true' : undefined}
             aria-invalid={invalid ? 'true' : undefined}
-            style={{ minHeight, height, maxHeight, ...style }}
+            style={{
+                minHeight: minimumOf(minHeight, height, maxHeight),
+                height,
+                maxHeight,
+                ...style,
+            }}
             className={cn(
                 // The box, and the focus recipe for the whole family: the editor itself draws no
                 // outline, so the ring here is the only focus cue. `focus-within`, because what

@@ -89,13 +89,13 @@ const props = withDefaults(
         /** The least room the box takes, so a short document still reads as an editor. */
         minHeight?: string;
         /**
-         * Fixes the box's height; the editor scrolls inside it. Live. Beside `minHeight`, which
-         * still applies.
+         * Fixes the box's height; the editor scrolls inside it. Live. Below `minHeight` (320px
+         * unless given) the height still takes effect: the minimum yields to it.
          */
         height?: string;
         /**
          * Lets the box grow with the document from `minHeight` up to this, and then scroll. Live.
-         * Below `minHeight` the minimum wins, as CSS decides.
+         * Below `minHeight` the cap still takes effect: the minimum yields to it.
          */
         maxHeight?: string;
         /** Shown in the gutter's ink while the document is empty. Live. */
@@ -229,6 +229,19 @@ function contentAttributesFor(): Record<string, string> {
         ...props.contentAttributes,
         ...(props.invalid ? { 'aria-invalid': 'true' } : {}),
     };
+}
+
+/**
+ * The box's least height. A `height` or a `maxHeight` below `minHeight` takes effect: the minimum
+ * is the smallest of the three given, so the box is the height it was asked to be.
+ */
+function minimumOf(
+    minHeight: string | undefined,
+    height: string | undefined,
+    maxHeight: string | undefined,
+): string | undefined {
+    const given = [minHeight, height, maxHeight].filter((size) => size !== undefined);
+    return given.length > 1 ? `min(${given.join(', ')})` : given[0];
 }
 
 /** A usable limit: an integer of 0 or more. Anything else is no limit. */
@@ -571,7 +584,12 @@ function insertAtCursor(text: string): void {
         // On the fallback: the text area's selection is replaced and the new value reported, as
         // an edit there would be.
         const { selectionStart, selectionEnd, value } = area;
-        area.value = value.slice(0, selectionStart) + text + value.slice(selectionEnd);
+        const next = value.slice(0, selectionStart) + text + value.slice(selectionEnd);
+        // The view's limit, which `maxlength` does not apply to a script's write: an insertion
+        // that grows the text past it is refused whole.
+        const max = limitOf(props.maxLength);
+        if (max !== null && next.length > max && next.length > value.length) return;
+        area.value = next;
         area.setSelectionRange(selectionStart + text.length, selectionStart + text.length);
         area.focus();
         emit('update:modelValue', area.value);
@@ -638,7 +656,11 @@ defineExpose({
         data-slot="code-editor"
         :data-fallback="fallback ? 'true' : undefined"
         :aria-invalid="props.invalid ? 'true' : undefined"
-        :style="{ minHeight: props.minHeight, height: props.height, maxHeight: props.maxHeight }"
+        :style="{
+            minHeight: minimumOf(props.minHeight, props.height, props.maxHeight),
+            height: props.height,
+            maxHeight: props.maxHeight,
+        }"
         :class="
             cn(
                 // The box, and the focus recipe for the whole family: the editor itself draws no

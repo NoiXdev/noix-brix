@@ -234,7 +234,9 @@ function fieldAttributes(id: string, describedBy: string | undefined): Record<st
                 title="Go to a line"
                 note="`revealLine(line)` puts the caret at the start of a line, scrolls it to the
                       centre and focuses the editor. A line past either end is clamped to the
-                      first or the last. The outline beside it is the page's own."
+                      first or the last. The outline beside it is the page's own. The box takes a
+                      `height` of 180px, below the default least height, which yields to it, so
+                      the job sheet scrolls inside."
             >
                 <div class="grid max-w-2xl gap-3 sm:grid-cols-[10rem_1fr]">
                     <nav aria-label="Job sheet outline" class="flex flex-col items-start gap-1">
@@ -247,12 +249,7 @@ function fieldAttributes(id: string, describedBy: string | undefined): Record<st
                             >{{ section.title }}</Button
                         >
                     </nav>
-                    <CodeEditor
-                        ref="outlineEditor"
-                        v-model="outlined"
-                        min-height="120px"
-                        max-height="180px"
-                    />
+                    <CodeEditor ref="outlineEditor" v-model="outlined" height="180px" />
                 </div>
             </DemoBlock>
 

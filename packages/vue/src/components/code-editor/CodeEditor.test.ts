@@ -755,6 +755,50 @@ describe('CodeEditor', () => {
                 expect(handle(wrapper).view).toBeNull();
                 expect(document.activeElement).toBe(area);
             });
+
+            it('holds an insertion through the handle to maxLength on the fallback', async () => {
+                failTheImport();
+                const wrapper = mountEditor({
+                    modelValue: 'ab',
+                    textFallback: true,
+                    maxLength: 3,
+                    onLoadError: () => {},
+                });
+                await settle();
+                await settle();
+
+                const area = fallbackArea(wrapper)!;
+                area.setSelectionRange(1, 1);
+                // Past the limit: refused whole, as the running view refuses it.
+                handle(wrapper).insertAtCursor('xy');
+                expect(area.value).toBe('ab');
+                expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+
+                // Over a selection, the same length passes.
+                area.setSelectionRange(0, 2);
+                handle(wrapper).insertAtCursor('xyz');
+                expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['xyz']);
+            });
+
+            it('carries maxLength, the placeholder and the invalid state on the fallback', async () => {
+                failTheImport();
+                const wrapper = mountEditor({
+                    modelValue: '',
+                    textFallback: true,
+                    maxLength: 120,
+                    placeholder: 'Template for the job sheet',
+                    invalid: true,
+                    onLoadError: () => {},
+                });
+                await settle();
+                await settle();
+
+                const area = fallbackArea(wrapper)!;
+                expect(area.maxLength).toBe(120);
+                expect(area.placeholder).toBe('Template for the job sheet');
+                expect(area.getAttribute('aria-invalid')).toBe('true');
+                expect(wrapper.element.getAttribute('aria-invalid')).toBe('true');
+            });
         });
     });
 
@@ -794,6 +838,43 @@ describe('CodeEditor', () => {
             held.value!.view!.dispatch({ changes: { from: 1, insert: 'b' } });
 
             expect(onUpdate).toHaveBeenCalledWith('ab');
+        });
+
+        it('does nothing through the handle before the library settles', async () => {
+            const onUpdate = vi.fn();
+            const { wrapper, held } = mountWithRef({
+                modelValue: 'one\ntwo',
+                'onUpdate:modelValue': onUpdate,
+            });
+            const before = document.activeElement;
+
+            expect(held.value?.view).toBeNull();
+            expect(() => {
+                held.value!.focus();
+                held.value!.revealLine(2);
+                held.value!.insertAtCursor('x');
+            }).not.toThrow();
+            expect(onUpdate).not.toHaveBeenCalled();
+            expect(document.activeElement).toBe(before);
+
+            // And the view that arrives afterwards holds the document untouched.
+            await flush(wrapper);
+            expect(held.value!.view!.state.doc.toString()).toBe('one\ntwo');
+        });
+
+        it('holds no view once it is unmounted', async () => {
+            const { wrapper, held } = mountWithRef({ modelValue: 'a' });
+            await flush(wrapper);
+            const exposed = held.value!;
+
+            wrapper.unmount();
+
+            expect(exposed.view).toBeNull();
+            expect(() => {
+                exposed.focus();
+                exposed.revealLine(1);
+                exposed.insertAtCursor('x');
+            }).not.toThrow();
         });
 
         it('focuses the editor', async () => {
@@ -926,6 +1007,25 @@ describe('CodeEditor', () => {
             expect(box.style.height).toBe('');
             expect(box.style.maxHeight).toBe('480px');
             expect(box.firstElementChild!.getAttribute('class')).toContain('[max-height:inherit]');
+        });
+
+        // jsdom lays nothing out, so the box's size is read off what CSS is handed: a minimum
+        // above the height would win over it, and the box would not be the height asked for.
+        it('lets a height or a cap below the minimum take effect', async () => {
+            // Mixed units, because jsdom folds a `min()` of one unit into a `calc()`.
+            const wrapper = mountEditor({ modelValue: 'a', height: '12rem' });
+            await flush(wrapper);
+            const box = wrapper.element as HTMLElement;
+            expect(box.style.minHeight).toBe('min(320px, 12rem)');
+
+            await wrapper.setProps({ height: undefined, maxHeight: '7.5rem', minHeight: '80px' });
+            expect(box.style.minHeight).toBe('min(80px, 7.5rem)');
+
+            await wrapper.setProps({ height: '12rem', maxHeight: '9rem', minHeight: undefined });
+            expect(box.style.minHeight).toBe('min(320px, 12rem, 9rem)');
+
+            await wrapper.setProps({ height: undefined, maxHeight: undefined });
+            expect(box.style.minHeight).toBe('320px');
         });
 
         it('swaps the language without losing the document', async () => {

@@ -65,6 +65,10 @@ describe('the code editor page', () => {
         expect(content.contains(document.activeElement)).toBe(true);
         const selection = document.getSelection();
         expect(selection?.anchorNode?.textContent).toContain('Parts');
+        // A height below the default least height takes effect.
+        const box = content.closest<HTMLElement>('[data-slot="code-editor"]')!;
+        expect(box.style.height).toBe('180px');
+        expect(box.style.minHeight).not.toBe('320px');
     });
 
     it('selects the misspelt key the stand-in server reports', async () => {

@@ -73,7 +73,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "Fixes the box's height; the editor scrolls inside it. Live. Beside `minHeight`, which still applies.",
+            "description": "Fixes the box's height; the editor scrolls inside it. Live. Below `minHeight` (320px unless given) the height still takes effect: the minimum yields to it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -82,7 +82,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "Lets the box grow with the document from `minHeight` up to this, and then scroll. Live. Below `minHeight` the minimum wins, as CSS decides.",
+            "description": "Lets the box grow with the document from `minHeight` up to this, and then scroll. Live. Below `minHeight` the cap still takes effect: the minimum yields to it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -285,7 +285,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "Fixes the box's height; the editor scrolls inside it. Live. Beside `minHeight`, which still applies.",
+            "description": "Fixes the box's height; the editor scrolls inside it. Live. Below `minHeight` (320px unless given) the height still takes effect: the minimum yields to it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -294,7 +294,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "Lets the box grow with the document from `minHeight` up to this, and then scroll. Live. Below `minHeight` the minimum wins, as CSS decides.",
+            "description": "Lets the box grow with the document from `minHeight` up to this, and then scroll. Live. Below `minHeight` the cap still takes effect: the minimum yields to it.",
             "kind": "prop",
             "source": "brix"
           },
