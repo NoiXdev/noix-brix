@@ -65,6 +65,21 @@ describe('the busy demo', () => {
         });
         expect(send.hasAttribute('aria-busy')).toBe(false);
 
+        const refresh = form.querySelector<HTMLButtonElement>('[aria-label="Refresh the bench"]')!;
+        fireEvent.click(refresh);
+        expect(refresh.getAttribute('aria-busy')).toBe('true');
+        // On an icon button the spinner replaces the glyph, which stays in the DOM.
+        expect(
+            Array.from(refresh.querySelectorAll('svg')).map(
+                (svg) => svg.getAttribute('data-slot') ?? 'glyph',
+            ),
+        ).toEqual(['spinner', 'glyph']);
+        expect(refresh.classList).toContain('aria-busy:[&>:not([data-slot=spinner])]:sr-only');
+        act(() => {
+            vi.advanceTimersByTime(2000);
+        });
+        expect(refresh.hasAttribute('aria-busy')).toBe(false);
+
         const both = buttons.at(-1)!;
         expect(both.disabled).toBe(true);
         expect(both.getAttribute('aria-busy')).toBe('true');

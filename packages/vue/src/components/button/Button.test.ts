@@ -1,6 +1,12 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, onMounted, ref } from 'vue';
+import MenuContent from '../menu/MenuContent.vue';
+import MenuItem from '../menu/MenuItem.vue';
+import MenuRoot from '../menu/MenuRoot.vue';
+import MenuTrigger from '../menu/MenuTrigger.vue';
+import PopoverPanel from '../popover-panel/PopoverPanel.vue';
+import { cn } from '../../lib/cn';
 import Button from './Button.vue';
 import { buttonVariants } from '.';
 
@@ -311,7 +317,7 @@ describe('Button', () => {
             expect(spinner.getAttribute('data-slot')).toBe('spinner');
             expect(spinner.getAttribute('aria-hidden')).toBe('true');
             expect(spinner.getAttribute('data-icon')).toBe('inline-start');
-            expect(spinner.classList.contains('size-3.5')).toBe(true);
+            expect(spinner.classList.contains('size-4')).toBe(true);
             for (const cls of LOADING_CLASSES) expect(el.classList.contains(cls), cls).toBe(true);
             // Busy is not unavailable: no native disabled, and the button stays a tab stop.
             expect(el.hasAttribute('disabled')).toBe(false);
@@ -456,6 +462,274 @@ describe('Button', () => {
             el.dispatchEvent(click);
             expect(click.defaultPrevented).toBe(true);
             expect(onClick).not.toHaveBeenCalled();
+        });
+        // The size a button draws an unsized glyph at, which its busy spinner takes (the recipe's
+        // `[&_svg:not([class*=size-])]` rule per size, `size-4` from the base where a size has none).
+        const GLYPH_SIZE = {
+            default: 'size-4',
+            xs: 'size-3',
+            sm: 'size-3.5',
+            lg: 'size-4',
+            xl: 'size-[18px]',
+            icon: 'size-4',
+            'icon-xs': 'size-3',
+            'icon-sm': 'size-4',
+            'icon-lg': 'size-4',
+        } as const;
+        const ICON_SIZES = ['icon', 'icon-xs', 'icon-sm', 'icon-lg'] as const;
+        const SQUARE_BUSY = 'aria-busy:[&>:not([data-slot=spinner])]:sr-only';
+
+        it('gives the spinner the box of the glyph it stands for, at every text size', () => {
+            for (const size of ['default', 'xs', 'sm', 'lg', 'xl'] as const) {
+                const wrapper = mount(Button, {
+                    props: { loading: true, size },
+                    slots: {
+                        default: () => [
+                            h('svg', { 'data-icon': 'inline-start', 'data-testid': 'icon' }),
+                            'Send quote',
+                        ],
+                    },
+                });
+                const el = wrapper.element as HTMLElement;
+                const spinner = el.firstElementChild!;
+                // Same box as the hidden glyph, and the same mark, so the padding rule that the
+                // glyph met still holds: the button keeps its exact width.
+                expect(spinner.getAttribute('data-slot'), size).toBe('spinner');
+                expect(spinner.getAttribute('data-icon'), size).toBe('inline-start');
+                const sizes = Array.from(spinner.classList).filter((c) => c.startsWith('size-'));
+                expect(sizes, size).toEqual([GLYPH_SIZE[size]]);
+                expect(el.classList.contains(LOADING_CLASSES[1]!), size).toBe(true);
+                expect(el.classList.contains(SQUARE_BUSY), size).toBe(false);
+                wrapper.unmount();
+            }
+        });
+
+        it('replaces the glyph of an icon button with the spinner, and keeps the square', () => {
+            for (const size of ICON_SIZES) {
+                const wrapper = mount(Button, {
+                    props: { loading: true, size },
+                    attrs: { 'aria-label': 'Refresh the bench' },
+                    slots: { default: () => h('svg', { 'data-testid': 'glyph' }) },
+                });
+                const el = wrapper.element as HTMLElement;
+                const children = Array.from(el.children);
+                // The glyph stays in the DOM (it may carry the name) and is drawn as nothing.
+                expect(
+                    children.map(
+                        (c) => c.getAttribute('data-slot') ?? c.getAttribute('data-testid'),
+                    ),
+                    size,
+                ).toEqual(['spinner', 'glyph']);
+                const sizes = Array.from(children[0]!.classList).filter((c) =>
+                    c.startsWith('size-'),
+                );
+                expect(sizes, size).toEqual([GLYPH_SIZE[size]]);
+                // The square's own classes are the recipe's, untouched: only the busy rules join.
+                const own = Array.from(el.classList).filter(
+                    (c) => c !== SQUARE_BUSY && c !== LOADING_CLASSES[0],
+                );
+                expect(own.join(' '), size).toBe(cn(buttonVariants({ size })));
+                expect(el.classList.contains(SQUARE_BUSY), size).toBe(true);
+                expect(el.classList.contains(LOADING_CLASSES[0]!), size).toBe(true);
+                expect(el.getAttribute('aria-label'), size).toBe('Refresh the bench');
+                wrapper.unmount();
+            }
+        });
+
+        it('keeps the slot content mounted when loading flips', async () => {
+            let mounts = 0;
+            const Counted = defineComponent({
+                setup() {
+                    onMounted(() => (mounts += 1));
+                    return () => h('span', { 'data-testid': 'label' }, 'Save job');
+                },
+            });
+            const wrapper = mount(Button, { slots: { default: () => h(Counted) } });
+            const before = wrapper.get('[data-testid="label"]').element;
+            await wrapper.setProps({ loading: true });
+            expect(wrapper.find('[data-slot="spinner"]').exists()).toBe(true);
+            await wrapper.setProps({ loading: false });
+            expect(wrapper.find('[data-slot="spinner"]').exists()).toBe(false);
+            expect(mounts).toBe(1);
+            expect(wrapper.get('[data-testid="label"]').element).toBe(before);
+        });
+
+        it('opens no menu and no popover while busy, by pointer or by key', async () => {
+            const keys = ['Enter', ' ', 'ArrowDown', 'ArrowUp'];
+            const fireAll = (el: HTMLElement) => {
+                el.dispatchEvent(
+                    new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }),
+                );
+                el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+            };
+            for (const loading of [true, false]) {
+                for (const how of ['pointer', ...keys]) {
+                    const open = ref(false);
+                    const host = mount(
+                        defineComponent({
+                            render: () => [
+                                h(
+                                    MenuRoot,
+                                    {
+                                        open: open.value,
+                                        modal: false,
+                                        'onUpdate:open': (v: boolean) => (open.value = v),
+                                    },
+                                    () => [
+                                        h(MenuTrigger, { asChild: true }, () =>
+                                            h(
+                                                Button,
+                                                { loading, 'data-testid': 'menu' },
+                                                () => 'Actions',
+                                            ),
+                                        ),
+                                        h(MenuContent, null, () =>
+                                            h(MenuItem, null, () => 'Archive job'),
+                                        ),
+                                    ],
+                                ),
+                            ],
+                        }),
+                        { attachTo: document.body },
+                    );
+                    attached.push(host);
+                    await new Promise((resolve) => setTimeout(resolve, 10));
+                    const el = host.get('[data-testid="menu"]').element as HTMLElement;
+                    if (how === 'pointer') fireAll(el);
+                    else
+                        el.dispatchEvent(
+                            new KeyboardEvent('keydown', {
+                                key: how,
+                                bubbles: true,
+                                cancelable: true,
+                            }),
+                        );
+                    await new Promise((resolve) => setTimeout(resolve, 10));
+                    // The control: the same trigger opens when it is not busy. ArrowUp opens
+                    // nothing either way, so it only says the busy button refuses it quietly.
+                    const expected = !loading && how !== 'ArrowUp';
+                    expect(open.value, `menu, ${how}, loading ${loading}`).toBe(expected);
+                    host.unmount();
+                    attached.splice(attached.indexOf(host), 1);
+                }
+                const popover = ref(false);
+                const host = mount(
+                    defineComponent({
+                        render: () =>
+                            h(
+                                PopoverPanel,
+                                {
+                                    open: popover.value,
+                                    'onUpdate:open': (v: boolean) => (popover.value = v),
+                                },
+                                {
+                                    trigger: () =>
+                                        h(
+                                            Button,
+                                            { loading, 'data-testid': 'pop' },
+                                            () => 'Filter',
+                                        ),
+                                    panel: () => h('div', 'Bench filters'),
+                                },
+                            ),
+                    }),
+                    { attachTo: document.body },
+                );
+                attached.push(host);
+                await new Promise((resolve) => setTimeout(resolve, 10));
+                const el = host.get('[data-testid="pop"]').element as HTMLElement;
+                for (const key of keys) {
+                    el.dispatchEvent(
+                        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+                    );
+                }
+                expect(popover.value, `popover by key, loading ${loading}`).toBe(false);
+                fireAll(el);
+                await new Promise((resolve) => setTimeout(resolve, 10));
+                expect(popover.value, `popover by pointer, loading ${loading}`).toBe(!loading);
+                host.unmount();
+                attached.splice(attached.indexOf(host), 1);
+            }
+        });
+
+        it("refuses a press's keys and pointer down before a consumer's listener", async () => {
+            const seen: string[] = [];
+            const log = (name: string) => (event: Event) =>
+                seen.push(`${name} ${(event as KeyboardEvent).key ?? event.type}`);
+            const wrapper = mount(Button, {
+                props: {
+                    loading: true,
+                    onKeydown: log('keydown'),
+                    onKeydownCapture: log('capture'),
+                    onPointerdown: log('pointerdown'),
+                    onPointerdownCapture: log('pointer capture'),
+                },
+                slots: { default: 'Save job' },
+                attachTo: document.body,
+            });
+            attached.push(wrapper);
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            const el = wrapper.element as HTMLElement;
+            const fired: Record<string, boolean> = {};
+            for (const key of ['Enter', ' ', 'ArrowDown', 'ArrowUp', 'Tab', 'Escape']) {
+                const event = new KeyboardEvent('keydown', {
+                    key,
+                    bubbles: true,
+                    cancelable: true,
+                });
+                el.dispatchEvent(event);
+                fired[key] = event.defaultPrevented;
+            }
+            const down = new PointerEvent('pointerdown', { bubbles: true, cancelable: true });
+            el.dispatchEvent(down);
+            // Only Tab and Escape reach the consumer, capture listener and bubble listener alike.
+            expect(seen).toEqual([
+                'capture Tab',
+                'keydown Tab',
+                'capture Escape',
+                'keydown Escape',
+            ]);
+            // Enter and Space lose their default (the click they would make); the arrows and the
+            // pointer down keep theirs, so a press still moves the focus onto the button.
+            expect(fired).toEqual({
+                Enter: true,
+                ' ': true,
+                ArrowDown: false,
+                ArrowUp: false,
+                Tab: false,
+                Escape: false,
+            });
+            expect(down.defaultPrevented).toBe(false);
+        });
+
+        it('opens no link on a middle or a modified click while busy', async () => {
+            const onAuxclick = vi.fn();
+            const wrapper = mount(Button, {
+                props: { loading: true, as: 'a', onAuxclick },
+                attrs: { href: '#/jobs/1042' },
+                slots: { default: 'Open job' },
+                attachTo: document.body,
+            });
+            attached.push(wrapper);
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            const el = wrapper.element as HTMLAnchorElement;
+            const middle = new MouseEvent('auxclick', {
+                bubbles: true,
+                cancelable: true,
+                button: 1,
+            });
+            el.dispatchEvent(middle);
+            expect(middle.defaultPrevented).toBe(true);
+            expect(onAuxclick).not.toHaveBeenCalled();
+            const modified = new MouseEvent('click', {
+                bubbles: true,
+                cancelable: true,
+                ctrlKey: true,
+                metaKey: true,
+                shiftKey: true,
+            });
+            el.dispatchEvent(modified);
+            expect(modified.defaultPrevented).toBe(true);
         });
     });
 });

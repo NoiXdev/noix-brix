@@ -1260,8 +1260,8 @@ the words that explain it: the reason a disabled option gives stays at full stre
 rather than part of the control (a card's description fades with its card).
 
 `loading` is the one named exception: a busy control is working, not unavailable, so it stays at
-full strength with `aria-disabled` and ignores its presses (faded, a default button's label reads
-2.20-3.45 against its fill). `Button` and the main part of `SplitButton` draw it; `disabled` beside
+full strength with `aria-disabled` and ignores its presses and the keys that would start one
+(faded, a default button's label reads 2.20-3.45 against its fill). `Button` and the main part of `SplitButton` draw it; `disabled` beside
 it still fades and disables natively. The split button's arrow is not the busy control: while the
 main part is busy it fades to `opacity-50`, `aria-disabled` and still focusable, and opens nothing.
 
@@ -1475,8 +1475,10 @@ code:
   props, and the Vue package keeps the first (ADR 0025). On one element a consumer's event
   handler runs first and the component's own after it, in both packages (measured in jsdom with
   synthetic events, not in a real browser; the Vue orders are pinned in
-  `packages/vue/src/handlerOrder.test.ts`). The Vue package names three exceptions there, each a
-  list pinned by name. Where the consumer's lands on an ancestor of the element that acts
+  `packages/vue/src/handlerOrder.test.ts`). The Vue package names four exceptions there, each a
+  list pinned by name. A busy `Button` (`loading`) refuses the click, the middle click, Enter,
+  Space, ArrowDown, ArrowUp and the pointer going down in the capture phase, ahead of the
+  consumer's listener for the same event, which is not called (`GUARD_FIRST`, in both packages). Where the consumer's lands on an ancestor of the element that acts
   (`ANCESTOR`), the DOM's order holds: a press on one of `Rating`'s stars runs the star's own
   first and the root's `onClick` after it, in both packages, as `Tabs` does below in both.
   `Checkbox` and `Switch` run the consumer first and still toggle after its `preventDefault()`
@@ -1733,7 +1735,8 @@ code:
   reaches keep the directive (in `ColourPicker`, `IconPicker` and the data table's `ColumnMenu`),
   and families that already ran the consumer first keep the attribute order that does it. A new
   family is put in `packages/vue/src/handlerOrder.test.ts`, as rows or in one of its four pinned
-  lists, or that suite fails (ADR 0025).
+  lists, or that suite fails (ADR 0025). One own listener runs first on purpose: a busy `Button`'s
+  guard (`GUARD_FIRST`), because a handler that ran first could not be told the press was refused.
 - **A hand-written total standing beside a generated one is checked.** `pnpm numbers:check`
   derives the family count and the line total from `facts.generated.json`, and the role count
   and the pair count from `contract.json`, then requires this file and the catalogue spec to

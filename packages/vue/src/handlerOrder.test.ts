@@ -1641,7 +1641,9 @@ async function landing(
 // ---------------------------------------------------------------------------------------------
 // The four lists. A family's directory under `src/components/` has to be in `ROWS` (a part of it
 // has a row above) or in one of these four. Each list is pinned by name below, so adding a
-// family to one is a visible edit to this file.
+// family to one is a visible edit to this file. A fifth, `GUARD_FIRST`, names a part whose
+// guard runs ahead of the consumer on purpose; it holds no family on its own, because the part is
+// in one of the four as well.
 // ---------------------------------------------------------------------------------------------
 
 /** Exception A: the consumer's listener lands on an ancestor of the element that acts. */
@@ -1704,11 +1706,19 @@ const ENGINE_INTERNAL: Record<string, string> = {
     select: "The list's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters and stay the engine's; and the item-aligned list never hands its listeners to a child, so its keydown is consumer-first in effect only, the engine's own order (row above), with the consumer's handler guarded to run once per event.",
 };
 
+/**
+ * Exception D: a guard of the part's own that runs before the consumer's listener and swallows
+ * the event it refuses. A handler that ran first could not be told the event was refused.
+ */
+const GUARD_FIRST: Record<string, string> = {
+    button: "While `loading`, capture-phase listeners refuse the click, the middle click, Enter, Space, ArrowDown, ArrowUp and the pointer going down, ahead of the consumer's listener for the same event, capture or bubble; Tab and Escape pass. Not busy, it has no listener of its own.",
+};
+
 /** No own handler on any element a consumer's listener reaches (measured below). */
 const NO_OWN_HANDLER: Record<string, string> = {
     badge: 'One span with no listener; a consumer listener is its only one.',
     'build-stamp': 'One paragraph with no listener.',
-    button: 'A bare primitive element: no listener of its own. With `loading` it takes one, a capture-phase click guard that stops the press ahead of every consumer listener on purpose (a busy button does nothing); that order is pinned below.',
+    button: 'A bare primitive element: no listener of its own, unless it is busy (GUARD_FIRST).',
     card: 'A bare div: no listener of its own, in the card or its parts.',
     containers: 'Box and Section are bare divs: no listener of their own.',
     'description-list':
@@ -1950,8 +1960,26 @@ describe('where a part has no own handler', () => {
         expect(found).toEqual([]);
     });
 
-    it("button: a busy button's guard stops the press before any consumer listener", async () => {
+    it('icon: no icon of the family draws a listener', () => {
+        const dir = join(here, 'components/icon');
+        const vues = readdirSync(dir).filter((name) => name.endsWith('.vue'));
+        expect(vues.length).toBeGreaterThan(20);
+        for (const name of vues) {
+            expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(/\s@[a-z]|\sv-on/);
+        }
+    });
+});
+
+describe('where a guard runs first', () => {
+    it("button: a busy button's guard refuses an event before the consumer's listener for it", async () => {
+        expect(Object.keys(GUARD_FIRST)).toContain('button');
         const order: string[] = [];
+        const both = (name: string) => ({
+            [`on${name}`]: (event: Event) =>
+                order.push(`${event.type} ${(event as KeyboardEvent).key ?? ''}`.trim()),
+            [`on${name}Capture`]: (event: Event) =>
+                order.push(`capture ${event.type} ${(event as KeyboardEvent).key ?? ''}`.trim()),
+        });
         const wrapper = mount(
             defineComponent({
                 render: () =>
@@ -1959,8 +1987,10 @@ describe('where a part has no own handler', () => {
                         Button,
                         {
                             loading: true,
-                            onClick: () => order.push('click'),
-                            onClickCapture: () => order.push('capture'),
+                            ...both('Click'),
+                            ...both('Auxclick'),
+                            ...both('Keydown'),
+                            ...both('Pointerdown'),
                         },
                         () => 'Save job',
                     ),
@@ -1969,20 +1999,26 @@ describe('where a part has no own handler', () => {
         );
         mounted.push(wrapper);
         await wait();
-        const press = fire(wrapper.get('button').element, 'click');
-        // By design and not consumer-first: the guard is the part's whole reason to listen, and a
-        // consumer handler that ran first could not be told the press was refused.
-        expect(order).toEqual([]);
-        expect(press.defaultPrevented).toBe(true);
-    });
-
-    it('icon: no icon of the family draws a listener', () => {
-        const dir = join(here, 'components/icon');
-        const vues = readdirSync(dir).filter((name) => name.endsWith('.vue'));
-        expect(vues.length).toBeGreaterThan(20);
-        for (const name of vues) {
-            expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(/\s@[a-z]|\sv-on/);
+        const el = wrapper.get('button').element;
+        const press = fire(el, 'click');
+        el.dispatchEvent(
+            new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }),
+        );
+        el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+        for (const key of ['Enter', ' ', 'ArrowDown', 'ArrowUp', 'Tab', 'Escape']) {
+            el.dispatchEvent(
+                new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+            );
         }
+        // By design and not consumer-first: only the keys the guard lets through reach the
+        // consumer, in the usual order.
+        expect(order).toEqual([
+            'capture keydown Tab',
+            'keydown Tab',
+            'capture keydown Escape',
+            'keydown Escape',
+        ]);
+        expect(press.defaultPrevented).toBe(true);
     });
 });
 
@@ -2137,6 +2173,10 @@ describe('the families', () => {
             'popover-panel',
             'select',
         ]);
+    });
+
+    it('the list of guards that run first is exactly this', () => {
+        expect(Object.keys(GUARD_FIRST).sort()).toEqual(['button']);
     });
 
     it('the list of parts with no own handler is exactly this', () => {

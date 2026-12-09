@@ -33,6 +33,18 @@ describe('the button page', () => {
         await flushPromises();
         expect(send.attributes('aria-busy')).toBeUndefined();
 
+        const refresh = busyRow.get('button[aria-label="Refresh the bench"]');
+        await refresh.trigger('click');
+        expect(refresh.attributes('aria-busy')).toBe('true');
+        // On an icon button the spinner replaces the glyph, which stays in the DOM.
+        expect(refresh.findAll('svg').map((svg) => svg.attributes('data-slot') ?? 'glyph')).toEqual(
+            ['spinner', 'glyph'],
+        );
+        expect(refresh.classes()).toContain('aria-busy:[&>:not([data-slot=spinner])]:sr-only');
+        vi.advanceTimersByTime(2000);
+        await flushPromises();
+        expect(refresh.attributes('aria-busy')).toBeUndefined();
+
         const both = busyRow.findAll('button').at(-1)!;
         expect(both.attributes('disabled')).toBeDefined();
         expect(both.attributes('aria-busy')).toBe('true');

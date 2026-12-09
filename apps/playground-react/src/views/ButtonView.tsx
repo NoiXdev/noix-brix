@@ -28,8 +28,9 @@ const PLUS = ['M12 5v14', 'M5 12h14'];
 const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
 const SEND = ['M22 2 11 13', 'M22 2 15 22l-4-9-9-4 20-7z'];
 const TRASH = ['M3 6h18', 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6', 'M8 6V4h8v2'];
+const REFRESH = ['M21 12a9 9 0 1 1-3-6.7L21 8', 'M21 3v5h-5'];
 
-type BusyKey = 'save' | 'send' | 'remove';
+type BusyKey = 'save' | 'send' | 'remove' | 'refresh';
 
 function Glyph({ paths }: { paths: string[] }) {
     return (
@@ -56,6 +57,7 @@ function BusyButtons() {
         save: false,
         send: false,
         remove: false,
+        refresh: false,
     });
     const timers = useRef<number[]>([]);
     useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
@@ -90,6 +92,16 @@ function BusyButtons() {
             >
                 <Glyph paths={TRASH} />
                 Delete job
+            </Button>
+            <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Refresh the bench"
+                loading={busy.refresh}
+                onClick={() => press('refresh')}
+            >
+                <Glyph paths={REFRESH} />
             </Button>
             <Button type="button" loading disabled>
                 Save job
@@ -243,9 +255,10 @@ export function ButtonView() {
                     <DemoBlock
                         title="Busy"
                         note="`loading` while a request runs: the spinner takes the leading icon's place (or
-                      comes before an unmarked label), presses do nothing, and the button keeps its
-                      focus and its full strength. Press one: it is busy for two seconds. The last
-                      is disabled and busy, and disabled wins."
+                      comes before an unmarked label), on an icon button it replaces the glyph in
+                      the same square, presses and keys do nothing, and the button keeps its focus
+                      and its full strength. Press one: it is busy for two seconds. The last is
+                      disabled and busy, and disabled wins."
                     >
                         <BusyButtons />
                     </DemoBlock>

@@ -191,3 +191,25 @@ its reason, and the rule stays. If the owner counts the menu panel's Tab, `MenuC
 engine update reorders its listeners or renames `dismiss` or `placed`, the rows and the content cases fail and
 the part is re-measured. Undoing the rule altogether means undoing the breaking commits, a second
 breaking release, and a Vue package whose order differs from the React one again, part by part.
+
+## Amendment (2026-12-10): a busy button's guard runs first
+
+`Button`'s `loading` brings the one own listener that runs before the consumer's on purpose. While
+the button is busy, capture-phase listeners on it refuse the click and the middle click (default
+and all), Enter and Space (default and all), ArrowDown, ArrowUp and the pointer going down (all but
+the default, so a press still focuses the button). The consumer's listener for a refused event,
+capture or bubble, is not called, and nor is an engine's on the same element, which is the point:
+a busy button that is a menu, a select or a popover trigger opens nothing, in both packages. Tab,
+Shift+Tab and Escape pass, and so do hover and focus. A consumer handler that ran first could not
+be told the press was refused, so the rule above is not applied here. `handlerOrder.test.ts`
+names it in a fifth list, `GUARD_FIRST`, pinned by name like the other four, with a case that
+fires every refused event and the two that pass. The React package does the same by stopping the
+synthetic event in its capture phase, and its docblock says which consumer capture handlers the
+guard stands in for while busy.
+
+What it costs: a capture-phase listener on an ancestor, the document or the window still sees a
+refused event, and a bubble-phase listener on the document does not, so a press on a busy button
+does not reach a dismissable layer that listens there; an open non-modal panel elsewhere is closed
+by the focus moving onto the button instead (`docs/residuals.md`). If a consumer needs to hear a
+refused press, the guard moves behind the consumer and the busy button vetoes in its own handler
+instead, which a consumer that calls `stopImmediatePropagation()` would then get around.

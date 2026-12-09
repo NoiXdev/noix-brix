@@ -2435,6 +2435,21 @@ Listed only so this file is not read as the whole picture.
   the class strings and the suites, not watched. Nor was a screen reader heard announcing a status
   line; the `status` role is asserted, the announcement reasoned from it.
 
+## Button loading: what the work did not see
+
+- **A busy button still answers the pointer**: the recipe's 1px press nudge and every variant's
+  `hover:` fill apply while busy (a busy destructive button hovered reads its recorded hover figures,
+  3.83 in kingfisher light), and the busy split button's faded arrow keeps the default cursor where
+  the page draws `not-allowed`.
+- **A press on a busy button does not reach a bubble-phase listener on the document**, so a
+  dismissable layer listening there does not see it; an open non-modal panel elsewhere is closed by
+  the focus moving onto the button (reasoned, not probed in a browser).
+- **The widths, the icon square and the hidden glyph were not measured in a browser**: they are
+  asserted as classes and DOM shape (jsdom computes no layout), and the 20px is arithmetic. Nor is
+  a tooltip over a busy button pinned: it opens on hover and focus because the guard touches
+  neither, which is read from the code. Focus on a press is kept because the refused pointer down
+  keeps its default, which jsdom asserts; that a browser then focuses was not seen.
+
 ## Stat tile: what the work did not see
 
 - **The hover ground is measured by hand, not by the gate.** An interactive tile hovers to

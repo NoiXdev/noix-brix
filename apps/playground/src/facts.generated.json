@@ -66,9 +66,9 @@
   "button": {
     "composes": {},
     "deps": ["class-variance-authority", "reka-ui"],
-    "files": 3,
+    "files": 4,
     "fixed": 0,
-    "lines": 678,
+    "lines": 1050,
     "roles": 35,
     "source": "brix",
     "tests": 1

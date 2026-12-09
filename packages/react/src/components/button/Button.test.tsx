@@ -1,7 +1,13 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cn } from '../../lib/cn';
+import { installDomShims } from '../../test/dom';
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../menu';
+import { PopoverPanel } from '../popover-panel';
 import { Button } from './Button';
 import { buttonVariants } from './index';
+
+installDomShims();
 
 const button = (container: HTMLElement): HTMLElement =>
     container.querySelector('[data-slot="button"]') as HTMLElement;
@@ -429,7 +435,7 @@ describe('Button', () => {
             expect(spinner.getAttribute('data-slot')).toBe('spinner');
             expect(spinner.getAttribute('aria-hidden')).toBe('true');
             expect(spinner.getAttribute('data-icon')).toBe('inline-start');
-            expect(spinner.getAttribute('class')).toContain('size-3.5');
+            expect(spinner.getAttribute('class')).toContain('size-4');
             for (const cls of LOADING_CLASSES) expect(el.classList.contains(cls), cls).toBe(true);
             // Busy is not unavailable: no native disabled, and the button stays a tab stop.
             expect(el.hasAttribute('disabled')).toBe(false);
@@ -559,6 +565,200 @@ describe('Button', () => {
             el.dispatchEvent(click);
             expect(click.defaultPrevented).toBe(true);
             expect(onClick).not.toHaveBeenCalled();
+        });
+        // The size a button draws an unsized glyph at, which its busy spinner takes (the recipe's
+        // `[&_svg:not([class*=size-])]` rule per size, `size-4` from the base where a size has none).
+        const GLYPH_SIZE = {
+            default: 'size-4',
+            xs: 'size-3',
+            sm: 'size-3.5',
+            lg: 'size-4',
+            xl: 'size-[18px]',
+            icon: 'size-4',
+            'icon-xs': 'size-3',
+            'icon-sm': 'size-4',
+            'icon-lg': 'size-4',
+        } as const;
+        const ICON_SIZES = ['icon', 'icon-xs', 'icon-sm', 'icon-lg'] as const;
+        const SQUARE_BUSY = 'aria-busy:[&>:not([data-slot=spinner])]:sr-only';
+        const sizesOf = (el: Element) =>
+            (el.getAttribute('class') ?? '').split(' ').filter((c) => c.startsWith('size-'));
+
+        it('gives the spinner the box of the glyph it stands for, at every text size', () => {
+            for (const size of ['default', 'xs', 'sm', 'lg', 'xl'] as const) {
+                const { container, unmount } = render(
+                    <Button loading size={size}>
+                        <svg data-icon="inline-start" data-testid="icon" />
+                        Send quote
+                    </Button>,
+                );
+                const el = button(container);
+                const spinner = el.firstElementChild!;
+                // Same box as the hidden glyph, and the same mark, so the padding rule that the
+                // glyph met still holds: the button keeps its exact width.
+                expect(spinner.getAttribute('data-slot'), size).toBe('spinner');
+                expect(spinner.getAttribute('data-icon'), size).toBe('inline-start');
+                expect(sizesOf(spinner), size).toEqual([GLYPH_SIZE[size]]);
+                expect(el.classList.contains(LOADING_CLASSES[1]!), size).toBe(true);
+                expect(el.classList.contains(SQUARE_BUSY), size).toBe(false);
+                unmount();
+            }
+        });
+
+        it('replaces the glyph of an icon button with the spinner, and keeps the square', () => {
+            for (const size of ICON_SIZES) {
+                const { container, unmount } = render(
+                    <Button loading size={size} aria-label="Refresh the bench">
+                        <svg data-testid="glyph" />
+                    </Button>,
+                );
+                const el = button(container);
+                const children = Array.from(el.children);
+                // The glyph stays in the DOM (it may carry the name) and is drawn as nothing.
+                expect(
+                    children.map(
+                        (c) => c.getAttribute('data-slot') ?? c.getAttribute('data-testid'),
+                    ),
+                    size,
+                ).toEqual(['spinner', 'glyph']);
+                expect(sizesOf(children[0]!), size).toEqual([GLYPH_SIZE[size]]);
+                // The square's own classes are the recipe's, untouched: only the busy rules join.
+                const own = Array.from(el.classList).filter(
+                    (c) => c !== SQUARE_BUSY && c !== LOADING_CLASSES[0],
+                );
+                expect(own.join(' '), size).toBe(cn(buttonVariants({ size })));
+                expect(el.classList.contains(SQUARE_BUSY), size).toBe(true);
+                expect(el.classList.contains(LOADING_CLASSES[0]!), size).toBe(true);
+                expect(el.getAttribute('aria-label'), size).toBe('Refresh the bench');
+                unmount();
+            }
+        });
+
+        it('opens no menu and no popover while busy, by pointer or by key', () => {
+            const keys = ['Enter', ' ', 'ArrowDown', 'ArrowUp'];
+            const press = (el: HTMLElement) => {
+                fireEvent.pointerDown(el, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+                fireEvent.pointerUp(el, { button: 0, pointerType: 'mouse' });
+                fireEvent.click(el);
+            };
+            for (const loading of [true, false]) {
+                for (const how of ['pointer', ...keys]) {
+                    const onOpenChange = vi.fn();
+                    const { getByTestId, unmount } = render(
+                        <MenuRoot modal={false} onOpenChange={onOpenChange}>
+                            <MenuTrigger asChild>
+                                <Button loading={loading} data-testid="menu">
+                                    Actions
+                                </Button>
+                            </MenuTrigger>
+                            <MenuContent>
+                                <MenuItem>Archive job</MenuItem>
+                            </MenuContent>
+                        </MenuRoot>,
+                    );
+                    const el = getByTestId('menu');
+                    if (how === 'pointer') press(el);
+                    else fireEvent.keyDown(el, { key: how });
+                    // The control: the same trigger opens when it is not busy. ArrowUp opens
+                    // nothing either way, so it only says the busy button refuses it quietly.
+                    const expected = !loading && how !== 'ArrowUp';
+                    expect(
+                        onOpenChange.mock.calls.some(([open]) => open === true),
+                        `menu, ${how}, loading ${loading}`,
+                    ).toBe(expected);
+                    unmount();
+                }
+                const onOpenChange = vi.fn();
+                const { getByTestId, unmount } = render(
+                    <PopoverPanel
+                        onOpenChange={onOpenChange}
+                        trigger={
+                            <Button loading={loading} data-testid="pop">
+                                Filter
+                            </Button>
+                        }
+                        panel={<div>Bench filters</div>}
+                    />,
+                );
+                const el = getByTestId('pop');
+                for (const key of keys) fireEvent.keyDown(el, { key });
+                expect(onOpenChange, `popover by key, loading ${loading}`).not.toHaveBeenCalled();
+                press(el);
+                expect(
+                    onOpenChange.mock.calls.some(([open]) => open === true),
+                    `popover by pointer, loading ${loading}`,
+                ).toBe(!loading);
+                unmount();
+            }
+        });
+
+        it("refuses a press's keys and pointer down before a consumer's handler", () => {
+            const seen: string[] = [];
+            const log = (name: string) => (event: { key?: string; type: string }) =>
+                seen.push(`${name} ${event.key ?? event.type}`);
+            const { container } = render(
+                <Button
+                    loading
+                    onKeyDown={log('keydown')}
+                    onKeyDownCapture={log('capture')}
+                    onPointerDown={log('pointerdown')}
+                    onPointerDownCapture={log('pointer capture')}
+                >
+                    Save job
+                </Button>,
+            );
+            const el = button(container);
+            const fired: Record<string, boolean> = {};
+            for (const key of ['Enter', ' ', 'ArrowDown', 'ArrowUp', 'Tab', 'Escape']) {
+                // fireEvent returns false when the default was prevented.
+                fired[key] = !fireEvent.keyDown(el, { key });
+            }
+            const downKept = fireEvent.pointerDown(el, { button: 0, pointerType: 'mouse' });
+            // Only Tab and Escape reach the consumer, capture handler and bubble handler alike.
+            expect(seen).toEqual([
+                'capture Tab',
+                'keydown Tab',
+                'capture Escape',
+                'keydown Escape',
+            ]);
+            // Enter and Space lose their default (the click they would make); the arrows and the
+            // pointer down keep theirs, so a press still moves the focus onto the button.
+            expect(fired).toEqual({
+                Enter: true,
+                ' ': true,
+                ArrowDown: false,
+                ArrowUp: false,
+                Tab: false,
+                Escape: false,
+            });
+            expect(downKept).toBe(true);
+        });
+
+        it('opens no link on a middle or a modified click while busy', () => {
+            const onAuxClick = vi.fn();
+            const { container } = render(
+                <Button as="a" href="#/jobs/1042" loading onAuxClick={onAuxClick}>
+                    Open job
+                </Button>,
+            );
+            const el = button(container);
+            const middle = new MouseEvent('auxclick', {
+                bubbles: true,
+                cancelable: true,
+                button: 1,
+            });
+            el.dispatchEvent(middle);
+            expect(middle.defaultPrevented).toBe(true);
+            expect(onAuxClick).not.toHaveBeenCalled();
+            const modified = new MouseEvent('click', {
+                bubbles: true,
+                cancelable: true,
+                ctrlKey: true,
+                metaKey: true,
+                shiftKey: true,
+            });
+            el.dispatchEvent(modified);
+            expect(modified.defaultPrevented).toBe(true);
         });
     });
 });
