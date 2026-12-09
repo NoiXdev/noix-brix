@@ -1091,6 +1091,11 @@ the first is a deliberate loss, the other two are accepted.
   to the look plus this structure; give the wrapper 4px of room rather than filing it as a
   bug.
 
+The link bar (`kind="links"`) draws no look of its own: its root, rule, `nav` and links take the
+tab bar's root, rule, list and trigger classes unchanged, the current link is drawn by the same
+`data-[state=active]` utilities, and a link item without `to` is the resting trigger as a span.
+Its count label is `sr-only`, which is no look.
+
 ## Table and Dialog: the same 4px, and what it costs them
 
 The rule tabs paid for is general — a family that puts a focusable control inside anything

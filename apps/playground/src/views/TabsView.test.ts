@@ -1,0 +1,62 @@
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import FamilyPage from '../components/FamilyPage.vue';
+import TabsView from './TabsView.vue';
+
+enableAutoUnmount(afterEach);
+
+async function mountPage() {
+    const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [{ path: '/tabs', component: TabsView }],
+    });
+    await router.push('/tabs');
+    const page = mount(TabsView, { global: { plugins: [router] }, attachTo: document.body });
+    await flushPromises();
+    return { page, router };
+}
+
+describe('the tabs page', () => {
+    it('renders its sections and the family it takes its facts from', async () => {
+        const { page } = await mountPage();
+        expect(page.findComponent(FamilyPage).props('family')).toBe('tabs');
+        for (const title of [
+            'Underline bar, with counts and a tag',
+            'Manual activation',
+            'Links',
+            'Count label and cap',
+        ])
+            expect(page.text()).toContain(title);
+    });
+
+    it('logs the source of each change, follows a link bar and caps a count', async () => {
+        const { page, router } = await mountPage();
+        const manual = page.get('[role="tablist"][aria-label="Manual sections"]');
+        const tabs = manual.findAll('[role="tab"]');
+        const log = () => page.get('[data-testid="tabs-change-log"]').text();
+        tabs[1]!.element.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        await tabs[1]!.trigger('mousedown');
+        expect(log()).toBe('parts (pointer)');
+        (tabs[1]!.element as HTMLElement).focus();
+        await nextTick();
+        await tabs[1]!.trigger('keydown', { key: 'ArrowRight' });
+        await flushPromises();
+        expect(log()).toBe('parts (pointer)');
+        await tabs[2]!.trigger('keydown', { key: 'Enter' });
+        expect(log()).toBe('photos (keyboard) · parts (pointer)');
+
+        const nav = page.get('nav[aria-label="Repair job W-1042"]');
+        expect(nav.findAll('a')).toHaveLength(3);
+        expect(nav.findAll('a')[0]!.attributes('aria-current')).toBe('page');
+        await router.push('/tabs?job=history');
+        await flushPromises();
+        expect(nav.findAll('a')[2]!.attributes('aria-current')).toBe('page');
+        expect(nav.findAll('a')[2]!.attributes('href')).toBe('/tabs?job=history');
+
+        const waiting = page.get('[data-testid="tab-count-waiting"]');
+        expect(waiting.text()).toBe('99+');
+        expect(waiting.element.nextElementSibling!.textContent).toBe('140');
+    });
+});

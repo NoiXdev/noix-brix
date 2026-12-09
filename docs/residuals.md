@@ -2569,3 +2569,14 @@ Object]`. A caller formats such a value first.
   stream. Owner note: a move to core and a private overflow helper can follow the merge.
 - **The radio group pages were not looked at in a browser, and the `?dev` instrument was not run on
   them.** The figures are the contract gate's.
+
+## Tabs: link bar, activation mode and the change's source
+
+- **The Vue engine reads `activationMode` once.** reka's `TabsRoot` puts the prop into its context
+  as it mounts, so changing it on a mounted bar changes nothing in Vue, where Radix reads it on
+  every render. **Repair:** key the bar on the mode, or ask the engine for a reactive context.
+- **The source is a flag, not the event that changed the value.** A key press on the list marks
+  the change that follows; that change or the next `pointerdown` clears it. Radix moves focus on a
+  timer after an arrow, so the flag cannot end with the task, and a change that arrives with
+  neither (none is known today) would read as the last key's. Measured in jsdom only.
+- **`to` is a string.** A route object is the package-wide door's question (issues 43 and 49).

@@ -64,14 +64,41 @@
             "description": "`underline` is the page's own tab bar. `pill` is for a second set nested inside a panel — two underlined bars on one screen read as one bar that has lost its place, so the inner set has to look different in kind.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "kind",
+            "type": "'tabs' | 'links'",
+            "required": false,
+            "default": null,
+            "description": "`tabs` is a tab bar over its panels; `links` a bar of links, one per item's `to`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "activationMode",
+            "type": "'automatic' | 'manual'",
+            "required": false,
+            "default": null,
+            "description": "`automatic` selects the tab the arrows move to; `manual` waits for Enter or Space.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "countCap",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "A count above it reads `<cap>+`; the full number is read. A positive integer, or ignored.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
         "events": [
           {
             "name": "update:modelValue",
-            "payload": "value: string",
-            "description": "Called with the `value` of the tab a person chose.",
+            "payload": "value: string, change: TabsChange",
+            "description": "Called with the `value` of the tab a person chose, and how the change came.",
             "source": "brix"
           }
         ],
@@ -85,7 +112,7 @@
         "exposed": []
       }
     ],
-    "types": ["TabItem"],
+    "types": ["TabItem", "TabsChange"],
     "example": "<script setup lang=\"ts\">\nimport { Tabs } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst tab = ref('jobs');\nconst items = [\n    { value: 'jobs', label: 'Repair jobs' },\n    { value: 'parts', label: 'Parts' },\n];\n</script>\n\n<template>\n    <Tabs v-model=\"tab\" :items=\"items\" list-label=\"Workshop\">\n        <template #jobs>Three bikes are on the bench.</template>\n        <template #parts>Chains and tyres are on the shelf.</template>\n    </Tabs>\n</template>\n"
   },
   "react": {
@@ -129,10 +156,10 @@
           },
           {
             "name": "onValueChange",
-            "type": "(value: string) => void",
+            "type": "(value: string, change: TabsChange) => void",
             "required": false,
             "default": null,
-            "description": "Called with the `value` of the tab a person chose.",
+            "description": "Called with the `value` of the tab a person chose, and how the change came.",
             "kind": "callback",
             "source": "brix"
           },
@@ -171,6 +198,42 @@
             "description": "`underline` is the page's own tab bar. `pill` is for a second set nested inside a panel — two underlined bars on one screen read as one bar that has lost its place, so the inner set has to look different in kind.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "kind",
+            "type": "'tabs' | 'links'",
+            "required": false,
+            "default": null,
+            "description": "`tabs` is a tab bar over its panels; `links` a bar of links, one per item's `to`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "activationMode",
+            "type": "'automatic' | 'manual'",
+            "required": false,
+            "default": "'automatic'",
+            "description": "`automatic` selects the tab the arrows move to; `manual` waits for Enter or Space.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "countCap",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "A count above it reads `<cap>+`; the full number is read. A positive integer, or ignored.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called for a primary press without modifier keys on a link of a link bar, and not when the press was already cancelled. Cancel the event and route. Without it the anchor is followed as any anchor is. React-only: the Vue link is handed to the application's registered `RouterLink` instead.",
+            "kind": "callback",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -179,7 +242,7 @@
         "exposed": []
       }
     ],
-    "types": ["TabItem"],
+    "types": ["TabItem", "TabsChange"],
     "example": "import { Tabs } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst items = [\n    { value: 'jobs', label: 'Repair jobs' },\n    { value: 'parts', label: 'Parts' },\n];\n\nexport function Example() {\n    const [tab, setTab] = useState('jobs');\n\n    return (\n        <Tabs\n            value={tab}\n            onValueChange={setTab}\n            items={items}\n            listLabel=\"Workshop\"\n            panels={{\n                jobs: 'Three bikes are on the bench.',\n                parts: 'Chains and tyres are on the shelf.',\n            }}\n        />\n    );\n}\n"
   }
 }

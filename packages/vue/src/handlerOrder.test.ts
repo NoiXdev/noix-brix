@@ -1603,7 +1603,7 @@ const ANCESTOR: Record<string, string> = {
     'split-button': 'The two buttons act; a consumer listener lands on the group around them.',
     stepper:
         "A step's button acts, a press on it runs the button's own first; a consumer listener lands on the list around the steps.",
-    tabs: 'A tab acts; a consumer listener lands on the root around the list.',
+    tabs: "A tab acts, and the list's capture-phase keydown and pointerdown only note the change's source; a link of a link bar is drawn by the router's link; a consumer listener lands on the root around the list.",
     'timer-chip':
         "A control's button acts, a press on the stop button runs the button's own first; a consumer listener lands on the root around the chip.",
     toast: "A toast's own controls act; a consumer listener lands on the viewport around the toasts.",

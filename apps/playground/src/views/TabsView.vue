@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Button, FormField, Input, Tabs, type TabItem } from '@noix-dev/brix-vue';
-import { ref } from 'vue';
+import { Button, FormField, Input, Tabs, type TabItem, type TabsChange } from '@noix-dev/brix-vue';
+import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { repairJobs } from '../fixtures/workshop';
@@ -42,6 +43,34 @@ const crowded = ref('overview');
 const focus = ref('parts');
 const form = ref('customer');
 const note = ref(headline?.note ?? '');
+
+const manual = ref('overview');
+const changes = ref<string[]>([]);
+function logChange(value: string, change: TabsChange): void {
+    manual.value = value;
+    changes.value = [`${value} (${change.source})`, ...changes.value].slice(0, 4);
+}
+
+/** Three addresses of this page, one per repair-job section, told apart by the query. */
+const jobLinks: TabItem[] = [
+    { value: 'overview', label: 'Overview', to: '/tabs?job=overview' },
+    { value: 'parts', label: 'Parts', to: '/tabs?job=parts', count: 3 },
+    { value: 'history', label: 'History', to: '/tabs?job=history' },
+];
+const route = useRoute();
+const jobSection = computed(() => {
+    const job = route?.query.job;
+    return typeof job === 'string' && jobLinks.some((item) => item.value === job)
+        ? job
+        : 'overview';
+});
+
+const counted: TabItem[] = [
+    { value: 'open', label: 'Open jobs', count: 3, countLabel: '3 waiting on the bench' },
+    { value: 'waiting', label: 'Waiting for parts', count: 140 },
+    { value: 'done', label: 'Done', count: 12 },
+];
+const countedValue = ref('open');
 </script>
 
 <template>
@@ -163,6 +192,55 @@ const note = ref(headline?.note ?? '');
                         <p class="text-muted-foreground p-3 text-sm">So do the parts.</p>
                     </template>
                 </Tabs>
+            </DemoBlock>
+            <DemoBlock
+                title="Manual activation"
+                note='With `activation-mode="manual"` the arrows move focus only, and Enter or
+                      Space selects. Every change says how it came, as the second argument of
+                      `update:modelValue`: a page that keeps the tab in the URL replaces the entry on
+                      `keyboard` and pushes one on `pointer`. The log shows the last four.'
+            >
+                <Tabs
+                    :model-value="manual"
+                    :items="sections"
+                    list-label="Manual sections"
+                    activation-mode="manual"
+                    @update:model-value="logChange"
+                />
+                <p data-testid="tabs-change-log" class="text-muted-foreground mt-2 text-xs">
+                    {{ changes.length > 0 ? changes.join(' · ') : 'No change yet.' }}
+                </p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Links"
+                note='`kind="links"` draws a `nav` of links through the application&apos;s router,
+                      here three addresses of this page. The current one carries
+                      `aria-current="page"` and the active tab&apos;s look; the arrows do
+                      nothing and each link is a tab stop of its own.'
+            >
+                <Tabs
+                    :model-value="jobSection"
+                    :items="jobLinks"
+                    list-label="Repair job W-1042"
+                    kind="links"
+                />
+                <p class="text-muted-foreground p-3 text-sm">
+                    Showing the {{ jobSection }} section.
+                </p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Count label and cap"
+                note="`countLabel` is what a screen reader hears for the count, with the number hidden
+                      from it. `count-cap` shows 99+ above 99, and the full number is read."
+            >
+                <Tabs
+                    v-model="countedValue"
+                    :items="counted"
+                    list-label="Bench queues"
+                    :count-cap="99"
+                />
             </DemoBlock>
         </template>
 

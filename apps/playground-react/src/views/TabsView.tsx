@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { Button, FormField, Input, Tabs, type TabItem } from '@noix-dev/brix-react';
+import type { MouseEvent } from 'react';
+import {
+    Button,
+    FormField,
+    Input,
+    Tabs,
+    type TabItem,
+    type TabsChange,
+} from '@noix-dev/brix-react';
+import { followRow, hrefFor } from '../lib/navigation';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { repairJobs } from '../../../playground/src/fixtures/workshop';
@@ -33,6 +42,24 @@ const formTabs: TabItem[] = [
     { value: 'bike', label: 'Bike' },
 ];
 
+/** Three addresses of this page, one per repair-job section, told apart by the query. */
+const jobLinks: TabItem[] = [
+    { value: 'overview', label: 'Overview', to: hrefFor('/tabs?job=overview') },
+    { value: 'parts', label: 'Parts', to: hrefFor('/tabs?job=parts'), count: 3 },
+    { value: 'history', label: 'History', to: hrefFor('/tabs?job=history') },
+];
+const counted: TabItem[] = [
+    { value: 'open', label: 'Open jobs', count: 3, countLabel: '3 waiting on the bench' },
+    { value: 'waiting', label: 'Waiting for parts', count: 140 },
+    { value: 'done', label: 'Done', count: 12 },
+];
+
+/** The section the address names, read once as the page mounts. */
+function sectionInAddress(): string {
+    const job = new URLSearchParams(window.location.search).get('job');
+    return jobLinks.some((item) => item.value === job) ? (job as string) : 'overview';
+}
+
 export function TabsView() {
     const [main, setMain] = useState('overview');
     const [nested, setNested] = useState('parts');
@@ -42,6 +69,19 @@ export function TabsView() {
     const [focus, setFocus] = useState('parts');
     const [form, setForm] = useState('customer');
     const [note, setNote] = useState(headline?.note ?? '');
+    const [manual, setManual] = useState('overview');
+    const [changes, setChanges] = useState<string[]>([]);
+    const [jobSection, setJobSection] = useState(sectionInAddress);
+    const [countedValue, setCountedValue] = useState('open');
+
+    function logChange(value: string, change: TabsChange): void {
+        setManual(value);
+        setChanges((before) => [`${value} (${change.source})`, ...before].slice(0, 4));
+    }
+    function followJob(to: string, event: MouseEvent<HTMLAnchorElement>): void {
+        followRow(to, event);
+        setJobSection(jobLinks.find((item) => item.to === to)?.value ?? 'overview');
+    }
 
     return (
         <FamilyPage
@@ -204,6 +244,61 @@ export function TabsView() {
                                     </p>
                                 ),
                             }}
+                        />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Manual activation"
+                        note='With `activationMode="manual"` the arrows move focus only, and Enter or
+                      Space selects. Every change says how it came, as the second argument of
+                      `onValueChange`: a page that keeps the tab in the URL replaces the entry on
+                      `keyboard` and pushes one on `pointer`. The log shows the last four.'
+                    >
+                        <Tabs
+                            value={manual}
+                            items={sections}
+                            listLabel="Manual sections"
+                            activationMode="manual"
+                            onValueChange={logChange}
+                        />
+                        <p
+                            data-testid="tabs-change-log"
+                            className="text-muted-foreground mt-2 text-xs"
+                        >
+                            {changes.length > 0 ? changes.join(' · ') : 'No change yet.'}
+                        </p>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Links"
+                        note='`kind="links"` draws a `nav` of links, here three addresses of this
+                      page, and hands a press to `onNavigate`, which routes it. The current one
+                      carries `aria-current="page"` and the active tab&apos;s look; the arrows do
+                      nothing and each link is a tab stop of its own.'
+                    >
+                        <Tabs
+                            value={jobSection}
+                            items={jobLinks}
+                            listLabel="Repair job W-1042"
+                            kind="links"
+                            onNavigate={followJob}
+                        />
+                        <p className="text-muted-foreground p-3 text-sm">
+                            Showing the {jobSection} section.
+                        </p>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Count label and cap"
+                        note="`countLabel` is what a screen reader hears for the count, with the number hidden
+                      from it. `countCap` shows 99+ above 99, and the full number is read."
+                    >
+                        <Tabs
+                            value={countedValue}
+                            items={counted}
+                            listLabel="Bench queues"
+                            countCap={99}
+                            onValueChange={setCountedValue}
                         />
                     </DemoBlock>
                 </>

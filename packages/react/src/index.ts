@@ -61,7 +61,7 @@ export type { StepperStep, StepperState } from './components/stepper';
 export { Tabs } from './components/tabs';
 export { TimerChip } from './components/timer-chip';
 export type { TimerChipState } from './components/timer-chip';
-export type { TabItem } from './components/tabs';
+export type { TabItem, TabsChange } from './components/tabs';
 export { PopoverPanel } from './components/popover-panel';
 export {
     DEFAULT_DIALOG_EDGE,

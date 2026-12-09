@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
-import { h, nextTick } from 'vue';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, nextTick } from 'vue';
 import Tabs from './Tabs.vue';
 import type { TabItem } from './tabItem';
 
@@ -604,6 +604,190 @@ describe('Tabs', () => {
             expect(wrapper.get('[data-testid="tab-tag-reviews"]').attributes('data-tone')).toBe(
                 'teal',
             );
+        });
+    });
+    describe('links, activation mode, the change and the count', () => {
+        const pointer = async (wrapper: VueWrapper, value: string): Promise<void> => {
+            const el = trigger(wrapper, value).element;
+            el.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+            await trigger(wrapper, value).trigger('mousedown');
+        };
+        const arrive = async (wrapper: VueWrapper, value: string): Promise<void> => {
+            (trigger(wrapper, value).element as HTMLElement).focus();
+            await nextTick();
+        };
+        const key = async (wrapper: VueWrapper, from: string, name: string): Promise<void> => {
+            await trigger(wrapper, from).trigger('keydown', { key: name });
+            await settled();
+        };
+        const lastChange = (wrapper: VueWrapper) =>
+            wrapper.emitted<[string, { source: string }]>('update:modelValue')!.at(-1);
+
+        it("keeps today's tab bar without the new props", async () => {
+            const wrapper = mountTabs();
+            expect(wrapper.find('[role="tablist"]').exists()).toBe(true);
+            expect(wrapper.findAll('[role="tab"]')).toHaveLength(3);
+            expect(wrapper.find('nav').exists()).toBe(false);
+            expect(wrapper.get('[role="tablist"]').attributes('data-kind')).toBeUndefined();
+            expect(wrapper.find('[data-slot="tabs-count-label"]').exists()).toBe(false);
+            expect(
+                trigger(wrapper, 'jobs').get('[data-testid="tab-count-jobs"]').attributes(),
+            ).not.toHaveProperty('aria-hidden');
+            await pointer(wrapper, 'parts');
+            expect(lastChange(wrapper)![0]).toBe('parts');
+        });
+
+        it('says how the change came', async () => {
+            const wrapper = mountTabs();
+            await arrive(wrapper, 'overview');
+            await key(wrapper, 'overview', 'ArrowRight');
+            expect(lastChange(wrapper)).toEqual(['jobs', { source: 'keyboard' }]);
+            await pointer(wrapper, 'parts');
+            expect(lastChange(wrapper)).toEqual(['parts', { source: 'pointer' }]);
+            // A key that changes nothing leaves no flag behind for the next press.
+            await key(wrapper, 'overview', 'ArrowUp');
+            await pointer(wrapper, 'jobs');
+            expect(lastChange(wrapper)).toEqual(['jobs', { source: 'pointer' }]);
+        });
+
+        it('selects nothing on an arrow in manual mode', async () => {
+            // The engine reads the mode once, as it mounts, so it is given from the start.
+            const wrapper = mount(Tabs, {
+                props: {
+                    items,
+                    modelValue: 'overview',
+                    listLabel: 'Sections',
+                    activationMode: 'manual',
+                },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            await arrive(wrapper, 'overview');
+            await key(wrapper, 'overview', 'ArrowRight');
+            expect(document.activeElement).toBe(trigger(wrapper, 'jobs').element);
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            await key(wrapper, 'jobs', 'Enter');
+            expect(lastChange(wrapper)).toEqual(['jobs', { source: 'keyboard' }]);
+        });
+
+        const linkItems: TabItem[] = [
+            { value: 'overview', label: 'Overview', to: '/jobs/1042' },
+            { value: 'parts', label: 'Parts', to: '/jobs/1042/parts', count: 3 },
+            { value: 'history', label: 'History', to: '/jobs/1042/history' },
+        ];
+        const RouterLink = defineComponent({
+            props: { to: { type: String, required: true } },
+            setup(props, { slots }) {
+                return () => h('a', { href: props.to, 'data-router-link': '' }, slots.default?.());
+            },
+        });
+        function mountLinks(routed: boolean, items: TabItem[] = linkItems) {
+            const wrapper = mount(Tabs, {
+                props: { items, modelValue: 'parts', listLabel: 'Repair job', kind: 'links' },
+                global: routed ? { components: { RouterLink } } : {},
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            return wrapper;
+        }
+
+        it('draws a link bar', () => {
+            const wrapper = mountLinks(false);
+            const nav = wrapper.get('nav');
+            expect(nav.attributes('aria-label')).toBe('Repair job');
+            expect(nav.attributes('data-slot')).toBe('tabs-list');
+            expect(nav.attributes('data-kind')).toBe('links');
+            const anchors = nav.findAll('a');
+            expect(anchors.map((a) => a.attributes('href'))).toEqual([
+                '/jobs/1042',
+                '/jobs/1042/parts',
+                '/jobs/1042/history',
+            ]);
+            expect(wrapper.find('[role="tab"]').exists()).toBe(false);
+            expect(wrapper.find('[role="tablist"]').exists()).toBe(false);
+            expect(wrapper.find('[role="tabpanel"]').exists()).toBe(false);
+            expect(anchors.map((a) => a.attributes('aria-current'))).toEqual([
+                undefined,
+                'page',
+                undefined,
+            ]);
+            expect(anchors[1]!.attributes('data-state')).toBe('active');
+            expect(anchors[0]!.attributes('data-state')).toBe('inactive');
+            const tab = mountTabs({ modelValue: 'jobs' });
+            expect(anchors[1]!.attributes('class')).toBe(trigger(tab, 'jobs').attributes('class'));
+        });
+
+        it('routes a link press through the door', async () => {
+            const wrapper = mountLinks(true);
+            const routed = wrapper.findAllComponents(RouterLink);
+            expect(routed.map((link) => link.props('to'))).toEqual([
+                '/jobs/1042',
+                '/jobs/1042/parts',
+                '/jobs/1042/history',
+            ]);
+            expect(routed[1]!.attributes('aria-current')).toBe('page');
+            await routed[2]!.trigger('click');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        });
+
+        it('draws a link item without to as text', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const wrapper = mountLinks(false, [
+                ...linkItems,
+                { value: 'invoice', label: 'Invoice' },
+            ]);
+            const text = trigger(wrapper, 'invoice');
+            expect(text.element.tagName).toBe('SPAN');
+            expect(text.attributes('data-state')).toBe('inactive');
+            expect(text.attributes('href')).toBeUndefined();
+            expect(warn).toHaveBeenCalledWith(expect.stringContaining('"invoice" has no `to`'));
+            warn.mockRestore();
+        });
+
+        it('names the count with countLabel', () => {
+            const wrapper = mountTabs({
+                items: [{ value: 'alerts', label: 'Alerts', count: 3, countLabel: '3 open' }],
+                modelValue: 'alerts',
+            });
+            const tab = trigger(wrapper, 'alerts');
+            expect(tab.get('[data-testid="tab-count-alerts"]').attributes('aria-hidden')).toBe(
+                'true',
+            );
+            const read = tab.get('[data-slot="tabs-count-label"]');
+            expect(read.text()).toBe('3 open');
+            expect(read.classes()).toEqual(['sr-only']);
+            expect(tab.text()).toBe('Alerts33 open');
+        });
+
+        it('caps the count', async () => {
+            const wrapper = mountTabs({
+                items: [{ value: 'alerts', label: 'Alerts', count: 140 }],
+                modelValue: 'alerts',
+            });
+            await wrapper.setProps({ countCap: 99 });
+            const tab = trigger(wrapper, 'alerts');
+            expect(tab.get('[data-testid="tab-count-alerts"]').text()).toBe('99+');
+            expect(tab.get('[data-testid="tab-count-alerts"]').attributes('aria-hidden')).toBe(
+                'true',
+            );
+            expect(tab.get('[data-slot="tabs-count-label"]').text()).toBe('140');
+            await wrapper.setProps({ countCap: 200 });
+            expect(tab.get('[data-testid="tab-count-alerts"]').text()).toBe('140');
+            expect(tab.find('[data-slot="tabs-count-label"]').exists()).toBe(false);
+        });
+
+        it('ignores a countCap that is not a positive integer', async () => {
+            const wrapper = mountTabs({
+                items: [{ value: 'alerts', label: 'Alerts', count: 140 }],
+                modelValue: 'alerts',
+            });
+            for (const countCap of [0, -5, 2.5, Number.NaN]) {
+                await wrapper.setProps({ countCap });
+                expect(
+                    trigger(wrapper, 'alerts').get('[data-testid="tab-count-alerts"]').text(),
+                ).toBe('140');
+                expect(wrapper.find('[data-slot="tabs-count-label"]').exists()).toBe(false);
+            }
         });
     });
 });

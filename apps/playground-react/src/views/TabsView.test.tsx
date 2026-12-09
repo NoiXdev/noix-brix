@@ -40,4 +40,39 @@ describe('the tabs page', () => {
         fireEvent.keyDown(tabs[1]!, { key: 'ArrowRight' });
         await waitFor(() => expect(tabs[2]!.getAttribute('aria-selected')).toBe('true'));
     });
+
+    it('logs the source of each change, follows a link bar and caps a count', async () => {
+        const { container } = render(<TabsView />);
+        const text = container.textContent ?? '';
+        for (const title of ['Manual activation', 'Links', 'Count label and cap'])
+            expect(text).toContain(title);
+
+        const manual = Array.from(container.querySelectorAll('[role="tablist"]')).find(
+            (l) => l.getAttribute('aria-label') === 'Manual sections',
+        )!;
+        const tabs = manual.querySelectorAll<HTMLElement>('[role="tab"]');
+        const log = () => container.querySelector('[data-testid="tabs-change-log"]')!.textContent;
+        fireEvent.pointerDown(tabs[1]!);
+        fireEvent.mouseDown(tabs[1]!);
+        expect(log()).toBe('parts (pointer)');
+        act(() => tabs[1]!.focus());
+        fireEvent.keyDown(tabs[1]!, { key: 'ArrowRight' });
+        await waitFor(() => expect(document.activeElement).toBe(tabs[2]));
+        expect(log()).toBe('parts (pointer)');
+        fireEvent.keyDown(tabs[2]!, { key: 'Enter' });
+        expect(log()).toBe('photos (keyboard) · parts (pointer)');
+
+        const nav = container.querySelector('nav[aria-label="Repair job W-1042"]')!;
+        const links = nav.querySelectorAll<HTMLAnchorElement>('a');
+        expect(links).toHaveLength(3);
+        expect(links[0]!.getAttribute('aria-current')).toBe('page');
+        fireEvent.click(links[2]!);
+        expect(links[2]!.getAttribute('aria-current')).toBe('page');
+        expect(window.location.search).toBe('?job=history');
+        window.history.replaceState({}, '', '/');
+
+        const waiting = container.querySelector('[data-testid="tab-count-waiting"]')!;
+        expect(waiting.textContent).toBe('99+');
+        expect(waiting.nextElementSibling!.textContent).toBe('140');
+    });
 });

@@ -1,9 +1,12 @@
-import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
+import type { ComponentPropsWithRef, ElementType, MouseEvent, ReactNode } from 'react';
 import { Tabs as TabsPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
+import { followsInPlace } from '../../lib/linkPress';
+import type { LinkNavigate } from '../../lib/linkPress';
 import { useControllableState } from '../../lib/useControllableState';
 import { Badge } from '../badge';
-import type { TabItem } from './tabItem';
+import type { TabItem, TabsChange } from './tabItem';
 
 export type TabsProps = Omit<
     ComponentPropsWithRef<'div'>,
@@ -15,8 +18,8 @@ export type TabsProps = Omit<
     value?: string;
     /** The tab the bar starts on while it keeps its own value. Defaults to the first item. */
     defaultValue?: string;
-    /** Called with the `value` of the tab a person chose. */
-    onValueChange?: (value: string) => void;
+    /** Called with the `value` of the tab a person chose, and how the change came. */
+    onValueChange?: (value: string, change: TabsChange) => void;
     /**
      * The tab list's accessible name. Required: a page with two of them must not
      * have two unnamed lists.
@@ -44,6 +47,19 @@ export type TabsProps = Omit<
      * has lost its place, so the inner set has to look different in kind.
      */
     variant?: 'underline' | 'pill';
+    /** `tabs` is a tab bar over its panels; `links` a bar of links, one per item's `to`. */
+    kind?: 'tabs' | 'links';
+    /** `automatic` selects the tab the arrows move to; `manual` waits for Enter or Space. */
+    activationMode?: 'automatic' | 'manual';
+    /** A count above it reads `<cap>+`; the full number is read. A positive integer, or ignored. */
+    countCap?: number;
+    /**
+     * Called for a primary press without modifier keys on a link of a link bar, and not when the
+     * press was already cancelled. Cancel the event and route. Without it the anchor is followed
+     * as any anchor is. React-only: the Vue link is handed to the application's registered
+     * `RouterLink` instead.
+     */
+    onNavigate?: LinkNavigate;
 };
 
 /**
@@ -94,6 +110,28 @@ const FOCUS_RING =
  * that keeps the DOM the Vue family has, where an inactive panel is a hidden element and every
  * trigger's `aria-controls` names something that exists. Left to itself the library removes
  * an inactive panel altogether.
+ *
+ * `activationMode="manual"` hands the library the manual mode: the arrows move focus only, and
+ * Enter or Space selects. Every value change says how it came, as the second argument of
+ * `onValueChange`: `{ source: 'keyboard' }` for a change that follows a key press on the list
+ * (an arrow, Home, End, Enter, Space), `{ source: 'pointer' }` otherwise. A page that keeps the
+ * tab in the URL replaces the history entry on a `keyboard` change, so that walking the tabs with
+ * the arrows leaves one entry, and pushes one on a `pointer` change, so that Back returns to the
+ * tab before.
+ *
+ * `kind="links"` draws the bar as links: a `nav` named by `listLabel`, one anchor per item with
+ * `href={to}`. An application routes through `onNavigate`, which is called with the destination
+ * and the press for a primary press without modifier keys; it cancels the event and routes. The
+ * item whose `value` is the current value (`value`, else `defaultValue`) carries
+ * `aria-current="page"` and `data-state="active"`, so it is drawn with the active tab's classes.
+ * No tab roles and no panels are drawn, the arrow keys do nothing (each link is an ordinary tab
+ * stop), and `onValueChange` is not called: the page below is the router's. An item without `to`
+ * is drawn as plain text in the resting look, with a development warning.
+ *
+ * A count with `countLabel`, or one above `countCap`, keeps its number visible and hidden from
+ * assistive technology, and an `sr-only` span holds what is read: `countLabel`, else the full
+ * number. Above the cap the visible number reads `<cap>+`. A `countCap` that is not a positive
+ * integer is ignored.
  */
 export function Tabs({
     items,
@@ -104,6 +142,10 @@ export function Tabs({
     panels,
     forceMount,
     variant,
+    kind,
+    activationMode = 'automatic',
+    countCap,
+    onNavigate,
     className,
     ...consumer
 }: TabsProps) {
@@ -112,11 +154,34 @@ export function Tabs({
     const rest: Record<string, unknown> = { ...consumer };
     for (const name of ['data-state', 'data-orientation', 'dir']) delete rest[name];
 
+    /**
+     * Set by a key press on the list for the change that follows it, and cleared by that change
+     * and by the next pointer press, so a stale flag never names a later press `keyboard`. The
+     * library moves focus on a timer after an arrow, so the flag cannot end with the task.
+     */
+    const keyed = useRef(false);
     const [current, setCurrent] = useControllableState<string>({
         value,
         defaultValue: defaultValue ?? items[0]?.value ?? '',
-        onChange: onValueChange,
+        onChange: (next) => {
+            const source = keyed.current ? 'keyboard' : 'pointer';
+            keyed.current = false;
+            onValueChange?.(next, { source });
+        },
     });
+    const links = kind === 'links';
+
+    useEffect(() => {
+        if (!links || process.env.NODE_ENV === 'production') return;
+        for (const item of items) {
+            if (!item.to) {
+                console.warn(
+                    `Warning: the \`Tabs\` link item "${item.value}" has no \`to\`.\n\n` +
+                        'A link bar draws an item without `to` as plain text. Give it `to`.',
+                );
+            }
+        }
+    }, [links, items]);
 
     const pill = variant === 'pill';
     const listClass = pill
@@ -134,66 +199,117 @@ export function Tabs({
         ? 'bg-background text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold'
         : 'bg-accent-tint text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold';
 
+    const cap = Number.isInteger(countCap) && (countCap as number) > 0 ? countCap : undefined;
+    /** Hands a press to the application, as `NavItem` does: after nothing cancelled it. */
+    const press = (to: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+        if (!onNavigate || event.defaultPrevented || !followsInPlace(event)) return;
+        onNavigate(to, event);
+    };
+
+    // One tree for both kinds, so the classes are written once: a link bar swaps the library's
+    // parts for a plain root, a `nav` and anchors, and draws no panels.
+    const Root: ElementType = links ? 'div' : TabsPrimitive.Root;
+    const List: ElementType = links ? 'nav' : TabsPrimitive.List;
+    const rootProps = links ? {} : { value: current, onValueChange: setCurrent, activationMode };
+    const listProps = links
+        ? { 'data-kind': 'links' }
+        : {
+              onKeyDownCapture: () => {
+                  keyed.current = true;
+              },
+              onPointerDownCapture: () => {
+                  keyed.current = false;
+              },
+          };
+    /** A trigger's value for the library, or a link's destination and state in a link bar. */
+    const itemProps = (item: TabItem): Record<string, unknown> => {
+        if (!links) return { value: item.value };
+        if (!item.to) return { 'data-state': 'inactive' };
+        const active = item.value === current;
+        return {
+            href: item.to,
+            onClick: press(item.to),
+            'data-state': active ? 'active' : 'inactive',
+            'aria-current': active ? 'page' : undefined,
+        };
+    };
+
     return (
-        <TabsPrimitive.Root
-            {...rest}
-            value={current}
-            onValueChange={setCurrent}
-            className={cn('flex flex-col', className)}
-        >
+        <Root {...rest} {...rootProps} className={cn('flex flex-col', className)}>
             <div className={pill ? undefined : 'border-border border-b'}>
-                <TabsPrimitive.List
+                <List
+                    {...listProps}
                     data-slot="tabs-list"
                     data-variant={pill ? 'pill' : 'underline'}
                     aria-label={listLabel}
                     className={listClass}
                 >
-                    {items.map((item) => (
-                        <TabsPrimitive.Trigger
-                            key={item.value}
-                            value={item.value}
-                            data-slot="tabs-trigger"
-                            data-testid={`tab-${item.value}`}
-                            className={triggerClass}
-                        >
-                            {item.tag ? (
-                                <Badge
-                                    data-testid={`tab-tag-${item.value}`}
-                                    tone="teal"
-                                    className="rounded px-1 py-0 text-[9px]"
-                                >
-                                    {item.tag}
-                                </Badge>
-                            ) : null}
-                            <span>{item.label}</span>
-                            {(item.count ?? 0) > 0 ? (
-                                <span
-                                    data-testid={`tab-count-${item.value}`}
-                                    className={countClass}
-                                >
-                                    {item.count}
-                                </span>
-                            ) : null}
-                        </TabsPrimitive.Trigger>
-                    ))}
-                </TabsPrimitive.List>
+                    {items.map((item) => {
+                        const Item: ElementType = links
+                            ? item.to
+                                ? 'a'
+                                : 'span'
+                            : TabsPrimitive.Trigger;
+                        const count = item.count ?? 0;
+                        const capped = cap !== undefined && count > cap;
+                        const read = item.countLabel ?? (capped ? String(count) : undefined);
+                        return (
+                            <Item
+                                key={item.value}
+                                {...itemProps(item)}
+                                data-slot="tabs-trigger"
+                                data-testid={`tab-${item.value}`}
+                                className={triggerClass}
+                            >
+                                {item.tag ? (
+                                    <Badge
+                                        data-testid={`tab-tag-${item.value}`}
+                                        tone="teal"
+                                        className="rounded px-1 py-0 text-[9px]"
+                                    >
+                                        {item.tag}
+                                    </Badge>
+                                ) : null}
+                                <span>{item.label}</span>
+                                {count > 0 ? (
+                                    <>
+                                        <span
+                                            data-testid={`tab-count-${item.value}`}
+                                            aria-hidden={read !== undefined ? 'true' : undefined}
+                                            className={countClass}
+                                        >
+                                            {capped ? `${cap}+` : count}
+                                        </span>
+                                        {read !== undefined ? (
+                                            <span data-slot="tabs-count-label" className="sr-only">
+                                                {read}
+                                            </span>
+                                        ) : null}
+                                    </>
+                                ) : null}
+                            </Item>
+                        );
+                    })}
+                </List>
             </div>
 
-            {items.map((item) => {
-                const selected = item.value === current;
-                return (
-                    <TabsPrimitive.Content
-                        key={item.value}
-                        value={item.value}
-                        data-testid={`tabpanel-${item.value}`}
-                        forceMount
-                        hidden={selected ? undefined : true}
-                        className={FOCUS_RING}
-                    >
-                        {selected || forceMount ? panels?.[item.value] : null}
-                    </TabsPrimitive.Content>
-                );
-            })}
-        </TabsPrimitive.Root>
+            {links
+                ? null
+                : items.map((item) => {
+                      const selected = item.value === current;
+                      return (
+                          <TabsPrimitive.Content
+                              key={item.value}
+                              value={item.value}
+                              data-testid={`tabpanel-${item.value}`}
+                              forceMount
+                              hidden={selected ? undefined : true}
+                              className={FOCUS_RING}
+                          >
+                              {selected || forceMount ? panels?.[item.value] : null}
+                          </TabsPrimitive.Content>
+                      );
+                  })}
+        </Root>
     );
 }

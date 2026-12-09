@@ -116,7 +116,7 @@ describe('Tabs', () => {
         const onValueChange = vi.fn();
         const { container } = mountTabs({ onValueChange });
         fireEvent.mouseDown(trigger(container, 'parts'));
-        expect(onValueChange).toHaveBeenLastCalledWith('parts');
+        expect(onValueChange).toHaveBeenLastCalledWith('parts', { source: 'pointer' });
         // Still showing the old panel: the caller owns the value.
         expect(query(container, 'pane-overview')).not.toBeNull();
     });
@@ -162,7 +162,7 @@ describe('Tabs', () => {
         );
         expect(trigger(container, 'overview').getAttribute('aria-selected')).toBe('true');
         fireEvent.mouseDown(trigger(container, 'jobs'));
-        expect(onValueChange).toHaveBeenLastCalledWith('jobs');
+        expect(onValueChange).toHaveBeenLastCalledWith('jobs', { source: 'pointer' });
         expect(query(container, 'pane-jobs')).not.toBeNull();
     });
 
@@ -261,7 +261,7 @@ describe('Tabs', () => {
             const onValueChange = vi.fn();
             const { container } = mountTabs({ variant: 'pill', listLabel: 'Kinds', onValueChange });
             fireEvent.mouseDown(trigger(container, 'parts'));
-            expect(onValueChange).toHaveBeenLastCalledWith('parts');
+            expect(onValueChange).toHaveBeenLastCalledWith('parts', { source: 'pointer' });
         });
     });
 
@@ -408,7 +408,7 @@ describe('Tabs', () => {
             await waitFor(() =>
                 expect(document.activeElement).toBe(trigger(container, 'overview')),
             );
-            expect(onValueChange).toHaveBeenLastCalledWith('overview');
+            expect(onValueChange).toHaveBeenLastCalledWith('overview', { source: 'keyboard' });
         });
 
         // Wrap, as the tabs pattern and CLAUDE.md's radio-group shape both say. What would
@@ -421,7 +421,7 @@ describe('Tabs', () => {
             await waitFor(() =>
                 expect(document.activeElement).toBe(trigger(container, 'overview')),
             );
-            expect(onValueChange).toHaveBeenLastCalledWith('overview');
+            expect(onValueChange).toHaveBeenLastCalledWith('overview', { source: 'keyboard' });
         });
 
         it('wraps from the first tab to the last on the left arrow', async () => {
@@ -430,7 +430,7 @@ describe('Tabs', () => {
             arriveOn(container, 'overview');
             press(container, 'overview', 'ArrowLeft');
             await waitFor(() => expect(document.activeElement).toBe(trigger(container, 'parts')));
-            expect(onValueChange).toHaveBeenLastCalledWith('parts');
+            expect(onValueChange).toHaveBeenLastCalledWith('parts', { source: 'keyboard' });
         });
 
         it('jumps to the first and last tab with Home and End', async () => {
@@ -439,12 +439,12 @@ describe('Tabs', () => {
             arriveOn(container, 'jobs');
             press(container, 'jobs', 'End');
             await waitFor(() => expect(document.activeElement).toBe(trigger(container, 'parts')));
-            expect(onValueChange).toHaveBeenLastCalledWith('parts');
+            expect(onValueChange).toHaveBeenLastCalledWith('parts', { source: 'keyboard' });
             press(container, 'parts', 'Home');
             await waitFor(() =>
                 expect(document.activeElement).toBe(trigger(container, 'overview')),
             );
-            expect(onValueChange).toHaveBeenLastCalledWith('overview');
+            expect(onValueChange).toHaveBeenLastCalledWith('overview', { source: 'keyboard' });
         });
 
         // A horizontal bar answers the horizontal arrows. What would catch it: a bar that
@@ -469,7 +469,9 @@ describe('Tabs', () => {
             const { container } = mountTabs({ value: 'overview', onValueChange });
             arriveOn(container, 'overview');
             press(container, 'overview', 'ArrowRight');
-            await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith('jobs'));
+            await waitFor(() =>
+                expect(onValueChange).toHaveBeenLastCalledWith('jobs', { source: 'keyboard' }),
+            );
             expect(trigger(container, 'overview').getAttribute('aria-selected')).toBe('true');
             expect(query(container, 'pane-overview')).not.toBeNull();
         });
@@ -479,16 +481,16 @@ describe('Tabs', () => {
             const onValueChange = vi.fn();
             const { container } = mountTabs({ onValueChange });
             arriveOn(container, 'parts');
-            expect(onValueChange).toHaveBeenLastCalledWith('parts');
+            expect(onValueChange).toHaveBeenLastCalledWith('parts', { source: 'pointer' });
         });
 
         it('selects on Enter and Space', () => {
             const onValueChange = vi.fn();
             const { container } = mountTabs({ onValueChange });
             fireEvent.keyDown(trigger(container, 'jobs'), { key: 'Enter' });
-            expect(onValueChange).toHaveBeenLastCalledWith('jobs');
+            expect(onValueChange).toHaveBeenLastCalledWith('jobs', { source: 'keyboard' });
             fireEvent.keyDown(trigger(container, 'parts'), { key: ' ' });
-            expect(onValueChange).toHaveBeenLastCalledWith('parts');
+            expect(onValueChange).toHaveBeenLastCalledWith('parts', { source: 'keyboard' });
         });
 
         it('works the same on the pill bar', async () => {
@@ -501,7 +503,9 @@ describe('Tabs', () => {
             });
             arriveOn(container, 'parts');
             press(container, 'parts', 'ArrowRight');
-            await waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith('overview'));
+            await waitFor(() =>
+                expect(onValueChange).toHaveBeenLastCalledWith('overview', { source: 'keyboard' }),
+            );
         });
     });
 
@@ -675,7 +679,170 @@ describe('Tabs', () => {
             const { container } = mountTabs({ onKeyDown, onValueChange });
             fireEvent.keyDown(trigger(container, 'jobs'), { key: 'Enter' });
             expect(onKeyDown).toHaveBeenCalledTimes(1);
-            expect(onValueChange).toHaveBeenLastCalledWith('jobs');
+            expect(onValueChange).toHaveBeenLastCalledWith('jobs', { source: 'keyboard' });
+        });
+    });
+    describe('links, activation mode, the change and the count', () => {
+        const pointer = (container: HTMLElement, value: string): void => {
+            fireEvent.pointerDown(trigger(container, value));
+            fireEvent.mouseDown(trigger(container, value));
+        };
+
+        it("keeps today's tab bar without the new props", () => {
+            const onValueChange = vi.fn();
+            const { container } = mountTabs({ onValueChange });
+            expect(list(container)).not.toBeNull();
+            expect(tabs(container)).toHaveLength(3);
+            expect(container.querySelector('nav')).toBeNull();
+            expect(list(container).hasAttribute('data-kind')).toBe(false);
+            expect(container.querySelector('[data-slot="tabs-count-label"]')).toBeNull();
+            expect(query(container, 'tab-count-jobs')!.hasAttribute('aria-hidden')).toBe(false);
+            pointer(container, 'parts');
+            expect(onValueChange.mock.lastCall![0]).toBe('parts');
+        });
+
+        it('says how the change came', async () => {
+            const onValueChange = vi.fn();
+            const { container } = mountTabs({ onValueChange });
+            arriveOn(container, 'overview');
+            fireEvent.keyDown(trigger(container, 'overview'), { key: 'ArrowRight' });
+            await waitFor(() =>
+                expect(onValueChange).toHaveBeenLastCalledWith('jobs', { source: 'keyboard' }),
+            );
+            pointer(container, 'parts');
+            expect(onValueChange).toHaveBeenLastCalledWith('parts', { source: 'pointer' });
+            // A key that changes nothing leaves no flag behind for the next press.
+            fireEvent.keyDown(trigger(container, 'overview'), { key: 'ArrowUp' });
+            pointer(container, 'jobs');
+            expect(onValueChange).toHaveBeenLastCalledWith('jobs', { source: 'pointer' });
+        });
+
+        it('selects nothing on an arrow in manual mode', async () => {
+            const onValueChange = vi.fn();
+            const { container } = mountTabs({ onValueChange, activationMode: 'manual' });
+            arriveOn(container, 'overview');
+            fireEvent.keyDown(trigger(container, 'overview'), { key: 'ArrowRight' });
+            await waitFor(() => expect(document.activeElement).toBe(trigger(container, 'jobs')));
+            expect(onValueChange).not.toHaveBeenCalled();
+            fireEvent.keyDown(trigger(container, 'jobs'), { key: 'Enter' });
+            expect(onValueChange).toHaveBeenLastCalledWith('jobs', { source: 'keyboard' });
+        });
+
+        const linkItems: TabItem[] = [
+            { value: 'overview', label: 'Overview', to: '/jobs/1042' },
+            { value: 'parts', label: 'Parts', to: '/jobs/1042/parts', count: 3 },
+            { value: 'history', label: 'History', to: '/jobs/1042/history' },
+        ];
+        const mountLinks = (overrides: Partial<TabsProps> = {}) =>
+            render(
+                <Tabs
+                    items={linkItems}
+                    value="parts"
+                    listLabel="Repair job"
+                    kind="links"
+                    {...overrides}
+                />,
+            );
+
+        it('draws a link bar', () => {
+            const { container } = mountLinks();
+            const nav = container.querySelector('nav')!;
+            expect(nav.getAttribute('aria-label')).toBe('Repair job');
+            expect(nav.getAttribute('data-slot')).toBe('tabs-list');
+            expect(nav.getAttribute('data-kind')).toBe('links');
+            const anchors = Array.from(nav.querySelectorAll('a'));
+            expect(anchors.map((a) => a.getAttribute('href'))).toEqual([
+                '/jobs/1042',
+                '/jobs/1042/parts',
+                '/jobs/1042/history',
+            ]);
+            expect(container.querySelector('[role="tab"]')).toBeNull();
+            expect(container.querySelector('[role="tablist"]')).toBeNull();
+            expect(container.querySelector('[role="tabpanel"]')).toBeNull();
+            expect(anchors.map((a) => a.getAttribute('aria-current'))).toEqual([
+                null,
+                'page',
+                null,
+            ]);
+            expect(anchors[1]!.getAttribute('data-state')).toBe('active');
+            expect(anchors[0]!.getAttribute('data-state')).toBe('inactive');
+            const { container: tab } = mountTabs({ value: 'jobs' });
+            expect(anchors[1]!.className).toBe(trigger(tab, 'jobs').className);
+        });
+
+        it('routes a link press through the door', () => {
+            const onNavigate = vi.fn(
+                (_to: string, event: { type: string; preventDefault(): void }) =>
+                    event.preventDefault(),
+            );
+            const onValueChange = vi.fn();
+            const { container } = mountLinks({ onNavigate, onValueChange });
+            const link = trigger(container, 'parts');
+            fireEvent.click(link);
+            expect(onNavigate).toHaveBeenCalledTimes(1);
+            expect(onNavigate.mock.lastCall![0]).toBe('/jobs/1042/parts');
+            expect(onNavigate.mock.lastCall![1].type).toBe('click');
+            fireEvent.click(link, { ctrlKey: true });
+            expect(onNavigate).toHaveBeenCalledTimes(1);
+            expect(onValueChange).not.toHaveBeenCalled();
+        });
+
+        it('draws a link item without to as text', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const { container } = mountLinks({
+                items: [...linkItems, { value: 'invoice', label: 'Invoice' }],
+            });
+            const text = trigger(container, 'invoice');
+            expect(text.tagName).toBe('SPAN');
+            expect(text.getAttribute('data-state')).toBe('inactive');
+            expect(text.hasAttribute('href')).toBe(false);
+            expect(warn).toHaveBeenCalledWith(expect.stringContaining('"invoice" has no `to`'));
+            warn.mockRestore();
+        });
+
+        it('names the count with countLabel', () => {
+            const { container } = mountTabs({
+                items: [{ value: 'alerts', label: 'Alerts', count: 3, countLabel: '3 open' }],
+                value: 'alerts',
+            });
+            const tab = trigger(container, 'alerts');
+            expect(query(container, 'tab-count-alerts')!.getAttribute('aria-hidden')).toBe('true');
+            const read = tab.querySelector('[data-slot="tabs-count-label"]')!;
+            expect(read.textContent).toBe('3 open');
+            expect(read.className).toBe('sr-only');
+            expect(tab.textContent).toBe('Alerts33 open');
+        });
+
+        it('caps the count', () => {
+            const alerts: TabItem[] = [{ value: 'alerts', label: 'Alerts', count: 140 }];
+            const { container, rerender } = mountTabs({
+                items: alerts,
+                value: 'alerts',
+                countCap: 99,
+            });
+            const count = () => query(container, 'tab-count-alerts')!;
+            expect(count().textContent).toBe('99+');
+            expect(count().getAttribute('aria-hidden')).toBe('true');
+            expect(container.querySelector('[data-slot="tabs-count-label"]')!.textContent).toBe(
+                '140',
+            );
+            rerender(<Tabs items={alerts} value="alerts" listLabel="Sections" countCap={200} />);
+            expect(count().textContent).toBe('140');
+            expect(container.querySelector('[data-slot="tabs-count-label"]')).toBeNull();
+        });
+
+        it('ignores a countCap that is not a positive integer', () => {
+            const alerts: TabItem[] = [{ value: 'alerts', label: 'Alerts', count: 140 }];
+            for (const countCap of [0, -5, 2.5, Number.NaN]) {
+                const { container, unmount } = mountTabs({
+                    items: alerts,
+                    value: 'alerts',
+                    countCap,
+                });
+                expect(query(container, 'tab-count-alerts')!.textContent).toBe('140');
+                expect(container.querySelector('[data-slot="tabs-count-label"]')).toBeNull();
+                unmount();
+            }
         });
     });
 });

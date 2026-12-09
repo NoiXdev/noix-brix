@@ -1,2 +1,2 @@
 export { default as Tabs } from './Tabs.vue';
-export type { TabItem } from './tabItem';
+export type { TabItem, TabsChange } from './tabItem';

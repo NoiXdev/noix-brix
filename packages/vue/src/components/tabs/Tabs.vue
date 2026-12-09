@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
-import { computed } from 'vue';
+import { computed, watchEffect } from 'vue';
 import { cn } from '../../lib/cn';
+import { useLinkDoor } from '../../lib/routerLink';
 import { Badge } from '../badge';
-import type { TabItem } from './tabItem';
+import type { TabItem, TabsChange } from './tabItem';
 
 /**
  * A tab bar with one panel slot per item, named after the item's `value`.
@@ -41,6 +42,27 @@ import type { TabItem } from './tabItem';
  * reka's to do — it gives every instance its own id prefix and points each trigger's
  * aria-controls at its panel. Setting our own ids here broke exactly that, pointing the
  * triggers at elements that did not exist, so none of that is overridden.
+ *
+ * `activationMode="manual"` hands the engine the manual mode: the arrows move focus only, and
+ * Enter or Space selects; the engine reads the mode once, as the bar mounts. Every value change says how it came, as the second argument of
+ * `update:modelValue`: `{ source: 'keyboard' }` for a change that follows a key press on the list
+ * (an arrow, Home, End, Enter, Space), `{ source: 'pointer' }` otherwise. A page that keeps the
+ * tab in the URL replaces the history entry on a `keyboard` change, so that walking the tabs with
+ * the arrows leaves one entry, and pushes one on a `pointer` change, so that Back returns to the
+ * tab before.
+ *
+ * `kind="links"` draws the bar as links: a `nav` named by `listLabel`, one link per item, each
+ * with its `to`, drawn through the application's registered `RouterLink` (a plain anchor handed
+ * `href` where there is none), the same door `NavItem` uses. The item whose `value` is
+ * `modelValue` carries `aria-current="page"` and `data-state="active"`, so it is drawn with the
+ * active tab's classes. No tab roles and no panels are drawn, the arrow keys do nothing (each link
+ * is an ordinary tab stop), and no value change is emitted: the page below is the router's. An
+ * item without `to` is drawn as plain text in the resting look, with a development warning.
+ *
+ * A count with `countLabel`, or one above `countCap`, keeps its number visible and hidden from
+ * assistive technology, and an `sr-only` span holds what is read: `countLabel`, else the full
+ * number. Above the cap the visible number reads `<cap>+`. A `countCap` that is not a positive
+ * integer is ignored.
  *
  * @slot <value> - - The panel of the tab whose `value` this is. A tab with no slot has an empty
  * panel.
@@ -82,17 +104,80 @@ const props = defineProps<{
      * has lost its place, so the inner set has to look different in kind.
      */
     variant?: 'underline' | 'pill';
+    /** `tabs` is a tab bar over its panels; `links` a bar of links, one per item's `to`. */
+    kind?: 'tabs' | 'links';
+    /** `automatic` selects the tab the arrows move to; `manual` waits for Enter or Space. */
+    activationMode?: 'automatic' | 'manual';
+    /** A count above it reads `<cap>+`; the full number is read. A positive integer, or ignored. */
+    countCap?: number;
     class?: string;
 }>();
 
-defineEmits<{
-    /** Called with the `value` of the tab a person chose. */
-    (e: 'update:modelValue', value: string): void;
+const emit = defineEmits<{
+    /** Called with the `value` of the tab a person chose, and how the change came. */
+    (e: 'update:modelValue', value: string, change: TabsChange): void;
 }>();
 
 defineSlots<{ [K: string]: (props: Record<string, never>) => unknown }>();
 
 const pill = computed(() => props.variant === 'pill');
+const links = computed(() => props.kind === 'links');
+const door = useLinkDoor();
+
+/**
+ * Set by a key press on the list for the change that follows it, and cleared by that change and
+ * by the next pointer press, so a stale flag never names a later press `keyboard`.
+ */
+let keyed = false;
+function onListKeydown(): void {
+    keyed = true;
+}
+function onListPointerdown(): void {
+    keyed = false;
+}
+function onChange(value: unknown): void {
+    const source = keyed ? 'keyboard' : 'pointer';
+    keyed = false;
+    emit('update:modelValue', String(value), { source });
+}
+
+const cap = computed(() =>
+    Number.isInteger(props.countCap) && (props.countCap as number) > 0
+        ? (props.countCap as number)
+        : undefined,
+);
+/** The visible count, and the text read in its place when it differs (else `undefined`). */
+function countParts(item: TabItem): { shown: string; read: string | undefined } {
+    const count = item.count ?? 0;
+    const capped = cap.value !== undefined && count > cap.value;
+    const shown = capped ? `${cap.value}+` : String(count);
+    const read = item.countLabel ?? (capped ? String(count) : undefined);
+    return { shown, read };
+}
+
+/** A trigger's value for the engine, or a link's destination and state in a link bar. */
+function itemBind(item: TabItem): Record<string, unknown> {
+    if (!links.value) return { value: item.value };
+    if (!item.to) return { 'data-state': 'inactive' };
+    const active = item.value === props.modelValue;
+    return {
+        ...door(item.to).bind,
+        'data-state': active ? 'active' : 'inactive',
+        'aria-current': active ? 'page' : undefined,
+    };
+}
+
+watchEffect(() => {
+    if (!links.value || process.env.NODE_ENV === 'production') return;
+    for (const item of props.items) {
+        if (!item.to) {
+            console.warn(
+                `Warning: the \`Tabs\` link item "${item.value}" has no \`to\`.\n\n` +
+                    'A link bar draws an item without `to` as plain text. Give it `to`.',
+            );
+        }
+    }
+});
 
 const listClass = computed(() =>
     pill.value
@@ -127,22 +212,43 @@ const countClass = computed(() =>
 </script>
 
 <template>
-    <TabsRoot
-        :model-value="props.modelValue"
+    <!-- One tree for both kinds, so the classes are written once: a link bar swaps the engine's
+         parts for a plain root, a `nav` and the link door, and draws no panels. -->
+    <component
+        :is="links ? 'div' : TabsRoot"
+        v-bind="
+            links
+                ? {}
+                : {
+                      modelValue: props.modelValue,
+                      activationMode: props.activationMode ?? 'automatic',
+                      'onUpdate:modelValue': onChange,
+                  }
+        "
         :class="cn('flex flex-col', props.class)"
-        @update:model-value="(v) => $emit('update:modelValue', String(v))"
     >
         <div :class="pill ? undefined : 'border-border border-b'">
-            <TabsList
+            <component
+                :is="links ? 'nav' : TabsList"
                 data-slot="tabs-list"
+                :data-kind="links ? 'links' : undefined"
                 :data-variant="pill ? 'pill' : 'underline'"
                 :aria-label="props.listLabel"
                 :class="listClass"
+                v-bind="
+                    links
+                        ? {}
+                        : {
+                              onKeydownCapture: onListKeydown,
+                              onPointerdownCapture: onListPointerdown,
+                          }
+                "
             >
-                <TabsTrigger
+                <component
+                    :is="links ? (item.to ? door(item.to).is : 'span') : TabsTrigger"
                     v-for="item in props.items"
                     :key="item.value"
-                    :value="item.value"
+                    v-bind="itemBind(item)"
                     data-slot="tabs-trigger"
                     :data-testid="`tab-${item.value}`"
                     :class="triggerClass"
@@ -155,26 +261,36 @@ const countClass = computed(() =>
                         >{{ item.tag }}</Badge
                     >
                     <span>{{ item.label }}</span>
-                    <span
-                        v-if="(item.count ?? 0) > 0"
-                        :data-testid="`tab-count-${item.value}`"
-                        :class="countClass"
-                        >{{ item.count }}</span
-                    >
-                </TabsTrigger>
-            </TabsList>
+                    <template v-if="(item.count ?? 0) > 0">
+                        <span
+                            :data-testid="`tab-count-${item.value}`"
+                            :aria-hidden="countParts(item).read !== undefined ? 'true' : undefined"
+                            :class="countClass"
+                            >{{ countParts(item).shown }}</span
+                        >
+                        <span
+                            v-if="countParts(item).read !== undefined"
+                            data-slot="tabs-count-label"
+                            class="sr-only"
+                            >{{ countParts(item).read }}</span
+                        >
+                    </template>
+                </component>
+            </component>
         </div>
 
-        <TabsContent
-            v-for="item in props.items"
-            :key="item.value"
-            :value="item.value"
-            :data-testid="`tabpanel-${item.value}`"
-            :force-mount="props.forceMount ? true : undefined"
-            v-bind="props.forceMount && item.value !== props.modelValue ? { hidden: true } : {}"
-            :class="FOCUS_RING"
-        >
-            <slot :name="item.value" />
-        </TabsContent>
-    </TabsRoot>
+        <template v-if="!links">
+            <TabsContent
+                v-for="item in props.items"
+                :key="item.value"
+                :value="item.value"
+                :data-testid="`tabpanel-${item.value}`"
+                :force-mount="props.forceMount ? true : undefined"
+                v-bind="props.forceMount && item.value !== props.modelValue ? { hidden: true } : {}"
+                :class="FOCUS_RING"
+            >
+                <slot :name="item.value" />
+            </TabsContent>
+        </template>
+    </component>
 </template>
