@@ -63,22 +63,27 @@ export function trailKey(items: readonly BreadcrumbItem[]): string {
 
 /**
  * The width fold's decision. `width` is what the trail as drawn needs and `available` what its
- * `nav` has. A trail that does not fit folds the middle, and if it still does not fit, the first
- * level too. The width the full trail needed is remembered, and the trail unfolds only when the
- * `nav` is at least that wide again, so it never flips back and forth at the edge.
+ * `nav` has. `slack` is how far `width` may pass `available` and still fit: each part's width is a
+ * rounded figure and their sum can pass the rounded room by a pixel or two (the components give a
+ * pixel a level). A trail that does not fit folds the middle, and if it still does not fit, the
+ * first level too. What the full trail needed, less its slack, is remembered as `needed`, and the
+ * trail unfolds only when the `nav` is at least that wide again, so it never flips back and forth
+ * at the edge.
  */
 export function nextFold(state: {
     stage: FoldStage;
     needed: number | null;
     width: number;
     available: number;
+    slack?: number;
 }): { stage: FoldStage; needed: number | null } {
-    const { stage, needed, width, available } = state;
+    const { stage, needed, width, available, slack = 0 } = state;
+    const least = width - slack;
     if (stage === 0) {
-        return width > available ? { stage: 1, needed: width } : { stage: 0, needed: width };
+        return least > available ? { stage: 1, needed: least } : { stage: 0, needed: least };
     }
     if (needed !== null && available >= needed) return { stage: 0, needed };
-    if (stage === 1 && width > available) return { stage: 2, needed };
+    if (stage === 1 && least > available) return { stage: 2, needed };
     return { stage, needed };
 }
 

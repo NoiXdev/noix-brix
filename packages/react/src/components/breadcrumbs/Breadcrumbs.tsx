@@ -35,7 +35,7 @@ export type BreadcrumbsProps = Omit<
     onNavigate?: LinkNavigate;
 };
 
-const NAV = 'min-w-0';
+const NAV = 'w-full min-w-0';
 const LIST = 'm-0 flex min-w-0 list-none items-center gap-0.5 p-0 text-[13px]';
 const ITEM = 'flex min-w-0 items-center gap-0.5';
 const LINK =
@@ -60,8 +60,12 @@ const SEPARATOR = 'inline-flex shrink-0 text-muted-foreground opacity-60';
  * is wider than the `nav`, the middle folds into the "…" button, and if the trail still does not
  * fit, the first entry folds too ("… › current"). The current page is never folded. The width
  * the full trail needed is remembered and the trail unfolds only when the `nav` is at least that
- * wide again, so it never flips back and forth. A change to `items` measures again from the full
- * trail. Without `ResizeObserver` (a server, an old engine) nothing folds by width. The stronger
+ * wide again, so it never flips back and forth; a pixel a level of rounding still counts as a
+ * fit. The room is the `nav`'s own width, so the `nav` takes the whole width of its box
+ * (`w-full`): in a flex row it is handed what its siblings leave, where a content-sized `nav`
+ * would shrink-wrap the folded trail and never report the room coming back. A box of your own
+ * around it must therefore be as wide as the room, not as wide as its content. A change to
+ * `items` measures again from the full trail. Without `ResizeObserver` (a server, an old engine) nothing folds by width. The stronger
  * of the two folds wins. The folded entries are the rows of a menu, drawn as links; the button
  * opens on the pointer down, as the menu family's triggers do.
  *
@@ -96,6 +100,8 @@ export function Breadcrumbs({
     const stage = fold.sig === sig ? fold.stage : 0;
     const needed = useRef<{ sig: string; width: number | null }>({ sig, width: null });
     const [cut, setCut] = useState<number[]>([]);
+    // The "…" menu's open state is held here, so a row the application routes can close it.
+    const [menuOpen, setMenuOpen] = useState(false);
 
     const drawn = items.length > 0;
     const parts = planTrail(items.length, maxItems, stage);
@@ -111,6 +117,7 @@ export function Breadcrumbs({
                 needed: needed.current.width,
                 width: trailWidth(ol),
                 available: el.clientWidth,
+                slack: ol.children.length,
             });
             needed.current = { sig, width: next.needed };
             if (next.stage !== stage || fold.sig !== sig) {
@@ -147,11 +154,27 @@ export function Breadcrumbs({
 
     if (items.length === 0) return null;
 
-    /** A press the application may route, as `NavItem` hands one: after nothing cancelled it. */
+    /** Hands a press to the application, as `NavItem` does: after nothing cancelled it. */
+    function route(to: string, event: MouseEvent<HTMLAnchorElement>): boolean {
+        if (!onNavigate || event.defaultPrevented || !followsInPlace(event)) return false;
+        onNavigate(to, event);
+        return true;
+    }
+
     function press(to: string) {
         return (event: MouseEvent<HTMLAnchorElement>) => {
-            if (!onNavigate || event.defaultPrevented || !followsInPlace(event)) return;
-            onNavigate(to, event);
+            route(to, event);
+        };
+    }
+
+    /**
+     * A menu row's press. `onNavigate` cancels the event, and the library skips its own select on
+     * a cancelled click, so a routed row closes the menu itself; the panel's close returns the
+     * focus to the "…" button, as a row the library selects does.
+     */
+    function rowPress(to: string) {
+        return (event: MouseEvent<HTMLAnchorElement>) => {
+            if (route(to, event) && event.defaultPrevented) setMenuOpen(false);
         };
     }
 
@@ -209,7 +232,7 @@ export function Breadcrumbs({
                                 data-slot="breadcrumbs-item"
                                 className={cn(ITEM, 'shrink-0')}
                             >
-                                <MenuRoot>
+                                <MenuRoot open={menuOpen} onOpenChange={setMenuOpen}>
                                     <MenuTrigger asChild>
                                         <button
                                             type="button"
@@ -230,7 +253,7 @@ export function Breadcrumbs({
                                             const item = items[index]!;
                                             return item.to ? (
                                                 <MenuItem key={index} asChild>
-                                                    <a href={item.to} onClick={press(item.to)}>
+                                                    <a href={item.to} onClick={rowPress(item.to)}>
                                                         {item.label}
                                                     </a>
                                                 </MenuItem>

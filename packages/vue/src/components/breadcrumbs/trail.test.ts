@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { trailWidth } from './trail';
+import { nextFold, trailWidth } from './trail';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -90,5 +90,38 @@ describe('trailWidth', () => {
         const ol = build([[link(10), { offset: 5 }], [link(10)]]);
         trailWidth(ol);
         expect(vi.mocked(window.getComputedStyle)).toHaveBeenCalledTimes(1 + 2 + 3);
+    });
+});
+
+describe('nextFold', () => {
+    const at = (stage: 0 | 1 | 2, needed: number | null, width: number, available: number) =>
+        nextFold({ stage, needed, width, available, slack: 5 });
+
+    // Fails if: a trail over its room by no more than the rounding of its parts is folded.
+    it('folds nothing that fits within the slack', () => {
+        expect(at(0, null, 500, 500)).toEqual({ stage: 0, needed: 495 });
+        expect(at(0, null, 500, 495)).toEqual({ stage: 0, needed: 495 });
+    });
+
+    // Fails if: a trail past its room and its slack stays whole.
+    it('folds the middle past the slack, then the first level', () => {
+        expect(at(0, null, 500, 494)).toEqual({ stage: 1, needed: 495 });
+        expect(at(1, 495, 236, 230)).toEqual({ stage: 2, needed: 495 });
+        expect(at(1, 495, 230, 230)).toEqual({ stage: 1, needed: 495 });
+    });
+
+    // Fails if: the trail unfolds before the room the full trail needed, or never does.
+    it('unfolds once the room reaches what the full trail needed', () => {
+        expect(at(2, 495, 130, 494)).toEqual({ stage: 2, needed: 495 });
+        expect(at(2, 495, 130, 495)).toEqual({ stage: 0, needed: 495 });
+        expect(at(1, 495, 230, 900)).toEqual({ stage: 0, needed: 495 });
+    });
+
+    // Fails if: the slack stops being optional and a caller without one gets a different rule.
+    it('takes no slack when none is given', () => {
+        expect(nextFold({ stage: 0, needed: null, width: 500, available: 499 })).toEqual({
+            stage: 1,
+            needed: 500,
+        });
     });
 });

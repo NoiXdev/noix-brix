@@ -123,6 +123,35 @@ async function resize(available: number): Promise<void> {
     await settle();
 }
 
+/**
+ * A trail in a flex row beside a sibling that takes `sibling` pixels, modelled from the CSS: a nav
+ * that takes the width of its box (`w-full`) is handed the room the sibling leaves, and one that
+ * does not is content-sized there and shrink-wraps the trail it draws.
+ */
+const row = { width: 1000, sibling: 120 };
+function mockRow(): void {
+    mockLayout();
+    const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth')!.get!;
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get(this: HTMLElement) {
+            if (this.getAttribute('data-slot') === 'breadcrumbs') {
+                const room = row.width - row.sibling;
+                if (this.classList.contains('w-full')) return room;
+                return Math.min(room, scroll.call(this.querySelector('ol')!) as number);
+            }
+            if (this.getAttribute('data-slot') === 'breadcrumbs-link') return 100;
+            return 0;
+        },
+    });
+}
+
+async function resizeRow(next: number): Promise<void> {
+    row.width = next;
+    await act(async () => live.filter((o) => !o.disconnected).forEach((o) => o.callback()));
+    await settle();
+}
+
 describe('Breadcrumbs', () => {
     // Fails if: the landmark, its name or the ordered list is lost.
     it('renders a nav named Breadcrumb holding an ordered list', async () => {
@@ -196,7 +225,7 @@ describe('Breadcrumbs', () => {
     // Fails if: a class string drifts from the one the other package keeps.
     it('draws the class strings of the record', async () => {
         await mountTrail();
-        expect(nav().className).toBe('min-w-0');
+        expect(nav().className).toBe('w-full min-w-0');
         expect(document.querySelector('ol')!.className).toBe(
             'm-0 flex min-w-0 list-none items-center gap-0.5 p-0 text-[13px]',
         );
@@ -215,7 +244,7 @@ describe('Breadcrumbs', () => {
     it('class lands on the nav', async () => {
         const ref = createRef<HTMLElement>();
         await mountTrail({ className: 'bg-muted', id: 'trail', ref });
-        expect(nav().className).toBe('min-w-0 bg-muted');
+        expect(nav().className).toBe('w-full min-w-0 bg-muted');
         expect(nav().id).toBe('trail');
         expect(ref.current).toBe(nav());
     });
@@ -290,6 +319,35 @@ describe('Breadcrumbs', () => {
             fireEvent.click(rows()[1]!);
             expect(onNavigate).toHaveBeenCalledTimes(1);
             expect(onNavigate.mock.calls[0]![0]).toBe('/customers/1');
+        });
+
+        // Fails if: a routed menu row, whose press onNavigate cancels as its contract says, leaves
+        // the menu open with the focus inside it (the library skips its select on a cancelled click).
+        it('closes the menu and returns focus to the more button after a routed menu row', async () => {
+            const onNavigate = vi.fn((_to: string, event: { preventDefault(): void }) =>
+                event.preventDefault(),
+            );
+            await mountTrail({ onNavigate, maxItems: 3 });
+            await openMenu();
+            expect(panel()).not.toBeNull();
+            rows()[1]!.focus();
+            fireEvent.click(rows()[1]!);
+            await settle();
+            expect(onNavigate).toHaveBeenCalledTimes(1);
+            expect(onNavigate.mock.calls[0]![0]).toBe('/customers/1');
+            expect(panel()).toBeNull();
+            expect(document.activeElement).toBe(more());
+        });
+
+        // Fails if: the routed close also swallows the row a non-routed press closes by itself.
+        it('closes the menu and returns focus after a row onNavigate does not cancel', async () => {
+            await mountTrail({ onNavigate: vi.fn(), maxItems: 3 });
+            await openMenu();
+            rows()[1]!.focus();
+            fireEvent.click(rows()[1]!);
+            await settle();
+            expect(panel()).toBeNull();
+            expect(document.activeElement).toBe(more());
         });
 
         // Fails if: a press with no onNavigate is cancelled.
@@ -380,14 +438,44 @@ describe('Breadcrumbs', () => {
             expect(more()!.getAttribute('aria-label')).toBe('More levels: 4');
             expect(document.querySelector('[data-slot="breadcrumbs-current"]')).not.toBeNull();
 
-            await resize(499);
+            await resize(494);
             expect(trail()).toEqual(['…', 'Job #1042']);
             await resize(300);
             expect(trail()).toEqual(['…', 'Job #1042']);
 
-            await resize(500);
+            await resize(495);
             expect(trail()).toEqual(['Workshop', 'Customers', 'Mara Linden', 'Jobs', 'Job #1042']);
             expect(more()).toBeNull();
+        });
+
+        // Fails if: a trail over its room by the rounding of its parts folds. Each part's width is
+        // a rounded figure and their sum can pass the rounded room by a pixel or two.
+        it('folds nothing that fits within a pixel a level, and folds past it', async () => {
+            Object.assign(width, { available: 497, level: 100, more: 30 });
+            mockLayout();
+            await mountTrail();
+            expect(trail()).toEqual(['Workshop', 'Customers', 'Mara Linden', 'Jobs', 'Job #1042']);
+            await resize(494);
+            expect(trail()).toEqual(['Workshop', '…', 'Job #1042']);
+        });
+
+        // Fails if: the room is measured on a nav that is content-sized in a flex row, where it
+        // shrink-wraps the folded trail and never reports the room coming back.
+        it('in a flex row beside a sibling, folds when the row shrinks and unfolds when it grows back', async () => {
+            Object.assign(width, { level: 100, more: 30 });
+            Object.assign(row, { width: 1000, sibling: 120 });
+            mockRow();
+            await mountTrail();
+            expect(trail()).toEqual(['Workshop', 'Customers', 'Mara Linden', 'Jobs', 'Job #1042']);
+
+            await resizeRow(420);
+            expect(trail()).toEqual(['Workshop', '…', 'Job #1042']);
+
+            await resizeRow(600);
+            expect(trail()).toEqual(['Workshop', '…', 'Job #1042']);
+
+            await resizeRow(1000);
+            expect(trail()).toEqual(['Workshop', 'Customers', 'Mara Linden', 'Jobs', 'Job #1042']);
         });
 
         // Fails if: a changed list keeps the width the old one needed.

@@ -29,8 +29,12 @@ import type { BreadcrumbItem, FoldStage } from './trail';
  * is wider than the `nav`, the middle folds into the "…" button, and if the trail still does not
  * fit, the first entry folds too ("… › current"). The current page is never folded. The width
  * the full trail needed is remembered and the trail unfolds only when the `nav` is at least that
- * wide again, so it never flips back and forth. A change to `items` measures again from the full
- * trail. Without `ResizeObserver` (a server, an old engine) nothing folds by width. The stronger
+ * wide again, so it never flips back and forth; a pixel a level of rounding still counts as a
+ * fit. The room is the `nav`'s own width, so the `nav` takes the whole width of its box
+ * (`w-full`): in a flex row it is handed what its siblings leave, where a content-sized `nav`
+ * would shrink-wrap the folded trail and never report the room coming back. A box of your own
+ * around it must therefore be as wide as the room, not as wide as its content. A change to
+ * `items` measures again from the full trail. Without `ResizeObserver` (a server, an old engine) nothing folds by width. The stronger
  * of the two folds wins. The folded entries are the rows of a menu, drawn as links.
  *
  * A CRUMB WIDER THAN 16 CHARACTERS IS CUT with an ellipsis. Its full text stays in the DOM as its
@@ -84,6 +88,7 @@ function measure(): void {
             needed,
             width: trailWidth(ol),
             available: el.clientWidth,
+            slack: ol.children.length,
         });
         needed = next.needed;
         if (next.stage !== stage.value) {
@@ -130,7 +135,7 @@ watch(
     },
 );
 
-const NAV = 'min-w-0';
+const NAV = 'w-full min-w-0';
 const LIST = 'm-0 flex min-w-0 list-none items-center gap-0.5 p-0 text-[13px]';
 const ITEM = 'flex min-w-0 items-center gap-0.5';
 const LINK =
