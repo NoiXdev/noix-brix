@@ -1,5 +1,10 @@
 import { enableAutoUnmount, mount, type VueWrapper } from '@vue/test-utils';
-import { applyTableDensity, applyThemeName, initAppearance } from '@noix-dev/brix-core';
+import {
+    applyTableDensity,
+    applyThemeName,
+    initAppearance,
+    setAppearanceStorage,
+} from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { defineComponent, h, nextTick } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -83,6 +88,7 @@ enableAutoUnmount(afterEach);
 beforeEach(clearAppearance);
 afterEach(() => {
     vi.unstubAllGlobals();
+    setAppearanceStorage(null);
     clearAppearance();
 });
 
@@ -990,6 +996,20 @@ describe('AppearancePicker owned by the application', () => {
             expect(checked(picker, 'density')).toEqual(['appearance-density-dense']);
         });
 
+        // A `null` model is a value not loaded yet: the group is the document's until one is
+        // handed, for what it shows and for what a pick does alike.
+        it('counts a null model as not given', async () => {
+            root().classList.add('dark');
+            const picker = mountPicker({ mode: null });
+            expect(checked(picker, 'mode')).toEqual(['appearance-mode-dark']);
+
+            await picker.find('[data-testid="appearance-mode-light"]').trigger('click');
+            expect(root().classList.contains('dark')).toBe(false);
+            expect(localStorage.getItem('k.mode')).toBe('light');
+            expect(checked(picker, 'mode')).toEqual(['appearance-mode-light']);
+            expect(picker.emitted('update:mode')).toEqual([['light']]);
+        });
+
         it('moves a controlled value with the arrow keys and still applies nothing', async () => {
             const picker = mountPicker({ mode: 'light' }, { attachTo: document.body });
             await picker
@@ -1098,6 +1118,37 @@ describe('AppearancePicker owned by the application', () => {
             expect(root().dataset.brixTableDensity).toBe('dense');
         });
 
+        // Fails if: the picker re-reads the mode from a storage that answers the old value after
+        // a write (a server snapshot), and checks Light on a dark page.
+        it('shows the picked mode with a storage that reads back late', async () => {
+            setAppearanceStorage({ read: () => 'light', write: () => Promise.resolve() });
+            const picker = mountPicker();
+            await picker.find('[data-testid="appearance-mode-system"]').trigger('click');
+            await flush();
+
+            expect(checked(picker, 'mode')).toEqual(['appearance-mode-system']);
+            await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+            await flush();
+            expect(checked(picker, 'mode')).toEqual(['appearance-mode-dark']);
+        });
+
+        // After unmount the rollback still happens (the unsaved choice must not stay applied),
+        // and nothing is called back into the picker that is gone, in both packages.
+        it('rolls back after unmount and reports nothing', async () => {
+            const saving = deferred();
+            const onPersistError = vi.fn();
+            const picker = mountPicker({ persist: () => saving.promise, onPersistError });
+            await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+            picker.unmount();
+
+            saving.reject(new Error('offline'));
+            await flush();
+
+            expect(root().classList.contains('dark')).toBe(false);
+            expect(localStorage.getItem('k.mode')).toBe('light');
+            expect(onPersistError).not.toHaveBeenCalled();
+        });
+
         it('never persists a controlled pick', async () => {
             const persist = vi.fn();
             const picker = mountPicker({ mode: 'light', persist });
@@ -1187,6 +1238,16 @@ describe('AppearancePicker owned by the application', () => {
                     .findAll('[role="radiogroup"]')
                     .map((group) => group.attributes('data-testid')),
             ).toEqual(['appearance-theme', 'appearance-page-density']);
+        });
+
+        // Fails if: a popover that offers no theme still names one on its trigger.
+        it('names no theme on the trigger without the theme group', () => {
+            root().dataset.brixTheme = 'kingfisher';
+            const trigger = mountPicker({ layout: 'popover', groups: ['mode'] }).get(
+                '[data-testid="appearance-trigger"]',
+            );
+            expect(trigger.text()).toBe('Appearance');
+            expect(trigger.attributes('aria-label')).toBeUndefined();
         });
 
         it('keeps the density heading while one axis is drawn', async () => {

@@ -60,20 +60,24 @@ defineOptions({ inheritAttrs: false });
  * `v-model:table-density`, `v-model:page-density`). A group whose model is given is
  * controlled: it shows the value it is handed, and a pick only emits the change. The owner
  * applies it (through core) and hands the value back; the picker applies nothing and calls no
- * `persist` for that group.
+ * `persist` for that group. A model of `null` (a value not loaded yet) counts as not given: the
+ * group shows the document's value and applies a pick, as it does without the model.
  *
  * `persist` is the uncontrolled picker's way to save a pick somewhere of the application's own,
  * a server say. It is called after the pick has been applied; if the promise it returns
  * rejects (or it throws), the picker re-applies the previous value through core and emits
  * `persist-error` with the error and the change, so the application shows its own message.
  * Only the latest pick of a group is rolled back: a rejection that arrives after a later pick
- * of the same group is still reported and changes nothing.
+ * of the same group is still reported and changes nothing. A rejection that arrives after the
+ * picker has been unmounted still rolls back, and is reported to nobody.
  *
  * `disabled` disables every option with the recipe's fade, and in the popover layout leaves
  * the trigger working, so the panel and the reason can still be read. `disabledReason` is
  * announced to assistive technology only: an `sr-only` element every group's
  * `aria-describedby` names. Nothing shows it on screen yet. `groups` says which of the four
- * groups are drawn; they keep the picker's own order whatever the array's.
+ * groups are drawn; they keep the picker's own order whatever the array's. Without the theme
+ * group the popover's trigger names the panel rather than the theme, as it does with no theme on
+ * offer. An empty array draws no group at all; whether that is worth a control is the caller's.
  *
  * The theme names are the consumer's data, not wording: `themes` lists them, their
  * display name is derived from the name itself, and the label contract — which cannot
@@ -117,14 +121,14 @@ const props = withDefaults(
          * existing mounting exactly where it is. Ignored by the `rows` layout.
          */
         align?: AppearanceAlign;
-        /** The named theme, as `v-model:theme`. Given, the theme group is controlled. */
-        theme?: string;
-        /** The colour mode, as `v-model:mode`. Given, the mode group is controlled. */
-        mode?: ThemePreference;
-        /** The table density, as `v-model:table-density`. Given, that group is controlled. */
-        tableDensity?: TableDensity;
-        /** The page density, as `v-model:page-density`. Given, that group is controlled. */
-        pageDensity?: PageDensity;
+        /** The named theme, as `v-model:theme`. Given (not `null`), the group is controlled. */
+        theme?: string | null;
+        /** The colour mode, as `v-model:mode`. Given (not `null`), the group is controlled. */
+        mode?: ThemePreference | null;
+        /** The table density, as `v-model:table-density`. Given (not `null`), it is controlled. */
+        tableDensity?: TableDensity | null;
+        /** The page density, as `v-model:page-density`. Given (not `null`), it is controlled. */
+        pageDensity?: PageDensity | null;
         /**
          * Saves an uncontrolled pick after it has been applied. A rejected promise, or a
          * throw, rolls the latest pick of that group back and emits `persist-error`.
@@ -266,7 +270,8 @@ readLiveState();
 // the control shows and hands core the value with the key it belongs under, core applies and
 // persists it, and then the application's own `persist` is asked.
 
-const controlled = (group: AppearanceGroupName): boolean => props[group] !== undefined;
+const controlled = (group: AppearanceGroupName): boolean =>
+    props[group] !== undefined && props[group] !== null;
 
 /** Applies a value of a group through core, as the picker does for a pick and a rollback. */
 const APPLY: Record<AppearanceGroupName, (value: string) => void> = {
@@ -336,6 +341,8 @@ function pick(group: AppearanceGroupName, value: string): void {
     if (saved === undefined || typeof (saved as Promise<void>).then !== 'function') return;
     (saved as Promise<void>).then(undefined, (error: unknown) => {
         if (token === latest[group]) APPLY[group](previous);
+        // Vue drops an emit from an unmounted instance, which is the rule in both packages:
+        // the rollback above still runs, and nothing is told.
         emit('persist-error', error, change);
     });
 }
@@ -453,7 +460,9 @@ const densityAxes = computed(() =>
  * the panel is called and carries no `aria-label` at all, so its name is that same word
  * rather than a label ending in a stranded colon.
  */
-const shownTheme = computed(() => props.theme ?? liveTheme.value);
+const shownTheme = computed(() =>
+    props.groups.includes('theme') ? (props.theme ?? liveTheme.value) : '',
+);
 const triggerText = computed(() =>
     shownTheme.value === '' ? labels.value.appearanceTitle : themeName(shownTheme.value),
 );

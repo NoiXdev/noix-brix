@@ -38,6 +38,21 @@ does not name it either. Where the reason is drawn is a mockup item that has not
 **Repair:** the approved mockup, then the reason drawn where it places it, named by the trigger as
 well if the mockup puts it in the panel.
 
+### The Vue appearance picker's default markup holds comment nodes it did not before
+
+`packages/vue/src/components/appearance-picker/AppearancePicker.vue` defines its trigger and its
+panel body once with `@vueuse/core`'s `createReusableTemplate`, so the in-place and the portalled
+popover draw the same markup. A `DefineTrigger` and a `DefinePanel` render nothing, which Vue
+mounts as an empty comment, and the absent reason is a `<!--v-if-->`: the popover root gains three
+comment nodes before the trigger and the rows root one before its first row. Elements, their
+order, classes, attributes, `data-slot`s and listeners are today's; a selector,
+`firstElementChild` or `:first-child` sees no difference, an `innerHTML` snapshot or `firstChild`
+does. React's default markup is unchanged. Moving the definitions does not remove the comments, it
+only moves them, and the `v-if` comment has no alternative.
+
+**Repair:** draw the trigger and the panel body from two private child components instead of the
+reusable templates, which takes the two definition comments out; the `v-if` one stays.
+
 ### A title is a `div` unless the page asks for a heading
 
 `CardTitle` and `SectionTitle`, in both packages, take `as` (`div`, or `h1` to `h6`). The default

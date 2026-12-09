@@ -58,37 +58,37 @@
           },
           {
             "name": "theme",
-            "type": "string",
+            "type": "string | null",
             "required": false,
             "default": "undefined",
-            "description": "The named theme, as `v-model:theme`. Given, the theme group is controlled.",
+            "description": "The named theme, as `v-model:theme`. Given (not `null`), the group is controlled.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "mode",
-            "type": "ThemePreference",
+            "type": "ThemePreference | null",
             "required": false,
             "default": "undefined",
-            "description": "The colour mode, as `v-model:mode`. Given, the mode group is controlled.",
+            "description": "The colour mode, as `v-model:mode`. Given (not `null`), the group is controlled.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "tableDensity",
-            "type": "TableDensity",
+            "type": "TableDensity | null",
             "required": false,
             "default": "undefined",
-            "description": "The table density, as `v-model:table-density`. Given, that group is controlled.",
+            "description": "The table density, as `v-model:table-density`. Given (not `null`), it is controlled.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "pageDensity",
-            "type": "PageDensity",
+            "type": "PageDensity | null",
             "required": false,
             "default": "undefined",
-            "description": "The page density, as `v-model:page-density`. Given, that group is controlled.",
+            "description": "The page density, as `v-model:page-density`. Given (not `null`), it is controlled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -228,10 +228,10 @@
           },
           {
             "name": "theme",
-            "type": "string",
+            "type": "string | null",
             "required": false,
             "default": null,
-            "description": "The named theme. Given, the theme group is controlled.",
+            "description": "The named theme. Given (not `null`), the theme group is controlled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -246,10 +246,10 @@
           },
           {
             "name": "mode",
-            "type": "ThemePreference",
+            "type": "ThemePreference | null",
             "required": false,
             "default": null,
-            "description": "The colour mode. Given, the mode group is controlled.",
+            "description": "The colour mode. Given (not `null`), the mode group is controlled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -264,10 +264,10 @@
           },
           {
             "name": "tableDensity",
-            "type": "TableDensity",
+            "type": "TableDensity | null",
             "required": false,
             "default": null,
-            "description": "The table density. Given, that group is controlled.",
+            "description": "The table density. Given (not `null`), that group is controlled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -282,10 +282,10 @@
           },
           {
             "name": "pageDensity",
-            "type": "PageDensity",
+            "type": "PageDensity | null",
             "required": false,
             "default": null,
-            "description": "The page density. Given, that group is controlled.",
+            "description": "The page density. Given (not `null`), that group is controlled.",
             "kind": "prop",
             "source": "brix"
           },

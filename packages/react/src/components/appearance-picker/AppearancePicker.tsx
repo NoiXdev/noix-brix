@@ -50,20 +50,20 @@ type AppearancePickerProps = Omit<ComponentProps<'div'>, 'children'> & {
      * existing mounting exactly where it is. Ignored by the `rows` layout.
      */
     align?: AppearanceAlign;
-    /** The named theme. Given, the theme group is controlled. */
-    theme?: string;
+    /** The named theme. Given (not `null`), the theme group is controlled. */
+    theme?: string | null;
     /** Called with a picked theme; applied first unless the theme is controlled. */
     onThemeChange?: (value: string) => void;
-    /** The colour mode. Given, the mode group is controlled. */
-    mode?: ThemePreference;
+    /** The colour mode. Given (not `null`), the mode group is controlled. */
+    mode?: ThemePreference | null;
     /** Called with a picked colour mode; applied first unless the mode is controlled. */
     onModeChange?: (value: ThemePreference) => void;
-    /** The table density. Given, that group is controlled. */
-    tableDensity?: TableDensity;
+    /** The table density. Given (not `null`), that group is controlled. */
+    tableDensity?: TableDensity | null;
     /** Called with a picked table density; applied first unless it is controlled. */
     onTableDensityChange?: (value: TableDensity) => void;
-    /** The page density. Given, that group is controlled. */
-    pageDensity?: PageDensity;
+    /** The page density. Given (not `null`), that group is controlled. */
+    pageDensity?: PageDensity | null;
     /** Called with a picked page density; applied first unless it is controlled. */
     onPageDensityChange?: (value: PageDensity) => void;
     /**
@@ -212,6 +212,9 @@ const offeredGroups = (
 /**
  * Counts the picks of each group, so that a settled `persist` of an older pick rolls nothing
  * back: only the latest pick of a group is undone. Read and written in event handlers only.
+ * It also says whether the picker is still mounted, so that a `persist` settling after unmount
+ * calls nothing back into it, as the Vue package's emit from an unmounted instance does nothing;
+ * that is set in an effect, so StrictMode's second mount sets it again.
  */
 function usePickCounter() {
     const counts = useRef<Record<AppearanceGroupName, number>>({
@@ -220,12 +223,20 @@ function usePickCounter() {
         tableDensity: 0,
         pageDensity: 0,
     });
+    const mounted = useRef(false);
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+        };
+    }, []);
 
     return useMemo(
         () => ({
             next: (group: AppearanceGroupName): number => ++counts.current[group],
             isLatest: (group: AppearanceGroupName, token: number): boolean =>
                 counts.current[group] === token,
+            isMounted: (): boolean => mounted.current,
         }),
         [],
     );
@@ -247,7 +258,9 @@ function usePickCounter() {
  * Each of the four is also a controlled value of its own (`theme`, `mode`, `tableDensity`,
  * `pageDensity`). A group whose value is given shows the value it is handed, and a pick only
  * calls its change callback. The owner applies it (through core) and hands the value back; the
- * picker applies nothing and calls no `persist` for that group. There is no `defaultTheme` or
+ * picker applies nothing and calls no `persist` for that group. A value of `null` (one not
+ * loaded yet) counts as not given: the group shows the document's value and applies a pick, as
+ * it does without the value. There is no `defaultTheme` or
  * sibling: an uncontrolled picker's state is the document's, not an initial value, so a
  * default would have nothing to seed.
  *
@@ -256,13 +269,16 @@ function usePickCounter() {
  * rejects (or it throws), the picker re-applies the previous value through core and calls
  * `onPersistError` with the error and the change, so the application shows its own message.
  * Only the latest pick of a group is rolled back: a rejection that arrives after a later pick
- * of the same group is still reported and changes nothing.
+ * of the same group is still reported and changes nothing. A rejection that arrives after the
+ * picker has been unmounted still rolls back, and `onPersistError` is not called.
  *
  * `disabled` disables every option with the recipe's fade, and in the popover layout leaves
  * the trigger working, so the panel and the reason can still be read. `disabledReason` is
  * announced to assistive technology only: an `sr-only` element every group's
  * `aria-describedby` names. Nothing shows it on screen yet. `groups` says which of the four
- * groups are drawn; they keep the picker's own order whatever the array's.
+ * groups are drawn; they keep the picker's own order whatever the array's. Without the theme
+ * group the popover's trigger names the panel rather than the theme, as it does with no theme on
+ * offer. An empty array draws no group at all; whether that is worth a control is the caller's.
  *
  * The theme names are the consumer's data, not wording: `themes` lists them, their
  * display name is derived from the name itself, and the label contract — which cannot
@@ -363,10 +379,10 @@ export function AppearancePicker({
     }
 
     const controlled: Record<AppearanceGroupName, boolean> = {
-        theme: themeValue !== undefined,
-        mode: modeValue !== undefined,
-        tableDensity: tableDensityValue !== undefined,
-        pageDensity: pageDensityValue !== undefined,
+        theme: themeValue != null,
+        mode: modeValue != null,
+        tableDensity: tableDensityValue != null,
+        pageDensity: pageDensityValue != null,
     };
 
     function pick(group: AppearanceGroupName, value: string): void {
@@ -404,7 +420,7 @@ export function AppearancePicker({
         if (saved === undefined || typeof (saved as Promise<void>).then !== 'function') return;
         (saved as Promise<void>).then(undefined, (error: unknown) => {
             if (picks.isLatest(group, token)) apply(group, previous);
-            onPersistError?.(error, change);
+            if (picks.isMounted()) onPersistError?.(error, change);
         });
     }
 
@@ -492,9 +508,10 @@ export function AppearancePicker({
      * the panel is called and carries no `aria-label` at all, so its name is that same word
      * rather than a label ending in a stranded colon.
      */
-    const triggerText = theme === '' ? labels.appearanceTitle : themeName(theme);
+    const shownTheme = drawn.includes('theme') ? theme : '';
+    const triggerText = shownTheme === '' ? labels.appearanceTitle : themeName(shownTheme);
     const triggerLabel =
-        theme === '' ? undefined : formatLabel(labels.appearanceOpen, { theme: triggerText });
+        shownTheme === '' ? undefined : formatLabel(labels.appearanceOpen, { theme: triggerText });
 
     // The popover. Only the `popover` layout renders a trigger, but the state is declared
     // unconditionally: a hook cannot be conditional, and an unopened panel costs nothing.
