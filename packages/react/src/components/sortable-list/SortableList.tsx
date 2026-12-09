@@ -1,8 +1,14 @@
 import {
+    carryEscapeGuard,
+    carryPlaceOf,
     formatLabel,
+    isHeldCarryKey,
     moveItem,
+    placeCarried,
     reorderKeyAction,
     reorderTarget,
+    type CarryEscapeGuard,
+    type CarryPlace,
     type ReorderKey,
 } from '@noix-dev/brix-core';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -49,7 +55,12 @@ export type SortableListProps<T extends SortableItem> = Omit<
 /** Appended to a line that is the same as the last one, so the live region still changes. */
 const NO_BREAK_SPACE = String.fromCharCode(0xa0);
 
-type Carry<T> = { id: string; from: number; order: T[]; base: readonly T[] };
+/**
+ * The item being carried, its label and where it started, and where it is now, told by its
+ * neighbours (core's `CarryPlace`), never by the array it was lifted from.
+ */
+type Carry = { id: string; label: string; from: number; place: CarryPlace };
+const idOf = (item: SortableItem) => item.id;
 
 /**
  * A list a person puts in order, by keyboard on each row's handle and, with `moveButtons`, by a
@@ -63,6 +74,11 @@ type Carry<T> = { id: string; from: number; order: T[]; base: readonly T[] };
  * and Tab drops it before the focus moves on. A `fixed` item draws a lock in the handle's place,
  * and nothing passes it. Every step is announced in a polite live region inside the list, in the
  * label contract's words. Pointer dragging is not part of this version.
+ *
+ * A carry belongs to the carried item's id, not to the array: a parent may re-render, hand over a
+ * new array or change its own and render again, and the carry goes on over the items as they are
+ * now. It ends, announced as cancelled, only when that id leaves `items`. A held Space, Enter or
+ * Escape acts once. The dropped line is said on the drop, before the caller applies the order.
  */
 export function SortableList<T extends SortableItem>({
     items,
@@ -78,14 +94,24 @@ export function SortableList<T extends SortableItem>({
     const labels = useUiLabels();
     const uid = useId();
     const root = useRef<HTMLDivElement | null>(null);
-    const [carryState, setCarry] = useState<Carry<T> | null>(null);
-    // A new order from the caller ends a carry: the caller's order is what the rows show.
-    const carry = carryState !== null && carryState.base === items ? carryState : null;
+    const [carryState, setCarry] = useState<Carry | null>(null);
+    const carriedItem =
+        carryState === null ? undefined : items.find((item) => item.id === carryState.id);
+    // The rows are worked out from the items as they are now; a carry whose item has gone is over.
+    const carry = carriedItem === undefined ? null : carryState;
     const carryRef = useRef(carry);
     useLayoutEffect(() => {
         carryRef.current = carry;
     });
-    const shown: readonly T[] = carry?.order ?? items;
+    const shown: readonly T[] =
+        carry === null || carriedItem === undefined
+            ? items
+            : placeCarried(
+                  items.filter((item) => item.id !== carry.id),
+                  carriedItem,
+                  carry.place,
+                  idOf,
+              );
     const count = shown.length;
     const fixedOf = (list: readonly T[]) => list.map((item) => item.fixed === true);
     const fixed = fixedOf(shown);
@@ -95,6 +121,13 @@ export function SortableList<T extends SortableItem>({
     /** Writes a line to the live region; the same line twice is still a change, so it is read again. */
     const say = (text: string) =>
         setAnnouncement((previous) => (previous === text ? `${text}${NO_BREAK_SPACE}` : text));
+
+    // The carried item leaving the caller's items ends the carry, and says so.
+    const gone = carryState !== null && carriedItem === undefined;
+    useEffect(() => {
+        if (gone && carryState !== null) cancel(carryState, false);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the item goes
+    }, [gone]);
 
     const rowOf = (id: string) =>
         [
@@ -125,24 +158,17 @@ export function SortableList<T extends SortableItem>({
         (own !== undefined && !own.disabled ? own : twin)?.focus();
     });
 
-    // While an item is carried, an Escape aimed inside the list is cancelled before any listener
-    // of the page sees it: a dialog's or a panel's layer dismisses only an Escape nobody cancelled,
-    // and a capture listener on `window` runs before every one on the document.
+    // While an item is carried, an Escape aimed inside the list is cancelled before a dialog or
+    // a panel around it sees it (core's `carryEscapeGuard`).
+    const guardRef = useRef<CarryEscapeGuard | null>(null);
+    guardRef.current ??= carryEscapeGuard(() => root.current);
+    const guard = guardRef.current;
     const carrying = carry !== null;
     useEffect(() => {
-        if (!carrying) return undefined;
-        function guardEscape(event: globalThis.KeyboardEvent): void {
-            if (
-                event.key === 'Escape' &&
-                event.target instanceof Node &&
-                root.current?.contains(event.target) === true
-            ) {
-                event.preventDefault();
-            }
-        }
-        window.addEventListener('keydown', guardEscape, true);
-        return () => window.removeEventListener('keydown', guardEscape, true);
-    }, [carrying]);
+        if (carrying) guard.arm();
+        else guard.disarm();
+    }, [carrying, guard]);
+    useEffect(() => () => guard.dispose(), [guard]);
 
     const handleName = (item: T, index: number) => {
         const name = formatLabel(labels.sortableListHandle, {
@@ -154,7 +180,12 @@ export function SortableList<T extends SortableItem>({
     };
 
     const lift = (item: T, index: number) => {
-        setCarry({ id: item.id, from: index, order: items.slice(), base: items });
+        setCarry({
+            id: item.id,
+            label: item.label,
+            from: index,
+            place: carryPlaceOf(items, index, idOf),
+        });
         say(
             formatLabel(labels.sortableListPickedUp, {
                 label: item.label,
@@ -164,36 +195,44 @@ export function SortableList<T extends SortableItem>({
         );
     };
 
-    const drop = (current: Carry<T>, focus: boolean) => {
+    const drop = (current: Carry, focus: boolean) => {
         setCarry(null);
-        const at = current.order.findIndex((item) => item.id === current.id);
-        const item = current.order[at]!;
-        if (current.order.some((entry, index) => entry.id !== items[index]?.id)) {
-            onReorder?.(current.order);
+        // The order as the rows show it now, from the caller's current items.
+        const order = shown.slice();
+        const at = order.findIndex((item) => item.id === current.id);
+        if (at < 0) return;
+        if (order.some((entry, index) => entry.id !== items[index]?.id)) {
+            onReorder?.(order);
         }
         say(
             formatLabel(labels.sortableListDropped, {
-                label: item.label,
+                label: order[at]!.label,
                 position: at + 1,
-                count: current.order.length,
+                count: order.length,
             }),
         );
         if (focus) pendingFocus.current = { id: current.id, which: 'handle' };
     };
 
-    const cancel = (current: Carry<T>, focus: boolean) => {
+    function cancel(current: Carry, focus: boolean): void {
         setCarry(null);
+        const at = items.findIndex((item) => item.id === current.id);
         say(
             formatLabel(labels.sortableListCancelled, {
-                label: items[current.from]?.label ?? '',
-                position: current.from + 1,
+                label: current.label,
+                position: (at >= 0 ? at : current.from) + 1,
                 count: items.length,
             }),
         );
         if (focus) pendingFocus.current = { id: current.id, which: 'handle' };
-    };
+    }
 
     const onHandleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, item: T, index: number) => {
+        // A held Space, Enter or Escape acted on its first keydown; its repeats would toggle it.
+        if (isHeldCarryKey(event)) {
+            event.preventDefault();
+            return;
+        }
         const lifted = carry?.id === item.id;
         const action = reorderKeyAction(event.key, lifted);
         if (action === null) return;
@@ -215,7 +254,8 @@ export function SortableList<T extends SortableItem>({
                 event.preventDefault();
                 const target = reorderTarget(index, event.key as ReorderKey, fixed);
                 if (target !== index && carry !== null) {
-                    setCarry({ ...carry, order: moveItem(carry.order, index, target) });
+                    const next = moveItem(shown, index, target);
+                    setCarry({ ...carry, place: carryPlaceOf(next, target, idOf) });
                     pendingFocus.current = { id: item.id, which: 'handle' };
                 }
                 say(formatLabel(labels.sortableListMoved, { position: target + 1, count }));
@@ -226,9 +266,11 @@ export function SortableList<T extends SortableItem>({
                 if (carry !== null) drop(carry, true);
                 return;
             case 'cancel':
-                // Consumed: a dialog or a popover panel around the list stays open.
+                // Consumed: a dialog or a popover panel around the list stays open, also while
+                // the key is held down.
                 event.preventDefault();
                 event.stopPropagation();
+                guard.holdEscape();
                 if (carry !== null) cancel(carry, true);
                 return;
             case 'tab-drop':
@@ -238,14 +280,19 @@ export function SortableList<T extends SortableItem>({
         }
     };
 
-    /** A press that is not a key (a pointer, or a screen reader's own activation) toggles too. */
-    const onHandleClick = (item: T, index: number) => {
+    /**
+     * A press that is not a key (a pointer, or a screen reader's own activation) toggles too. A
+     * press that lifts puts the focus on the handle, which a click does not do in every browser,
+     * so that the arrows, Escape and the blur that cancels all reach it.
+     */
+    const onHandleClick = (handle: HTMLElement, item: T, index: number) => {
         if (carry?.id === item.id) {
             drop(carry, true);
             return;
         }
         if (carry !== null) cancel(carry, false);
         lift(item, index);
+        if (document.activeElement !== handle) handle.focus();
     };
 
     /** The focus leaving a carried handle by anything but Tab (a press elsewhere) puts it back. */
@@ -330,7 +377,9 @@ export function SortableList<T extends SortableItem>({
                                         // on its keyup is not another press.
                                         if (event.key === ' ') event.preventDefault();
                                     }}
-                                    onClick={() => onHandleClick(item, index)}
+                                    onClick={(event) =>
+                                        onHandleClick(event.currentTarget, item, index)
+                                    }
                                     onBlur={() => onHandleBlur(item)}
                                 >
                                     <GripVerticalIcon />
@@ -342,6 +391,7 @@ export function SortableList<T extends SortableItem>({
                             {moveButtons && !item.fixed ? (
                                 <span data-slot="sortable-list-move" className={SORTABLE_MOVE}>
                                     <Button
+                                        type="button"
                                         variant="ghost"
                                         size="icon-xs"
                                         aria-label={formatLabel(labels.sortableListMoveUp, {
@@ -353,6 +403,7 @@ export function SortableList<T extends SortableItem>({
                                         <ChevronUpIcon />
                                     </Button>
                                     <Button
+                                        type="button"
                                         variant="ghost"
                                         size="icon-xs"
                                         aria-label={formatLabel(labels.sortableListMoveDown, {

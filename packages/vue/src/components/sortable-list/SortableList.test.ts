@@ -82,6 +82,20 @@ async function press(target: Element, key: string): Promise<KeyboardEvent> {
     return down;
 }
 
+/** Holds a key down past the repeat delay: a keydown, a repeated one, then the keyup. */
+async function hold(target: Element, key: string): Promise<void> {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    await flushPromises();
+    await wait();
+    const again = document.activeElement ?? target;
+    again.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, repeat: true }),
+    );
+    again.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true, cancelable: true }));
+    await flushPromises();
+    await wait();
+}
+
 /** Presses each key on whatever holds the focus, as a person would. */
 async function keys(...pressed: string[]): Promise<void> {
     for (const key of pressed) await press(document.activeElement ?? document.body, key);
@@ -456,7 +470,74 @@ describe('SortableList', () => {
         expect(wrapper.findAll('em')).toHaveLength(5);
     });
 
-    it('ends a carry when the caller gives a new order', async () => {
+    it('keeps a carry through a parent that derives a new array on every render', async () => {
+        const items = ref(CHECKLIST.slice());
+        const tick = ref(0);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h('div', { 'data-tick': tick.value }, [
+                        h(SortableList, {
+                            items: items.value.map((item) => item),
+                            label: 'Checklist',
+                            onReorder: (next: SortableItem[]) => {
+                                reordered.push(next);
+                                items.value = next;
+                            },
+                        }),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        reordered.length = 0;
+        await wait();
+        handle('Lube chain').focus();
+        await keys(' ', 'ArrowUp');
+        tick.value += 1;
+        await flushPromises();
+        expect(order()).toEqual(['frame', 'lube', 'wheels', 'brakes', 'ride']);
+        expect(handle('Lube chain').getAttribute('aria-pressed')).toBe('true');
+        await keys('ArrowUp', ' ');
+        expect(reordered.at(-1)!.map((item) => item.id)).toEqual([
+            'lube',
+            'frame',
+            'wheels',
+            'brakes',
+            'ride',
+        ]);
+    });
+
+    it('drops an item the caller removed during a carry, in place or as a new array', async () => {
+        const items = ref(CHECKLIST.slice());
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(SortableList, {
+                        items: items.value,
+                        label: 'Checklist',
+                        onReorder: (next: SortableItem[]) => reordered.push(next),
+                    }),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        reordered.length = 0;
+        await wait();
+        handle('Lube chain').focus();
+        await keys(' ', 'ArrowUp');
+        items.value.splice(0, 1);
+        await flushPromises();
+        expect(order()).toEqual(['lube', 'wheels', 'brakes', 'ride']);
+        items.value = items.value.filter((item) => item.id !== 'ride');
+        await flushPromises();
+        expect(order()).toEqual(['lube', 'wheels', 'brakes']);
+        await keys('ArrowDown', 'ArrowDown', ' ');
+        // The removed items do not come back with the drop.
+        expect(reordered.at(-1)!.map((item) => item.id)).toEqual(['wheels', 'brakes', 'lube']);
+    });
+
+    it('ends a carry, and says so, when the carried item is removed', async () => {
         const items = ref(CHECKLIST.slice());
         const wrapper = mount(
             defineComponent({
@@ -468,9 +549,96 @@ describe('SortableList', () => {
         await wait();
         handle('Lube chain').focus();
         await keys(' ', 'ArrowUp');
-        items.value = CHECKLIST.slice().reverse();
+        items.value = items.value.filter((item) => item.id !== 'lube');
         await flushPromises();
-        expect(order()).toEqual(['ride', 'brakes', 'lube', 'wheels', 'frame']);
+        expect(order()).toEqual(['frame', 'wheels', 'brakes', 'ride']);
         expect(wrapper.find('[data-slot="sortable-list-hint"]').exists()).toBe(false);
+        expect(liveText()).toMatch(/^Cancelled\. Lube chain/);
+    });
+
+    it('ignores a held Space and a held Enter', async () => {
+        await make();
+        handle('Lube chain').focus();
+        await hold(document.activeElement!, ' ');
+        expect(handle('Lube chain').getAttribute('aria-pressed')).toBe('true');
+        await keys('ArrowUp');
+        await hold(document.activeElement!, 'Enter');
+        expect(handle('Lube chain').getAttribute('aria-pressed')).toBe('false');
+        expect(reordered).toHaveLength(1);
+    });
+
+    it('keeps a dialog open under a held Escape', async () => {
+        reordered.length = 0;
+        const open = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        Dialog,
+                        {
+                            open: open.value,
+                            title: 'Checklist',
+                            description: 'Put the steps in order.',
+                            'onUpdate:open': (value: boolean) => (open.value = value),
+                        },
+                        () => h(Host),
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await flushPromises();
+        await wait(20);
+        handle('Lube chain').focus();
+        await keys(' ', 'ArrowUp');
+        await hold(document.activeElement!, 'Escape');
+        expect(open.value).toBe(true);
+        expect(order()).toEqual(CHECKLIST.map((item) => item.id));
+    });
+
+    it('moves the focus to the handle a press picks up', async () => {
+        await make();
+        handle('Lube chain').click();
+        await flushPromises();
+        expect(document.activeElement).toBe(handle('Lube chain'));
+    });
+
+    it('submits no form around it', async () => {
+        const submitted: Event[] = [];
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        'form',
+                        {
+                            onSubmit: (event: Event) => (
+                                event.preventDefault(),
+                                submitted.push(event)
+                            ),
+                        },
+                        [h(Host, { listProps: { moveButtons: true } })],
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        for (const button of document.querySelectorAll<HTMLButtonElement>('form button')) {
+            expect(button.type).toBe('button');
+            button.click();
+            await flushPromises();
+        }
+        expect(submitted).toHaveLength(0);
+    });
+
+    it('takes its window listeners away when it unmounts mid-carry', async () => {
+        const wrapper = await make();
+        handle('Lube chain').focus();
+        await keys(' ');
+        mounted.splice(mounted.indexOf(wrapper), 1);
+        wrapper.unmount();
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+        document.body.dispatchEvent(escape);
+        expect(escape.defaultPrevented).toBe(false);
     });
 });

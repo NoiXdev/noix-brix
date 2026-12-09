@@ -1,5 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Checkbox } from '../checkbox';
 import { Dialog } from '../dialog';
@@ -75,6 +75,24 @@ async function press(target: Element, key: string): Promise<KeyboardEvent> {
     });
     await settle();
     return down;
+}
+
+/** Holds a key down past the repeat delay: a keydown, a repeated one, then the keyup. */
+async function hold(target: Element, key: string): Promise<void> {
+    await act(async () => {
+        target.dispatchEvent(
+            new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+        );
+    });
+    await settle();
+    const again = document.activeElement ?? target;
+    await act(async () => {
+        again.dispatchEvent(
+            new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, repeat: true }),
+        );
+        again.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true, cancelable: true }));
+    });
+    await settle();
 }
 
 /** Presses each key on whatever holds the focus, as a person would. */
@@ -443,22 +461,191 @@ describe('SortableList', () => {
         expect(document.querySelectorAll('em')).toHaveLength(5);
     });
 
-    it('ends a carry when the caller gives a new order', async () => {
-        const caller = { reverse: () => {} };
-        const expose = (reverse: () => void) => {
-            caller.reverse = reverse;
+    it('keeps a carry through a parent that derives a new array on every render', async () => {
+        const caller = { tick: () => {} };
+        const expose = (tick: () => void) => {
+            caller.tick = tick;
+        };
+        function Deriving() {
+            const [items, setItems] = useState(CHECKLIST);
+            const [tick, setTick] = useState(0);
+            useEffect(() => expose(() => setTick((was) => was + 1)), []);
+            return (
+                <div data-tick={tick}>
+                    <SortableList
+                        items={items.map((item) => item)}
+                        label="Checklist"
+                        onReorder={(next) => {
+                            reordered.push(next);
+                            setItems(next);
+                        }}
+                    />
+                </div>
+            );
+        }
+        await make(<Deriving />);
+        handle('Lube chain').focus();
+        await keys(' ', 'ArrowUp');
+        await act(async () => caller.tick());
+        await settle();
+        expect(order()).toEqual(['frame', 'lube', 'wheels', 'brakes', 'ride']);
+        expect(handle('Lube chain').getAttribute('aria-pressed')).toBe('true');
+        await keys('ArrowUp', ' ');
+        expect(reordered.at(-1)!.map((item) => item.id)).toEqual([
+            'lube',
+            'frame',
+            'wheels',
+            'brakes',
+            'ride',
+        ]);
+    });
+
+    it('drops an item the caller removed during a carry, in place or as a new array', async () => {
+        const caller = { splice: () => {}, filter: () => {} };
+        const expose = (next: typeof caller) => {
+            Object.assign(caller, next);
+        };
+        function Outside() {
+            const [items, setItems] = useState(() => CHECKLIST.slice());
+            const [, setTick] = useState(0);
+            useEffect(
+                () =>
+                    expose({
+                        // In place, then a render, as a parent that mutates its own array does.
+                        splice: () => {
+                            items.splice(0, 1);
+                            setTick((was) => was + 1);
+                        },
+                        filter: () => setItems((was) => was.filter((item) => item.id !== 'ride')),
+                    }),
+                [items],
+            );
+            return (
+                <SortableList
+                    items={items}
+                    label="Checklist"
+                    onReorder={(next) => reordered.push(next)}
+                />
+            );
+        }
+        await make(<Outside />);
+        handle('Lube chain').focus();
+        await keys(' ', 'ArrowUp');
+        await act(async () => caller.splice());
+        await settle();
+        expect(order()).toEqual(['lube', 'wheels', 'brakes', 'ride']);
+        await act(async () => caller.filter());
+        await settle();
+        expect(order()).toEqual(['lube', 'wheels', 'brakes']);
+        await keys('ArrowDown', 'ArrowDown', ' ');
+        // The removed items do not come back with the drop.
+        expect(reordered.at(-1)!.map((item) => item.id)).toEqual(['wheels', 'brakes', 'lube']);
+    });
+
+    it('ends a carry, and says so, when the carried item is removed', async () => {
+        const caller = { remove: () => {} };
+        const expose = (remove: () => void) => {
+            caller.remove = remove;
         };
         function Outside() {
             const [items, setItems] = useState(CHECKLIST);
-            useEffect(() => expose(() => setItems(CHECKLIST.slice().reverse())), []);
+            useEffect(
+                () => expose(() => setItems((was) => was.filter((item) => item.id !== 'lube'))),
+                [],
+            );
             return <SortableList items={items} label="Checklist" />;
         }
         await make(<Outside />);
         handle('Lube chain').focus();
         await keys(' ', 'ArrowUp');
-        await act(async () => caller.reverse());
+        await act(async () => caller.remove());
         await settle();
-        expect(order()).toEqual(['ride', 'brakes', 'lube', 'wheels', 'frame']);
+        expect(order()).toEqual(['frame', 'wheels', 'brakes', 'ride']);
         expect(document.querySelector('[data-slot="sortable-list-hint"]')).toBeNull();
+        expect(liveText()).toMatch(/^Cancelled\. Lube chain/);
+    });
+
+    it('ignores a held Space and a held Enter', async () => {
+        await make();
+        handle('Lube chain').focus();
+        await hold(document.activeElement!, ' ');
+        expect(handle('Lube chain').getAttribute('aria-pressed')).toBe('true');
+        await keys('ArrowUp');
+        await hold(document.activeElement!, 'Enter');
+        expect(handle('Lube chain').getAttribute('aria-pressed')).toBe('false');
+        expect(reordered).toHaveLength(1);
+    });
+
+    it('keeps a dialog open under a held Escape', async () => {
+        const log = { open: true };
+        const record = (open: boolean) => {
+            log.open = open;
+        };
+        function InDialog() {
+            const [open, setOpen] = useState(true);
+            useEffect(() => record(open));
+            return (
+                <Dialog open={open} onOpenChange={setOpen} title="Checklist">
+                    <Host />
+                </Dialog>
+            );
+        }
+        await make(<InDialog />);
+        await settle();
+        handle('Lube chain').focus();
+        await keys(' ', 'ArrowUp');
+        await hold(document.activeElement!, 'Escape');
+        expect(log.open).toBe(true);
+        expect(order()).toEqual(CHECKLIST.map((item) => item.id));
+    });
+
+    it('moves the focus to the handle a press picks up', async () => {
+        await make();
+        await click(handle('Lube chain'));
+        expect(document.activeElement).toBe(handle('Lube chain'));
+    });
+
+    it('submits no form around it', async () => {
+        const submitted: unknown[] = [];
+        await make(
+            <form
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    submitted.push(event);
+                }}
+            >
+                <Host moveButtons />
+            </form>,
+        );
+        for (const button of document.querySelectorAll<HTMLButtonElement>('form button')) {
+            expect(button.type).toBe('button');
+            await click(button);
+        }
+        expect(submitted).toHaveLength(0);
+    });
+
+    it('takes its window listeners away when it unmounts mid-carry', async () => {
+        const view = await make();
+        handle('Lube chain').focus();
+        await keys(' ');
+        view.unmount();
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+        document.body.dispatchEvent(escape);
+        expect(escape.defaultPrevented).toBe(false);
+    });
+
+    it('carries and guards Escape under StrictMode', async () => {
+        await make(
+            <StrictMode>
+                <Host />
+            </StrictMode>,
+        );
+        handle('Lube chain').focus();
+        await keys(' ', 'ArrowUp');
+        const escape = await press(document.activeElement!, 'Escape');
+        expect(escape.defaultPrevented).toBe(true);
+        expect(order()).toEqual(CHECKLIST.map((item) => item.id));
+        await keys(' ', 'ArrowDown', ' ');
+        expect(reordered).toHaveLength(1);
     });
 });

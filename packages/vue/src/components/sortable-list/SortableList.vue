@@ -1,9 +1,14 @@
 <script setup lang="ts" generic="T extends SortableItem">
 import {
+    carryEscapeGuard,
+    carryPlaceOf,
     formatLabel,
+    isHeldCarryKey,
     moveItem,
+    placeCarried,
     reorderKeyAction,
     reorderTarget,
+    type CarryPlace,
     type ReorderKey,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
@@ -40,6 +45,11 @@ import {
  * and Tab drops it before the focus moves on. A `fixed` item draws a lock in the handle's place,
  * and nothing passes it. Every step is announced in a polite live region inside the list, in the
  * label contract's words. Pointer dragging is not part of this version.
+ *
+ * A carry belongs to the carried item's id, not to the array: a parent may re-render, hand over a
+ * new array or change its own in place, and the carry goes on over the items as they are now. It
+ * ends, announced as cancelled, only when that id leaves `items`. A held Space, Enter or Escape
+ * acts once. The dropped line is said on the drop, before the caller applies the order.
  */
 const props = withDefaults(
     defineProps<{
@@ -70,9 +80,32 @@ const labels = useUiLabels();
 const uid = useId();
 const root = ref<HTMLElement | null>(null);
 
-/** The item being carried, where it started, and the order the rows show while it is. */
-const carry = shallowRef<{ id: string; from: number; order: T[] } | null>(null);
-const shown = computed<readonly T[]>(() => carry.value?.order ?? props.items);
+/**
+ * The item being carried, its label and where it started, and where it is now, told by its
+ * neighbours (core's `CarryPlace`). The rows are worked out from `items` as
+ * they are now, so a parent that hands over a new array, or changes its own in place, keeps the
+ * carry, and a drop never brings back an item the caller removed meanwhile.
+ */
+const carry = shallowRef<{ id: string; label: string; from: number; place: CarryPlace } | null>(
+    null,
+);
+const idOf = (item: T) => item.id;
+const carried = computed(() => {
+    const current = carry.value;
+    if (current === null) return null;
+    return props.items.find((item) => item.id === current.id) ?? null;
+});
+const shown = computed<readonly T[]>(() => {
+    const current = carry.value;
+    const item = carried.value;
+    if (current === null || item === null) return props.items;
+    return placeCarried(
+        props.items.filter((entry) => entry.id !== current.id),
+        item,
+        current.place,
+        idOf,
+    );
+});
 const count = computed(() => shown.value.length);
 const fixedOf = (items: readonly T[]) => items.map((item) => item.fixed === true);
 const fixed = computed(() => fixedOf(shown.value));
@@ -85,11 +118,11 @@ function say(text: string): void {
     announcement.value = announcement.value === text ? `${text}${NO_BREAK_SPACE}` : text;
 }
 
-// A new order from the caller ends a carry: the caller's order is what the rows show.
+// The carried item leaving the caller's items ends the carry, and says so.
 watch(
-    () => props.items,
-    () => {
-        carry.value = null;
+    () => carry.value !== null && carried.value === null,
+    (gone) => {
+        if (gone) cancel(false);
     },
 );
 
@@ -118,7 +151,12 @@ function handleName(item: T, index: number): string {
 }
 
 function lift(item: T, index: number): void {
-    carry.value = { id: item.id, from: index, order: props.items.slice() };
+    carry.value = {
+        id: item.id,
+        label: item.label,
+        from: index,
+        place: carryPlaceOf(props.items, index, idOf),
+    };
     say(
         formatLabel(labels.value.sortableListPickedUp, {
             label: item.label,
@@ -131,17 +169,19 @@ function lift(item: T, index: number): void {
 function drop(focus: boolean): void {
     const current = carry.value;
     if (current === null) return;
+    // The order as the rows show it now, from the caller's current items.
+    const order = shown.value.slice();
     carry.value = null;
-    const at = current.order.findIndex((item) => item.id === current.id);
-    const item = current.order[at]!;
-    if (current.order.some((entry, index) => entry.id !== props.items[index]?.id)) {
-        emit('reorder', current.order);
+    const at = order.findIndex((item) => item.id === current.id);
+    if (at < 0) return;
+    if (order.some((entry, index) => entry.id !== props.items[index]?.id)) {
+        emit('reorder', order);
     }
     say(
         formatLabel(labels.value.sortableListDropped, {
-            label: item.label,
+            label: order[at]!.label,
             position: at + 1,
-            count: current.order.length,
+            count: order.length,
         }),
     );
     if (focus) refocus(current.id);
@@ -151,11 +191,11 @@ function cancel(focus: boolean): void {
     const current = carry.value;
     if (current === null) return;
     carry.value = null;
-    const item = props.items[current.from];
+    const at = props.items.findIndex((item) => item.id === current.id);
     say(
         formatLabel(labels.value.sortableListCancelled, {
-            label: item?.label ?? '',
-            position: current.from + 1,
+            label: current.label,
+            position: (at >= 0 ? at : current.from) + 1,
             count: props.items.length,
         }),
     );
@@ -163,6 +203,11 @@ function cancel(focus: boolean): void {
 }
 
 function onHandleKeydown(event: KeyboardEvent, item: T, index: number): void {
+    // A held Space, Enter or Escape acted on its first keydown; its repeats would toggle the carry.
+    if (isHeldCarryKey(event)) {
+        event.preventDefault();
+        return;
+    }
     const lifted = carry.value?.id === item.id;
     const action = reorderKeyAction(event.key, lifted);
     if (action === null) return;
@@ -185,7 +230,8 @@ function onHandleKeydown(event: KeyboardEvent, item: T, index: number): void {
             const current = carry.value!;
             const target = reorderTarget(index, event.key as ReorderKey, fixed.value);
             if (target !== index) {
-                carry.value = { ...current, order: moveItem(current.order, index, target) };
+                const next = moveItem(shown.value, index, target);
+                carry.value = { ...current, place: carryPlaceOf(next, target, idOf) };
                 refocus(item.id);
             }
             say(
@@ -201,9 +247,11 @@ function onHandleKeydown(event: KeyboardEvent, item: T, index: number): void {
             drop(true);
             return;
         case 'cancel':
-            // Consumed: a dialog or a popover panel around the list stays open.
+            // Consumed: a dialog or a popover panel around the list stays open, also while the
+            // key is held down.
             event.preventDefault();
             event.stopPropagation();
+            guard.holdEscape();
             cancel(true);
             return;
         case 'tab-drop':
@@ -218,14 +266,20 @@ function onHandleKeyup(event: KeyboardEvent): void {
     if (event.key === ' ') event.preventDefault();
 }
 
-/** A press that is not a key (a pointer, or a screen reader's own activation) toggles too. */
-function onHandleClick(item: T, index: number): void {
+/**
+ * A press that is not a key (a pointer, or a screen reader's own activation) toggles too. A press
+ * that lifts puts the focus on the handle, which a click does not do in every browser, so that the
+ * arrows, Escape and the blur that cancels all reach it.
+ */
+function onHandleClick(event: MouseEvent, item: T, index: number): void {
     if (carry.value?.id === item.id) {
         drop(true);
         return;
     }
     if (carry.value !== null) cancel(false);
     lift(item, index);
+    const handle = event.currentTarget;
+    if (handle instanceof HTMLElement && document.activeElement !== handle) handle.focus();
 }
 
 /** The focus leaving a carried handle by anything but Tab (a press elsewhere) puts it back. */
@@ -270,26 +324,14 @@ function moveBy(item: T, which: 'up' | 'down'): void {
     });
 }
 
-// While an item is carried, an Escape aimed inside the list is cancelled before any listener of
-// the page sees it: a dialog's or a panel's layer dismisses only an Escape nobody cancelled, and
-// a capture listener on `window` runs before every one on the document.
-function guardEscape(event: KeyboardEvent): void {
-    if (
-        event.key === 'Escape' &&
-        event.target instanceof Node &&
-        root.value?.contains(event.target) === true
-    ) {
-        event.preventDefault();
-    }
-}
+// While an item is carried, an Escape aimed inside the list is cancelled before a dialog or a
+// panel around it sees it (core's `carryEscapeGuard`).
+const guard = carryEscapeGuard(() => root.value);
 watch(
     () => carry.value !== null,
-    (carrying) => {
-        if (carrying) window.addEventListener('keydown', guardEscape, true);
-        else window.removeEventListener('keydown', guardEscape, true);
-    },
+    (carrying) => (carrying ? guard.arm() : guard.disarm()),
 );
-onBeforeUnmount(() => window.removeEventListener('keydown', guardEscape, true));
+onBeforeUnmount(() => guard.dispose());
 
 function rowClass(item: T, index: number): string {
     const lifted = carry.value?.id === item.id;
@@ -334,7 +376,7 @@ function rowClass(item: T, index: number): string {
                     :class="SORTABLE_HANDLE"
                     @keydown="onHandleKeydown($event, item, index)"
                     @keyup="onHandleKeyup"
-                    @click="onHandleClick(item, index)"
+                    @click="onHandleClick($event, item, index)"
                     @blur="onHandleBlur(item)"
                 >
                     <GripVerticalIcon />
@@ -350,6 +392,7 @@ function rowClass(item: T, index: number): string {
                     :class="SORTABLE_MOVE"
                 >
                     <Button
+                        type="button"
                         variant="ghost"
                         size="icon-xs"
                         :aria-label="formatLabel(labels.sortableListMoveUp, { label: item.label })"
@@ -359,6 +402,7 @@ function rowClass(item: T, index: number): string {
                         <ChevronUpIcon />
                     </Button>
                     <Button
+                        type="button"
                         variant="ghost"
                         size="icon-xs"
                         :aria-label="

@@ -106,3 +106,135 @@ export function boardTarget(
     }
     return { column, index };
 }
+
+/**
+ * Where a carried item is, told by its neighbours rather than by an index: straight after the item
+ * whose id is `after` (first when null), else straight before `before`, else at `slot`.
+ */
+export interface CarryPlace {
+    after: string | null;
+    before: string | null;
+    slot: number;
+}
+
+/** The place of the item at `index` of `shown`, as `placeCarried` reads it. */
+export function carryPlaceOf<T>(
+    shown: readonly T[],
+    index: number,
+    idOf: (item: T) => string,
+): CarryPlace {
+    const after = index > 0 ? shown[index - 1] : undefined;
+    const before = shown[index + 1];
+    return {
+        after: after === undefined ? null : idOf(after),
+        before: before === undefined ? null : idOf(before),
+        slot: index,
+    };
+}
+
+/**
+ * The order shown while an item is carried, worked out from the list as it is now rather than from
+ * a copy taken when the carry began: `others` (the current items without the carried one) with
+ * `carried` placed by `place`. When the item before it has left the list, the one after it holds
+ * the place, and when both have, its last index does, clamped. So an item the caller removes
+ * during a carry is gone from the drop, and one it adds is in it.
+ */
+export function placeCarried<T>(
+    others: readonly T[],
+    carried: T,
+    place: CarryPlace,
+    idOf: (item: T) => string,
+): T[] {
+    const next = others.slice();
+    const indexOf = (id: string | null) =>
+        id === null ? -1 : next.findIndex((item) => idOf(item) === id);
+    let at = 0;
+    if (place.after !== null) {
+        const after = indexOf(place.after);
+        const before = indexOf(place.before);
+        if (after >= 0) at = after + 1;
+        else if (before >= 0) at = before;
+        else at = Math.max(0, Math.min(place.slot, next.length));
+    }
+    next.splice(at, 0, carried);
+    return next;
+}
+
+/** The window listener a carry holds, from `carryEscapeGuard`. */
+export interface CarryEscapeGuard {
+    /** Cancels every Escape aimed inside the root, from now until `disarm`. */
+    arm(): void;
+    /** Ends what `arm` began; an Escape still held after `holdEscape` stays cancelled. */
+    disarm(): void;
+    /** The Escape that ended a carry is held down: its repeats stay cancelled until its keyup. */
+    holdEscape(): void;
+    /** Removes the listeners, whatever state the guard is in. */
+    dispose(): void;
+}
+
+/**
+ * The Escape guard of a carried item. While armed, an Escape aimed inside `root()` is cancelled in
+ * the window's capture phase, before any listener of the page sees it: a dialog's or a panel's
+ * layer dismisses only an Escape nobody cancelled, and a capture listener on `window` runs before
+ * every one on the document. After `holdEscape` the repeats of a held Escape are cancelled as well
+ * until its keyup, so holding the key that put an item back does not close the dialog around the
+ * list. The listeners are on `window` only while the guard is armed or an Escape is held.
+ */
+export function carryEscapeGuard(root: () => Element | null): CarryEscapeGuard {
+    let armed = false;
+    let held = false;
+    let listening = false;
+    const onKeydown = (event: KeyboardEvent) => {
+        if (
+            event.key === 'Escape' &&
+            event.target instanceof Node &&
+            root()?.contains(event.target) === true
+        ) {
+            event.preventDefault();
+        }
+    };
+    const onKeyup = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape') return;
+        held = false;
+        sync();
+    };
+    function sync(): void {
+        const wanted = armed || held;
+        if (wanted === listening) return;
+        listening = wanted;
+        if (wanted) {
+            window.addEventListener('keydown', onKeydown, true);
+            window.addEventListener('keyup', onKeyup, true);
+        } else {
+            window.removeEventListener('keydown', onKeydown, true);
+            window.removeEventListener('keyup', onKeyup, true);
+        }
+    }
+    return {
+        arm() {
+            armed = true;
+            sync();
+        },
+        disarm() {
+            armed = false;
+            sync();
+        },
+        holdEscape() {
+            held = true;
+            sync();
+        },
+        dispose() {
+            armed = false;
+            held = false;
+            sync();
+        },
+    };
+}
+
+/**
+ * Whether a key is a repeat the families ignore: a held Space, Enter or Escape picks up, drops or
+ * puts back once, on its first keydown; the arrows may repeat.
+ */
+export function isHeldCarryKey(event: Pick<KeyboardEvent, 'key' | 'repeat'>): boolean {
+    return event.repeat && (event.key === ' ' || event.key === 'Enter' || event.key === 'Escape');
+}

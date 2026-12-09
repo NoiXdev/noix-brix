@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { boardTarget, moveItem, reorderKeyAction, reorderTarget } from './reorder';
+import {
+    boardTarget,
+    carryEscapeGuard,
+    carryPlaceOf,
+    isHeldCarryKey,
+    moveItem,
+    placeCarried,
+    reorderKeyAction,
+    reorderTarget,
+} from './reorder';
 
 describe('moveItem', () => {
     it('moves one item and returns a copy', () => {
@@ -151,5 +160,123 @@ describe('boardTarget', () => {
             column: 1,
             index: 1,
         });
+    });
+});
+
+describe('placeCarried', () => {
+    const id = (item: string) => item;
+    const at = (after: string | null, before: string | null, slot: number) => ({
+        after,
+        before,
+        slot,
+    });
+
+    it('puts the carried item after its neighbour among the others as they are now', () => {
+        expect(
+            placeCarried(['frame', 'wheels', 'brakes'], 'lube', at('wheels', 'brakes', 2), id),
+        ).toEqual(['frame', 'wheels', 'lube', 'brakes']);
+        // The caller removed an item before it: it stays beside its neighbour.
+        expect(placeCarried(['wheels', 'brakes'], 'lube', at('wheels', 'brakes', 2), id)).toEqual([
+            'wheels',
+            'lube',
+            'brakes',
+        ]);
+    });
+
+    it('falls back to the item after it, then to its last index', () => {
+        expect(placeCarried(['wheels', 'brakes'], 'lube', at('frame', 'wheels', 1), id)).toEqual([
+            'lube',
+            'wheels',
+            'brakes',
+        ]);
+        expect(placeCarried(['frame', 'ride'], 'lube', at('wheels', 'brakes', 1), id)).toEqual([
+            'frame',
+            'lube',
+            'ride',
+        ]);
+        expect(placeCarried(['frame'], 'lube', at('wheels', null, 4), id)).toEqual([
+            'frame',
+            'lube',
+        ]);
+    });
+
+    it('stays first with no item before it', () => {
+        expect(placeCarried(['new', 'frame'], 'lube', at(null, 'frame', 0), id)).toEqual([
+            'lube',
+            'new',
+            'frame',
+        ]);
+    });
+
+    it('reads a place from a shown order and never changes its input', () => {
+        const shown = ['frame', 'lube', 'wheels'];
+        expect(carryPlaceOf(shown, 1, id)).toEqual(at('frame', 'wheels', 1));
+        expect(carryPlaceOf(shown, 0, id)).toEqual(at(null, 'lube', 0));
+        expect(carryPlaceOf(shown, 2, id)).toEqual(at('lube', null, 2));
+        const others = ['frame', 'wheels'];
+        placeCarried(others, 'lube', at('frame', 'wheels', 1), id);
+        expect(others).toEqual(['frame', 'wheels']);
+    });
+});
+
+describe('carryEscapeGuard', () => {
+    const inside = () => {
+        const root = document.createElement('div');
+        const button = document.createElement('button');
+        root.append(button);
+        document.body.append(root);
+        return { root, button };
+    };
+    const escape = (target: Element, repeat = false) => {
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+            repeat,
+        });
+        target.dispatchEvent(event);
+        return event;
+    };
+
+    it('cancels an Escape aimed inside the root while armed, and none outside or after', () => {
+        const { root, button } = inside();
+        const guard = carryEscapeGuard(() => root);
+        guard.arm();
+        expect(escape(button).defaultPrevented).toBe(true);
+        expect(escape(document.body).defaultPrevented).toBe(false);
+        guard.disarm();
+        expect(escape(button).defaultPrevented).toBe(false);
+        guard.dispose();
+    });
+
+    it('keeps cancelling a held Escape until its keyup', () => {
+        const { root, button } = inside();
+        const guard = carryEscapeGuard(() => root);
+        guard.arm();
+        guard.holdEscape();
+        guard.disarm();
+        expect(escape(button, true).defaultPrevented).toBe(true);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+        expect(escape(button).defaultPrevented).toBe(false);
+        guard.dispose();
+    });
+
+    it('leaves no listener behind once disposed', () => {
+        const { root, button } = inside();
+        const guard = carryEscapeGuard(() => root);
+        guard.arm();
+        guard.holdEscape();
+        guard.dispose();
+        expect(escape(button, true).defaultPrevented).toBe(false);
+    });
+});
+
+describe('isHeldCarryKey', () => {
+    it('names a repeated Space, Enter or Escape, and no arrow', () => {
+        expect(isHeldCarryKey({ key: ' ', repeat: true })).toBe(true);
+        expect(isHeldCarryKey({ key: 'Enter', repeat: true })).toBe(true);
+        expect(isHeldCarryKey({ key: 'Escape', repeat: true })).toBe(true);
+        expect(isHeldCarryKey({ key: ' ', repeat: false })).toBe(false);
+        expect(isHeldCarryKey({ key: 'ArrowDown', repeat: true })).toBe(false);
     });
 });
