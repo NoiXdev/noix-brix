@@ -1,9 +1,10 @@
 import { createRef, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import { MorphSelect } from './MorphSelect';
+import type { MorphSelectProps } from './MorphSelect';
 
 installDomShims();
 
@@ -52,7 +53,7 @@ function Bound({
 }: {
     initial?: Related;
     changes?: (next: Related) => void;
-} & Partial<Parameters<typeof MorphSelect>[0]>) {
+} & Partial<MorphSelectProps>) {
     const [value, setValue] = useState<Related>(initial);
     return (
         <MorphSelect
@@ -659,6 +660,119 @@ describe('MorphSelect', () => {
             expect(typeTrigger().getAttribute('aria-expanded')).toBe('false');
             expect(entry().placeholder).toBe('Find an entry…');
             expect(entry().getAttribute('aria-label')).toBe('Entry');
+        });
+    });
+
+    describe('string entry ids', () => {
+        const kinds = [
+            { value: 'customer', label: 'Customer' },
+            { value: 'bike', label: 'Bicycle' },
+        ];
+
+        function pickFirstEntry(): void {
+            fireEvent.keyDown(entry(), { key: 'ArrowDown' });
+            fireEvent.keyDown(entry(), { key: 'Enter' });
+        }
+
+        it("keeps today's output without the new props", async () => {
+            const onValueChange = vi.fn();
+            const search = vi.fn().mockResolvedValue([{ id: 7, label: 'Marta Lindqvist' }]);
+            render(
+                <MorphSelect
+                    value={null}
+                    types={kinds}
+                    search={search}
+                    onValueChange={onValueChange}
+                />,
+            );
+            await chooseType('Customer');
+            pickFirstEntry();
+            expect(onValueChange.mock.calls).toEqual([[null], [{ type: 'customer', id: 7 }]]);
+        });
+
+        it('takes string entry ids', async () => {
+            const onValueChange = vi.fn();
+            const search = vi.fn().mockResolvedValue([{ id: 'bike_12', label: 'Road bike' }]);
+            render(
+                <MorphSelect
+                    value={null}
+                    types={kinds}
+                    search={search}
+                    onValueChange={onValueChange}
+                />,
+            );
+            await chooseType('Bicycle');
+            expect(search).toHaveBeenCalledWith('bike', '');
+            pickFirstEntry();
+            expect(onValueChange).toHaveBeenLastCalledWith({ type: 'bike', id: 'bike_12' });
+        });
+
+        it('seeds a string initialOption', () => {
+            render(
+                <MorphSelect
+                    value={{ type: 'bike', id: 'bike_12' }}
+                    types={kinds}
+                    search={vi.fn().mockResolvedValue([])}
+                    initialOption={{ id: 'bike_12', label: 'Road bike' }}
+                />,
+            );
+            expect(entry().value).toBe('Road bike');
+        });
+
+        it("follows a parent that moves the id from 1 to '1'", () => {
+            const search = vi.fn().mockResolvedValue([]);
+            const { rerender } = render(
+                <MorphSelect<string | number>
+                    value={{ type: 'bike', id: 1 }}
+                    types={kinds}
+                    search={search}
+                    initialOption={{ id: 1, label: 'Bench 1' }}
+                />,
+            );
+            expect(entry().value).toBe('Bench 1');
+            rerender(
+                <MorphSelect<string | number>
+                    value={{ type: 'bike', id: '1' }}
+                    types={kinds}
+                    search={search}
+                    initialOption={{ id: '1', label: 'Locker 1' }}
+                />,
+            );
+            expect(entry().value).toBe('Locker 1');
+        });
+
+        it('types its callback by the entry ids it is given', () => {
+            // Checked by `pnpm typecheck`; at run time this only renders. The searches are
+            // declared apart, as a caller's are: an inline literal id would infer its literal.
+            const byNumber = async () => [{ id: 7, label: 'Marta Lindqvist' }];
+            const byString = async () => [{ id: 'bike_12', label: 'Road bike' }];
+            render(
+                <>
+                    <MorphSelect
+                        value={null}
+                        types={kinds}
+                        search={byNumber}
+                        onValueChange={(value) => {
+                            expectTypeOf(value).toEqualTypeOf<{
+                                type: string;
+                                id: number;
+                            } | null>();
+                        }}
+                    />
+                    <MorphSelect
+                        value={null}
+                        types={kinds}
+                        search={byString}
+                        onValueChange={(value) => {
+                            expectTypeOf(value).toEqualTypeOf<{
+                                type: string;
+                                id: string;
+                            } | null>();
+                        }}
+                    />
+                </>,
+            );
+            expect(screen.getAllByTestId('morph-type')).toHaveLength(2);
         });
     });
 });

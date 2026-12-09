@@ -7,28 +7,31 @@ import { Combobox } from '../combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select';
 import type { SelectTriggerProps } from '../select/SelectTrigger';
 
-type Related = { type: string; id: number };
-type Entry = { id: number; label: string };
+type Related<T extends string | number> = { type: string; id: T };
+type Entry<T extends string | number> = { id: T; label: string };
 
-export type MorphSelectProps = Omit<
+export type MorphSelectProps<T extends string | number = number> = Omit<
     SelectTriggerProps,
     'children' | 'size' | 'icon' | 'value' | 'defaultValue' | 'className' | 'style'
 > & {
-    /** The type and the entry chosen, or `null` for none. `null` is a controlled, empty field. */
-    value?: Related | null;
+    /**
+     * The type and the entry chosen, or `null` for none. `null` is a controlled, empty field. `T`
+     * is the entry's id type, a number or a string, taken from what `search` answers with.
+     */
+    value?: Related<T> | null;
     /** The value the field starts on while it keeps its own. */
-    defaultValue?: Related | null;
+    defaultValue?: Related<T> | null;
     /**
      * The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared.
      */
-    onValueChange?: (value: Related | null) => void;
+    onValueChange?: (value: Related<T> | null) => void;
     /** The types on offer in the first control, each a `value` and a `label`. */
     types: { value: string; label: string }[];
     /**
      * Answers a search for entries of a type: called with the type and the text typed, it resolves
      * to the matching entries.
      */
-    search: (type: string, q: string) => Promise<Entry[]>;
+    search: (type: string, q: string) => Promise<Entry<T>[]>;
     /** Placeholder for the type select. Overrides the label contract's `typePlaceholder`. */
     placeholder?: string;
     /** Placeholder for the entity Combobox, once a type is selected. */
@@ -39,7 +42,7 @@ export type MorphSelectProps = Omit<
      * Preloaded label for the current `value`, so the Combobox doesn't render empty until a
      * search runs (e.g. edit-form population).
      */
-    initialOption?: Entry;
+    initialOption?: Entry<T>;
     /** The glyph on the entry's clear button. Defaults to the package's own cross. */
     clearIcon?: ReactNode;
     /** Lands on the outer box. */
@@ -48,15 +51,20 @@ export type MorphSelectProps = Omit<
     style?: CSSProperties;
 };
 
-const keyOf = (model: Related | null): string | null =>
-    model === null ? null : `${model.type}\u0000${model.id}`;
+// The id's type is part of the key, so a parent that moves the id from `1` to `'1'` is followed.
+const keyOf = (model: Related<string | number> | null): string | null =>
+    model === null ? null : `${model.type}\u0000${typeof model.id}\u0000${model.id}`;
 
 /**
  * Adds `initialOption` to the list when the model points at it and the list does not hold it
  * yet, so the Combobox's label lookup resolves without a search. A real search replaces the list
  * for the active type, and this never overwrites an already-loaded matching entry.
  */
-function seeded(options: Entry[], model: Related | null, initial: Entry | undefined): Entry[] {
+function seeded<T extends string | number>(
+    options: Entry<T>[],
+    model: Related<T> | null,
+    initial: Entry<T> | undefined,
+): Entry<T>[] {
     if (model === null || initial === undefined) return options;
     if (initial.id !== model.id || options.some((o) => o.id === initial.id)) return options;
     return [{ id: initial.id, label: initial.label }];
@@ -83,8 +91,11 @@ function seeded(options: Entry[], model: Related | null, initial: Entry | undefi
  * Choosing the type that is already chosen reports nothing and does not search again. A search
  * answer is used only while it is the latest request, so a type changed during an earlier search
  * never shows that search's entries, and an answer arriving after unmount writes nothing.
+ *
+ * An entry's id is a number or a string, and the type follows what `search` answers with: a
+ * caller whose search answers numbers gets numbers back. Ids compare with `===`.
  */
-export function MorphSelect({
+export function MorphSelect<T extends string | number = number>({
     value,
     defaultValue,
     onValueChange,
@@ -98,20 +109,20 @@ export function MorphSelect({
     className,
     style,
     ...rest
-}: MorphSelectProps) {
+}: MorphSelectProps<T>) {
     const labels = useUiLabels();
-    const [model, setModel] = useControllableState<Related | null | undefined>({
+    const [model, setModel] = useControllableState<Related<T> | null | undefined>({
         value,
         defaultValue: defaultValue ?? null,
-        onChange: onValueChange as ((next: Related | null | undefined) => void) | undefined,
+        onChange: onValueChange as ((next: Related<T> | null | undefined) => void) | undefined,
         // Once given a value, the caller keeps it: a later `undefined` clears the choice.
         latch: true,
     });
     const current = model ?? null;
 
     const [type, setType] = useState<string>(current?.type ?? '');
-    const [entityId, setEntityId] = useState<number | null>(current?.id ?? null);
-    const [options, setOptions] = useState<Entry[]>(() => seeded([], current, initialOption));
+    const [entityId, setEntityId] = useState<T | null>(current?.id ?? null);
+    const [options, setOptions] = useState<Entry<T>[]>(() => seeded([], current, initialOption));
     const [loading, setLoading] = useState(false);
 
     // Keep in sync if the parent resets the value (e.g. form load). A null value only clears the
@@ -179,7 +190,7 @@ export function MorphSelect({
         }
     }
 
-    function changeEntity(id: number | null): void {
+    function changeEntity(id: T | null): void {
         setEntityId(id);
         setModel(id === null ? null : { type, id });
     }

@@ -22,10 +22,10 @@
         "props": [
           {
             "name": "modelValue",
-            "type": "{ type: string; id: number } | null",
+            "type": "{ type: string; id: T } | null",
             "required": true,
             "default": null,
-            "description": "The type and the entry chosen, or `null` for none.",
+            "description": "The type and the entry chosen, or `null` for none. `T` is the entry's id type, a number or a string, taken from what `search` answers with.",
             "kind": "prop",
             "source": "brix"
           },
@@ -40,7 +40,7 @@
           },
           {
             "name": "search",
-            "type": "(type: string, q: string) => Promise<{ id: number; label: string }[]>",
+            "type": "(type: string, q: string) => Promise<{ id: T; label: string }[]>",
             "required": true,
             "default": null,
             "description": "Answers a search for entries of a type: called with the type and the text typed, it resolves to the matching entries.",
@@ -76,7 +76,7 @@
           },
           {
             "name": "initialOption",
-            "type": "{ id: number; label: string }",
+            "type": "{ id: T; label: string }",
             "required": false,
             "default": null,
             "description": "Preloaded label for the current `modelValue`, so the Combobox doesn't render empty until a search runs (e.g. edit-form population).",
@@ -88,7 +88,7 @@
         "events": [
           {
             "name": "update:modelValue",
-            "payload": "value: { type: string; id: number } | null",
+            "payload": "value: { type: string; id: T } | null",
             "description": "The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared.",
             "source": "brix"
           }
@@ -120,16 +120,16 @@
         "props": [
           {
             "name": "value",
-            "type": "Related | null",
+            "type": "Related<T> | null",
             "required": false,
             "default": null,
-            "description": "The type and the entry chosen, or `null` for none. `null` is a controlled, empty field.",
+            "description": "The type and the entry chosen, or `null` for none. `null` is a controlled, empty field. `T` is the entry's id type, a number or a string, taken from what `search` answers with.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "defaultValue",
-            "type": "Related | null",
+            "type": "Related<T> | null",
             "required": false,
             "default": null,
             "description": "The value the field starts on while it keeps its own.",
@@ -138,7 +138,7 @@
           },
           {
             "name": "onValueChange",
-            "type": "(value: Related | null) => void",
+            "type": "(value: Related<T> | null) => void",
             "required": false,
             "default": null,
             "description": "The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared.",
@@ -156,7 +156,7 @@
           },
           {
             "name": "search",
-            "type": "(type: string, q: string) => Promise<Entry[]>",
+            "type": "(type: string, q: string) => Promise<Entry<T>[]>",
             "required": true,
             "default": null,
             "description": "Answers a search for entries of a type: called with the type and the text typed, it resolves to the matching entries.",
@@ -192,7 +192,7 @@
           },
           {
             "name": "initialOption",
-            "type": "Entry",
+            "type": "Entry<T>",
             "required": false,
             "default": null,
             "description": "Preloaded label for the current `value`, so the Combobox doesn't render empty until a search runs (e.g. edit-form population).",

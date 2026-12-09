@@ -30,7 +30,7 @@ describe('the morph select page', () => {
             '[data-testid="combobox-input"]',
         );
         expect(inputs[1]!.value).toBe('Dev Patel');
-        expect(container.textContent).toContain('Value: nothing · customer #12');
+        expect(container.textContent).toContain('Value: nothing · customer #cus_12');
     });
 
     it('points the form field label at the type and marks both halves on a save with nothing chosen', () => {

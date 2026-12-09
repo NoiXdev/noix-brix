@@ -1,6 +1,6 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string | number = number">
 import { useUiLabels } from '../../labels';
-import { computed, onBeforeUnmount, ref, useAttrs, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, useAttrs, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { Combobox } from '../combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select';
@@ -17,19 +17,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
  * and `aria-describedby` — what a `FormField` hands its control — land on the type trigger,
  * the first control, which is what the field's label should point at. `class` stays on the
  * outer box.
+ *
+ * An entry's id is a number or a string, and the type follows what `search` answers with: a
+ * caller whose search answers numbers gets numbers back. Ids compare with `===`.
  */
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
-    /** The type and the entry chosen, or `null` for none. */
-    modelValue: { type: string; id: number } | null;
+    /**
+     * The type and the entry chosen, or `null` for none. `T` is the entry's id type, a number or
+     * a string, taken from what `search` answers with.
+     */
+    modelValue: { type: string; id: T } | null;
     /** The types on offer in the first control, each a `value` and a `label`. */
     types: { value: string; label: string }[];
     /**
      * Answers a search for entries of a type: called with the type and the text typed, it resolves
      * to the matching entries.
      */
-    search: (type: string, q: string) => Promise<{ id: number; label: string }[]>;
+    search: (type: string, q: string) => Promise<{ id: T; label: string }[]>;
     /** Placeholder for the type select. Overrides the label contract's `typePlaceholder`. */
     placeholder?: string;
     /** Placeholder for the entity Combobox, once a type is selected. */
@@ -37,13 +43,13 @@ const props = defineProps<{
     /** Accessible name of the entry combobox, which a `FormField` label cannot also name. */
     entityLabel?: string;
     /** Preloaded label for the current `modelValue`, so the Combobox doesn't render empty until a search runs (e.g. edit-form population). */
-    initialOption?: { id: number; label: string };
+    initialOption?: { id: T; label: string };
 }>();
 const emit = defineEmits<{
     /**
      * The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared.
      */
-    (e: 'update:modelValue', value: { type: string; id: number } | null): void;
+    (e: 'update:modelValue', value: { type: string; id: T } | null): void;
 }>();
 
 const labels = useUiLabels();
@@ -61,8 +67,9 @@ const triggerAttrs = computed(() =>
 const ariaInvalid = computed(() => attrs['aria-invalid'] as HTMLAttributes['aria-invalid']);
 
 const type = ref<string>(props.modelValue?.type ?? '');
-const entityId = ref<number | null>(props.modelValue?.id ?? null);
-const options = ref<{ id: number; label: string }[]>([]);
+// Shallow, so the generic id type is not run through ref unwrapping.
+const entityId = shallowRef<T | null>(props.modelValue?.id ?? null);
+const options = shallowRef<{ id: T; label: string }[]>([]);
 const loading = ref(false);
 
 // Seeds `options` from `initialOption` so the Combobox's `selectedLabel` lookup
@@ -120,7 +127,10 @@ async function onTypeChange(next: string): Promise<void> {
     await fetchOptions('');
 }
 
-function onEntityChange(id: number | null): void {
+// The inner combobox is handed `options`, which are `T`'s, but a generic component inside a
+// generic component reports its own constraint, so the id is narrowed back here.
+function onEntityChange(chosen: string | number | null): void {
+    const id = chosen as T | null;
     entityId.value = id;
     emit('update:modelValue', id === null ? null : { type: type.value, id });
 }

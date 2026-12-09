@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { provideUiLabels } from '../../labels';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
 import Combobox from '../combobox/Combobox.vue';
@@ -455,6 +455,95 @@ describe('MorphSelect', () => {
                     .get('[data-testid="morph-type"]')
                     .text(),
             ).toContain('Related to…');
+        });
+    });
+
+    describe('string entry ids', () => {
+        const kinds = [
+            { value: 'customer', label: 'Customer' },
+            { value: 'bike', label: 'Bicycle' },
+        ];
+        const entryInput = (wrapper: ReturnType<typeof mount>) =>
+            wrapper.get('[data-testid="combobox-input"]');
+
+        async function pickFirstEntry(wrapper: ReturnType<typeof mount>): Promise<void> {
+            const input = entryInput(wrapper);
+            await input.trigger('keydown', { key: 'ArrowDown' });
+            await input.trigger('keydown', { key: 'Enter' });
+        }
+
+        it("keeps today's output without the new props", async () => {
+            const search = vi.fn().mockResolvedValue([{ id: 7, label: 'Marta Lindqvist' }]);
+            const wrapper = mountInDocument({ modelValue: null, types: kinds, search });
+            await chooseType(wrapper, 'Customer');
+            await pickFirstEntry(wrapper);
+            expect(wrapper.emitted('update:modelValue')).toEqual([
+                [null],
+                [{ type: 'customer', id: 7 }],
+            ]);
+        });
+
+        it('takes string entry ids', async () => {
+            const search = vi.fn().mockResolvedValue([{ id: 'bike_12', label: 'Road bike' }]);
+            const wrapper = mountInDocument({ modelValue: null, types: kinds, search });
+            await chooseType(wrapper, 'Bicycle');
+            expect(search).toHaveBeenCalledWith('bike', '');
+            await pickFirstEntry(wrapper);
+            expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([
+                { type: 'bike', id: 'bike_12' },
+            ]);
+        });
+
+        it('seeds a string initialOption', () => {
+            const wrapper = mountInDocument({
+                modelValue: { type: 'bike', id: 'bike_12' },
+                types: kinds,
+                search: vi.fn().mockResolvedValue([]),
+                initialOption: { id: 'bike_12', label: 'Road bike' },
+            });
+            expect((entryInput(wrapper).element as HTMLInputElement).value).toBe('Road bike');
+        });
+
+        it("follows a parent that moves the id from 1 to '1'", async () => {
+            const wrapper = mountInDocument({
+                modelValue: { type: 'bike', id: 1 },
+                types: kinds,
+                search: vi.fn().mockResolvedValue([]),
+                initialOption: { id: 1, label: 'Bench 1' },
+            });
+            await wrapper.setProps({
+                modelValue: { type: 'bike', id: '1' },
+                initialOption: { id: '1', label: 'Locker 1' },
+            });
+            expect(entry(wrapper).props('options')).toEqual([{ id: '1', label: 'Locker 1' }]);
+        });
+
+        it('types its emit by the entry ids it is given', () => {
+            // Checked by `pnpm typecheck`. To the type checker the component is a generic
+            // function, and calling it infers the id type from `search`; the calls never run.
+            // The searches are declared apart, as a caller's are: an inline literal id would
+            // infer its literal.
+            const byNumber = async () => [{ id: 7, label: 'Marta Lindqvist' }];
+            const byString = async () => [{ id: 'bike_12', label: 'Road bike' }];
+            const typeOnly = (): void => {
+                MorphSelect({
+                    modelValue: null,
+                    types: kinds,
+                    search: byNumber,
+                    'onUpdate:modelValue': (value) => {
+                        expectTypeOf(value).toEqualTypeOf<{ type: string; id: number } | null>();
+                    },
+                });
+                MorphSelect({
+                    modelValue: null,
+                    types: kinds,
+                    search: byString,
+                    'onUpdate:modelValue': (value) => {
+                        expectTypeOf(value).toEqualTypeOf<{ type: string; id: string } | null>();
+                    },
+                });
+            };
+            expect(typeof typeOnly).toBe('function');
         });
     });
 });

@@ -5,6 +5,7 @@ import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
 type Related = { type: string; id: number } | null;
+type KeyedRelated = { type: string; id: string } | null;
 
 const types = [
     { value: 'customer', label: 'Customer' },
@@ -31,11 +32,25 @@ async function search(type: string, q: string): Promise<{ id: number; label: str
     return (records[type] ?? []).filter((r) => r.label.toLowerCase().includes(q.toLowerCase()));
 }
 
-const describe = (value: Related): string => (value ? `${value.type} #${value.id}` : 'nothing');
+// The same records under string keys, as a store that hands out its own keys would.
+const keyed: Record<string, { id: string; label: string }[]> = Object.fromEntries(
+    Object.entries(records).map(([type, list]) => [
+        type,
+        list.map((r) => ({ id: `${type === 'customer' ? 'cus' : 'job'}_${r.id}`, label: r.label })),
+    ]),
+);
+
+async function searchKeyed(type: string, q: string): Promise<{ id: string; label: string }[]> {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return (keyed[type] ?? []).filter((r) => r.label.toLowerCase().includes(q.toLowerCase()));
+}
+
+const describe = (value: Related | KeyedRelated): string =>
+    value ? `${value.type} #${value.id}` : 'nothing';
 
 export function MorphSelectView() {
     const [fresh, setFresh] = useState<Related>(null);
-    const [edited, setEdited] = useState<Related>({ type: 'customer', id: 12 });
+    const [edited, setEdited] = useState<KeyedRelated>({ type: 'customer', id: 'cus_12' });
     const [form, setForm] = useState<Related>(null);
     const [submitted, setSubmitted] = useState(false);
     // Named once, so the field's error and the control's `aria-invalid` cannot drift apart:
@@ -56,7 +71,8 @@ export function MorphSelectView() {
                     title="Starting empty, and starting on a value"
                     note="The first has nothing chosen: pick a type and the list for it loads. The second
                       is an edit form being filled in: it is given the record's label up front, so
-                      it reads right before any search has run."
+                      it reads right before any search has run, and its records are keyed by
+                      strings such as cus_12, which come back as they were given."
                 >
                     <div className="grid max-w-xl gap-3">
                         <MorphSelect
@@ -69,8 +85,8 @@ export function MorphSelectView() {
                             value={edited}
                             onValueChange={setEdited}
                             types={types}
-                            search={search}
-                            initialOption={{ id: 12, label: 'Dev Patel' }}
+                            search={searchKeyed}
+                            initialOption={{ id: 'cus_12', label: 'Dev Patel' }}
                         />
                         <p className="text-muted-foreground text-xs">
                             Value: {describe(fresh)} · {describe(edited)}
@@ -100,8 +116,8 @@ export function MorphSelectView() {
                             value={edited}
                             onValueChange={setEdited}
                             types={types}
-                            search={search}
-                            initialOption={{ id: 12, label: 'Dev Patel' }}
+                            search={searchKeyed}
+                            initialOption={{ id: 'cus_12', label: 'Dev Patel' }}
                             clearIcon={<span aria-hidden="true">✕</span>}
                         />
                     </div>
