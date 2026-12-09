@@ -277,6 +277,30 @@ export interface UiLabels {
     logViewerJump: string;
     /** Beside Jump to latest; `{count}` is how many lines arrived since following stopped. */
     logViewerNewLines: string;
+    /** The name a JSON viewer gives the document's root in its button names. */
+    jsonViewerRoot: string;
+    /** A JSON viewer's fold button while its node is open; `{path}` is the node's path. */
+    jsonViewerCollapse: string;
+    /** A JSON viewer's fold button while its node is folded; `{path}` is the node's path. */
+    jsonViewerExpand: string;
+    /** A folded array's size; `{count}` is how many items it holds. */
+    jsonViewerItems: string;
+    /** A folded array's size when it holds one item. */
+    jsonViewerItem: string;
+    /** A folded object's size; `{count}` is how many keys it holds. */
+    jsonViewerKeys: string;
+    /** A folded object's size when it holds one key. */
+    jsonViewerKey: string;
+    /** The word a JSON viewer draws in place of a value it never shows. */
+    jsonViewerMasked: string;
+    /** A JSON viewer's button that copies a value; `{path}` is its path. */
+    jsonViewerCopyValue: string;
+    /** A JSON viewer's button that copies a path; `{path}` is the path. */
+    jsonViewerCopyPath: string;
+    /** A JSON viewer's button on the root line that copies the whole document. */
+    jsonViewerCopyDocument: string;
+    /** Drawn in place of a value met again on its own ancestor chain. */
+    jsonViewerCircular: string;
     /** The copy button's name. */
     copy: string;
     /** The name of a code snippet's copy button. */
@@ -777,6 +801,18 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     logViewerDownload: 'Download the log',
     logViewerJump: 'Jump to latest',
     logViewerNewLines: '{count} new',
+    jsonViewerRoot: 'the document',
+    jsonViewerCollapse: 'Collapse {path}',
+    jsonViewerExpand: 'Expand {path}',
+    jsonViewerItems: '{count} items',
+    jsonViewerItem: '1 item',
+    jsonViewerKeys: '{count} keys',
+    jsonViewerKey: '1 key',
+    jsonViewerMasked: 'hidden',
+    jsonViewerCopyValue: 'Copy value of {path}',
+    jsonViewerCopyPath: 'Copy path {path}',
+    jsonViewerCopyDocument: 'Copy the document',
+    jsonViewerCircular: 'circular reference',
     copy: 'Copy',
     copyCode: 'Copy the code',
     copied: 'Copied',

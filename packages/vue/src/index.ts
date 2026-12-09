@@ -44,6 +44,7 @@ export { ConfirmDialog } from './components/confirm-dialog';
 export { ChangeDiff, type ChangeEntry, type ChangeList } from './components/change-diff';
 export { DescriptionList, type DescriptionItem } from './components/description-list';
 export { DiffView, type DiffHunk, type DiffLayout, type DiffLine } from './components/diff-view';
+export { JsonViewer, type JsonPath, type JsonViewerMask } from './components/json-viewer';
 export { LogViewer, type LogLine, type LogTone } from './components/log-viewer';
 export { CodeSnippet, CopyButton, CopyField } from './components/copy';
 export {

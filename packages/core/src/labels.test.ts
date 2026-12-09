@@ -169,6 +169,21 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.changeRest).toBe('and {count} more');
     });
 
+    it('ships the JSON viewer wording, with its paths as templates', () => {
+        expect(DEFAULT_UI_LABELS.jsonViewerRoot).toBe('the document');
+        expect(DEFAULT_UI_LABELS.jsonViewerCollapse).toBe('Collapse {path}');
+        expect(DEFAULT_UI_LABELS.jsonViewerExpand).toBe('Expand {path}');
+        expect(DEFAULT_UI_LABELS.jsonViewerItems).toBe('{count} items');
+        expect(DEFAULT_UI_LABELS.jsonViewerItem).toBe('1 item');
+        expect(DEFAULT_UI_LABELS.jsonViewerKeys).toBe('{count} keys');
+        expect(DEFAULT_UI_LABELS.jsonViewerKey).toBe('1 key');
+        expect(DEFAULT_UI_LABELS.jsonViewerMasked).toBe('hidden');
+        expect(DEFAULT_UI_LABELS.jsonViewerCopyValue).toBe('Copy value of {path}');
+        expect(DEFAULT_UI_LABELS.jsonViewerCopyPath).toBe('Copy path {path}');
+        expect(DEFAULT_UI_LABELS.jsonViewerCopyDocument).toBe('Copy the document');
+        expect(DEFAULT_UI_LABELS.jsonViewerCircular).toBe('circular reference');
+    });
+
     it('ships the log viewer wording, with its counts as templates', () => {
         expect(DEFAULT_UI_LABELS.logViewerSearch).toBe('Search the log');
         expect(DEFAULT_UI_LABELS.logViewerMatches).toBe('{current} of {total}');

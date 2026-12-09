@@ -159,6 +159,11 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   fold to a row that opens them (`context`). `layout` (`unified` or `split`, with `onLayoutChange`
   and `defaultLayout`) falls back to unified under 40rem; `visibleLines` and `maxLines` bound what
   is drawn; `toolbar` and `lineNumbers` hide the switch and the gutters.
+- `JsonViewer`: a parsed `value` on the code surface in the code editor's colours, with a fold on
+  every non-empty object and array (`initiallyCollapsed`, paths or a depth) and per-line copy value
+  and copy path buttons (`copyable`). `maskedPaths` (with `*` for any one key or index) and
+  `isMasked` name values that are never drawn, and no line above a masked value offers Copy value.
+  A path is written `labour["rate.eur"].0`; `lineNumbers` hides the gutter.
 - `LogViewer`: a log on the code surface from `lines` of `LogLine` (a string, `{ text, tone,
 timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows the newest line
   (`follow`, `onFollowChange`, `defaultFollow`) until the reader scrolls up, and a Jump to latest

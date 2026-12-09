@@ -32,6 +32,7 @@ import RadioGroup from './components/radio-group/RadioGroup.vue';
 import ChoiceCards from './components/radio-group/ChoiceCards.vue';
 import Chip from './components/chip/Chip.vue';
 import DescriptionList from './components/description-list/DescriptionList.vue';
+import JsonViewer from './components/json-viewer/JsonViewer.vue';
 import CopyButton from './components/copy/CopyButton.vue';
 import CopyField from './components/copy/CopyField.vue';
 import CodeSnippet from './components/copy/CodeSnippet.vue';
@@ -1777,6 +1778,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'file-preview': 'A div around an image whose own listener is on the image, not on the root.',
     'form-field': "A div around the field: no listener of its own; the field is the consumer's.",
     frames: 'The three frames are bare divs: no listener of their own.',
+    'json-viewer':
+        'The root is a bare div: no listener of its own. The fold buttons inside the region are private, and the copy buttons are the copy family, which is measured there.',
     icon: "Thirty svg wrappers that bind the caller's attributes last and own no listener.",
     keycap: 'A span of kbd elements: no listener of its own.',
     'record-avatar':
@@ -1940,6 +1943,14 @@ describe('where a part has no own handler', () => {
             list: () =>
                 h(DescriptionList, {
                     items: [{ label: 'Customer', value: 'Mara Linden' }],
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        'json-viewer': {
+            viewer: () =>
+                h(JsonViewer, {
+                    value: { job: 1042, customer: { name: 'Mara Linden' } },
+                    label: 'Job payload',
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },
@@ -2252,6 +2263,7 @@ describe('the families', () => {
             'form-field',
             'frames',
             'icon',
+            'json-viewer',
             'keycap',
             'record-avatar',
             'segmented-bar',

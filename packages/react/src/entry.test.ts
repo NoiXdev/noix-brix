@@ -63,6 +63,7 @@ describe('the root barrel', () => {
             'IconPicker',
             'IdleTimer',
             'Input',
+            'JsonViewer',
             'Keycap',
             'Label',
             'LimitedTextarea',

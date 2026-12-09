@@ -331,6 +331,12 @@ export const routes = [
         component: () => import('./views/StatTileView.vue'),
     },
     {
+        path: '/json-viewer',
+        name: 'json-viewer',
+        meta: { nav: 'JSON viewer' },
+        component: () => import('./views/JsonViewerView.vue'),
+    },
+    {
         path: '/diff-view',
         name: 'diff-view',
         meta: { nav: 'Diff view' },

@@ -132,6 +132,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Segmented bar', 'segmented-bar'),
             shipped('Sparkline', 'sparkline'),
             shipped('Stat tile', 'stat-tile'),
+            shipped('JSON viewer', 'json-viewer'),
             shipped('Diff view', 'diff-view'),
             shipped('Log viewer', 'log-viewer'),
             shipped('Filter menu', 'filter-check-menu'),

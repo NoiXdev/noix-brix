@@ -28,6 +28,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/segmented-bar', family: 'segmented-bar' },
     { path: '/sparkline', family: 'sparkline' },
     { path: '/stat-tile', family: 'stat-tile' },
+    { path: '/json-viewer', family: 'json-viewer' },
     { path: '/diff-view', family: 'diff-view' },
     { path: '/log-viewer', family: 'log-viewer' },
     { path: '/checkbox', family: 'checkbox' },

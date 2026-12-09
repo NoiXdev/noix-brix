@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "family": "json-viewer",
+  "title": "JSON viewer",
+  "group": "Data",
+  "summary": "A parsed JSON value on the code surface: keys, strings and numbers in the syntax roles, a fold on every non-empty object and array, and values that are never drawn.",
+  "playground": {
+    "vue": "/json-viewer",
+    "react": "/json-viewer"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "JsonViewer",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A parsed JSON value on the code surface: keys, strings and numbers in the syntax roles, a fold on every non-empty object and array, and values that are never drawn.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "unknown",
+            "required": true,
+            "default": null,
+            "description": "The parsed value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The scrolling region's name (\"Job payload, JSON\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "initiallyCollapsed",
+            "type": "string[] | number",
+            "required": false,
+            "default": "undefined",
+            "description": "Paths that start folded, in the path syntax, or a depth: `2` folds below level two.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maskedPaths",
+            "type": "string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "Paths whose value is never drawn; `*` as a segment matches any one key or index.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "isMasked",
+            "type": "JsonViewerMask",
+            "required": false,
+            "default": "undefined",
+            "description": "A predicate: a value is masked when it or `maskedPaths` names it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lineNumbers",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the gutter.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "copyable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the copy buttons.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["JsonPath", "JsonViewerMask"],
+    "example": "<script setup lang=\"ts\">\nimport { JsonViewer } from '@noix-dev/brix-vue';\n\nconst payload = {\n    job: 1042,\n    status: 'ready',\n    customer: { name: 'Mara Linden', phone: '0170 555 0142' },\n    bike: 'Riverside Touring 520',\n    parts: ['Chain, 11-speed', 'Brake pads, front'],\n    hours: 1.5,\n    paid: false,\n    notes: null,\n};\n</script>\n\n<template>\n    <JsonViewer\n        :value=\"payload\"\n        :masked-paths=\"['customer.phone']\"\n        :initially-collapsed=\"['parts']\"\n        label=\"Job payload\"\n    />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "JsonViewer",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A parsed JSON value on the code surface: keys, strings and numbers in the syntax roles, a fold on every non-empty object and array, and values that are never drawn.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "unknown",
+            "required": true,
+            "default": null,
+            "description": "The parsed value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The scrolling region's name (\"Job payload, JSON\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "initiallyCollapsed",
+            "type": "string[] | number",
+            "required": false,
+            "default": null,
+            "description": "Paths that start folded, in the path syntax, or a depth: `2` folds below level two.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maskedPaths",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "Paths whose value is never drawn; `*` as a segment matches any one key or index.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "isMasked",
+            "type": "JsonViewerMask",
+            "required": false,
+            "default": null,
+            "description": "A predicate: a value is masked when it or `maskedPaths` names it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lineNumbers",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the gutter.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "copyable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the copy buttons.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["JsonPath", "JsonViewerMask"],
+    "example": "import { JsonViewer } from '@noix-dev/brix-react';\n\nconst payload = {\n    job: 1042,\n    status: 'ready',\n    customer: { name: 'Mara Linden', phone: '0170 555 0142' },\n    bike: 'Riverside Touring 520',\n    parts: ['Chain, 11-speed', 'Brake pads, front'],\n    hours: 1.5,\n    paid: false,\n    notes: null,\n};\n\nexport function Example() {\n    return (\n        <JsonViewer\n            value={payload}\n            maskedPaths={['customer.phone']}\n            initiallyCollapsed={['parts']}\n            label=\"Job payload\"\n        />\n    );\n}\n"
+  }
+}
