@@ -35,6 +35,7 @@ sits near it.
 | 45    | the navigation drawer and its scrim                                                           | slice E of the shell          |
 | 50    | anything that must cover the page: dialog and scrim, menu, popover, select, the rail's flyout | shipped (the flyout: slice D) |
 | 55    | the toast viewport                                                                            | shipped                       |
+| 60    | a tooltip                                                                                     | shipped                       |
 
 Both spellings are in use, `z-50` and `z-[55]`, and both are the same layer.
 
@@ -92,6 +93,16 @@ viewport is teleported to the body, a sibling of the dialog portals, so no stack
 of a dialog can trap it. `ToastHost`'s docblock makes the same argument; this is the one
 place the number is recorded.
 
+**The tooltip is 60.** A tooltip describes whatever is under the pointer or holds the focus, and
+that can be a button in a dialog, in a popover panel, in a menu or in a toast. It is drawn above
+all of them or it is hidden by the surface it describes, so it takes the top of the scale, above
+the toast, not a place between the panels and the toast. The mockup proposed a step below the
+toast; a toast holds controls that want a tooltip, and a tooltip under its own toast would be the
+failure this rung exists to prevent. The part is portaled to the body like every other layer on
+the scale, so no ancestor's `overflow` clips it and no stacking context of a dialog can trap it.
+It never holds an action and takes no focus, so being on top covers nothing a reader could act
+on for more than the moment it is shown.
+
 A layer is added to the scale by editing this table and the test's set together, in the same
 change; the test fails if they disagree.
 
@@ -132,7 +143,7 @@ need a second parser and would miss a layer written into a `cva` variant.
   (`-z-70`) is reported as negative and so is off the scale, never as its absolute value.
 
 Today's sources agree with the table: the layers named under `packages/vue/src` are 10, 20, 30,
-40, 50 and 55. The 30 is drawn once, by the centred frame's sticky bar, and the 45 is not drawn
+40, 50, 55 and 60. The 30 is drawn once, by the centred frame's sticky bar, and the 45 is not drawn
 yet.
 
 ## If this turns out wrong

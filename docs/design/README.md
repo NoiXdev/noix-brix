@@ -1936,3 +1936,41 @@ public so the chip, the callout and the stat tile draw the same tones.
 **Not measured:** a semantic badge on a `--muted` row (the data table's hovered row, a selected
 row) or on a sidebar; see `docs/residuals.md`. The playground's `?dev` instrument has not been run
 on the two new sections.
+
+## Tooltip (`stage-2a-feedback.html`, "Tooltip")
+
+Shipped as the mockup draws it, in both packages, with alternative A: the inverted look
+(`--background` ink on a `--foreground` ground, a 6px radius, 12px type at weight 500, padding
+5px by 9px), a pointer, the preferred side `top`, a 6px gap, a wrap at 240px. The pairing is a
+`pairs` entry in the contract, so every theme and mode keeps it at 4.5:1. The delays are as the
+mockup states them: 500 ms on hover (the `delay` prop), none on keyboard focus, and none within
+300 ms of the last tooltip closing (fixed). The tooltip describes its trigger by default and names
+it with `as="label"`.
+
+**Where it departs from the mockup.**
+
+- **The layer is 60, above the toast.** The mockup proposed a step between the panels and the
+  toast. A toast holds controls that want a tooltip, and a tooltip under its own toast would be
+  the failure the rung exists to prevent, so ADR 0018 puts it at the top of the scale instead.
+- **The pointer is a 12 by 6 triangle**, the engine's arrow drawn on the tooltip's own fill, not
+  the mockup's 8px rotated square. It reaches the same 6px gap and the same edge.
+- **The skip window is the family's, not the library's.** Each tooltip wraps its own provider, so
+  that a consumer never has to place one, and the window is kept in a module-level store that
+  every instance reads (`skipWindow.ts` in each package). A tooltip that opens inside it carries
+  the opening fade like any other; the fade is the opening one only and is off under reduced
+  motion.
+- **`as="label"` writes a hidden copy of the content** beside the trigger, which
+  `aria-labelledby` names, so the control has its name before anyone points at it. The open
+  tooltip is then not also its description: the Vue trigger is given no `aria-describedby`, and
+  the React shell removes the one the library writes after each commit.
+- **A pressed trigger closes the tooltip**, and a press that takes focus with the pointer does not
+  open it (both are the library's rules, kept).
+- **The Vue content takes the engine's own element** and not one drawn through `EngineChild`: the
+  engine's grace area (the pointer travelling from the trigger to the tooltip) reads that element
+  and found none when it was drawn as a child. A consumer's listener on the tooltip is therefore
+  the engine's route, and the trigger, the one element a consumer's listeners reach, is the one
+  `EngineChild` composes (`handlerOrder.test.ts`).
+- **No shipped family gains a tooltip here**, as the mockup's decision 5 proposed.
+
+**Not measured:** the contrast of the tooltip over a page was read from the gate, not from the
+playground's `?dev` instrument; see `docs/residuals.md`.

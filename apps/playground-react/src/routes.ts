@@ -56,6 +56,7 @@ import { TabsView } from './views/TabsView';
 import { TextareaView } from './views/TextareaView';
 import { TimePickerView } from './views/TimePickerView';
 import { ToastView } from './views/ToastView';
+import { TooltipView } from './views/TooltipView';
 import { UpdateNoticeView } from './views/UpdateNoticeView';
 import { UserMenuView } from './views/UserMenuView';
 
@@ -140,6 +141,7 @@ export const routes: FamilyRoute[] = [
     { path: '/textarea', family: 'textarea', view: TextareaView },
     { path: '/time-picker', family: 'time-picker', view: TimePickerView },
     { path: '/toast', family: 'toast', view: ToastView },
+    { path: '/tooltip', family: 'tooltip', view: TooltipView },
     { path: '/update-notice', family: 'update-notice', view: UpdateNoticeView },
     { path: '/user-menu', family: 'user-menu', view: UserMenuView },
 ];

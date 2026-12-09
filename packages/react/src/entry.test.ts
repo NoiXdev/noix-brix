@@ -126,6 +126,7 @@ describe('the root barrel', () => {
             'Textarea',
             'TimePicker',
             'ToastHost',
+            'Tooltip',
             'UPDATE_POLL_MS',
             'UiLabelsProvider',
             'UpdateNotice',

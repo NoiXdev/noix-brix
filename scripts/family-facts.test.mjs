@@ -98,6 +98,7 @@ describe('familyFacts, over the real tree', () => {
             'textarea',
             'time-picker',
             'toast',
+            'tooltip',
             'update-notice',
             'user-menu',
         ]);

@@ -23,7 +23,7 @@ import { describe, expect, it } from 'vitest';
 const here = dirname(fileURLToPath(import.meta.url));
 const adr = resolve(here, '../../../docs/decisions/0018-stacking-order.md');
 
-const ALLOWED = new Set([10, 20, 30, 40, 45, 50, 55]);
+const ALLOWED = new Set([10, 20, 30, 40, 45, 50, 55, 60]);
 // Every spelling Tailwind accepts for a z-index layer, and the prose a layer can sit in:
 // `z-50` and `z-[55]`; the important modifier in front or behind (`!z-70`, `z-70!`, and the
 // older `!-z-70`); the negative form (`-z-70`); and a layer followed by punctuation

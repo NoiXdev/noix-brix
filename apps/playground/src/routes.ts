@@ -199,6 +199,12 @@ export const routes = [
         component: () => import('./views/KeycapView.vue'),
     },
     {
+        path: '/tooltip',
+        name: 'tooltip',
+        meta: { nav: 'Tooltip' },
+        component: () => import('./views/TooltipView.vue'),
+    },
+    {
         path: '/dialog',
         name: 'dialog',
         meta: { nav: 'Dialog' },

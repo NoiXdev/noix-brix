@@ -1,0 +1,410 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, ref } from 'vue';
+import Dialog from '../dialog/Dialog.vue';
+import Tooltip from './Tooltip.vue';
+
+// The suite mounts the family the way a consumer does: a button in `trigger` and the hint in
+// `content`. Time is faked, because the family's delays are the thing under test.
+
+const mounted: VueWrapper[] = [];
+
+class Observer {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+}
+
+beforeEach(() => {
+    vi.useFakeTimers();
+    // jsdom has neither observer, and the positioning layer asks for both.
+    vi.stubGlobal('ResizeObserver', Observer);
+    vi.stubGlobal('IntersectionObserver', Observer);
+});
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+});
+
+const settle = async (ms = 0): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await flushPromises();
+};
+
+function mountTip(
+    props: Record<string, unknown> = {},
+    triggerAttrs: Record<string, unknown> = {},
+    text = 'Delete job',
+) {
+    const wrapper = mount(
+        defineComponent({
+            render: () =>
+                h('div', [
+                    h(Tooltip, props, {
+                        trigger: () =>
+                            h('button', { type: 'button', id: 'trigger', ...triggerAttrs }, 'Del'),
+                        content: () => text,
+                    }),
+                    h('button', { type: 'button', id: 'other' }, 'Other'),
+                ]),
+        }),
+        { attachTo: document.body },
+    );
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+const trigger = (): HTMLElement => document.getElementById('trigger')!;
+const tip = (): HTMLElement | null => document.querySelector('[data-slot="tooltip"]');
+const hover = (el: Element = trigger()): void =>
+    void el.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+// The pointer leaves the trigger. The tooltip is hoverable, so it closes only once the pointer is
+// outside the trigger, the tooltip and the way between them: `to` is where the pointer goes.
+const leave = async (el: Element = trigger()): Promise<void> => {
+    el.dispatchEvent(new MouseEvent('pointerleave'));
+    // The grace area tracks the pointer from the next flush on.
+    await flushPromises();
+};
+const unhover = async (el: Element = trigger()): Promise<void> => {
+    await leave(el);
+    document.body.dispatchEvent(
+        new MouseEvent('pointermove', { bubbles: true, clientX: 900, clientY: 900 }),
+    );
+};
+const focus = (el: HTMLElement = trigger()): void => el.focus();
+const escape = (): void =>
+    void document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+
+describe('Tooltip', () => {
+    it('shows nothing until the pointer has rested on the trigger for 500 ms', async () => {
+        mountTip();
+        await settle();
+        expect(tip()).toBeNull();
+        hover();
+        await settle(499);
+        expect(tip()).toBeNull();
+        await settle(1);
+        expect(tip()?.textContent).toContain('Delete job');
+    });
+
+    it('takes the hover delay from the delay prop', async () => {
+        mountTip({ delay: 100 });
+        hover();
+        await settle(99);
+        expect(tip()).toBeNull();
+        await settle(1);
+        expect(tip()).not.toBeNull();
+    });
+
+    it('shows on keyboard focus with no delay, and closes on blur', async () => {
+        mountTip();
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        trigger().blur();
+        await settle();
+        expect(tip()).toBeNull();
+    });
+
+    it('does not open on a press that takes focus with the pointer', async () => {
+        mountTip();
+        trigger().dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+        focus();
+        await settle();
+        expect(tip()).toBeNull();
+    });
+
+    it('closes when the pointer leaves, and when the trigger is pressed', async () => {
+        mountTip();
+        hover();
+        await settle(500);
+        expect(tip()).not.toBeNull();
+        trigger().dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+        await settle();
+        expect(tip()).toBeNull();
+        await unhover();
+        hover();
+        await settle(500);
+        expect(tip()).not.toBeNull();
+        await unhover();
+        await settle(1000);
+        expect(tip()).toBeNull();
+    });
+
+    it('skips the delay for a neighbour within 300 ms of the last tooltip closing', async () => {
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h('div', [
+                        h(Tooltip, null, {
+                            trigger: () => h('button', { type: 'button', id: 'a' }, 'A'),
+                            content: () => 'First',
+                        }),
+                        h(Tooltip, null, {
+                            trigger: () => h('button', { type: 'button', id: 'b' }, 'B'),
+                            content: () => 'Second',
+                        }),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        const a = document.getElementById('a')!;
+        const b = document.getElementById('b')!;
+        hover(a);
+        await settle(500);
+        expect(tip()?.textContent).toContain('First');
+
+        // The pointer moves on to the neighbour: no wait for it.
+        await unhover(a);
+        await settle(100);
+        expect(tip()).toBeNull();
+        hover(b);
+        await settle(1);
+        expect(tip()?.textContent).toContain('Second');
+
+        // Once 300 ms have passed since the last close, the delay is back.
+        await unhover(b);
+        await settle(400);
+        expect(tip()).toBeNull();
+        hover(a);
+        await settle(499);
+        expect(tip()).toBeNull();
+        await settle(1);
+        expect(tip()?.textContent).toContain('First');
+    });
+
+    it('closes on Escape', async () => {
+        mountTip();
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        escape();
+        await settle();
+        expect(tip()).toBeNull();
+    });
+
+    it('closes on Escape without closing the dialog that holds its trigger', async () => {
+        const open = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        Dialog,
+                        {
+                            open: open.value,
+                            'onUpdate:open': (value: boolean) => (open.value = value),
+                            title: 'Repair job 1042',
+                        },
+                        () =>
+                            h(Tooltip, null, {
+                                trigger: () => h('button', { type: 'button', id: 'inner' }, 'Del'),
+                                content: () => 'Delete job',
+                            }),
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        // Vue drops an event stamped no later than the moment its listener was attached, and a
+        // faked clock does not move on its own, so it is moved on.
+        await settle(10);
+        // The dialog may have put its first control in focus already; a keyboard user arrives anew.
+        document.getElementById('inner')!.blur();
+        document.getElementById('inner')!.focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        escape();
+        await settle();
+        expect(tip()).toBeNull();
+        expect(open.value).toBe(true);
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        // A second Escape, with no tooltip open, closes the dialog.
+        escape();
+        await settle();
+        expect(open.value).toBe(false);
+    });
+
+    it('draws the inverted look on the top layer, above the dialog it sits in', async () => {
+        mountTip();
+        focus();
+        await settle();
+        const classes = tip()!.className.split(/\s+/);
+        expect(classes).toContain('z-60');
+        expect(classes).toContain('bg-foreground');
+        expect(classes).toContain('text-background');
+        expect(classes).toContain('rounded-md');
+        // The Dialog's own panel is on the layer below.
+        expect(classes).not.toContain('z-50');
+    });
+
+    it('is portalled to the body, outside every ancestor that could clip it', async () => {
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h('div', { id: 'scroller', style: 'overflow: auto; height: 20px' }, [
+                        h(Tooltip, null, {
+                            trigger: () => h('button', { type: 'button', id: 'trigger' }, 'Del'),
+                            content: () => 'Delete job',
+                        }),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await settle(10);
+        focus();
+        await settle();
+        expect(tip()!.closest('#scroller')).toBeNull();
+        expect(tip()!.closest('body')).not.toBeNull();
+    });
+
+    it('takes the side asked for and draws a pointer', async () => {
+        mountTip({ side: 'bottom' });
+        focus();
+        await settle();
+        expect(tip()!.getAttribute('data-side')).toBe('bottom');
+        expect(tip()!.querySelector('svg')).not.toBeNull();
+    });
+
+    it('describes the trigger by default, and only while it is open', async () => {
+        mountTip();
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+        focus();
+        await settle();
+        const id = trigger().getAttribute('aria-describedby')!;
+        expect(id).toBeTruthy();
+        expect(document.getElementById(id)?.textContent).toContain('Delete job');
+        expect(trigger().getAttribute('aria-labelledby')).toBeNull();
+    });
+
+    it('names the trigger with as="label", before it is ever opened', async () => {
+        mountTip({ as: 'label' }, { 'aria-label': undefined });
+        await settle();
+        const id = trigger().getAttribute('aria-labelledby')!;
+        expect(id).toBeTruthy();
+        expect(document.getElementById(id)?.textContent).toBe('Delete job');
+        focus();
+        await settle();
+        // The open tooltip is not announced a second time as a description.
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+    });
+
+    it('holds nothing a reader could act on', async () => {
+        mountTip();
+        focus();
+        await settle();
+        expect(tip()!.querySelector('a, button, input, [tabindex]')).toBeNull();
+        expect(tip()!.hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('stays open while the pointer is on the tooltip itself', async () => {
+        mountTip();
+        hover();
+        await settle(500);
+        expect(tip()).not.toBeNull();
+        await leave();
+        tip()!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+        await settle(50);
+        expect(tip()).not.toBeNull();
+    });
+
+    it('does not open for a disabled tooltip, and closes at once when disabled while open', async () => {
+        const wrapper = mountTip({ disabled: true });
+        hover();
+        focus();
+        await settle(1000);
+        expect(tip()).toBeNull();
+        wrapper.unmount();
+        mounted.pop();
+        document.body.innerHTML = '';
+
+        const disabled = ref(false);
+        const live = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        Tooltip,
+                        { disabled: disabled.value },
+                        {
+                            trigger: () => h('button', { type: 'button', id: 'trigger' }, 'Del'),
+                            content: () => 'Delete job',
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(live);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        disabled.value = true;
+        await settle();
+        expect(tip()).toBeNull();
+        expect(document.querySelector('[role="tooltip"]')).toBeNull();
+    });
+
+    it('leaves nothing on the screen when the trigger is removed while open', async () => {
+        const shown = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    shown.value
+                        ? h(Tooltip, null, {
+                              trigger: () => h('button', { type: 'button', id: 'trigger' }, 'Del'),
+                              content: () => 'Delete job',
+                          })
+                        : h('p', 'gone'),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        shown.value = false;
+        await settle(1000);
+        expect(document.querySelector('[role="tooltip"]')).toBeNull();
+        expect(tip()).toBeNull();
+        expect(document.body.textContent).not.toContain('Delete job');
+    });
+
+    it('reports opening and closing as update:open, and can be driven by open', async () => {
+        const seen: boolean[] = [];
+        mountTip({ 'onUpdate:open': (value: boolean) => seen.push(value) });
+        focus();
+        await settle();
+        trigger().blur();
+        await settle();
+        expect(seen).toEqual([true, false]);
+        mounted.pop()!.unmount();
+        document.body.innerHTML = '';
+
+        mountTip({ open: true });
+        await settle();
+        expect(tip()).not.toBeNull();
+    });
+
+    it("keeps the consumer's own attributes and listeners on the trigger", async () => {
+        const click = vi.fn();
+        mountTip({}, { class: 'mine', 'data-x': '1', onClick: click });
+        expect(trigger().className).toBe('mine');
+        expect(trigger().dataset.x).toBe('1');
+        trigger().click();
+        expect(click).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes a class for the tooltip, merged over its own', async () => {
+        mountTip({ class: 'max-w-80' });
+        focus();
+        await settle();
+        const classes = tip()!.className.split(/\s+/);
+        expect(classes).toContain('max-w-80');
+        expect(classes).not.toContain('max-w-60');
+    });
+});

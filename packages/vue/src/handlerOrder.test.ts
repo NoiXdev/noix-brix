@@ -57,6 +57,7 @@ import Pagination from './components/pagination/Pagination.vue';
 import Dropdown from './components/dropdown/Dropdown.vue';
 import UserMenu from './components/user-menu/UserMenu.vue';
 import PopoverPanel from './components/popover-panel/PopoverPanel.vue';
+import Tooltip from './components/tooltip/Tooltip.vue';
 import ColourPicker from './components/colour-picker/ColourPicker.vue';
 import IconPicker from './components/icon-picker/IconPicker.vue';
 import NotificationList from './components/notification-list/NotificationList.vue';
@@ -112,6 +113,15 @@ beforeAll(() => {
     for (const [name, value] of Object.entries(roles))
         document.documentElement.style.setProperty(name, value);
     const range = Range.prototype as unknown as Record<string, unknown>;
+    // The tooltip's positioning layer asks for both observers, which jsdom lacks.
+    class Observer {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    }
+    const scope = globalThis as unknown as Record<string, unknown>;
+    scope.ResizeObserver ??= Observer;
+    scope.IntersectionObserver ??= Observer;
     range.getClientRects ??= () => [];
     range.getBoundingClientRect ??= () => new DOMRect();
 });
@@ -520,6 +530,26 @@ const POPOVER_TRIGGERS: Row[] = (
     applied: (root) => $(root, '[aria-haspopup="dialog"]').getAttribute('aria-expanded') === 'true',
     veto: 'none',
 }));
+
+/**
+ * `Tooltip`'s trigger. Keyboard focus asks the tooltip to open, synchronously (the shell's
+ * `update:open`), and the engine's focus handler reads no `defaultPrevented`, so a consumer's
+ * `preventDefault()` does not keep it shut: the React twin, on the library's own contract, does.
+ */
+const TOOLTIP_TRIGGER: Row = {
+    family: 'tooltip',
+    part: 'the trigger',
+    mount: () =>
+        h(Tooltip, null, {
+            trigger: () => h('button', { type: 'button', ...on('focus') }, 'Del'),
+            content: () => 'Delete job',
+        }),
+    target: (root) => $(root, 'button'),
+    event: 'focus',
+    effect: () => current!.findComponent(Tooltip).emitted('update:open') !== undefined,
+    applied: (root) => $(root, 'button').getAttribute('data-state') === 'instant-open',
+    veto: 'none',
+};
 
 /**
  * A dialog's content, and the four families that draw one. The content's own keydown is the focus
@@ -1122,6 +1152,7 @@ const ROWS: Row[] = [
     ...MENU_ROWS,
     ...MENU_TRIGGERS,
     ...POPOVER_TRIGGERS,
+    TOOLTIP_TRIGGER,
     ...DIALOG_CONTENTS,
     ...PANEL_CONTENT,
     ...LIST_CONTENTS,
@@ -1676,6 +1707,7 @@ describe('the families', () => {
             'icon-picker: the trigger, click',
             'notification-list: the trigger, click',
             'filter-check-menu: the trigger, click',
+            'tooltip: the trigger, focus',
             'dialog: the content on Tab, keydown',
             'dialog: the surface on Tab, keydown',
             'confirm-dialog: the content on Tab, keydown',

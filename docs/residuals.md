@@ -2096,3 +2096,22 @@ Listed only so this file is not read as the whole picture.
 - **An explicit `tone="neutral"` changed meaning** when `tone` became the state prop (see
   `docs/design/README.md`, "Badge semantic tones"); a consumer who wanted the old look writes
   `hue="neutral"`.
+
+## Tooltip: what the work did not see
+
+- **The playground's `?dev` instrument was not run** on the two tooltip pages, because the work
+  was done without a browser. The page holds four tooltips open through `open` so the instrument
+  has a state to read; that state has not been driven.
+- **Where it lands is not measured.** The suites run under jsdom, where every rectangle is zero, so
+  flipping at a viewport edge, shifting along it and the 240px wrap are the engine's behaviour
+  and not something this repository has seen. The page has the trigger near an edge and a
+  scrolling box for the person who looks.
+- **A press on the tooltip itself reaches the dialog's outside-press check.** The tooltip is a
+  separate layer and not a branch of the dialog that holds its trigger, so a press on the
+  tooltip (it stays open under the pointer) is an outside press to that dialog. The engine's own
+  rule, not probed in a browser.
+- **A trigger that becomes natively `disabled` while its tooltip is open** keeps the tooltip
+  until focus or the pointer leaves; the `disabled` prop of the family closes it at once. A
+  browser fires no pointer or focus events on a disabled control, so it cannot open one.
+- **The skip window is shared by every tooltip in the page**, including ones in different
+  dialogs. A tooltip that opens within 300 ms of any other closing skips its wait.

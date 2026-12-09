@@ -1,0 +1,334 @@
+{
+  "schema": 1,
+  "family": "tooltip",
+  "title": "Tooltip",
+  "group": "Structure & overlays",
+  "summary": "A short hint for a control that takes focus: it opens on hover **and** on keyboard focus and closes on Escape.",
+  "playground": {
+    "vue": "/tooltip",
+    "react": "/tooltip"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Tooltip",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A short hint for a control that takes focus: it opens on hover **and** on keyboard focus and closes on Escape. It describes; it never holds an action, and it is never the only way to reach a fact. The content is text, or text with a keycap beside it, and nothing in it can be pressed or tabbed to.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Keeps the tooltip shut however the open state is driven, and closes an open one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "as",
+            "type": "'description' | 'label'",
+            "required": false,
+            "default": "'description'",
+            "description": "Whether the tooltip describes the trigger (the default) or names it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "side",
+            "type": "TooltipContentProps['side']",
+            "required": false,
+            "default": "'top'",
+            "description": "Which side of the trigger the tooltip prefers.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "align",
+            "type": "TooltipContentProps['align']",
+            "required": false,
+            "default": "'center'",
+            "description": "How the tooltip lines up with the trigger along that side.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sideOffset",
+            "type": "TooltipContentProps['sideOffset']",
+            "required": false,
+            "default": "6",
+            "description": "The gap between the trigger and the tooltip, in pixels.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "delay",
+            "type": "number",
+            "required": false,
+            "default": "500",
+            "description": "Milliseconds the pointer rests on the trigger before the tooltip opens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the tooltip is open, as `v-model:open`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": "Emitted with the new value when `open` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "trigger",
+            "props": "",
+            "description": "The element that opens the tooltip: ONE element, which becomes the trigger."
+          },
+          {
+            "name": "content",
+            "props": "",
+            "description": "What the tooltip says: text, or text with a `Keycap`."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Button, Tooltip } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Tooltip>\n        <template #trigger>\n            <Button>Delete</Button>\n        </template>\n        <template #content>Removes repair job 1042 from the bench</template>\n    </Tooltip>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Tooltip",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A short hint for a control that takes focus: it opens on hover **and** on keyboard focus and closes on Escape. It describes; it never holds an action, and it is never the only way to reach a fact. The content is text, or text with a keycap beside it, and nothing in it can be pressed or tabbed to.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "aria-label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "alignOffset",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "avoidCollisions",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionBoundary",
+            "type": "Boundary | Boundary[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionPadding",
+            "type": "number | Partial<Record<Side, number>>",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "Sticky",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "hideWhenDetached",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "updatePositionStrategy",
+            "type": "UpdatePositionStrategy",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the tooltip is open. Give it and the caller owns it; leave it out and the shell keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the tooltip starts open while the shell keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with what the user asked for, whether or not the tooltip is controlled.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Keeps the tooltip shut however the open state is driven, and closes an open one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "as",
+            "type": "'description' | 'label'",
+            "required": false,
+            "default": "'description'",
+            "description": "Whether the tooltip describes the trigger (the default) or names it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "side",
+            "type": "ComponentPropsWithRef<typeof TooltipPrimitive.Content>['side']",
+            "required": false,
+            "default": "'top'",
+            "description": "Which side of the trigger the tooltip prefers.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "align",
+            "type": "ComponentPropsWithRef<typeof TooltipPrimitive.Content>['align']",
+            "required": false,
+            "default": "'center'",
+            "description": "How the tooltip lines up with the trigger along that side.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": "6",
+            "description": "The gap between the trigger and the tooltip, in pixels.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "delay",
+            "type": "number",
+            "required": false,
+            "default": "500",
+            "description": "Milliseconds the pointer rests on the trigger before the tooltip opens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "trigger",
+            "type": "ReactNode",
+            "required": true,
+            "default": null,
+            "description": "The element that opens the tooltip: ONE element, which becomes the trigger.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "content",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the tooltip says: text, or text with a `Keycap`.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { Button, Tooltip } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Tooltip\n            trigger={<Button>Delete</Button>}\n            content=\"Removes repair job 1042 from the bench\"\n        />\n    );\n}\n"
+  }
+}

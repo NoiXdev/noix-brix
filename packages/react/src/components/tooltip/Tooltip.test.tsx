@@ -1,0 +1,384 @@
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installDomShims } from '../../test/dom';
+import { Dialog } from '../dialog';
+import { Tooltip } from './Tooltip';
+
+installDomShims();
+
+// The suite renders the family the way a consumer does: a button in `trigger` and the hint in
+// `content`. Time is faked, because the family's delays are the thing under test.
+
+class Observer {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+}
+
+beforeEach(() => {
+    vi.useFakeTimers();
+    // jsdom has neither observer, and the positioning layer asks for both.
+    vi.stubGlobal('ResizeObserver', Observer);
+    vi.stubGlobal('IntersectionObserver', Observer);
+});
+afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+});
+
+const settle = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+type TipProps = Omit<Parameters<typeof Tooltip>[0], 'trigger' | 'content'>;
+
+function Tip({
+    triggerProps = {},
+    text = 'Delete job',
+    ...props
+}: TipProps & { triggerProps?: Record<string, unknown>; text?: ReactNode }) {
+    return (
+        <div>
+            <Tooltip
+                {...props}
+                trigger={
+                    <button type="button" id="trigger" {...triggerProps}>
+                        Del
+                    </button>
+                }
+                content={text}
+            />
+            <button type="button" id="other">
+                Other
+            </button>
+        </div>
+    );
+}
+
+const trigger = (): HTMLElement => document.getElementById('trigger')!;
+const tip = (): HTMLElement | null => document.querySelector('[data-slot="tooltip"]');
+const hover = (el: Element = trigger()) => fireEvent.pointerMove(el);
+// The pointer leaves the trigger. The tooltip is hoverable, so it closes only once the pointer is
+// outside the trigger, the tooltip and the way between them.
+const leave = async (el: Element = trigger()) => {
+    fireEvent.pointerLeave(el);
+    await settle();
+};
+const unhover = async (el: Element = trigger()) => {
+    await leave(el);
+    fireEvent.pointerMove(document.body, { clientX: 900, clientY: 900 });
+    await settle();
+};
+const focus = (el: HTMLElement = trigger()) => act(() => el.focus());
+const escape = () => fireEvent.keyDown(document, { key: 'Escape' });
+
+describe('Tooltip', () => {
+    it('shows nothing until the pointer has rested on the trigger for 500 ms', async () => {
+        render(<Tip />);
+        await settle();
+        expect(tip()).toBeNull();
+        hover();
+        await settle(499);
+        expect(tip()).toBeNull();
+        await settle(1);
+        expect(tip()?.textContent).toContain('Delete job');
+    });
+
+    it('takes the hover delay from the delay prop', async () => {
+        render(<Tip delay={100} />);
+        hover();
+        await settle(99);
+        expect(tip()).toBeNull();
+        await settle(1);
+        expect(tip()).not.toBeNull();
+    });
+
+    it('shows on keyboard focus with no delay, and closes on blur', async () => {
+        render(<Tip />);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        act(() => trigger().blur());
+        await settle();
+        expect(tip()).toBeNull();
+    });
+
+    it('does not open on a press that takes focus with the pointer', async () => {
+        render(<Tip />);
+        fireEvent.pointerDown(trigger());
+        focus();
+        await settle();
+        expect(tip()).toBeNull();
+    });
+
+    it('closes when the pointer leaves, and when the trigger is pressed', async () => {
+        render(<Tip />);
+        hover();
+        await settle(500);
+        expect(tip()).not.toBeNull();
+        fireEvent.pointerDown(trigger());
+        await settle();
+        expect(tip()).toBeNull();
+        await unhover();
+        hover();
+        await settle(500);
+        expect(tip()).not.toBeNull();
+        await unhover();
+        await settle(1000);
+        expect(tip()).toBeNull();
+    });
+
+    it('skips the delay for a neighbour within 300 ms of the last tooltip closing', async () => {
+        render(
+            <div>
+                <Tooltip trigger={<button id="a">A</button>} content="First" />
+                <Tooltip trigger={<button id="b">B</button>} content="Second" />
+            </div>,
+        );
+        const a = document.getElementById('a')!;
+        const b = document.getElementById('b')!;
+        hover(a);
+        await settle(500);
+        expect(tip()?.textContent).toContain('First');
+
+        // The pointer moves on to the neighbour: no wait for it.
+        await unhover(a);
+        await settle(100);
+        expect(tip()).toBeNull();
+        hover(b);
+        await settle(1);
+        expect(tip()?.textContent).toContain('Second');
+
+        // Once 300 ms have passed since the last close, the delay is back.
+        await unhover(b);
+        await settle(400);
+        expect(tip()).toBeNull();
+        hover(a);
+        await settle(499);
+        expect(tip()).toBeNull();
+        await settle(1);
+        expect(tip()?.textContent).toContain('First');
+    });
+
+    it('closes on Escape', async () => {
+        render(<Tip />);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        escape();
+        await settle();
+        expect(tip()).toBeNull();
+    });
+
+    it('closes on Escape without closing the dialog that holds its trigger', async () => {
+        const closed: boolean[] = [];
+        function Host() {
+            const [open, setOpen] = useState(true);
+            return (
+                <Dialog
+                    open={open}
+                    onOpenChange={(next) => {
+                        closed.push(next);
+                        setOpen(next);
+                    }}
+                    title="Repair job 1042"
+                >
+                    <Tooltip trigger={<button id="inner">Del</button>} content="Delete job" />
+                </Dialog>
+            );
+        }
+        render(<Host />);
+        await settle(10);
+        // The dialog may have put its first control in focus already; a keyboard user arrives anew.
+        act(() => document.getElementById('inner')!.blur());
+        focus(document.getElementById('inner')!);
+        await settle();
+        expect(tip()).not.toBeNull();
+        escape();
+        await settle();
+        expect(tip()).toBeNull();
+        expect(closed).toEqual([]);
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        // A second Escape, with no tooltip open, closes the dialog.
+        escape();
+        await settle();
+        expect(closed).toEqual([false]);
+    });
+
+    it('draws the inverted look on the top layer, above the dialog it sits in', async () => {
+        render(<Tip />);
+        focus();
+        await settle();
+        const classes = tip()!.className.split(/\s+/);
+        expect(classes).toContain('z-60');
+        expect(classes).toContain('bg-foreground');
+        expect(classes).toContain('text-background');
+        expect(classes).toContain('rounded-md');
+        // The Dialog's own panel is on the layer below.
+        expect(classes).not.toContain('z-50');
+    });
+
+    it('is portalled to the body, outside every ancestor that could clip it', async () => {
+        render(
+            <div id="scroller" style={{ overflow: 'auto', height: 20 }}>
+                <Tip />
+            </div>,
+        );
+        focus();
+        await settle();
+        expect(tip()!.closest('#scroller')).toBeNull();
+        expect(tip()!.closest('body')).not.toBeNull();
+    });
+
+    it('takes the side asked for and draws a pointer', async () => {
+        render(<Tip side="bottom" />);
+        focus();
+        await settle();
+        expect(tip()!.getAttribute('data-side')).toBe('bottom');
+        expect(tip()!.querySelector('svg')).not.toBeNull();
+    });
+
+    it('describes the trigger by default, and only while it is open', async () => {
+        render(<Tip />);
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+        focus();
+        await settle();
+        const id = trigger().getAttribute('aria-describedby')!;
+        expect(id).toBeTruthy();
+        expect(document.getElementById(id)?.textContent).toContain('Delete job');
+        expect(trigger().getAttribute('aria-labelledby')).toBeNull();
+    });
+
+    it('names the trigger with as="label", before it is ever opened', async () => {
+        render(<Tip as="label" />);
+        await settle();
+        const id = trigger().getAttribute('aria-labelledby')!;
+        expect(id).toBeTruthy();
+        expect(document.getElementById(id)?.textContent).toBe('Delete job');
+        focus();
+        await settle();
+        // The open tooltip is not announced a second time as a description.
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+    });
+
+    it('holds nothing a reader could act on', async () => {
+        render(<Tip />);
+        focus();
+        await settle();
+        expect(tip()!.querySelector('a, button, input, [tabindex]')).toBeNull();
+        expect(tip()!.hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('stays open while the pointer is on the tooltip itself', async () => {
+        render(<Tip />);
+        hover();
+        await settle(500);
+        expect(tip()).not.toBeNull();
+        await leave();
+        fireEvent.pointerMove(tip()!);
+        await settle(50);
+        expect(tip()).not.toBeNull();
+    });
+
+    it('does not open for a disabled tooltip, and closes at once when disabled while open', async () => {
+        const { unmount } = render(<Tip disabled />);
+        hover();
+        focus();
+        await settle(1000);
+        expect(tip()).toBeNull();
+        unmount();
+        document.body.innerHTML = '';
+
+        const view = render(<Tip />);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        view.rerender(<Tip disabled />);
+        await settle();
+        expect(tip()).toBeNull();
+        expect(document.querySelector('[role="tooltip"]')).toBeNull();
+    });
+
+    it('leaves nothing on the screen when the trigger is removed while open', async () => {
+        function Host({ shown }: { shown: boolean }) {
+            return shown ? <Tip /> : <p>gone</p>;
+        }
+        const view = render(<Host shown />);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        view.rerender(<Host shown={false} />);
+        await settle(1000);
+        expect(document.querySelector('[role="tooltip"]')).toBeNull();
+        expect(tip()).toBeNull();
+        expect(document.body.textContent).not.toContain('Delete job');
+    });
+
+    it('reports opening and closing through onOpenChange, and can be driven by open', async () => {
+        const seen: boolean[] = [];
+        const view = render(<Tip onOpenChange={(value) => seen.push(value)} />);
+        focus();
+        await settle();
+        act(() => trigger().blur());
+        await settle();
+        expect(seen).toEqual([true, false]);
+        view.unmount();
+        document.body.innerHTML = '';
+
+        render(<Tip open />);
+        await settle();
+        expect(tip()).not.toBeNull();
+    });
+
+    it("keeps the consumer's own attributes and listeners on the trigger", () => {
+        const click = vi.fn();
+        render(<Tip triggerProps={{ className: 'mine', 'data-x': '1', onClick: click }} />);
+        expect(trigger().className).toBe('mine');
+        expect(trigger().dataset.x).toBe('1');
+        trigger().click();
+        expect(click).toHaveBeenCalledTimes(1);
+    });
+
+    it("runs the consumer's focus handler first, and a preventDefault() in it keeps the tooltip shut", async () => {
+        const order: string[] = [];
+        render(
+            <Tip
+                triggerProps={{
+                    onFocus: (event: Event) => {
+                        order.push('consumer');
+                        event.preventDefault();
+                    },
+                }}
+            />,
+        );
+        focus();
+        await settle();
+        expect(order).toEqual(['consumer']);
+        // The library's contract, kept: the vue family runs the consumer first and does not veto.
+        expect(tip()).toBeNull();
+    });
+
+    it('takes a className for the tooltip, merged over its own', async () => {
+        render(<Tip className="max-w-80" />);
+        focus();
+        await settle();
+        const classes = tip()!.className.split(/\s+/);
+        expect(classes).toContain('max-w-80');
+        expect(classes).not.toContain('max-w-60');
+    });
+
+    it('ends React dispatch at the tooltip: a press on it reaches no handler above the family', async () => {
+        const above = vi.fn();
+        render(
+            <div onPointerDown={above}>
+                <Tip />
+            </div>,
+        );
+        focus();
+        await settle();
+        fireEvent.pointerDown(tip()!);
+        expect(above).not.toHaveBeenCalled();
+    });
+});

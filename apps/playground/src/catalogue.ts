@@ -73,6 +73,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Split button', 'split-button'),
             shipped('Toast', 'toast'),
             shipped('Popover panel', 'popover-panel'),
+            shipped('Tooltip', 'tooltip'),
             shipped('Menu', 'menu'),
             shipped('Dropdown', 'dropdown'),
             shipped('Row actions', 'row-actions'),

@@ -71,6 +71,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/textarea', family: 'textarea' },
     { path: '/time-picker', family: 'time-picker' },
     { path: '/toast', family: 'toast' },
+    { path: '/tooltip', family: 'tooltip' },
     { path: '/update-notice', family: 'update-notice' },
     { path: '/user-menu', family: 'user-menu' },
 ];

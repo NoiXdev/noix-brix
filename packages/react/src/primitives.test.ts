@@ -4,10 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * `radix-ui` is the headless primitive library of this package (ADR 0023), and only the nine
+ * `radix-ui` is the headless primitive library of this package (ADR 0023), and only the ten
  * families built on it may import it: the seven primitive families, `nav`, whose flyout panel
- * is built on the library's popover parts (ADR 0023's amendment), and `date-picker`, whose field
- * draws the library's popover and, below 640px, its dialog as a sheet. A family that composes one
+ * is built on the library's popover parts (ADR 0023's amendment), `date-picker`, whose field
+ * draws the library's popover and, below 640px, its dialog as a sheet, and `tooltip`, which draws
+ * the library's tooltip parts. A family that composes one
  * of them imports the brix family (`../dialog`), never the library, so a behaviour difference
  * stays in one place.
  */
@@ -24,6 +25,7 @@ const PRIMITIVE_FAMILIES = [
     'menu',
     'nav',
     'date-picker',
+    'tooltip',
 ];
 
 /** Every module specifier `text` imports or re-exports, static or dynamic. */
@@ -80,7 +82,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('the primitive library', () => {
-    it('names a family that imports radix-ui from outside the nine', () => {
+    it('names a family that imports radix-ui from outside the ten', () => {
         const text = "import { Dialog as DialogPrimitive } from 'radix-ui';";
         expect(findings('src/components/combobox/Combobox.tsx', text)).toEqual([
             'src/components/combobox/Combobox.tsx imports radix-ui',
@@ -103,6 +105,11 @@ describe('the primitive library', () => {
         expect(findings('src/components/date-range-picker/DateRangePicker.tsx', text)).toEqual([
             'src/components/date-range-picker/DateRangePicker.tsx imports radix-ui',
         ]);
+    });
+
+    it('lets the tooltip family import it, for the tooltip parts', () => {
+        const text = "import { Tooltip as TooltipPrimitive } from 'radix-ui';";
+        expect(findings('src/components/tooltip/Tooltip.tsx', text)).toEqual([]);
     });
 
     it('names a per-primitive package, wherever it is imported', () => {
@@ -132,7 +139,7 @@ describe('the primitive library', () => {
         expect(findings('src/components/dialog/Dialog.tsx', text)).toEqual([]);
     });
 
-    // `Slot.tsx` is outside the nine, so the first rule names a subpath there whether or not the
+    // `Slot.tsx` is outside the ten, so the first rule names a subpath there whether or not the
     // Slot rule would; what this case can catch is the Slot rule naming it a second time, which it
     // does the moment it stops leaving the library to the first rule.
     it('names a subpath under Slot once, not once per rule', () => {
@@ -155,7 +162,7 @@ describe('the primitive library', () => {
         expect(files).toContain('src/components/button/Button.tsx');
     });
 
-    it('is imported only by the nine families, never per primitive, and not by Slot', () => {
+    it('is imported only by the ten families, never per primitive, and not by Slot', () => {
         const found = files
             .filter((file) => file !== 'src/primitives.test.ts')
             .flatMap((file) => findings(file, readFileSync(resolve(root, file), 'utf8')));

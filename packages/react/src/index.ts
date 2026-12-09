@@ -57,6 +57,7 @@ export {
 export type { DialogEdge, DialogSize } from './components/dialog';
 export { ConfirmDialog } from './components/confirm-dialog';
 export { ToastHost } from './components/toast';
+export { Tooltip } from './components/tooltip';
 export { IdleTimer, SessionDialogs } from './components/session';
 export { ResultWindow } from './components/result-window';
 export type { ResultRow, ResultSection } from './components/result-window';

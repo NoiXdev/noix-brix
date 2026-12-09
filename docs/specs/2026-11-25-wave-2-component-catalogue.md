@@ -96,7 +96,7 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 57 families, 64,997 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 58 families, 65,639 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `badge`, `build-stamp`, `button`, `card`, `chart`, `checkbox`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `dialog`, `dropdown`, `file-preview`, `file-upload`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `keycap`, `label`,
 `menu`, `morph-select`, `nav`, `notification-list`, `pagination`, `pin-field`, `popover-panel`, `rating`, `record-avatar`, `result-window`, `rich-editor`, `row-actions`, `search-select`,
@@ -197,8 +197,8 @@ It also converts an unmeasurable pairing into a measurable one: kingfisher's
 catalogue puts ink on solid destructive, and a role no component names is a role
 that drifts.
 
-**Total: 57 families. Shipped: 57. To build: 0.** The total is the catalogue's entries outside
-its page groups; shipped is the families that have generated facts (57), which the catalogue's
+**Total: 58 families. Shipped: 58. To build: 0.** The total is the catalogue's entries outside
+its page groups; shipped is the families that have generated facts (58), which the catalogue's
 shipped entries also number; to build is what remains of the total, whether it is to be built or
 ported. Nothing remains: the last one, `autofill`, was application-shaped with existing source.
 It was a straight port: it already took every string as a prop and knows nothing about where its

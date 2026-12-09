@@ -1355,7 +1355,9 @@ code:
   `radix-ui` (ADR 0023: seven, and `nav`, whose flyout panel is an eighth importer and is
   private, so no consumer prop reaches its library part and what follows has nothing to act on
   there, and `date-picker`, the ninth, whose `DateField.tsx` is private too: a picker's other
-  props land on the field's text input, where a consumer's handlers run first and veto nothing) a
+  props land on the field's text input, where a consumer's handlers run first and veto nothing,
+  and `tooltip`, the tenth, whose trigger is the consumer's own element: a consumer's `onFocus`
+  or `onPointerMove` on it runs first and a `preventDefault()` there keeps the tooltip shut) a
   consumer handler that calls `preventDefault()` **does** veto the
   part's own, because that is the library's contract and it is kept; each of those suites pins
   the order and the veto. It does not reach the dialog's focus loop: a `preventDefault()` in an
@@ -1635,7 +1637,7 @@ code:
   component makes, because the record is the only thing a reviewer can check the component
   against afterwards.
 - **A layer comes from the scale in ADR 0018, never from what sits nearby.** The `z-` values
-  are 10, 20, 30, 40, 45, 50 and 55, each with the part that belongs there, and
+  are 10, 20, 30, 40, 45, 50, 55 and 60, each with the part that belongs there, and
   `packages/vue/src/stacking.test.ts` fails on any other. Read the ADR before giving a shell
   part a layer; a layer declared in CSS escapes the test.
 - **A decision that would surprise the next reader gets a file in `docs/decisions/`** —

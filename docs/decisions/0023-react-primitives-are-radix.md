@@ -542,3 +542,27 @@ own: it asks its owner to change the open state only when that state changes, be
 the input reaches the layer's document listener and then the field's keydown with no render between
 them (a range picker would otherwise commit a waiting start twice); and it does not read
 `defaultPrevented` for that, which would let a consumer's handler veto the field's close.
+
+## Amendment (2026-12-09): the tenth family, the tooltip
+
+`tooltip` is the tenth family allowed to import `radix-ui`, in `components/tooltip/Tooltip.tsx`: it
+takes the library's `Tooltip` parts (`Provider`, `Root`, `Trigger`, `Portal`, `Content`, `Arrow`)
+for what nobody should write twice: the hover and focus rules, the hoverable content, Escape as the
+topmost layer, and collision-aware positioning. The list in `src/primitives.test.ts` names the
+directory.
+
+**Each tooltip wraps its own `Provider`**, so that a consumer never has to place one, and the
+family keeps the skip window itself (`tooltip/skipWindow.ts`, a store read with
+`useSyncExternalStore`): the library's provider holds that window per provider, which would make it
+one window per tooltip, that is none. The Vue family keeps the same window in a module-level ref
+for the same reason.
+
+**The consumer's handlers on the trigger follow the library's contract**, as the seven primitive
+families' do: the consumer's `onFocus` or `onPointerMove` runs first, and a `preventDefault()` in
+it keeps the tooltip shut. The Vue trigger runs the consumer's handler first and does not veto
+(`packages/vue/src/handlerOrder.test.ts`), the same split the other overlay triggers have.
+
+**The library writes `aria-describedby` on the trigger and a child cannot take it away** (its merge
+adds the content's id to whatever the child says), so with `as="label"` the shell removes the
+attribute after each commit, because a label is read once and the open tooltip is then not also a
+description.
