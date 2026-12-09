@@ -53,20 +53,25 @@ const BODY = [
  * </script>`: no module, no import, nothing else to load. Following later OS scheme changes is
  * `initAppearance`'s job once the bundle runs, so call that as well, with the same options.
  *
- * Every option value is embedded as JSON with `<` escaped, so no value can close the script
- * element. The string is the same for the same options, so a content security policy can allow
+ * Every option value is embedded as JSON with `<`, U+2028 and U+2029 escaped, so no value can
+ * close the script element or break the script in an older engine. The string is the same for the same options, so a content security policy can allow
  * it by hash (`'sha256-…'` of the exact text) instead of `'unsafe-inline'`. Building it touches
  * neither `window` nor `document`, so a server render can call it.
  */
 export function appearanceBootScript(options: AppearanceBootOptions): string {
     const embedded = {
         prefix: String(options.prefix),
-        fallbackTheme: options.fallbackTheme ?? 'graphite',
+        fallbackTheme: String(options.fallbackTheme ?? 'graphite'),
         knownThemes: [...(options.knownThemes ?? [])].map(String),
         defaultMode: asThemePreference(options.defaultMode ?? 'light'),
         source: options.source === 'cookie' ? 'cookie' : 'localStorage',
     };
-    const json = JSON.stringify(embedded).replace(/</g, '\\u003c');
+    // `<` cannot close the element; U+2028 and U+2029, which `JSON.stringify` leaves raw, end a
+    // line inside a string literal in an engine older than ES2019, and this body is ES5.
+    const json = JSON.stringify(embedded)
+        .replace(/</g, '\\u003c')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
 
     return `(function(){try{var o=${json};${BODY}}catch(e){}})();`;
 }

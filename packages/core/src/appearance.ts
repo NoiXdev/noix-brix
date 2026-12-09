@@ -30,6 +30,12 @@ const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
  * before first paint, and a `write` that may return a promise (a server round trip, say). A
  * rejected write is swallowed, as a throwing one is: the choice stays applied for the page load,
  * just not remembered. A `read` that throws reads as nothing stored.
+ *
+ * `read` need not return what `write` was just given. An adapter that reads a snapshot the server
+ * rendered and posts its writes lags by a whole page load, and one whose write fails keeps the
+ * older value. Core therefore answers a key it wrote in this page load with the value it wrote,
+ * and asks the storage only for the keys it has not written; setting a storage forgets them.
+ * `localStorage`, the default, reads back what it was given and is asked every time.
  */
 export interface AppearanceStorage {
     read(key: string): string | null;
@@ -45,6 +51,14 @@ const LOCAL_STORAGE: AppearanceStorage = {
 let storage: AppearanceStorage = LOCAL_STORAGE;
 
 /**
+ * What core wrote, per key, to a storage other than `localStorage` in this page load. It answers
+ * before the storage does, so a lagging or failing adapter cannot make a control show a stale
+ * choice. Module state, like the storage in force and the listener set: a second copy of core in
+ * the tree has its own.
+ */
+const written = new Map<string, string>();
+
+/**
  * Choose where every `apply*`, `init*` and `initAppearance` reads and writes the choices from
  * now on: `cookieStorage()`, or an application's own adapter. `null` restores the default,
  * `localStorage`, which is also what a page that never calls this gets. The keys are the same
@@ -52,9 +66,12 @@ let storage: AppearanceStorage = LOCAL_STORAGE;
  */
 export function setAppearanceStorage(next: AppearanceStorage | null): void {
     storage = next ?? LOCAL_STORAGE;
+    written.clear();
 }
 
 function readStored(storageKey: string): string | null {
+    const remembered = written.get(storageKey);
+    if (remembered !== undefined) return remembered;
     try {
         return storage.read(storageKey);
     } catch {
@@ -65,13 +82,15 @@ function readStored(storageKey: string): string | null {
 /**
  * What the storage in force holds under `key`, for a control that shows the stored choice (the
  * appearance picker tells 'system' from the colour it resolves to this way). A storage that
- * throws reads as nothing stored, as it does for the `init*` functions.
+ * throws reads as nothing stored, as it does for the `init*` functions. A key core wrote in this
+ * page load answers with that value, whatever the storage reads (see `AppearanceStorage`).
  */
 export function readAppearance(key: string): string | null {
     return readStored(key);
 }
 
 function persist(storageKey: string, value: string): void {
+    if (storage !== LOCAL_STORAGE) written.set(storageKey, value);
     try {
         const written = storage.write(storageKey, value);
         if (written !== undefined && typeof (written as Promise<void>).then === 'function') {
@@ -99,6 +118,11 @@ export interface CookieStorageOptions {
 }
 
 const COOKIE_MAX_AGE = 31_536_000;
+
+/** A cookie attribute's value, cut at the first `;` so that it cannot add an attribute. */
+function attribute(value: string | undefined): string {
+    return (value ?? '').split(';')[0]!.trim();
+}
 const SAME_SITE = { lax: 'Lax', strict: 'Strict', none: 'None' } as const;
 
 /**
@@ -108,6 +132,10 @@ const SAME_SITE = { lax: 'Lax', strict: 'Strict', none: 'None' } as const;
  * host only; a parent domain shared by several hosts is the caller's `domain`. Names and values
  * are `encodeURIComponent`-encoded. Where `document` does not exist (a server render) it reads
  * `null` and writes nothing, so it can be created anywhere.
+ *
+ * `path` and `domain` are the application's own settings, not a user's input; each is cut at its
+ * first `;` all the same, so neither can add an attribute to the cookie. With two cookies of one
+ * name on different paths, `read` returns the first the browser lists.
  */
 export function cookieStorage(options: CookieStorageOptions = {}): AppearanceStorage {
     const maxAge =
@@ -115,6 +143,8 @@ export function cookieStorage(options: CookieStorageOptions = {}): AppearanceSto
             ? Math.max(0, Math.floor(options.maxAge))
             : COOKIE_MAX_AGE;
     const sameSite = SAME_SITE[options.sameSite ?? 'lax'] ?? SAME_SITE.lax;
+    const path = attribute(options.path) || '/';
+    const domain = attribute(options.domain);
 
     return {
         read(key) {
@@ -137,9 +167,9 @@ export function cookieStorage(options: CookieStorageOptions = {}): AppearanceSto
                 (typeof location !== 'undefined' && location.protocol === 'https:');
             const parts = [
                 `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
-                `Path=${options.path ?? '/'}`,
+                `Path=${path}`,
             ];
-            if (options.domain) parts.push(`Domain=${options.domain}`);
+            if (domain) parts.push(`Domain=${domain}`);
             parts.push(`Max-Age=${maxAge}`, `SameSite=${sameSite}`);
             if (secure) parts.push('Secure');
             document.cookie = parts.join('; ');

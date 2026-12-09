@@ -1185,7 +1185,7 @@
             "kind": "function",
             "signature": "(key: string) => string | null",
             "value": null,
-            "description": "What the storage in force holds under `key`, for a control that shows the stored choice (the appearance picker tells 'system' from the colour it resolves to this way). A storage that throws reads as nothing stored, as it does for the `init*` functions."
+            "description": "What the storage in force holds under `key`, for a control that shows the stored choice (the appearance picker tells 'system' from the colour it resolves to this way). A storage that throws reads as nothing stored, as it does for the `init*` functions. A key core wrote in this page load answers with that value, whatever the storage reads (see `AppearanceStorage`)."
           },
           {
             "name": "setAppearanceStorage",

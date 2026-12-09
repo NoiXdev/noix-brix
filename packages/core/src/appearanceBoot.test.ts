@@ -155,6 +155,24 @@ describe('appearanceBootScript', () => {
         expect(root().classList.contains('dark')).toBe(true);
     });
 
+    // Fails if: U+2028 or U+2029 reach the script raw. They end a line inside a string literal
+    // in an engine older than ES2019, which is a syntax error for the whole script.
+    it('escapes the two line separators', () => {
+        const script = appearanceBootScript({ prefix: 'a\u2028b', fallbackTheme: 'c\u2029d' });
+        expect(script).not.toMatch(/[\u2028\u2029]/);
+        expect(script).toContain('a\\u2028b');
+        boot({ prefix: 'a\u2028b', fallbackTheme: 'c\u2029d' });
+        expect(root().dataset.brixTheme).toBe('c\u2029d');
+    });
+
+    it('takes the fallback theme as a string', () => {
+        const script = appearanceBootScript({
+            prefix: 'k',
+            fallbackTheme: 7 as unknown as string,
+        });
+        expect(script).toContain('"fallbackTheme":"7"');
+    });
+
     it('survives a throwing storage', () => {
         vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
             throw new Error('storage disabled');

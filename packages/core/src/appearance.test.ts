@@ -726,7 +726,8 @@ describe('appearance', () => {
             expect(storage.map.get('k.mode')).toBe('dark');
             expect(localStorage.getItem('k.mode')).toBeNull();
 
-            m.applyTheme('light', 'k.mode');
+            // A fresh page load: nothing written yet in it, so the storage answers.
+            m.setAppearanceStorage(storage);
             storage.map.set('k.mode', 'dark');
             m.initTheme('k.mode');
             expect(storage.read).toHaveBeenCalledWith('k.mode');
@@ -746,7 +747,9 @@ describe('appearance', () => {
                 'k.theme',
             ]);
 
+            // A fresh page load: nothing written in it yet, so every key is asked for.
             resetDocument();
+            m.setAppearanceStorage(storage);
             m.initAppearance('k');
             expect(storage.read.mock.calls.map(([key]) => key)).toEqual([
                 'k.theme',
@@ -773,6 +776,55 @@ describe('appearance', () => {
                 },
                 write: () => {},
             });
+            expect(m.readAppearance('k.mode')).toBeNull();
+        });
+
+        // Fails if: a storage whose read lags its write (a server snapshot read back, a write
+        // posted to a server) answers the old value after a pick, which made the picker check
+        // Light on a dark page. Core answers with what it last wrote in this page load.
+        it('answers with what was last written, whatever a lagging storage reads', () => {
+            const snapshot: Record<string, string> = { 'k.mode': 'light' };
+            const write = vi.fn(() => Promise.resolve());
+            m.setAppearanceStorage({ read: (key) => snapshot[key] ?? null, write });
+
+            m.applyTheme('system', 'k.mode');
+            expect(write).toHaveBeenCalledWith('k.mode', 'system');
+            expect(m.readAppearance('k.mode')).toBe('system');
+
+            resetDocument();
+            m.initTheme('k.mode');
+            expect(m.readAppearance('k.mode')).toBe('system');
+            // Keys not written in this page load still come from the storage.
+            snapshot['k.theme'] = 'noix';
+            expect(m.readAppearance('k.theme')).toBe('noix');
+        });
+
+        it('remembers a write that failed, for the page load', () => {
+            m.setAppearanceStorage({
+                read: () => 'light',
+                write: () => {
+                    throw new Error('offline');
+                },
+            });
+            m.applyTheme('dark', 'k.mode');
+            expect(m.readAppearance('k.mode')).toBe('dark');
+        });
+
+        it('forgets what it wrote when another storage is set', () => {
+            m.setAppearanceStorage(mapStorage());
+            m.applyTheme('dark', 'k.mode');
+
+            const next = mapStorage();
+            next.map.set('k.mode', 'light');
+            m.setAppearanceStorage(next);
+            expect(m.readAppearance('k.mode')).toBe('light');
+        });
+
+        // localStorage reads back what it was given, so it is asked every time, as today: a page
+        // (or a suite) that clears it sees it cleared.
+        it('asks localStorage every time', () => {
+            m.applyTheme('dark', 'k.mode');
+            localStorage.clear();
             expect(m.readAppearance('k.mode')).toBeNull();
         });
 
@@ -804,17 +856,20 @@ describe('appearance', () => {
         });
 
         it('treats a throwing storage like a blocked one', () => {
-            m.setAppearanceStorage({
+            const blocked = {
                 read: () => {
                     throw new Error('blocked');
                 },
                 write: () => {
                     throw new Error('blocked');
                 },
-            });
+            };
+            m.setAppearanceStorage(blocked);
 
             expect(() => m.applyTheme('dark', 'k.mode')).not.toThrow();
             expect(isDark()).toBe(true);
+            // A fresh page load, which remembers nothing of the last one.
+            m.setAppearanceStorage(blocked);
             expect(() => m.initAppearance('k', 'noix')).not.toThrow();
             expect(root().dataset.brixTheme).toBe('noix');
             expect(isDark()).toBe(false);
@@ -899,6 +954,18 @@ describe('appearance', () => {
             vi.stubGlobal('location', { protocol: 'https:' });
             m.cookieStorage().write('k.mode', 'dark');
             expect(written[0]).toMatch(/; Secure$/);
+        });
+
+        // Fails if: a `;` in the path or the domain adds attributes of its own to the cookie.
+        it('keeps a path or a domain to one attribute each', () => {
+            const written = spyCookie();
+            m.cookieStorage({
+                path: '/app; Max-Age=0',
+                domain: 'workshop.example; Secure',
+            }).write('k.mode', 'dark');
+            expect(written).toEqual([
+                'k.mode=dark; Path=/app; Domain=workshop.example; Max-Age=31536000; SameSite=Lax',
+            ]);
         });
 
         it('encodes names and values', () => {

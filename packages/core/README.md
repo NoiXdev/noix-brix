@@ -1,13 +1,14 @@
 # @noix-dev/brix-core
 
 The framework-free half of Brix, a small design system for Tailwind CSS 4
-applications. Seven things, no dependencies:
+applications. Eight things, no dependencies:
 
 - **Appearance.** Applies the four choices a user makes about how an interface
   looks — the named theme, the colour mode, and the two density axes — to
   `document.documentElement`, and remembers each one in `localStorage`, or in the
-  storage `setAppearanceStorage` names (`cookieStorage` is one). `appearanceBootScript`
-  returns an inline script for the document's head that applies them before first paint.
+  storage `setAppearanceStorage` names (`cookieStorage` is one; a value written in a page load
+  is answered from that write, so a storage that reads back late shows no stale choice).
+  `appearanceBootScript` returns an inline script for the document's head that applies them before first paint.
 - **The label contract.** A typed set of interface strings an application fills
   with its own wording, with German and English catalogues to start from, so the
   components carry no hard-coded text. `mergeUiLabels` lays an application's
@@ -34,6 +35,9 @@ applications. Seven things, no dependencies:
   calendar of a time zone; `relativeTimeCadenceMs` and `relativeTimeRefreshMs` say how often and
   how soon such a text changes, and `subscribeRelativeTimeClock` is the one timer the whole document
   shares to keep every such text current.
+- **Breakpoints.** `BREAKPOINTS` holds the five viewport widths (`sm` 640 to `2xl` 1536, as
+  Tailwind's defaults) once, and `breakpointQuery` turns a name into its `(min-width: …)` query;
+  `useBreakpoint` in each component package follows it.
 
 Plain TypeScript, shipped as source, with no framework peer. Providing labels
 to a component tree and reading the toast queue are the job of the component
