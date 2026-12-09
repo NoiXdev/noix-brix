@@ -45,7 +45,9 @@ defineSlots<{
     status?: () => unknown;
 }>();
 const slots = useSlots();
-const grouped = computed(() => hasContent(slots.status));
+// Read per render, never in a `computed`: `useSlots()` is not reactive, so a computed would not
+// see a slot that appears, changes or goes after mount.
+const grouped = () => hasContent(slots.status);
 
 const labels = useUiLabels();
 
@@ -66,11 +68,11 @@ const title = computed(() => {
         :class="
             cn(
                 'text-muted-foreground px-2.5 py-1.5 text-[10px]',
-                grouped && 'flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5',
+                grouped() && 'flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5',
             )
         "
     >
-        <template v-if="grouped"
+        <template v-if="grouped()"
             ><span data-slot="build-stamp-build"
                 ><BuildStampLine :version="version" :commit="commit" /></span
             ><span

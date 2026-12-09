@@ -1,7 +1,7 @@
 import { provideUiLabels } from '../../labels';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { StatusDot } from '../status-dot';
 import BuildStamp from './BuildStamp.vue';
 import BuildStampLine from './BuildStampLine.vue';
@@ -100,6 +100,41 @@ describe('BuildStamp with status items', () => {
                 TODAY[index],
             ),
         );
+    });
+
+    it("renders today's markup with a consumer class and attribute", () => {
+        const wrapper = mount(BuildStamp, {
+            props: { version: '1.4.0', commit: '9c7faf4' },
+            attrs: { class: 'mt-auto', 'data-test': 'stamp' },
+        });
+        expect(wrapper.html({ raw: true })).toBe(
+            '<p data-slot="build-stamp" title="Build 1.4.0 · 9c7faf4" class="text-muted-foreground px-2.5 py-1.5 text-[10px] mt-auto" data-test="stamp">1.4.0<span class="font-mono"> · 9c7faf4</span></p>',
+        );
+    });
+
+    it('draws a status slot that appears, changes and goes after mount', async () => {
+        const known = ref(false);
+        const word = ref('Server');
+        const Host = defineComponent({
+            components: { BuildStamp, StatusDot },
+            setup: () => ({ known, word }),
+            template: `<BuildStamp version="1.4.0" commit="9c7faf4"
+                ><template v-if="known" #status
+                    ><StatusDot :label="word" tone="success" size="sm" /></template
+            ></BuildStamp>`,
+        });
+        const wrapper = mount(Host);
+        expect(wrapper.html({ raw: true })).toBe(TODAY[0]);
+        known.value = true;
+        await nextTick();
+        expect(wrapper.find('[data-slot="build-stamp-status"]').exists()).toBe(true);
+        expect(wrapper.get('[data-slot="status-dot-label"]').text()).toBe('Server');
+        word.value = 'Live updates';
+        await nextTick();
+        expect(wrapper.get('[data-slot="status-dot-label"]').text()).toBe('Live updates');
+        known.value = false;
+        await nextTick();
+        expect(wrapper.html({ raw: true })).toBe(TODAY[0]);
     });
 
     it('counts an empty slot as absent', () => {
