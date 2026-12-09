@@ -11,7 +11,15 @@
   "vue": {
     "package": "@noix-dev/brix-vue",
     "importPath": "@noix-dev/brix-vue",
-    "peers": ["@tiptap/extension-link", "@tiptap/starter-kit", "@tiptap/vue-3"],
+    "peers": [
+      "@tiptap/extension-image",
+      "@tiptap/extension-link",
+      "@tiptap/extension-mention",
+      "@tiptap/extension-table",
+      "@tiptap/pm",
+      "@tiptap/starter-kit",
+      "@tiptap/vue-3"
+    ],
     "components": [
       {
         "name": "CommentMessage",
@@ -317,7 +325,15 @@
       {
         "name": "CommentComposer",
         "importPath": "@noix-dev/brix-vue/comment-composer",
-        "peers": ["@tiptap/extension-link", "@tiptap/starter-kit", "@tiptap/vue-3"],
+        "peers": [
+          "@tiptap/extension-image",
+          "@tiptap/extension-link",
+          "@tiptap/extension-mention",
+          "@tiptap/extension-table",
+          "@tiptap/pm",
+          "@tiptap/starter-kit",
+          "@tiptap/vue-3"
+        ],
         "description": "The box a comment is written in: the editor, a footer carrying who will be able to read it, and the one button that posts it.",
         "domTarget": null,
         "props": [
@@ -463,7 +479,15 @@
   "react": {
     "package": "@noix-dev/brix-react",
     "importPath": "@noix-dev/brix-react",
-    "peers": ["@tiptap/core", "@tiptap/extension-link", "@tiptap/starter-kit"],
+    "peers": [
+      "@tiptap/core",
+      "@tiptap/extension-image",
+      "@tiptap/extension-link",
+      "@tiptap/extension-mention",
+      "@tiptap/extension-table",
+      "@tiptap/pm",
+      "@tiptap/starter-kit"
+    ],
     "components": [
       {
         "name": "CommentMessage",
@@ -818,7 +842,15 @@
       {
         "name": "CommentComposer",
         "importPath": "@noix-dev/brix-react/comment-composer",
-        "peers": ["@tiptap/core", "@tiptap/extension-link", "@tiptap/starter-kit"],
+        "peers": [
+          "@tiptap/core",
+          "@tiptap/extension-image",
+          "@tiptap/extension-link",
+          "@tiptap/extension-mention",
+          "@tiptap/extension-table",
+          "@tiptap/pm",
+          "@tiptap/starter-kit"
+        ],
         "description": "The box a comment is written in: the editor, a footer carrying who will be able to read it, and the one button that posts it.",
         "domTarget": null,
         "props": [

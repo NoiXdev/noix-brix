@@ -266,7 +266,17 @@ describe('the rich editor door', () => {
 
     it('declares all three editor libraries as optional peers, and as dev dependencies', () => {
         const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
-        for (const name of ['@tiptap/vue-3', '@tiptap/starter-kit', '@tiptap/extension-link']) {
+        for (const name of [
+            '@tiptap/vue-3',
+            '@tiptap/starter-kit',
+            '@tiptap/extension-link',
+            // The presets' five, each loaded with `import()` only for its prop.
+            '@tiptap/extension-image',
+            '@tiptap/extension-mention',
+            '@tiptap/extension-table',
+            '@tiptap/pm',
+            '@tiptap/suggestion',
+        ]) {
             expect(pkg.peerDependencies[name], name).toBeDefined();
             expect(pkg.peerDependenciesMeta[name], name).toEqual({ optional: true });
             // The suites need them, and a consumer who renders no editor must not.
@@ -321,8 +331,13 @@ describe('the comment composer door', () => {
             '@codemirror/view',
             '@internationalized/date',
             '@lezer/highlight',
+            '@tiptap/extension-image',
             '@tiptap/extension-link',
+            '@tiptap/extension-mention',
+            '@tiptap/extension-table',
+            '@tiptap/pm',
             '@tiptap/starter-kit',
+            '@tiptap/suggestion',
             '@tiptap/vue-3',
             'chart.js',
             'codemirror',

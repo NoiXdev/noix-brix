@@ -38,6 +38,32 @@ vi.mock('@tiptap/vue-3', async (importOriginal) => {
     return { ...real, Editor: CountingEditor };
 });
 
+/**
+ * The presets' libraries, recorded as they are loaded: an editor given none of the three presets
+ * must load none of them. Each is the real module; the factory only notes that it was asked for.
+ */
+const { loaded } = vi.hoisted(() => ({ loaded: new Set<string>() }));
+vi.mock('@tiptap/extension-mention', async (importOriginal) => {
+    loaded.add('@tiptap/extension-mention');
+    return importOriginal();
+});
+vi.mock('@tiptap/extension-table', async (importOriginal) => {
+    loaded.add('@tiptap/extension-table');
+    return importOriginal();
+});
+vi.mock('@tiptap/extension-image', async (importOriginal) => {
+    loaded.add('@tiptap/extension-image');
+    return importOriginal();
+});
+vi.mock('@tiptap/pm/state', async (importOriginal) => {
+    loaded.add('@tiptap/pm/state');
+    return importOriginal();
+});
+vi.mock('@tiptap/pm/view', async (importOriginal) => {
+    loaded.add('@tiptap/pm/view');
+    return importOriginal();
+});
+
 const mounted: VueWrapper[] = [];
 
 afterEach(() => {
@@ -1307,6 +1333,147 @@ describe('RichEditor', () => {
             wrapper.unmount();
             mounted.splice(mounted.indexOf(wrapper), 1);
             expect(() => insert('x')).not.toThrow();
+        });
+    });
+
+    describe('the presets', () => {
+        beforeEach(shimRangeRects);
+
+        /** The presets' editor is built once their libraries arrive, a little after the mount. */
+        async function mountWithPresets(props: InstanceType<typeof RichEditor>['$props']) {
+            const wrapper = mount(RichEditor, { props, attachTo: document.body });
+            mounted.push(wrapper);
+            for (let tries = 0; tries < 40 && editorOf(wrapper) === undefined; tries += 1) {
+                await settle();
+            }
+            return wrapper;
+        }
+
+        const PRESETS = {
+            mentions: { items: async () => [] },
+            tables: true,
+            upload: async () => ({ src: 'https://x.test/a.jpg' }),
+        } as const;
+
+        it('loads none of their libraries, and builds at once, when none is given', async () => {
+            loaded.clear();
+            const before = built.count;
+            const wrapper = mount(RichEditor, {
+                props: { modelValue: '<p>Bench 3</p>' },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            // Built in `onMounted`, synchronously: no wait for a library.
+            expect(built.count).toBe(before + 1);
+            await settle();
+            expect([...loaded]).toEqual([]);
+        });
+
+        it('draws what it drew without them: the same toolbar, content class and no region', async () => {
+            const wrapper = await mountEditor({ modelValue: '' });
+            const area = editableArea(wrapper).attributes('class') ?? '';
+            expect(area).not.toContain('data-type=mention');
+            expect(area).not.toContain('[&_th]');
+            expect(area).not.toContain('[&_img]');
+            expect(wrapper.find('[role="status"]').exists()).toBe(false);
+            expect(wrapper.find('[data-testid="rich-editor-table"]').exists()).toBe(false);
+            expect(editableArea(wrapper).attributes('aria-expanded')).toBeUndefined();
+        });
+
+        it('loads each library only for its own prop', async () => {
+            loaded.clear();
+            await mountWithPresets({ modelValue: '', tables: true });
+            expect([...loaded].sort()).toEqual(['@tiptap/extension-table']);
+            loaded.clear();
+            await mountWithPresets({ modelValue: '', mentions: PRESETS.mentions });
+            expect([...loaded].sort()).toEqual([
+                '@tiptap/extension-mention',
+                '@tiptap/pm/state',
+                '@tiptap/pm/view',
+            ]);
+        });
+
+        it('builds no editor when it is unmounted before the libraries arrive', async () => {
+            const before = built.count;
+            const wrapper = mount(RichEditor, {
+                props: { modelValue: '', tables: true },
+                attachTo: document.body,
+            });
+            wrapper.unmount();
+            await settle();
+            await settle();
+            expect(built.count).toBe(before);
+        });
+
+        it('holds every node they add to its named attributes, with a feature list', async () => {
+            const wrapper = await mountWithPresets({ modelValue: '', features: [], ...PRESETS });
+            const editor = editorOf(wrapper);
+            const attrs = (name: string) =>
+                Object.keys(editor.schema.nodes[name]?.spec.attrs ?? {}).sort();
+            expect(Object.keys(editor.schema.nodes).sort()).toEqual([
+                'doc',
+                'hardBreak',
+                'image',
+                'mention',
+                'paragraph',
+                'table',
+                'tableCell',
+                'tableHeader',
+                'tableRow',
+                'text',
+            ]);
+            expect(Object.keys(editor.schema.marks)).toEqual([]);
+            expect(attrs('mention')).toEqual(['id', 'label']);
+            expect(attrs('image')).toEqual(['alt', 'src']);
+            expect(attrs('table')).toEqual([]);
+            expect(attrs('tableRow')).toEqual([]);
+            expect(attrs('tableCell')).toEqual(['colspan', 'rowspan']);
+            expect(attrs('tableHeader')).toEqual(['colspan', 'rowspan']);
+        });
+
+        it('holds them to the same attributes without a feature list', async () => {
+            const wrapper = await mountWithPresets({ modelValue: '', ...PRESETS });
+            const editor = editorOf(wrapper);
+            const attrs = (name: string) =>
+                Object.keys(editor.schema.nodes[name]?.spec.attrs ?? {}).sort();
+            expect(attrs('mention')).toEqual(['id', 'label']);
+            expect(attrs('image')).toEqual(['alt', 'src']);
+            expect(attrs('tableCell')).toEqual(['colspan', 'rowspan']);
+            // Today's kit is untouched beside them.
+            expect(Object.keys(editor.schema.marks.link?.spec.attrs ?? {}).sort()).toEqual([
+                'class',
+                'href',
+                'rel',
+                'target',
+                'title',
+            ]);
+        });
+
+        it('drops every hostile attribute pasted into the nodes they add', async () => {
+            const wrapper = await mountWithPresets({
+                modelValue: '',
+                features: ['bold', 'link'],
+                ...PRESETS,
+            });
+            const editor = editorOf(wrapper);
+            editor.view.pasteHTML(
+                '<p><span data-type="mention" data-id="jb" data-label="Jonas Brandt" ' +
+                    'data-mention-suggestion-char="!" onclick="x()" style="color:red" class="zz">@Jonas Brandt</span></p>' +
+                    '<img src="javascript:alert(1)" onerror="x()">' +
+                    '<img src="https://x.test/a.jpg" alt="Hub" style="width:1px" onload="y()">' +
+                    '<table style="width:1px" onmouseover="z()"><tbody><tr>' +
+                    '<td colspan="99999" rowspan="-4" style="background:url(javascript:x)" onclick="w()">' +
+                    '<a href="javascript:alert(2)">Spokes</a></td></tr></tbody></table>',
+                new Event('paste') as ClipboardEvent,
+            );
+            await settle();
+            const html = editor.getHTML();
+            expect(html).toContain(
+                '<span data-type="mention" data-id="jb" data-label="Jonas Brandt">@Jonas Brandt</span>',
+            );
+            expect(html).toContain('<img src="https://x.test/a.jpg" alt="Hub">');
+            expect(html).toContain('colspan="20"');
+            expect(html).not.toMatch(/javascript:|on[a-z]+=|style=|class=|rowspan|suggestion-char/);
         });
     });
 

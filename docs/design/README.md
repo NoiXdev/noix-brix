@@ -3991,3 +3991,74 @@ over a scrim rather than the page, which no row measures (`docs/residuals.md`).
   drag chain to the page, and Space or PageDown with the panel focused scroll it too, visibly
   under the 3px blur), and the overlay at phone width (the panel is `max-w-full` inside 20px of
   padding).
+
+## RichEditor: mentions, a table menu and uploads (2026-12-10)
+
+Built from the approved stage 3 additions page (`stage-3d-additions.html`, "Rich editor").
+
+- **The mention list** is the menu panel (`menuPanelClass`) with menu rows: a 22px round
+  `RecordAvatar`, the name, a second line in the menu hint's ink, and a hint footer at 11px. It is
+  placed by the suggestion library at the caret, not by the popover shell, because the focus stays
+  in the text. The atom is the info tone: `--primary-on-wash` on a 10% `--primary` wash, weight 600.
+- **The table menu** is the shipped `Menu`, on one toolbar button after the built-in groups behind
+  a separator; the toolbar wraps when it is there. The size grid is 6 × 6 cells of 16px with a 3px
+  gap; the cells up to the pointed one take a 10% `--primary` wash and a `--primary` edge, and the
+  readout under the grid is `3 × 2`. A table's header row is a 50% `--muted` wash at weight 600; a
+  selected cell takes a 10% `--primary` wash and a 2px `--primary` inset ring.
+- **The upload block** is a 40% `--muted` block with a 20px spinner (a `--primary` arc on a
+  `--border` ring, still under reduced motion), the file's name, a 4px bar on the `--muted` track
+  and a cancel button; a failed one is the danger tone's wash and edge with the reason, Try again
+  and Remove. Deviation: the spinner's arc is measured against full `--muted` (the toast track's
+  entry), the lower bound of its 40% block, because an indicator's ground cannot be a wash.
+- **A preset that cannot be loaded** draws no look of its own. Rule (fix wave 2): the editor is
+  built without the presets and read-only, and is made editable only when the value round-trips
+  through the plain schema unchanged (its HTML read back equals the value, both read through the
+  same HTML parser). Otherwise it stays read-only, its toolbar disabled (`opacity-50`, the
+  control-state recipe), shows what the plain schema can draw and reports no value change, so a
+  stored mention, table or picture is never saved away. `preset-error` / `onPresetError` is
+  called once either way. While the presets load there is no editable area and nothing is
+  reported.
+- **Where the mention list goes**: it keeps the library's `bottom-start` with `flip`, and adds a
+  shift of the family's own (`keepInViewport`, 8px from the viewport's side edges), because the
+  panel is 256px wide whatever the caret's distance from the edge.
+
+## CodeEditor: diagnostics, a problem list, a Tab hint and a code-surface fallback (2026-12-10)
+
+Built from the approved stage 3 additions page (`stage-3d-additions.html`, "Code editor").
+
+- **The marks** are the lint library's, restyled on the code surface: a 16px column before the
+  line numbers (`Prec.highest`), a cross for an error in `--syntax-invalid`, a triangle for a
+  warning in `--syntax-attribute`, a circle for a hint in `--syntax-meta`, and a wavy underline
+  under the span in the same role. The hover tooltip takes the shipped tooltip's colours.
+- **The problem list** sits at the foot of the surface, on `--code-surface` behind a 15% rule of
+  the code ink, in 12px mono: the mark, `line:column` in the 55% ink, then the message. Each row
+  is a `type="button"` whose name is the whole sentence; a press moves the caret and focuses the
+  editor. A row under the pointer takes a 10% wash of the code ink.
+- **The Tab hint** is a line in the surface's lower right corner while the editor has the focus,
+  in the 55% ink, with the keys as chips (`--code-foreground` on a 10% wash of itself). The
+  content gets 26px of room at its foot so the hint covers no text.
+- **The fallback text area** now draws on `--code-surface` in `--code-foreground`, with its caret
+  in the same ink and its placeholder at 55%, instead of the text field's look.
+
+Deviations: the hint is off by default (`tabHint="none"`), because the editor does not take Tab
+itself; the page shows it on, beside an editor given Tab indentation.
+
+## Comments: events in the thread and attachment boxes (2026-12-10)
+
+Built from the approved stage 3 additions page (`stage-3d-additions.html`, "Comments").
+
+- **The event row**: the 24px tone marker (the tone's 10% wash under its on-wash ink, `--muted`
+  under `--foreground` for `neutral`) centred in the avatar's 34px column, a 13px glyph or a 6px
+  dot in it, the actor at weight 600, the text, and the time at the row's end in a message's
+  timestamp classes. 12.5px, one line that wraps. No answers, no actions, no tab stop.
+- **A state change** is the caller's content through the `event` slot (two `Badge`s and an arrow,
+  with a hidden "to"), not a field; the page shows it.
+- **Attachments, variant A**: `CommentAttachments` (a `ul`, flex-wrap, 10px gap) of
+  `CommentAttachment` boxes: 1px `--border`, 8px radius, 6 × 10 × 6 × 8 padding, at most 280px, a
+  28px picture or a 16px file glyph in `--muted-foreground`, the name as a cut link in
+  `--primary-on-wash` at weight 600 with a 3px underline offset, the size in 11px muted tabular
+  figures.
+- **The mention atom** in a message body wears the rich editor's mention utilities.
+
+Deviations: the size is formatted in decimal units with a point (`1.2 MB`) in every locale; the
+default marker glyph is a dot, the page's glyphs are the caller's through `event-icon`.

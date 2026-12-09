@@ -19,6 +19,11 @@ export interface EditorInputs {
     restricted: boolean;
     /** The consumer's own extensions, after the kit and the link. Read at the build. */
     extensions: readonly AnyExtension[];
+    /**
+     * The presets' extensions, loaded with `import()`: given, the editor is built once they have
+     * arrived, between the kit and the consumer's own. Read at the build.
+     */
+    presets?: () => Promise<AnyExtension[]>;
 }
 
 /**
@@ -49,6 +54,12 @@ export interface EditorInputs {
  * `value` GONE. A parent that stops giving a value (`undefined` after a string) hands the
  * document to the editor: it stays as it is, nothing is re-seeded, and edits are still reported.
  * A later string is a value from outside again.
+ *
+ * WITH A PRESET THE BUILD WAITS. `presets` loads libraries with `import()`, so the effect starts
+ * the load and builds when it resolves. The flag that stops a cleaned-up run from building
+ * belongs to that run: StrictMode's first run is cleaned up before its load resolves and builds
+ * nothing, and the second builds the one editor. Without a preset the build is synchronous, as it
+ * was before the presets existed.
  *
  * `kitOptions`, `restricted` and `extensions` are read at the build, as `defaultValue` is: the schema of a
  * running editor cannot change, so a later change does nothing.
@@ -82,26 +93,39 @@ export function useEditorInstance(inputs: EditorInputs): {
     useEffect(() => {
         const host = hostRef.current;
         if (host === null) return;
-        const { value, defaultValue, attributes, kitOptions, restricted, extensions } =
-            latestRef.current;
-        const built = new Editor({
-            element: host,
-            // Read here rather than at the first render, so a value that arrived in between is
-            // the one seeded.
-            content: value ?? defaultValue ?? '',
-            extensions: [...editorKit(kitOptions, restricted), ...extensions],
-            editorProps: { attributes },
-            onUpdate: ({ editor: changed }) => latestRef.current.onUpdate(changed.getHTML()),
-            onTransaction: () => bump(),
-        });
-        editorRef.current = built;
-        lastValueRef.current = value;
-        appliedKeyRef.current = JSON.stringify(attributes);
-        setEditor(built);
+        let built: Editor | null = null;
+        let cleaned = false;
+        const build = (added: readonly AnyExtension[]) => {
+            const { value, defaultValue, attributes, kitOptions, restricted, extensions } =
+                latestRef.current;
+            built = new Editor({
+                element: host,
+                // Read here rather than at the first render, so a value that arrived in between
+                // is the one seeded.
+                content: value ?? defaultValue ?? '',
+                extensions: [...editorKit(kitOptions, restricted), ...added, ...extensions],
+                editorProps: { attributes: latestRef.current.attributes },
+                onUpdate: ({ editor: changed }) => latestRef.current.onUpdate(changed.getHTML()),
+                onTransaction: () => bump(),
+            });
+            editorRef.current = built;
+            lastValueRef.current = value;
+            appliedKeyRef.current = JSON.stringify(attributes);
+            setEditor(built);
+        };
+        const { presets } = latestRef.current;
+        if (presets === undefined) build([]);
+        else
+            void presets().then((added) => {
+                if (!cleaned) build(added);
+            });
         return () => {
-            built.destroy();
-            if (editorRef.current === built) editorRef.current = null;
-            setEditor((current) => (current === built ? null : current));
+            cleaned = true;
+            const done = built as Editor | null;
+            if (done === null) return;
+            done.destroy();
+            if (editorRef.current === done) editorRef.current = null;
+            setEditor((current) => (current === done ? null : current));
         };
     }, []);
 

@@ -12,16 +12,20 @@ if (typeof Range.prototype.getClientRects !== 'function') {
     Range.prototype.getBoundingClientRect = () => new DOMRect();
 }
 
+const areas = () => [...document.querySelectorAll<HTMLElement>('[contenteditable="true"]')];
+const boxes = () => [...document.querySelectorAll<HTMLElement>('[data-slot="rich-editor"]')];
+
 /** The editors are built in `onMounted`, and their content moved in on the next tick. */
 const page = async () => {
     const wrapper = mount(RichEditorView, { attachTo: document.body });
     await flushPromises();
+    // The three preset demos build once their libraries have arrived through `import()`.
+    for (let tries = 0; tries < 100 && areas().length < 12; tries += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+    }
     await new Promise((resolve) => setTimeout(resolve, 15));
     return wrapper;
 };
-
-const areas = () => [...document.querySelectorAll<HTMLElement>('[contenteditable="true"]')];
-const boxes = () => [...document.querySelectorAll<HTMLElement>('[data-slot="rich-editor"]')];
 
 describe('the rich editor page', () => {
     it('renders its sections in order, and the family it takes its facts from', async () => {
@@ -35,6 +39,9 @@ describe('the rich editor page', () => {
             'An allowlist',
             'Remove formatting',
             "The workshop's own buttons",
+            'Mentions',
+            'A table',
+            'Pictures by upload',
             'Empty',
             'Asking for a link',
             'Beside the fields it ships with',
@@ -43,8 +50,8 @@ describe('the rich editor page', () => {
         ].map((title) => text.indexOf(title));
         expect(at.every((index) => index >= 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);
-        expect(boxes()).toHaveLength(9);
-        expect(areas()).toHaveLength(9);
+        expect(boxes()).toHaveLength(12);
+        expect(areas()).toHaveLength(12);
     });
 
     it('drops what the allowlist leaves out, and draws the workshop’s buttons last', async () => {
@@ -78,8 +85,16 @@ describe('the rich editor page', () => {
     it('marks the empty work-done field invalid', async () => {
         const view = await page();
 
-        expect(boxes()[8]!.getAttribute('aria-invalid')).toBe('true');
-        expect(areas()[8]!.getAttribute('aria-invalid')).toBe('true');
+        expect(boxes()[11]!.getAttribute('aria-invalid')).toBe('true');
+        expect(areas()[11]!.getAttribute('aria-invalid')).toBe('true');
         expect(view.text()).toContain('Write what was done on the bike.');
+    });
+
+    it('draws the three presets: a mention atom, a table with its menu, an upload region', async () => {
+        await page();
+        expect(areas()[5]!.querySelector('[data-type="mention"][data-id="ml"]')).not.toBeNull();
+        expect(areas()[6]!.querySelectorAll('th')).toHaveLength(3);
+        expect(boxes()[6]!.querySelector('[data-testid="rich-editor-table"]')).not.toBeNull();
+        expect(boxes()[7]!.querySelector('[role="status"]')).not.toBeNull();
     });
 });

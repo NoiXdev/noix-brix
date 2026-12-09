@@ -4,11 +4,14 @@ import {
     RichEditor,
     type RichEditorAction,
     type RichEditorFeature,
+    type RichEditorMentionItem,
+    type RichEditorUpload,
 } from '@noix-dev/brix-vue/rich-editor';
 import { computed, defineComponent, h, nextTick, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
+import rearHub from '../assets/rear-hub.svg';
 
 /**
  * The page has to draw every rule the content styles carry, because the toolbar reaches six of
@@ -133,6 +136,55 @@ const workshopActions = computed<RichEditorAction[]>(() => [
     },
 ]);
 
+/** The bench's mechanics, answered after a short wait as a server would. */
+const MECHANICS: readonly RichEditorMentionItem[] = [
+    { id: 'jb', label: 'Jonas Brandt', secondary: 'Wheels' },
+    { id: 'ml', label: 'Mara Linden', secondary: 'Wheels and brakes' },
+    { id: 'mv', label: 'Marek Vogel', secondary: 'Suspension' },
+    { id: 'th', label: 'Tilda Hahn', secondary: 'Front desk' },
+];
+const mentions = {
+    items: (query: string, { signal }: { signal: AbortSignal }) =>
+        new Promise<readonly RichEditorMentionItem[]>((resolve) => {
+            const timer = setTimeout(() => {
+                const wanted = query.toLowerCase();
+                resolve(MECHANICS.filter((item) => item.label.toLowerCase().includes(wanted)));
+            }, 120);
+            signal.addEventListener('abort', () => clearTimeout(timer));
+        }),
+};
+const handover = ref(
+    '<p>Handed over to <span data-type="mention" data-id="ml" data-label="Mara Linden">@Mara Linden</span> for the brake bleed. Type @ to name someone else.</p>',
+);
+
+const partsTable = ref(
+    '<p>Parts for job 1042:</p><table><tbody>' +
+        '<tr><th><p>Part</p></th><th><p>Qty</p></th><th><p>Price</p></th></tr>' +
+        '<tr><td><p>Freehub body</p></td><td><p>1</p></td><td><p>38.00</p></td></tr>' +
+        '<tr><td><p>Spoke, 292 mm</p></td><td><p>4</p></td><td><p>6.40</p></td></tr>' +
+        '</tbody></table>',
+);
+
+/**
+ * A stand-in for a server: the bar fills over a second and a half, a file over 2 MB fails with
+ * the server's own reason, and a picture comes back as the page's own drawing of a hub.
+ */
+const upload: RichEditorUpload = (file, { progress, signal }) =>
+    new Promise((resolve, reject) => {
+        let done = 0;
+        const timer = setInterval(() => {
+            done += 0.1;
+            progress(Math.min(done, 1));
+            if (done < 1) return;
+            clearInterval(timer);
+            if (file.size > 2_000_000) reject(new Error('The file is larger than 2 MB.'));
+            else if (file.type.startsWith('image/')) resolve({ src: rearHub, alt: file.name });
+            else resolve({ src: `https://example.com/files/${encodeURIComponent(file.name)}` });
+        }, 150);
+        signal.addEventListener('abort', () => clearInterval(timer));
+    });
+const crackReport = ref('<p>The crack runs along the flange. Paste or drop a photo here.</p>');
+
 const workDone = ref('');
 // An emptied editor still holds an empty paragraph, so the check reads the text, not the HTML.
 const workDoneMissing = computed(() => workDone.value.replace(/<[^>]*>/g, '').trim() === '');
@@ -181,6 +233,9 @@ function press(testid: string): void {
     button.click();
 }
 
+const tableMenu = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>('[data-testid="rich-editor-table-menu"]');
+
 const openStates: OpenState[] = [
     {
         name: 'the link dialog open',
@@ -196,6 +251,25 @@ const openStates: OpenState[] = [
                 .querySelector<HTMLButtonElement>('[data-testid="rich-editor-link-cancel"]')
                 ?.click();
             await until(false);
+        },
+    },
+    {
+        name: 'the table menu open',
+        open: async () => {
+            document.querySelector<HTMLButtonElement>('[data-testid="rich-editor-table"]')?.click();
+            for (let tries = 0; tries < 20 && tableMenu() === null; tries += 1) {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+            }
+            if (tableMenu() === null) throw new Error('the table button opened no menu');
+        },
+        close: async () => {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            tableMenu()?.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+            );
+            for (let tries = 0; tries < 20 && tableMenu() !== null; tries += 1) {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+            }
         },
     },
 ];
@@ -271,6 +345,40 @@ const openStates: OpenState[] = [
                     :toolbar-actions="workshopActions"
                     class="max-w-2xl"
                 />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Mentions"
+                note="`mentions` opens a list under the caret on `@`, in the menu panel's look: a
+                      22px avatar, the name and a second line. The text keeps the focus; the arrows
+                      move through the list and stop at both ends, Enter or Tab inserts the name as
+                      one atom in the info tone, Escape closes the list and leaves what was typed.
+                      The list is a listbox the text names through `aria-activedescendant`, and its
+                      count is said once in a polite region."
+            >
+                <RichEditor v-model="handover" :mentions="mentions" class="max-w-2xl" />
+            </DemoBlock>
+
+            <DemoBlock
+                title="A table"
+                note="`tables` adds a Table menu at the end of the toolbar: a 6 × 6 grid to pick a
+                      size, a row for the default 3 × 3, the row and column commands, the header row
+                      and Delete table, each disabled where it cannot run. The header row sits on a
+                      50% `--muted` wash at weight 600; a selected cell takes a 10% `--primary` wash
+                      and a 2px `--primary` edge."
+            >
+                <RichEditor v-model="partsTable" tables class="max-w-2xl" />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Pictures by upload"
+                note="`upload` takes a pasted or dropped file to the caller's callback. While it
+                      runs a block in the text shows its name, a spinner and a bar on the `--muted`
+                      track, with a cancel button; a failed one keeps the server's reason with Try
+                      again and Remove; a picture that arrives is placed where the block was. Files
+                      over 2 MB fail here, on purpose."
+            >
+                <RichEditor v-model="crackReport" :upload="upload" class="max-w-2xl" />
             </DemoBlock>
         </template>
 

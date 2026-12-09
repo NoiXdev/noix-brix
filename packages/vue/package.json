@@ -46,8 +46,13 @@
     "@codemirror/view": "^6.44.2",
     "@internationalized/date": "^3.12.4",
     "@lezer/highlight": "^1.2.5",
+    "@tiptap/extension-image": "^3.35.1",
     "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/extension-mention": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
+    "@tiptap/suggestion": "^3.35.1",
     "@tiptap/vue-3": "^3.35.1",
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^6.0.10",
@@ -70,8 +75,13 @@
     "@codemirror/view": "^6.44.2",
     "@internationalized/date": "^3.12.4",
     "@lezer/highlight": "^1.2.5",
+    "@tiptap/extension-image": "^3.35.1",
     "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/extension-mention": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
+    "@tiptap/suggestion": "^3.35.1",
     "@tiptap/vue-3": "^3.35.1",
     "chart.js": "^4.6.1",
     "codemirror": "^6.0.2",
@@ -96,10 +106,25 @@
     "@lezer/highlight": {
       "optional": true
     },
+    "@tiptap/extension-image": {
+      "optional": true
+    },
     "@tiptap/extension-link": {
       "optional": true
     },
+    "@tiptap/extension-mention": {
+      "optional": true
+    },
+    "@tiptap/extension-table": {
+      "optional": true
+    },
+    "@tiptap/pm": {
+      "optional": true
+    },
     "@tiptap/starter-kit": {
+      "optional": true
+    },
+    "@tiptap/suggestion": {
       "optional": true
     },
     "@tiptap/vue-3": {

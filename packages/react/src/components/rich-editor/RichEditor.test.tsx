@@ -38,6 +38,32 @@ vi.mock('@tiptap/core', async (importOriginal) => {
     return { ...real, Editor: CountingEditor };
 });
 
+/**
+ * The presets' libraries, recorded as they are loaded: an editor given none of the three presets
+ * must load none of them. Each is the real module; the factory only notes that it was asked for.
+ */
+const { loaded } = vi.hoisted(() => ({ loaded: new Set<string>() }));
+vi.mock('@tiptap/extension-mention', async (importOriginal) => {
+    loaded.add('@tiptap/extension-mention');
+    return importOriginal();
+});
+vi.mock('@tiptap/extension-table', async (importOriginal) => {
+    loaded.add('@tiptap/extension-table');
+    return importOriginal();
+});
+vi.mock('@tiptap/extension-image', async (importOriginal) => {
+    loaded.add('@tiptap/extension-image');
+    return importOriginal();
+});
+vi.mock('@tiptap/pm/state', async (importOriginal) => {
+    loaded.add('@tiptap/pm/state');
+    return importOriginal();
+});
+vi.mock('@tiptap/pm/view', async (importOriginal) => {
+    loaded.add('@tiptap/pm/view');
+    return importOriginal();
+});
+
 installDomShims();
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -45,6 +71,7 @@ type Props = ComponentProps<typeof RichEditor>;
 interface Handle {
     readonly editor: Editor | null;
     insertText(text: string): void;
+    insertFiles(files: readonly File[]): void;
 }
 
 afterEach(() => {
@@ -1507,6 +1534,153 @@ describe('RichEditor', () => {
             act(() => editorOf(handle).destroy());
 
             expect(() => live.insertText('x')).not.toThrow();
+        });
+    });
+
+    describe('the presets', () => {
+        beforeEach(shimRangeRects);
+
+        /** The presets' editor is built once their libraries arrive, a little after the mount. */
+        async function mountWithPresets(props: Props) {
+            const view = mountEditor(props);
+            for (let tries = 0; tries < 40 && view.handle.current?.editor == null; tries += 1) {
+                await settle();
+            }
+            return view;
+        }
+
+        const PRESETS = {
+            mentions: { items: async () => [] },
+            tables: true,
+            upload: async () => ({ src: 'https://x.test/a.jpg' }),
+        } as const;
+
+        it('loads none of their libraries, and builds in the effect, when none is given', async () => {
+            loaded.clear();
+            const before = life.built;
+            const { handle } = mountEditor({ value: '<p>Bench 3</p>' });
+            // Built in the mount's own effect, synchronously: no wait for a library.
+            expect(life.built).toBe(before + 1);
+            expect(handle.current?.editor).not.toBeNull();
+            await settle();
+            expect([...loaded]).toEqual([]);
+        });
+
+        it('draws what it drew without them: the same toolbar, content class and no region', async () => {
+            const { container } = mountEditor({ value: '' });
+            await settle();
+            const area = editableArea(container).className;
+            expect(area).not.toContain('data-type=mention');
+            expect(area).not.toContain('[&_th]');
+            expect(area).not.toContain('[&_img]');
+            expect(container.querySelector('[role="status"]')).toBeNull();
+            expect(container.querySelector('[data-testid="rich-editor-table"]')).toBeNull();
+            expect(editableArea(container).getAttribute('aria-expanded')).toBeNull();
+        });
+
+        it('loads each library only for its own prop', async () => {
+            loaded.clear();
+            const first = await mountWithPresets({ value: '', tables: true });
+            expect([...loaded].sort()).toEqual(['@tiptap/extension-table']);
+            first.unmount();
+            loaded.clear();
+            await mountWithPresets({ value: '', mentions: PRESETS.mentions });
+            expect([...loaded].sort()).toEqual([
+                '@tiptap/extension-mention',
+                '@tiptap/pm/state',
+                '@tiptap/pm/view',
+            ]);
+        });
+
+        it('builds one editor under StrictMode, and none when unmounted before the load', async () => {
+            const before = life.built;
+            const strict = render(
+                <StrictMode>
+                    <RichEditor value="" tables />
+                </StrictMode>,
+            );
+            for (let tries = 0; tries < 40 && life.built === before; tries += 1) await settle();
+            await settle();
+            expect(life.built - before).toBe(1);
+            strict.unmount();
+            const after = life.built;
+            const gone = mountEditor({ value: '', tables: true });
+            gone.unmount();
+            await settle();
+            await settle();
+            expect(life.built).toBe(after);
+        });
+
+        it('holds every node they add to its named attributes, with a feature list', async () => {
+            const { handle } = await mountWithPresets({ value: '', features: [], ...PRESETS });
+            const editor = editorOf(handle);
+            const attrs = (name: string) =>
+                Object.keys(editor.schema.nodes[name]?.spec.attrs ?? {}).sort();
+            expect(Object.keys(editor.schema.nodes).sort()).toEqual([
+                'doc',
+                'hardBreak',
+                'image',
+                'mention',
+                'paragraph',
+                'table',
+                'tableCell',
+                'tableHeader',
+                'tableRow',
+                'text',
+            ]);
+            expect(Object.keys(editor.schema.marks)).toEqual([]);
+            expect(attrs('mention')).toEqual(['id', 'label']);
+            expect(attrs('image')).toEqual(['alt', 'src']);
+            expect(attrs('table')).toEqual([]);
+            expect(attrs('tableRow')).toEqual([]);
+            expect(attrs('tableCell')).toEqual(['colspan', 'rowspan']);
+            expect(attrs('tableHeader')).toEqual(['colspan', 'rowspan']);
+        });
+
+        it('holds them to the same attributes without a feature list', async () => {
+            const { handle } = await mountWithPresets({ value: '', ...PRESETS });
+            const editor = editorOf(handle);
+            const attrs = (name: string) =>
+                Object.keys(editor.schema.nodes[name]?.spec.attrs ?? {}).sort();
+            expect(attrs('mention')).toEqual(['id', 'label']);
+            expect(attrs('image')).toEqual(['alt', 'src']);
+            expect(attrs('tableCell')).toEqual(['colspan', 'rowspan']);
+            expect(Object.keys(editor.schema.marks.link?.spec.attrs ?? {}).sort()).toEqual([
+                'class',
+                'href',
+                'rel',
+                'target',
+                'title',
+            ]);
+        });
+
+        it('drops every hostile attribute pasted into the nodes they add', async () => {
+            const { handle } = await mountWithPresets({
+                value: '',
+                features: ['bold', 'link'],
+                ...PRESETS,
+            });
+            const editor = editorOf(handle);
+            act(() => {
+                editor.view.pasteHTML(
+                    '<p><span data-type="mention" data-id="jb" data-label="Jonas Brandt" ' +
+                        'data-mention-suggestion-char="!" onclick="x()" style="color:red" class="zz">@Jonas Brandt</span></p>' +
+                        '<img src="javascript:alert(1)" onerror="x()">' +
+                        '<img src="https://x.test/a.jpg" alt="Hub" style="width:1px" onload="y()">' +
+                        '<table style="width:1px" onmouseover="z()"><tbody><tr>' +
+                        '<td colspan="99999" rowspan="-4" style="background:url(javascript:x)" onclick="w()">' +
+                        '<a href="javascript:alert(2)">Spokes</a></td></tr></tbody></table>',
+                    new Event('paste') as ClipboardEvent,
+                );
+            });
+            await settle();
+            const html = editor.getHTML();
+            expect(html).toContain(
+                '<span data-type="mention" data-id="jb" data-label="Jonas Brandt">@Jonas Brandt</span>',
+            );
+            expect(html).toContain('<img src="https://x.test/a.jpg" alt="Hub">');
+            expect(html).toContain('colspan="20"');
+            expect(html).not.toMatch(/javascript:|on[a-z]+=|style=|class=|rowspan|suggestion-char/);
         });
     });
 

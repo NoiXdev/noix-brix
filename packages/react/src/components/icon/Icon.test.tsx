@@ -64,6 +64,7 @@ import { Heading6Icon } from './Heading6Icon';
 import { Undo2Icon } from './Undo2Icon';
 import { XIcon } from './XIcon';
 import { UploadIcon } from './UploadIcon';
+import { TableIcon } from './TableIcon';
 import { ZoomInIcon } from './ZoomInIcon';
 import { ZoomOutIcon } from './ZoomOutIcon';
 
@@ -103,6 +104,7 @@ const ICONS = [
     ['MenuIcon', MenuIcon],
     ['FilterIcon', FilterIcon],
     ['WifiOffIcon', WifiOffIcon],
+    ['TableIcon', TableIcon],
     ['PenLineIcon', PenLineIcon],
     ['PlusIcon', PlusIcon],
     ['EllipsisIcon', EllipsisIcon],

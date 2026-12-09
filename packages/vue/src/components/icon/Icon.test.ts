@@ -19,6 +19,7 @@ import StarIcon from './StarIcon.vue';
 import TriangleAlertIcon from './TriangleAlertIcon.vue';
 import XIcon from './XIcon.vue';
 import UploadIcon from './UploadIcon.vue';
+import TableIcon from './TableIcon.vue';
 import ZoomInIcon from './ZoomInIcon.vue';
 import ZoomOutIcon from './ZoomOutIcon.vue';
 import RotateCcwIcon from './RotateCcwIcon.vue';
@@ -134,6 +135,7 @@ const ICONS = [
     ['MenuIcon', MenuIcon],
     ['FilterIcon', FilterIcon],
     ['WifiOffIcon', WifiOffIcon],
+    ['TableIcon', TableIcon],
 ] as const;
 
 describe('icons', () => {

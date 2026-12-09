@@ -306,7 +306,8 @@
     "against": "--code-surface",
     "minAgainst": 4.5,
     "minDistance": 0.08,
-    "visions": ["normal", "deuteranopia", "protanopia", "tritanopia"]
+    "visions": ["normal", "deuteranopia", "protanopia", "tritanopia"],
+    "site": "code-editor/CodeEditor.vue — the eight token colours on the code surface; three of them also draw the diagnostics: --syntax-invalid, --syntax-attribute and --syntax-meta mark an error, a warning and a hint in the lint column, underline its span and draw the mark in the problem list"
   },
   "pairs": [
     {
@@ -848,6 +849,22 @@
       "over": "--popover",
       "min": 4.5,
       "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground"
+    },
+    {
+      "text": "--foreground",
+      "on": "--primary",
+      "over": "--background",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "rich-editor/RichEditor.vue — a selected table cell: the cell's text on its 10% --primary wash over the page, under the 2px --primary edge"
+    },
+    {
+      "text": "--code-foreground",
+      "on": "--code-foreground",
+      "over": "--code-surface",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "code-editor/CodeEditor.vue — a key chip of the Tab hint (Tab, Esc): the code ink at full strength on a 10% wash of itself over the code surface"
     }
   ],
   "indicators": [
@@ -1005,7 +1022,7 @@
       "over": "--code-surface",
       "against": "--code-surface",
       "min": 4.5,
-      "site": "code-editor/CodeEditor.vue — the gutter's line numbers, and the placeholder of an empty document in the same ink, 55% of it over the code surface. These are TEXT, so this entry's floor is 4.5 rather than the 3 of the others: it is here because it is the one shape that expresses an ink at a share over a ground, which a pair (a text colour over a washed ground) cannot; also log-viewer/LogViewer.vue — the line numbers and times; and json-viewer/JsonViewer.vue — the line numbers and the fold caret at rest"
+      "site": "code-editor/CodeEditor.vue — the gutter's line numbers, and the placeholder of an empty document in the same ink, 55% of it over the code surface. These are TEXT, so this entry's floor is 4.5 rather than the 3 of the others: it is here because it is the one shape that expresses an ink at a share over a ground, which a pair (a text colour over a washed ground) cannot; also log-viewer/LogViewer.vue — the line numbers and times; and json-viewer/JsonViewer.vue — the line numbers and the fold caret at rest; also the code editor's fallback text area's placeholder, the Tab hint's line, the problem list's line:column positions and its last line naming the problems it does not draw, in the same 55% ink on the bare surface (a problem row takes no wash under the pointer)"
     },
     {
       "ink": "--code-selection",
@@ -1095,7 +1112,7 @@
       "ink": "--primary",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track"
+      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on"
     },
     {
       "ink": "--destructive",

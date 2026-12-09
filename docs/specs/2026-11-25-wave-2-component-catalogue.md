@@ -96,13 +96,13 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 87 families, 112,800 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 87 families, 117,914 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `badge`, `blocking-screen`, `board`, `breadcrumbs`, `build-stamp`, `button`, `callout`, `card`, `change-diff`, `chart`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `copy`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `dialog`, `diff-view`, `disclosure`, `dropdown`, `duration-field`, `empty-state`, `file-preview`, `file-upload`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `json-viewer`, `keycap`, `label`,
 `log-viewer`, `menu`, `money-field`, `morph-select`, `multi-select`, `nav`, `notification-list`, `pagination`, `pin-field`, `popover-panel`, `radio-group`, `rating`, `record-avatar`, `relative-time`, `repeatable-rows`, `result-window`, `rich-editor`, `row-actions`, `search-select`,
 `segmented-bar`, `segmented-choice`, `select`, `session`, `sortable-list`, `sparkline`, `spinner`, `split-button`, `stat-tile`, `status-dot`, `stepper`, `switch`, `table`, `tabs`, `tag-input`, `textarea`, `time-picker`, `timeline`, `timer-chip`, `toast`, `tooltip`, `update-notice`, `user-menu`.
-Beside them, 2,238 lines in the one internal directory no family owns and the facts bar
-reports separately per family that composes it (`icon/` 2,238). `menu/` and `popover-panel/` were
+Beside them, 2,274 lines in the one internal directory no family owns and the facts bar
+reports separately per family that composes it (`icon/` 2,274). `menu/` and `popover-panel/` were
 internal too until they were published (Wave 3, slice H), and are now families with their own
 pages. Those figures are gated: `derived-numbers-check.mjs` reads the directory out of the
 same generated file, counting it once however many families compose it, and its suite fails if a

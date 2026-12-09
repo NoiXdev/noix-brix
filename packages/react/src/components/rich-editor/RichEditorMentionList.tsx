@@ -1,0 +1,103 @@
+import { formatLabel } from '@noix-dev/brix-core';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { menuItemHintClass, menuPanelClass, menuRowClass } from '../menu/menuClasses';
+import { RecordAvatar } from '../record-avatar';
+import { initialsOf, type MentionBridge, optionId } from './presets';
+
+/**
+ * The rich editor's mention list, private to the family: the menu panel under the caret while a
+ * mention is typed, rows in the menu row's shape with a 22px avatar and a second line, and a hint
+ * footer. The Vue family's `RichEditorMentionList`.
+ *
+ * **FOCUS NEVER COMES HERE.** The text keeps it, and names the highlighted option through
+ * `aria-activedescendant` (the combobox pattern on a textbox, which the editor's own attributes
+ * carry). So a highlighted row is marked with `data-highlighted` by the bridge rather than by a
+ * menu engine, and takes the menu row's inset ring from that attribute. A press keeps the focus
+ * in the text (`mousedown` is cancelled) and inserts the row; moving the pointer highlights it.
+ *
+ * The suggestion plugin places the panel at the caret's rectangle (Floating UI), so the panel is
+ * portalled to the body and handed to it once drawn; its outermost element ends React's dispatch
+ * there, as every portalling shell's does.
+ *
+ * The count is announced through `announce`, once when the list opens and again when its count
+ * changes, never per row.
+ */
+export function RichEditorMentionList({
+    bridge,
+    announce,
+}: {
+    bridge: MentionBridge;
+    /** Says a line through the family's polite region. */
+    announce: (text: string) => void;
+}) {
+    const labels = useUiLabels();
+    const state = useSyncExternalStore(bridge.subscribe, bridge.state, bridge.state);
+    const count = state.open ? state.items.length : 0;
+    const said = useRef(0);
+
+    useEffect(() => {
+        if (count === said.current) return;
+        said.current = count;
+        if (count > 0) announce(formatLabel(labels.editorMentionCount, { count }));
+    }, [count, announce, labels]);
+
+    useEffect(() => () => bridge.setListElement(null), [bridge]);
+
+    /** The panel's element, handed to the plugin's positioning while it is drawn. */
+    const place = useCallback(
+        (element: HTMLDivElement | null) => bridge.setListElement(element),
+        [bridge],
+    );
+
+    if (!state.open || typeof document === 'undefined') return null;
+    return createPortal(
+        <div
+            ref={place}
+            data-slot="rich-editor-mention-list"
+            className={cn(menuPanelClass, 'absolute top-0 left-0 w-64 min-w-0')}
+            {...portalBoundaryProps()}
+        >
+            <div id={bridge.listId} role="listbox" aria-label={labels.editorMentionList}>
+                {state.items.map((item, index) => (
+                    <div
+                        id={optionId(bridge.listId, index)}
+                        key={item.id}
+                        role="option"
+                        aria-selected={index === state.active ? 'true' : 'false'}
+                        data-highlighted={index === state.active ? '' : undefined}
+                        className={cn(menuRowClass, 'gap-2.5 whitespace-nowrap')}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onPointerMove={() => bridge.highlight(index)}
+                        onClick={() => bridge.choose(index)}
+                    >
+                        <RecordAvatar
+                            shape="round"
+                            src={item.avatarUrl}
+                            initials={initialsOf(item.label)}
+                            className="size-[22px] text-[9px]"
+                        />
+                        <span className="grid min-w-0 gap-px">
+                            <span className="truncate">{item.label}</span>
+                            {item.secondary ? (
+                                <small className={cn(menuItemHintClass, 'truncate')}>
+                                    {item.secondary}
+                                </small>
+                            ) : null}
+                        </span>
+                    </div>
+                ))}
+            </div>
+            <div
+                aria-hidden="true"
+                className="text-muted-foreground px-2.5 pt-1.5 pb-1 text-[11px]"
+            >
+                {labels.editorMentionHint}
+            </div>
+        </div>,
+        document.body,
+    );
+}

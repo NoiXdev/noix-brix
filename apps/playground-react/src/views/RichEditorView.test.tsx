@@ -45,8 +45,12 @@ const areas = (container: HTMLElement): HTMLElement[] => [
 ];
 
 describe('the rich editor page', () => {
-    it('renders its blocks in the Vue page order, and the usage from the door', () => {
+    it('renders its blocks in the Vue page order, and the usage from the door', async () => {
         const { container } = render(<RichEditorView />);
+        // The three preset demos build once their libraries have arrived through `import()`.
+        for (let tries = 0; tries < 100 && areas(container).length < 12; tries += 1) {
+            await act(() => new Promise<void>((resolve) => setTimeout(resolve, 15)));
+        }
         const text = container.textContent ?? '';
         const at = [
             'Everything the content styles draw',
@@ -54,6 +58,9 @@ describe('the rich editor page', () => {
             'An allowlist',
             'Remove formatting',
             "The workshop's own buttons",
+            'Mentions',
+            'A table',
+            'Pictures by upload',
             'Empty',
             'Asking for a link',
             'Beside the fields it ships with',
@@ -63,8 +70,13 @@ describe('the rich editor page', () => {
 
         expect(at.every((index) => index >= 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);
-        expect(container.querySelectorAll('[data-slot="rich-editor"]')).toHaveLength(9);
-        expect(areas(container)).toHaveLength(9);
+        expect(container.querySelectorAll('[data-slot="rich-editor"]')).toHaveLength(12);
+        expect(areas(container)).toHaveLength(12);
+        const presetBoxes = container.querySelectorAll('[data-slot="rich-editor"]');
+        expect(presetBoxes[5]!.querySelector('[data-type="mention"][data-id="ml"]')).not.toBeNull();
+        expect(presetBoxes[6]!.querySelectorAll('th')).toHaveLength(3);
+        expect(presetBoxes[6]!.querySelector('[data-testid="rich-editor-table"]')).not.toBeNull();
+        expect(presetBoxes[7]!.querySelector('[role="status"]')).not.toBeNull();
         expect(text).toContain("import { RichEditor } from '@noix-dev/brix-react/rich-editor';");
     });
 
@@ -126,14 +138,19 @@ describe('the rich editor page', () => {
         const { container } = render(<RichEditorView />);
         const boxes = container.querySelectorAll('[data-slot="rich-editor"]');
 
-        expect(boxes[8]!.getAttribute('aria-invalid')).toBe('true');
-        expect(areas(container)[8]!.getAttribute('aria-invalid')).toBe('true');
+        expect(boxes[11]!.getAttribute('aria-invalid')).toBe('true');
+        expect(
+            boxes[11]!.querySelector('[contenteditable="true"]')!.getAttribute('aria-invalid'),
+        ).toBe('true');
         expect(container.textContent).toContain('Write what was done on the bike.');
     });
 
     it('declares the open state of the Vue page, under the same name', () => {
         render(<RichEditorView />);
-        expect(declared.current?.map((state) => state.name)).toEqual(['the link dialog open']);
+        expect(declared.current?.map((state) => state.name)).toEqual([
+            'the link dialog open',
+            'the table menu open',
+        ]);
     });
 
     it('opens the link dialog through its state, and closes it again', async () => {

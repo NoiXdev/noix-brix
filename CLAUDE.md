@@ -103,7 +103,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **70**
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **72**
 `pairs`, ink on a ground at 4.5:1, **58** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -477,11 +477,28 @@ both enforced at 4.5:1: the unit beside a field box's text, and the placeholder 
 and a 30% wash of `--input` in dark, over the page (4.73 7.04 5.60 6.95 5.54 7.23 in house order)
 and over a card (4.73 6.14 5.60 6.46 5.54 6.65), kingfisher light the thinnest. Figures are the
 gate's own, pair path, in all three themes and both dark preludes.
-**One pair arrived with the blocking screen's fix wave**, the seventieth and last of `pairs`: the
+
+**One pair arrived with the blocking screen's fix wave**, the seventieth of `pairs`: the
 overlay's title and logo, the panel's own `--popover-foreground` on `--popover`, enforced at 4.5:1.
 In house order it reads 19.79 17.17 17.80 14.11 17.39 14.59, graphite dark the thinnest, on the
 gate's pair path. No entry held that pairing before, nor `--foreground` on `--popover`, so no
 dialog's title was measured either; its site names the blocking screen alone.
+
+**Two pairings arrived with the rich editor's tables**, both `--foreground` and enforced at
+4.5:1: a selected cell's text on its 10% `--primary` wash over the page, the seventy-first of
+`pairs` (16.72 16.08 15.15 13.18 15.10 13.76), and the header row's on a 50% `--muted` wash over
+the page (18.97 17.01 17.07 13.79 16.72 14.42), which is the dropzone headline's entry, the
+sixty-fourth, whose site names the table head; graphite dark the thinnest of both. An
+upload's bar and its spinner's arc are `--primary` on the toast's `--muted` track, which that
+entry's site now names too.
+
+**One pair arrived with the code editor's Tab hint**, the seventy-second and last of `pairs`: a key
+chip, `--code-foreground` at full strength on a 10% wash of itself over `--code-surface`, enforced
+at 4.5:1 (13.01 13.01 10.71 10.71 11.19 11.19, graphite the thinnest). A problem row takes no
+wash under the pointer: its message is underlined, as the page draws it, because the positions'
+55% ink on that wash is the pairing the page rejected (4.43 in graphite). The diagnostics' marks are
+named as a site of the `syntax` entry, and the hint's line and the list's positions of the gutter
+entry.
 
 #### Six pairings this system draws that nothing measures
 
@@ -651,7 +668,7 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 70 pairings
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 72 pairings
 over twenty inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
@@ -665,17 +682,17 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
 card, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
-row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card, `--foreground` eight times, on `--muted`, on `--background`, on a card, on `--accent`, the paused
-chip's time and the copy field's value on the same two 40% washes, the dropzone's headline on the 50% one over the page, and the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, `--code-foreground` six times, on
+row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card, `--foreground` nine times, on `--muted`, on `--background`, on a card, on `--accent`, the paused
+chip's time and the copy field's value on the same two 40% washes, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, and a rich editor's selected table cell on a 10% `--primary` wash over the page, `--code-foreground` seven times, on
 `--code-surface`, on a 10% wash of `--destructive` and of `--success` over it, where a diff
 marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
-a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and the current one,
+a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and the current one, and on a 10% wash of itself, where the code editor's Tab hint draws a key chip,
 `--syntax-meta` once, a diff's hunk header on that band, `--code-surface` once, the log's Jump to
 latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`, `--background` twice, on `--foreground` and on a solid `--destructive` count,
 `--primary` four times, a link on the page and on a card, and the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, `--popover-foreground` once, the overlay's
 title on its `--popover` panel,
 `--destructive` five times, over the page, a card, a popover, the column and a board's tray, and
-`--destructive-on-wash`, which carries six of the 70: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries six of the 72: the resting wash over the page, over a card and over a
 popover, the hover wash over the page and over a card, and an 8% wash over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -760,7 +777,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 70 entries and a gate that is
+Knowing this is the difference between a gate with 72 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -1057,11 +1074,17 @@ declared the same way. `ImageUpload` carries no import of the library itself: it
 imports the crop dialog, which is why it is behind a door (the ADR's amendment of 2026-11-27).
 `FileUpload`, the plain dropzone of the same slice, needs no library and is in the barrel.
 `RichEditor`, `CodeEditor`, the two bar charts and the line chart ship as `@noix-dev/brix-vue/rich-editor`,
-`@noix-dev/brix-vue/code-editor` and `@noix-dev/brix-vue/chart`, and carry the eight editor packages and
-`chart.js` with `vue-chartjs`. `CommentComposer` ships as `@noix-dev/brix-vue/comment-composer` and is
+`@noix-dev/brix-vue/code-editor` and `@noix-dev/brix-vue/chart`, and carry the fourteen editor packages (the eight they always need, with
+`@codemirror/lint` for the code editor's diagnostics and the rich editor's five preset libraries,
+each loaded with `import()` only for its prop, from a module the editor itself reaches only by
+`import()`, so a plain editor bundles none of the presets' code and a consumer's type check reads
+none of their types) and `chart.js` with `vue-chartjs`. `CommentComposer` ships as `@noix-dev/brix-vue/comment-composer` and is
 the second door of `ImageUpload`'s kind and the first one step further out: it carries no library
 and does not import a library-bearing family's library either — it statically imports
-`rich-editor`, whose own optional peers are the three tiptap packages. Proven, not argued:
+`rich-editor`, whose own optional peers are the three tiptap packages it always needs and the five
+its presets load with `import()` only for their prop (`@tiptap/extension-mention` and
+`@tiptap/suggestion`, `@tiptap/extension-table`, `@tiptap/extension-image` and `@tiptap/pm`), so an
+editor given no preset builds without them (the proof's plain editor applications). Proven, not argued:
 exporting it from `src/index.ts` on purpose reddens `pnpm proof` (measured 2026-12-02).
 `CommentMessage` and `CommentThread`, its siblings, reach no library and are in the barrel. ADR 0014 decides this and its
 "Measured afterwards" note records what the split does and does not buy: `reka-ui` depends on the
@@ -1090,8 +1113,10 @@ once listed here as planned — `rich-editor`, `code-editor`, `chart` — have a
 `packages/react/package.json`'s `exports` map, never from a count written here. Today that map
 names `image-crop-dialog` and `image-upload` (`cropperjs`, `^2.3.1`), `chart` (`chart.js`,
 `^4.6.1`), `code-editor` (`codemirror`, `@codemirror/state`, `@codemirror/view`,
-`@codemirror/language` and `@lezer/highlight`), `rich-editor` (`@tiptap/core`, `@tiptap/starter-kit`
-and `@tiptap/extension-link`, each `^3.35.1`), `comment-composer`, and `date-picker`,
+`@codemirror/language` and `@lezer/highlight`, and `@codemirror/lint`, `^6.9.8`, which the
+diagnostics load with `import()` only when they are given), `rich-editor` (`@tiptap/core`, `@tiptap/starter-kit`
+and `@tiptap/extension-link`, and for the presets the same five as the Vue door, each `^3.35.1`),
+`comment-composer`, and `date-picker`,
 `date-range-picker` and `date-time-picker` (`react-aria`, `^3.54.0`, `react-stately`, `^3.52.0`,
 and `@internationalized/date`, `^3.12.4`; ADR 0026), every library declared in the same three
 places as in the Vue package and, where the Vue package declares it too, at the same range. Two of
@@ -1109,7 +1134,7 @@ library**: `chart.js` only under `components/chart/`, the CodeMirror and Lezer p
 `components/image-crop-dialog/`, the three date libraries only in
 `components/date-picker/CalendarPanel.tsx`, and of the comments directory only
 `CommentComposer.tsx` imports the rich editor. The proof holds it the same two ways: its React
-application, with all thirteen libraries, renders every door, and asserts a bundle witness for
+application, with all nineteen libraries, renders every door, and asserts a bundle witness for
 each family (written in exactly one shipped file) and for each library (written in no file of
 `packages/react/src`), and one installed copy each of `@internationalized/date` and
 `react-stately`; a bare React application without any of them builds against the barrel, the

@@ -11,12 +11,28 @@
   "vue": {
     "package": "@noix-dev/brix-vue",
     "importPath": "@noix-dev/brix-vue/rich-editor",
-    "peers": ["@tiptap/extension-link", "@tiptap/starter-kit", "@tiptap/vue-3"],
+    "peers": [
+      "@tiptap/extension-image",
+      "@tiptap/extension-link",
+      "@tiptap/extension-mention",
+      "@tiptap/extension-table",
+      "@tiptap/pm",
+      "@tiptap/starter-kit",
+      "@tiptap/vue-3"
+    ],
     "components": [
       {
         "name": "RichEditor",
         "importPath": "@noix-dev/brix-vue/rich-editor",
-        "peers": ["@tiptap/extension-link", "@tiptap/starter-kit", "@tiptap/vue-3"],
+        "peers": [
+          "@tiptap/extension-image",
+          "@tiptap/extension-link",
+          "@tiptap/extension-mention",
+          "@tiptap/extension-table",
+          "@tiptap/pm",
+          "@tiptap/starter-kit",
+          "@tiptap/vue-3"
+        ],
         "description": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `modelValue` as HTML.",
         "domTarget": null,
         "props": [
@@ -73,6 +89,33 @@
             "description": "Draws the invalid edge on the box and sets `aria-invalid=\"true\"` on the editable area, over whatever `contentAttributes` says. An `aria-invalid` given only through `contentAttributes` reaches the area and draws no edge.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "mentions",
+            "type": "RichEditorMentions",
+            "required": false,
+            "default": null,
+            "description": "Mentions: typing the trigger (`'@'`) opens a list of the items `items` answers for the text typed after it, and Enter, Tab or a press inserts one as an atom. Read once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tables",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A \"Table\" menu on the toolbar, and tables in the schema. Read once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "upload",
+            "type": "RichEditorUpload",
+            "required": false,
+            "default": null,
+            "description": "Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`) becomes an image, any other file a link named by the file. Read once.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -126,22 +169,48 @@
             "name": "insertText",
             "type": "(text: string) => void",
             "description": "Inserts `text` over the selection as plain text — never parsed as HTML — leaves the caret after it and focuses the editor. An empty string does nothing, so it does not delete the selection either; so does a call before the editor is built or after it is destroyed."
+          },
+          {
+            "name": "insertFiles",
+            "type": "(files: readonly File[]) => void",
+            "description": "Uploads files to the caret, as a paste would: a consumer's own toolbar action with a file input reaches the upload this way from the keyboard. Does nothing without `upload`, before the editor is built and once it is destroyed."
           }
         ]
       }
     ],
-    "types": ["RichEditorAction"],
+    "types": [
+      "RichEditorAction",
+      "RichEditorMentionItem",
+      "RichEditorMentions",
+      "RichEditorUpload"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { RichEditor } from '@noix-dev/brix-vue/rich-editor';\nimport { ref } from 'vue';\n\nconst note = ref('<p>New rear tyre, 28 inch.</p>');\n</script>\n\n<template>\n    <RichEditor v-model=\"note\" :content-attributes=\"{ 'aria-label': 'Job notes' }\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
     "importPath": "@noix-dev/brix-react/rich-editor",
-    "peers": ["@tiptap/core", "@tiptap/extension-link", "@tiptap/starter-kit"],
+    "peers": [
+      "@tiptap/core",
+      "@tiptap/extension-image",
+      "@tiptap/extension-link",
+      "@tiptap/extension-mention",
+      "@tiptap/extension-table",
+      "@tiptap/pm",
+      "@tiptap/starter-kit"
+    ],
     "components": [
       {
         "name": "RichEditor",
         "importPath": "@noix-dev/brix-react/rich-editor",
-        "peers": ["@tiptap/core", "@tiptap/extension-link", "@tiptap/starter-kit"],
+        "peers": [
+          "@tiptap/core",
+          "@tiptap/extension-image",
+          "@tiptap/extension-link",
+          "@tiptap/extension-mention",
+          "@tiptap/extension-table",
+          "@tiptap/pm",
+          "@tiptap/starter-kit"
+        ],
         "description": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `value` as HTML.",
         "domTarget": null,
         "props": [
@@ -218,6 +287,33 @@
             "source": "brix"
           },
           {
+            "name": "mentions",
+            "type": "RichEditorMentions",
+            "required": false,
+            "default": null,
+            "description": "Mentions: typing the trigger (`'@'`) opens a list of the items `items` answers for the text typed after it, and Enter, Tab or a press inserts one as an atom. Read once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tables",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A \"Table\" menu on the toolbar, and tables in the schema. Read once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "upload",
+            "type": "RichEditorUpload",
+            "required": false,
+            "default": null,
+            "description": "Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`) becomes an image, any other file a link named by the file. Read once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "boldIcon",
             "type": "ReactNode",
             "required": false,
@@ -276,7 +372,7 @@
             "type": "Ref<RichEditorHandle>",
             "required": false,
             "default": null,
-            "description": "Reaches the running `editor` and `insertText`.",
+            "description": "Reaches the running `editor`, `insertText` and `insertFiles`.",
             "kind": "prop",
             "source": "brix"
           }
@@ -294,11 +390,21 @@
             "name": "insertText",
             "type": "(text: string) => void",
             "description": "Inserts `text` over the selection as plain text — never parsed as HTML — leaves the caret after it and focuses the editor. An empty string does nothing, so it does not delete the selection either; so does a call before the editor is built or after it is destroyed."
+          },
+          {
+            "name": "insertFiles",
+            "type": "(files: readonly File[]) => void",
+            "description": "Uploads files to the caret, as a paste would: a consumer's own toolbar action with a file input reaches the upload this way from the keyboard. Does nothing without `upload`, before the editor is built and once it is destroyed."
           }
         ]
       }
     ],
-    "types": ["RichEditorAction"],
+    "types": [
+      "RichEditorAction",
+      "RichEditorMentionItem",
+      "RichEditorMentions",
+      "RichEditorUpload"
+    ],
     "example": "import { RichEditor } from '@noix-dev/brix-react/rich-editor';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [note, setNote] = useState('<p>New rear tyre, 28 inch.</p>');\n    return (\n        <RichEditor\n            value={note}\n            onValueChange={setNote}\n            contentAttributes={{ 'aria-label': 'Job notes' }}\n        />\n    );\n}\n"
   }
 }

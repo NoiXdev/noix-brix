@@ -4024,3 +4024,135 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   the store gives `retryAt` and no clock.
 - **The rich editor's content rules and `Prose`** (Tasks 19 and 20 of the stage plan) are not part
   of this work: another stream holds the rich editor.
+
+## RichEditor: what mentions, tables and uploads leave open
+
+- **The size grid has no two-dimensional arrows.** Its 36 cells are menu items, and the menu
+  engine walks them in reading order with ArrowDown and ArrowUp; ArrowLeft and ArrowRight are the
+  menu's own (leave and enter a sub-panel). Each cell is named "3 by 2", and the default size has
+  a row of its own, so a keyboard user never needs the grid.
+- **The mention list's count is a number, not the names.** The polite region says "3 suggestions"
+  once as the list opens and again when the count changes; the names are read through
+  `aria-activedescendant` as the arrows move. The wording has one form, so a count of one reads
+  "1 suggestions" until the label contract has a plural.
+- **A consumer's own extension can add back what the presets hold out.** The presets' nodes keep
+  only the attributes `presetRuntime.ts` names, with or without `features`, but `extensions` is
+  outside that allowlist as it is outside the `features` one.
+- **The preset libraries' `import()` lines carry `@ts-ignore`**, so a consumer's type check
+  without them passes (the proof's plain editor applications run `tsc` and `vue-tsc`); the
+  comment silences any other error on those lines too, and their results are read through the
+  family's own shapes, which a library release could leave behind without a type error.
+- **No upload renders an object URL.** A picture is drawn only from the `src` the callback
+  answers, held to the link's schemes, so no `blob:` URL is ever created or allowed; a picture
+  shows only once it has arrived. A disallowed or missing answer fails the block and warns in
+  development.
+- **A paste that carries HTML and no `<img>` uploads none of its files** (a spreadsheet's
+  picture of its cells); a file the HTML does not reference (a word processor's embedded picture
+  beside text) is therefore lost on such a paste, and arrives by a drop or `insertFiles` instead.
+  A paste whose HTML holds an `<img>` and that carries a picture file (a browser's Copy image)
+  uploads its picture files and pastes the rest of the HTML without any of its pictures, so a
+  paste of a page range that also put one file on the clipboard keeps only that one picture.
+- **A pasted picture keeps only a source known to this mount, or one `allowImageSrc` takes**:
+  known is every source the document has held since the mount and every one its upload
+  answered, and the set only grows, so a picture deleted from the text stays pasteable until
+  the editor is remounted. A picture copied from another editor on the same page is dropped. Its
+  `alt` goes with it.
+- **A preset that fails over a value the plain schema would flatten leaves a read-only editor**
+  until the component is remounted; nothing on the box says so beyond the disabled toolbar, and
+  the consumer learns it from `preset-error` / `onPresetError`. A value the editor did not write
+  (`Hello` without a `<p>`) does not round-trip either, so it is held read-only on that path too.
+- **A held Escape is cancelled after the list closes until the key is let go**, from a
+  capture-phase listener on `window` while the editor has mentions; a repeat that reaches the
+  editor's own handlers in that time arrives cancelled.
+- **The family checks neither type nor size, and does not debounce** (the Minors' F13): every
+  pasted, dropped or inserted file goes to the callback, which rejects what it will not take, and
+  `items` is called on every keystroke of a query. A paste of several files says "Uploading …"
+  once per file into one region.
+- **Tab walks a table's cells and leaves it at the end**: in the last cell Tab, and in the first
+  Shift+Tab, are left to the browser, which moves the focus out of the editor, where the library
+  would add a row. A row is added from the table menu only.
+- **Pairings a table draws that nothing measures** (kingfisher light, dark, graphite light, dark,
+  noix light, dark, by hand with the gate's maths): the mention atom in a selected cell 6.71 9.00
+  7.00 5.09 **4.39** 5.93; a quote's `--muted-foreground` in a selected cell **4.00** 6.47 4.76
+  6.72 4.81 7.18; the atom in a header cell 7.59 9.67 7.87 5.35 4.83 6.27; a link's `--primary`
+  in a header cell 8.95 12.00 9.25 6.32 5.57 7.42. The two under 4.5 are on a transient selection.
+- **The Table button sits after every built-in group**, behind its own separator, where the
+  approved page draws it in the list group before Link (`docs/design/README.md` has the ruling).
+- **`insertFiles` uploads into an editor set non-editable** (`setEditable(false)`), where a paste
+  and a drop do not.
+- **Over a modal `Dialog` the Vue list counts as inside the dialog through the overlay engine's
+  `data-dismissable-layer` attribute**, which it reads and does not document as a contract; the
+  React list is inside through the component tree. Both are pinned with a press inside a dialog.
+- **The React Escape that closes the list is cancelled before the editor hears it**, from a
+  capture-phase listener on `window` while the list is open, so a consumer's own key handler in
+  the editor sees it already cancelled; the list is closed through the suggestion plugin's own
+  exit, which Escape takes too.
+- **A wide table scrolls sideways in a box of its own**, drawn by a node view in the editing view
+  only. Whether the owner wants the cells to wrap instead is open; the approved page draws
+  neither.
+- **The mention list and the upload block were not looked at in a browser** and the `?dev`
+  instrument was not run on them. The list is placed by the suggestion library at the caret's
+  rectangle, which jsdom does not lay out; the table menu is a declared open state, the list is
+  not (it needs typing).
+
+## CodeEditor: what the diagnostics and the Tab hint leave open
+
+- **The Tab hint is off by default.** The editor does not bind Tab (the indent-with-Tab change of
+  the plan's C7 is not built), so a hint saying Tab indents would be false on a default editor.
+  A consumer who passes Tab indentation through `extensions` turns it on with `tabHint="focus"`.
+- **The tooltip is the library's.** Its wording and positioning are CodeMirror's; only its colours
+  are restyled. The problem list is the accessible route to every message.
+- **A diagnostic that names a column past the end of its line** is clamped to the line's end,
+  and one with neither a range nor a line is dropped without a warning.
+- **Not checked in a real browser**: the wavy underline and the column's look were read from the
+  class strings and in jsdom only; so were the problem list's cap and scroll, the Tab hint's room
+  (pinned as a rule of the view's theme that matches the content element, not as a painted
+  padding) and the hint's place above the list. With `maxHeight` alone the box's height is
+  indefinite, so whether the editor scrolls under a shown list rather than running under it is
+  unseen.
+- **The library's own lint panel is reachable.** `basicSetup` binds Ctrl/Cmd+Shift+M to it; with
+  diagnostics it opens a second, unthemed problem list inside the view, whose chosen entry paints
+  `.cm-lintRange-active` (`#86714a80`) under the text, a ground the gate does not measure.
+- **The lint tooltip is `position: fixed` at `z-index: 500`**, the library's base theme, outside
+  ADR 0018's scale and above every shell while it is open (the gutter's 200 is the same kind).
+- **The tooltip names no severity**: its edge is removed, so two problems on one span read as two
+  lines of text. The messages are text nodes in the tooltip and the list, never HTML.
+- **The hint and the list differ from the page in small measures**: the hint is `right-3` against
+  the page's 8px, a 4px gap against 6px, 11px against 11.5px, and its chip has no weight 600 and
+  no least width; the tooltip's padding is 4 by 8 against 6 by 10, with no shadow; `text-left` and
+  `right-3` are physical where the neighbours use logical utilities.
+- **The 26px under the last line stays while `tabHint` is `'focus'`**, focused or not (the page
+  says while focused): a padding that came and went with the focus would resize an editor that
+  follows its document at the moment a press lands below it.
+- **"Without `@codemirror/lint`" is proven for the type check and the entry chunk only.** The
+  library reaches every install through `codemirror` and pnpm links it to the package's optional
+  peer, so the proof's plain applications cannot show a build in which it is truly absent; they
+  show that the family's `import()` of it type-checks without its types being read and that its
+  gutter is in no chunk the entry loads statically (`scripts/tarball-proof.sh`, section 11).
+
+## Comments: what events and attachment boxes leave open
+
+- **The size is not localised.** `formatBytes` writes `1.2 MB` with a point in every language; a
+  German reader sees "1.2 MB", not "1,2 MB". A consumer who needs that passes no `size` and puts
+  their own text beside the box.
+- **An attachment address is checked by scheme only.** `http:`, `https:` and relative links are
+  drawn; a preview also takes `blob:` and `data:image/`. Where a link points is the consumer's
+  business.
+- **The family exports no file glyphs per type.** Every file without a picture draws the same
+  document glyph.
+- **Events are not part of `examples/comments.*`**, which still show a message and a thread.
+- **A picture that fails to load leaves a muted 28px square**; nothing falls back to the glyph.
+- **A name cut short has no `title`**: the full name is in the link's accessible name only.
+- **`href=""` passes the rule** and draws a link to the page itself.
+- **`CommentNode` carries `kind?: 'comment'`**: a consumer's own record with a `kind: string`
+  field no longer type-checks against it, and one whose `kind` is `'event'` is drawn as an event.
+- **The scheme rule counts `//host/path`, `\\host` and `/\host` as relative**, which leave the
+  origin (no worse than the `https:` it allows), and lets an address with credentials through.
+
+## The root `test` script stops at the first failing workspace
+
+`pnpm test` is `pnpm -r --if-present run test && node --test "scripts/**/*.test.mjs"`, so a red
+workspace suite hides the scripts suite, which is how two commits of the editors stream went in
+with `component-api.test.mjs` failing. The script is left as it is; a gate run is therefore made
+per package (`pnpm -r --no-bail test`, then the scripts suite on its own), and a red workspace is
+never read as saying anything about the scripts.

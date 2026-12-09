@@ -73,3 +73,4 @@ export { FilterIcon } from './FilterIcon';
 export { WifiOffIcon } from './WifiOffIcon';
 export { GripVerticalIcon } from './GripVerticalIcon';
 export { Trash2Icon } from './Trash2Icon';
+export { TableIcon } from './TableIcon';

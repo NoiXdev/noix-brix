@@ -5,7 +5,7 @@ import {
     richEditorToolbar,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { type AnyExtension, Editor, EditorContent } from '@tiptap/vue-3';
+import { type AnyExtension, Editor, EditorContent, Extension } from '@tiptap/vue-3';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
@@ -13,6 +13,15 @@ import { Button } from '../button';
 import type { RichEditorAction } from './action';
 import { editorKit } from './kit';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
+import RichEditorMentionList from './RichEditorMentionList.vue';
+import RichEditorTableMenu from './RichEditorTableMenu.vue';
+import {
+    createMentionBridge,
+    loadPresets,
+    type RichEditorMentions,
+    type RichEditorUpload,
+} from './presets';
+import { createUploadController, type UploadController } from './richEditorUpload';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
 
 /**
@@ -62,6 +71,17 @@ import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
  * guard holds, and the suite counts constructions instead. A server-rendered page will log
  * a hydration mismatch when the client adds the editable area, and a consumer who minds should
  * wrap this in a client-only boundary. Server rendering is not otherwise supported.
+ *
+ * **THREE PRESETS, EACH OPT-IN AND READ ONCE.** `mentions` opens a list under the caret while
+ * its trigger is typed and inserts an atom (`<span data-type="mention" data-id data-label>`),
+ * drawn in the info tone; `tables` adds a "Table" menu to the toolbar and the table's content
+ * styles; `upload` takes pasted and dropped files (and `insertFiles`) through the caller's
+ * callback, with a block in the text while it runs and once it has failed. Each loads its
+ * libraries with `import()` only when given (`presets.ts`), so the editor is then built once they
+ * have arrived rather than on mount, and a consumer who gives none installs none of them. The
+ * nodes they add keep only the attributes `presets.ts` names, with or without `features`:
+ * `span[data-type="mention"][data-id][data-label]`, `img[src][alt]` with the link's schemes,
+ * `table > tbody > tr > (th|td)[colspan][rowspan]`.
  *
  * **`update:modelValue` is the editor's own edits only.** A value arriving from outside re-seeds
  * the document with `emitUpdate: false`, so a parent that resets the field is not told what it
@@ -126,6 +146,18 @@ const props = defineProps<{
      * `contentAttributes` reaches the area and draws no edge.
      */
     invalid?: boolean;
+    /**
+     * Mentions: typing the trigger (`'@'`) opens a list of the items `items` answers for the
+     * text typed after it, and Enter, Tab or a press inserts one as an atom. Read once.
+     */
+    mentions?: RichEditorMentions;
+    /** A "Table" menu on the toolbar, and tables in the schema. Read once. */
+    tables?: boolean;
+    /**
+     * Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`)
+     * becomes an image, any other file a link named by the file. Read once.
+     */
+    upload?: RichEditorUpload;
     class?: HTMLAttributes['class'];
 }>();
 
@@ -168,6 +200,24 @@ const CONTENT_CLASS = [
     '[&_hr]:border-border [&_hr]:my-4 [&_hr]:border-t',
 ].join(' ');
 
+/** The mention atom, in the info tone: `--primary-on-wash` on a 10% `--primary` wash. */
+const MENTION_CONTENT_CLASS =
+    '[&_[data-type=mention]]:bg-primary/10 [&_[data-type=mention]]:text-primary-on-wash [&_[data-type=mention]]:rounded-md [&_[data-type=mention]]:px-1.5 [&_[data-type=mention]]:py-px [&_[data-type=mention]]:font-semibold [&_[data-type=mention]]:whitespace-nowrap';
+
+/**
+ * A table: `--border` cells, the header row on 50% `--muted` at weight 600, a selected cell on a
+ * 10% `--primary` wash with a 2px `--primary` edge (an `inset-ring`, a state and not focus).
+ */
+const TABLE_CONTENT_CLASS = [
+    '[&_table]:my-3 [&_table]:w-full [&_table]:border-collapse',
+    '[&_:is(td,th)]:border-border [&_:is(td,th)]:border [&_:is(td,th)]:px-2 [&_:is(td,th)]:py-1 [&_:is(td,th)]:text-left [&_:is(td,th)]:align-top',
+    '[&_:is(td,th)>p]:my-0 [&_th]:bg-muted/50 [&_th]:font-semibold',
+    '[&_.selectedCell]:bg-primary/10 [&_.selectedCell]:inset-ring-2 [&_.selectedCell]:inset-ring-primary',
+].join(' ');
+
+/** A picture from an upload: as wide as the text at most. */
+const IMAGE_CONTENT_CLASS = '[&_img]:my-3 [&_img]:max-w-full [&_img]:rounded-md';
+
 /**
  * One toolbar button: the ghost button's own hover and focus, with the resting ink and the
  * active state of the approved design on top. `data-active` is the hook, so the look follows
@@ -196,7 +246,7 @@ function editableAttributes(): Record<string, string> {
     return {
         ...rest,
         ...(props.invalid ? { 'aria-invalid': 'true' } : {}),
-        class: cn(CONTENT_CLASS, consumerClass),
+        class: cn(CONTENT_CLASS, presetClass, consumerClass),
     };
 }
 
@@ -216,6 +266,45 @@ if (
 }
 const kitOptions = richEditorKitOptions(features);
 
+// The three presets, read once as `features` is.
+const mentions = props.mentions;
+const tables = props.tables === true;
+const upload = props.upload;
+const presets = mentions !== undefined || tables || upload !== undefined;
+const presetClass = cn(
+    mentions !== undefined && MENTION_CONTENT_CLASS,
+    tables && TABLE_CONTENT_CLASS,
+    upload !== undefined && IMAGE_CONTENT_CLASS,
+);
+
+/** What the polite region says: a mention count, an upload's start, failure and success. */
+const announcement = ref('');
+function announce(text: string): void {
+    // Emptied first, so the same words said twice are said twice.
+    announcement.value = '';
+    queueMicrotask(() => {
+        announcement.value = text;
+    });
+}
+
+// Re-reads the editable's attributes, which carry the mention list's combobox state.
+const mentionBridge =
+    mentions === undefined
+        ? undefined
+        : createMentionBridge(() => {
+              const current = running();
+              current?.view.dispatch(current.state.tr.setMeta('brixMentionAria', true));
+          });
+const uploads: UploadController | undefined =
+    upload === undefined
+        ? undefined
+        : createUploadController({
+              upload,
+              editor: () => running(),
+              labels: () => labels.value,
+              announce,
+          });
+
 /** The toolbar's groups, each a list of the built-in buttons it draws. */
 const groups: ToolbarTool[][] = richEditorToolbar(features).map((group) =>
     group.flatMap((token) => {
@@ -230,12 +319,16 @@ const actions = computed(() => props.toolbarActions ?? []);
 // `overflow-hidden` would cut what does not.
 const wraps = computed(() => features !== undefined || actions.value.length > 0);
 
-onMounted(() => {
+let unmounted = false;
+
+/** Builds the editor from the kit, the presets' extensions and the consumer's own. */
+function build(added: readonly AnyExtension[]): void {
     editor.value = new Editor({
         // Read here rather than at setup, so a value that arrived in between is the one seeded.
         content: props.modelValue,
         extensions: [
             ...editorKit(kitOptions, features !== undefined),
+            ...added,
             // Read once, as the schema is.
             ...(props.extensions ?? []),
         ],
@@ -244,6 +337,26 @@ onMounted(() => {
         onTransaction: () => {
             transactions.value += 1;
         },
+    });
+}
+
+onMounted(() => {
+    // No preset: today's editor, built at once. A preset: built once its libraries arrive, and
+    // not at all if the component is gone by then.
+    if (!presets) {
+        build([]);
+        return;
+    }
+    void loadPresets(
+        {
+            mentions,
+            mentionBridge,
+            tables,
+            upload: uploads === undefined ? undefined : { plugin: uploads.plugin },
+        },
+        Extension,
+    ).then((added) => {
+        if (!unmounted) build(added);
     });
 });
 
@@ -338,6 +451,8 @@ watch(
 );
 
 onBeforeUnmount(() => {
+    unmounted = true;
+    uploads?.destroy();
     editor.value?.destroy();
     editor.value = undefined;
 });
@@ -402,7 +517,16 @@ function returnFocus(event: Event): void {
     editor.value?.commands.focus();
 }
 
-defineExpose({ editor, insertText });
+/**
+ * Uploads files to the caret, as a paste would: a consumer's own toolbar action with a file input
+ * reaches the upload this way from the keyboard. Does nothing without `upload`, before the editor
+ * is built and once it is destroyed.
+ */
+function insertFiles(files: readonly File[]): void {
+    uploads?.insertFiles(files);
+}
+
+defineExpose({ editor, insertText, insertFiles });
 </script>
 
 <template>
@@ -428,14 +552,14 @@ defineExpose({ editor, insertText });
              divide two areas inside one box, which is decoration, while the box's own edge is an
              indicator and is held to 3:1. A toolbar with nothing to hold is not drawn. -->
         <div
-            v-if="groups.length > 0 || actions.length > 0"
+            v-if="groups.length > 0 || actions.length > 0 || tables"
             role="group"
             :aria-label="labels.editorToolbar"
             data-testid="rich-editor-toolbar"
             :class="
                 cn(
                     'border-input bg-muted/50 flex items-center gap-0.5 border-b px-1.5 py-1',
-                    wraps && 'flex-wrap',
+                    (wraps || tables) && 'flex-wrap',
                 )
             "
         >
@@ -482,8 +606,16 @@ defineExpose({ editor, insertText });
                     </Button>
                 </template>
             </template>
+            <template v-if="tables">
+                <span v-if="groups.length > 0" aria-hidden="true" class="bg-input mx-1 h-4 w-px" />
+                <RichEditorTableMenu
+                    :editor="editor"
+                    :transactions="transactions"
+                    :tool-class="TOOL_CLASS"
+                />
+            </template>
             <span
-                v-if="groups.length > 0 && actions.length > 0"
+                v-if="(groups.length > 0 || tables) && actions.length > 0"
                 aria-hidden="true"
                 class="bg-input mx-1 h-4 w-px"
             />
@@ -506,6 +638,10 @@ defineExpose({ editor, insertText });
             </Button>
         </div>
         <EditorContent data-testid="rich-editor-content" :editor="editor" />
+        <RichEditorMentionList v-if="mentionBridge" :bridge="mentionBridge" :announce="announce" />
+        <div v-if="presets" role="status" aria-live="polite" class="sr-only">
+            {{ announcement }}
+        </div>
         <RichEditorLinkDialog
             v-model:open="linkOpen"
             :accept="setLink"

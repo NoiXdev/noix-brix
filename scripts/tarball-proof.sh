@@ -221,6 +221,16 @@ APP="$WORK/app"
 mkdir -p "$TARBALLS" "$APP/src"
 
 # 1. Pack. `pnpm pack` rewrites `workspace:*` to the real version, as a publish would.
+# The rich editor presets' five libraries and a string each writes (see the editor witnesses).
+PRESET_LIBRARY_WITNESSES=(
+    '@tiptap/extension-mention|mentionSuggestionChar'
+    '@tiptap/suggestion|data-decoration-content'
+    '@tiptap/extension-table|preserveCellSelectionOnContextMenu'
+    '@tiptap/extension-image|alwaysPreserveAspectRatio'
+    '@tiptap/pm|overlong_rowspan'
+)
+PRESET_PACKAGES=(@tiptap/extension-mention @tiptap/suggestion @tiptap/extension-table @tiptap/extension-image)
+
 step "packing the four packages"
 for dir in core tokens vue react; do
     (cd "$REPO/packages/$dir" && pnpm pack --pack-destination "$TARBALLS" >/dev/null) ||
@@ -295,8 +305,13 @@ cat >"$APP/package.json" <<JSON
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
+    "@tiptap/extension-image": "^3.35.1",
     "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/extension-mention": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
+    "@tiptap/suggestion": "^3.35.1",
     "@tiptap/vue-3": "^3.35.1",
     "chart.js": "^4.6.1",
     "codemirror": "^6.0.2",
@@ -452,7 +467,13 @@ createApp({
             // mounted here — `vite build` compiles, it does not run — so nothing constructs an
             // editor; what this proves is that the door resolves and the family compiles.
             h(CodeEditor, { modelValue: '<p>1</p>' }),
-            h(RichEditor, { modelValue: '<p>Rear wheel truing</p>' }),
+            // With its three presets, so each preset's libraries are reached through the door.
+            h(RichEditor, {
+                modelValue: '<p>Rear wheel truing</p>',
+                mentions: { items: async () => [{ id: 'jb', label: 'Jonas Brandt' }] },
+                tables: true,
+                upload: async () => ({ src: 'https://example.test/hub.jpg' }),
+            }),
             h(CommentComposer, {
                 modelValue: '<p>The rear hub needs new bearings</p>',
                 levels: [
@@ -616,6 +637,15 @@ grep -q 'ProseMirror' "${JS_FILES[@]}" ||
     fail "built JS has no editor library: the tiptap packages did not reach the bundle through their door"
 grep -q 'comment-composer' "${JS_FILES[@]}" ||
     fail "built JS has no comment composer: @noix-dev/brix-vue/comment-composer did not carry the family"
+# The rich editor's three presets load five more libraries with `import()`, each into a chunk of
+# its own, so every chunk is read. Each witness is a string the library itself writes, chosen in
+# its own `dist`: an attribute or option name, a class, or (for `@tiptap/pm`, which only re-exports)
+# the problem type of `prosemirror-tables`, which arrives through its `tables` entry.
+for entry in "${PRESET_LIBRARY_WITNESSES[@]}"; do
+    IFS='|' read -r library witness <<<"$entry"
+    grep -qF -- "$witness" "${JS_FILES[@]}" ||
+        fail "built JS has no $library: the witness '$witness' did not reach the bundle through the rich editor's door"
+done
 # No grep for the three date subpaths, for the reason the font shortcut has none: each is used in
 # the render function above, so a missing `exports` entry or `files` path fails the build and names
 # it, and the minifier renames every class a grep could have looked for (`CalendarDate` is not in
@@ -834,7 +864,7 @@ fi
 # The eight editor packages, the same case: every one of them is an optional peer, so nobody
 # installs them unasked, and the build below would say nothing about a consumer who did not.
 for editor_package in codemirror @codemirror/state @codemirror/view @codemirror/language \
-    @lezer/highlight @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-link; do
+    @lezer/highlight @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-link "${PRESET_PACKAGES[@]}" @tiptap/pm; do
     if [ -e "$BARE_APP/node_modules/$editor_package" ] ||
         compgen -G "$BARE_APP/node_modules/.pnpm/${editor_package/\//+}@*" >/dev/null; then
         fail "the bare application has $editor_package installed: the scenario proves nothing"
@@ -967,8 +997,13 @@ cat >"$REACT_APP/package.json" <<JSON
     "@internationalized/date": "^3.12.4",
     "@lezer/highlight": "^1.2.5",
     "@tiptap/core": "^3.35.1",
+    "@tiptap/extension-image": "^3.35.1",
     "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/extension-mention": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
+    "@tiptap/suggestion": "^3.35.1",
     "chart.js": "^4.6.1",
     "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
@@ -1172,7 +1207,13 @@ createRoot(document.getElementById('app')).render(
         <StackedBarChart labels={['Mon']} datasets={[{ label: 'Repairs', values: [3] }]} />
         <LineChart label="Bench" timestamps={[0, 1]} series={[{ id: 'a', label: 'A', values: [1, 2] }]} />
         <CodeEditor defaultValue="const wheel = 28;" contentAttributes={{ 'aria-label': 'Job script' }} />
-        <RichEditor defaultValue="<p>Rear wheel truing</p>" contentAttributes={{ 'aria-label': 'Job notes' }} />
+        <RichEditor
+            defaultValue="<p>Rear wheel truing</p>"
+            contentAttributes={{ 'aria-label': 'Job notes' }}
+            mentions={{ items: async () => [{ id: 'jb', label: 'Jonas Brandt' }] }}
+            tables
+            upload={async () => ({ src: 'https://example.test/hub.jpg' })}
+        />
         <CommentComposer
             defaultValue="<p>The rear hub needs new bearings</p>"
             levels={[
@@ -1464,6 +1505,7 @@ REACT_DOOR_LIBRARY_WITNESSES=(
     '@tiptap/core|there is no window object available'
     '@tiptap/starter-kit|starterKit'
     '@tiptap/extension-link|noopener noreferrer nofollow'
+    "${PRESET_LIBRARY_WITNESSES[@]}"
     'react-aria|Click to start selecting date range'
     'react-stately|selectFocusedDate(){'
     '@internationalized/date|Invalid ISO 8601 date string'
@@ -1703,6 +1745,112 @@ BARE_REACT_JS_FILES=("$BARE_REACT_APP"/dist/assets/*.js)
 [ -e "${BARE_REACT_JS_FILES[0]}" ] || fail "the bare react build emitted no JavaScript"
 echo "bare react js: $(cat "${BARE_REACT_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#BARE_REACT_JS_FILES[@]} file(s), totals across chunks; no module of @noix-dev/brix-react reaches a door family or its library"
 
+# 10. The rich editor without its presets' libraries.
+#
+# The three presets are opt-in, and their five libraries are optional peers a consumer installs
+# only for the preset they give. So an application that installs the rich editor's door with the
+# three libraries it always needed, and none of the presets' four extension packages, must build:
+# the family loads each of them with `import()`, inside the build of an editor given that preset.
+# Vite stands an absent optional peer in with a virtual module, so the stand-ins ARE in the graph;
+# what this proves is that each is reached by a dynamic import only, never a static one (a static
+# import of an absent peer is what fails at a consumer's load), and that the install holds none of
+# them. Run for both packages.
+step "building each rich editor door without the presets' libraries"
+plain_editor_check() {
+    cat <<'JS'
+// Fails the build when a preset package (or its stand-in) is imported statically by anything, and
+// when none is in the graph at all, which would mean the check matches nothing.
+const presetsByImportOnly = {
+    name: 'brix-proof-presets-by-import-only',
+    buildEnd() {
+        const preset = /(^|[\/\0:])@tiptap[\/](extension-mention|suggestion|extension-table|extension-image)([\/?:]|$)/;
+        const seen = [...this.getModuleIds()].filter((id) => preset.test(id));
+        if (seen.length === 0) {
+            throw new Error('proof is vacuous: no preset library or stand-in is in the module graph');
+        }
+        const statics = seen.filter((id) => this.getModuleInfo(id).importers.length > 0);
+        if (statics.length > 0) {
+            throw new Error(
+                'a preset library is imported statically (it must load only for its prop):\n  ' +
+                    statics.map((id) => `${id} <- ${this.getModuleInfo(id).importers.join(', ')}`).join('\n  '),
+            );
+        }
+    },
+};
+JS
+}
+assert_no_presets() {
+    for preset_package in "${PRESET_PACKAGES[@]}"; do
+        if [ -e "$1/node_modules/$preset_package" ] ||
+            compgen -G "$1/node_modules/.pnpm/${preset_package/\//+}@*" >/dev/null; then
+            fail "$1 has $preset_package installed: the scenario proves nothing"
+        fi
+    done
+}
+
+PLAIN_APP="$WORK/plain-editor-app"
+mkdir -p "$PLAIN_APP/src"
+sed -e '/"@tiptap\/extension-mention"/d' -e '/"@tiptap\/suggestion"/d' -e '/"@tiptap\/extension-table"/d' \
+    -e '/"@tiptap\/extension-image"/d' -e '/"@tiptap\/pm"/d' "$APP/package.json" |
+    sed 's/"name": "brix-proof-app"/"name": "brix-proof-plain-editor-app"/' >"$PLAIN_APP/package.json"
+cp "$APP/index.html" "$PLAIN_APP/"
+cp "$APP/src/styles.css" "$PLAIN_APP/src/styles.css"
+cat >"$PLAIN_APP/src/main.js" <<'JS'
+import { createApp, h } from 'vue';
+import { RichEditor } from '@noix-dev/brix-vue/rich-editor';
+import './styles.css';
+
+createApp({ render: () => h(RichEditor, { modelValue: '<p>Rear wheel truing</p>' }) }).mount('#app');
+JS
+{
+    echo "import tailwindcss from '@tailwindcss/vite';"
+    echo "import vue from '@vitejs/plugin-vue';"
+    echo "import { defineConfig } from 'vite';"
+    plain_editor_check
+    echo "export default defineConfig({ plugins: [vue(), tailwindcss(), presetsByImportOnly] });"
+} >"$PLAIN_APP/vite.config.js"
+(cd "$PLAIN_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+    fail "the plain editor install failed"
+assert_tarball_pins "$PLAIN_APP"
+assert_no_presets "$PLAIN_APP"
+(cd "$PLAIN_APP" && pnpm exec vite build) ||
+    fail "the plain editor build failed: the rich editor needs a preset's library it was not given"
+grep -qF 'ProseMirror' "$PLAIN_APP"/dist/assets/*.js ||
+    fail "the plain editor build has no editor library: the scenario built nothing"
+
+PLAIN_REACT_APP="$WORK/plain-editor-react-app"
+mkdir -p "$PLAIN_REACT_APP/src"
+sed -e '/"@tiptap\/extension-mention"/d' -e '/"@tiptap\/suggestion"/d' -e '/"@tiptap\/extension-table"/d' \
+    -e '/"@tiptap\/extension-image"/d' -e '/"@tiptap\/pm"/d' "$REACT_APP/package.json" |
+    sed 's/"name": "brix-proof-react-app"/"name": "brix-proof-plain-editor-react-app"/' >"$PLAIN_REACT_APP/package.json"
+cp "$REACT_APP/index.html" "$PLAIN_REACT_APP/index.html"
+cp "$REACT_APP/src/styles.css" "$PLAIN_REACT_APP/src/styles.css"
+cat >"$PLAIN_REACT_APP/src/main.jsx" <<'JS'
+import { RichEditor } from '@noix-dev/brix-react/rich-editor';
+import { createRoot } from 'react-dom/client';
+import './styles.css';
+
+createRoot(document.getElementById('app')).render(
+    <RichEditor defaultValue="<p>Rear wheel truing</p>" contentAttributes={{ 'aria-label': 'Job notes' }} />,
+);
+JS
+{
+    echo "import tailwindcss from '@tailwindcss/vite';"
+    echo "import react from '@vitejs/plugin-react';"
+    echo "import { defineConfig } from 'vite';"
+    plain_editor_check
+    echo "export default defineConfig({ plugins: [react(), tailwindcss(), presetsByImportOnly] });"
+} >"$PLAIN_REACT_APP/vite.config.js"
+(cd "$PLAIN_REACT_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+    fail "the plain editor react install failed"
+assert_tarball_pins "$PLAIN_REACT_APP"
+assert_no_presets "$PLAIN_REACT_APP"
+(cd "$PLAIN_REACT_APP" && pnpm exec vite build) ||
+    fail "the plain editor react build failed: the rich editor needs a preset's library it was not given"
+grep -qF 'ProseMirror' "$PLAIN_REACT_APP"/dist/assets/*.js ||
+    fail "the plain editor react build has no editor library: the scenario built nothing"
+echo "plain editors: both rich editor doors build without the presets' four extension packages, each reached by import() only"
+
 OK=1
 echo "PROOF PASSED:"
 echo "  1. a throwaway application builds against the three packed packages, its date subpaths and"
@@ -1758,3 +1906,7 @@ echo "     half that fails on such a regression. The same holds for the chart, c
 echo "     rich-editor families, the comment composer and their nine libraries, none of which is"
 echo "     installed there, and for the three date families, react-aria, react-stately and"
 echo "     @internationalized/date, which no React tree has unless it asks (unlike a Vue tree)."
+echo "  7. a seventh and an eighth install each rich editor door WITHOUT the presets' four extension"
+echo "     packages and render an editor given no preset (PROVES: the presets are optional, the"
+echo "     install holds none of them, and the module graph reaches each by import() only, never by"
+echo "     a static import), while the first and fourth carry all five with a witness each."

@@ -894,6 +894,66 @@ export interface UiLabels {
     moneyFieldAtLeast: string;
     /** Text a `MoneyField` cannot read as an amount; `{example}` is 12.50 in the field's own form. */
     moneyFieldUnreadable: string;
+    /** The name of the rich editor's mention list, a listbox under the caret while a mention is typed. */
+    editorMentionList: string;
+    /** The quiet line at the foot of the mention list, drawn and not announced. */
+    editorMentionHint: string;
+    /** Announced politely when the mention list opens or its count changes. Carries `{count}`. */
+    editorMentionCount: string;
+    /** The table button of the rich editor's toolbar, which opens the table menu, and that menu's name. */
+    editorTable: string;
+    /** The table menu's row that opens the size grid. */
+    editorTableInsert: string;
+    /** The table menu's row that inserts a table of the default size without the grid. Carries `{columns}` and `{rows}`. */
+    editorTableInsertDefault: string;
+    /** The name of one cell of the size grid. Carries `{columns}` and `{rows}`. */
+    editorTableSize: string;
+    /** The heading of the table menu's row group. */
+    editorTableRows: string;
+    /** The heading of the table menu's column group. */
+    editorTableColumns: string;
+    editorTableRowAbove: string;
+    editorTableRowBelow: string;
+    editorTableRowDelete: string;
+    editorTableColumnBefore: string;
+    editorTableColumnAfter: string;
+    editorTableColumnDelete: string;
+    /** The table menu's checkbox row that turns the first row into a header row. */
+    editorTableHeaderRow: string;
+    editorTableDelete: string;
+    /** The upload block's name while it runs, and the announcement when it starts. Carries `{name}`. */
+    editorUploadProgress: string;
+    /** The failed upload block's name, and the announcement when it fails. Carries `{name}`. */
+    editorUploadFailed: string;
+    /** Announced when an uploaded picture is in the text. */
+    editorUploadDone: string;
+    /** Announced when an uploaded file other than a picture is in the text, as a link. Carries `{name}`. */
+    editorUploadFileDone: string;
+    /** The running upload block's cancel button. Carries `{name}`. */
+    editorUploadCancel: string;
+    /** The failed upload block's two buttons. */
+    editorUploadRetry: string;
+    editorUploadRemove: string;
+    /** The name of the code editor's problem list, and what is announced politely when the count changes. Carries `{count}`. */
+    codeEditorProblemsCount: string;
+    /** The name of one entry of the problem list, a button that moves the caret there. Carries `{line}`, `{column}`, `{severity}` and `{message}`. */
+    codeEditorProblem: string;
+    /** The severity word of an error, inside a problem's name. */
+    codeEditorError: string;
+    /** The severity word of a warning, inside a problem's name. */
+    codeEditorWarning: string;
+    /** The severity word of a hint, inside a problem's name. */
+    codeEditorHint: string;
+    /** The visible Tab hint in the code surface's corner while it has the focus; `{tab}` and `{esc}` are drawn as key chips. Hidden from readers. */
+    codeEditorTabHintShort: string;
+    /** What a reader hears as the editor's description while the Tab hint is on: how Tab behaves and how to leave. */
+    codeEditorTabHint: string;
+    /** The last line of a problem list cut at its limit, naming how many problems it does not draw. Carries `{count}`. */
+    codeEditorProblemsMore: string;
+    /** The name of the list of files under a comment (`CommentAttachments`). */
+    commentAttachments: string;
+    /** The name of an attachment's link when its size is given. Carries `{name}` and `{size}`. */
+    commentAttachmentName: string;
 }
 
 /**
@@ -1366,6 +1426,40 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     moneyFieldAtMost: 'At most {amount}.',
     moneyFieldAtLeast: 'At least {amount}.',
     moneyFieldUnreadable: 'Type an amount such as {example}.',
+    editorMentionList: 'Suggestions',
+    editorMentionHint: '↑ ↓ to choose · Enter to insert',
+    editorMentionCount: '{count} suggestions',
+    editorTable: 'Table',
+    editorTableInsert: 'Insert table',
+    editorTableInsertDefault: 'Insert table, {columns} by {rows}',
+    editorTableSize: '{columns} by {rows}',
+    editorTableRows: 'Rows',
+    editorTableColumns: 'Columns',
+    editorTableRowAbove: 'Insert row above',
+    editorTableRowBelow: 'Insert row below',
+    editorTableRowDelete: 'Delete row',
+    editorTableColumnBefore: 'Insert column before',
+    editorTableColumnAfter: 'Insert column after',
+    editorTableColumnDelete: 'Delete column',
+    editorTableHeaderRow: 'Header row',
+    editorTableDelete: 'Delete table',
+    editorUploadProgress: 'Uploading {name}',
+    editorUploadFailed: '{name} could not be uploaded',
+    editorUploadDone: 'Picture added',
+    editorUploadFileDone: '{name} added',
+    editorUploadCancel: 'Cancel the upload of {name}',
+    editorUploadRetry: 'Try again',
+    editorUploadRemove: 'Remove',
+    codeEditorProblemsCount: 'Problems: {count}',
+    codeEditorProblem: 'Line {line}, column {column}, {severity}: {message}',
+    codeEditorError: 'error',
+    codeEditorWarning: 'warning',
+    codeEditorHint: 'hint',
+    codeEditorTabHintShort: '{tab} indents · {esc} then {tab} leaves',
+    codeEditorTabHint: 'Tab indents. Press Escape, then Tab, to leave the editor.',
+    codeEditorProblemsMore: 'and {count} more',
+    commentAttachments: 'Attachments',
+    commentAttachmentName: '{name}, {size}',
 });
 
 /** Fills `{name}` placeholders in a label template; an unknown placeholder stays as written. */
