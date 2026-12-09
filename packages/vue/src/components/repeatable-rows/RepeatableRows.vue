@@ -1,12 +1,19 @@
 <script setup lang="ts" generic="T">
 import {
+    carryEscapeGuard,
+    carryPlaceOf,
     formatLabel,
+    isHeldCarryKey,
     moveItem,
+    placeCarried,
+    reconcileDrafts,
     reorderKeyAction,
     reorderTarget,
+    sameRow,
+    type CarryPlace,
     type ReorderKey,
 } from '@noix-dev/brix-core';
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, toRaw, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useAttrs, useId, watch } from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -43,10 +50,16 @@ import type {
  * that took the removed one's place, else the row above, else the add button; both are announced.
  *
  * A row whose controls are all empty (`isEmpty`) stays on screen and out of the value unless
- * `keepEmpty`. The rows are a draft of their own, seeded again from a value the component did not
- * emit. `min` and `max` disable the remove and the add buttons. `reorder` draws a handle before
- * each row with the sortable list's keyboard and words. With both `parse` and `format`, a switch
- * offers a text view, whose text is kept while it does not parse and locks the rows view.
+ * `keepEmpty`. The rows are a draft of their own, each under a key that follows the row, and a
+ * value from the caller is reconciled with them (core's `reconcileDrafts`): with as many rows as
+ * the drafts hold, by position, so an echo of the field's own value, copied or not, keeps every
+ * key, the focus and an empty row on screen; with rows added or removed, by content, so the rows
+ * the caller kept keep their keys and an empty row goes. A change the caller makes to its own
+ * array in place is drawn too. `min` and `max` disable the remove and the add buttons. `reorder`
+ * draws a handle before each row with the sortable list's keyboard, words and instruction line;
+ * the carry belongs to the row's key and a held key acts once. With both `parse` and `format`, a
+ * switch offers a text view, whose text is kept while it does not parse and locks the rows view;
+ * without `label` the switch and the text take the field's `aria-labelledby`.
  */
 const props = withDefaults(
     defineProps<{
@@ -120,32 +133,70 @@ const root = ref<HTMLElement | null>(null);
 
 type Draft = { key: number; value: T };
 let nextKey = 0;
-const seed = (rows: readonly T[]): Draft[] => rows.map((value) => ({ key: nextKey++, value }));
+const newKey = () => nextKey++;
+const seed = (rows: readonly T[]): Draft[] => rows.map((value) => ({ key: newKey(), value }));
+const keyOf = (draft: Draft) => String(draft.key);
+const inValue = (row: T) => props.keepEmpty || !(props.isEmpty?.(row) ?? false);
+const valueOf = (list: readonly Draft[]) => list.map((draft) => draft.value).filter(inValue);
 
+const attrs = useAttrs();
 const drafts = shallowRef<Draft[]>(seed(props.modelValue));
 let lastEmitted: readonly T[] | null = null;
+// Read element by element, so a parent's `push` or `splice` on its own array is seen as well.
 watch(
-    () => props.modelValue,
+    () => props.modelValue.slice(),
     (value) => {
-        // A caller's ref hands the emitted array back as a proxy of it.
-        if (toRaw(value) === lastEmitted) return;
-        drafts.value = seed(value);
-        carry.value = null;
+        const echo =
+            lastEmitted !== null &&
+            lastEmitted.length === value.length &&
+            lastEmitted.every((row, index) => sameRow(row, value[index]));
+        const next = reconcileDrafts(drafts.value, value, inValue, newKey);
+        if (next === drafts.value) return;
+        drafts.value = next;
+        // The caller changed the rows while the text view is shown: the text follows them.
+        if (!echo && view.value === 'text' && textError.value === null) {
+            text.value = props.format!(valueOf(next));
+        }
     },
 );
 
 function commit(list: Draft[]): void {
     drafts.value = list;
-    const value = list
-        .map((draft) => draft.value)
-        .filter((row) => props.keepEmpty || !(props.isEmpty?.(row) ?? false));
+    const value = valueOf(list);
     lastEmitted = value;
     emit('update:modelValue', value);
 }
 
-/** The row being carried by its handle, where it started, and the order shown while it is. */
-const carry = shallowRef<{ key: number; from: number; order: Draft[] } | null>(null);
-const shown = computed(() => carry.value?.order ?? drafts.value);
+/**
+ * The row being carried by its handle: its key, its name and where it started, and where it is
+ * now, told by its neighbours (core's `CarryPlace`), so a value the caller reconciles keeps it.
+ */
+const carry = shallowRef<{ key: number; label: string; from: number; place: CarryPlace } | null>(
+    null,
+);
+const carried = computed(() => {
+    const current = carry.value;
+    if (current === null) return null;
+    return drafts.value.find((draft) => draft.key === current.key) ?? null;
+});
+const shown = computed(() => {
+    const current = carry.value;
+    const draft = carried.value;
+    if (current === null || draft === null) return drafts.value;
+    return placeCarried(
+        drafts.value.filter((entry) => entry.key !== current.key),
+        draft,
+        current.place,
+        keyOf,
+    );
+});
+// The carried row leaving the drafts ends the carry, and says so.
+watch(
+    () => carry.value !== null && carried.value === null,
+    (gone) => {
+        if (gone) cancel(false);
+    },
+);
 
 const errors = computed(() => props.validate?.(shown.value.map((draft) => draft.value)) ?? []);
 
@@ -203,7 +254,8 @@ const rowElement = (key: number) =>
 const addButton = () =>
     root.value?.querySelector<HTMLButtonElement>('[data-slot="repeatable-rows-add"] button') ??
     null;
-const FOCUSABLE = 'input, select, textarea, button, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+    'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const firstControl = (key: number) =>
     rowElement(key)?.querySelector<HTMLElement>(
         `[data-slot="repeatable-rows-cells"] :is(${FOCUSABLE})`,
@@ -214,6 +266,7 @@ const atMax = computed(() => props.max !== undefined && drafts.value.length >= p
 
 function add(): void {
     if (atMax.value) return;
+    cancel(false);
     const draft: Draft = { key: nextKey++, value: props.create() };
     const list = [...drafts.value, draft];
     commit(list);
@@ -226,8 +279,12 @@ function add(): void {
     void nextTick(() => firstControl(draft.key)?.focus());
 }
 
-function remove(index: number): void {
+function remove(draft: Draft): void {
     if (atMin.value) return;
+    // A carry ends first, so the row removed is the one the button names.
+    cancel(false);
+    const index = drafts.value.findIndex((entry) => entry.key === draft.key);
+    if (index < 0) return;
     const removed = drafts.value[index]!;
     const list = drafts.value.filter((_, at) => at !== index);
     commit(list);
@@ -274,7 +331,12 @@ function refocus(key: number): void {
 }
 
 function lift(draft: Draft, index: number): void {
-    carry.value = { key: draft.key, from: index, order: drafts.value.slice() };
+    carry.value = {
+        key: draft.key,
+        label: carriedName(draft, index),
+        from: index,
+        place: carryPlaceOf(drafts.value, index, keyOf),
+    };
     say(
         formatLabel(labels.value.sortableListPickedUp, {
             label: carriedName(draft, index),
@@ -287,16 +349,19 @@ function lift(draft: Draft, index: number): void {
 function drop(focus: boolean): void {
     const current = carry.value;
     if (current === null) return;
+    // The order as the rows show it now, from the drafts as they are.
+    const order = shown.value.slice();
     carry.value = null;
-    const at = current.order.findIndex((draft) => draft.key === current.key);
-    if (current.order.some((draft, index) => draft.key !== drafts.value[index]?.key)) {
-        commit(current.order);
+    const at = order.findIndex((draft) => draft.key === current.key);
+    if (at < 0) return;
+    if (order.some((draft, index) => draft.key !== drafts.value[index]?.key)) {
+        commit(order);
     }
     say(
         formatLabel(labels.value.sortableListDropped, {
-            label: carriedName(current.order[at]!, at),
+            label: carriedName(order[at]!, at),
             position: at + 1,
-            count: current.order.length,
+            count: order.length,
         }),
     );
     if (focus) refocus(current.key);
@@ -306,11 +371,11 @@ function cancel(focus: boolean): void {
     const current = carry.value;
     if (current === null) return;
     carry.value = null;
-    const draft = drafts.value[current.from]!;
+    const at = drafts.value.findIndex((draft) => draft.key === current.key);
     say(
         formatLabel(labels.value.sortableListCancelled, {
-            label: carriedName(draft, current.from),
-            position: current.from + 1,
+            label: current.label,
+            position: (at >= 0 ? at : current.from) + 1,
             count: drafts.value.length,
         }),
     );
@@ -318,6 +383,11 @@ function cancel(focus: boolean): void {
 }
 
 function onHandleKeydown(event: KeyboardEvent, draft: Draft, index: number): void {
+    // A held Space, Enter or Escape acted on its first keydown; its repeats would toggle the carry.
+    if (isHeldCarryKey(event)) {
+        event.preventDefault();
+        return;
+    }
     const action = reorderKeyAction(event.key, carry.value?.key === draft.key);
     if (action === null) return;
     if (
@@ -333,27 +403,31 @@ function onHandleKeydown(event: KeyboardEvent, draft: Draft, index: number): voi
     } else if (action === 'move') {
         event.preventDefault();
         const current = carry.value!;
+        const order = shown.value;
         const target = reorderTarget(
             index,
             event.key as ReorderKey,
-            current.order.map(() => false),
+            order.map(() => false),
         );
         if (target !== index) {
-            carry.value = { ...current, order: moveItem(current.order, index, target) };
+            const next = moveItem(order, index, target);
+            carry.value = { ...current, place: carryPlaceOf(next, target, keyOf) };
             refocus(draft.key);
         }
         say(
             formatLabel(labels.value.sortableListMoved, {
                 position: target + 1,
-                count: current.order.length,
+                count: order.length,
             }),
         );
     } else if (action === 'drop') {
         event.preventDefault();
         drop(true);
     } else if (action === 'cancel') {
+        // Consumed: a dialog around the rows stays open, also while the key is held down.
         event.preventDefault();
         event.stopPropagation();
+        guard.holdEscape();
         cancel(true);
     } else {
         drop(false);
@@ -364,13 +438,16 @@ function onHandleKeyup(event: KeyboardEvent): void {
     if (event.key === ' ') event.preventDefault();
 }
 
-function onHandleClick(draft: Draft, index: number): void {
+/** A press toggles too; one that lifts puts the focus on the handle, as the sortable list does. */
+function onHandleClick(event: MouseEvent, draft: Draft, index: number): void {
     if (carry.value?.key === draft.key) {
         drop(true);
         return;
     }
     if (carry.value !== null) cancel(false);
     lift(draft, index);
+    const handle = event.currentTarget;
+    if (handle instanceof HTMLElement && document.activeElement !== handle) handle.focus();
 }
 
 function onHandleBlur(draft: Draft): void {
@@ -383,23 +460,14 @@ function onHandleBlur(draft: Draft): void {
     }, 0);
 }
 
-function guardEscape(event: KeyboardEvent): void {
-    if (
-        event.key === 'Escape' &&
-        event.target instanceof Node &&
-        root.value?.contains(event.target) === true
-    ) {
-        event.preventDefault();
-    }
-}
+// While a row is carried, an Escape aimed inside the rows is cancelled before a dialog around
+// them sees it (core's `carryEscapeGuard`).
+const guard = carryEscapeGuard(() => root.value);
 watch(
     () => carry.value !== null,
-    (carrying) => {
-        if (carrying) window.addEventListener('keydown', guardEscape, true);
-        else window.removeEventListener('keydown', guardEscape, true);
-    },
+    (carrying) => (carrying ? guard.arm() : guard.disarm()),
 );
-onBeforeUnmount(() => window.removeEventListener('keydown', guardEscape, true));
+onBeforeUnmount(() => guard.dispose());
 
 // The text view.
 const hasText = computed(() => props.parse !== undefined && props.format !== undefined);
@@ -417,11 +485,7 @@ const viewOptions = computed(() => [
 
 function chooseView(next: string): void {
     if (next === 'text' && view.value !== 'text') {
-        text.value = props.format!(
-            drafts.value
-                .map((draft) => draft.value)
-                .filter((row) => props.keepEmpty || !(props.isEmpty?.(row) ?? false)),
-        );
+        text.value = props.format!(valueOf(drafts.value));
         textError.value = null;
     }
     if (next === 'rows' && textError.value !== null) return;
@@ -466,6 +530,7 @@ const countText = computed(() => {
                 :group-label="
                     formatLabel(labels.repeatableRowsViewLabel, { label: props.label ?? '' })
                 "
+                :aria-labelledby="props.label ? undefined : attrs['aria-labelledby']"
                 :disabled="props.disabled"
                 @update:model-value="chooseView"
             />
@@ -476,6 +541,7 @@ const countText = computed(() => {
                 :aria-label="
                     formatLabel(labels.repeatableRowsTextName, { label: props.label ?? '' })
                 "
+                :aria-labelledby="props.label ? undefined : attrs['aria-labelledby']"
                 :aria-invalid="textError !== null ? 'true' : undefined"
                 :aria-describedby="textError !== null ? `${uid}-text-error` : undefined"
                 :disabled="props.disabled"
@@ -518,6 +584,7 @@ const countText = computed(() => {
             >
                 <span v-if="props.reorder" data-slot="repeatable-rows-handle">
                     <Button
+                        type="button"
                         variant="ghost"
                         size="icon"
                         :class="RR_HANDLE"
@@ -527,11 +594,12 @@ const countText = computed(() => {
                                 nameOf(draft.value, index),
                             )
                         "
+                        :aria-describedby="`${uid}-instructions`"
                         :aria-pressed="carry?.key === draft.key ? 'true' : 'false'"
                         :disabled="props.disabled"
                         @keydown="onHandleKeydown($event, draft, index)"
                         @keyup="onHandleKeyup"
-                        @click="onHandleClick(draft, index)"
+                        @click="onHandleClick($event, draft, index)"
                         @blur="onHandleBlur(draft)"
                     >
                         <GripVerticalIcon :class="RR_ICON" />
@@ -548,11 +616,12 @@ const countText = computed(() => {
                 </div>
                 <span data-slot="repeatable-rows-remove">
                     <Button
+                        type="button"
                         variant="ghost"
                         size="icon"
                         :aria-label="removeName(draft, index)"
                         :disabled="props.disabled || atMin"
-                        @click="remove(index)"
+                        @click="remove(draft)"
                     >
                         <Trash2Icon :class="RR_ICON" />
                     </Button>
@@ -583,6 +652,7 @@ const countText = computed(() => {
             <div :class="RR_FOOT">
                 <span data-slot="repeatable-rows-add">
                     <Button
+                        type="button"
                         variant="outline"
                         size="sm"
                         :disabled="props.disabled || atMax"
@@ -601,6 +671,7 @@ const countText = computed(() => {
             {{ props.emptyText ?? labels.repeatableRowsEmpty }}
             <span data-slot="repeatable-rows-add">
                 <Button
+                    type="button"
                     variant="outline"
                     size="sm"
                     :disabled="props.disabled || atMax"
@@ -611,6 +682,9 @@ const countText = computed(() => {
                 </Button>
             </span>
         </div>
+        <span v-if="props.reorder" :id="`${uid}-instructions`" class="sr-only">{{
+            labels.sortableListInstructions
+        }}</span>
         <span
             data-slot="repeatable-rows-live"
             role="status"

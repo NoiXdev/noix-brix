@@ -69,6 +69,8 @@ describe('package exports', () => {
         expect(typeof barrel.carryPlaceOf).toBe('function');
         expect(typeof barrel.carryEscapeGuard).toBe('function');
         expect(typeof barrel.isHeldCarryKey).toBe('function');
+        expect(typeof barrel.reconcileDrafts).toBe('function');
+        expect(typeof barrel.sameRow).toBe('function');
     });
 
     it('offers the focus-return hand-over from the barrel', async () => {

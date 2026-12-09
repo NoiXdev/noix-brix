@@ -1,8 +1,16 @@
 import {
+    carryEscapeGuard,
+    carryPlaceOf,
     formatLabel,
+    isHeldCarryKey,
     moveItem,
+    placeCarried,
+    reconcileDrafts,
     reorderKeyAction,
     reorderTarget,
+    sameRow,
+    type CarryEscapeGuard,
+    type CarryPlace,
     type ReorderKey,
 } from '@noix-dev/brix-core';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -85,15 +93,24 @@ export type RepeatableRowsProps<T> = Omit<
 };
 
 type Draft<T> = { key: number; value: T };
-type Carry<T> = { key: number; from: number; order: Draft<T>[] };
+/**
+ * The row being carried by its handle: its key, its name and where it started, and where it is
+ * now, told by its neighbours (core's `CarryPlace`), so a value the caller reconciles keeps it.
+ */
+type Carry = { key: number; label: string; from: number; place: CarryPlace };
 
 let nextKey = 0;
+const newKey = () => nextKey++;
 function seed<T>(rows: readonly T[]): Draft<T>[] {
-    return rows.map((value) => ({ key: nextKey++, value }));
+    return rows.map((value) => ({ key: newKey(), value }));
 }
+const keyOf = (draft: { key: number }) => String(draft.key);
+const sameRows = (a: readonly unknown[], b: readonly unknown[]) =>
+    a.length === b.length && a.every((row, index) => sameRow(row, b[index]));
 
 const NO_BREAK_SPACE = String.fromCharCode(0xa0);
-const FOCUSABLE = 'input, select, textarea, button, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+    'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const named = (text: string, name: string) => (name ? `${text}: ${name}` : text);
 
 /**
@@ -104,10 +121,17 @@ const named = (text: string, name: string) => (name ? `${text}: ${name}` : text)
  * that took the removed one's place, else the row above, else the add button; both are announced.
  *
  * A row whose controls are all empty (`isEmpty`) stays on screen and out of the value unless
- * `keepEmpty`. The rows are a draft of their own, seeded again from a value the component did not
- * emit. `min` and `max` disable the remove and the add buttons. `reorder` draws a handle before
- * each row with the sortable list's keyboard and words. With both `parse` and `format`, a switch
- * offers a text view, whose text is kept while it does not parse and locks the rows view.
+ * `keepEmpty`. The rows are a draft of their own, each under a key that follows the row, and a
+ * value from the caller is reconciled with them (core's `reconcileDrafts`): with as many rows as
+ * the drafts hold, by position, so an echo of the field's own value, copied or not, keeps every
+ * key, the focus and an empty row on screen; with rows added or removed, by content, so the rows
+ * the caller kept keep their keys and an empty row goes. A value equal to one the field emitted
+ * and the caller has not rendered yet is an echo and changes nothing, and a caller's array changed
+ * in place is read again on its next render. `min` and `max` disable the remove and the add
+ * buttons. `reorder` draws a handle before each row with the sortable list's keyboard, words and
+ * instruction line; the carry belongs to the row's key and a held key acts once. With both `parse`
+ * and `format`, a switch offers a text view, whose text is kept while it does not parse and locks
+ * the rows view; without `label` the switch and the text take the field's `aria-labelledby`.
  */
 export function RepeatableRows<T>({
     value,
@@ -137,32 +161,80 @@ export function RepeatableRows<T>({
     const root = useRef<HTMLDivElement | null>(null);
 
     const [drafts, setDrafts] = useState<Draft<T>[]>(() => seed(value ?? defaultValue ?? []));
-    const [lastEmitted, setLastEmitted] = useState<readonly T[] | null>(null);
-    const [seen, setSeen] = useState(value);
-    const [carry, setCarry] = useState<Carry<T> | null>(null);
-    // A value the component did not emit seeds the rows again; its own value does not.
-    if (value !== undefined && value !== seen) {
-        setSeen(value);
-        if (value !== lastEmitted) {
-            setDrafts(seed(value));
-            setCarry(null);
+    // The drafts as the last change left them, for a second change in the same handler.
+    const draftsRef = useRef(drafts);
+    useLayoutEffect(() => {
+        draftsRef.current = drafts;
+    });
+    const inValue = (row: T) => keepEmpty || !(isEmpty?.(row) ?? false);
+    const valueOf = (list: Draft<T>[]) => list.map((draft) => draft.value).filter(inValue);
+
+    // The text view's state, which a value from the caller writes again.
+    const hasText = parse !== undefined && format !== undefined;
+    const [view, setView] = useState<'rows' | 'text'>('rows');
+    const [text, setText] = useState('');
+    const [textError, setTextError] = useState<string | null>(null);
+
+    // A value from the caller is read element by element against the last one seen, so a new
+    // array equal to it changes nothing and an array changed in place is seen on its next render.
+    const [seen, setSeen] = useState<readonly T[] | undefined>(() => value?.slice());
+    const [unanswered, setUnanswered] = useState<readonly T[][]>([]);
+    if (value !== undefined && (seen === undefined || !sameRows(value, seen))) {
+        setSeen(value.slice());
+        const echo = unanswered.findIndex((sent) => sameRows(sent, value));
+        if (echo >= 0) {
+            // The field's own value coming back; an older one is not taken over a newer draft.
+            setUnanswered(unanswered.slice(echo + 1));
+            if (echo === unanswered.length - 1) {
+                const next = reconcileDrafts(drafts, value, inValue, newKey);
+                if (next !== drafts) setDrafts(next);
+            }
+        } else {
+            setUnanswered([]);
+            const next = reconcileDrafts(drafts, value, inValue, newKey);
+            if (next !== drafts) {
+                setDrafts(next);
+                // The caller changed the rows while the text view is shown: the text follows.
+                if (view === 'text' && textError === null) setText(format!(valueOf(next)));
+            }
         }
     }
+
+    const [carryState, setCarry] = useState<Carry | null>(null);
+    const carriedDraft =
+        carryState === null ? undefined : drafts.find((draft) => draft.key === carryState.key);
+    const carry = carriedDraft === undefined ? null : carryState;
     const carryRef = useRef(carry);
     useLayoutEffect(() => {
         carryRef.current = carry;
     });
-    const shown = carry?.order ?? drafts;
-
-    const valueOf = (list: Draft<T>[]) =>
-        list.map((draft) => draft.value).filter((row) => keepEmpty || !(isEmpty?.(row) ?? false));
+    const shown =
+        carry === null || carriedDraft === undefined
+            ? drafts
+            : placeCarried(
+                  drafts.filter((draft) => draft.key !== carry.key),
+                  carriedDraft,
+                  carry.place,
+                  keyOf,
+              );
 
     const commit = (list: Draft<T>[]) => {
+        draftsRef.current = list;
         setDrafts(list);
         const next = valueOf(list);
-        setLastEmitted(next);
+        // Only a controlled field hears its value back; the last few unanswered are kept.
+        if (value !== undefined) setUnanswered((was) => [...was.slice(-7), next]);
         onValueChange?.(next);
     };
+
+    /** Reads the drafts the last change left, so two updates in one handler both stay. */
+    function updateRow(key: number, next: T): void {
+        commit(
+            draftsRef.current.map((entry) =>
+                entry.key === key ? { ...entry, value: next } : entry,
+            ),
+        );
+    }
 
     const errors = validate?.(shown.map((draft) => draft.value)) ?? [];
     const template = [
@@ -237,8 +309,9 @@ export function RepeatableRows<T>({
 
     function add(): void {
         if (atMax) return;
+        if (carry !== null) cancel(carry, false);
         const draft: Draft<T> = seed([create()])[0]!;
-        const list = [...drafts, draft];
+        const list = [...draftsRef.current, draft];
         commit(list);
         say(
             named(
@@ -249,10 +322,15 @@ export function RepeatableRows<T>({
         pendingFocus.current = () => firstControl(draft.key)?.focus();
     }
 
-    function remove(index: number): void {
+    function remove(draft: Draft<T>): void {
         if (atMin) return;
-        const removed = drafts[index]!;
-        const list = drafts.filter((_, at) => at !== index);
+        // A carry ends first, so the row removed is the one the button names.
+        if (carry !== null) cancel(carry, false);
+        const current = draftsRef.current;
+        const index = current.findIndex((entry) => entry.key === draft.key);
+        if (index < 0) return;
+        const removed = current[index]!;
+        const list = current.filter((_, at) => at !== index);
         commit(list);
         say(
             named(
@@ -287,7 +365,12 @@ export function RepeatableRows<T>({
         formatLabel(labels.repeatableRowsRow, { index: index + 1, count });
 
     function lift(draft: Draft<T>, index: number): void {
-        setCarry({ key: draft.key, from: index, order: drafts.slice() });
+        setCarry({
+            key: draft.key,
+            label: carriedName(draft, index, drafts.length),
+            from: index,
+            place: carryPlaceOf(drafts, index, keyOf),
+        });
         say(
             formatLabel(labels.sortableListPickedUp, {
                 label: carriedName(draft, index, drafts.length),
@@ -297,29 +380,30 @@ export function RepeatableRows<T>({
         );
     }
 
-    function drop(current: Carry<T>, focus: boolean): void {
+    function drop(current: Carry, focus: boolean): void {
         setCarry(null);
-        const at = current.order.findIndex((draft) => draft.key === current.key);
-        if (current.order.some((draft, index) => draft.key !== drafts[index]?.key)) {
-            commit(current.order);
-        }
+        // The order as the rows show it now, from the drafts as they are.
+        const order = shown.slice();
+        const at = order.findIndex((draft) => draft.key === current.key);
+        if (at < 0) return;
+        if (order.some((draft, index) => draft.key !== drafts[index]?.key)) commit(order);
         say(
             formatLabel(labels.sortableListDropped, {
-                label: carriedName(current.order[at]!, at, current.order.length),
+                label: carriedName(order[at]!, at, order.length),
                 position: at + 1,
-                count: current.order.length,
+                count: order.length,
             }),
         );
         if (focus) refocus(current.key);
     }
 
-    function cancel(current: Carry<T>, focus: boolean): void {
+    function cancel(current: Carry, focus: boolean): void {
         setCarry(null);
-        const draft = drafts[current.from]!;
+        const at = drafts.findIndex((draft) => draft.key === current.key);
         say(
             formatLabel(labels.sortableListCancelled, {
-                label: carriedName(draft, current.from, drafts.length),
-                position: current.from + 1,
+                label: current.label,
+                position: (at >= 0 ? at : current.from) + 1,
                 count: drafts.length,
             }),
         );
@@ -331,6 +415,11 @@ export function RepeatableRows<T>({
         draft: Draft<T>,
         index: number,
     ): void {
+        // A held Space, Enter or Escape acted on its first keydown; its repeats would toggle it.
+        if (isHeldCarryKey(event)) {
+            event.preventDefault();
+            return;
+        }
         const action = reorderKeyAction(event.key, carry?.key === draft.key);
         if (action === null) return;
         if (
@@ -349,37 +438,42 @@ export function RepeatableRows<T>({
             const target = reorderTarget(
                 index,
                 event.key as ReorderKey,
-                current.order.map(() => false),
+                shown.map(() => false),
             );
             if (target !== index) {
-                setCarry({ ...current, order: moveItem(current.order, index, target) });
+                const next = moveItem(shown, index, target);
+                setCarry({ ...current, place: carryPlaceOf(next, target, keyOf) });
                 refocus(draft.key);
             }
             say(
                 formatLabel(labels.sortableListMoved, {
                     position: target + 1,
-                    count: current.order.length,
+                    count: shown.length,
                 }),
             );
         } else if (action === 'drop') {
             event.preventDefault();
             drop(carry!, true);
         } else if (action === 'cancel') {
+            // Consumed: a dialog around the rows stays open, also while the key is held down.
             event.preventDefault();
             event.stopPropagation();
+            guard.current?.holdEscape();
             cancel(carry!, true);
         } else {
             drop(carry!, false);
         }
     }
 
-    function onHandleClick(draft: Draft<T>, index: number): void {
+    /** A press toggles too; one that lifts puts the focus on the handle, as the sortable list does. */
+    function onHandleClick(handle: HTMLElement, draft: Draft<T>, index: number): void {
         if (carry?.key === draft.key) {
             drop(carry, true);
             return;
         }
         if (carry !== null) cancel(carry, false);
         lift(draft, index);
+        if (document.activeElement !== handle) handle.focus();
     }
 
     function onHandleBlur(draft: Draft<T>): void {
@@ -392,27 +486,36 @@ export function RepeatableRows<T>({
         }, 0);
     }
 
+    // While a row is carried, an Escape aimed inside the rows is cancelled before a dialog
+    // around them sees it (core's `carryEscapeGuard`).
+    const guard = useRef<CarryEscapeGuard | null>(null);
+    useEffect(() => {
+        const made = carryEscapeGuard(() => root.current);
+        guard.current = made;
+        return () => {
+            made.dispose();
+            guard.current = null;
+        };
+    }, []);
     const carrying = carry !== null;
     useEffect(() => {
-        if (!carrying) return undefined;
-        function guardEscape(event: globalThis.KeyboardEvent): void {
-            if (
-                event.key === 'Escape' &&
-                event.target instanceof Node &&
-                root.current?.contains(event.target) === true
-            ) {
-                event.preventDefault();
-            }
-        }
-        window.addEventListener('keydown', guardEscape, true);
-        return () => window.removeEventListener('keydown', guardEscape, true);
+        if (carrying) guard.current?.arm();
+        else guard.current?.disarm();
     }, [carrying]);
 
+    // The carried row leaving the drafts ends the carry, and says so.
+    if (carryState !== null && carry === null) {
+        setCarry(null);
+        say(
+            formatLabel(labels.sortableListCancelled, {
+                label: carryState.label,
+                position: carryState.from + 1,
+                count: drafts.length,
+            }),
+        );
+    }
+
     // The text view.
-    const hasText = parse !== undefined && format !== undefined;
-    const [view, setView] = useState<'rows' | 'text'>('rows');
-    const [text, setText] = useState('');
-    const [textError, setTextError] = useState<string | null>(null);
 
     function chooseView(next: string): void {
         if (next === 'text' && view !== 'text') {
@@ -443,7 +546,13 @@ export function RepeatableRows<T>({
 
     const addControl = (
         <span data-slot="repeatable-rows-add">
-            <Button variant="outline" size="sm" disabled={disabled || atMax} onClick={add}>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={disabled || atMax}
+                onClick={add}
+            >
                 <PlusIcon />
                 {labels.repeatableRowsAdd}
             </Button>
@@ -459,7 +568,7 @@ export function RepeatableRows<T>({
                 else if (ref) ref.current = node;
             }}
             role="group"
-            aria-label={label}
+            aria-label={label ?? rest['aria-label']}
             data-slot="repeatable-rows"
             className={cn(RR_ROOT, className)}
         >
@@ -478,6 +587,7 @@ export function RepeatableRows<T>({
                         groupLabel={formatLabel(labels.repeatableRowsViewLabel, {
                             label: label ?? '',
                         })}
+                        aria-labelledby={label ? undefined : rest['aria-labelledby']}
                         disabled={disabled}
                         onValueChange={chooseView}
                     />
@@ -490,6 +600,7 @@ export function RepeatableRows<T>({
                         aria-label={formatLabel(labels.repeatableRowsTextName, {
                             label: label ?? '',
                         })}
+                        aria-labelledby={label ? undefined : rest['aria-labelledby']}
                         aria-invalid={textError !== null ? 'true' : undefined}
                         aria-describedby={textError !== null ? `${uid}-text-error` : undefined}
                         disabled={disabled}
@@ -518,6 +629,7 @@ export function RepeatableRows<T>({
                         ))}
                         <span />
                     </div>
+                    {/* eslint-disable-next-line react-hooks/refs -- `update` reads the latest drafts when a control calls it, in an event; nothing reads them in render */}
                     {shown.map((draft, index) => (
                         <div
                             key={draft.key}
@@ -534,6 +646,7 @@ export function RepeatableRows<T>({
                             {reorder ? (
                                 <span data-slot="repeatable-rows-handle">
                                     <Button
+                                        type="button"
                                         variant="ghost"
                                         size="icon"
                                         className={RR_HANDLE}
@@ -543,13 +656,16 @@ export function RepeatableRows<T>({
                                             }),
                                             nameOf(draft.value, index),
                                         )}
+                                        aria-describedby={`${uid}-instructions`}
                                         aria-pressed={carry?.key === draft.key ? 'true' : 'false'}
                                         disabled={disabled}
                                         onKeyDown={(event) => onHandleKeyDown(event, draft, index)}
                                         onKeyUp={(event) => {
                                             if (event.key === ' ') event.preventDefault();
                                         }}
-                                        onClick={() => onHandleClick(draft, index)}
+                                        onClick={(event) =>
+                                            onHandleClick(event.currentTarget, draft, index)
+                                        }
                                         onBlur={() => onHandleBlur(draft)}
                                     >
                                         <GripVerticalIcon className={RR_ICON} />
@@ -559,24 +675,18 @@ export function RepeatableRows<T>({
                             <div data-slot="repeatable-rows-cells" className={RR_CELLS}>
                                 {renderRow(draft.value, {
                                     index,
-                                    update: (next) =>
-                                        commit(
-                                            drafts.map((entry) =>
-                                                entry.key === draft.key
-                                                    ? { ...entry, value: next }
-                                                    : entry,
-                                            ),
-                                        ),
+                                    update: (next) => updateRow(draft.key, next),
                                     field: (key) => field(draft, index, key),
                                 })}
                             </div>
                             <span data-slot="repeatable-rows-remove">
                                 <Button
+                                    type="button"
                                     variant="ghost"
                                     size="icon"
                                     aria-label={removeName(draft, index)}
                                     disabled={disabled || atMin}
-                                    onClick={() => remove(index)}
+                                    onClick={() => remove(draft)}
                                 >
                                     <Trash2Icon className={RR_ICON} />
                                 </Button>
@@ -626,6 +736,11 @@ export function RepeatableRows<T>({
                     {addControl}
                 </div>
             )}
+            {reorder ? (
+                <span id={`${uid}-instructions`} className="sr-only">
+                    {labels.sortableListInstructions}
+                </span>
+            ) : null}
             <span
                 data-slot="repeatable-rows-live"
                 role="status"

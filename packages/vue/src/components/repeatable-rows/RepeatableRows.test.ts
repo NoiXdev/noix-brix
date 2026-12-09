@@ -1,9 +1,10 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, ref, type PropType } from 'vue';
+import Dialog from '../dialog/Dialog.vue';
 import Input from '../input/Input.vue';
 import RepeatableRows from './RepeatableRows.vue';
-import type { RepeatableRowsColumn, RowErrors } from './types';
+import type { RepeatableRowsColumn, RepeatableRowsField, RowErrors } from './types';
 
 interface Part {
     name: string;
@@ -110,6 +111,24 @@ async function press(target: Element, key: string): Promise<KeyboardEvent> {
     await wait();
     return down;
 }
+/** Holds a key down past the repeat delay: a keydown, a repeated one, then the keyup. */
+async function hold(target: Element, key: string): Promise<void> {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    await flushPromises();
+    await wait();
+    const again = document.activeElement ?? target;
+    again.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, repeat: true }),
+    );
+    again.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true, cancelable: true }));
+    await flushPromises();
+    await wait();
+}
+type RowApi = {
+    row: Part;
+    update: (next: Part) => void;
+    field: (key: string) => Record<string, string>;
+};
 async function click(target: Element): Promise<void> {
     (target as HTMLElement).click();
     await flushPromises();
@@ -325,5 +344,269 @@ describe('RepeatableRows', () => {
     it('draws no view switch without both parse and format', async () => {
         await make({ parse: () => ({ rows: [] }) });
         expect(document.querySelector('[data-slot="repeatable-rows-view"]')).toBeNull();
+    });
+
+    it('keeps every key through a parent that echoes a copy', async () => {
+        const value = ref(PARTS.slice());
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        RepeatableRows<Part>,
+                        {
+                            modelValue: value.value,
+                            columns: COLUMNS,
+                            create: () => ({ name: '', qty: '' }),
+                            isEmpty: (row: Part) => row.name === '' && row.qty === '',
+                            'onUpdate:modelValue': (next: Part[]) => {
+                                value.value = next.map((row) => ({ ...row }));
+                            },
+                        },
+                        {
+                            row: ({ row, update, field }: RowApi) =>
+                                h(Input, {
+                                    ...field('name'),
+                                    modelValue: row.name,
+                                    'onUpdate:modelValue': (name: string | number) =>
+                                        update({ ...row, name: String(name) }),
+                                }),
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        const keys = () => rows().map((row) => row.dataset.row);
+        const before = keys();
+        const chain = byName('Part, row 2') as HTMLInputElement;
+        chain.focus();
+        await type(chain, 'Chain, 11-speed');
+        expect(keys()).toEqual(before);
+        expect(document.activeElement).toBe(chain);
+        await click(byName('Add a row'));
+        // The empty row is not in the value, and it stays on screen with the focus in it.
+        expect(rows()).toHaveLength(4);
+        expect(document.activeElement).toBe(byName('Part, row 4'));
+        expect(value.value).toHaveLength(3);
+    });
+
+    it('draws a row the parent pushes or splices in place', async () => {
+        const value = ref(PARTS.slice());
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(RepeatableRows<Part>, {
+                        modelValue: value.value,
+                        columns: COLUMNS,
+                        create: () => ({ name: '', qty: '' }),
+                        'onUpdate:modelValue': (next: Part[]) => (value.value = next),
+                    }),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        const before = rows().map((row) => row.dataset.row);
+        value.value.push({ name: 'Saddle', qty: '1' });
+        await flushPromises();
+        expect(rows()).toHaveLength(4);
+        expect(
+            rows()
+                .slice(0, 3)
+                .map((row) => row.dataset.row),
+        ).toEqual(before);
+        value.value.splice(0, 1);
+        await flushPromises();
+        expect(rows().map((row) => row.dataset.row)).toEqual([
+            ...before.slice(1),
+            rows()[2]!.dataset.row,
+        ]);
+        await click(byName('Remove row 1'));
+        expect(value.value.map((part) => part.name)).toEqual(['Inner tube', 'Saddle']);
+    });
+
+    it('describes the handle with the instructions, and keeps a carry through a copied echo', async () => {
+        await make({ reorder: true });
+        const handle = byName('Reorder row 3: Inner tube');
+        const described = document.getElementById(handle.getAttribute('aria-describedby')!)!;
+        expect(described.textContent!.trim()).toBe(
+            'Press Space or Enter to pick up. Arrow keys move. Space or Enter drops. Escape cancels.',
+        );
+        handle.focus();
+        await press(handle, ' ');
+        await press(document.activeElement!, 'ArrowUp');
+        expect(byName('Reorder row 2: Inner tube').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('ignores a held Space and keeps a dialog open under a held Escape', async () => {
+        const open = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        Dialog,
+                        {
+                            open: open.value,
+                            title: 'Parts',
+                            description: 'The parts of the job.',
+                            'onUpdate:open': (next: boolean) => (open.value = next),
+                        },
+                        () => h(Host, { rowsProps: { reorder: true } }),
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        emitted.length = 0;
+        await flushPromises();
+        await wait(20);
+        const handle = byName('Reorder row 1: Brake pads');
+        handle.focus();
+        await hold(handle, ' ');
+        expect(byName('Reorder row 1: Brake pads').getAttribute('aria-pressed')).toBe('true');
+        await press(document.activeElement!, 'ArrowDown');
+        await hold(document.activeElement!, 'Escape');
+        expect(open.value).toBe(true);
+        expect(emitted).toHaveLength(0);
+        await hold(document.activeElement!, 'Enter');
+        expect(byName('Reorder row 1: Brake pads').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('moves the focus to the handle a press picks up, and ends a carry on remove', async () => {
+        await make({ reorder: true });
+        await click(byName('Reorder row 3: Inner tube'));
+        expect(document.activeElement).toBe(byName('Reorder row 3: Inner tube'));
+        await press(document.activeElement!, 'ArrowUp');
+        // A remove while a row is carried takes the row it names, not the one at its index.
+        await click(byName('Remove row 1: Brake pads'));
+        expect(emitted.at(-1)!.map((part) => part.name)).toEqual(['Chain', 'Inner tube']);
+        expect(document.querySelector('[aria-pressed="true"]')).toBeNull();
+    });
+
+    it('ends a carry, and says so, when the carried row is removed by the parent', async () => {
+        const value = ref(PARTS.slice());
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(RepeatableRows<Part>, {
+                        modelValue: value.value,
+                        columns: COLUMNS,
+                        create: () => ({ name: '', qty: '' }),
+                        rowLabel: (row: Part) => row.name,
+                        reorder: true,
+                        'onUpdate:modelValue': (next: Part[]) => (value.value = next),
+                    }),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        byName('Reorder row 3: Inner tube').focus();
+        await press(document.activeElement!, ' ');
+        await press(document.activeElement!, 'ArrowUp');
+        value.value = value.value.filter((part) => part.name !== 'Inner tube');
+        await flushPromises();
+        expect(rows()).toHaveLength(2);
+        expect(live()).toMatch(/^Cancelled\. Inner tube/);
+    });
+
+    it('submits no form around it', async () => {
+        const submitted: Event[] = [];
+        const parse = () => ({ rows: [] });
+        const format = () => '';
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        'form',
+                        {
+                            onSubmit: (event: Event) => {
+                                event.preventDefault();
+                                submitted.push(event);
+                            },
+                        },
+                        [h(Host, { rowsProps: { reorder: true, parse, format, label: 'Parts' } })],
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        for (const button of document.querySelectorAll<HTMLButtonElement>('form button')) {
+            expect(button.type).toBe('button');
+        }
+        await click(byName('Reorder row 1: Brake pads'));
+        await click(byName('Add a row'));
+        await click(byName('Remove row 4'));
+        expect(submitted).toHaveLength(0);
+    });
+
+    it('names the text view by the field when it has no label of its own', async () => {
+        const wrapper = mount(RepeatableRows<Part>, {
+            props: {
+                modelValue: PARTS,
+                columns: COLUMNS,
+                create: () => ({ name: '', qty: '' }),
+                parse: () => ({ rows: [] }),
+                format: (list: Part[]) => list.map((part) => part.name).join('\n'),
+            },
+            attrs: { 'aria-labelledby': 'parts-label' },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        await wait();
+        const group = document.querySelector(
+            '[data-slot="repeatable-rows-view"] [role="radiogroup"]',
+        )!;
+        expect(group.getAttribute('aria-labelledby')).toBe('parts-label');
+        await click(group.querySelectorAll('[role="radio"]')[1]!);
+        const text = document.querySelector('[data-slot="repeatable-rows-text"] textarea')!;
+        expect(text.getAttribute('aria-labelledby')).toBe('parts-label');
+    });
+
+    it('writes the text again when the parent changes the rows while it is shown', async () => {
+        const format = (list: Part[]) => list.map((part) => part.name).join('\n');
+        const wrapper = mount(RepeatableRows<Part>, {
+            props: {
+                modelValue: PARTS,
+                columns: COLUMNS,
+                create: () => ({ name: '', qty: '' }),
+                parse: () => ({ rows: [] }),
+                format,
+                label: 'Parts',
+            },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        await wait();
+        await click(
+            document.querySelectorAll('[data-slot="repeatable-rows-view"] [role="radio"]')[1]!,
+        );
+        await wrapper.setProps({ modelValue: [PARTS[1]!] });
+        const text = byName('Parts as text') as HTMLTextAreaElement;
+        expect(text.value).toBe('Chain');
+    });
+
+    it('focuses the first control a new row can take', async () => {
+        const wrapper = mount(RepeatableRows<Part>, {
+            props: {
+                modelValue: [],
+                columns: COLUMNS,
+                create: () => ({ name: '', qty: '' }),
+            },
+            slots: {
+                row: ({ field }: { field: (key: string) => RepeatableRowsField }) => [
+                    h('input', { type: 'hidden', name: 'id' }),
+                    h('input', { disabled: true, 'aria-label': 'Locked' }),
+                    h('input', { ...field('name') }),
+                ],
+            },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        await wait();
+        await click(byName('Add a row'));
+        expect(document.activeElement).toBe(byName('Part, row 1'));
     });
 });
