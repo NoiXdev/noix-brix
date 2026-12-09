@@ -63,13 +63,21 @@ import type { DiffLayout } from './diffLayout';
  * shown" in a polite status line. A prepared diff has only what its hunks carry, so it has no folds.
  *
  * At most `visibleLines` rows (lines, headers and folds) are drawn, with "Showing N of M lines."
- * and a Show all button below the surface. Past `maxLines` changed lines a warning above the
- * surface says the diff is too large, the drawing is cut at `maxLines` and Show all is not offered;
- * two texts are then not diffed in full (the search's budget is `maxLines`) and the region past the
- * common start and end is one removal and one addition.
+ * below the surface and a button that draws more: "Show all" when the next step reaches the end,
+ * "Show N more" when it does not. The first step lifts the limit to `maxLines` rows and each one
+ * after it by `maxLines` again, so held-back rows are always one press away; the press moves focus
+ * to the region and says how many lines it drew. Past `maxLines` changed lines a warning above the
+ * surface says the diff is too large, with the real count. Two texts are diffed in core within a
+ * bound on the search's distance (`maxLines`) and on its work; past either, the region between the
+ * common start and end is one removal and one addition, and a note above the surface says the
+ * comparison was simplified. The line diff runs when the texts or `maxLines` change, never on an
+ * unfold.
  *
  * `split` draws old on the left and new on the right, removals paired against additions, with an
- * empty filler opposite an unmatched line. Below 40rem of the root's own width (measured with a
+ * empty filler opposite an unmatched line. For assistive technology each half's marker carries a
+ * hidden word naming its side ("old removed", "new added"), and an unchanged line is read once: its
+ * old half says "old and new" and its new half is hidden (`aria-hidden`). Not heard in a screen
+ * reader. Below 40rem of the root's own width (measured with a
  * `ResizeObserver` once mounted; none means wide) it draws unified, and the layout switch still
  * shows the reader's choice. `class` lands on the root, through `tailwind-merge`. The family
  * listens for nothing on the root; its listeners are on the fold rows, the Show all button and
@@ -89,9 +97,9 @@ const props = withDefaults(
         toolbar?: boolean;
         /** The unchanged lines kept on either side of a change. */
         context?: number;
-        /** The rows drawn before Show all. */
+        /** The rows drawn before the first press of Show all. */
         visibleLines?: number;
-        /** The hard cap: past this many changed lines nothing more is drawn. */
+        /** The cap: past this many changed lines a warning shows, and a press draws this many rows more. */
         maxLines?: number;
         /** The two gutters. */
         lineNumbers?: boolean;
@@ -116,7 +124,8 @@ const layout = defineModel<DiffLayout>('layout', { default: 'unified' });
 
 const labels = useUiLabels();
 const open = reactive(new Set<string>());
-const expanded = ref(false);
+/** How many rows a press of Show all or Show more has lifted the limit to; `null` before any. */
+const reach = ref<number | null>(null);
 const status = ref('');
 const region = ref<HTMLElement | null>(null);
 const root = ref<HTMLElement | null>(null);
@@ -126,7 +135,7 @@ watch(
     () => [props.before, props.after, props.diff],
     () => {
         open.clear();
-        expanded.value = false;
+        reach.value = null;
     },
 );
 
@@ -149,14 +158,27 @@ interface Source {
     added: number;
 }
 
+/** The prepared diff, read when `diff` changes. */
+const parsed = computed(() => (props.diff === undefined ? null : parseUnifiedDiff(props.diff)));
+
+/**
+ * The line diff of the two texts, computed when they or `maxLines` change. It is its own computed
+ * so that an unfold, which changes `open`, never runs the search again.
+ */
+const computedDiff = computed(() =>
+    props.diff === undefined && (props.before !== undefined || props.after !== undefined)
+        ? diffLines(props.before ?? '', props.after ?? '', { limit: props.maxLines })
+        : null,
+);
+
 /** Every row the diff has, before any limit, with its counts. */
 const source = computed<Source>(() => {
     const count = (lines: DiffLine[]) => ({
         removed: lines.filter((line) => line.kind === 'removed').length,
         added: lines.filter((line) => line.kind === 'added').length,
     });
-    if (props.diff !== undefined) {
-        const { hunks } = parseUnifiedDiff(props.diff);
+    if (parsed.value !== null) {
+        const { hunks } = parsed.value;
         const lines = hunks.flatMap((hunk) => hunk.lines);
         return {
             rows: hunks.flatMap((hunk): DiffRow[] => [
@@ -166,21 +188,33 @@ const source = computed<Source>(() => {
             ...count(lines),
         };
     }
-    if (props.before === undefined && props.after === undefined) {
-        return { rows: [], removed: 0, added: 0 };
-    }
-    const { ops } = diffLines(props.before ?? '', props.after ?? '', { limit: props.maxLines });
+    if (computedDiff.value === null) return { rows: [], removed: 0, added: 0 };
+    const { ops } = computedDiff.value;
     return { rows: diffHunks(ops, { context: props.context, open }), ...count(ops) };
 });
+
+const simplified = computed(() => computedDiff.value?.approximate === true);
 
 const changed = computed(() => source.value.removed + source.value.added);
 const empty = computed(() => changed.value === 0 && !source.value.rows.some(isMeta));
 const capped = computed(() => changed.value > props.maxLines);
-const limit = computed(() =>
-    expanded.value ? props.maxLines : Math.min(props.visibleLines, props.maxLines),
-);
+const limit = computed(() => reach.value ?? Math.min(props.visibleLines, props.maxLines));
 const drawn = computed(() => source.value.rows.slice(0, limit.value));
 const cut = computed(() => drawn.value.length < source.value.rows.length);
+/** Where the next press takes the limit: to `maxLines` first, then `maxLines` further each time. */
+const nextReach = computed(() =>
+    Math.min(
+        source.value.rows.length,
+        limit.value < props.maxLines ? props.maxLines : limit.value + props.maxLines,
+    ),
+);
+const moreLabel = computed(() =>
+    nextReach.value >= source.value.rows.length
+        ? labels.value.diffViewShowAll
+        : formatLabel(labels.value.diffViewShowMore, {
+              count: nextReach.value - drawn.value.length,
+          }),
+);
 const split = computed(() => layout.value === 'split' && wide.value);
 const pairs = computed(() => (split.value ? splitDiffRows(drawn.value) : []));
 
@@ -222,12 +256,38 @@ const hidden = (kind: DiffLine['kind']): string =>
         : kind === 'added'
           ? labels.value.diffViewAdded
           : '';
+/** The hidden words of a split half: its side and its change, or "old and new" on a kept line. */
+const sideWords = (kind: DiffLine['kind'], side: 'old' | 'new'): string =>
+    kind === 'kept'
+        ? labels.value.diffViewBoth
+        : `${side === 'old' ? labels.value.diffViewOld : labels.value.diffViewNew} ${hidden(kind)}`;
 const number = (value: number | undefined): string => (value === undefined ? '' : String(value));
 const opOf = (line: DiffLine): DiffOp | null => (line.kind === 'meta' ? null : line);
 
-async function unfold(id: string, count: number): Promise<void> {
+/**
+ * Says `text` in the status line. A message equal to the last one changes nothing in the document
+ * and so is not announced again: it takes or loses a zero-width mark, as the copy family's does.
+ */
+function say(text: string): void {
+    status.value = status.value === text ? text + '\u200B' : text;
+}
+
+async function unfold(id: string, count: number, index: number): Promise<void> {
     open.add(id);
-    status.value = formatLabel(labels.value.diffViewLinesShown, { count });
+    // The run is drawn from the fold's place, up to the limit: say what is drawn, not the run.
+    say(
+        formatLabel(labels.value.diffViewLinesShown, {
+            count: Math.min(count, limit.value - index),
+        }),
+    );
+    await nextTick();
+    region.value?.focus();
+}
+
+async function showMore(): Promise<void> {
+    const shown = drawn.value.length;
+    reach.value = nextReach.value;
+    say(formatLabel(labels.value.diffViewLinesShown, { count: reach.value - shown }));
     await nextTick();
     region.value?.focus();
 }
@@ -262,14 +322,19 @@ onBeforeUnmount(() => observer?.disconnect());
                 counts
             }}</span>
         </div>
-        <div v-if="capped" data-slot="diff-view-callout" :class="DIFF_CALLOUT">
-            <Callout tone="warning" :title="labels.diffViewTooLarge">
-                {{
+        <div v-if="capped || simplified" data-slot="diff-view-callout" :class="DIFF_CALLOUT">
+            <Callout
+                tone="warning"
+                :title="capped ? labels.diffViewTooLarge : labels.diffViewSimplified"
+            >
+                <template v-if="capped">{{
                     formatLabel(labels.diffViewTooLargeText, {
                         total: changed,
                         max: maxLines,
                     })
-                }}
+                }}</template>
+                <template v-if="capped && simplified"> </template>
+                <template v-if="simplified">{{ labels.diffViewSimplifiedText }}</template>
             </Callout>
         </div>
         <div data-slot="diff-view-surface" :class="DIFF_SURFACE">
@@ -298,7 +363,7 @@ onBeforeUnmount(() => observer?.disconnect());
                             data-slot="diff-view-fold"
                             aria-expanded="false"
                             :class="DIFF_FOLD"
-                            @click="unfold(row.id, row.count)"
+                            @click="unfold(row.id, row.count, index)"
                         >
                             <CaretGlyph direction="right" :class="DIFF_FOLD_CARET" />{{
                                 formatLabel(labels.diffViewShowUnchanged, { count: row.count })
@@ -308,20 +373,14 @@ onBeforeUnmount(() => observer?.disconnect());
                             v-else-if="row.kind === 'meta'"
                             data-slot="diff-view-line"
                             data-kind="meta"
-                            :class="lineClass('meta', false)"
+                            :class="lineClass('meta', true)"
                         >
-                            <template v-if="lineNumbers">
-                                <span
-                                    data-slot="diff-view-gutter"
-                                    aria-hidden="true"
-                                    :class="DIFF_GUTTER"
-                                />
-                                <span
-                                    data-slot="diff-view-gutter"
-                                    aria-hidden="true"
-                                    :class="DIFF_GUTTER"
-                                />
-                            </template>
+                            <span
+                                v-if="lineNumbers"
+                                data-slot="diff-view-gutter"
+                                aria-hidden="true"
+                                :class="DIFF_GUTTER"
+                            />
                             <span data-slot="diff-view-marker" :class="DIFF_MARKER"> </span>
                             <span>{{ row.text }}</span>
                         </div>
@@ -337,6 +396,11 @@ onBeforeUnmount(() => observer?.disconnect());
                                     v-else
                                     data-slot="diff-view-line"
                                     :data-kind="(side === 'old' ? row.old : row.new)!.kind"
+                                    :aria-hidden="
+                                        side === 'new' && row.new!.kind === 'kept'
+                                            ? 'true'
+                                            : undefined
+                                    "
                                     :class="
                                         cn(
                                             lineClass(
@@ -362,16 +426,12 @@ onBeforeUnmount(() => observer?.disconnect());
                                     >
                                     <span data-slot="diff-view-marker" :class="DIFF_MARKER"
                                         >{{ marker((side === 'old' ? row.old : row.new)!.kind)
-                                        }}<span
-                                            v-if="
-                                                (side === 'old' ? row.old : row.new)!.kind !==
-                                                'kept'
-                                            "
-                                            :class="DIFF_SR_ONLY"
-                                            >{{
-                                                hidden((side === 'old' ? row.old : row.new)!.kind)
-                                            }}</span
-                                        ></span
+                                        }}<span :class="DIFF_SR_ONLY">{{
+                                            sideWords(
+                                                (side === 'old' ? row.old : row.new)!.kind,
+                                                side,
+                                            )
+                                        }}</span></span
                                     >
                                     <span>{{ (side === 'old' ? row.old : row.new)!.text }}</span>
                                 </div>
@@ -393,7 +453,7 @@ onBeforeUnmount(() => observer?.disconnect());
                             data-slot="diff-view-fold"
                             aria-expanded="false"
                             :class="DIFF_FOLD"
-                            @click="unfold(row.id, row.count)"
+                            @click="unfold(row.id, row.count, index)"
                         >
                             <CaretGlyph direction="right" :class="DIFF_FOLD_CARET" />{{
                                 formatLabel(labels.diffViewShowUnchanged, { count: row.count })
@@ -443,13 +503,7 @@ onBeforeUnmount(() => observer?.disconnect());
                     total: source.rows.length,
                 })
             }}</span>
-            <Button
-                v-if="!capped && !expanded"
-                variant="outline"
-                size="sm"
-                @click="expanded = true"
-                >{{ labels.diffViewShowAll }}</Button
-            >
+            <Button variant="outline" size="sm" @click="showMore">{{ moreLabel }}</Button>
         </div>
     </div>
 </template>

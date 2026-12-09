@@ -62,7 +62,7 @@ const draft = ref('Replace the brake pads, front and rear\nTrue the rear wheel\n
         <template #states>
             <DemoBlock
                 title="Limits"
-                note="A parts list of 1 280 lines with every third line changed draws its first 400 rows and offers Show all. The button below builds two stock counts of 24 000 lines in which every line changed: past the 20 000-line cap a warning says so and Show all is not offered."
+                note="A parts list of 1 280 lines with every third line changed draws its first 400 rows and offers Show all. The button below builds two stock counts of 24 000 lines in which every line changed: past the 20 000-line cap a warning says so, the comparison is simplified, and the button below the surface draws 20 000 rows at a time."
             >
                 <DiffView
                     :before="partsBefore"

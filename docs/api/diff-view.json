@@ -79,7 +79,7 @@
             "type": "number",
             "required": false,
             "default": "400",
-            "description": "The rows drawn before Show all.",
+            "description": "The rows drawn before the first press of Show all.",
             "kind": "prop",
             "source": "brix"
           },
@@ -88,7 +88,7 @@
             "type": "number",
             "required": false,
             "default": "20000",
-            "description": "The hard cap: past this many changed lines nothing more is drawn.",
+            "description": "The cap: past this many changed lines a warning shows, and a press draws this many rows more.",
             "kind": "prop",
             "source": "brix"
           },
@@ -225,7 +225,7 @@
             "type": "number",
             "required": false,
             "default": "400",
-            "description": "The rows drawn before Show all.",
+            "description": "The rows drawn before the first press of Show all.",
             "kind": "prop",
             "source": "brix"
           },
@@ -234,7 +234,7 @@
             "type": "number",
             "required": false,
             "default": "20000",
-            "description": "The hard cap: past this many changed lines nothing more is drawn.",
+            "description": "The cap: past this many changed lines a warning shows, and a press draws this many rows more.",
             "kind": "prop",
             "source": "brix"
           },

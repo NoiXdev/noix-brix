@@ -245,7 +245,7 @@ export interface UiLabels {
     diffViewShowAll: string;
     /** The title of the warning above a diff past its hard cap. */
     diffViewTooLarge: string;
-    /** The text of that warning; `{total}` is the changed lines, `{max}` the cap. */
+    /** The text of that warning; `{total}` is the changed lines, `{max}` the cap they pass. */
     diffViewTooLargeText: string;
     /** What a diff draws when the two texts are equal or none was given. */
     diffViewNoChanges: string;
@@ -257,6 +257,18 @@ export interface UiLabels {
     diffViewSplit: string;
     /** The count beside a diff's layout switch. */
     diffViewCounts: string;
+    /** The button that draws the next rows of a diff held back past its cap; `{count}` of them. */
+    diffViewShowMore: string;
+    /** The title of the note above a diff whose search gave up and drew a coarser result. */
+    diffViewSimplified: string;
+    /** The text of that note, saying what the coarser result is. */
+    diffViewSimplifiedText: string;
+    /** The hidden word that names the old side of a split diff's row. */
+    diffViewOld: string;
+    /** The hidden word that names the new side of a split diff's row. */
+    diffViewNew: string;
+    /** The hidden word on an unchanged line of a split diff, which is read once for both sides. */
+    diffViewBoth: string;
     /** The name of a log viewer's search field. */
     logViewerSearch: string;
     /** A log viewer's search count; `{current}` is the current hit and `{total}` all of them. */
@@ -784,13 +796,19 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     diffViewShowing: 'Showing {shown} of {total} lines.',
     diffViewShowAll: 'Show all',
     diffViewTooLarge: 'This diff is too large to show',
-    diffViewTooLargeText:
-        '{total} changed lines; the first {max} are shown. The full texts are unchanged.',
+    diffViewTooLargeText: '{total} changed lines, more than {max}. The full texts are unchanged.',
     diffViewNoChanges: 'No changes',
     diffViewLayout: 'Layout',
     diffViewUnified: 'Unified',
     diffViewSplit: 'Split',
     diffViewCounts: '{removed} removed, {added} added',
+    diffViewShowMore: 'Show {count} more',
+    diffViewSimplified: 'The comparison was simplified',
+    diffViewSimplifiedText:
+        'Past the common start and end, the changed lines are shown as one removed block and one added block.',
+    diffViewOld: 'old',
+    diffViewNew: 'new',
+    diffViewBoth: 'old and new',
     logViewerSearch: 'Search the log',
     logViewerMatches: '{current} of {total}',
     logViewerNoMatches: 'No matches',

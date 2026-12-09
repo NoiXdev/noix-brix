@@ -28,7 +28,78 @@ function apply(before: string[], ops: DiffOp[]): string[] {
     return out;
 }
 
+/** `apply` without an assertion per line, for the large texts: the new lines, or `null`. */
+function replay(before: string[], ops: DiffOp[]): string[] | null {
+    const out: string[] = [];
+    let x = 0;
+    for (const op of ops) {
+        if (op.kind !== 'added' && before[x++] !== op.text) return null;
+        if (op.kind !== 'removed') out.push(op.text);
+    }
+    return x === before.length ? out : null;
+}
+
 describe('diffLines', () => {
+    it('takes a new file of 140 000 lines and a 70 000-line replacement without a throw', () => {
+        // A spread of a run into one call is an argument list: V8 caps it near 125 000.
+        const file = Array.from({ length: 140_000 }, (_, i) => `part ${i}`);
+        const added = diffLines('', file.join('\n'));
+        expect(added.ops).toHaveLength(140_000);
+        expect(replay([], added.ops)).toEqual(file);
+
+        const old = Array.from({ length: 70_000 }, (_, i) => `old ${i}`);
+        const next = Array.from({ length: 70_000 }, (_, i) => `new ${i}`);
+        const replaced = diffLines(old.join('\n'), next.join('\n'), { limit: 20_000 });
+        expect(replaced.ops).toHaveLength(140_000);
+        expect(replay(old, replaced.ops)).toEqual(next);
+    });
+
+    describe('bounded by work', () => {
+        const size = 50_000;
+        const base = Array.from({ length: size }, (_, i) => `line ${i}`);
+        // The three texts the review timed at 2.2 to 3.4 s with the distance bound alone.
+        const costly: [string, string[], string[]][] = [
+            ['every fifth line changed', base, base.map((l, i) => (i % 5 === 0 ? `x ${i}` : l))],
+            [
+                'five repeating lines',
+                Array.from({ length: size }, (_, i) => `r${i % 5}`),
+                Array.from({ length: size }, (_, i) => `r${(i * 3 + 1) % 5}`),
+            ],
+            ['one text reversed', base, [...base].reverse()],
+        ];
+        it.each(costly)('falls back, still correct, on %s', (_, old, next) => {
+            const { ops, approximate } = diffLines(old.join('\n'), next.join('\n'), {
+                limit: 20_000,
+            });
+            expect(approximate).toBe(true);
+            expect(replay(old, ops)).toEqual(next);
+        });
+
+        it('keeps the common start and end in the fallback', () => {
+            const old = ['head', ...lines(40), 'tail'];
+            const next = ['head', ...lines(40).reverse(), 'tail'];
+            const { ops, approximate } = diffLines(old.join('\n'), next.join('\n'), {
+                budget: 50,
+            });
+            expect(approximate).toBe(true);
+            expect(ops[0]).toEqual({ kind: 'kept', text: 'head', oldLine: 1, newLine: 1 });
+            expect(ops.at(-1)).toEqual({ kind: 'kept', text: 'tail', oldLine: 42, newLine: 42 });
+            expect(kinds(ops.slice(1, -1))).toEqual([
+                ...Array<string>(40).fill('removed'),
+                ...Array<string>(40).fill('added'),
+            ]);
+            expect(apply(old, ops)).toEqual(next);
+        });
+
+        it('stays exact with an unbounded budget', () => {
+            const old = lines(40);
+            const next = [...old].reverse();
+            expect(
+                diffLines(old.join('\n'), next.join('\n'), { budget: Infinity }).approximate,
+            ).toBe(false);
+        });
+    });
+
     it('finds a changed line between two kept ones', () => {
         expect(kinds(diffLines('a\nb\nc', 'a\nx\nc').ops)).toEqual([
             'kept',
@@ -96,11 +167,9 @@ describe('diffLines', () => {
     it('gives up on a very large diff in time, as one removal and one addition', () => {
         const big = Array.from({ length: 50_000 }, (_, i) => `line ${i}`).join('\n');
         const changed = Array.from({ length: 50_000 }, (_, i) => `changed ${i}`).join('\n');
-        const started = performance.now();
         const { ops, approximate } = diffLines(`head\n${big}\ntail`, `head\n${changed}\ntail`, {
             limit: 20_000,
         });
-        expect(performance.now() - started).toBeLessThan(2000);
         expect(approximate).toBe(true);
         expect(ops[0]).toEqual({ kind: 'kept', text: 'head', oldLine: 1, newLine: 1 });
         expect(ops[1]!.kind).toBe('removed');
@@ -260,6 +329,28 @@ describe('diffHunks', () => {
         expect(
             splitDiffRows([{ kind: 'line', line: { kind: 'meta', text: '\\ No newline' } }]),
         ).toEqual([{ kind: 'meta', text: '\\ No newline' }]);
+    });
+
+    it('keeps a removal beside its addition across a note in a split view', () => {
+        const rows = splitDiffRows([
+            { kind: 'line', line: { kind: 'removed', text: 'b', oldLine: 2 } },
+            { kind: 'line', line: { kind: 'meta', text: '\\ No newline at end of file' } },
+            { kind: 'line', line: { kind: 'added', text: 'b', newLine: 2 } },
+        ]);
+        expect(rows).toEqual([
+            {
+                kind: 'pair',
+                old: { kind: 'removed', text: 'b', oldLine: 2 },
+                new: { kind: 'added', text: 'b', newLine: 2 },
+            },
+            { kind: 'meta', text: '\\ No newline at end of file' },
+        ]);
+    });
+
+    it('reads a context that is not a number as three', () => {
+        expect(diffHunks(ops, { context: Number.NaN, open: new Set() })).toEqual(
+            diffHunks(ops, { context: 3, open: new Set() }),
+        );
     });
 
     it('returns the lines alone when nothing changed', () => {

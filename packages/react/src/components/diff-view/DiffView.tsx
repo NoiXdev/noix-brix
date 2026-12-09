@@ -66,9 +66,9 @@ export type DiffViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     toolbar?: boolean;
     /** The unchanged lines kept on either side of a change. */
     context?: number;
-    /** The rows drawn before Show all. */
+    /** The rows drawn before the first press of Show all. */
     visibleLines?: number;
-    /** The hard cap: past this many changed lines nothing more is drawn. */
+    /** The cap: past this many changed lines a warning shows, and a press draws this many rows more. */
     maxLines?: number;
     /** The two gutters. */
     lineNumbers?: boolean;
@@ -106,13 +106,21 @@ const opOf = (line: DiffLine): DiffOp | null => (line.kind === 'meta' ? null : l
  * shown" in a polite status line. A prepared diff has only what its hunks carry, so it has no folds.
  *
  * At most `visibleLines` rows (lines, headers and folds) are drawn, with "Showing N of M lines."
- * and a Show all button below the surface. Past `maxLines` changed lines a warning above the
- * surface says the diff is too large, the drawing is cut at `maxLines` and Show all is not offered;
- * two texts are then not diffed in full (the search's budget is `maxLines`) and the region past the
- * common start and end is one removal and one addition.
+ * below the surface and a button that draws more: "Show all" when the next step reaches the end,
+ * "Show N more" when it does not. The first step lifts the limit to `maxLines` rows and each one
+ * after it by `maxLines` again, so held-back rows are always one press away; the press moves focus
+ * to the region and says how many lines it drew. Past `maxLines` changed lines a warning above the
+ * surface says the diff is too large, with the real count. Two texts are diffed in core within a
+ * bound on the search's distance (`maxLines`) and on its work; past either, the region between the
+ * common start and end is one removal and one addition, and a note above the surface says the
+ * comparison was simplified. The line diff runs when the texts or `maxLines` change, never on an
+ * unfold.
  *
  * `split` draws old on the left and new on the right, removals paired against additions, with an
- * empty filler opposite an unmatched line. Below 40rem of the root's own width (measured with a
+ * empty filler opposite an unmatched line. For assistive technology each half's marker carries a
+ * hidden word naming its side ("old removed", "new added"), and an unchanged line is read once: its
+ * old half says "old and new" and its new half is hidden (`aria-hidden`). Not heard in a screen
+ * reader. Below 40rem of the root's own width (measured with a
  * `ResizeObserver` once mounted; none means wide) it draws unified, and the layout switch still
  * shows the reader's choice. `className` and any other prop land on the root. The family listens
  * for nothing on the root; its listeners are on the fold rows, the Show all button and the layout
@@ -141,7 +149,8 @@ export function DiffView({
         onChange: onLayoutChange,
     });
     const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-    const [expanded, setExpanded] = useState(false);
+    // How many rows a press of Show all or Show more has lifted the limit to; `null` before any.
+    const [reach, setReach] = useState<number | null>(null);
     const [status, setStatus] = useState('');
     const [wide, setWide] = useState(true);
     // Set by a fold row's press; the region takes focus once the run is drawn and the row is gone.
@@ -154,7 +163,7 @@ export function DiffView({
     if (inputs.before !== before || inputs.after !== after || inputs.diff !== diff) {
         setInputs({ before, after, diff });
         setOpen(new Set());
-        setExpanded(false);
+        setReach(null);
     }
 
     const both = diff !== undefined && (before !== undefined || after !== undefined);
@@ -167,13 +176,15 @@ export function DiffView({
         }
     }, [both]);
 
-    const computedOps = useMemo(
+    const computedDiff = useMemo(
         () =>
             diff === undefined && (before !== undefined || after !== undefined)
-                ? diffLines(before ?? '', after ?? '', { limit: maxLines }).ops
+                ? diffLines(before ?? '', after ?? '', { limit: maxLines })
                 : null,
         [before, after, diff, maxLines],
     );
+    const computedOps = computedDiff?.ops ?? null;
+    const simplified = computedDiff?.approximate === true;
     const source = useMemo<Source>(() => {
         if (diff !== undefined) {
             const { hunks } = parseUnifiedDiff(diff);
@@ -212,14 +223,31 @@ export function DiffView({
         changed === 0 &&
         !source.rows.some((row) => row.kind === 'line' && row.line.kind === 'meta');
     const capped = changed > maxLines;
-    const limit = expanded ? maxLines : Math.min(visibleLines, maxLines);
+    const limit = reach ?? Math.min(visibleLines, maxLines);
     const drawn = source.rows.slice(0, limit);
     const cut = drawn.length < source.rows.length;
     const split = layout === 'split' && wide;
+    // Where the next press takes the limit: to `maxLines` first, then `maxLines` further each time.
+    const nextReach = Math.min(source.rows.length, limit < maxLines ? maxLines : limit + maxLines);
+    const moreLabel =
+        nextReach >= source.rows.length
+            ? labels.diffViewShowAll
+            : formatLabel(labels.diffViewShowMore, { count: nextReach - drawn.length });
 
-    const unfold = (id: string, lines: number) => {
+    // A message equal to the last one changes nothing in the document and so is not announced
+    // again: it takes or loses a zero-width mark, as the copy family's does.
+    const say = (text: string) => setStatus((now) => (now === text ? text + '\u200B' : text));
+
+    const unfold = (id: string, lines: number, index: number) => {
         setOpen((previous) => new Set([...previous, id]));
-        setStatus(formatLabel(labels.diffViewLinesShown, { count: lines }));
+        // The run is drawn from the fold's place, up to the limit: say what is drawn, not the run.
+        say(formatLabel(labels.diffViewLinesShown, { count: Math.min(lines, limit - index) }));
+        focusRegion.current = true;
+    };
+
+    const showMore = () => {
+        setReach(nextReach);
+        say(formatLabel(labels.diffViewLinesShown, { count: nextReach - drawn.length }));
         focusRegion.current = true;
     };
 
@@ -239,19 +267,21 @@ export function DiffView({
 
     const hiddenWord = (kind: DiffLine['kind']): string =>
         kind === 'removed' ? labels.diffViewRemoved : labels.diffViewAdded;
+    // The hidden words of a split half: its side and its change, or "old and new" on a kept line.
+    const sideWords = (kind: DiffLine['kind'], which: 'old' | 'new'): string =>
+        kind === 'kept'
+            ? labels.diffViewBoth
+            : `${which === 'old' ? labels.diffViewOld : labels.diffViewNew} ${hiddenWord(kind)}`;
 
     const metaLine = (text: string, key: number) => (
         <div
             key={key}
             data-slot="diff-view-line"
             data-kind="meta"
-            className={lineClass('meta', false)}
+            className={lineClass('meta', true)}
         >
             {lineNumbers ? (
-                <>
-                    <span data-slot="diff-view-gutter" aria-hidden="true" className={DIFF_GUTTER} />
-                    <span data-slot="diff-view-gutter" aria-hidden="true" className={DIFF_GUTTER} />
-                </>
+                <span data-slot="diff-view-gutter" aria-hidden="true" className={DIFF_GUTTER} />
             ) : null}
             <span data-slot="diff-view-marker" className={DIFF_MARKER}>
                 {' '}
@@ -273,6 +303,7 @@ export function DiffView({
                 key={which}
                 data-slot="diff-view-line"
                 data-kind={op.kind}
+                aria-hidden={which === 'new' && op.kind === 'kept' ? 'true' : undefined}
                 className={cn(lineClass(op.kind, true), which === 'new' && DIFF_SPLIT_EDGE)}
             >
                 {lineNumbers ? (
@@ -282,9 +313,7 @@ export function DiffView({
                 ) : null}
                 <span data-slot="diff-view-marker" className={DIFF_MARKER}>
                     {marker(op.kind)}
-                    {op.kind === 'kept' ? null : (
-                        <span className={DIFF_SR_ONLY}>{hiddenWord(op.kind)}</span>
-                    )}
+                    <span className={DIFF_SR_ONLY}>{sideWords(op.kind, which)}</span>
                 </span>
                 <span>{op.text}</span>
             </div>
@@ -321,7 +350,7 @@ export function DiffView({
                                 data-slot="diff-view-fold"
                                 aria-expanded="false"
                                 className={DIFF_FOLD}
-                                onClick={() => unfold(row.id, row.count)}
+                                onClick={() => unfold(row.id, row.count, index)}
                             >
                                 <CaretGlyph direction="right" className={DIFF_FOLD_CARET} />
                                 {formatLabel(labels.diffViewShowUnchanged, { count: row.count })}
@@ -357,7 +386,7 @@ export function DiffView({
                                 data-slot="diff-view-fold"
                                 aria-expanded="false"
                                 className={DIFF_FOLD}
-                                onClick={() => unfold(row.id, row.count)}
+                                onClick={() => unfold(row.id, row.count, index)}
                             >
                                 <CaretGlyph direction="right" className={DIFF_FOLD_CARET} />
                                 {formatLabel(labels.diffViewShowUnchanged, { count: row.count })}
@@ -433,13 +462,20 @@ export function DiffView({
                     )}
                 </div>
             ) : null}
-            {capped ? (
+            {capped || simplified ? (
                 <div data-slot="diff-view-callout" className={DIFF_CALLOUT}>
-                    <Callout tone="warning" title={labels.diffViewTooLarge}>
-                        {formatLabel(labels.diffViewTooLargeText, {
-                            total: changed,
-                            max: maxLines,
-                        })}
+                    <Callout
+                        tone="warning"
+                        title={capped ? labels.diffViewTooLarge : labels.diffViewSimplified}
+                    >
+                        {capped
+                            ? formatLabel(labels.diffViewTooLargeText, {
+                                  total: changed,
+                                  max: maxLines,
+                              })
+                            : null}
+                        {capped && simplified ? ' ' : null}
+                        {simplified ? labels.diffViewSimplifiedText : null}
                     </Callout>
                 </div>
             ) : null}
@@ -465,11 +501,9 @@ export function DiffView({
                             total: source.rows.length,
                         })}
                     </span>
-                    {!capped && !expanded ? (
-                        <Button variant="outline" size="sm" onClick={() => setExpanded(true)}>
-                            {labels.diffViewShowAll}
-                        </Button>
-                    ) : null}
+                    <Button variant="outline" size="sm" onClick={showMore}>
+                        {moreLabel}
+                    </Button>
                 </div>
             ) : null}
         </div>

@@ -206,13 +206,18 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.diffViewShowAll).toBe('Show all');
         expect(DEFAULT_UI_LABELS.diffViewTooLarge).toBe('This diff is too large to show');
         expect(DEFAULT_UI_LABELS.diffViewTooLargeText).toBe(
-            '{total} changed lines; the first {max} are shown. The full texts are unchanged.',
+            '{total} changed lines, more than {max}. The full texts are unchanged.',
         );
         expect(DEFAULT_UI_LABELS.diffViewNoChanges).toBe('No changes');
         expect(DEFAULT_UI_LABELS.diffViewLayout).toBe('Layout');
         expect(DEFAULT_UI_LABELS.diffViewUnified).toBe('Unified');
         expect(DEFAULT_UI_LABELS.diffViewSplit).toBe('Split');
         expect(DEFAULT_UI_LABELS.diffViewCounts).toBe('{removed} removed, {added} added');
+        expect(DEFAULT_UI_LABELS.diffViewShowMore).toBe('Show {count} more');
+        expect(DEFAULT_UI_LABELS.diffViewSimplified).toBe('The comparison was simplified');
+        expect(DEFAULT_UI_LABELS.diffViewOld).toBe('old');
+        expect(DEFAULT_UI_LABELS.diffViewNew).toBe('new');
+        expect(DEFAULT_UI_LABELS.diffViewBoth).toBe('old and new');
     });
 
     it('ships the copy wording, with the shortcut as a template where it is named', () => {

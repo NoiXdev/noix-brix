@@ -4,6 +4,19 @@ import type { ComponentProps } from 'react';
 import { installDomShims } from '../../test/dom';
 import { DiffView } from './DiffView';
 
+// A counting stand-in that still diffs: it says how often the family runs the search.
+const search = vi.hoisted(() => ({ calls: 0 }));
+vi.mock('@noix-dev/brix-core', async (original) => {
+    const core = await original<typeof import('@noix-dev/brix-core')>();
+    return {
+        ...core,
+        diffLines: (...args: Parameters<typeof core.diffLines>) => {
+            search.calls++;
+            return core.diffLines(...args);
+        },
+    };
+});
+
 installDomShims();
 
 /** The width every observer reports on `observe`, in place of a layout engine. */
@@ -162,27 +175,117 @@ describe('DiffView', () => {
     });
 
     it('stops at the visible-line limit', () => {
-        const long = Array.from({ length: 1279 }, (_, i) => `Part ${i + 1}`).join('\n');
-        const root = draw({ before: '', after: long });
-        expect(drawnRows(root)).toBe(400);
+        const long = Array.from({ length: 127 }, (_, i) => `Part ${i + 1}`).join('\n');
+        const root = draw({ before: '', after: long, visibleLines: 40 });
+        expect(drawnRows(root)).toBe(40);
         const limit = root.querySelector('[data-slot="diff-view-limit"]')!;
-        expect(limit.textContent).toContain('Showing 400 of 1280 lines.');
+        expect(limit.textContent).toContain('Showing 40 of 128 lines.');
         const showAll = limit.querySelector('button')!;
         expect(showAll.textContent).toBe('Show all');
         act(() => fireEvent.click(showAll));
-        expect(drawnRows(root)).toBe(1280);
+        expect(drawnRows(root)).toBe(128);
+        expect(root.querySelector('[data-slot="diff-view-limit"]')).toBeNull();
+        expect(document.activeElement).toBe(root.querySelector('[role="region"]'));
+        expect(root.querySelector('[data-slot="diff-view-status"]')!.textContent).toBe(
+            '88 lines shown',
+        );
+    });
+
+    it('offers more past the cap with the defaults, and says what is true', () => {
+        const file = Array.from({ length: 20_001 }, (_, i) => `Part ${i + 1}`).join('\n');
+        const root = draw({ before: '', after: file });
+        expect(drawnRows(root)).toBe(400);
+        const callout = root.querySelector('[data-slot="diff-view-callout"]')!;
+        expect(callout.textContent).toContain('This diff is too large to show');
+        expect(callout.textContent).toContain('20001 changed lines, more than 20000.');
+        const limit = root.querySelector('[data-slot="diff-view-limit"]')!;
+        expect(limit.textContent).toContain('Showing 400 of 20002 lines.');
+        expect(limit.querySelector('button')!.textContent).toBe('Show 19600 more');
+    });
+
+    it('never ends on held-back rows when the rows, not the changes, pass the cap', () => {
+        const context = Array.from({ length: 30 }, (_, i) => ` Part ${i + 1}`);
+        const long = ['@@ -1,31 +1,31 @@', '-Old part', '+New part', ...context].join('\n');
+        const root = draw({
+            before: undefined,
+            after: undefined,
+            diff: long,
+            visibleLines: 10,
+            maxLines: 20,
+        });
+        expect(root.querySelector('[data-slot="diff-view-callout"]')).toBeNull();
+        expect(drawnRows(root)).toBe(10);
+        const button = () => root.querySelector('[data-slot="diff-view-limit"] button');
+        expect(button()!.textContent).toBe('Show 10 more');
+        act(() => fireEvent.click(button()!));
+        expect(drawnRows(root)).toBe(20);
+        expect(document.activeElement).toBe(root.querySelector('[role="region"]'));
+        expect(root.querySelector('[data-slot="diff-view-status"]')!.textContent).toBe(
+            '10 lines shown',
+        );
+        expect(button()!.textContent).toBe('Show all');
+        act(() => fireEvent.click(button()!));
+        expect(drawnRows(root)).toBe(33);
         expect(root.querySelector('[data-slot="diff-view-limit"]')).toBeNull();
     });
 
-    it('caps a very large diff', () => {
+    it('says when the comparison was simplified', () => {
         const old = Array.from({ length: 60 }, (_, i) => `old ${i}`).join('\n');
         const next = Array.from({ length: 60 }, (_, i) => `new ${i}`).join('\n');
-        const root = draw({ before: old, after: next, maxLines: 50 });
-        const callout = root.querySelector('[data-slot="diff-view-callout"]')!;
-        expect(callout.textContent).toContain('This diff is too large to show');
-        expect(callout.textContent).toContain('120 changed lines; the first 50 are shown.');
-        expect(drawnRows(root)).toBe(50);
-        expect(root.querySelector('[data-slot="diff-view-limit"] button')).toBeNull();
+        const callout = draw({ before: old, after: next, maxLines: 50 }).querySelector(
+            '[data-slot="diff-view-callout"]',
+        )!;
+        expect(callout.textContent).toContain('120 changed lines, more than 50.');
+        expect(callout.textContent).toContain(
+            'Past the common start and end, the changed lines are shown as one removed block',
+        );
+    });
+
+    it('runs the line diff once, not on every unfold', () => {
+        const result = render(<DiffView before={before} after={after} label="Checklist" />);
+        const runs = search.calls;
+        act(() => {
+            fireEvent.click(result.container.querySelector('[data-slot="diff-view-fold"]')!);
+        });
+        expect(search.calls).toBe(runs);
+        result.rerender(
+            <DiffView before={before} after={`${after}\nOne more`} label="Checklist" />,
+        );
+        expect(search.calls).toBe(runs + 1);
+    });
+
+    it('says what an unfold drew when the limit cuts the run', () => {
+        const root = draw({ visibleLines: 11 });
+        // Rows: a header and seven lines, then the fold at index 8, so 3 of its 14 fit.
+        act(() => fireEvent.click(root.querySelector('[data-slot="diff-view-fold"]')!));
+        expect(root.querySelector('[data-slot="diff-view-status"]')!.textContent).toBe(
+            '3 lines shown',
+        );
+    });
+
+    it('reads an unchanged split line once and names each side', () => {
+        const root = draw({ layout: 'split' });
+        const splitRows = root.querySelectorAll('[data-slot="diff-view-row"]');
+        const [oldHalf, newHalf] = splitRows[0]!.querySelectorAll('[data-slot="diff-view-line"]');
+        expect(oldHalf!.getAttribute('data-kind')).toBe('kept');
+        expect(oldHalf!.getAttribute('aria-hidden')).toBeNull();
+        expect(oldHalf!.querySelector('.sr-only')!.textContent).toBe('old and new');
+        expect(newHalf!.getAttribute('aria-hidden')).toBe('true');
+        const [removed, added] = splitRows[1]!.querySelectorAll('[data-slot="diff-view-line"]');
+        expect(removed!.querySelector('.sr-only')!.textContent).toBe('old removed');
+        expect(added!.querySelector('.sr-only')!.textContent).toBe('new added');
+        expect(added!.getAttribute('aria-hidden')).toBeNull();
+    });
+
+    it('draws a note on the split grid and keeps the pair across it', () => {
+        const note = ['@@ -1,1 +1,1 @@', '-b', '\\ No newline at end of file', '+b'].join('\n');
+        const root = draw({ before: undefined, after: undefined, diff: note, layout: 'split' });
+        const pair = root.querySelector('[data-slot="diff-view-row"]')!;
+        expect(pair.querySelector('[data-kind="removed"]')).not.toBeNull();
+        expect(pair.querySelector('[data-kind="added"]')).not.toBeNull();
+        const meta = root.querySelector('[data-kind="meta"]')!;
+        expect(meta.className).toContain('grid-cols-[4.4ch_2.2ch_minmax(0,1fr)]');
+        expect(meta.querySelectorAll('[data-slot="diff-view-gutter"]')).toHaveLength(1);
     });
 
     it('draws split with filler rows', () => {

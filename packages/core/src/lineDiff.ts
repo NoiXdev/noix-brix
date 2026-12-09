@@ -53,10 +53,21 @@ interface Point {
     y: number;
 }
 
+/** The steps a line diff may take before it falls back to one removal and one addition. */
+const DIFF_WORK_BUDGET = 5_000_000;
+
 /**
- * The middle snake of the box from (left, top) to (right, bottom), as two points, or `null` for
- * an empty box or when the edit distance passes `budget`. Myers 1986, section 4b: a forward and
- * a backward search meet half way, in O(N + M) memory.
+ * What the search may still spend: `steps` elementary steps (one diagonal tried, or one line
+ * matched along a snake), shared by every box of one search.
+ */
+interface Work {
+    steps: number;
+}
+
+/**
+ * The middle snake of the box from (left, top) to (right, bottom), as two points, `null` for an
+ * empty box, or `'over'` when the edit distance passes `budget` or the search runs out of `work`.
+ * Myers 1986, section 4b: a forward and a backward search meet half way, in O(N + M) memory.
  */
 function middleSnake(
     a: Int32Array,
@@ -66,6 +77,7 @@ function middleSnake(
     right: number,
     bottom: number,
     budget: number,
+    work: Work,
 ): [Point, Point] | null | 'over' {
     const width = right - left;
     const height = bottom - top;
@@ -81,6 +93,9 @@ function middleSnake(
     vb[offset + 1] = bottom;
     for (let d = 0; d <= max; d++) {
         if (2 * d - 1 > budget) return 'over';
+        // Both passes of this round try 2(d + 1) diagonals; the snakes are counted as they run.
+        work.steps -= 2 * (d + 1);
+        if (work.steps < 0) return 'over';
         for (let k = d; k >= -d; k -= 2) {
             const c = k - delta;
             let x: number;
@@ -93,10 +108,12 @@ function middleSnake(
             }
             let y = top + (x - left) - k;
             const py = d === 0 || x !== px ? y : y - 1;
+            const fromX = x;
             while (x < right && y < bottom && a[x] === b[y]) {
                 x++;
                 y++;
             }
+            work.steps -= x - fromX;
             vf[offset + k] = x;
             if (odd && c >= -(d - 1) && c <= d - 1 && y >= vb[offset + c]!) {
                 return [
@@ -117,10 +134,12 @@ function middleSnake(
             }
             let x = left + (y - top) + k;
             const px = d === 0 || y !== py ? x : x + 1;
+            const fromX = x;
             while (x > left && y > top && a[x - 1] === b[y - 1]) {
                 x--;
                 y--;
             }
+            work.steps -= fromX - x;
             vb[offset + c] = y;
             if (!odd && k >= -d && k <= d && x <= vf[offset + k]!) {
                 return [
@@ -133,7 +152,10 @@ function middleSnake(
     return null;
 }
 
-/** The points of a shortest edit path through the box, recursively by middle snakes. */
+/**
+ * The points of a shortest edit path through the box, recursively by middle snakes (the depth is
+ * about log2 of the edit distance). `'over'` from any box gives up the whole search.
+ */
 function findPath(
     a: Int32Array,
     b: Int32Array,
@@ -142,13 +164,19 @@ function findPath(
     right: number,
     bottom: number,
     budget: number,
+    work: Work,
 ): Point[] | null | 'over' {
-    const snake = middleSnake(a, b, left, top, right, bottom, budget);
+    const snake = middleSnake(a, b, left, top, right, bottom, budget, work);
     if (snake === null || snake === 'over') return snake;
     const [start, finish] = snake;
-    const head = findPath(a, b, left, top, start.x, start.y, Infinity);
-    const tail = findPath(a, b, finish.x, finish.y, right, bottom, Infinity);
-    return [...((head as Point[] | null) ?? [start]), ...((tail as Point[] | null) ?? [finish])];
+    const head = findPath(a, b, left, top, start.x, start.y, Infinity, work);
+    if (head === 'over') return 'over';
+    const tail = findPath(a, b, finish.x, finish.y, right, bottom, Infinity, work);
+    if (tail === 'over') return 'over';
+    // Joined by a loop: a spread is an argument list, and an engine caps those.
+    const path: Point[] = head ?? [start];
+    for (const point of tail ?? [finish]) path.push(point);
+    return path;
 }
 
 /** Within each run of changes, removals first and additions after, each in their order. */
@@ -156,8 +184,11 @@ function removalsFirst(ops: DiffOp[]): DiffOp[] {
     const out: DiffOp[] = [];
     let removed: DiffOp[] = [];
     let added: DiffOp[] = [];
+    // One push per line: a spread of a run is an argument list, which an engine caps (V8 at
+    // about 125 000, JavaScriptCore at 65 536), and a run of changed lines has no such bound.
     const flush = () => {
-        out.push(...removed, ...added);
+        for (const op of removed) out.push(op);
+        for (const op of added) out.push(op);
         removed = [];
         added = [];
     };
@@ -177,16 +208,22 @@ function removalsFirst(ops: DiffOp[]): DiffOp[] {
  * line numbers on each side, by a shortest-edit-script search over lines. Line endings `\r\n`
  * and `\r` read as `\n`, and a final newline does not make an empty last line.
  *
- * `limit` bounds the edit distance the search may spend (unbounded when not given). When the
- * shortest script is longer, the region between the common start and the common end is reported
- * as one removal block and one addition block, and `approximate` is `true`: the result is still a
- * correct edit script, only not the shortest. A cheap lower bound (lines of one side with no
- * counterpart on the other) settles most such cases before any search runs.
+ * The search is bounded twice. `limit` bounds the edit distance (unbounded when not given), and
+ * `budget` bounds the work: the elementary steps the search may take, one per diagonal tried and
+ * one per line matched along the way: five million when not given, `Infinity` for an exact search
+ * at any cost. Measured in Node on 50 000 lines a side, on a loaded machine: a search that spends
+ * the budget gives up after 0.5 to 0.8 s, where the same texts took 2.2 to 3.4 s bounded by
+ * distance alone and up to 20 s unbounded; one changed line in 50 000 takes about 0.2 s. When
+ * either bound is passed, the region between the common start and the common end is reported as
+ * one removal block and one addition block, and `approximate` is `true`: the result is still a
+ * correct edit script (applied to the old text it gives the new one), only not the shortest. A
+ * cheap lower bound (lines of one side with no counterpart on the other) settles most such cases
+ * before any search runs. Nothing here is asynchronous: the bound is what keeps a page responsive.
  */
 export function diffLines(
     before: string,
     after: string,
-    options: { limit?: number } = {},
+    options: { limit?: number; budget?: number } = {},
 ): { ops: DiffOp[]; approximate: boolean } {
     const oldLines = splitLines(before);
     const newLines = splitLines(after);
@@ -234,7 +271,8 @@ export function diffLines(
     }
     const floor = endA - start + (endB - start) - 2 * matchable;
 
-    const path = floor > limit ? 'over' : findPath(a, b, start, start, endA, endB, limit);
+    const work: Work = { steps: options.budget ?? DIFF_WORK_BUDGET };
+    const path = floor > limit ? 'over' : findPath(a, b, start, start, endA, endB, limit, work);
     let approximate = false;
     if (path === 'over') {
         approximate = true;
@@ -353,7 +391,8 @@ export function diffHunks(
     ops: DiffOp[],
     options: { context: number; open: ReadonlySet<string> },
 ): DiffRow[] {
-    const context = Math.max(0, Math.floor(options.context));
+    // A value that is not a number (`NaN`, `Infinity`) would index nothing: it reads as 3.
+    const context = Number.isFinite(options.context) ? Math.max(0, Math.floor(options.context)) : 3;
     if (!ops.some((op) => op.kind !== 'kept')) return ops.map((line) => ({ kind: 'line', line }));
 
     // Which unchanged lines are folded, by run.
@@ -425,23 +464,34 @@ export type DiffSplitRow =
 /**
  * Pairs the rows of a diff for drawing old beside new: a kept line on both sides, and within one
  * run of changes the removals against the additions in order, the side with no counterpart left
- * `null` (drawn as a filler). Headers, folds and notes pass through as rows of their own.
+ * `null` (drawn as a filler). Headers and folds pass through as rows of their own. A note inside a
+ * run of changes (`-b`, `\ No newline at end of file`, `+b`) does not end the run: it follows the
+ * run's pairs, so the removal still stands beside its addition.
  */
 export function splitDiffRows(rows: readonly DiffRow[]): DiffSplitRow[] {
     const out: DiffSplitRow[] = [];
     let removed: DiffOp[] = [];
     let added: DiffOp[] = [];
+    let notes: string[] = [];
     const flush = () => {
         for (let i = 0; i < Math.max(removed.length, added.length); i++) {
             out.push({ kind: 'pair', old: removed[i] ?? null, new: added[i] ?? null });
         }
+        for (const text of notes) out.push({ kind: 'meta', text });
         removed = [];
         added = [];
+        notes = [];
     };
     for (const row of rows) {
         if (row.kind === 'line' && row.line.kind === 'removed') removed.push(row.line);
         else if (row.kind === 'line' && row.line.kind === 'added') added.push(row.line);
-        else {
+        else if (
+            row.kind === 'line' &&
+            row.line.kind === 'meta' &&
+            removed.length + added.length > 0
+        ) {
+            notes.push(row.line.text);
+        } else {
             flush();
             if (row.kind === 'line' && row.line.kind === 'meta') {
                 out.push({ kind: 'meta', text: row.line.text });
