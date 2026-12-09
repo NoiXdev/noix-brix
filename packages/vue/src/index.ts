@@ -23,6 +23,7 @@ export {
     type Tone,
 } from './components/badge';
 export { BuildStamp } from './components/build-stamp';
+export { StatusDot, type StatusDotTone } from './components/status-dot';
 export { Button, buttonVariants, type ButtonVariants } from './components/button';
 export {
     Card,

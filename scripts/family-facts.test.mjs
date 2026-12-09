@@ -110,6 +110,7 @@ describe('familyFacts, over the real tree', () => {
             'spinner',
             'split-button',
             'stat-tile',
+            'status-dot',
             'stepper',
             'switch',
             'table',

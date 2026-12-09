@@ -177,6 +177,7 @@ export { MultiSelect } from './components/multi-select';
 export type { MultiSelectOption } from './components/multi-select';
 export { TagInput } from './components/tag-input';
 export { BuildStamp } from './components/build-stamp';
+export { StatusDot, type StatusDotTone } from './components/status-dot';
 export { RecordAvatar } from './components/record-avatar';
 export { FilePreview } from './components/file-preview';
 export { FileUpload } from './components/file-upload';

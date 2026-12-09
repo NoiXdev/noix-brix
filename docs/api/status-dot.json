@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "family": "status-dot",
+  "title": "Status dot",
+  "group": "Application",
+  "summary": "A dot in a tone beside a label, for the state of something the application depends on.",
+  "playground": {
+    "vue": "/status-dot",
+    "react": "/status-dot"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "StatusDot",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A small dot in a tone beside a label in text, for the state of something the application depends on (\"Server\", \"Live updates\"). The dot is decoration and hidden from assistive technology; the WORDS carry the state, so nothing is told by colour alone (WCAG 1.4.1):",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "What the state is of: \"Server\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "StateTone",
+            "required": false,
+            "default": "'neutral'",
+            "description": "The state, as a semantic tone: fine, slow, down, unknown, or active as `info`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "state",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The state word, in place of the label contract's word for the tone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A detail drawn in a tooltip; the item then becomes a tab stop.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'default' | 'sm'",
+            "required": false,
+            "default": "'default'",
+            "description": "`sm` is the 6px dot for the build stamp's 10px line.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["StatusDotTone"],
+    "example": "<script setup lang=\"ts\">\nimport { StatusDot } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <StatusDot label=\"Server\" tone=\"success\" />\n    <StatusDot label=\"Live updates\" tone=\"danger\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "StatusDot",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A small dot in a tone beside a label in text, for the state of something the application depends on (\"Server\", \"Live updates\"). The dot is decoration and hidden from assistive technology; the WORDS carry the state, so nothing is told by colour alone (WCAG 1.4.1):",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "What the state is of: \"Server\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "StatusDotTone",
+            "required": false,
+            "default": "'neutral'",
+            "description": "The state, as a semantic tone: fine, slow, down, unknown, or active as `info`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "state",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The state word, in place of the label contract's word for the tone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A detail drawn in a tooltip; the item then becomes a tab stop.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'default' | 'sm'",
+            "required": false,
+            "default": "'default'",
+            "description": "`sm` is the 6px dot for the build stamp's 10px line.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["StatusDotTone"],
+    "example": "import { StatusDot } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <>\n            <StatusDot label=\"Server\" tone=\"success\" />\n            <StatusDot label=\"Live updates\" tone=\"danger\" />\n        </>\n    );\n}\n"
+  }
+}

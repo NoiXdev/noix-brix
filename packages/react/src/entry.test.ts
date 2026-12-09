@@ -134,6 +134,7 @@ describe('the root barrel', () => {
             'SplitButton',
             'StatSummary',
             'StatTile',
+            'StatusDot',
             'Stepper',
             'Switch',
             'SwitchField',

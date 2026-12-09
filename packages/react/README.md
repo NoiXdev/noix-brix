@@ -135,6 +135,11 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
 - `BuildStamp`: which build is on screen, as one small line for the foot of a navigation. `version`
   and `commit` come in as props; with no `version` the line says DEV, and the tooltip comes from
   the label contract.
+- `StatusDot`, with the type `StatusDotTone`: a small dot in a semantic tone beside a `label`, for
+  the state of something the application depends on. The words carry the state: every tone but
+  `success` prints its word after the label ("Server down"), `success` gives it to a screen reader
+  only, and `neutral` is a hollow ring. `state` replaces the word; `title` adds a tooltip and makes
+  the item a tab stop. Nothing animates and nothing is announced.
 - `Keycap`: a keyboard shortcut drawn as one key cap per key, with a plus between them.
 - `Chip`: a small rounded label in three kinds. `static` and `removable` take one of the five
   semantic tones (`tone`); a removable chip has a remove button that asks through `onRemove` and
