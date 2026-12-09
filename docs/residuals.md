@@ -2570,6 +2570,20 @@ Object]`. A caller formats such a value first.
 - **The radio group pages were not looked at in a browser, and the `?dev` instrument was not run on
   them.** The figures are the contract gate's.
 
+## FormField: required, invalid, hint and attrs
+
+- **The label always carries an `id` now.** `attrs`' `aria-labelledby` has to name something that
+  exists, and the field cannot know whether the control binds `attrs`, so `id="<id>-label"` is on
+  every drawn label, for every consumer, opted in or not. The field's id therefore reserves the
+  suffixes `-label`, `-hint`, `-note` and `-error`: a page that gives a field `id="x"` and has an
+  element of its own with `id="x-label"` now has a duplicate id. Stored DOM snapshots gain the
+  attribute. It wants a changelog line; whether to keep it is the owner's.
+- **`attrs` outranks a control's own `aria-label`.** `aria-labelledby` wins over `aria-label` in
+  the name, where `<label for>` loses to it, so a control that binds `attrs` whole and names itself
+  more precisely is named by the field's label instead. The docblocks say to leave the key out
+  there. Where a family's fallthrough lands `attrs` on a role-less wrapper rather than the control,
+  the key sits on a generic element; not checked per family.
+
 ## Tabs: link bar, activation mode and the change's source
 
 - **The Vue engine reads `activationMode` once.** reka's `TabsRoot` puts the prop into its context

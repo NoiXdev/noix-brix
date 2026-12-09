@@ -26,7 +26,11 @@ import { Label } from '../label';
  *
  * A group (`RadioGroup`, `ChoiceCards`) is no labelable element, so the label's `for` reaches
  * nothing there: `attrs` names the label by `aria-labelledby`, which is how its text names the
- * group (the group's own `groupLabel` stays the fallback).
+ * group (the group's own `groupLabel` stays the fallback). On any control it outranks the
+ * control's own `aria-label` in the name, where `<label for>` does not, so a control that names
+ * itself more precisely (`Combobox`'s `label`, say) leaves `aria-labelledby` out of what it binds.
+ * The label carries `id="<id>-label"` for it; with the hint, note and error that reserves the
+ * suffixes `-label`, `-hint`, `-note` and `-error` on the field's id.
  *
  * `required` draws an asterisk after the label, hidden from assistive technology; `disabled`
  * only reaches the control, which fades itself, and the label is drawn as it is. Without
@@ -67,7 +71,11 @@ const props = defineProps<{
  * thirteen families are wired to `{ id, describedBy }` today and twenty-eight more will be.
  */
 defineSlots<{
-    /** The control. It binds `v-bind="attrs"`, or at least `:id="id"` and `:aria-describedby="describedBy"`. */
+    /**
+     * The control. It binds `v-bind="attrs"`, or at least `:id="id"` and
+     * `:aria-describedby="describedBy"`. The `aria-labelledby` in `attrs` outranks the control's
+     * own `aria-label`; a control that names itself more precisely leaves it out.
+     */
     default: (props: FormFieldSlotProps) => unknown;
     /**
      * A hint under the control, announced with it: a wrapper carries an id that joins

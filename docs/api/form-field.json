@@ -99,7 +99,7 @@
           {
             "name": "default",
             "props": "FormFieldSlotProps",
-            "description": "The control. It binds `v-bind=\"attrs\"`, or at least `:id=\"id\"` and `:aria-describedby=\"describedBy\"`."
+            "description": "The control. It binds `v-bind=\"attrs\"`, or at least `:id=\"id\"` and `:aria-describedby=\"describedBy\"`. The `aria-labelledby` in `attrs` outranks the control's own `aria-label`; a control that names itself more precisely leaves it out."
           },
           {
             "name": "note",
@@ -211,7 +211,7 @@
             "type": "(field: FormFieldSlotProps) => ReactNode",
             "required": true,
             "default": null,
-            "description": "The control. It spreads `{...field.attrs}`, or at least sets `id` and `aria-describedby`.",
+            "description": "The control. It spreads `{...field.attrs}`, or at least sets `id` and `aria-describedby`. The `aria-labelledby` in `attrs` outranks the control's own `aria-label`; a control that names itself more precisely leaves it out.",
             "kind": "render",
             "source": "brix"
           }

@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ChoiceCards, RadioGroup } from '../radio-group';
@@ -451,6 +451,33 @@ describe('FormField', () => {
             expect(control.getAttribute('aria-labelledby')).toBe('f-label');
             expect(label(container).id).toBe('f-label');
             expect(into.current).toMatchObject({ required: true, invalid: true });
+        });
+
+        it("names a control by the label through attrs, over the control's own aria-label", () => {
+            const { container } = render(
+                <FormField id="f" label="Frame size">
+                    {(field) => <input aria-label="Frame size in centimetres" {...field.attrs} />}
+                </FormField>,
+            );
+            expect(within(container).getByRole('textbox', { name: 'Frame size' })).toBe(
+                input(container),
+            );
+            // Bound without `aria-labelledby`, the control keeps the name it gives itself.
+            cleanup();
+            const own = render(
+                <FormField id="f" label="Frame size">
+                    {({ attrs }) => (
+                        <input
+                            {...attrs}
+                            aria-labelledby={undefined}
+                            aria-label="Frame size in centimetres"
+                        />
+                    )}
+                </FormField>,
+            );
+            expect(
+                within(own.container).getByRole('textbox', { name: 'Frame size in centimetres' }),
+            ).toBe(input(own.container));
         });
 
         it('replaces the hint with the error', () => {

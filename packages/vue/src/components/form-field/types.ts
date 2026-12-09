@@ -23,7 +23,9 @@ export interface FormFieldSlotProps {
      * The attributes a control binds whole (`v-bind="attrs"`, `{...field.attrs}`). Every key but
      * `id` is left out while it does not apply. `aria-labelledby` names the field's label and is
      * there while a label is drawn, so a group (`RadioGroup`, `ChoiceCards`), which no `<label
-     * for>` can name, is named by it too.
+     * for>` can name, is named by it too. It outranks a control's own `aria-label` in the name,
+     * where a `<label for>` does not: a control that names itself more precisely leaves
+     * `aria-labelledby` out of what it binds.
      */
     attrs: {
         id: string;

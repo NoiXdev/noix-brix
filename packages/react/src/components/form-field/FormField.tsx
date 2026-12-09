@@ -27,7 +27,9 @@ export interface FormFieldSlotProps {
      * The attributes a control binds whole (`v-bind="attrs"`, `{...field.attrs}`). Every key but
      * `id` is left out while it does not apply. `aria-labelledby` names the field's label and is
      * there while a label is drawn, so a group (`RadioGroup`, `ChoiceCards`), which no `<label
-     * for>` can name, is named by it too.
+     * for>` can name, is named by it too. It outranks a control's own `aria-label` in the name,
+     * where a `<label for>` does not: a control that names itself more precisely leaves
+     * `aria-labelledby` out of what it binds.
      */
     attrs: {
         id: string;
@@ -66,7 +68,11 @@ export type FormFieldProps = Omit<ComponentProps<'div'>, 'id' | 'children'> & {
      * named by `describedBy`; `0` is content.
      */
     note?: ReactNode;
-    /** The control. It spreads `{...field.attrs}`, or at least sets `id` and `aria-describedby`. */
+    /**
+     * The control. It spreads `{...field.attrs}`, or at least sets `id` and `aria-describedby`.
+     * The `aria-labelledby` in `attrs` outranks the control's own `aria-label`; a control that
+     * names itself more precisely leaves it out.
+     */
     children: (field: FormFieldSlotProps) => ReactNode;
 };
 
@@ -94,7 +100,11 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
  *
  * A group (`RadioGroup`, `ChoiceCards`) is no labelable element, so the label's `htmlFor`
  * reaches nothing there: `attrs` names the label by `aria-labelledby`, which is how its text
- * names the group (the group's own `groupLabel` stays the fallback). The React group writes its
+ * names the group (the group's own `groupLabel` stays the fallback). On any control it outranks
+ * the control's own `aria-label` in the name, where `htmlFor` does not, so a control that names
+ * itself more precisely (`Combobox`'s `label`, say) leaves `aria-labelledby` out of what it binds.
+ * The label carries `id="<id>-label"` for it; with the hint, note and error that reserves the
+ * suffixes `-label`, `-hint`, `-note` and `-error` on the field's id. The React group writes its
  * `aria-required` from its own `required` prop after the spread, so give it `required` as well.
  *
  * `required` draws an asterisk after the label, hidden from assistive technology; `disabled`

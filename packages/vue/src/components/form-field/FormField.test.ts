@@ -290,6 +290,21 @@ describe('FormField', () => {
             expect(into.current).toMatchObject({ required: true, invalid: true });
         });
 
+        it("names a control by the label through attrs, over the control's own aria-label", () => {
+            const page = mount(FormField, {
+                props: frame,
+                slots: {
+                    default: (props: FormFieldSlotProps) =>
+                        h('input', { 'aria-label': 'Frame size in centimetres', ...props.attrs }),
+                },
+            });
+            const input = page.get('input').element;
+            // `aria-labelledby` outranks `aria-label` in the name, so the label's text names it.
+            const named = input.getAttribute('aria-labelledby')!;
+            expect(page.get(`#${named}`).text()).toBe('Frame size');
+            expect(input.getAttribute('aria-label')).toBe('Frame size in centimetres');
+        });
+
         it('replaces the hint with the error', () => {
             const page = mount(FormField, {
                 props: { ...frame, hint: 'As printed on the frame', error: 'Enter a frame size' },
