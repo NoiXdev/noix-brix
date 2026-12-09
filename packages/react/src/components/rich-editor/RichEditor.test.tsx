@@ -3,7 +3,7 @@ import { DEFAULT_UI_LABELS, type UiLabels } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { type ComponentProps, StrictMode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import { RichEditor } from './RichEditor';
@@ -758,6 +758,84 @@ describe('RichEditor', () => {
             expect(tool(container, 'link').disabled).toBe(false);
         });
 
+        /**
+         * PROBED: with a selection that starts in a code block and ends in a paragraph, the
+         * library's `can().setMark('link')` is true, and `setLink` with a good target returns
+         * true and links the words in the paragraph only, leaving the code block's text bare.
+         * The two readings agree, so the button stays enabled there and its good target is
+         * never refused.
+         */
+        it('keeps the link button enabled across a code block and a paragraph, and the link goes on the paragraph words', async () => {
+            // jsdom lays nothing out, so a `Range` has no rectangles; the library asks one for them
+            // when it scrolls the selection into view after the link is set. Both are taken off again.
+            const range = Range.prototype as Partial<Range>;
+            if (typeof range.getClientRects !== 'function') {
+                range.getClientRects = () => [] as unknown as DOMRectList;
+                range.getBoundingClientRect = () => new DOMRect();
+                onTestFinished(() => {
+                    delete range.getClientRects;
+                    delete range.getBoundingClientRect;
+                });
+            }
+            const { container, handle } = mountEditor({
+                value: '<pre><code>Rim tape</code></pre><p>Spoke key</p>',
+            });
+            const editor = editorOf(handle);
+
+            act(() => {
+                editor.commands.setTextSelection({ from: 2, to: 16 });
+            });
+            expect(tool(container, 'link').disabled).toBe(false);
+            expect(tool(container, 'link').hasAttribute('title')).toBe(false);
+
+            await askForLink(container, { url: 'https://example.test', press: 'confirm' });
+
+            expect(linkField()).toBeNull();
+            expect(editor.getHTML()).toContain('<pre><code>Rim tape</code></pre>');
+            expect(editor.getHTML()).toMatch(
+                /<a [^>]*href="https:\/\/example.test"[^>]*>Spoke<\/a> key/,
+            );
+        });
+
+        it('says why the link button is disabled, and says nothing where it is enabled', () => {
+            const { container, handle } = mountEditor({
+                value: '<pre><code>Rim tape</code></pre><p>Spoke key</p>',
+            });
+            const editor = editorOf(handle);
+
+            act(() => {
+                editor.commands.setTextSelection({ from: 2, to: 6 });
+            });
+            expect(tool(container, 'link').disabled).toBe(true);
+            expect(tool(container, 'link').getAttribute('title')).toBe(
+                'Links cannot be added here.',
+            );
+            expect(tool(container, 'link').getAttribute('aria-label')).toBe(
+                DEFAULT_UI_LABELS.editorLink,
+            );
+
+            act(() => {
+                editor.commands.setTextSelection({ from: 12, to: 16 });
+            });
+            expect(tool(container, 'link').disabled).toBe(false);
+            expect(tool(container, 'link').hasAttribute('title')).toBe(false);
+        });
+
+        it('takes the words for it from a catalogue the application provides', () => {
+            const handle: { current: Handle | null } = { current: null };
+            const { container } = render(
+                <UiLabelsProvider labels={{ editorLinkUnavailable: 'No links in code' }}>
+                    <RichEditor ref={handle} value="<pre><code>Rim tape</code></pre>" />
+                </UiLabelsProvider>,
+            );
+
+            act(() => {
+                editorOf(handle).commands.setTextSelection({ from: 2, to: 6 });
+            });
+
+            expect(tool(container, 'link').getAttribute('title')).toBe('No links in code');
+        });
+
         it('disables the link button inside inline code', () => {
             const { container, handle } = mountEditor({
                 value: '<p>Rim <code>tape</code> now</p>',
@@ -889,5 +967,7 @@ describe('RichEditor', () => {
         expect(markup).toContain('data-slot="rich-editor"');
         expect(markup).toContain('data-testid="rich-editor-toolbar"');
         expect(markup).not.toContain('contenteditable');
+        // A button disabled because there is no editor yet does not say a link cannot go here.
+        expect(markup).not.toContain('title=');
     });
 });

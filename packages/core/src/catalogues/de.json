@@ -166,6 +166,7 @@
   "editorLinkHint": "Gilt für den markierten Text.",
   "editorLinkField": "Linkziel",
   "editorLinkInvalid": "Dieses Linkziel ist nicht erlaubt.",
+  "editorLinkUnavailable": "Hier kann kein Link gesetzt werden.",
   "editorLinkCancel": "Abbrechen",
   "editorLinkConfirm": "Link einfügen",
   "tableEmpty": "Keine Einträge",

@@ -203,6 +203,9 @@ export function RichEditor({
             // False where the mark cannot go at all: a code block, or a selection inside inline
             // code. A link there is refused whatever the target, so the button is not offered.
             canLink: editor?.can().setMark('link') ?? false,
+            // The editor exists but cannot set a link here: the button says why. Not while the
+            // editor is merely not built yet, and never when the button is enabled.
+            linkUnavailable: editor != null && !editor.can().setMark('link'),
         };
     }, [editor, transactions]);
 
@@ -352,6 +355,7 @@ export function RichEditor({
                     data-active={active.link}
                     disabled={!active.canLink}
                     aria-label={labels.editorLink}
+                    title={active.linkUnavailable ? labels.editorLinkUnavailable : undefined}
                     onClick={() => setLinkOpen(true)}
                 >
                     {nodeOr(linkIcon, <LinkIcon />)}

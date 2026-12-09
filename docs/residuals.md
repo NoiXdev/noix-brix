@@ -1741,7 +1741,7 @@ it, from the suite:
 - **The rich editor's `ref` reaches `{ editor }`, a getter whose value is `@tiptap/core`'s
   `Editor` or `null`** (`rich-editor/RichEditor.tsx:24-31` and `:183-191`). The Vue family exposes
   a ref holding `@tiptap/vue-3`'s `Editor`, a subclass of the same class, or `undefined` before
-  the mount (`packages/vue/src/components/rich-editor/RichEditor.vue:119` and `:271`). The type is
+  the mount (`packages/vue/src/components/rich-editor/RichEditor.vue:119` and `:274`). The type is
   importable only from `@tiptap/core`, a declared optional peer; the door re-exports it no more than
   the Vue door does.
 - **The comments family keeps its own state where the Vue family is controlled only.** The
@@ -1784,9 +1784,15 @@ it, from the suite:
   allowed for every target and only Cancel left it. Both toolbars therefore read
   `can().setMark('link')` with the active states, after every transaction, and disable the
   button (the Button's own `disabled` treatment) while it is false; the button is also disabled
-  until the editor exists. A selection that spans a code block and a paragraph was not probed.
-  `setLink` still returns false for both reasons, so a caller that reaches it another way gets the
-  dialog's message. **Repair:** a message of its own for the second reason, if a caller needs one.
+  until the editor exists. While the editor exists and cannot set a link, the button carries a
+  `title` with the `editorLinkUnavailable` label (its `aria-label` stays `editorLink`); it has no
+  title before the editor is built and none when it is enabled. A selection that spans a code block
+  and a paragraph was probed in both packages: `can().setMark('link')` is true there, and
+  `setLink` with a good target returns true and links the words in the paragraph, leaving the code
+  block's text bare. The button's state and the outcome of a good target therefore agree, and both
+  suites pin it. `setLink` still returns false for both reasons, so a caller that reaches it another
+  way gets the dialog's message. **Repair:** a message of its own for the second reason, if a caller
+  needs one.
 - **The chart draws the canvas `vue-chartjs` draws**, an image role with no name and an empty
   fallback paragraph (probed; `chart/BarChart.tsx:128-134`, pinned at `BarChart.test.tsx:248`),
   and **a role no theme declares throws from the render** (`BarChart.tsx:64-76`, pinned at
@@ -1845,11 +1851,13 @@ it, from the suite:
   `Ref<RichEditorHandle>`, names a reader cannot import. **Repair:** have `pnpm api` write the
   handle's shape, or `ComponentProps<typeof X>['ref']`, for an unexported interface.
 - **Three waits sleep a fixed time.** The latch case above (`CommentComposer.test.tsx:207`), the
-  rich editor suite's `settle` (`RichEditor.test.tsx:58`, 15 ms, for the link dialog's focus
+  React rich editor suite's `settle` (`RichEditor.test.tsx:58`, 15 ms, for the link dialog's focus
   return) and the rich editor page's wait for the same return (`RichEditorView.test.tsx:107`,
-  50 ms) wait on a real timer rather than on a condition, which a loaded run can outlast.
-  **Repair:** poll for the condition, as the code editor suite's `flush` does
-  (`CodeEditor.test.tsx:69`).
+  50 ms) wait on a real timer rather than on a condition, which a loaded run can outlast. The Vue
+  rich editor suite's case that the disabled link button opens no dialog waits one frame and a
+  timer (`aFrame`), as its neighbours do, and no longer sleeps a fixed 15 ms there; its `settle`
+  remains for the cases that read no focus. **Repair:** poll for the condition, as the code editor
+  suites' `flush` and `parsed` do (`CodeEditor.test.tsx:69` and `:97`).
 
 ### What the date doors slice left open
 

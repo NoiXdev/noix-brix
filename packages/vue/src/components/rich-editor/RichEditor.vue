@@ -170,6 +170,9 @@ const active = computed(() => {
         // False where the mark cannot go at all: a code block, or a selection inside inline code.
         // A link there is refused whatever the target, so the button is not offered.
         canLink: current?.can().setMark('link') ?? false,
+        // The editor exists but cannot set a link here: the button says why. Not while the editor
+        // is merely not built yet, and never when the button is enabled.
+        linkUnavailable: current !== undefined && !current.can().setMark('link'),
     };
 });
 
@@ -376,6 +379,7 @@ defineExpose({ editor });
                 :data-active="active.link"
                 :disabled="!active.canLink"
                 :aria-label="labels.editorLink"
+                :title="active.linkUnavailable ? labels.editorLinkUnavailable : undefined"
                 @click="linkOpen = true"
             >
                 <slot name="link-icon"><LinkIcon /></slot>

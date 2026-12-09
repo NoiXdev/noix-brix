@@ -166,6 +166,7 @@
   "editorLinkHint": "Applies to the selected text.",
   "editorLinkField": "Link target",
   "editorLinkInvalid": "This link target is not allowed.",
+  "editorLinkUnavailable": "Links cannot be added here.",
   "editorLinkCancel": "Cancel",
   "editorLinkConfirm": "Add link",
   "tableEmpty": "No entries",

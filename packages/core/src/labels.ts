@@ -385,6 +385,11 @@ export interface UiLabels {
     /** Shown under the link field when the editor refuses the target, such as a script URL. */
     editorLinkInvalid: string;
     /**
+     * The tooltip of the toolbar's link button while it is disabled because the selection is
+     * where a link cannot go (a code block, or inline code). Not shown before the editor exists.
+     */
+    editorLinkUnavailable: string;
+    /**
      * The link dialog's own two buttons. They are separate from `cancel` and `confirm` because
      * this answer is worded as an action ("Add link"), and a consumer rewording it must not have
      * to reword every other dialog's buttons with it.
@@ -614,6 +619,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     editorLinkHint: 'Applies to the selected text.',
     editorLinkField: 'Link target',
     editorLinkInvalid: 'This link target is not allowed.',
+    editorLinkUnavailable: 'Links cannot be added here.',
     editorLinkCancel: 'Cancel',
     editorLinkConfirm: 'Add link',
 });
