@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -71,7 +71,7 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     // behaviour.
     // A press that ends a text selection inside the row does not activate it.
     rowActivatable?: boolean;
-    /** A press on a row's data cells, with that row; only when `rowActivatable` is set. */
+    /** A press on a row's data cells, or Enter on the row itself; only with `rowActivatable`. */
     onRowActivate?: (row: T) => void;
     // Row keys whose `expanded` panel is rendered. Owned by the caller, like
     // `visibleKeys`: the table asks for a change and renders what it is given back.
@@ -140,6 +140,15 @@ function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
     } else if (ref !== null && ref !== undefined) {
         ref.current = node;
     }
+}
+
+// The body rows of one `tbody`, in the order they are drawn. A group heading, a panel and a
+// progress row are other kinds of row and are not among them, and a row of a folded group is not
+// in the document. The attribute is written on the rows of a `rowActivatable` table, for this.
+function bodyRowsOf(tbody: Element): HTMLElement[] {
+    return Array.from(tbody.children).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-body-row'),
+    );
 }
 
 // A chosen row's wash is the row's own hover wash, and it narrows `TableRow`'s full
@@ -232,9 +241,13 @@ function reactKey(key: SelectionKey): string {
  * field, a label, a menu row, the selection cell or the actions cell does not activate the row.
  * It is also a key, by `rowKeyAction`: with `rowActivatable` the body rows are focusable with ONE
  * tab stop for the table (the row that last held focus, else the first drawn row; a row that is no
- * longer drawn hands the stop to the first). With focus on a row itself `ArrowDown` and `ArrowUp`
- * move to the next and the previous row and stay at the ends, `Home` and `End` go to the first and
- * the last, and `Enter` calls `onRowActivate`; `Space` does nothing. A key pressed inside a
+ * longer drawn hands the stop to the first). A table with no drawn body row, empty or with every
+ * group folded, has no stop. If the focused row, or an element in it, leaves the drawn rows, focus
+ * moves to the row now at that position, else the last one; a table that did not hold focus never
+ * takes it. With focus on a row itself `ArrowDown` and `ArrowUp` move to the next and the previous
+ * row and stay at the ends, `Home` and `End` go to the first and the last, and `Enter` calls
+ * `onRowActivate`; `Space` does nothing, and a key held with Alt, Control or Meta is ignored. A key
+ * pressed inside a
  * control in the row belongs to that control. Group headings, expanded panels and progress rows
  * are not stops. The row draws the inset focus ring. A group header folds its group from a
  * press anywhere in it but a link, a field or a label, including the caret, which carries no
@@ -469,21 +482,46 @@ export function DataTable<T>({
     // last held focus, or the first drawn body row when that row is not drawn any more (it left
     // the data, or sits in a folded group). A row that is not drawn hands the stop back for good,
     // so it does not take it again if it comes back later.
-    const [lastFocusedKey, setLastFocusedKey] = useState<string | number | null>(null);
+    const [lastFocused, setLastFocused] = useState<{
+        key: string | number;
+        row: HTMLElement;
+    } | null>(null);
+    const lastFocusedKey = lastFocused?.key ?? null;
     const drawnKeys: (string | number)[] = showsRows
         ? sections
               .filter((section) => section.key === null || !collapsed.has(section.key))
               .flatMap((section) => section.rows.map((row) => rowKey(row)))
         : [];
-    if (lastFocusedKey !== null && !drawnKeys.includes(lastFocusedKey)) {
-        setLastFocusedKey(null);
+    // If a body row held focus (the row itself, or an element inside it) when it left the drawn
+    // rows, focus goes to the row now at its position, or the last drawn row, so a keyboard user
+    // does not lose their place to the document; with no body row left, focus is left alone. A
+    // table that did not hold focus never takes it. The render still sees the old DOM, so this is
+    // where the position is read, from the row element the focus state holds; the layout effect below does the focusing once the rows are gone.
+    const [pending, setPending] = useState<{ tbody: Element; index: number } | null>(null);
+    if (lastFocused !== null && !drawnKeys.includes(lastFocused.key)) {
+        const { row } = lastFocused;
+        const tbody = row.parentElement;
+        if (tbody !== null && row.contains(document.activeElement)) {
+            setPending({ tbody, index: bodyRowsOf(tbody).indexOf(row) });
+        }
+        setLastFocused(null);
     }
+    useLayoutEffect(() => {
+        if (pending === null) {
+            return;
+        }
+        if (document.activeElement !== null && document.activeElement !== document.body) {
+            return;
+        }
+        const rows = bodyRowsOf(pending.tbody);
+        rows[Math.min(pending.index, rows.length - 1)]?.focus();
+    }, [pending]);
     const stopKey =
         lastFocusedKey !== null && drawnKeys.includes(lastFocusedKey)
             ? lastFocusedKey
             : (drawnKeys[0] ?? null);
 
-    // The arrows walk the body rows the table has drawn, which are the `data-table-row` children
+    // The arrows walk the body rows the table has drawn, which are the `data-body-row` children
     // of the row's own `tbody`: a group heading, a panel and a progress row are other kinds of
     // row and are not among them, and a row of a folded group is not in the document.
     function onRowKeyDown(event: KeyboardEvent<HTMLTableRowElement>, row: T): void {
@@ -491,10 +529,7 @@ export function DataTable<T>({
         if (!rowActivatable) {
             return;
         }
-        const siblings = Array.from(element.parentElement?.children ?? []).filter(
-            (el): el is HTMLElement =>
-                el instanceof HTMLElement && el.dataset.testid === 'data-table-row',
-        );
+        const siblings = bodyRowsOf(element.parentElement ?? element);
         const action = rowKeyAction(event, siblings.indexOf(element), siblings.length);
         if (action === null) {
             return;
@@ -650,6 +685,9 @@ export function DataTable<T>({
                                                 <Fragment key={reactKey(rowKey(row))}>
                                                     <TableRow
                                                         data-testid="data-table-row"
+                                                        data-body-row={
+                                                            rowActivatable ? '' : undefined
+                                                        }
                                                         data-row-key={rowKey(row)}
                                                         data-state={
                                                             hasSelection && isChosen(row)
@@ -677,9 +715,12 @@ export function DataTable<T>({
                                                         onKeyDown={(event) =>
                                                             onRowKeyDown(event, row)
                                                         }
-                                                        onFocus={() => {
+                                                        onFocus={(event) => {
                                                             if (rowActivatable) {
-                                                                setLastFocusedKey(rowKey(row));
+                                                                setLastFocused({
+                                                                    key: rowKey(row),
+                                                                    row: event.currentTarget,
+                                                                });
                                                             }
                                                         }}
                                                     >

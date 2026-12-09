@@ -21,7 +21,7 @@ applications. Six things, no dependencies:
 - **Panel arrow keys.** `panelFocusables` and `movePanelFocus` move focus through the buttons
   and inputs of a popover panel, wrapping at both ends, for the component packages that hang a
   list of controls on a panel.
-- **Data table helpers.** `defaultVisibleKeys`, `isRowActivationTarget`, the selection arithmetic
+- **Data table helpers.** `defaultVisibleKeys`, `isRowActivationTarget`, `rowKeyAction`, the selection arithmetic
   (`headSelection`, `withRowSelected`, `withPageSelected`), `nextSort` and `rowPanelId` hold the
   rules of a table that sorts, picks and expands rows, so both component packages draw them alike.
 - **Focus return.** `holdFocusReturn`, `takeFocusReturn` and `returnFocusTo` hand a dialog the

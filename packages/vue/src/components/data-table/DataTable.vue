@@ -1,6 +1,16 @@
 <script setup lang="ts" generic="T">
 import { useUiLabels } from '../../labels';
-import { computed, type FunctionalComponent, h, ref, useAttrs, useId, watch, withKeys } from 'vue';
+import {
+    computed,
+    type FunctionalComponent,
+    h,
+    nextTick,
+    ref,
+    useAttrs,
+    useId,
+    watch,
+    withKeys,
+} from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { Checkbox } from '../checkbox';
@@ -55,9 +65,12 @@ defineOptions({ inheritAttrs: false });
  * ROWS FROM THE KEYBOARD. With `rowActivatable` the body rows are focusable with ONE tab stop
  * for the table: the row that last held focus, else the first drawn body row, and a row that is
  * no longer drawn (filtered out, on another page, sorted away, in a folded group) hands the stop
- * to the first. With focus on a row itself, `ArrowDown` and `ArrowUp` move to the next and the
+ * to the first. A table with no drawn body row (empty, or every group folded) has no stop. If the
+ * focused row, or an element in it, leaves the drawn rows, focus moves to the row now at that
+ * position (else the last row); a table that did not hold focus never takes it. With focus on a row itself, `ArrowDown` and `ArrowUp` move to the next and the
  * previous body row and stay at the ends, `Home` and `End` go to the first and the last, and
- * `Enter` emits `rowActivate` with that row; `Space` does nothing. The row acts only when the key
+ * `Enter` emits `rowActivate` with that row; `Space` does nothing, and a key held with Alt, Control
+ * or Meta is ignored. The row acts only when the key
  * was pressed on the row itself (`rowKeyAction`): a key inside a link, a button, the selection
  * box, a field or the actions cell belongs to that control. Group headings, expanded panels and
  * progress rows are not stops. The row draws the inset focus ring. Without `rowActivatable` no
@@ -131,8 +144,8 @@ const props = withDefaults(
         // The rows are also reachable and openable from the keyboard: ONE tab stop for the
         // table (the row that last held focus, else the first drawn row), `ArrowDown` and
         // `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to
-        // emit `rowActivate`; `Space` does nothing. A key pressed inside a control in the row
-        // belongs to that control. Group headings, panels and progress rows are not stops.
+        // emit `rowActivate`; `Space` does nothing, and a key held with Alt, Control or Meta
+        // is ignored. A key pressed inside a control in the row belongs to that control. Group headings, panels and progress rows are not stops.
         rowActivatable?: boolean;
         // Row keys whose `expanded` slot is rendered. Owned by the caller, like
         // `visibleKeys`: the table asks for a change and renders what it is given back.
@@ -176,7 +189,10 @@ const emit = defineEmits<{
     (e: 'update:visibleKeys', keys: string[]): void;
     /** Asked for with the next sort, after a press on a head or a pick in a head's menu. */
     (e: 'update:sort', sort: TableSort): void;
-    /** A press on a row's data cells, with that row; only when `rowActivatable` is set. */
+    /**
+     * A press on a row's data cells, or Enter on the row itself, with that row; only when
+     * `rowActivatable` is set.
+     */
     (e: 'rowActivate', row: T): void;
     /** Asked for with the new keys, after a caret or Escape opens or closes a row's panel. */
     (e: 'update:expandedKeys', keys: (string | number)[]): void;
@@ -436,12 +452,43 @@ const stopKey = computed(() => {
     return last !== null && drawnKeys.value.includes(last) ? last : (drawnKeys.value[0] ?? null);
 });
 
+// The body rows of one `tbody`, in the order they are drawn. A group heading, a panel and a progress
+// row are other kinds of row and are not among them, and a row of a folded group is not in the
+// document. The attribute is written on the rows of a `rowActivatable` table, for this.
+function bodyRowsOf(tbody: Element): HTMLElement[] {
+    return Array.from(tbody.children).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-body-row'),
+    );
+}
+
+const rootEl = ref<HTMLElement | null>(null);
+
 // A row that leaves the drawn rows hands the stop back for good: it does not take it again if it
-// comes back later.
-watch(drawnKeys, (keys) => {
-    if (lastFocusedKey.value !== null && !keys.includes(lastFocusedKey.value)) {
-        lastFocusedKey.value = null;
+// comes back later. If a body row held focus (the row itself, or an element inside it) when it
+// left, focus goes to the row now at its position, or the last drawn row, so a keyboard user does
+// not lose their place to the document; with no body row left, focus is left alone. A table that
+// did not hold focus never takes it. The watcher runs before the render, so the DOM is still the
+// old one when it looks.
+watch(drawnKeys, async (keys) => {
+    const last = lastFocusedKey.value;
+    if (last === null || keys.includes(last)) {
+        return;
     }
+    lastFocusedKey.value = null;
+    const active = document.activeElement;
+    const table = rootEl.value?.querySelector('table');
+    const row = active !== null && table?.contains(active) ? active.closest('tr') : null;
+    const tbody = row?.parentElement;
+    if (!row?.hasAttribute('data-body-row') || !tbody || row.closest('table') !== table) {
+        return;
+    }
+    const index = bodyRowsOf(tbody).indexOf(row);
+    await nextTick();
+    if (document.activeElement !== null && document.activeElement !== document.body) {
+        return;
+    }
+    const rows = bodyRowsOf(tbody);
+    rows[Math.min(index, rows.length - 1)]?.focus();
 });
 
 function rowTabindex(row: T): 0 | -1 | undefined {
@@ -457,7 +504,7 @@ function onRowFocusin(row: T): void {
     }
 }
 
-// The arrows walk the body rows the table has drawn, which are the `data-table-row` children of
+// The arrows walk the body rows the table has drawn, which are the `data-body-row` children of
 // the row's own `tbody`: a group heading, a panel and a progress row are other kinds of row and
 // are not among them, and a row of a folded group is not in the document.
 function onRowKeydown(event: KeyboardEvent, row: T): void {
@@ -465,10 +512,7 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
     if (!props.rowActivatable || !(element instanceof HTMLElement)) {
         return;
     }
-    const siblings = Array.from(element.parentElement?.children ?? []).filter(
-        (el): el is HTMLElement =>
-            el instanceof HTMLElement && el.dataset.testid === 'data-table-row',
-    );
+    const siblings = bodyRowsOf(element.parentElement ?? element);
     const action = rowKeyAction(event, siblings.indexOf(element), siblings.length);
     if (action === null) {
         return;
@@ -503,6 +547,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
 
 <template>
     <div
+        ref="rootEl"
         data-testid="data-table"
         :class="cn('flex flex-col', flush ? 'gap-0' : 'gap-3')"
         v-bind="consumerFirst(attrs, { onKeydown: ownKeydown })"
@@ -617,6 +662,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                             <template v-for="row in section.rows" :key="rowKey(row)">
                                 <TableRow
                                     data-testid="data-table-row"
+                                    :data-body-row="rowActivatable ? '' : undefined"
                                     :data-row-key="rowKey(row)"
                                     :data-state="
                                         hasSelection && isChosen(row) ? 'selected' : undefined

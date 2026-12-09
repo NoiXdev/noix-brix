@@ -1062,8 +1062,8 @@ gives: the table's box scrolls sideways and clips the inline axis, so an outset 
 would be cut at the first and the last column. Its ink is `--ring`, over the row's own fill, which
 is the page while the row is at rest and a wash while the pointer is over it or the row is chosen
 (`bg-muted/50`). **No figure is recorded for those washes: that pairing has not been measured.**
-Nor has the paint: a box-shadow on a `tr` may not show in every browser, and jsdom cannot say, so
-the ring is proven as a class list and not yet as a picture (`docs/residuals.md`).
+The paint was seen in Chromium (an inset box-shadow on the `tr`, with `:focus-visible` true) and
+has not been checked in Safari or Firefox (`docs/residuals.md`).
 
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches

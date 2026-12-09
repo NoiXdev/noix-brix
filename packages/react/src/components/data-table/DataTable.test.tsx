@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import { Dialog } from '../dialog';
+import { RowActions } from '../row-actions';
 import { DataTable } from './DataTable';
 import type { DataTableProps } from './DataTable';
 import { PINNED_CELL_HOVER_WASH, PINNED_CELL_SELECTED_WASH } from './pinned';
@@ -2095,9 +2096,6 @@ describe('DataTable', () => {
         });
     });
 
-    // A key is `string | number`, and the table tells the two apart (a `Set`, strict equality),
-    // so `1` and `'1'` are two rows and two groups. React keys are strings: written as they come,
-    // the two would be one React key.
     describe('rows from the keyboard', () => {
         interface Bike {
             key: string | number;
@@ -2121,6 +2119,7 @@ describe('DataTable', () => {
             selectedKeys?: (string | number)[];
             link?: boolean;
             withActions?: boolean;
+            rowActions?: boolean;
             onKeyDown?: (event: unknown) => void;
         }
 
@@ -2163,13 +2162,20 @@ describe('DataTable', () => {
                             : undefined
                     }
                     actions={
-                        options.withActions
-                            ? () => (
-                                  <button type="button" data-testid="menu">
-                                      Menu
-                                  </button>
+                        options.rowActions
+                            ? ({ row }) => (
+                                  <RowActions
+                                      actions={[{ label: 'Remove', handler: () => undefined }]}
+                                      kebabTestid={`kebab-${String(row.key)}`}
+                                  />
                               )
-                            : undefined
+                            : options.withActions
+                              ? () => (
+                                    <button type="button" data-testid="menu">
+                                        Menu
+                                    </button>
+                                )
+                              : undefined
                     }
                 />
             );
@@ -2286,6 +2292,7 @@ describe('DataTable', () => {
             const view = mountKeys();
             act(() => rowEls(view)[2]!.focus());
             expect(stops(view)).toEqual(['-1', '-1', '0']);
+            act(() => (document.activeElement as HTMLElement).blur());
 
             view.update({ rows: bikes.slice(0, 2) });
             expect(stops(view)).toEqual(['0', '-1']);
@@ -2320,6 +2327,7 @@ describe('DataTable', () => {
         it('hands the stop on when the folded group held it', () => {
             const view = mountKeys({ groupKey: true });
             act(() => rowEls(view)[2]!.focus());
+            act(() => (document.activeElement as HTMLElement).blur());
             view.update({ groupKey: true, collapsedGroups: ['South'] });
             expect(stops(view)).toEqual(['0', '-1']);
         });
@@ -2335,7 +2343,7 @@ describe('DataTable', () => {
             expect(focused()).toBe('b');
         });
 
-        it('does not break the table root: an Escape closes the panels, and a key still reaches onKeyDown', () => {
+        it('still hands a key to the caller onKeyDown after the row has acted', () => {
             const onKeyDown = vi.fn();
             const view = mountKeys({ withExpanded: true, expandedKeys: ['a'], onKeyDown });
             press(rowEls(view)[0]!, 'Enter');
@@ -2343,11 +2351,95 @@ describe('DataTable', () => {
             expect(onKeyDown).toHaveBeenCalledTimes(1);
         });
 
+        it('makes a row the stop when focus lands on a control inside it', () => {
+            const view = mountKeys({ link: true });
+            expect(stops(view)).toEqual(['0', '-1', '-1']);
+            act(() => get(view, '[data-testid="link-b"]').focus());
+            expect(stops(view)).toEqual(['-1', '0', '-1']);
+        });
+
+        it('ignores a key held with Alt, Control or Meta on a focused row', () => {
+            const view = mountKeys();
+            const second = rowEls(view)[1]!;
+            act(() => second.focus());
+            expect(press(second, 'ArrowDown', { ctrlKey: true })).toBe(false);
+            expect(press(second, 'Enter', { altKey: true })).toBe(false);
+            expect(press(second, 'Home', { metaKey: true })).toBe(false);
+            expect(focused()).toBe('b');
+            expect(view.onRowActivate).not.toHaveBeenCalled();
+        });
+
+        describe('when the focused row leaves the drawn rows', () => {
+            it('moves focus to the row now at its position', () => {
+                const view = mountKeys();
+                act(() => rowEls(view)[1]!.focus());
+                view.update({ rows: [bikes[0]!, bikes[2]!] });
+                expect(focused()).toBe('c');
+                expect(stops(view)).toEqual(['-1', '0']);
+            });
+
+            it('moves focus to the last row when the last row left', () => {
+                const view = mountKeys();
+                act(() => rowEls(view)[2]!.focus());
+                view.update({ rows: bikes.slice(0, 2) });
+                expect(focused()).toBe('b');
+                expect(stops(view)).toEqual(['-1', '0']);
+            });
+
+            it('does the same when focus was on a control inside the row', () => {
+                const view = mountKeys({ link: true });
+                act(() => get(view, '[data-testid="link-a"]').focus());
+                view.update({ rows: bikes.slice(1), link: true });
+                expect(focused()).toBe('b');
+            });
+
+            it('does the same when the control is the real row menu trigger', () => {
+                const view = mountKeys({ rowActions: true });
+                act(() => get(view, '[data-testid="kebab-b"]').focus());
+                view.update({ rows: [bikes[0]!, bikes[2]!], rowActions: true });
+                expect(focused()).toBe('c');
+            });
+
+            it('follows a folded group that held focus', () => {
+                const view = mountKeys({ groupKey: true });
+                act(() => rowEls(view)[2]!.focus());
+                view.update({ groupKey: true, collapsedGroups: ['South'] });
+                expect(focused()).toBe('b');
+            });
+
+            it('leaves focus alone when the table did not hold it', () => {
+                const view = mountKeys();
+                const outside = document.createElement('input');
+                document.body.append(outside);
+                act(() => rowEls(view)[1]!.focus());
+                act(() => outside.focus());
+                view.update({ rows: [bikes[0]!, bikes[2]!] });
+                expect(document.activeElement).toBe(outside);
+                outside.remove();
+            });
+
+            it('leaves focus alone when no body row is left', () => {
+                const view = mountKeys();
+                act(() => rowEls(view)[0]!.focus());
+                view.update({ rows: [] });
+                expect(document.activeElement).toBe(document.body);
+            });
+        });
+
+        it('has no stop when every group is folded, and does not throw', () => {
+            const view = mountKeys({ groupKey: true, collapsedGroups: ['North', 'South'] });
+            expect(rowEls(view)).toHaveLength(0);
+            expect(all(view, '[tabindex="0"]')).toHaveLength(0);
+        });
+
         it('draws no stop for an empty table', () => {
             expect(rowEls(mountKeys({ rows: [] }))).toHaveLength(0);
         });
     });
 
+    // A key is `string | number`, and the table tells the two apart (a `Set`, strict equality),
+    // so `1` and `'1'` are two rows and two groups. React keys are strings: written as they come,
+    // the two would be one React key.
     describe('keys that differ only in type', () => {
         interface Part {
             id: number | string;

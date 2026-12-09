@@ -5,6 +5,7 @@ import { DEFAULT_UI_LABELS, type DataTableColumn, type TableSort } from '@noix-d
 import { provideUiLabels } from '../../labels';
 import DataTable from './DataTable.vue';
 import { PINNED_CELL_HOVER_WASH, PINNED_CELL_SELECTED_WASH } from './pinned';
+import RowActions from '../row-actions/RowActions.vue';
 import SortableHead from './SortableHead.vue';
 
 const mounted: VueWrapper[] = [];
@@ -1551,6 +1552,7 @@ describe('DataTable', () => {
             expandedKeys?: (string | number)[];
             selectedKeys?: (string | number)[];
             link?: boolean;
+            rowActions?: boolean;
         }
 
         function mountKeys(options: KeyOptions = {}) {
@@ -1564,6 +1566,13 @@ describe('DataTable', () => {
             if (options.withExpanded) {
                 slots.expanded = ({ row }: { row: Bike }) =>
                     h('button', { type: 'button', 'data-testid': `inner-${String(row.key)}` }, 'x');
+            }
+            if (options.rowActions) {
+                slots.actions = ({ row }: { row: Bike }) =>
+                    h(RowActions, {
+                        actions: [{ label: 'Remove', handler: () => undefined }],
+                        kebabTestid: `kebab-${String(row.key)}`,
+                    });
             }
             const props: Record<string, unknown> = {
                 columns: [
@@ -1730,6 +1739,7 @@ describe('DataTable', () => {
             (rowEls(wrapper)[2]!.element as HTMLElement).focus();
             await flushPromises();
             expect(stops(wrapper)).toEqual(['-1', '-1', '0']);
+            (document.activeElement as HTMLElement).blur();
 
             await wrapper.setProps({ rows: bikes.slice(0, 2) });
             expect(stops(wrapper)).toEqual(['0', '-1']);
@@ -1767,6 +1777,7 @@ describe('DataTable', () => {
             const wrapper = mountKeys({ groupKey: true });
             (rowEls(wrapper)[2]!.element as HTMLElement).focus();
             await flushPromises();
+            (document.activeElement as HTMLElement).blur();
             await wrapper.setProps({ collapsedGroups: ['South'] });
             expect(stops(wrapper)).toEqual(['0', '-1']);
         });
@@ -1781,6 +1792,103 @@ describe('DataTable', () => {
             key(first, 'ArrowDown');
             await flushPromises();
             expect(focused()).toBe('b');
+        });
+
+        it('makes a row the stop when focus lands on a control inside it', async () => {
+            const wrapper = mountKeys({ link: true });
+            expect(stops(wrapper)).toEqual(['0', '-1', '-1']);
+            (wrapper.get('[data-testid="link-b"]').element as HTMLElement).focus();
+            await flushPromises();
+            expect(stops(wrapper)).toEqual(['-1', '0', '-1']);
+        });
+
+        it('ignores a key held with Alt, Control or Meta on a focused row', async () => {
+            const wrapper = mountKeys();
+            const second = rowEls(wrapper)[1]!.element as HTMLElement;
+            second.focus();
+            expect(key(second, 'ArrowDown', { ctrlKey: true }).defaultPrevented).toBe(false);
+            expect(key(second, 'Enter', { altKey: true }).defaultPrevented).toBe(false);
+            expect(key(second, 'Home', { metaKey: true }).defaultPrevented).toBe(false);
+            await flushPromises();
+            expect(focused()).toBe('b');
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        });
+
+        describe('when the focused row leaves the drawn rows', () => {
+            it('moves focus to the row now at its position', async () => {
+                const wrapper = mountKeys();
+                (rowEls(wrapper)[1]!.element as HTMLElement).focus();
+                await flushPromises();
+                await wrapper.setProps({ rows: [bikes[0]!, bikes[2]!] });
+                await flushPromises();
+                expect(focused()).toBe('c');
+                expect(stops(wrapper)).toEqual(['-1', '0']);
+            });
+
+            it('moves focus to the last row when the last row left', async () => {
+                const wrapper = mountKeys();
+                (rowEls(wrapper)[2]!.element as HTMLElement).focus();
+                await flushPromises();
+                await wrapper.setProps({ rows: bikes.slice(0, 2) });
+                await flushPromises();
+                expect(focused()).toBe('b');
+                expect(stops(wrapper)).toEqual(['-1', '0']);
+            });
+
+            it('does the same when focus was on a control inside the row', async () => {
+                const wrapper = mountKeys({ link: true });
+                (wrapper.get('[data-testid="link-a"]').element as HTMLElement).focus();
+                await flushPromises();
+                await wrapper.setProps({ rows: bikes.slice(1) });
+                await flushPromises();
+                expect(focused()).toBe('b');
+            });
+
+            it('does the same when the row of the focused control is the one a menu is on', async () => {
+                const wrapper = mountKeys({ rowActions: true });
+                (wrapper.get('[data-testid="kebab-b"]').element as HTMLElement).focus();
+                await flushPromises();
+                await wrapper.setProps({ rows: [bikes[0]!, bikes[2]!] });
+                await flushPromises();
+                expect(focused()).toBe('c');
+            });
+
+            it('follows a folded group that held focus', async () => {
+                const wrapper = mountKeys({ groupKey: true });
+                (rowEls(wrapper)[2]!.element as HTMLElement).focus();
+                await flushPromises();
+                await wrapper.setProps({ collapsedGroups: ['South'] });
+                await flushPromises();
+                expect(focused()).toBe('b');
+            });
+
+            it('leaves focus alone when the table did not hold it', async () => {
+                const wrapper = mountKeys();
+                const outside = document.createElement('input');
+                document.body.append(outside);
+                (rowEls(wrapper)[1]!.element as HTMLElement).focus();
+                await flushPromises();
+                outside.focus();
+                await wrapper.setProps({ rows: [bikes[0]!, bikes[2]!] });
+                await flushPromises();
+                expect(document.activeElement).toBe(outside);
+                outside.remove();
+            });
+
+            it('leaves focus alone when no body row is left', async () => {
+                const wrapper = mountKeys();
+                (rowEls(wrapper)[0]!.element as HTMLElement).focus();
+                await flushPromises();
+                await wrapper.setProps({ rows: [] });
+                await flushPromises();
+                expect(document.activeElement).toBe(document.body);
+            });
+        });
+
+        it('has no stop when every group is folded, and does not throw', () => {
+            const wrapper = mountKeys({ groupKey: true, collapsedGroups: ['North', 'South'] });
+            expect(rowEls(wrapper)).toHaveLength(0);
+            expect(wrapper.findAll('[tabindex="0"]')).toHaveLength(0);
         });
 
         it('draws no stop for an empty table', () => {
