@@ -25,7 +25,7 @@ import EngineChild from '../../lib/EngineChild.vue';
 import { skipWindow } from './skipWindow';
 
 /**
- * A short hint for a control that takes focus: it opens on hover **and** on keyboard focus and
+ * A short hint for a control that takes focus: it opens on hover and on keyboard focus and
  * closes on Escape. It describes; it never holds an action, and it is never the only way to
  * reach a fact. The content is text, or text with a keycap beside it, and nothing in it can be
  * pressed or tabbed to.

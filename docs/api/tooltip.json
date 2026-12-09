@@ -3,7 +3,7 @@
   "family": "tooltip",
   "title": "Tooltip",
   "group": "Structure & overlays",
-  "summary": "A short hint for a control that takes focus: it opens on hover **and** on keyboard focus and closes on Escape.",
+  "summary": "A short hint for a control that takes focus: it opens on hover and on keyboard focus and closes on Escape.",
   "playground": {
     "vue": "/tooltip",
     "react": "/tooltip"
@@ -17,7 +17,7 @@
         "name": "Tooltip",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A short hint for a control that takes focus: it opens on hover **and** on keyboard focus and closes on Escape. It describes; it never holds an action, and it is never the only way to reach a fact. The content is text, or text with a keycap beside it, and nothing in it can be pressed or tabbed to.",
+        "description": "A short hint for a control that takes focus: it opens on hover and on keyboard focus and closes on Escape. It describes; it never holds an action, and it is never the only way to reach a fact. The content is text, or text with a keycap beside it, and nothing in it can be pressed or tabbed to.",
         "domTarget": null,
         "props": [
           {
@@ -120,7 +120,7 @@
         "name": "Tooltip",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A short hint for a control that takes focus: it opens on hover **and** on keyboard focus and closes on Escape. It describes; it never holds an action, and it is never the only way to reach a fact. The content is text, or text with a keycap beside it, and nothing in it can be pressed or tabbed to.",
+        "description": "A short hint for a control that takes focus: it opens on hover and on keyboard focus and closes on Escape. It describes; it never holds an action, and it is never the only way to reach a fact. The content is text, or text with a keycap beside it, and nothing in it can be pressed or tabbed to.",
         "domTarget": null,
         "props": [
           {
