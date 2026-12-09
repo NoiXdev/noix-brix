@@ -385,7 +385,10 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   path" above): a date and a time of day in one field, typed `DD.MM.YYYY HH:MM` (any minute; a
   date alone means 09:00), with a calendar and a list of times in quarter hours beside it, and
   below 640px a bottom sheet. `value`, `defaultValue` and `onValueChange` carry an ISO 8601
-  instant, `null` for none, and the field shows and takes local time. Picking a day commits it
+  instant, `null` for none, and the field shows and takes local time, or the time in `timeZone`;
+  `model="wall"` carries a wall time with no zone, `min` and `max` bound it, `defaultTime` and
+  `emptyValue` set the day's time and the cleared value, and `locale`, `format` and `weekStart`
+  work as on `DatePicker`. Picking a day commits it
   and keeps the calendar open for a time; picking a time commits and closes; a time picked before
   any day waits for the day. A parent that stops giving `value` leaves the field as it is. It
   joins a `provideDateFieldGuard` guard like the other date fields. Attributes, `disabled` and

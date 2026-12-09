@@ -563,3 +563,50 @@ describe('ranges in other words, formats and weeks', () => {
         });
     });
 });
+
+describe('typed date and time in other forms', () => {
+    // O3: with typed ISO switched off (the opt-in answer) the first case flips.
+    it('reads an ISO date and time', () => {
+        for (const text of ['2026-03-05T14:30', '2026-03-05 14:30', '2026-03-05T14:30:59']) {
+            expect(parseDateTimeInput(text, today), text).toEqual({
+                kind: 'datetime',
+                date: '2026-03-05',
+                time: '14:30',
+            });
+        }
+        expect(parseDateTimeInput('2026-03-05T14:30', today, { iso: false })).toEqual({
+            kind: 'invalid',
+        });
+    });
+
+    it('reads the date in the given format', () => {
+        expect(parseDateTimeInput('03/05/2026 14:30', today, { format: 'MM/DD/YYYY' })).toEqual({
+            kind: 'datetime',
+            date: '2026-03-05',
+            time: '14:30',
+        });
+        expect(parseDateTimeInput('2026.03.05 7:05', today, { format: 'YYYY.MM.DD' })).toEqual({
+            kind: 'datetime',
+            date: '2026-03-05',
+            time: '07:05',
+        });
+    });
+
+    it('takes the default time for a date alone', () => {
+        expect(parseDateTimeInput('05.03.2026', today, { defaultTime: '18:00' })).toEqual({
+            kind: 'datetime',
+            date: '2026-03-05',
+            time: '18:00',
+        });
+        expect(parseDateTimeInput('05.03.2026', today, { defaultTime: 'later' })).toEqual({
+            kind: 'datetime',
+            date: '2026-03-05',
+            time: '09:00',
+        });
+        expect(parseDateTimeInput('2026-03-05', today, { defaultTime: '7:5' })).toEqual({
+            kind: 'datetime',
+            date: '2026-03-05',
+            time: '09:00',
+        });
+    });
+});

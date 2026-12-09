@@ -371,35 +371,54 @@ export function dateInvalidFor(format: DateFormatPattern, labels: PlaceholderLab
 
 // A trailing time: H:MM / HH:MM, or four digits (HHMM).
 const TRAILING_TIME = /^(.+?)\s+(?:(\d{1,2}):(\d{2})|(\d{2})(\d{2}))$/;
+// A typed ISO date and time: a T or a space between them, seconds and fractions allowed and dropped.
+const TYPED_ISO_DATE_TIME = /^(\d{4}-\d{1,2}-\d{1,2})[T ](\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/;
+// A default time the field can use as it is: 'HH:MM' on a 24-hour clock.
+const WALL_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 /**
- * Reads a typed date with an optional time after a space (H:MM, HH:MM or HHMM). A date alone
- * takes 09:00, as picking a day does. Blank text is `empty`; an unreadable date or a time past
- * 23:59 is `invalid`.
+ * Reads a typed date with an optional time after a space (H:MM, HH:MM or HHMM), the date in
+ * `options.format` (day first by default). A typed ISO date and time (`2026-03-05T14:30`, a space
+ * in place of the T, seconds dropped) is read too unless `options.iso` is `false`. A date alone
+ * takes `options.defaultTime` ('HH:MM'; anything else is ignored), 09:00 when not given, as
+ * picking a day does. Blank text is `empty`; an unreadable date or a time past 23:59 is `invalid`.
  */
-export function parseDateTimeInput(text: string, today: Date = new Date()): DateTimeParse {
+export function parseDateTimeInput(
+    text: string,
+    today: Date = new Date(),
+    options: { format?: DateFormatPattern; defaultTime?: string; iso?: boolean } = {},
+): DateTimeParse {
     const value = text.trim();
+    const format = options.format ?? DEFAULT_DATE_FORMAT;
+    const readIso = options.iso ?? true;
+    const bare =
+        options.defaultTime !== undefined && WALL_TIME.test(options.defaultTime)
+            ? options.defaultTime
+            : DEFAULT_TIME;
 
     if (value === '') {
         return { kind: 'empty' };
     }
 
+    const read = (part: string) => parseDateInput(part, today, format, readIso);
+
     // The whole text first: a space-separated date ("5 11 2026") must not read as date + time.
-    const whole = parseDateInput(value, today);
+    const whole = read(value);
 
     if (whole.kind === 'date') {
-        return { kind: 'datetime', date: whole.iso, time: DEFAULT_TIME };
+        return { kind: 'datetime', date: whole.iso, time: bare };
     }
 
-    const match = TRAILING_TIME.exec(value);
+    const iso = readIso ? TYPED_ISO_DATE_TIME.exec(value) : null;
+    const match = iso ?? TRAILING_TIME.exec(value);
 
     if (!match) {
         return { kind: 'invalid' };
     }
 
-    const hours = Number(match[2] ?? match[4]);
-    const minutes = Number(match[3] ?? match[5]);
-    const date = parseDateInput(match[1]!, today);
+    const hours = Number(iso ? iso[2] : (match[2] ?? match[4]));
+    const minutes = Number(iso ? iso[3] : (match[3] ?? match[5]));
+    const date = read(match[1]!);
 
     if (date.kind !== 'date' || hours > 23 || minutes > 59) {
         return { kind: 'invalid' };

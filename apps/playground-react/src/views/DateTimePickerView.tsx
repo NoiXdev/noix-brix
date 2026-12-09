@@ -55,6 +55,18 @@ export function DateTimePickerView() {
     const [invalid, setInvalid] = useState<string | null>(null);
     const [appointment, setAppointment] = useState<string | null>(null);
     const [saved, setSaved] = useState('none yet');
+    const [pickupBerlin, setPickupBerlin] = useState<string | null>('2026-12-10T13:30:00.000Z');
+    const [pickupNewYork, setPickupNewYork] = useState<string | null>('2026-12-10T13:30:00.000Z');
+    const [benchSlot, setBenchSlot] = useState<string | null>('2026-12-10T08:00');
+    const [bounds] = useState(() => {
+        const now = new Date();
+        return {
+            min: local(now.getFullYear(), now.getMonth() + 1, now.getDate(), 14, 0),
+            max: local(now.getFullYear(), now.getMonth() + 1, now.getDate() + 7, 18, 0),
+        };
+    });
+    const [collect, setCollect] = useState<string | null>(null);
+    const [handover, setHandover] = useState<string | null>('');
 
     return (
         <FamilyPage
@@ -67,31 +79,114 @@ export function DateTimePickerView() {
               beside the calendar, in quarter hours. The value is an ISO 8601 instant, or
               null when there is none; the field shows and takes local time."
             variants={
-                <DemoBlock
-                    title="Empty, and with a moment chosen"
-                    note="Picking a day commits it and keeps the calendar open for the time; picking
+                <>
+                    <DemoBlock
+                        title="Empty, and with a moment chosen"
+                        note="Picking a day commits it and keeps the calendar open for the time; picking
                       a time commits and closes. A time picked before any day waits for the day."
-                >
-                    <div className="grid max-w-xl gap-4">
+                    >
+                        <div className="grid max-w-xl gap-4">
+                            <DateTimePicker
+                                value={empty}
+                                onValueChange={setEmpty}
+                                aria-label="An empty date and time"
+                                className="w-72"
+                            />
+                            {/* Carries the first open state: a day and a time are both filled. */}
+                            <DateTimePicker
+                                value={chosen}
+                                onValueChange={setChosen}
+                                data-testid="date-time-measured"
+                                aria-label="A date and time"
+                                className="w-72"
+                            />
+                        </div>
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Value: {empty ?? 'null'} · {chosen ?? 'null'}
+                        </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Time zone"
+                        note="One pickup instant shown in two zones with `timeZone`; each field reports an
+                      instant, printed under it."
+                    >
+                        <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+                            <div>
+                                <DateTimePicker
+                                    value={pickupBerlin}
+                                    onValueChange={setPickupBerlin}
+                                    timeZone="Europe/Berlin"
+                                    aria-label="Pickup (Berlin)"
+                                    className="w-72"
+                                />
+                                <p className="text-muted-foreground mt-1 text-xs">
+                                    {pickupBerlin ?? 'null'}
+                                </p>
+                            </div>
+                            <div>
+                                <DateTimePicker
+                                    value={pickupNewYork}
+                                    onValueChange={setPickupNewYork}
+                                    timeZone="America/New_York"
+                                    aria-label="Pickup (New York)"
+                                    className="w-72"
+                                />
+                                <p className="text-muted-foreground mt-1 text-xs">
+                                    {pickupNewYork ?? 'null'}
+                                </p>
+                            </div>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Wall time"
+                        note='`model="wall"`: the value is the time on the wall, with no zone.'
+                    >
                         <DateTimePicker
-                            value={empty}
-                            onValueChange={setEmpty}
-                            aria-label="An empty date and time"
+                            value={benchSlot}
+                            onValueChange={setBenchSlot}
+                            model="wall"
+                            aria-label="Bench slot"
                             className="w-72"
                         />
-                        {/* Carries the first open state: a day and a time are both filled. */}
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Value: {benchSlot ?? 'null'}
+                        </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Limits"
+                        note="`min` today at 14:00 and `max` in a week: the days outside cannot be picked, the
+                      times outside are disabled on a bound's day, and typed text outside is refused."
+                    >
                         <DateTimePicker
-                            value={chosen}
-                            onValueChange={setChosen}
-                            data-testid="date-time-measured"
-                            aria-label="A date and time"
+                            value={collect}
+                            onValueChange={setCollect}
+                            min={bounds.min}
+                            max={bounds.max}
+                            aria-label="Collect after"
                             className="w-72"
                         />
-                    </div>
-                    <p className="text-muted-foreground mt-2 text-xs">
-                        Value: {empty ?? 'null'} · {chosen ?? 'null'}
-                    </p>
-                </DemoBlock>
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Value: {collect ?? 'null'}
+                        </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Empty value and default time"
+                        note='`emptyValue=""` clears to an empty string; `defaultTime="18:00"` is the time
+                      a picked or typed day takes.'
+                    >
+                        <DateTimePicker
+                            value={handover}
+                            onValueChange={setHandover}
+                            emptyValue=""
+                            defaultTime="18:00"
+                            aria-label="Handover"
+                            className="w-72"
+                        />
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Value: {JSON.stringify(handover)}
+                        </p>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

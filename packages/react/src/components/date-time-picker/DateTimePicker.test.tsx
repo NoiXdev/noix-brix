@@ -840,3 +840,217 @@ describe('DateTimePicker under StrictMode', () => {
         await closed();
     });
 });
+
+describe('DateTimePicker zones, models, limits and defaults', () => {
+    // The suite's runtime zone is Berlin (top of the file), so the field's zone is New York: a
+    // case that passed by the two being one zone would prove nothing.
+    const ZONE = 'America/New_York';
+
+    it("emits an instant in the browser's zone without the new props", () => {
+        const { container, emitted } = renderPicker();
+        type(input(container), '05.03.2026 14:30');
+        expect(emitted).toEqual([isoOf('2026-03-05T14:30')]);
+        expect(emitted).toEqual(['2026-03-05T13:30:00.000Z']);
+        expect(input(container).placeholder).toBe('DD.MM.YYYY HH:MM');
+    });
+
+    it('shows and emits in the given zone', () => {
+        const { container, emitted } = renderPicker({
+            value: '2026-12-10T13:30:00.000Z',
+            timeZone: ZONE,
+        });
+        expect(input(container).value).toBe('10.12.2026 08:30');
+
+        type(input(container), '10.12.2026 18:00');
+        expect(emitted).toEqual(['2026-12-10T23:00:00.000Z']);
+    });
+
+    it("warns once and uses the browser's zone for an unknown zone", () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { container, emitted } = renderPicker(
+            { value: '2026-12-10T13:30:00.000Z', timeZone: 'Europe/Berlinn' },
+            true,
+        );
+        expect(input(container).value).toBe('10.12.2026 14:30');
+        type(input(container), '10.12.2026 18:00');
+        expect(emitted).toEqual(['2026-12-10T17:00:00.000Z']);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('Europe/Berlinn');
+    });
+
+    it('emits a wall value with model wall', () => {
+        const { container, emitted } = renderPicker({ model: 'wall' });
+        type(input(container), '10.12.2026 18:00');
+        expect(emitted).toEqual(['2026-12-10T18:00']);
+    });
+
+    it('shows a wall value with seconds and emits nothing until a commit', () => {
+        const { container, emitted } = renderPicker({
+            model: 'wall',
+            value: '2026-12-10T14:30:00',
+        });
+        expect(input(container).value).toBe('10.12.2026 14:30');
+        expect(emitted).toEqual([]);
+    });
+
+    it('ignores the zone in the wall model and warns', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { container, emitted } = renderPicker({
+            model: 'wall',
+            timeZone: ZONE,
+            value: '2026-12-10T14:30',
+        });
+        expect(input(container).value).toBe('10.12.2026 14:30');
+        type(input(container), '10.12.2026 18:00');
+        expect(emitted).toEqual(['2026-12-10T18:00']);
+        expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('empties to the empty value', () => {
+        const blank = renderPicker({ value: '2026-12-10T13:30:00.000Z', emptyValue: '' });
+        type(input(blank.container), '');
+        expect(blank.emitted).toEqual(['']);
+        cleanup();
+
+        const plain = renderPicker({ value: '2026-12-10T13:30:00.000Z' });
+        type(input(plain.container), '');
+        expect(plain.emitted).toEqual([null]);
+    });
+
+    it('starts a picked day at the default time', async () => {
+        const picked = renderPicker({ defaultTime: '18:00' });
+        await open(picked.container);
+        fireEvent.click(day('2026-11-12'));
+        expect(picked.emitted).toEqual([isoOf('2026-11-12T18:00')]);
+        cleanup();
+
+        const typed = renderPicker({ defaultTime: '18:00' });
+        type(input(typed.container), '12.11.2026');
+        expect(typed.emitted).toEqual([isoOf('2026-11-12T18:00')]);
+    });
+
+    it('keeps the time already set on a day pick', async () => {
+        const { container, emitted } = renderPicker({
+            value: isoOf('2026-11-05T14:15'),
+            defaultTime: '18:00',
+        });
+        await open(container);
+        fireEvent.click(day('2026-11-12'));
+        expect(emitted).toEqual([isoOf('2026-11-12T14:15')]);
+    });
+
+    it('disables the times outside min on its day', async () => {
+        const { container } = renderPicker({
+            value: isoOf('2026-11-05T15:00'),
+            min: isoOf('2026-11-05T14:00'),
+        });
+        await open(container);
+        expect(time('13:45').disabled).toBe(true);
+        expect(time('13:45').className).toContain('disabled:opacity-50');
+        expect(time('13:45').className).toContain('disabled:cursor-not-allowed');
+        expect(time('14:00').disabled).toBe(false);
+
+        act(() => time('14:15').focus());
+        fireEvent.keyDown(time('14:15'), { key: 'ArrowUp' });
+        expect(document.activeElement).toBe(time('14:00'));
+        fireEvent.keyDown(time('14:00'), { key: 'ArrowUp' });
+        expect(document.activeElement).toBe(time('14:00'));
+    });
+
+    it('puts the tab stop on the nearest enabled row', async () => {
+        const { container } = renderPicker({
+            value: isoOf('2026-11-05T15:00'),
+            max: isoOf('2026-11-05T12:00'),
+        });
+        await open(container);
+        expect(time('15:00').disabled).toBe(true);
+        expect(time('12:00').getAttribute('tabindex')).toBe('0');
+        expect(timeList().querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+    });
+
+    it('refuses typed text before min', () => {
+        const held: { guard?: DateFieldGuard } = {};
+        const emitted: (string | null)[] = [];
+        function Host() {
+            const guard = provideDateFieldGuard();
+            useEffect(() => {
+                held.guard = guard;
+            }, [guard]);
+            return (
+                <guard.Provider>
+                    <DateTimePicker
+                        min={isoOf('2026-11-05T14:00')}
+                        onValueChange={(next) => emitted.push(next)}
+                    />
+                </guard.Provider>
+            );
+        }
+        const { container } = render(<Host />);
+        type(input(container), '05.11.2026 13:30');
+
+        expect(emitted).toEqual([]);
+        expect(errorText(container)?.textContent?.trim()).toBe(ERROR_TEXT);
+        expect(input(container).value).toBe('05.11.2026 13:30');
+        let valid = true;
+        act(() => {
+            valid = held.guard!.ensureValid();
+        });
+        expect(valid).toBe(false);
+        expect(document.activeElement).toBe(input(container));
+    });
+
+    it("pulls a picked day's time up to min", async () => {
+        const { container, emitted } = renderPicker({
+            value: isoOf('2026-11-04T09:00'),
+            min: isoOf('2026-11-05T14:00'),
+        });
+        await open(container);
+        fireEvent.click(day('2026-11-05'));
+        expect(emitted).toEqual([isoOf('2026-11-05T14:00')]);
+    });
+
+    it('checks a time picked before any day when the day arrives', async () => {
+        const { container, emitted } = renderPicker({ max: isoOf('2026-11-05T12:00') });
+        await open(container);
+        fireEvent.click(time('16:00'));
+        fireEvent.click(day('2026-11-05'));
+        expect(emitted).toEqual([isoOf('2026-11-05T12:00')]);
+    });
+
+    it('disables the days outside the bounds', async () => {
+        const { container } = renderPicker({
+            min: isoOf('2026-11-05T14:00'),
+            max: isoOf('2026-11-20T10:00'),
+        });
+        await open(container);
+        expect(day('2026-11-04').hasAttribute('data-disabled')).toBe(true);
+        expect(day('2026-11-05').hasAttribute('data-disabled')).toBe(false);
+        expect(day('2026-11-21').hasAttribute('data-disabled')).toBe(true);
+    });
+
+    it("picks today in the field's zone", async () => {
+        vi.setSystemTime(new Date('2026-12-09T23:30:00Z'));
+        const { container, emitted } = renderPicker({ timeZone: 'Asia/Tokyo' });
+        await open(container);
+        fireEvent.click(find('[data-testid="date-picker-today"]'));
+        expect(emitted).toEqual(['2026-12-10T00:00:00.000Z']);
+    });
+
+    it('reads typed ISO', () => {
+        const { container, emitted } = renderPicker();
+        type(input(container), '2026-03-05T14:30');
+        expect(emitted).toEqual([isoOf('2026-03-05T14:30')]);
+    });
+
+    it('shows month first with format MM/DD/YYYY', () => {
+        const { container } = renderPicker({
+            format: 'MM/DD/YYYY',
+            value: isoOf('2026-03-05T14:30'),
+        });
+        expect(input(container).value).toBe('03/05/2026 14:30');
+        expect(input(container).placeholder).toBe('MM/DD/YYYY HH:MM');
+
+        type(input(container), '13/05/2026 10:00');
+        expect(errorText(container)?.textContent?.trim()).toBe('Enter a valid date (MM/DD/YYYY).');
+    });
+});

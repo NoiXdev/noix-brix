@@ -39,6 +39,9 @@ describe('the date and time picker page', () => {
         const { container } = render(<DateTimePickerView />);
         const text = container.textContent ?? '';
         expect(text).toContain('Empty, and with a moment chosen');
+        for (const title of ['Time zone', 'Wall time', 'Limits', 'Empty value and default time']) {
+            expect(text).toContain(title);
+        }
         expect(text).toContain('Nothing chosen, and invalid');
         expect(text).toContain('A date and time among its neighbours');
         expect(text).toContain('Usage');
@@ -107,6 +110,19 @@ describe('the date and time picker page', () => {
         await act(async () => {
             await declared.current![0]!.close();
         });
+    });
+
+    it('shows one pickup in two zones and reports a wall time', () => {
+        const { container } = render(<DateTimePickerView />);
+        const byLabel = (label: string) =>
+            container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+        expect(byLabel('Pickup (Berlin)').value).toBe('10.12.2026 14:30');
+        expect(byLabel('Pickup (New York)').value).toBe('10.12.2026 08:30');
+
+        const bench = byLabel('Bench slot');
+        fireEvent.change(bench, { target: { value: '11.12.2026 07:15' } });
+        fireEvent.blur(bench);
+        expect(container.textContent).toContain('Value: 2026-12-11T07:15');
     });
 
     it('commits a typed moment and saves from the form', () => {

@@ -3,7 +3,7 @@
   "family": "date-time-picker",
   "title": "Date + time",
   "group": "Date & time",
-  "summary": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means 09:00) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours).",
+  "summary": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means `default-time`, 09:00 when not given) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours).",
   "playground": {
     "vue": "/date-time-picker",
     "react": "/date-time-picker"
@@ -17,7 +17,7 @@
         "name": "DateTimePicker",
         "importPath": "@noix-dev/brix-vue/date-time-picker",
         "peers": ["@internationalized/date"],
-        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means 09:00) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). The model is an ISO 8601 instant or `null`; the field shows and takes local time. `id`, `name`, `data-testid`, `aria-*`, `required` and `disabled` land on the inner text input.",
+        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means `default-time`, 09:00 when not given) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). Typed ISO (`2026-03-05T14:30`) is read in any format. `id`, `name`, `data-testid`, `aria-*`, `required` and `disabled` land on the inner text input.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "string | null",
             "required": true,
             "default": null,
-            "description": "The moment as an ISO 8601 instant, or `null` for none; shown and typed in local time.",
+            "description": "The moment in the form `model` names, or the empty value for none.",
             "kind": "prop",
             "source": "brix"
           },
@@ -33,8 +33,89 @@
             "name": "id",
             "type": "string",
             "required": false,
-            "default": null,
+            "default": "undefined",
             "description": "The id of the inner text input, so a `<label for>` can name it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "model",
+            "type": "'instant' | 'wall'",
+            "required": false,
+            "default": "'instant'",
+            "description": "`'instant'`: the model is an ISO 8601 instant, shown in `time-zone`. `'wall'`: it is a wall time, `'YYYY-MM-DDTHH:MM'`, with no zone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The IANA zone the field shows and takes an instant in; the browser's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The earliest moment that can be chosen, in the model's form; `''` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The latest moment that can be chosen, in the model's form; `''` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultTime",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The time a day takes when it is picked or typed alone, `'HH:MM'`; 09:00 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyValue",
+            "type": "null | ''",
+            "required": false,
+            "default": "null",
+            "description": "What a cleared field emits: `null`, or `''`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The language (a BCP 47 tag) of the calendar's names and of `format=\"locale\"`; the document's `<html lang>` when not given, German when that is empty or refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "'locale' | DateFormatPattern",
+            "required": false,
+            "default": "undefined",
+            "description": "The order and separator the date part is typed and shown in, or `'locale'` for the one the language writes; `'DD.MM.YYYY'` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": "undefined",
+            "description": "The calendar's first column, or `'locale'` for the language's own; Monday when not given.",
             "kind": "prop",
             "source": "brix"
           }
@@ -44,7 +125,7 @@
           {
             "name": "update:modelValue",
             "payload": "value: string | null",
-            "description": "The committed moment as an ISO 8601 instant, or `null` when the field is cleared.",
+            "description": "The committed moment in the model's form, or the empty value when the field is cleared.",
             "source": "brix"
           }
         ],
@@ -64,7 +145,7 @@
         "name": "DateTimePicker",
         "importPath": "@noix-dev/brix-react/date-time-picker",
         "peers": ["@internationalized/date", "react-aria", "react-stately"],
-        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means 09:00) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). The value is an ISO 8601 instant or `null`, as `value`, `onValueChange` and `defaultValue`; the field shows and takes local time. `id`, `name`, `data-testid`, `aria-*`, `required`, `disabled` and `ref` land on the inner text input; `className` and `style` on the outer element.",
+        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means `defaultTime`, 09:00 when not given) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). Typed ISO (`2026-03-05T14:30`) is read in any format. The value is given as `value`, `onValueChange` and `defaultValue`. `id`, `name`, `data-testid`, `aria-*`, `required`, `disabled` and `ref` land on the inner text input; `className` and `style` on the outer element.",
         "domTarget": null,
         "props": [
           {
@@ -72,7 +153,7 @@
             "type": "string | null",
             "required": false,
             "default": null,
-            "description": "The moment as an ISO 8601 instant, or `null` for none; shown and typed in local time.",
+            "description": "The moment in the form `model` names, or the empty value for none.",
             "kind": "prop",
             "source": "brix"
           },
@@ -81,7 +162,7 @@
             "type": "(value: string | null) => void",
             "required": false,
             "default": null,
-            "description": "The committed moment as an ISO 8601 instant, or `null` when the field is cleared.",
+            "description": "The committed moment in the model's form, or the empty value when the field is cleared.",
             "kind": "callback",
             "source": "brix"
           },
@@ -100,6 +181,87 @@
             "required": false,
             "default": null,
             "description": "The id of the inner text input, so a `<label for>` can name it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "model",
+            "type": "'instant' | 'wall'",
+            "required": false,
+            "default": "'instant'",
+            "description": "`'instant'`: the value is an ISO 8601 instant, shown in `timeZone`. `'wall'`: it is a wall time, `'YYYY-MM-DDTHH:MM'`, with no zone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The IANA zone the field shows and takes an instant in; the browser's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The earliest moment that can be chosen, in the model's form; `''` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The latest moment that can be chosen, in the model's form; `''` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultTime",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The time a day takes when it is picked or typed alone, `'HH:MM'`; 09:00 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyValue",
+            "type": "null | ''",
+            "required": false,
+            "default": "null",
+            "description": "What a cleared field reports: `null`, or `''`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The language (a BCP 47 tag) of the calendar's names and of `format=\"locale\"`; the document's `<html lang>` when not given, German when that is empty or refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "'locale' | DateFormatPattern",
+            "required": false,
+            "default": null,
+            "description": "The order and separator the date part is typed and shown in, or `'locale'` for the one the language writes; `'DD.MM.YYYY'` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": null,
+            "description": "The calendar's first column, or `'locale'` for the language's own; Monday when not given.",
             "kind": "prop",
             "source": "brix"
           },

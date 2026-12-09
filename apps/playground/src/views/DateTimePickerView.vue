@@ -19,6 +19,15 @@ const appointment = ref<string | null>(null);
 
 const saved = ref('none yet');
 
+const pickupBerlin = ref<string | null>('2026-12-10T13:30:00.000Z');
+const pickupNewYork = ref<string | null>('2026-12-10T13:30:00.000Z');
+const benchSlot = ref<string | null>('2026-12-10T08:00');
+const now = new Date();
+const collectMin = local(now.getFullYear(), now.getMonth() + 1, now.getDate(), 14, 0);
+const collectMax = local(now.getFullYear(), now.getMonth() + 1, now.getDate() + 7, 18, 0);
+const collect = ref<string | null>(null);
+const handover = ref<string | null>('');
+
 /**
  * The calendar and its time list are one popover portaled to `document.body`, owned by the
  * picker, so these states click the field's own open button (see `calendarDrive.ts`).
@@ -84,6 +93,78 @@ const openStates: OpenState[] = [
                 </div>
                 <p class="text-muted-foreground mt-2 text-xs">
                     Model: {{ empty ?? 'null' }} · {{ chosen ?? 'null' }}
+                </p>
+            </DemoBlock>
+            <DemoBlock
+                title="Time zone"
+                note="One pickup instant shown in two zones with `time-zone`; each field emits an
+                      instant, printed under it."
+            >
+                <div class="grid max-w-xl gap-4 sm:grid-cols-2">
+                    <div>
+                        <DateTimePicker
+                            v-model="pickupBerlin"
+                            time-zone="Europe/Berlin"
+                            aria-label="Pickup (Berlin)"
+                            class="w-72"
+                        />
+                        <p class="text-muted-foreground mt-1 text-xs">
+                            {{ pickupBerlin ?? 'null' }}
+                        </p>
+                    </div>
+                    <div>
+                        <DateTimePicker
+                            v-model="pickupNewYork"
+                            time-zone="America/New_York"
+                            aria-label="Pickup (New York)"
+                            class="w-72"
+                        />
+                        <p class="text-muted-foreground mt-1 text-xs">
+                            {{ pickupNewYork ?? 'null' }}
+                        </p>
+                    </div>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Wall time"
+                note='`model="wall"`: the model is the time on the wall, with no zone.'
+            >
+                <DateTimePicker
+                    v-model="benchSlot"
+                    model="wall"
+                    aria-label="Bench slot"
+                    class="w-72"
+                />
+                <p class="text-muted-foreground mt-2 text-xs">Model: {{ benchSlot ?? 'null' }}</p>
+            </DemoBlock>
+            <DemoBlock
+                title="Limits"
+                note="`min` today at 14:00 and `max` in a week: the days outside cannot be picked, the
+                      times outside are disabled on a bound's day, and typed text outside is refused."
+            >
+                <DateTimePicker
+                    v-model="collect"
+                    :min="collectMin"
+                    :max="collectMax"
+                    aria-label="Collect after"
+                    class="w-72"
+                />
+                <p class="text-muted-foreground mt-2 text-xs">Model: {{ collect ?? 'null' }}</p>
+            </DemoBlock>
+            <DemoBlock
+                title="Empty value and default time"
+                note='`empty-value=""` clears to an empty string; `default-time="18:00"` is the time
+                      a picked or typed day takes.'
+            >
+                <DateTimePicker
+                    v-model="handover"
+                    empty-value=""
+                    default-time="18:00"
+                    aria-label="Handover"
+                    class="w-72"
+                />
+                <p class="text-muted-foreground mt-2 text-xs">
+                    Model: {{ JSON.stringify(handover) }}
                 </p>
             </DemoBlock>
         </template>

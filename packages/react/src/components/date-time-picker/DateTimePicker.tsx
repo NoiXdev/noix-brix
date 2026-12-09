@@ -1,5 +1,20 @@
-import { formatIsoDate, maskDateTyping, parseDateTimeInput } from '@noix-dev/brix-core';
 import {
+    dateInvalidFor,
+    dateTimePlaceholderFor,
+    formatIsoDate,
+    formatWallDateTime,
+    instantToWall,
+    isTimeZone,
+    maskDateTyping,
+    parseDateTimeInput,
+    parseWallDateTime,
+    wallToInstant,
+    type DateFormatPattern,
+    type WallDateTime,
+    type WeekStart,
+} from '@noix-dev/brix-core';
+import {
+    useEffect,
     useRef,
     useState,
     type ComponentPropsWithRef,
@@ -10,38 +25,71 @@ import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { useMediaQuery } from '../../lib/useMediaQuery';
-import { CalendarPanel, type CalendarPanelHandle } from '../date-picker/CalendarPanel';
+import {
+    CalendarPanel,
+    resolveWeekStart,
+    type CalendarPanelHandle,
+} from '../date-picker/CalendarPanel';
 import { DateField, type DateFieldHandle } from '../date-picker/DateField';
+import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
 import { useDateField } from '../date-picker/useDateField';
+
+/**
+ * Whether typed ISO (`2026-03-05T14:30`, `2026-03-05 14:30`) is read whatever `format` is. On by
+ * default (stage 3, decision O3); `false` here makes it opt-in again in one line.
+ */
+const READ_TYPED_ISO = true;
 
 export type DateTimePickerProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'id' | 'className' | 'style' | 'children'
+    'value' | 'defaultValue' | 'id' | 'className' | 'style' | 'children' | 'min' | 'max'
 > & {
-    /** The moment as an ISO 8601 instant, or `null` for none; shown and typed in local time. */
+    /** The moment in the form `model` names, or the empty value for none. */
     value?: string | null;
-    /** The committed moment as an ISO 8601 instant, or `null` when the field is cleared. */
+    /** The committed moment in the model's form, or the empty value when the field is cleared. */
     onValueChange?: (value: string | null) => void;
     /** The moment the field starts on while it keeps its own. */
     defaultValue?: string | null;
     /** The id of the inner text input, so a `<label for>` can name it. */
     id?: string;
+    /**
+     * `'instant'`: the value is an ISO 8601 instant, shown in `timeZone`. `'wall'`: it is a wall
+     * time, `'YYYY-MM-DDTHH:MM'`, with no zone.
+     */
+    model?: 'instant' | 'wall';
+    /** The IANA zone the field shows and takes an instant in; the browser's own when not given. */
+    timeZone?: string;
+    /** The earliest moment that can be chosen, in the model's form; `''` for none. */
+    min?: string;
+    /** The latest moment that can be chosen, in the model's form; `''` for none. */
+    max?: string;
+    /** The time a day takes when it is picked or typed alone, `'HH:MM'`; 09:00 when not given. */
+    defaultTime?: string;
+    /** What a cleared field reports: `null`, or `''`. */
+    emptyValue?: null | '';
+    /**
+     * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; the
+     * document's `<html lang>` when not given, German when that is empty or refused.
+     */
+    locale?: string;
+    /**
+     * The order and separator the date part is typed and shown in, or `'locale'` for the one the
+     * language writes; `'DD.MM.YYYY'` when not given.
+     */
+    format?: 'locale' | DateFormatPattern;
+    /** The calendar's first column, or `'locale'` for the language's own; Monday when not given. */
+    weekStart?: WeekStart;
     /** Lands on the outer element. */
     className?: string;
     /** Lands on the outer element. */
     style?: CSSProperties;
 };
 
-/** A local wall-clock moment: 'YYYY-MM-DD' and 'HH:MM'. */
-interface LocalDateTime {
-    date: string;
-    time: string;
-}
-
-/** What picking a day without a time sets (as a typed date without a time means). */
+/** What picking a day without a time sets when no `defaultTime` is given. */
 const DEFAULT_TIME = '09:00';
-/** Where the time list scrolls when no time is set. */
+/** Where the time list scrolls when no time is set and no `defaultTime` is given. */
 const SCROLL_DEFAULT = '08:00';
+const WALL_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 const pad = (n: number, width = 2): string => String(n).padStart(width, '0');
 
@@ -51,65 +99,152 @@ const TIMES = Array.from(
     (_, i) => `${pad(Math.floor(i / 4))}:${pad((i % 4) * 15)}`,
 );
 
-/** The given instant in local time. Read from the local parts, never via toISOString(). */
-function fromModel(value: string | null): LocalDateTime | null {
-    if (!value) {
-        return null;
-    }
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) {
-        return null;
-    }
-    return {
-        date: `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-        time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
-    };
-}
-
-function format(value: LocalDateTime | null): string {
-    return value ? `${formatIsoDate(value.date)} ${value.time}` : '';
-}
-
-function same(a: LocalDateTime | null, b: LocalDateTime | null): boolean {
+function same(a: WallDateTime | null, b: WallDateTime | null): boolean {
     return a === null || b === null ? a === b : a.date === b.date && a.time === b.time;
 }
 
+const wallKey = (value: WallDateTime) => `${value.date}T${value.time}`;
+
 /**
- * A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means 09:00) or
- * pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter
- * hours). The value is an ISO 8601 instant or `null`, as `value`, `onValueChange` and
- * `defaultValue`; the field shows and takes local time. `id`, `name`, `data-testid`, `aria-*`,
- * `required`, `disabled` and `ref` land on the inner text input; `className` and `style` on the
- * outer element.
+ * A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means `defaultTime`,
+ * 09:00 when not given) or pick a day from the calendar and a time from the list beside it
+ * (00:00–23:45 in quarter hours). Typed ISO (`2026-03-05T14:30`) is read in any format. The value
+ * is given as `value`, `onValueChange` and `defaultValue`. `id`, `name`, `data-testid`,
+ * `aria-*`, `required`, `disabled` and `ref` land on the inner text input; `className` and
+ * `style` on the outer element.
  *
- * Picking a day commits it (with the time already set, else 09:00) and keeps the calendar
- * open for the time. Picking a time commits and closes. A time picked before any day waits
- * for the day, which then commits both and closes; a value committed or given in the meantime
- * drops it. A parent that stops giving a `value` leaves the shown moment as it stands and is
- * told nothing.
+ * The value is an ISO 8601 instant or the empty value (`null`, or `''` with `emptyValue=""`).
+ * The field shows and takes it as wall time in `timeZone`, or in the browser's own zone when none
+ * is given. With `model="wall"` the value is a wall time instead, `'YYYY-MM-DDTHH:MM'` (seconds
+ * read and dropped), with no zone at all. A zone the browser does not know, or a zone given with
+ * `model="wall"`, is ignored with a warning in development.
+ *
+ * `min` and `max` are in the value's own form. A day outside them cannot be picked; on a bound's
+ * day the times outside it are disabled; a typed value outside them keeps its text, shows the
+ * error and reports nothing; a picked day whose time falls outside takes the bound's time.
+ *
+ * Picking a day commits it (with the time already set, else the default time) and keeps the
+ * calendar open for the time. Picking a time commits and closes. A time picked before any day
+ * waits for the day, which then commits both and closes; a value committed or given in the
+ * meantime drops it. A parent that stops giving a `value` leaves the shown moment as it stands
+ * and is told nothing.
  *
  * It owns the calendar (`CalendarPanel`), which needs the optional peers `react-aria`,
  * `react-stately` and `@internationalized/date`; this is why the component is published on its
  * own subpath, `@noix-dev/brix-react/date-time-picker`, and not through the root barrel
  * (ADR 0014).
  *
- * Hidden default: when `document.documentElement.lang` is empty, or a tag `Intl` refuses such as
- * `en_US`, the calendar panel falls back to the `'de'` locale for its month and weekday names.
- * Set `<html lang>` to get another one.
- * The typed format is day first (`DD.MM.YYYY HH:MM`) whatever the language.
- * The time list is 24-hour.
+ * The language of the month and weekday names is `locale`, else `<html lang>`, else German when
+ * that is empty or a tag `Intl` refuses such as `en_US`. The date part is typed and shown in
+ * `format` (`DD.MM.YYYY` when not given); the time part is always `HH:MM` on a 24-hour clock.
+ * `weekStart` sets the calendar's first column (Monday when not given).
  */
 export function DateTimePicker({
     value,
     onValueChange,
     defaultValue = null,
     id,
+    model: modelKind = 'instant',
+    timeZone,
+    min = '',
+    max = '',
+    defaultTime,
+    emptyValue = null,
+    locale,
+    format: formatSetting,
+    weekStart,
     className,
     style,
     ref,
     ...rest
 }: DateTimePickerProps) {
     const labels = useUiLabels();
+    const settings = resolveDateSettings(
+        { locale, format: formatSetting, weekStart },
+        useDateDefaults(),
+    );
+    const typedFormat = settings.format;
+    const weekday = resolveWeekStart(settings.weekStart, settings.locale);
+    const placeholder = dateTimePlaceholderFor(typedFormat, labels);
+    const errorText = dateInvalidFor(typedFormat, labels);
+
+    /** Why the given zone is not used, if it is not: the wall model, or a zone `Intl` refuses. */
+    const givenZone = timeZone === undefined || timeZone === '' ? undefined : timeZone;
+    const zoneProblem =
+        givenZone === undefined
+            ? undefined
+            : modelKind === 'wall'
+              ? 'wall'
+              : isTimeZone(givenZone)
+                ? undefined
+                : 'unknown';
+    const zone = zoneProblem === undefined ? givenZone : undefined;
+
+    // A development warning per zone and reason, once for the life of the field.
+    const warned = useRef(new Set<string>());
+    useEffect(() => {
+        if (zoneProblem === undefined || process.env.NODE_ENV === 'production') {
+            return;
+        }
+        const key = `${zoneProblem}:${givenZone}`;
+        if (warned.current.has(key)) {
+            return;
+        }
+        warned.current.add(key);
+        console.warn(
+            zoneProblem === 'wall'
+                ? `Warning: \`DateTimePicker\` was given \`timeZone="${givenZone}"\` with ` +
+                      '`model="wall"`.\n\nA wall time has no zone, so the zone is ignored.'
+                : `Warning: \`DateTimePicker\` was given \`timeZone="${givenZone}"\`, which this ` +
+                      "browser does not know.\n\nThe field shows and takes the browser's own zone " +
+                      'instead.',
+        );
+    }, [zoneProblem, givenZone]);
+
+    /** A value (or a bound) as wall time, read in the value's form. */
+    function fromModel(next: string | null): WallDateTime | null {
+        if (!next) {
+            return null;
+        }
+        return modelKind === 'wall' ? parseWallDateTime(next) : instantToWall(next, zone);
+    }
+
+    function toModel(next: WallDateTime | null): string | null {
+        if (next === null) {
+            return emptyValue;
+        }
+        return modelKind === 'wall' ? formatWallDateTime(next) : wallToInstant(next, zone);
+    }
+
+    function format(next: WallDateTime | null): string {
+        return next ? `${formatIsoDate(next.date, typedFormat)} ${next.time}` : '';
+    }
+
+    const givenDefault =
+        defaultTime !== undefined && WALL_TIME.test(defaultTime) ? defaultTime : undefined;
+    const dayTime = givenDefault ?? DEFAULT_TIME;
+
+    const minWall = fromModel(min);
+    const maxWall = fromModel(max);
+
+    /** Whether a wall time lies outside `min` / `max`. */
+    function outside(next: WallDateTime): boolean {
+        return (
+            (minWall !== null && wallKey(next) < wallKey(minWall)) ||
+            (maxWall !== null && wallKey(next) > wallKey(maxWall))
+        );
+    }
+
+    /** `time` on `date`, moved to the bound's time when it falls outside on the bound's day. */
+    function within(date: string, time: string): WallDateTime {
+        if (minWall !== null && date === minWall.date && time < minWall.time) {
+            return { date, time: minWall.time };
+        }
+        if (maxWall !== null && date === maxWall.date && time > maxWall.time) {
+            return { date, time: maxWall.time };
+        }
+        return { date, time };
+    }
 
     const [model, setModel] = useControllableState<string | null>({
         value,
@@ -125,6 +260,7 @@ export function DateTimePicker({
     const { open, setOpen, error, setError, dropError } = useDateField(
         () => fieldRef.current?.input,
         seed,
+        () => errorText,
     );
 
     /** The value this field last showed as committed: the given value, or what it just reported. */
@@ -143,12 +279,14 @@ export function DateTimePicker({
     }
 
     // A form that re-seeds or resets replaces what is shown, and drops a pending error or a
-    // waiting time, as a typed commit does. Derived during render from the value as it changes;
-    // only state is set here.
-    const [seeded, setSeeded] = useState(model);
-    if (seeded !== model) {
+    // waiting time, as a typed commit does; so does a new zone, model or typed format, which
+    // shows the same value differently. Derived during render from what it is shown by; only
+    // state is set here.
+    const shownBy = `${model ?? ''}|${zone ?? ''}|${modelKind}|${typedFormat}`;
+    const [seeded, setSeeded] = useState(shownBy);
+    if (seeded !== shownBy) {
         const shown = fromModel(model);
-        setSeeded(model);
+        setSeeded(shownBy);
         setCurrent(shown);
         setText(format(shown));
         setPendingTime(null);
@@ -156,7 +294,7 @@ export function DateTimePicker({
     }
 
     /** Commits a value; one equal to the current one only tidies the text up. */
-    function commitValue(next: LocalDateTime | null): void {
+    function commitValue(next: WallDateTime | null): void {
         const unchanged = same(next, current);
         setCurrent(next);
         setText(format(next));
@@ -164,9 +302,11 @@ export function DateTimePicker({
         // A time picked before any day no longer waits: this value carries its own time.
         setPendingTime(null);
         if (!unchanged) {
-            setModel(next === null ? null : new Date(`${next.date}T${next.time}`).toISOString());
+            setModel(toModel(next));
         }
     }
+
+    const mask = (typed: string) => maskDateTyping(typed, typedFormat);
 
     /**
      * Reads the typed text from the input itself: an Enter that submits a form submits this
@@ -181,10 +321,14 @@ export function DateTimePicker({
         }
         // Pasted digits ('9999') read the way typed ones would have been masked; with a time after
         // the date the text has a space, which the mask leaves alone.
-        const parsed = parseDateTimeInput(maskDateTyping(typed));
+        const parsed = parseDateTimeInput(mask(typed), new Date(), {
+            format: typedFormat,
+            defaultTime: dayTime,
+            iso: READ_TYPED_ISO,
+        });
         if (parsed.kind === 'empty') {
             commitValue(null);
-        } else if (parsed.kind === 'invalid') {
+        } else if (parsed.kind === 'invalid' || outside(parsed)) {
             setText(typed);
             setError(true);
         } else {
@@ -202,10 +346,10 @@ export function DateTimePicker({
         setOpen(next);
     }
 
-    /** A day was picked: it keeps the time already set (else 09:00) and waits for a time. */
+    /** A day was picked: it keeps the time already set (else the default) and waits for a time. */
     function pickDay(iso: string): void {
         const waiting = pendingTime;
-        commitValue({ date: iso, time: waiting ?? current?.time ?? DEFAULT_TIME });
+        commitValue(within(iso, waiting ?? current?.time ?? dayTime));
         if (waiting !== null) {
             // The time came first: the choice is complete.
             setOpen(false);
@@ -213,8 +357,10 @@ export function DateTimePicker({
     }
 
     function pickToday(): void {
-        const now = new Date();
-        pickDay(`${pad(now.getFullYear(), 4)}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
+        const today = instantToWall(new Date().toISOString(), zone);
+        if (today !== null) {
+            pickDay(today.date);
+        }
     }
 
     function pickTime(time: string): void {
@@ -231,17 +377,41 @@ export function DateTimePicker({
         setOpen(false);
     }
 
+    /** Whether the list's row for `time` is outside the bounds on the committed day. */
+    function timeDisabled(time: string): boolean {
+        return current !== null && outside({ date: current.date, time });
+    }
+
+    /** `time` when its row is enabled, else the enabled row closest to it. */
+    function nearestEnabled(time: string): string {
+        if (!timeDisabled(time)) {
+            return time;
+        }
+        const at = TIMES.indexOf(time);
+        for (let step = 1; step < TIMES.length; step += 1) {
+            for (const index of [at - step, at + step]) {
+                const nearby = TIMES[index];
+                if (nearby !== undefined && !timeDisabled(nearby)) {
+                    return nearby;
+                }
+            }
+        }
+        return time;
+    }
+
     /** The time the list marks: one picked this opening, else the committed one. */
     const selectedTime = pendingTime ?? current?.time ?? null;
 
     /**
-     * The row the list scrolls to and the one tab stop in it: the selected time (the quarter
-     * hour before an off-list one such as 14:07), else 08:00.
+     * The row the list scrolls to and the one tab stop in it: the selected time (the quarter hour
+     * before an off-list one such as 14:07), else the default time when one is given, else 08:00;
+     * when that row is disabled, the nearest enabled one.
      */
-    let anchorTime = SCROLL_DEFAULT;
-    if (selectedTime !== null) {
-        const [hours = 0, minutes = 0] = selectedTime.split(':').map(Number);
-        anchorTime = `${pad(hours)}:${pad(minutes - (minutes % 15))}`;
+    let anchorTime = nearestEnabled(SCROLL_DEFAULT);
+    const anchored = selectedTime ?? givenDefault;
+    if (anchored !== undefined) {
+        const [hours = 0, minutes = 0] = anchored.split(':').map(Number);
+        anchorTime = nearestEnabled(`${pad(hours)}:${pad(minutes - (minutes % 15))}`);
     }
 
     /** Centres the anchor row in the list (the list only, never the page). */
@@ -256,15 +426,21 @@ export function DateTimePicker({
         }
     }
 
-    /** ↑ / ↓ walk the times, so the list costs one Tab rather than 96. */
+    /** ↑ / ↓ walk the enabled times, so the list costs one Tab rather than 96. */
     function onTimesKeydown(event: KeyboardEvent<HTMLDivElement>): void {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
             return;
         }
         const row =
             event.target instanceof HTMLElement ? event.target.closest('[data-time]') : null;
-        const next =
-            event.key === 'ArrowDown' ? row?.nextElementSibling : row?.previousElementSibling;
+        const step = (element: Element | null | undefined) =>
+            event.key === 'ArrowDown'
+                ? element?.nextElementSibling
+                : element?.previousElementSibling;
+        let next = step(row);
+        while (next instanceof HTMLButtonElement && next.disabled) {
+            next = step(next);
+        }
         event.preventDefault();
         if (next instanceof HTMLElement) {
             next.focus();
@@ -290,8 +466,9 @@ export function DateTimePicker({
             keyboard="text"
             className={className}
             style={style}
-            placeholder={labels.dateTimePlaceholder}
-            mask={maskDateTyping}
+            placeholder={placeholder}
+            errorText={errorText}
+            mask={mask}
             narrow={narrow}
             error={error}
             onCommit={commit}
@@ -304,6 +481,11 @@ export function DateTimePicker({
                     large={narrow}
                     className={narrow ? 'min-w-0 flex-1' : undefined}
                     selected={current?.date ?? ''}
+                    min={minWall?.date ?? ''}
+                    max={maxWall?.date ?? ''}
+                    locale={settings.panelLocale}
+                    weekStart={weekday}
+                    timeZone={zone}
                     onPick={pickDay}
                     onToday={pickToday}
                     onClear={reset}
@@ -333,8 +515,9 @@ export function DateTimePicker({
                                     data-time={time}
                                     aria-pressed={selectedTime === time ? 'true' : 'false'}
                                     tabIndex={time === anchorTime ? 0 : -1}
+                                    disabled={timeDisabled(time)}
                                     className={cn(
-                                        'hover:bg-primary/10 block w-full rounded-md py-1.25 text-center tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                                        'hover:bg-primary/10 block w-full rounded-md py-1.25 text-center tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-50 disabled:cursor-not-allowed',
                                         narrow ? 'text-sm' : 'text-[12.5px]',
                                         selectedTime === time &&
                                             'bg-primary text-primary-foreground hover:bg-primary focus-visible:ring-primary-foreground font-bold',

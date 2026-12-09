@@ -1564,9 +1564,9 @@
           {
             "name": "parseDateTimeInput",
             "kind": "function",
-            "signature": "(text: string, today?: Date) => DateTimeParse",
+            "signature": "(text: string, today?: Date, options?: { format?: DateFormatPattern; defaultTime?: string; iso?: boolean; }) => DateTimeParse",
             "value": null,
-            "description": "Reads a typed date with an optional time after a space (H:MM, HH:MM or HHMM). A date alone takes 09:00, as picking a day does. Blank text is `empty`; an unreadable date or a time past 23:59 is `invalid`."
+            "description": "Reads a typed date with an optional time after a space (H:MM, HH:MM or HHMM), the date in `options.format` (day first by default). A typed ISO date and time (`2026-03-05T14:30`, a space in place of the T, seconds dropped) is read too unless `options.iso` is `false`. A date alone takes `options.defaultTime` ('HH:MM'; anything else is ignored), 09:00 when not given, as picking a day does. Blank text is `empty`; an unreadable date or a time past 23:59 is `invalid`."
           },
           {
             "name": "parseRangeInput",
@@ -2121,6 +2121,50 @@
           }
         ],
         "types": []
+      },
+      {
+        "id": "zoned-time",
+        "title": "Zoned time",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "formatWallDateTime",
+            "kind": "function",
+            "signature": "(wall: WallDateTime) => string",
+            "value": null,
+            "description": "`{ date: '2026-12-10', time: '07:05' }` as `'2026-12-10T07:05'`."
+          },
+          {
+            "name": "instantToWall",
+            "kind": "function",
+            "signature": "(instant: string, timeZone?: string) => WallDateTime | null",
+            "value": null,
+            "description": "The wall time of `instant` in `timeZone`, or in the runtime's own zone when none is given (or one `Intl` refuses). Seconds are dropped. `null` for an instant `Date` cannot read."
+          },
+          {
+            "name": "isTimeZone",
+            "kind": "function",
+            "signature": "(zone: string) => boolean",
+            "value": null,
+            "description": "Whether `Intl.DateTimeFormat` accepts `zone` as a time zone (an IANA name such as `Europe/Berlin`)."
+          },
+          {
+            "name": "parseWallDateTime",
+            "kind": "function",
+            "signature": "(value: string) => WallDateTime | null",
+            "value": null,
+            "description": "Reads a wall value, `'YYYY-MM-DDTHH:MM'`, seconds allowed and dropped; `null` for anything else, a date alone or an impossible day or time included."
+          },
+          {
+            "name": "wallToInstant",
+            "kind": "function",
+            "signature": "(wall: WallDateTime, timeZone?: string) => string",
+            "value": null,
+            "description": "The instant at which `timeZone`'s clock shows `wall`, as `toISOString()` writes it; in the runtime's own zone when none is given (or one `Intl` refuses), exactly as `new Date('YYYY-MM-DDTHH:MM')` reads it. A wall time that does not exist (the hour the clocks skip in spring) moves forward by the gap; one that exists twice (the hour repeated in autumn) takes the earlier instant. That is `Temporal`'s `'compatible'` rule, and what `Date` does in the runtime's own zone."
+          }
+        ],
+        "types": ["WallDateTime"]
       }
     ]
   }
