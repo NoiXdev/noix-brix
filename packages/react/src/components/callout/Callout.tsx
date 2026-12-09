@@ -64,11 +64,18 @@ const GLYPH = {
  * It has NO ROLE of its own: a notice that is on the page from the start is content and a
  * region role would announce nothing useful. A notice that appears later is the caller's to
  * announce, by passing `role="status"` or `role="alert"`, which lands on the root with every
- * other prop; `className` replaces what it collides with.
+ * other prop; `className` replaces what it collides with. Announcement is not promised: a region
+ * that is already on the page when its text changes is announced; one inserted already filled is
+ * announced unreliably (`alert` is the reliable one), and no screen reader was tried.
  *
  * It holds NO DISMISSED STATE. The dismiss control only calls `onDismiss`, with the click event;
  * hiding the callout (and remembering that it was hidden) is the caller's, who stops rendering it.
- * The control is named by the label contract's `dismiss` key.
+ * The control holds the focus when it is pressed, so removing the callout drops focus to the
+ * document: the caller moves it somewhere sensible. The control is named by the label contract's
+ * `dismiss` key.
+ *
+ * A link in the body or the actions takes the callout's ink. The rule skips what `Button` draws
+ * (`data-slot="button"`); an anchor styled with `buttonVariants` has to carry that attribute too.
  */
 export function Callout({
     tone = 'info',
@@ -147,7 +154,7 @@ export function Callout({
                     data-slot="callout-dismiss"
                     aria-label={labels.dismiss}
                     className={cn(
-                        '-me-[5px] -mt-[3px] grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-current outline-none hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50',
+                        '-me-[5px] -mt-[3px] grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-current outline-none hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                         banner && 'mt-0',
                     )}
                     onClick={onDismiss}

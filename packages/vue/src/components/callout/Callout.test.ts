@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { defineComponent, h } from 'vue';
+import { createCommentVNode, defineComponent, h } from 'vue';
 import { describe, expect, it } from 'vitest';
 import { provideUiLabels } from '../../labels';
 import { stateToneClasses, stateToneEdgeClasses } from '../badge';
@@ -95,6 +95,37 @@ describe('Callout', () => {
         expect(slot(full, 'callout-actions').text()).toBe('Go');
     });
 
+    it('draws nothing for a slot that renders nothing', () => {
+        const wrapper = mount(Callout, {
+            slots: {
+                default: () => [createCommentVNode('c'), '   '],
+                actions: () => [createCommentVNode('v-if')],
+                title: () => ' ',
+            },
+        });
+        for (const name of ['callout-title', 'callout-body', 'callout-actions']) {
+            expect(slot(wrapper, name).exists()).toBe(false);
+        }
+    });
+
+    it('draws nothing for a slot whose only child is a v-if that is false', () => {
+        const shown = Number('0') > 1;
+        const Host = defineComponent({
+            setup: () => () =>
+                h(
+                    Callout,
+                    {},
+                    {
+                        default: () => (shown ? h('b', 'x') : null),
+                        actions: () => [null, undefined],
+                    },
+                ),
+        });
+        const wrapper = mount(Host);
+        expect(slot(wrapper, 'callout-body').exists()).toBe(false);
+        expect(slot(wrapper, 'callout-actions').exists()).toBe(false);
+    });
+
     it('has no role unless the caller gives one', () => {
         expect(mount(Callout).attributes('role')).toBeUndefined();
         expect(mount(Callout, { attrs: { role: 'alert' } }).attributes('role')).toBe('alert');
@@ -171,6 +202,12 @@ describe('Callout', () => {
                 '[&_a:not([data-slot=button])]:font-semibold',
             ]),
         );
+        // Nothing restyles what Button draws: every link rule skips its data-slot.
+        expect(
+            classes
+                .filter((c) => c.startsWith('[&_a'))
+                .every((c) => c.includes(':not([data-slot=button])')),
+        ).toBe(true);
     });
 
     it('uses the focus recipe on the dismiss control', () => {
@@ -185,7 +222,6 @@ describe('Callout', () => {
                 'focus-visible:ring-ring',
                 'focus-visible:ring-offset-2',
                 'focus-visible:ring-offset-background',
-                'disabled:opacity-50',
             ]),
         );
     });

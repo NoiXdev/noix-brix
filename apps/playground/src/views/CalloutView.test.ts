@@ -39,9 +39,11 @@ describe('the callout page', () => {
 
     it('inserts a callout with role status when the button is pressed', async () => {
         const page = await mounted();
-        expect(page.find('[role="status"]').exists()).toBe(false);
+        const region = page.find('[role="status"]');
+        expect(region.exists()).toBe(true);
+        expect(region.find('[data-slot="callout"]').exists()).toBe(false);
         const button = page.findAll('button').find((b) => b.text() === 'Book the job in')!;
         await button.trigger('click');
-        expect(page.find('[data-slot="callout"][role="status"]').exists()).toBe(true);
+        expect(page.find('[role="status"] [data-slot="callout"]').exists()).toBe(true);
     });
 });

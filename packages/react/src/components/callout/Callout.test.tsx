@@ -202,6 +202,12 @@ describe('Callout', () => {
                 '[&_a:not([data-slot=button])]:font-semibold',
             ]),
         );
+        // Nothing restyles what Button draws: every link rule skips its data-slot.
+        expect(
+            classes
+                .filter((c) => c.startsWith('[&_a'))
+                .every((c) => c.includes(':not([data-slot=button])')),
+        ).toBe(true);
     });
 
     it('uses the focus recipe on the dismiss control', () => {
@@ -215,7 +221,6 @@ describe('Callout', () => {
                 'focus-visible:ring-ring',
                 'focus-visible:ring-offset-2',
                 'focus-visible:ring-offset-background',
-                'disabled:opacity-50',
             ]),
         );
     });

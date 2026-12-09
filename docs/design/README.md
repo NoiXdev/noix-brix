@@ -2054,8 +2054,11 @@ banner). The colour is the badge's: the root takes `stateToneClasses[tone]` and
 - **A banner's own margins are cleared with the same variant.** The body's `not-first:mt-0.5` is
   replaced by `not-first:mt-0` in a banner (a bare `mt-0` would lose to the variant's higher
   specificity and leave half a pixel between the text and the link).
+- **`cursor-pointer` on the dismiss control** is taken from the mockup's `.x`; the brief's class list
+  did not name it. The control has no `disabled` look: it cannot be disabled.
 - **The family has no role** (decision 5) and **holds no dismissed state** (decision 6): a notice
-  that appears later is announced because the caller gave it `role="status"` or `"alert"`, and
-  `dismiss` only reports the press.
+  that appears later is announced only as far as the caller's own live region (or a `role` it
+  gives the callout) allows, and `dismiss` only reports the press and leaves the focus to the
+  caller.
 
 **Not measured:** the `?dev` instrument was not run on the two pages; see `docs/residuals.md`.

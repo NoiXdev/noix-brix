@@ -2153,5 +2153,11 @@ Listed only so this file is not read as the whole picture.
 - **The 40% edge** (`border-<role>/40`) is decoration: the wash and the ink carry the state, and a
   glyph and a title carry the tone. Re-derived over the page and a card for the four washed tones, an
   edge reads 1.79 to 2.92 against the ground it rings, under 3:1 everywhere; none is held.
+- **Focus after a dismissal.** The dismiss control holds the focus when it is pressed; when the
+  caller stops rendering the callout, focus falls to the document and a keyboard reader loses their
+  place. Hiding is the caller's (decision 6), so moving the focus is too; the family does not.
+- **Announcement.** A callout inserted already filled is announced unreliably, with or without a
+  role. The pages keep a `role="status"` region mounted first and put the callout into it; no
+  screen reader was tried.
 - **The `?dev` instrument was not run** on the two pages, and nothing was seen in a browser: the
   suites run under jsdom.

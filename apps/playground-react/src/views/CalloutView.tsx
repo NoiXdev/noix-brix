@@ -118,9 +118,11 @@ export function CalloutView() {
             states={
                 <DemoBlock
                     title="Announced"
-                    note='A callout that is there from the start has no role. One that appears after
-                      the page has loaded is announced only if the caller gives it
-                      `role="status"` (or `alert`), which lands on the root.'
+                    note='A callout that is there from the start has no role. For one that appears later the
+                      page keeps a live region (`role="status"`) mounted from the start and puts
+                      the callout into it: text added to a region that already exists may be
+                      announced, a region inserted already filled is announced unreliably. Not
+                      tried in a screen reader.'
                 >
                     <div className="grid max-w-2xl gap-3">
                         <div>
@@ -132,14 +134,15 @@ export function CalloutView() {
                                 Book the job in
                             </Button>
                         </div>
-                        {announced.map((id) => (
-                            <Callout
-                                key={id}
-                                role="status"
-                                tone="success"
-                                title={`Job #${1050 + id} is booked in`}
-                            />
-                        ))}
+                        <div role="status" className="grid gap-3">
+                            {announced.map((id) => (
+                                <Callout
+                                    key={id}
+                                    tone="success"
+                                    title={`Job #${1050 + id} is booked in`}
+                                />
+                            ))}
+                        </div>
                     </div>
                 </DemoBlock>
             }

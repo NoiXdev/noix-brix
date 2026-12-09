@@ -105,9 +105,11 @@ function announce(): void {
         <template #states>
             <DemoBlock
                 title="Announced"
-                note='A callout that is there from the start has no role. One that appears after
-                      the page has loaded is announced only if the caller gives it
-                      `role="status"` (or `alert`), which lands on the root.'
+                note='A callout that is there from the start has no role. For one that appears later the
+                      page keeps a live region (`role="status"`) mounted from the start and puts
+                      the callout into it: text added to a region that already exists may be
+                      announced, a region inserted already filled is announced unreliably. Not
+                      tried in a screen reader.'
             >
                 <div class="grid max-w-2xl gap-3">
                     <div>
@@ -115,13 +117,14 @@ function announce(): void {
                             Book the job in
                         </Button>
                     </div>
-                    <Callout
-                        v-for="id in announced"
-                        :key="id"
-                        role="status"
-                        tone="success"
-                        :title="`Job #${1050 + id} is booked in`"
-                    />
+                    <div role="status" data-testid="live-region" class="grid gap-3">
+                        <Callout
+                            v-for="id in announced"
+                            :key="id"
+                            tone="success"
+                            :title="`Job #${1050 + id} is booked in`"
+                        />
+                    </div>
                 </div>
             </DemoBlock>
         </template>

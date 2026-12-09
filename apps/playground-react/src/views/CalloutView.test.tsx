@@ -36,11 +36,13 @@ describe('the callout page', () => {
 
     it('inserts a callout with role status when the button is pressed', () => {
         const { container } = render(<CalloutView />);
-        expect(container.querySelector('[role="status"]')).toBeNull();
+        const region = container.querySelector('[role="status"]');
+        expect(region).not.toBeNull();
+        expect(region!.querySelector('[data-slot="callout"]')).toBeNull();
         const button = [...container.querySelectorAll('button')].find(
             (b) => b.textContent === 'Book the job in',
         )!;
         fireEvent.click(button);
-        expect(container.querySelector('[data-slot="callout"][role="status"]')).not.toBeNull();
+        expect(container.querySelector('[role="status"] [data-slot="callout"]')).not.toBeNull();
     });
 });
