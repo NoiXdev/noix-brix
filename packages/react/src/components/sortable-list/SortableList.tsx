@@ -1,0 +1,405 @@
+import {
+    formatLabel,
+    moveItem,
+    reorderKeyAction,
+    reorderTarget,
+    type ReorderKey,
+} from '@noix-dev/brix-core';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { Button } from '../button';
+import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, LockIcon } from '../icon';
+import { Keycap } from '../keycap';
+import type { SortableItem } from './sortableItem';
+import {
+    SORTABLE_CONTENT,
+    SORTABLE_FIXED,
+    SORTABLE_FIXED_ICON,
+    SORTABLE_HANDLE,
+    SORTABLE_HINT,
+    SORTABLE_HINT_GROUP,
+    SORTABLE_LIST,
+    SORTABLE_MOVE,
+    SORTABLE_ROW,
+    SORTABLE_ROW_LIFTED,
+    SORTABLE_ROW_RULE,
+    SORTABLE_ROW_SURFACE,
+} from './sortableListClasses';
+
+export type SortableListProps<T extends SortableItem> = Omit<
+    ComponentPropsWithRef<'div'>,
+    'children' | 'onChange'
+> & {
+    /** The items in their current order. The caller owns it and takes the new one from `onReorder`. */
+    items: readonly T[];
+    /** Names the list for a screen reader. */
+    label: string;
+    /** The ground the list sits on: rows are divided by a rule on a `card`, not in a `popover`. */
+    surface?: 'card' | 'popover';
+    /** Draws a move-up and a move-down button at the end of every free row. */
+    moveButtons?: boolean;
+    /** The new order, after a drop that changed it or a press on a move button. */
+    onReorder?: (items: T[]) => void;
+    /** A row's content, after the handle; the item's label when not given. */
+    renderItem?: (item: T, state: { index: number; lifted: boolean }) => ReactNode;
+};
+
+/** Appended to a line that is the same as the last one, so the live region still changes. */
+const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+
+type Carry<T> = { id: string; from: number; order: T[]; base: readonly T[] };
+
+/**
+ * A list a person puts in order, by keyboard on each row's handle and, with `moveButtons`, by a
+ * pair of buttons at the row's end. The order is the caller's: `items` in, the new order out as
+ * `onReorder`; the list never adds or removes an item, so a hidden item keeps its place.
+ *
+ * Only the handle starts a move, so a row can carry a checkbox, a switch or row actions through
+ * `renderItem`. On a handle, Space or Enter picks the item up, the arrow keys move it one place,
+ * Home and End go to the first and the last free place, Space or Enter drops it and emits the
+ * order, Escape puts it back and is consumed (a surrounding dialog or popover panel stays open),
+ * and Tab drops it before the focus moves on. A `fixed` item draws a lock in the handle's place,
+ * and nothing passes it. Every step is announced in a polite live region inside the list, in the
+ * label contract's words. Pointer dragging is not part of this version.
+ */
+export function SortableList<T extends SortableItem>({
+    items,
+    label,
+    surface = 'card',
+    moveButtons = false,
+    onReorder,
+    renderItem,
+    className,
+    ref,
+    ...rest
+}: SortableListProps<T>) {
+    const labels = useUiLabels();
+    const uid = useId();
+    const root = useRef<HTMLDivElement | null>(null);
+    const [carryState, setCarry] = useState<Carry<T> | null>(null);
+    // A new order from the caller ends a carry: the caller's order is what the rows show.
+    const carry = carryState !== null && carryState.base === items ? carryState : null;
+    const carryRef = useRef(carry);
+    useLayoutEffect(() => {
+        carryRef.current = carry;
+    });
+    const shown: readonly T[] = carry?.order ?? items;
+    const count = shown.length;
+    const fixedOf = (list: readonly T[]) => list.map((item) => item.fixed === true);
+    const fixed = fixedOf(shown);
+    const [announcement, setAnnouncement] = useState('');
+    const pendingFocus = useRef<{ id: string; which: 'handle' | 'up' | 'down' } | null>(null);
+
+    /** Writes a line to the live region; the same line twice is still a change, so it is read again. */
+    const say = (text: string) =>
+        setAnnouncement((previous) => (previous === text ? `${text}${NO_BREAK_SPACE}` : text));
+
+    const rowOf = (id: string) =>
+        [
+            ...(root.current?.querySelectorAll<HTMLElement>('[data-slot="sortable-list-item"]') ??
+                []),
+        ].find((row) => row.dataset.item === id);
+    const handleOf = (id: string) =>
+        rowOf(id)?.querySelector<HTMLElement>('[data-slot="sortable-list-handle"]') ?? null;
+
+    // Puts the focus back where a move left it, after the rows have moved around it.
+    useLayoutEffect(() => {
+        const pending = pendingFocus.current;
+        if (pending === null) return;
+        pendingFocus.current = null;
+        if (pending.which === 'handle') {
+            const handle = handleOf(pending.id);
+            if (handle !== null && document.activeElement !== handle) handle.focus();
+            return;
+        }
+        // The same move button of the moved row, or its twin where that one has just become disabled.
+        const buttons = [
+            ...(rowOf(pending.id)?.querySelectorAll<HTMLButtonElement>(
+                '[data-slot="sortable-list-move"] button',
+            ) ?? []),
+        ];
+        const own = buttons[pending.which === 'up' ? 0 : 1];
+        const twin = buttons[pending.which === 'up' ? 1 : 0];
+        (own !== undefined && !own.disabled ? own : twin)?.focus();
+    });
+
+    // While an item is carried, an Escape aimed inside the list is cancelled before any listener
+    // of the page sees it: a dialog's or a panel's layer dismisses only an Escape nobody cancelled,
+    // and a capture listener on `window` runs before every one on the document.
+    const carrying = carry !== null;
+    useEffect(() => {
+        if (!carrying) return undefined;
+        function guardEscape(event: globalThis.KeyboardEvent): void {
+            if (
+                event.key === 'Escape' &&
+                event.target instanceof Node &&
+                root.current?.contains(event.target) === true
+            ) {
+                event.preventDefault();
+            }
+        }
+        window.addEventListener('keydown', guardEscape, true);
+        return () => window.removeEventListener('keydown', guardEscape, true);
+    }, [carrying]);
+
+    const handleName = (item: T, index: number) => {
+        const name = formatLabel(labels.sortableListHandle, {
+            label: item.label,
+            position: index + 1,
+            count,
+        });
+        return item.note ? `${name}, ${item.note}` : name;
+    };
+
+    const lift = (item: T, index: number) => {
+        setCarry({ id: item.id, from: index, order: items.slice(), base: items });
+        say(
+            formatLabel(labels.sortableListPickedUp, {
+                label: item.label,
+                position: index + 1,
+                count: items.length,
+            }),
+        );
+    };
+
+    const drop = (current: Carry<T>, focus: boolean) => {
+        setCarry(null);
+        const at = current.order.findIndex((item) => item.id === current.id);
+        const item = current.order[at]!;
+        if (current.order.some((entry, index) => entry.id !== items[index]?.id)) {
+            onReorder?.(current.order);
+        }
+        say(
+            formatLabel(labels.sortableListDropped, {
+                label: item.label,
+                position: at + 1,
+                count: current.order.length,
+            }),
+        );
+        if (focus) pendingFocus.current = { id: current.id, which: 'handle' };
+    };
+
+    const cancel = (current: Carry<T>, focus: boolean) => {
+        setCarry(null);
+        say(
+            formatLabel(labels.sortableListCancelled, {
+                label: items[current.from]?.label ?? '',
+                position: current.from + 1,
+                count: items.length,
+            }),
+        );
+        if (focus) pendingFocus.current = { id: current.id, which: 'handle' };
+    };
+
+    const onHandleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, item: T, index: number) => {
+        const lifted = carry?.id === item.id;
+        const action = reorderKeyAction(event.key, lifted);
+        if (action === null) return;
+        // A key held with a modifier is the browser's or the system's; Tab and Escape are the list's.
+        if (
+            action !== 'tab-drop' &&
+            action !== 'cancel' &&
+            (event.altKey || event.ctrlKey || event.metaKey)
+        )
+            return;
+        switch (action) {
+            case 'lift':
+                // A button would turn Enter into a click; the key already acted.
+                event.preventDefault();
+                if (carry !== null) cancel(carry, false);
+                lift(item, index);
+                return;
+            case 'move': {
+                event.preventDefault();
+                const target = reorderTarget(index, event.key as ReorderKey, fixed);
+                if (target !== index && carry !== null) {
+                    setCarry({ ...carry, order: moveItem(carry.order, index, target) });
+                    pendingFocus.current = { id: item.id, which: 'handle' };
+                }
+                say(formatLabel(labels.sortableListMoved, { position: target + 1, count }));
+                return;
+            }
+            case 'drop':
+                event.preventDefault();
+                if (carry !== null) drop(carry, true);
+                return;
+            case 'cancel':
+                // Consumed: a dialog or a popover panel around the list stays open.
+                event.preventDefault();
+                event.stopPropagation();
+                if (carry !== null) cancel(carry, true);
+                return;
+            case 'tab-drop':
+                // Dropped where it is; the browser's own Tab then moves on.
+                if (carry !== null) drop(carry, false);
+                return;
+        }
+    };
+
+    /** A press that is not a key (a pointer, or a screen reader's own activation) toggles too. */
+    const onHandleClick = (item: T, index: number) => {
+        if (carry?.id === item.id) {
+            drop(carry, true);
+            return;
+        }
+        if (carry !== null) cancel(carry, false);
+        lift(item, index);
+    };
+
+    /** The focus leaving a carried handle by anything but Tab (a press elsewhere) puts it back. */
+    const onHandleBlur = (item: T) => {
+        const current = carryRef.current;
+        if (current?.id !== item.id) return;
+        // Later than the refocus after a move, which happens as the rows are committed.
+        setTimeout(() => {
+            if (carryRef.current === current && document.activeElement !== handleOf(current.id)) {
+                cancel(current, false);
+            }
+        }, 0);
+    };
+
+    const stuck = (index: number, key: ReorderKey) => reorderTarget(index, key, fixed) === index;
+
+    const moveBy = (item: T, which: 'up' | 'down') => {
+        if (carry !== null) cancel(carry, false);
+        const index = items.findIndex((entry) => entry.id === item.id);
+        const key: ReorderKey = which === 'up' ? 'ArrowUp' : 'ArrowDown';
+        const target = reorderTarget(index, key, fixedOf(items));
+        if (index < 0 || target === index) return;
+        onReorder?.(moveItem(items, index, target));
+        say(formatLabel(labels.sortableListMoved, { position: target + 1, count: items.length }));
+        pendingFocus.current = { id: item.id, which };
+    };
+
+    return (
+        <div
+            {...rest}
+            ref={(node) => {
+                root.current = node;
+                if (typeof ref === 'function') ref(node);
+                else if (ref) ref.current = node;
+            }}
+            data-slot="sortable-list"
+            className={className}
+        >
+            <ul aria-label={label} className={SORTABLE_LIST}>
+                {shown.map((item, index) => {
+                    const lifted = carry?.id === item.id;
+                    return (
+                        <li
+                            key={item.id}
+                            data-slot="sortable-list-item"
+                            data-item={item.id}
+                            className={cn(
+                                SORTABLE_ROW,
+                                SORTABLE_ROW_SURFACE[surface],
+                                surface === 'card' && index > 0 && !lifted
+                                    ? SORTABLE_ROW_RULE
+                                    : undefined,
+                                lifted ? SORTABLE_ROW_LIFTED : undefined,
+                            )}
+                        >
+                            {item.fixed ? (
+                                <>
+                                    <span
+                                        data-slot="sortable-list-fixed"
+                                        aria-hidden="true"
+                                        className={SORTABLE_FIXED}
+                                    >
+                                        <LockIcon className={SORTABLE_FIXED_ICON} />
+                                    </span>
+                                    <span className="sr-only">
+                                        {formatLabel(labels.sortableListFixed, {
+                                            label: item.label,
+                                        })}
+                                    </span>
+                                </>
+                            ) : (
+                                <button
+                                    type="button"
+                                    data-slot="sortable-list-handle"
+                                    aria-label={handleName(item, index)}
+                                    aria-describedby={`${uid}-instructions`}
+                                    aria-pressed={lifted ? 'true' : 'false'}
+                                    className={SORTABLE_HANDLE}
+                                    onKeyDown={(event) => onHandleKeyDown(event, item, index)}
+                                    onKeyUp={(event) => {
+                                        // Space already acted on keydown; the click a button makes
+                                        // on its keyup is not another press.
+                                        if (event.key === ' ') event.preventDefault();
+                                    }}
+                                    onClick={() => onHandleClick(item, index)}
+                                    onBlur={() => onHandleBlur(item)}
+                                >
+                                    <GripVerticalIcon />
+                                </button>
+                            )}
+                            <div className={SORTABLE_CONTENT}>
+                                {renderItem ? renderItem(item, { index, lifted }) : item.label}
+                            </div>
+                            {moveButtons && !item.fixed ? (
+                                <span data-slot="sortable-list-move" className={SORTABLE_MOVE}>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        aria-label={formatLabel(labels.sortableListMoveUp, {
+                                            label: item.label,
+                                        })}
+                                        disabled={stuck(index, 'ArrowUp')}
+                                        onClick={() => moveBy(item, 'up')}
+                                    >
+                                        <ChevronUpIcon />
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        aria-label={formatLabel(labels.sortableListMoveDown, {
+                                            label: item.label,
+                                        })}
+                                        disabled={stuck(index, 'ArrowDown')}
+                                        onClick={() => moveBy(item, 'down')}
+                                    >
+                                        <ChevronDownIcon />
+                                    </Button>
+                                </span>
+                            ) : null}
+                        </li>
+                    );
+                })}
+            </ul>
+            <span id={`${uid}-instructions`} className="sr-only">
+                {labels.sortableListInstructions}
+            </span>
+            {carry !== null ? (
+                <div data-slot="sortable-list-hint" className={SORTABLE_HINT}>
+                    <span className={SORTABLE_HINT_GROUP}>
+                        <Keycap keys={['↑']} />
+                        <Keycap keys={['↓']} />
+                        {labels.sortableListHintMove}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className={SORTABLE_HINT_GROUP}>
+                        <Keycap keys={[labels.sortableListKeySpace]} />
+                        {labels.sortableListHintDrop}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className={SORTABLE_HINT_GROUP}>
+                        <Keycap keys={['Esc']} />
+                        {labels.sortableListHintCancel}
+                    </span>
+                </div>
+            ) : null}
+            <span
+                data-slot="sortable-list-live"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                className="sr-only"
+            >
+                {announcement}
+            </span>
+        </div>
+    );
+}

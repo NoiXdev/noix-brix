@@ -3731,3 +3731,112 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 - **A pager past the cap ("Show all") draws its row from the pages it is given.** Shown all at
   once the list has one page and the row is `1` alone; past the cap the arrows and the row walk
   the remaining pages, as the arrows did.
+
+## SortableList
+
+- **The pointer drag engine is on `main` and nothing wires it in yet.** `createPointerDrag`
+  (ADR 0028) and the keyboard carry of `SortableList`, `Board` and `RepeatableRows` arrived in
+  separate merges and share no code. Wiring them is a follow-up: the engine's
+  `{ container, index, before }` target maps onto the carry's `{ after, before, slot }` place
+  (`before` and `slot` carry over, `after` is the item ahead), and since the engine cancels
+  Escape in the window's capture phase too, its `onCancel` has to end the carry, because the
+  family's own key handler will not see that Escape. No exported name collides.
+- **Pointer dragging is not built.** A list is reordered by the handle's keys and the move buttons
+  only; the drop line, the ghost, auto-scroll and the touch press wait for the drag engine.
+- **The focus is put back after every move.** A keyed re-render moves the row's DOM node, which
+  drops the focus in a browser; the list focuses the handle (or the move button) again after the
+  render. A screen reader may therefore read the handle's name again beside the live region. Not
+  heard with a real screen reader.
+- **A carry ends when the focus leaves the handle by anything but Tab**, checked on a zero-delay
+  timer after the blur (later than the refocus after a move). A focus that leaves to nothing (a
+  press on the page's background) also cancels, which a person who wanted to keep carrying would
+  not expect. Measured in jsdom only.
+- **The Escape guard is a capture listener on `window`** while an item is carried, as the data
+  table's, because the React dialog's and panel's layers listen on the document in the capture
+  phase. It cancels the default of an Escape aimed inside the list only.
+- **The same announcement twice is made different by a trailing no-break space**, so a clamped
+  move at an end is read again. Not heard with a real screen reader.
+- **The sortable list pages were not looked at in a browser, and the `?dev` instrument was not run
+  on them.** The figures are the contract gate's.
+- **The dropped line is said on the drop, not on the caller's acceptance**: a caller that refuses
+  the new order leaves the rows where they were under a line that says otherwise.
+- **A fixed row reads its name twice**: the hidden "Job, fixed in place" is followed by the content.
+- **A move button can be left focused and disabled** by a caller that applies the order later (a
+  server round trip); `aria-disabled` on the move buttons would end it.
+- **The lifted row's outset `ring-2` is 2px outside the row and the list pays no room for it**:
+  inside a `Card` or a scroller the first and last row's edge may be cut. Not seen in a browser.
+- **Tab keeps a move where every other way of leaving the handle cancels**, as built and as the
+  page says; whether it should is with the owner.
+- **A carried item that the caller removes is announced as cancelled "back at" its last place**,
+  which is no longer a place in the list.
+
+## Board
+
+- **Three of the board's grounds are not contract entries**, because the gate has no shape for
+  them (OD21). The over-limit count, `--warning-on-wash` on a 10% warning wash laid over the 40%
+  tray, is a wash over a wash: 6.72 9.12 6.72 8.25 6.69 8.65 on the page. The tray's over-limit
+  edge, `--warning` against the tray, and a card's 10% ring against the tray need an indicator
+  whose `against` is a wash: 4.85 9.80 4.85 8.98 4.84 9.30 and 1.24 1.31 1.23 1.32 1.22 1.30 (the
+  ring is decoration, as every card's ring is). All three are the page's figures, not the gate's.
+- **Pointer dragging is not built.** Cards are moved by the keyboard only; the drop slot, its
+  indicator (`--primary` against the tray, 9.03 12.34 9.32 6.46 5.58 7.59 on the page), the ghost,
+  auto-scroll and the touch press wait for the drag engine.
+- **A control inside a card keeps its own keys and presses**, and the card acts only on a key or
+  press aimed at itself or its grip; how a card that holds a link should look and read still needs
+  a mockup.
+- **The board at phone width is the desktop board**, scrolling sideways; one column at a time
+  needs a mockup.
+- **A carry ends when the focus leaves the card by anything but Tab**, on a zero-delay timer after
+  the blur, as in the sortable list. Measured in jsdom only.
+- **While the caller has not answered a drop, the board shows the card where it was dropped and
+  ignores the keys on its cards.** A caller whose answer never settles leaves the board in that
+  state.
+- **The board pages were not looked at in a browser, and the `?dev` instrument was not run on
+  them.** The figures are the contract gate's.
+- **Two more readings on the tray are in no entry**, computed with `contrast.ts` over the 40% tray
+  (house order): a card's focus ring, `--ring` against the tray, 9.03 12.34 9.32 6.46 3.16 7.59, so
+  noix light clears 3:1 by 0.16; and the card's fill against the tray, 1.03 1.02 1.03 1.00 1.04
+  1.01, so in graphite dark a card is told from the tray by its 1.32 ring alone. The two pairs on
+  the tray were measured over the page only, not with the tray over a card or a popover.
+- **A focus move re-renders the whole board** and the tab stop is worked out per card; not measured
+  at hundreds of cards per column.
+- **"1 cards"**: `boardCount` has one form; `countLabel` is the way to a singular. The strip reads
+  "collapsed" twice (its name and `aria-expanded`), and the open column's button carries no
+  `aria-expanded`; both are the page's wording.
+- **The strip is as tall as the tallest column and keeps the neutral count past its limit**, where
+  the page draws it content-high; a folded column over its limit shows no warning.
+- **Announcements**: the over-limit sentence is said on every step inside a full column; a key
+  that cannot move repeats the same line; both regions keep their last line; without `onMove` a
+  card is announced dropped before it snaps back.
+- **A column added, removed or reordered while a drop is pending** is not followed: the pending
+  columns are a copy taken at the drop. A carry ends when its column goes or folds.
+- **Whether a press opens a card once pointer drag exists**, and where the collapse button sits in
+  the DOM (after the cards, or in the header as the page's markup has it), are with the owner.
+
+## RepeatableRows and KeyValueRows
+
+- **Pointer dragging of a row is not built**; the handle moves a row by the keyboard only.
+- **The view switch cannot sit beside the field's label**, so it sits at the top of the family's
+  box. A `FormField` slot for a control beside its label would move it there.
+- **A row at phone width is the desktop row**; the key above the value needs a mockup.
+- **A value with rows added or removed is matched by content, and an empty row goes with it**
+  (core's `reconcileDrafts`): two rows with the same content swap keys if the caller swaps them in
+  the same change that adds or removes one, and the empty row on screen is dropped. An echo of the
+  field's own value, copied or not, keeps every key and the empty row.
+- **The value is the truth, in both packages, so a late echo resets what was typed since**: a
+  caller that answers a change after the next render (a timer, a request) shows its own value
+  until then, as any controlled field does. A value equal to what the rows draw changes nothing.
+- **`min` counts the rows on screen, empty ones included**, so with one real row and one empty one
+  under `min: 1` the real row can be removed and the value is `[]` (review F11).
+- **`min`, `max` and `validate` do not apply to what the text view parses to**, and a paste can
+  pass `max` (review F10). The text is written again when the caller changes the rows while it
+  is shown, and only while it parses.
+- **`KeyValueRows`: a name that holds `=` does not survive the text view** (`a=b` and `c` is
+  written `a=b=c` and read back as `a` and `b=c`; review F10).
+- **The rows page draws no instruction line for the handle**, so the handle's `aria-describedby`
+  names a hidden one of its own, the sortable list's wording (review F5).
+- **"Dropped at position N" is said before the caller answers**, as in the sortable list.
+- **The view switch's place beside the label is the owner's** (review F9): a `FormField` slot at
+  the label's end, or a controlled `view`.
+- **The repeatable rows pages were not looked at in a browser, and the `?dev` instrument was not
+  run on them.**

@@ -280,6 +280,11 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   and `aria-invalid` mark it, and `name` writes the value into a hidden input for a native form.
   Tab lands on the chosen option once, the arrow keys move and choose and wrap, Home and End jump,
   Space chooses and Enter does nothing. A disabled option is skipped and its `reason` is read with it.
+- `SortableList`, with the type `SortableItem` (`id`, `label`, `fixed`, `note`): a list a person
+  puts in order. `items` in, the new order out through `onReorder`; `renderItem` draws a row's
+  content. On a handle Space or Enter picks an item up, the arrow keys, Home and End move it,
+  Space or Enter drops it and Escape puts it back without closing a dialog or panel around it.
+  `moveButtons` adds a move-up and a move-down button per row. Pointer dragging is not built yet.
 - `Rating`: a row of stars, one to `stars` given or none yet. `value`, `defaultValue` and
   `onValueChange` hold the score, and `null` is none. Editable it is one tab stop, a slider the
   arrow keys, Home, End, Backspace and Delete step; `readonly` makes it a static image. `icon`

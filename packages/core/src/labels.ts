@@ -740,6 +740,102 @@ export interface UiLabels {
     statusDotNeutral: string;
     /** A status dot's state word when the state is active, the `info` tone. */
     statusDotInfo: string;
+    /** A sortable list's handle; `{label}` is the item, `{position}` and `{count}` its place. An item's note follows after a comma. */
+    sortableListHandle: string;
+    /** The hidden line that describes every handle of a sortable list. */
+    sortableListInstructions: string;
+    /** Read in place of the handle of an item that cannot move; `{label}` is the item. */
+    sortableListFixed: string;
+    /** Announced when an item is picked up; `{label}`, `{position}`, `{count}`. */
+    sortableListPickedUp: string;
+    /** Announced after each move of a picked-up item, and after a move button; `{position}`, `{count}`. */
+    sortableListMoved: string;
+    /** Announced when a picked-up item is put down; `{label}`, `{position}`, `{count}`. */
+    sortableListDropped: string;
+    /** Announced when a move is cancelled and the item is back; `{label}`, `{position}`, `{count}`. */
+    sortableListCancelled: string;
+    /** Announced when a carry ends because the caller removed the carried item; `{label}`. */
+    sortableListRemoved: string;
+    /** A sortable list's move-up button; `{label}` is the item. */
+    sortableListMoveUp: string;
+    /** A sortable list's move-down button; `{label}` is the item. */
+    sortableListMoveDown: string;
+    /** The visible hint beside the arrow keys while an item is picked up. */
+    sortableListHintMove: string;
+    /** The visible hint beside the Space key while an item is picked up. */
+    sortableListHintDrop: string;
+    /** The visible hint beside the Escape key while an item is picked up. */
+    sortableListHintCancel: string;
+    /** The name printed on the Space key cap in a sortable list's hint. */
+    sortableListKeySpace: string;
+    /** The spoken name of a board column's count; `{count}` is the number of cards. */
+    boardCount: string;
+    /** The spoken name of a board column's count when the column has a limit; `{count}`, `{limit}`. */
+    boardCountLimit: string;
+    /** The line under a board column's header past its limit; `{over}` is how many over, `{limit}` the limit. */
+    boardOverLimit: string;
+    /** Announced after a move into a board column past its limit; `{column}`, `{limit}`. */
+    boardOverLimitMove: string;
+    /** Announced when a board card is picked up; `{card}`, `{column}`, `{position}`, `{count}`. */
+    boardPickedUp: string;
+    /** Announced after each move of a carried board card; `{column}`, `{position}`, `{count}`. */
+    boardMovedTo: string;
+    /** Announced when a carried board card is put down; `{card}`, `{column}`, `{position}`, `{count}`. */
+    boardDropped: string;
+    /** Announced when a board move is cancelled; `{card}`, `{column}`. */
+    boardCancelled: string;
+    /** Announced when a carry ends because the caller removed the carried card; `{card}`. */
+    boardRemoved: string;
+    /** Announced, assertively, when the caller refuses a board move; `{card}`, `{reason}`. */
+    boardRefused: string;
+    /** The line drawn at the foot of the column that refused a board move; `{card}`, `{reason}`. */
+    boardRefusedLine: string;
+    /** A board column's collapse button; `{column}` is its title. */
+    boardCollapse: string;
+    /** A collapsed board column's strip, a button that opens it; `{column}`, `{count}` the count's spoken name. */
+    boardCollapsed: string;
+    /** What an empty board column says when it gives no text of its own. */
+    boardEmpty: string;
+    /** The hidden line that describes every card of a board. */
+    boardInstructions: string;
+    /** A board card's handle, a button that picks the card up and drops it; `{card}` its name. */
+    boardHandle: string;
+    /** The button after a list of repeatable rows that adds one. */
+    repeatableRowsAdd: string;
+    /** The count beside the add button when there is a most; `{count}`, `{max}`. */
+    repeatableRowsCount: string;
+    /** Appended to the count when there is a fewest; `{min}`. */
+    repeatableRowsAtLeast: string;
+    /** A row's remove button; `{index}` is the row's number. */
+    repeatableRowsRemove: string;
+    /** A row's remove button when the row has a name; `{index}`, `{label}`. */
+    repeatableRowsRemoveNamed: string;
+    /** Announced after a row is added; `{index}`. The row's name follows after a colon. */
+    repeatableRowsAdded: string;
+    /** Announced after a row is removed; `{index}`. The row's name follows after a colon. */
+    repeatableRowsRemoved: string;
+    /** The name of a row's group; `{index}`, `{count}`. */
+    repeatableRowsRow: string;
+    /** The name of a row's control; `{column}` is the column's heading, `{index}` the row's number. */
+    repeatableRowsFieldName: string;
+    /** A row's reorder handle; `{index}`. The row's name follows after a colon. */
+    repeatableRowsReorder: string;
+    /** What a list of repeatable rows says while it holds none. */
+    repeatableRowsEmpty: string;
+    /** The view switch's segment for the rows. */
+    repeatableRowsViewRows: string;
+    /** The view switch's segment for the text. */
+    repeatableRowsViewText: string;
+    /** The name of the view switch; `{label}` is the field's label. */
+    repeatableRowsViewLabel: string;
+    /** The name of the text view; `{label}` is the field's label. */
+    repeatableRowsTextName: string;
+    /** The heading of a key-value row's first column. */
+    keyValueRowsKey: string;
+    /** The heading of a key-value row's second column. */
+    keyValueRowsValue: string;
+    /** A line of the key-value text view without a `=`; `{line}` is its number. */
+    keyValueRowsLineError: string;
 }
 
 /**
@@ -1133,6 +1229,56 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     statusDotDanger: 'down',
     statusDotNeutral: 'unknown',
     statusDotInfo: 'active',
+    sortableListHandle: 'Reorder {label}, position {position} of {count}',
+    sortableListInstructions:
+        'Press Space or Enter to pick up. Arrow keys move. Space or Enter drops. Escape cancels.',
+    sortableListFixed: '{label}, fixed in place',
+    sortableListPickedUp: '{label} picked up, position {position} of {count}.',
+    sortableListMoved: 'Position {position} of {count}.',
+    sortableListDropped: '{label} dropped at position {position} of {count}.',
+    sortableListCancelled: 'Cancelled. {label} is back at position {position} of {count}.',
+    sortableListRemoved: '{label} was removed.',
+    sortableListMoveUp: 'Move {label} up',
+    sortableListMoveDown: 'Move {label} down',
+    sortableListHintMove: 'move',
+    sortableListHintDrop: 'drop',
+    sortableListHintCancel: 'cancel',
+    sortableListKeySpace: 'Space',
+    boardCount: '{count} cards',
+    boardCountLimit: '{count} cards, limit {limit}',
+    boardOverLimit: '{over} over the limit of {limit}',
+    boardOverLimitMove: '{column} is over its limit of {limit}.',
+    boardPickedUp: '{card} picked up, {column}, position {position} of {count}.',
+    boardMovedTo: '{column}, position {position} of {count}.',
+    boardDropped: '{card} dropped in {column}, position {position} of {count}.',
+    boardCancelled: 'Cancelled. {card} is back in {column}.',
+    boardRemoved: '{card} was removed.',
+    boardRefused: '{card} was not moved: {reason}',
+    boardRefusedLine: '{card} cannot go here: {reason}',
+    boardCollapse: 'Collapse {column}',
+    boardCollapsed: '{column}, {count}, collapsed',
+    boardEmpty: 'No cards here yet.',
+    boardInstructions:
+        'Press Space to pick up. Arrow keys move. Space drops. Escape cancels. Enter opens.',
+    boardHandle: 'Move {card}',
+    repeatableRowsAdd: 'Add a row',
+    repeatableRowsCount: '{count} of {max}',
+    repeatableRowsAtLeast: ' (at least {min})',
+    repeatableRowsRemove: 'Remove row {index}',
+    repeatableRowsRemoveNamed: 'Remove row {index}: {label}',
+    repeatableRowsAdded: 'Row {index} added',
+    repeatableRowsRemoved: 'Row {index} removed',
+    repeatableRowsRow: 'Row {index} of {count}',
+    repeatableRowsFieldName: '{column}, row {index}',
+    repeatableRowsReorder: 'Reorder row {index}',
+    repeatableRowsEmpty: 'No rows yet.',
+    repeatableRowsViewRows: 'Rows',
+    repeatableRowsViewText: 'Text',
+    repeatableRowsViewLabel: 'Edit {label} as',
+    repeatableRowsTextName: '{label} as text',
+    keyValueRowsKey: 'Name',
+    keyValueRowsValue: 'Value',
+    keyValueRowsLineError: 'Line {line}: a row needs a = between the name and the value.',
 });
 
 /** Fills `{name}` placeholders in a label template; an unknown placeholder stays as written. */

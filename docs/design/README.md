@@ -3600,3 +3600,126 @@ Deviations from the page:
 - **The threshold is 30rem (480px) of the whole pager, not about 300px.** The container is the
   pager's root, which also holds the range and the size switch; 300px was the width of the nav
   alone. Measured from the class strings only, not in a browser.
+
+## SortableList (`stage-3b-inputs.html`, "SortableList")
+
+Shipped in both packages as the family `sortable-list` (`SortableList`, type `SortableItem`), in the
+barrel, with core's `moveItem`, `reorderTarget` and `reorderKeyAction` (`reorder.ts`). The keyboard
+picture is the one built: a handle per row, a picked-up row with a 2px `--primary` edge and a
+shadow and **no wash** (a 5% wash put `--muted-foreground` at 4.36), the hint bar under the list
+while an item is carried, and the move buttons at the row's end. On a card the rows are divided by
+an inset `--border` rule; in a popover (`surface="popover"`) they are not.
+
+**Contract.** One new enforced indicator, `--muted-foreground` against `--popover` (the grip and a
+fixed item's lock in a panel), 4.74 6.93 5.60 7.20 5.54 7.61 on the gate (the page wrote 6.94 for
+kingfisher dark). The grip on a card and the lifted edge on a card and in a popover are existing
+entries, which now name the family as a site.
+
+**Where it departs from the mockup and from the brief.**
+
+- **Pointer dragging is not built**, so neither is anything that only a drag draws: the drop line
+  (alternative A), the 40% ghost, the dragged copy, auto-scroll and `cursor-grab` on a handle. They
+  wait for the drag engine.
+- **The handle carries `aria-pressed="false"` at rest** (OD18): the page draws the attribute only
+  while an item is picked up. It is a toggle button from the first reading.
+- **A press on the handle toggles too.** A pointer press, or a screen reader's own activation (which
+  sends a click, not the keys), picks the item up and puts it down, so the carry works without a
+  keyboard event. Space and Enter cancel the click their keys would make.
+- **The row's content sits in `flex min-w-0 flex-1 items-center gap-2`**, not a bare `min-w-0
+flex-1`, so a caller's checkbox and name lie in a line as in the page's column menu.
+- **The Space key cap reads the label contract's word** (`sortableListKeySpace`, "Space" /
+  "Leertaste"), a key the spec does not name: a German screen otherwise prints an English key.
+- **The fixed item's hidden text is the label contract's** ("Job, fixed in place"), not the page's
+  ", always shown, stays first", which is the column menu's own wording.
+
+## Board (`stage-3b-inputs.html`, "Board")
+
+Shipped in both packages as the family `board` (`Board`, types `BoardColumn`, `BoardCard`,
+`BoardMove`, `BoardMoveAnswer`), in the barrel, with core's `boardTarget` (`reorder.ts`) for the
+second axis. The column is alternative A, the tray: a 40% `--muted` wash, with the heading and the
+count in the header and the family's card shell (the `Card` surface at 10px radius, its 10% ring
+and a 2px shadow) around the caller's content. Past its limit the count takes the warning tone, a
+line says so in words and the tray a 1px inset `--warning` edge; a refused move leaves a
+`--destructive` line at the foot of the column that refused it for 6 seconds or until the next
+move. A folded column is a 44px strip, a button with its count above its title.
+
+**Contract.** Two enforced pairs on the tray over the page: the refusal line, `--destructive`, 4.74
+6.36 6.35 5.83 5.48 6.93, and the over-limit line, `--warning-on-wash`, 7.69 10.94 7.69 10.03 7.67
+10.39, which clears 4.5 everywhere, so it is drawn in that ink as the page draws it. The heading and
+the empty line rely on the 40% `--muted` entries already in the file. Three grounds the gate cannot
+express are in `docs/residuals.md`.
+
+**Where it departs from the mockup and from the brief.**
+
+- **Pointer dragging is not built**, so neither is the drop slot (the dashed `--primary` gap), the
+  40% ghost of a dragged card, auto-scroll or `cursor-grab`. A carry by keyboard moves the card
+  itself, lifted, into its new place, which the page did not draw (its "Not shown" line).
+- **A press on a card opens it**, as Enter does (`open` / `onCardOpen`), and a press on the carried
+  card drops it. The brief names Enter only; without a drag a pointer user has no other way to act
+  on a card.
+- **Enter drops a carried card as Space does**, as in the sortable list.
+- **The collapse button comes after the cards in the DOM**, placed at the header's end
+  (`absolute end-2.5 top-2.5`, with `pe-8` kept free in the header), so the tab order is the card
+  stop and then the button, as the brief orders it, while a screen reader reads the heading and
+  the count first.
+- **The count is drawn `aria-hidden` beside a hidden name** ("5 cards, limit 4"), not named with
+  `aria-label` on a `span`, which a generic element does not take.
+- **The refusal is announced in a second live region**, `role="alert"` (`board-alert`), beside the
+  polite one, because a region's politeness cannot be switched reliably while it is in the page.
+- **The column takes `shrink-0`**, so its fixed width holds in the scrolling row.
+- **The focused carried card shows the recipe ring** (`--ring` with its gap) over the lifted 2px
+  `--primary` edge, because the card is the focus target; the turn and the deeper shadow say it is
+  lifted.
+- **Two label keys beyond the brief**: `boardRefusedLine`, the drawn line ("#1045 cannot go here:
+  it has no parts on order.", the page's words), and `boardInstructions`, the hidden description of
+  every card.
+- **A move into an over-limit column is announced on every step inside it**, not only on entering,
+  so a person who carries a card down a full column still hears that it is full.
+- **Every card draws a grip the page does not** (the fix wave's ruling on what a card is to a
+  screen reader, an owner item): a `button` named "Move #1045" (`boardHandle`), before the
+  caller's content, drawn as the sortable list draws its handle (24px tall, 20px wide,
+  `--muted-foreground`, the recipe's outset ring inside the card's padding). It is not a tab stop,
+  the card is; a press or Space or Enter on it lifts and drops the card, so a screen reader in
+  browse mode or on a touch screen, which turns Space on a list item into a click, can move a card.
+  The card's own press still opens it. The card shell is a flex row for it (`flex items-start
+gap-1`), and the caller's content keeps its grid with `gap-1.5` in a wrapper.
+- **A control the caller puts in a card keeps its own keys and presses**; the card acts only on a
+  key or press aimed at itself or its grip.
+- **ArrowLeft and ArrowRight follow the reading direction**: in a right-to-left board ArrowLeft
+  goes to the next column.
+
+## RepeatableRows and KeyValueRows (`stage-3b-inputs.html`, "RepeatableRows")
+
+Shipped in both packages as the family `repeatable-rows` (`RepeatableRows`, `KeyValueRows`, types
+`RepeatableRowsColumn`, `RepeatableRowsField`, `RepeatableRowsParse`, `RowErrors`, `KeyValueRow`),
+in the barrel, with a new `Trash2Icon` in the icon door of both packages. The header and every row
+are one grid template (the handle's `1.5rem` with `reorder`, the columns' tracks, `2rem` for the
+remove button); the headings are hidden from assistive technology, and every control is named by
+its column and its row instead. The text view is alternative A, the segmented switch (OD16).
+
+**Contract.** No new entry. The headings, the count and the empty line are `--muted-foreground`
+on the page or a card, a field message `--destructive` there, the switch is `SegmentedChoice`'s
+pairing and the empty state's dashed edge is the recorded `--border` entry.
+
+**Where it departs from the mockup and from the brief.**
+
+- **The view switch sits at the top of the family's own box**, at its end, not beside the field's
+  label: a family cannot reach into the `FormField` that holds it.
+- **A row's caller-drawn controls are the row grid's items** (a `display: contents` wrapper), so a
+  field message is placed under its own column on the row's second line and a row message spans the
+  row below it.
+- **A row message alone does not set `aria-invalid`**: it joins every control's description, and
+  only a field entry marks a control invalid.
+- **Remove moves the focus to the remove button of the row that took the removed one's place**
+  (the same column of that row), else the row above's, else the add button; at `min`, where the
+  remove buttons are disabled, to that row's first control.
+- **The row's name in the announcements and the reorder handle is appended after a colon** to the
+  label contract's line ("Row 3 removed: Chain"), not a second key per line, as the brief writes
+  the added and removed lines. Two keys beyond the brief name a control and a handle:
+  `repeatableRowsFieldName` ("{column}, row {index}") and `repeatableRowsReorder`.
+- **The count says "{count} of {max}" only when there is a `max`**; a `min` alone draws no count.
+- **`validate` runs over every row on screen, empty ones included**, in screen order, so its
+  answers line up with the rows the person sees.
+- **The handle carries `aria-pressed`**, as the sortable list's, and moves the row with that
+  family's keyboard and announcements.
+- **The text view writes the value, not the drafts**: an empty draft row is left out of the text.

@@ -23,6 +23,8 @@ import { ListOrderedIcon } from './ListOrderedIcon';
 import { LoaderCircleIcon } from './LoaderCircleIcon';
 import { LockIcon } from './LockIcon';
 import { ArrowDownToLineIcon } from './ArrowDownToLineIcon';
+import { Trash2Icon } from './Trash2Icon';
+import { GripVerticalIcon } from './GripVerticalIcon';
 import { ArrowRightIcon } from './ArrowRightIcon';
 import { DownloadIcon } from './DownloadIcon';
 import { CopyIcon } from './CopyIcon';
@@ -82,6 +84,8 @@ const ICONS = [
     ['InfoIcon', InfoIcon],
     ['InboxIcon', InboxIcon],
     ['LockIcon', LockIcon],
+    ['Trash2Icon', Trash2Icon],
+    ['GripVerticalIcon', GripVerticalIcon],
     ['ItalicIcon', ItalicIcon],
     ['LinkIcon', LinkIcon],
     ['ListIcon', ListIcon],

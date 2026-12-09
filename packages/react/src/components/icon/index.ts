@@ -70,3 +70,5 @@ export { ChevronsUpDownIcon } from './ChevronsUpDownIcon';
 export { MenuIcon } from './MenuIcon';
 export { FilterIcon } from './FilterIcon';
 export { WifiOffIcon } from './WifiOffIcon';
+export { GripVerticalIcon } from './GripVerticalIcon';
+export { Trash2Icon } from './Trash2Icon';

@@ -31,6 +31,7 @@ import DiffView from './components/diff-view/DiffView.vue';
 import Timeline from './components/timeline/Timeline.vue';
 import RadioGroup from './components/radio-group/RadioGroup.vue';
 import ChoiceCards from './components/radio-group/ChoiceCards.vue';
+import SortableList from './components/sortable-list/SortableList.vue';
 import Chip from './components/chip/Chip.vue';
 import DescriptionList from './components/description-list/DescriptionList.vue';
 import JsonViewer from './components/json-viewer/JsonViewer.vue';
@@ -1530,6 +1531,18 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'sortable-list',
+        part: 'a handle',
+        mount: () =>
+            h(SortableList, {
+                items: [{ id: 'lube', label: 'Lube chain' }],
+                label: 'Checklist',
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="sortable-list-handle"]'),
+        event: 'click',
+    },
+    {
         family: 'change-diff',
         part: 'the show more button',
         mount: () =>
@@ -1797,6 +1810,8 @@ const ANCESTOR: Record<string, string> = {
         'The toolbar buttons and the editing surface act; a consumer listener lands on the root.',
     'segmented-choice':
         'Each option acts; a consumer listener lands on the group around the options.',
+    'sortable-list':
+        'A handle and the move buttons act; a consumer listener lands on the root around the list.',
     'split-button': 'The two buttons act; a consumer listener lands on the group around them.',
     stepper:
         "A step's button acts, a press on it runs the button's own first; a consumer listener lands on the list around the steps.",
@@ -2295,6 +2310,7 @@ describe('the families', () => {
             'rating',
             'rich-editor',
             'segmented-choice',
+            'sortable-list',
             'split-button',
             'stepper',
             'tabs',

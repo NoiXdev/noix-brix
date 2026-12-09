@@ -70,3 +70,5 @@ export { default as ChevronsUpDownIcon } from './ChevronsUpDownIcon.vue';
 export { default as MenuIcon } from './MenuIcon.vue';
 export { default as FilterIcon } from './FilterIcon.vue';
 export { default as WifiOffIcon } from './WifiOffIcon.vue';
+export { default as GripVerticalIcon } from './GripVerticalIcon.vue';
+export { default as Trash2Icon } from './Trash2Icon.vue';

@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "family": "sortable-list",
+  "title": "Sortable list",
+  "group": "Data",
+  "summary": "A list a person puts in order, by keyboard on each row's handle and, with `moveButtons`, by a pair of buttons at the row's end.",
+  "playground": {
+    "vue": "/sortable-list",
+    "react": "/sortable-list"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SortableList",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A list a person puts in order, by keyboard on each row's handle and, with `moveButtons`, by a pair of buttons at the row's end. The order is the caller's: `items` in, the new order out as `reorder`; the list never adds or removes an item, so a hidden item keeps its place.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "readonly T[]",
+            "required": true,
+            "default": null,
+            "description": "The items in their current order. The caller owns it and takes the new one from `reorder`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the list for a screen reader.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "surface",
+            "type": "'card' | 'popover'",
+            "required": false,
+            "default": "'card'",
+            "description": "The ground the list sits on: rows are divided by a rule on a `card`, not in a `popover`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "moveButtons",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a move-up and a move-down button at the end of every free row.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "reorder",
+            "payload": "items: T[]",
+            "description": "The new order, after a drop that changed it or a press on a move button.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "item",
+            "props": "{ item: T; index: number; lifted: boolean }",
+            "description": "A row's content, after the handle; the item's label when not given."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["SortableItem"],
+    "example": "<script setup lang=\"ts\">\nimport { SortableList, type SortableItem } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst steps = ref<SortableItem[]>([\n    { id: 'frame', label: 'Inspect frame' },\n    { id: 'wheels', label: 'True wheels' },\n    { id: 'lube', label: 'Lube chain' },\n    { id: 'brakes', label: 'Adjust brakes' },\n    { id: 'ride', label: 'Test ride' },\n]);\n</script>\n\n<template>\n    <SortableList\n        :items=\"steps\"\n        label=\"Repair checklist\"\n        move-buttons\n        @reorder=\"(next) => (steps = next)\"\n    />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SortableList",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A list a person puts in order, by keyboard on each row's handle and, with `moveButtons`, by a pair of buttons at the row's end. The order is the caller's: `items` in, the new order out as `onReorder`; the list never adds or removes an item, so a hidden item keeps its place.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "readonly T[]",
+            "required": true,
+            "default": null,
+            "description": "The items in their current order. The caller owns it and takes the new one from `onReorder`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the list for a screen reader.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "surface",
+            "type": "'card' | 'popover'",
+            "required": false,
+            "default": "'card'",
+            "description": "The ground the list sits on: rows are divided by a rule on a `card`, not in a `popover`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "moveButtons",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a move-up and a move-down button at the end of every free row.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onReorder",
+            "type": "(items: T[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The new order, after a drop that changed it or a press on a move button.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "renderItem",
+            "type": "(item: T, state: { index: number; lifted: boolean }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A row's content, after the handle; the item's label when not given.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["SortableItem"],
+    "example": "import { SortableList, type SortableItem } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst STEPS: SortableItem[] = [\n    { id: 'frame', label: 'Inspect frame' },\n    { id: 'wheels', label: 'True wheels' },\n    { id: 'lube', label: 'Lube chain' },\n    { id: 'brakes', label: 'Adjust brakes' },\n    { id: 'ride', label: 'Test ride' },\n];\n\nexport function Example() {\n    const [steps, setSteps] = useState(STEPS);\n    return <SortableList items={steps} label=\"Repair checklist\" moveButtons onReorder={setSteps} />;\n}\n"
+  }
+}

@@ -2238,6 +2238,78 @@
         "types": ["RelativeTimeOptions", "RelativeTimeRefreshOptions", "RelativeTimeText"]
       },
       {
+        "id": "reorder",
+        "title": "Reorder",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "boardTarget",
+            "kind": "function",
+            "signature": "(position: BoardPosition, key: BoardKey, counts: readonly number[], collapsed: readonly boolean[], carrying: boolean) => BoardPosition",
+            "value": null,
+            "description": "Where a card goes for `key` on a board, as the second axis of `reorderTarget`. `counts` holds the number of cards in each column as the board shows them (a carried card counts in the column it is shown in), and `collapsed` which columns are folded to a strip."
+          },
+          {
+            "name": "carryEscapeGuard",
+            "kind": "function",
+            "signature": "(root: () => Element | null, onEscape?: (event: KeyboardEvent) => void) => CarryEscapeGuard",
+            "value": null,
+            "description": "The Escape guard of a carried item, which never cancels an Escape that ends nothing. While armed, an Escape aimed anywhere inside `root()`, a control the caller put in an item included, is cancelled in the window's capture phase, before any listener of the page sees it: a dialog's or a panel's layer dismisses only an Escape nobody cancelled, and a capture listener on `window` runs before every one on the document. `onEscape` is then called with it, which is where the family ends the carry, and its propagation is stopped, so no other listener hears it. Without `onEscape` the Escape goes on to the family's own key handler, which has to end the carry."
+          },
+          {
+            "name": "carryPlaceOf",
+            "kind": "function",
+            "signature": "<T>(shown: readonly T[], index: number, idOf: (item: T) => string) => CarryPlace",
+            "value": null,
+            "description": "The place of the item at `index` of `shown`, as `placeCarried` reads it."
+          },
+          {
+            "name": "isHeldCarryKey",
+            "kind": "function",
+            "signature": "(event: Pick<KeyboardEvent, \"key\" | \"repeat\">) => boolean",
+            "value": null,
+            "description": "Whether a key is a repeat the families ignore: a held Space or Enter picks up or drops once, on its first keydown; the arrows may repeat. A held Escape is `carryEscapeGuard`'s, which cancels the repeats of the one that ended a carry and no other."
+          },
+          {
+            "name": "moveItem",
+            "kind": "function",
+            "signature": "<T>(items: readonly T[], from: number, to: number) => T[]",
+            "value": null,
+            "description": "A copy of `items` with the item at `from` moved to `to`; the input is never changed. A `from` or `to` outside the list gives an unchanged copy."
+          },
+          {
+            "name": "placeCarried",
+            "kind": "function",
+            "signature": "<T>(others: readonly T[], carried: T, place: CarryPlace, idOf: (item: T) => string) => T[]",
+            "value": null,
+            "description": "The order shown while an item is carried, worked out from the list as it is now rather than from a copy taken when the carry began: `others` (the current items without the carried one) with `carried` placed by `place`. When the item before it has left the list, the one after it holds the place, and when both have, its last index does, clamped. So an item the caller removes during a carry is gone from the drop, and one it adds is in it."
+          },
+          {
+            "name": "reorderKeyAction",
+            "kind": "function",
+            "signature": "(key: string, lifted: boolean) => ReorderKeyAction | null",
+            "value": null,
+            "description": "What `key` (a `KeyboardEvent.key`) means on a handle. At rest Space and Enter pick the item up and every other key is not the handle's (`null`). While it is picked up Space and Enter drop it, Escape puts it back, the four move keys move it, and Tab drops it before the focus moves on."
+          },
+          {
+            "name": "reorderTarget",
+            "kind": "function",
+            "signature": "(index: number, key: ReorderKey, fixed: readonly boolean[]) => number",
+            "value": null,
+            "description": "Where the item at `index` goes for `key`, given which places hold a fixed item. ArrowUp and ArrowDown move one place; Home and End go to the first and the last free place. Nothing passes a fixed item: a move that would land on one, or beyond either end, leaves the index as it is, and a fixed item itself never moves."
+          }
+        ],
+        "types": [
+          "BoardKey",
+          "BoardPosition",
+          "CarryEscapeGuard",
+          "CarryPlace",
+          "ReorderKey",
+          "ReorderKeyAction"
+        ]
+      },
+      {
         "id": "rich-editor-features",
         "title": "Rich editor features",
         "family": null,
@@ -2259,6 +2331,29 @@
           }
         ],
         "types": ["RichEditorFeature", "RichEditorKitOptions"]
+      },
+      {
+        "id": "row-drafts",
+        "title": "Row drafts",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "reconcileDrafts",
+            "kind": "function",
+            "signature": "<T>(drafts: RowDraft<T>[], value: readonly T[], inValue: (row: T) => boolean, nextKey: () => number) => RowDraft<T>[]",
+            "value": null,
+            "description": "The drafts for a value handed in from outside, keeping every key it can. It decides which keys survive, never whether the value is shown: the result always draws `value`. The drafts that are in the value (`inValue`; an empty row a list keeps out of its value is not) are matched to it:"
+          },
+          {
+            "name": "sameRow",
+            "kind": "function",
+            "signature": "(a: unknown, b: unknown) => boolean",
+            "value": null,
+            "description": "Whether two rows hold the same content: the same value, or two plain objects with the same keys whose values are the same, so a copy of a row (`{ ...row }`) is the same row."
+          }
+        ],
+        "types": ["RowDraft"]
       },
       {
         "id": "save-text-file",

@@ -59,6 +59,13 @@ describe('package exports', () => {
         expect(typeof barrel.createPointerDrag).toBe('function');
     });
 
+    it('offers the reorder helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.moveItem).toBe('function');
+        expect(typeof barrel.reorderTarget).toBe('function');
+        expect(typeof barrel.reorderKeyAction).toBe('function');
+    });
+
     it('offers the focus-return hand-over from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.holdFocusReturn).toBe('function');

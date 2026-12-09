@@ -103,7 +103,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **61**
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **63**
 `pairs`, ink on a ground at 4.5:1, **58** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -405,7 +405,7 @@ word, carries the difference. The gutter on the washes has no spelling (an indic
 a bare role) and is in `docs/residuals.md`.
 
 **Three pairs and one indicator arrived with the log viewer**, the fifty-ninth to the
-sixty-first and last of `pairs` and the fifty-second of `indicators`, over `--code-surface` again. A search
+sixty-first of `pairs` and the fifty-second of `indicators`, over `--code-surface` again. A search
 hit keeps the code ink on a 20% wash of `--syntax-attribute` (9.05 at worst, graphite) and the
 current hit on a 30% wash (7.02, graphite); a tone ink is never drawn on a hit, because
 `--syntax-comment` would read 3.19 there. The Jump to latest pill is `--code-surface` as ink on a
@@ -420,7 +420,7 @@ entries, the fifty-third and fifty-fourth of `indicators`: the empty option box 
 `--muted-foreground` against the `--accent` fill of the highlighted row (4.35, kingfisher light),
 and the ticked box, `--primary` against that fill (5.11, noix light). The third, the empty box
 against the list's `--popover` panel (4.74 at worst, kingfisher light), is the dialog's field-edge
-entry, the forty-sixth, whose site names both families. The ticked box on a resting row is the
+entry, the forty-sixth, whose site names both families and the sortable list. The ticked box on a resting row is the
 toast's `--primary` against `--popover` entry, whose site names both families too. Figures are the gate's own, indicator path, in all three themes and
 both dark preludes.
 
@@ -448,6 +448,21 @@ down one (`--destructive`) 4.70 6.24 6.18 5.83 5.42 6.86, the unknown state's ho
 9.07 6.46 5.51 7.51. On the page and a card the same five were entries already, and their sites
 name the family. The words carry the state; the dot is the second cue, and the ring's shape the
 third for the unknown state.
+
+**One more site, and no new entry, arrived with the sortable list.** The handle's grip and a fixed
+item's lock in a popover panel are `--muted-foreground` against `--popover`, the dialog's
+field-edge entry, the forty-sixth of `indicators`, enforced at 3:1 and reading 4.74 at worst
+(kingfisher light). On a card the grip is the radio circle's entry, as is every board card's grip,
+and the picked-up row's 2px `--primary` edge is the entry against a card or a popover that already
+holds; those entries name the family as a site.
+
+**Two pairs arrived with the board**, the sixty-second and sixty-third and last of `pairs`, both
+on a column's tray, a 40% `--muted` wash over the page, and both enforced at 4.5:1: the refusal line,
+`--destructive`, which reads 4.74 at worst (kingfisher light), and the over-limit line,
+`--warning-on-wash`, which reads 7.67 at worst (noix light). Three of the board's grounds are not
+entries, because the gate has no shape for them: the over-limit count is a wash over a wash, and the
+tray's warning edge and a card's ring are read against the tray, which an indicator's bare
+`against` cannot name (`docs/residuals.md`).
 
 #### Six pairings this system draws that nothing measures
 
@@ -617,13 +632,13 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 61 pairings
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 63 pairings
 over nineteen inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
 change diff's Show more button sit, plain on the page, where that button also sits, and plain on
 `--popover`, where a panel's retry line or see-all link sits —
-`--warning-on-wash` four times, on a 10% wash over the page, over a card and over a popover and on an 8% one over a card, `--sidebar-foreground` twice, a
+`--warning-on-wash` five times, on a 10% wash over the page, over a card and over a popover, on an 8% one over a card and on a board's tray, `--sidebar-foreground` twice, a
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
 `--card-foreground` once, the stat tile's value on `--card`, `--primary-foreground`, `--warning-foreground`, `--success-on-wash` three times, over the page, over a card and over a popover, `--success-foreground`,
@@ -639,8 +654,8 @@ a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and
 `--syntax-meta` once, a diff's hunk header on that band, `--code-surface` once, the log's Jump to
 latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`, `--background` twice, on `--foreground` and on a solid `--destructive` count,
 `--primary` twice, a link on the page and on a card,
-`--destructive` four times, over the page, a card, a popover and the column, and
-`--destructive-on-wash`, which carries six of the 61: the resting wash over the page, over a card and over a
+`--destructive` five times, over the page, a card, a popover, the column and a board's tray, and
+`--destructive-on-wash`, which carries six of the 63: the resting wash over the page, over a card and over a
 popover, the hover wash over the page and over a card, and an 8% wash over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -725,7 +740,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 61 entries and a gate that is
+Knowing this is the difference between a gate with 63 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -1219,7 +1234,9 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Nine kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **thirty-three declarations**, out of
-the **fifty-seven** lines that grep prints. The other twenty-four are not declarations:
+the **fifty-eight** lines that grep prints. One more is a declaration but not of a focus ring: the
+board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
+edge and not this exception. The other twenty-four are not declarations:
 twenty-two assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, and `DiffView`, two in `JsonViewer`'s, three in `DataTable`'s and seven in its
@@ -1345,10 +1362,10 @@ measures; `--ring` reads under 3:1 against the surface in two light themes.
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **sixty-two** lines: **thirty-three**
+`grep -rn ring-inset packages/react/src` prints **sixty-three** lines: **thirty-three**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's five, the third kind's thirteen, one each of the fourth to the eighth, and the ninth's
-two), **three**
+two), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
 docblock in `AutoFillDialog.tsx`) and **twenty-six** lines in the suites, three of them in
 `DataTable.tree.test.tsx`. The counts above are the
@@ -1491,6 +1508,21 @@ third has a second axis that moves **between lists**, and that axis has no end t
   innermost open one, and the answer travels up to the root with the request. The React chain
   asks it at the same link: Radix answers Escape only from the innermost open panel's layer, and
   the panel calls the chain's `closeAll` from there.
+
+**A carried item is not a fourth pattern but the listbox rule with a lift around it**, and every
+family that moves an item by keyboard copies it: `SortableList`, `Board` and the reorder handle
+of `RepeatableRows`, in both packages. Space or Enter on the handle (a board card is its own
+handle, and carries a grip button too) picks the item up; the arrows clamp at the ends and at a
+fixed item, the board's ArrowLeft and ArrowRight follow the reading direction; Space or Enter
+drops; Tab drops and lets the browser move on; Escape from anywhere inside the family, a control
+the caller put in an item included, puts it back and is cancelled in the window's capture phase
+(core's `carryEscapeGuard`, which ends the carry itself and never cancels an Escape that ends
+nothing), so a dialog or a panel around it stays open, also while the key is held, and the next
+Escape is theirs; any other way of leaving the handle, into such a control too, cancels. A held
+Space or Enter acts once (`isHeldCarryKey`). A press that lifts moves the focus to the handle.
+The carry belongs to the carried item's id, never to the array it was lifted from
+(`placeCarried`): a parent's re-render or a new array keeps it, and only the item leaving the
+data ends it, said as a removal.
 
 ## Measuring this system in a browser
 

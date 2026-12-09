@@ -145,6 +145,7 @@ export { MultiSelect, type MultiSelectOption } from './components/multi-select';
 export { TagInput } from './components/tag-input';
 export { SegmentedChoice, type SegmentedOption } from './components/segmented-choice';
 export { RadioGroup, ChoiceCards, type RadioOption } from './components/radio-group';
+export { SortableList, type SortableItem } from './components/sortable-list';
 export {
     Select,
     SelectContent,

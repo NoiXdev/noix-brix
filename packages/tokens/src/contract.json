@@ -768,6 +768,22 @@
       "over": "--code-foreground",
       "min": 4.5,
       "site": "log-viewer/LogViewer.vue — the Jump to latest pill, the surface's colour as ink on the code ink as a fill; 14.11 at worst, graphite"
+    },
+    {
+      "text": "--destructive",
+      "on": "--muted",
+      "over": "--background",
+      "mix": 0.4,
+      "min": 4.5,
+      "site": "board/Board.vue — the refusal line at the foot of a column: --destructive on the column's 40% --muted tray over the page; 4.74 at worst, kingfisher light"
+    },
+    {
+      "text": "--warning-on-wash",
+      "on": "--muted",
+      "over": "--background",
+      "mix": 0.4,
+      "min": 4.5,
+      "site": "board/Board.vue — the over-limit line under a column's header: --warning-on-wash on the column's 40% --muted tray over the page; 7.67 at worst, noix light"
     }
   ],
   "indicators": [
@@ -1003,7 +1019,7 @@
       "ink": "--primary",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel"
+      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel; sortable-list/SortableList.vue — the picked-up row's 2px edge in a popover panel"
     },
     {
       "ink": "--success",
@@ -1057,7 +1073,7 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker); sortable-list/SortableList.vue — the picked-up row's 2px edge on a card"
     },
     {
       "ink": "--primary",
@@ -1093,7 +1109,7 @@
       "ink": "--muted-foreground",
       "against": "--card",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size"
+      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card"
     },
     {
       "ink": "--muted-foreground",
@@ -1135,7 +1151,7 @@
       "ink": "--muted-foreground",
       "against": "--popover",
       "min": 3,
-      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light"
+      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`)"
     },
     {
       "ink": "--border",
