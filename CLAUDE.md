@@ -103,8 +103,8 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **twenty**
-`pairs`, ink on a ground at 4.5:1, **30** `indicators`, a shape against what surrounds
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **29**
+`pairs`, ink on a ground at 4.5:1, **32** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -132,6 +132,15 @@ all (ADR 0015), and one `syntax`, the eight code-editor colours (ADR 0016), whic
 --sidebar-foreground  on --sidebar-accent
 --sidebar-accent-foreground on --sidebar-accent
 --primary-on-wash     on a 10% wash of --primary  over --popover
+--primary-on-wash     on a 10% wash of --primary  over --card
+--success-on-wash     on a 10% wash of --success  over --card
+--success-on-wash     on a 10% wash of --success  over --popover
+--warning-on-wash     on a 10% wash of --warning  over --popover
+--destructive-on-wash on a 10% wash of --destructive over --popover
+--foreground          on --muted
+--muted-foreground    on --background
+--muted-foreground    on --card
+--background          on --foreground
 ```
 
 **Three fields make an entry say more than a single figure could.** `modes` gives a pairing
@@ -233,6 +242,22 @@ its panel by design, and the filled part carries the amount.
 **Two more followed**, when the countdown took its toast's tone: an error that was given a
 duration drains a `--destructive` bar, read against `--popover` (4.90 at worst, kingfisher light)
 and against its `--muted` track (4.50, kingfisher light again), both enforced at 3:1.
+
+**Nine pairs and two indicators arrived with stage 2**, ahead of the families that draw them, and
+all nine pairs are the last nine of `pairs` (the twenty-first to the twenty-ninth), so the ordinals
+above still name the same rows. Six are the semantic tones on a ground the earlier entries did not
+cover: info on a card (`--primary-on-wash`, 5.03 at worst, noix light), success on a card and on a
+popover (6.70, graphite and noix light), warning on a popover (6.95, kingfisher light) and danger on
+a popover (4.63, kingfisher light, the thinnest of the nine). The neutral tone is `--foreground` on
+`--muted`, 12.18 at worst (graphite dark), where the ink the badge draws today reads 4.35. Two are
+the secondary text ink on the page and on a card, `--muted-foreground`, both 4.73 at worst
+(kingfisher light). The ninth is the tooltip's `--background` on `--foreground`, 15.29 at worst
+(graphite dark). The two indicators are the focus ring on the code surface, `--code-foreground`
+against `--code-surface`, enforced at 3:1 and reading 14.11 at worst (graphite), and the skeleton
+block, `--muted` against `--card`, recorded at 1.09-1.18 and not enforced for the reason the toast's
+track is not: a faint tint of its ground is what it is for, and the entry is there to catch a theme
+that binds the two to one value. Figures are the gate's own, pair path for the pairs and indicator
+path for the indicators, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -398,18 +423,19 @@ column, is the enforced entry beside it: 3.12 at worst, also noix light.
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures twenty pairings
-over ten inks (`--primary-on-wash` five times — on its own 10% wash over `--background` and over
-`--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active, and
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 29 pairings
+over twelve inks (`--primary-on-wash` six times — on its own 10% wash over `--background`, over
+`--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active, and
 plain on `--sidebar`, where a shut group names its page —
-`--warning-on-wash` twice, over the page and over a card, `--sidebar-foreground` twice, a
+`--warning-on-wash` three times, over the page, over a card and over a popover, `--sidebar-foreground` twice, a
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
-`--primary-foreground`, `--warning-foreground`, `--success-on-wash`, `--success-foreground`,
-`--muted-foreground`, whose two entries are the idle chip's resting ink over a sidebar,
-recorded at 4.46 rather than enforced, and a navigation section heading on the column itself, and
-`--destructive-on-wash`, which carries four of the twenty: the resting wash over the page and
-over a card, and the hover wash over each), but the system still draws four more
+`--primary-foreground`, `--warning-foreground`, `--success-on-wash` three times, over the page, over a card and over a popover, `--success-foreground`,
+`--muted-foreground`, whose four entries are the idle chip's resting ink over a sidebar,
+recorded at 4.46 rather than enforced, a navigation section heading on the column itself, and plain on the
+page and on a card, `--foreground` once, on `--muted`, `--background` once, on `--foreground`, and
+`--destructive-on-wash`, which carries five of the 29: the resting wash over the page, over a card and over a
+popover, and the hover wash over the page and over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
 one in dark, while graphite and noix clear them, the table head by 0.26.
@@ -485,7 +511,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with twenty entries and a gate that is
+Knowing this is the difference between a gate with 29 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 

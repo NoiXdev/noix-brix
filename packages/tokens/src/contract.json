@@ -462,6 +462,74 @@
       "mix": 0.1,
       "min": 4.5,
       "site": "toast/ToastHost.vue"
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--primary",
+      "over": "--card",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "badge/index.ts; callout/Callout.vue — the info tone on a card: a 10% wash of --primary over --card, read in its on-wash ink"
+    },
+    {
+      "text": "--success-on-wash",
+      "on": "--success",
+      "over": "--card",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "badge/index.ts; callout/Callout.vue — the success tone on a card: a 10% wash of --success over --card"
+    },
+    {
+      "text": "--success-on-wash",
+      "on": "--success",
+      "over": "--popover",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "badge/index.ts; chip/Chip.vue — the success tone on a popover panel: a 10% wash of --success over --popover"
+    },
+    {
+      "text": "--warning-on-wash",
+      "on": "--warning",
+      "over": "--popover",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "badge/index.ts; chip/Chip.vue — the warning tone on a popover panel: a 10% wash of --warning over --popover"
+    },
+    {
+      "text": "--destructive-on-wash",
+      "on": "--destructive",
+      "over": "--popover",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "badge/index.ts; chip/Chip.vue — the danger tone on a popover panel: a 10% wash of --destructive over --popover"
+    },
+    {
+      "text": "--foreground",
+      "on": "--muted",
+      "over": "--muted",
+      "min": 4.5,
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today"
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--background",
+      "over": "--background",
+      "min": 4.5,
+      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints"
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--card",
+      "over": "--card",
+      "min": 4.5,
+      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description"
+    },
+    {
+      "text": "--background",
+      "on": "--foreground",
+      "over": "--foreground",
+      "min": 4.5,
+      "site": "tooltip/Tooltip.vue — the inverted tooltip: --background ink on a --foreground panel"
     }
   ],
   "indicators": [
@@ -730,6 +798,21 @@
       "site": "toast/ToastHost.vue — the bar's track (`bg-muted`) read against the --popover panel it lies on; confirm-dialog/ConfirmDialog.vue — the dialog's track on the same panel",
       "enforced": false,
       "why": "The unfilled track of a progress bar, read against the panel behind it. `--muted` is a deliberately faint tint of the surface in every theme, so the track reads 1.09 to 1.18 in all three themes and both modes, under 3:1 everywhere. The track is not what carries the progress: the filled part is the enforced entries above, and the bar's length against the track's carries the amount, so the track is measured to keep a theme that bound `--muted` to the panel's own value (1.00, a bar with no visible extent) from passing unnoticed.",
+      "recorded": [1.09, 1.18]
+    },
+    {
+      "ink": "--code-foreground",
+      "against": "--code-surface",
+      "min": 3,
+      "site": "copy/CodeSnippet.vue — the focus ring of a control drawn on the code surface, read against the surface it sits on"
+    },
+    {
+      "ink": "--muted",
+      "against": "--card",
+      "min": 3,
+      "site": "empty-state/Skeleton.vue — a placeholder block (`bg-muted`) read against the --card it lies on",
+      "enforced": false,
+      "why": "A skeleton block is a deliberately faint tint of its card, the same shape as the toast's track against its panel: --muted reads 1.09 to 1.18 against --card in all three themes and both modes, under 3:1 everywhere. The block says a value is on its way by its shape and its pulse, not by contrast, so it is recorded to keep a theme that bound --muted to the card's own value (1.00, a skeleton nobody can see) from passing unnoticed.",
       "recorded": [1.09, 1.18]
     }
   ]

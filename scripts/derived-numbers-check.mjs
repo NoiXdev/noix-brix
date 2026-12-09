@@ -257,7 +257,7 @@ export const CLAIMS = [
     {
         name: 'CLAUDE.md, invariant 3: the size of the pairs list',
         file: 'CLAUDE.md',
-        pattern: /kinds of entry — \*\*([a-z]+)\*\*\n?`pairs`/g,
+        pattern: /kinds of entry — \*\*([a-z0-9]+)\*\*\n?`pairs`/g,
         figure: 'pairs',
         times: 1,
     },
@@ -271,14 +271,14 @@ export const CLAIMS = [
     {
         name: 'CLAUDE.md, invariant 3: the pairs the gate measures',
         file: 'CLAUDE.md',
-        pattern: /the gate measures ([a-z]+) pairings/g,
+        pattern: /the gate measures ([a-z0-9]+) pairings/g,
         figure: 'pairs',
         times: 1,
     },
     {
         name: 'CLAUDE.md, invariant 3: a gate of that many entries',
         file: 'CLAUDE.md',
-        pattern: /between a gate with ([a-z]+) entries/g,
+        pattern: /between a gate with ([a-z0-9]+) entries/g,
         figure: 'pairs',
         times: 1,
     },
@@ -289,7 +289,7 @@ export const CLAIMS = [
         // count wherever it lives.
         name: 'the playground overview: the size of the pairs list',
         file: 'apps/playground/src/views/OverviewView.vue',
-        pattern: /holds ([a-z]+) text-on-ground pairs/g,
+        pattern: /holds ([a-z0-9]+) text-on-ground pairs/g,
         figure: 'pairs',
         times: 1,
     },
