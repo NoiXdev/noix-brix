@@ -34,6 +34,22 @@ function toggle(wrapper: VueWrapper) {
 }
 
 describe('UntilDatePicker', () => {
+    it('passes locale, format and weekStart to its field', () => {
+        const w = mountPicker({
+            modelValue: '2026-03-05',
+            locale: 'en-US',
+            format: 'locale',
+            weekStart: 'sun',
+        });
+
+        expect(w.get<HTMLInputElement>('input').element.value).toBe('03/05/2026');
+        expect(w.getComponent({ name: 'DatePicker' }).props()).toMatchObject({
+            locale: 'en-US',
+            format: 'locale',
+            weekStart: 'sun',
+        });
+    });
+
     it('shows the date field and an unpressed open-end button beside it', () => {
         const w = mountPicker({ modelValue: '2022-06-30' }, { 'data-testid': 'until' });
 

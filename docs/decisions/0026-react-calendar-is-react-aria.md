@@ -88,7 +88,9 @@ Six rulings settled where the hooks left a choice, as shipped:
   ISO strings and the year list counts Gregorian years, so a document language whose default
   calendar is another one must not change what a pick emits.
 - **Monday first, whatever the language:** `firstDayOfWeek: 'mon'` on the state and the grid, and
-  the weekday names from the Vue file's own `Intl` code, not from the hook's `weekDays`.
+  the weekday names from the Vue file's own `Intl` code, not from the hook's `weekDays`. (Stage 3:
+  Monday is now the default of a `weekStart` the field passes in, resolved in the panel file from
+  `@internationalized/date`'s data for `'locale'`; the names are still the panel's own.)
 - **Days of a neighbouring month stay pickable by pointer in the one-month view**, as in Vue
   (probed against the Vue family: a press on 26 October in a November grid reports it). The state
   disables those days, so they are drawn by a second cell without the hook, out of the tab order

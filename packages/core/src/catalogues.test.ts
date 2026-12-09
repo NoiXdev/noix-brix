@@ -20,6 +20,8 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     tableSortAscending: 'The sort menu\'s "A–Z" is the same notation in German and English.',
     tableSortDescending: 'The sort menu\'s "Z–A" is the same notation in German and English.',
     iconPickerGroupSport: 'The group heading "Sport" is the same word in German and English.',
+    datePlaceholderMonth: 'The month placeholder "MM" is the same letters in German and English.',
+    datePlaceholderTime: 'The time placeholder "HH:MM" is the same notation in German and English.',
 };
 
 const placeholders = (text: string): string[] => (text.match(/\{\w+\}/g) ?? []).sort();

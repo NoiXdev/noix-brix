@@ -1,6 +1,33 @@
+<script lang="ts">
+import { CalendarDate, getDayOfWeek } from '@internationalized/date';
+import type { WeekStart, Weekday } from '@noix-dev/brix-core';
+
+const WEEKDAYS: Record<Exclude<WeekStart, 'locale'>, Weekday> = {
+    sun: 0,
+    mon: 1,
+    tue: 2,
+    wed: 3,
+    thu: 4,
+    fri: 5,
+    sat: 6,
+};
+
+/**
+ * The first column of the calendar as a weekday number (0 is Sunday). `'locale'` takes the first
+ * day of the week `locale` uses, from `@internationalized/date`'s own data, so both packages read
+ * one table; a `-u-fw-` extension in the tag is honoured as that library honours it.
+ */
+export function resolveWeekStart(weekStart: WeekStart, locale: string): Weekday {
+    if (weekStart !== 'locale') {
+        return WEEKDAYS[weekStart] ?? 1;
+    }
+    // 7 January 2024 was a Sunday: its place in the locale's week says where the week begins.
+    return ((7 - getDayOfWeek(new CalendarDate(2024, 1, 7), locale)) % 7) as Weekday;
+}
+</script>
+
 <script setup lang="ts">
 import {
-    CalendarDate,
     getLocalTimeZone,
     parseDate,
     today as todayIn,
@@ -18,15 +45,15 @@ import {
     CalendarPrev,
     CalendarRoot,
 } from 'reka-ui';
-import { isWithin } from '@noix-dev/brix-core';
+import { isWithin, resolveDateLocale } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { ChevronLeftIcon, ChevronRightIcon } from '../icon';
 
 /**
- * The calendar the date fields open: header variant A (‹ month ▾ year ▾ ›), a Monday-first
- * grid and the "Today" / "Clear" footer. It only reports what was chosen; the field decides
+ * The calendar the date fields open: header variant A (‹ month ▾ year ▾ ›), a grid whose week
+ * starts on `weekStart` (Monday unless the field says otherwise) and the "Today" / "Clear" footer. It only reports what was chosen; the field decides
  * what a pick means (commit and close, set one end of a range, stay open for a time).
  *
  * Dates go in and out as 'YYYY-MM-DD' strings and are only ever converted through
@@ -48,8 +75,27 @@ const props = withDefaults(
         large?: boolean;
         /** Footer text on the left in range mode (e.g. "pick the end"); range mode has no "Today". */
         hint?: string;
+        /**
+         * The language of the month and weekday names, already resolved by the field. Without
+         * one the panel reads `<html lang>` as it mounts, German when that is empty or refused.
+         */
+        locale?: string;
+        /** The first column of the grid, 0 for Sunday; Monday by default. */
+        weekStart?: Weekday;
+        /** The IANA zone whose date is "today"; the browser's own when absent or unknown. */
+        timeZone?: string;
     }>(),
-    { min: '', max: '', months: 1, range: undefined, large: false, hint: '' },
+    {
+        min: '',
+        max: '',
+        months: 1,
+        range: undefined,
+        large: false,
+        hint: '',
+        locale: undefined,
+        weekStart: 1,
+        timeZone: undefined,
+    },
 );
 
 const emit = defineEmits<{
@@ -71,10 +117,27 @@ function toDate(iso: string | undefined): CalendarDate | undefined {
     return iso && ISO_DATE.test(iso) ? parseDate(iso) : undefined;
 }
 
-// Month and weekday names follow the document language; the typed format does not.
-const locale = (typeof document !== 'undefined' && document.documentElement.lang) || 'de';
+// Month and weekday names follow the field's language, else the document's as the panel mounts.
+// A tag `Intl` refuses (the underscore form a server writes) gives German rather than a throw.
+const documentLocale = resolveDateLocale(
+    typeof document !== 'undefined' ? document.documentElement.lang : '',
+);
+const locale = computed(() => props.locale ?? documentLocale);
 
-const todayDate = todayIn(getLocalTimeZone());
+/** The zone whose date is today: the given one when `Intl` knows it, else the browser's. */
+function todayZone(zone: string | undefined): string {
+    if (zone) {
+        try {
+            new Intl.DateTimeFormat('en', { timeZone: zone });
+            return zone;
+        } catch {
+            // An unknown zone is no zone.
+        }
+    }
+    return getLocalTimeZone();
+}
+
+const todayDate = todayIn(todayZone(props.timeZone));
 const todayIso = todayDate.toString();
 
 const minDate = computed(() => toDate(props.min));
@@ -106,16 +169,17 @@ watch(selectedDate, (date) => {
 });
 
 const monthNames = computed(() => {
-    const format = new Intl.DateTimeFormat(locale, { month: 'long' });
+    const format = new Intl.DateTimeFormat(locale.value, { month: 'long' });
     return Array.from({ length: 12 }, (_, i) => format.format(new Date(2024, i, 1)));
 });
 
-// 1 January 2024 was a Monday. Some locales end the short form with a dot ("Mo."); the grid
-// header does without.
+// 1 January 2024 was a Monday; the header starts at the week's first day. Some locales end the
+// short form with a dot ("Mo."); the grid header does without.
 const weekdayNames = computed(() => {
-    const format = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+    const format = new Intl.DateTimeFormat(locale.value, { weekday: 'short' });
+    const sinceMonday = (props.weekStart + 6) % 7;
     return Array.from({ length: 7 }, (_, i) =>
-        format.format(new Date(2024, 0, 1 + i)).replace(/\.$/, ''),
+        format.format(new Date(2024, 0, 1 + sinceMonday + i)).replace(/\.$/, ''),
     );
 });
 
@@ -128,7 +192,7 @@ const years = computed(() => {
 
 /** "Oktober 2026": the plain title above each month of the two-month view. */
 const titleFormat = computed(
-    () => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }),
+    () => new Intl.DateTimeFormat(locale.value, { month: 'long', year: 'numeric' }),
 );
 
 function monthTitle(month: DateValue): string {
@@ -279,7 +343,7 @@ const footerButton =
             :min-value="minDate"
             :max-value="maxDate"
             :locale="locale"
-            :week-starts-on="1"
+            :week-starts-on="props.weekStart"
             :number-of-months="props.months"
             :calendar-label="labels.dateCalendar"
             prevent-deselect

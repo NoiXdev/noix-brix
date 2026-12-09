@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_UI_LABELS } from './labels';
+import de from './catalogues/de.json';
+import { DEFAULT_UI_LABELS, mergeUiLabels } from './labels';
 import {
+    DEFAULT_DATE_FORMAT,
     RANGE_PRESETS,
+    dateFormatFor,
+    dateInvalidFor,
+    datePlaceholderFor,
+    dateTimePlaceholderFor,
+    resolveDateFormat,
+    resolveDateLocale,
     formatIsoDate,
     formatRange,
     isWithin,
@@ -346,5 +354,131 @@ describe('rangePreset', () => {
             from: '2026-10-19',
             to: '2026-10-25',
         });
+    });
+});
+
+describe('typed formats', () => {
+    const TODAY = today;
+    const EN = mergeUiLabels({});
+    const DE = mergeUiLabels(de);
+
+    it('reads ISO in every format', () => {
+        for (const f of ['DD.MM.YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD'] as const) {
+            expect(parseDateInput('2026-03-05', TODAY, f)).toEqual({
+                kind: 'date',
+                iso: '2026-03-05',
+            });
+        }
+    });
+
+    it('reads ISO before the format, so it is never read day first', () => {
+        expect(parseDateInput('2026-3-5', TODAY, 'DD-MM-YYYY')).toEqual({
+            kind: 'date',
+            iso: '2026-03-05',
+        });
+    });
+
+    it('refuses typed ISO when the reading is switched off', () => {
+        expect(parseDateInput('2026-03-05', TODAY, 'DD.MM.YYYY', false)).toEqual({
+            kind: 'invalid',
+        });
+        // The year-first formats still read it: it is their own order.
+        expect(parseDateInput('2026-03-05', TODAY, 'YYYY-MM-DD', false)).toEqual({
+            kind: 'date',
+            iso: '2026-03-05',
+        });
+    });
+
+    it('reads month first', () => {
+        expect(parseDateInput('03/05/2026', TODAY, 'MM/DD/YYYY')).toEqual({
+            kind: 'date',
+            iso: '2026-03-05',
+        });
+        expect(parseDateInput('13/05/2026', TODAY, 'MM/DD/YYYY')).toEqual({ kind: 'invalid' });
+        expect(parseDateInput('030526', TODAY, 'MM/DD/YYYY')).toEqual({
+            kind: 'date',
+            iso: '2026-03-05',
+        });
+    });
+
+    it('reads year first', () => {
+        expect(parseDateInput('2026/3/5', TODAY, 'YYYY/MM/DD')).toEqual({
+            kind: 'date',
+            iso: '2026-03-05',
+        });
+        expect(parseDateInput('20260305', TODAY, 'YYYY-MM-DD')).toEqual({
+            kind: 'date',
+            iso: '2026-03-05',
+        });
+        // No two-digit year for an order that starts with the year.
+        expect(parseDateInput('26.3.5', TODAY, 'YYYY.MM.DD')).toEqual({ kind: 'invalid' });
+    });
+
+    it('keeps day first by default', () => {
+        expect(parseDateInput('03.05.2026')).toEqual({ kind: 'date', iso: '2026-05-03' });
+        expect(DEFAULT_DATE_FORMAT).toBe('DD.MM.YYYY');
+    });
+
+    it('leaves pasted ISO alone', () => {
+        expect(maskDateTyping('2026-03-05')).toBe('2026-03-05');
+        expect(maskDateTyping('2026-03-05T14:30')).toBe('2026-03-05T14:30');
+        expect(maskDateTyping('2026-03-05', 'MM/DD/YYYY')).toBe('2026-03-05');
+    });
+
+    it('masks in the format order', () => {
+        expect(maskDateTyping('35', 'MM/DD/YYYY')).toBe('3/5/');
+        expect(maskDateTyping('1231', 'MM/DD/YYYY')).toBe('12/31/');
+        expect(maskDateTyping('20260', 'YYYY-MM-DD')).toBe('2026-0');
+        expect(maskDateTyping('20260305', 'YYYY-MM-DD')).toBe('2026-03-05');
+        expect(maskDateTyping('2026-03-05', 'YYYY-MM-DD')).toBe('2026-03-05');
+        expect(maskDateTyping('9999')).toBe('9.9.99'); // unchanged default
+    });
+
+    it('formats in the format', () => {
+        expect(formatIsoDate('2026-03-05', 'MM/DD/YYYY')).toBe('03/05/2026');
+        expect(formatIsoDate('2026-03-05', 'YYYY.MM.DD')).toBe('2026.03.05');
+        expect(formatIsoDate('2026-03-05', 'DD-MM-YYYY')).toBe('05-03-2026');
+        expect(formatIsoDate('2026-03-05')).toBe('05.03.2026');
+        expect(formatIsoDate('', 'MM/DD/YYYY')).toBe('');
+    });
+
+    // Figures from Node 24's ICU data; another runtime's data may differ (docs/residuals.md).
+    it('takes the order and separator from the locale', () => {
+        expect(dateFormatFor('de-DE')).toBe('DD.MM.YYYY');
+        expect(dateFormatFor('en-US')).toBe('MM/DD/YYYY');
+        expect(dateFormatFor('en-GB')).toBe('DD/MM/YYYY');
+        expect(dateFormatFor('sv-SE')).toBe('YYYY-MM-DD');
+        expect(dateFormatFor('nl-NL')).toBe('DD-MM-YYYY');
+        expect(dateFormatFor('ja-JP')).toBe('YYYY/MM/DD');
+    });
+
+    it('resolves a format setting', () => {
+        expect(resolveDateFormat(undefined, 'en-US')).toBe('DD.MM.YYYY');
+        expect(resolveDateFormat('locale', 'en-US')).toBe('MM/DD/YYYY');
+        expect(resolveDateFormat('YYYY-MM-DD', 'en-US')).toBe('YYYY-MM-DD');
+        expect(resolveDateFormat('nonsense' as never, 'en-US')).toBe('DD.MM.YYYY');
+    });
+
+    it('falls back to German for an empty or refused tag', () => {
+        expect(resolveDateLocale('')).toBe('de');
+        expect(resolveDateLocale(undefined)).toBe('de');
+        expect(resolveDateLocale('en_US')).toBe('de');
+        expect(resolveDateLocale('en-GB')).toBe('en-GB');
+    });
+
+    it('builds a placeholder and an error for another format', () => {
+        expect(datePlaceholderFor('MM/DD/YYYY', EN)).toBe('MM/DD/YYYY');
+        expect(datePlaceholderFor('MM/DD/YYYY', DE)).toBe('MM/TT/JJJJ');
+        expect(dateTimePlaceholderFor('YYYY-MM-DD', EN)).toBe('YYYY-MM-DD HH:MM');
+        expect(dateInvalidFor('MM/DD/YYYY', EN)).toBe('Enter a valid date (MM/DD/YYYY).');
+        expect(datePlaceholderFor('DD.MM.YYYY', { ...EN, datePlaceholder: 'dd.mm.yyyy' })).toBe(
+            'dd.mm.yyyy',
+        );
+    });
+
+    it('keeps the existing labels for the default format', () => {
+        expect(datePlaceholderFor('DD.MM.YYYY', DE)).toBe(DE.datePlaceholder);
+        expect(dateTimePlaceholderFor('DD.MM.YYYY', EN)).toBe(EN.dateTimePlaceholder);
+        expect(dateInvalidFor('DD.MM.YYYY', DE)).toBe(DE.dateInvalid);
     });
 });

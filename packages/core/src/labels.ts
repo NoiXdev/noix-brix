@@ -291,6 +291,21 @@ export interface UiLabels {
     /** The open-end label of `UntilDatePicker`: the period has no end date and runs to the present. */
     dateOpenEnd: string;
     dateInvalid: string;
+    /**
+     * The date fields' error for a typed format other than `DD.MM.YYYY`; `{format}` is filled in
+     * with the placeholder built from the three part labels below. The default format keeps
+     * `dateInvalid`.
+     */
+    dateInvalidFormat: string;
+    /**
+     * The day, month and year parts a placeholder is built from for a typed format other than
+     * `DD.MM.YYYY` (`MM/DD/YYYY`); the default format keeps `datePlaceholder`.
+     */
+    datePlaceholderDay: string;
+    datePlaceholderMonth: string;
+    datePlaceholderYear: string;
+    /** The time part a date and time placeholder appends after a space, for such a format. */
+    datePlaceholderTime: string;
     datePrevMonth: string;
     dateNextMonth: string;
     dateMonth: string;
@@ -726,6 +741,11 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     dateToday: 'Today',
     dateOpenEnd: 'until today',
     dateInvalid: 'Enter a valid date (DD.MM.YYYY).',
+    dateInvalidFormat: 'Enter a valid date ({format}).',
+    datePlaceholderDay: 'DD',
+    datePlaceholderMonth: 'MM',
+    datePlaceholderYear: 'YYYY',
+    datePlaceholderTime: 'HH:MM',
     datePrevMonth: 'Previous month',
     dateNextMonth: 'Next month',
     dateMonth: 'Month',

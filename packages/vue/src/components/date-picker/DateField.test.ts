@@ -278,6 +278,24 @@ describe('DateField markup', () => {
     });
 });
 
+describe('DateField error text', () => {
+    it('draws the given error text', () => {
+        const wrapper = mountField({ error: true, errorText: 'Enter a valid date (MM/DD/YYYY).' });
+
+        expect(wrapper.get('[data-testid="date-field-error"]').text()).toBe(
+            'Enter a valid date (MM/DD/YYYY).',
+        );
+    });
+
+    it('draws the dateInvalid label without one', () => {
+        const wrapper = mountField({ error: true });
+
+        expect(wrapper.get('[data-testid="date-field-error"]').text()).toBe(
+            DEFAULT_UI_LABELS.dateInvalid,
+        );
+    });
+});
+
 describe('DateField layer', () => {
     it('opens on ArrowDown and shows its slot as a popover', async () => {
         const wrapper = mountField({}, {}, calendar);

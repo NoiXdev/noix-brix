@@ -11,6 +11,9 @@ import { DateFieldRegistryContext } from './dateFieldGuard';
  * which follows the keydown at once. The validity also follows the error after every commit, so
  * a changed `dateInvalid` label re-words a shown error.
  *
+ * The validity message is `message()` when the picker gives one (the error worded for its typed
+ * format), else the `dateInvalid` label.
+ *
  * The field also registers with a host's date field guard, if one is provided (see
  * `dateFieldGuard.tsx`), in an effect, and withdraws in its cleanup: `reseed` re-shows the value
  * and drops the error when the host resets.
@@ -18,6 +21,7 @@ import { DateFieldRegistryContext } from './dateFieldGuard';
 export function useDateField(
     input: () => HTMLInputElement | null | undefined,
     reseed: () => void,
+    message?: () => string,
 ): {
     open: boolean;
     setOpen: (open: boolean) => void;
@@ -37,9 +41,10 @@ export function useDateField(
     const errorNow = useRef(false);
 
     // What the callbacks below read at call time, written after every commit, never in render.
-    const latest = useRef({ input, reseed, message: labels.dateInvalid });
+    const text = message?.() ?? labels.dateInvalid;
+    const latest = useRef({ input, reseed, message: text });
     useLayoutEffect(() => {
-        latest.current = { input, reseed, message: labels.dateInvalid };
+        latest.current = { input, reseed, message: text };
     });
 
     const setError = useCallback((next: boolean) => {
@@ -50,8 +55,8 @@ export function useDateField(
 
     useLayoutEffect(() => {
         errorNow.current = error;
-        latest.current.input()?.setCustomValidity(error ? labels.dateInvalid : '');
-    }, [error, labels.dateInvalid]);
+        latest.current.input()?.setCustomValidity(error ? text : '');
+    }, [error, text]);
 
     const registry = useContext(DateFieldRegistryContext);
     useEffect(() => {

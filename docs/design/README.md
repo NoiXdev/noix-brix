@@ -2844,3 +2844,17 @@ for its width. The `sm` switch sits `mt-0.5` to centre on the 20px label line; t
 switch is 20px and needs none. A disabled row fades its label with the recipe's `opacity-50`, and
 the switch fades itself. The settings row with the switch at the trailing end and a full-width
 hit area (mockup item M4) is not drawn and waits for the owner.
+
+## Date fields (stage 3, no mockup: no new look)
+
+- **The calendar's first column follows `weekStart`** (stage 3). The weekday header is rotated
+  to start on that day and the grid starts its weeks there; at the default, Monday, nothing moves.
+- **Another typed format words its placeholder and its error from parts** (`datePlaceholderDay`,
+  `…Month`, `…Year`, `…Time`, `dateInvalidFormat`): `MM/DD/YYYY`, German `MM/TT/JJJJ`, and "Enter
+  a valid date (MM/DD/YYYY).". The default format keeps `datePlaceholder`, `dateTimePlaceholder`
+  and `dateInvalid`, so an application's override of those keeps working. No class string changed.
+- **A time row outside `min` / `max` draws the recipe's disabled state** (`DateTimePicker`,
+  stage 3): `disabled:opacity-50 disabled:cursor-not-allowed` on the row, in both packages, and
+  the arrows step over it. Its hover tint is `enabled:hover:bg-primary/10`, so a disabled row
+  stays as it is under the pointer; a disabled button takes no pointer events from the arrows and
+  none from a click. Without bounds no row is disabled and nothing moves.

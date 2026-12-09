@@ -539,3 +539,91 @@ describe('date field guard', () => {
         expect(guard().ensureValid()).toBe(true);
     });
 });
+
+describe('DatePicker locale and format', () => {
+    afterEach(() => {
+        document.documentElement.lang = '';
+    });
+
+    function headerCells(): string[] {
+        return Array.from(document.body.querySelectorAll('thead th')).map(
+            (cell) => cell.textContent?.trim() ?? '',
+        );
+    }
+
+    it("keeps today's format, placeholder and error without the new props", async () => {
+        const wrapper = mountPicker();
+        expect(input(wrapper).attributes('placeholder')).toBe('DD.MM.YYYY');
+
+        await type(wrapper, '31.02.2026');
+        expect(errorText(wrapper).text()).toBe(ERROR_TEXT);
+        expect(input(wrapper).element.validationMessage).toBe(ERROR_TEXT);
+
+        await type(wrapper, '02.03.2026');
+        expect(emitted(wrapper)).toEqual(['2026-03-02']);
+        expect(input(wrapper).element.value).toBe('02.03.2026');
+    });
+
+    it('reads and shows month first with format MM/DD/YYYY', async () => {
+        const wrapper = mountPicker({ format: 'MM/DD/YYYY' });
+        expect(input(wrapper).attributes('placeholder')).toBe('MM/DD/YYYY');
+
+        await type(wrapper, '03/05/2026');
+        expect(emitted(wrapper)).toEqual(['2026-03-05']);
+        expect(input(wrapper).element.value).toBe('03/05/2026');
+    });
+
+    it('takes the format from the locale', async () => {
+        const wrapper = mountPicker({
+            format: 'locale',
+            locale: 'en-US',
+            modelValue: '2026-12-24',
+        });
+
+        expect(input(wrapper).element.value).toBe('12/24/2026');
+        expect(input(wrapper).attributes('placeholder')).toBe('MM/DD/YYYY');
+    });
+
+    // O3: with typed ISO switched off (the opt-in answer) this case flips.
+    it('reads a pasted ISO date in every format', async () => {
+        for (const format of ['DD.MM.YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD']) {
+            const wrapper = mountPicker({ format });
+            await type(wrapper, '2026-03-05');
+            expect(emitted(wrapper), format).toEqual(['2026-03-05']);
+            expect(errorText(wrapper).exists()).toBe(false);
+        }
+    });
+
+    it('starts the week on Sunday for en-US with weekStart locale', async () => {
+        const wrapper = mountPicker({ locale: 'en-US', weekStart: 'locale' });
+        await open(wrapper);
+
+        expect(headerCells()[0]).toBe('Sun');
+    });
+
+    it('keeps Monday for en-US without weekStart', async () => {
+        const wrapper = mountPicker({ locale: 'en-US' });
+        await open(wrapper);
+
+        expect(headerCells()[0]).toBe('Mon');
+    });
+
+    it('re-shows the value when the format changes', async () => {
+        const wrapper = mountPicker({ modelValue: '2026-03-05' });
+        expect(input(wrapper).element.value).toBe('05.03.2026');
+
+        await wrapper.setProps({ format: 'YYYY/MM/DD' });
+        expect(input(wrapper).element.value).toBe('2026/03/05');
+        expect(emitted(wrapper)).toEqual([]);
+    });
+
+    it('refuses month-first text outside max', async () => {
+        const wrapper = mountPicker({ format: 'MM/DD/YYYY', max: '2026-03-01' });
+        await type(wrapper, '03/05/2026');
+
+        expect(errorText(wrapper).text()).toBe('Enter a valid date (MM/DD/YYYY).');
+        expect(input(wrapper).element.validationMessage).toBe('Enter a valid date (MM/DD/YYYY).');
+        expect(input(wrapper).element.value).toBe('03/05/2026');
+        expect(emitted(wrapper)).toEqual([]);
+    });
+});

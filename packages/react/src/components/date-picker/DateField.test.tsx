@@ -369,6 +369,27 @@ describe('DateField markup', () => {
     });
 });
 
+describe('DateField error text', () => {
+    it('draws the given error text', () => {
+        const { container } = renderField({
+            error: true,
+            errorText: 'Enter a valid date (MM/DD/YYYY).',
+        });
+
+        expect(
+            container.querySelector('[data-testid="date-field-error"]')?.textContent?.trim(),
+        ).toBe('Enter a valid date (MM/DD/YYYY).');
+    });
+
+    it('draws the dateInvalid label without one', () => {
+        const { container } = renderField({ error: true });
+
+        expect(
+            container.querySelector('[data-testid="date-field-error"]')?.textContent?.trim(),
+        ).toBe('Enter a valid date (DD.MM.YYYY).');
+    });
+});
+
 describe('DateField layer', () => {
     it('opens on ArrowDown and shows its children as a popover', async () => {
         const { container, calls } = renderField({}, calendar);

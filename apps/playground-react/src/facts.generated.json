@@ -246,9 +246,9 @@
       "react-aria",
       "react-stately"
     ],
-    "files": 12,
+    "files": 13,
     "fixed": 1,
-    "lines": 4269,
+    "lines": 4668,
     "roles": 60,
     "source": "brix",
     "tests": 5

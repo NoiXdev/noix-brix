@@ -2,13 +2,14 @@ import {
     CalendarDate,
     DateFormatter,
     endOfWeek,
+    getDayOfWeek,
     getLocalTimeZone,
     GregorianCalendar,
     parseDate,
     startOfWeek,
     today as todayIn,
 } from '@internationalized/date';
-import { isWithin } from '@noix-dev/brix-core';
+import { isWithin, resolveDateLocale, type WeekStart, type Weekday } from '@noix-dev/brix-core';
 import {
     useImperativeHandle,
     useMemo,
@@ -46,6 +47,15 @@ export interface CalendarPanelProps {
     large?: boolean;
     /** Footer text on the left in range mode (e.g. "pick the end"); range mode has no "Today". */
     hint?: string;
+    /**
+     * The language of the month and weekday names, already resolved by the field. Without one
+     * the panel reads `<html lang>` as it mounts, German when that is empty or refused.
+     */
+    locale?: string;
+    /** The first column of the grid, 0 for Sunday; Monday by default. */
+    weekStart?: Weekday;
+    /** The IANA zone whose date is "today"; the browser's own when absent or unknown. */
+    timeZone?: string;
     className?: string;
     onPick?: (iso: string) => void;
     onToday?: () => void;
@@ -55,6 +65,45 @@ export interface CalendarPanelProps {
     /** The next-month glyph; anything that draws nothing draws the package's chevron. */
     nextIcon?: ReactNode;
     ref?: Ref<CalendarPanelHandle>;
+}
+
+const WEEKDAYS: Record<Exclude<WeekStart, 'locale'>, Weekday> = {
+    sun: 0,
+    mon: 1,
+    tue: 2,
+    wed: 3,
+    thu: 4,
+    fri: 5,
+    sat: 6,
+};
+
+/** React Aria's names for the first day of the week, by weekday number. */
+const FIRST_DAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+
+/**
+ * The first column of the calendar as a weekday number (0 is Sunday). `'locale'` takes the first
+ * day of the week `locale` uses, from `@internationalized/date`'s own data, so both packages read
+ * one table; a `-u-fw-` extension in the tag is honoured as that library honours it.
+ */
+export function resolveWeekStart(weekStart: WeekStart, locale: string): Weekday {
+    if (weekStart !== 'locale') {
+        return WEEKDAYS[weekStart] ?? 1;
+    }
+    // 7 January 2024 was a Sunday: its place in the locale's week says where the week begins.
+    return ((7 - getDayOfWeek(new CalendarDate(2024, 1, 7), locale)) % 7) as Weekday;
+}
+
+/** The zone whose date is today: the given one when `Intl` knows it, else the browser's. */
+function todayZone(zone: string | undefined): string {
+    if (zone) {
+        try {
+            new Intl.DateTimeFormat('en', { timeZone: zone });
+            return zone;
+        } catch {
+            // An unknown zone is no zone.
+        }
+    }
+    return getLocalTimeZone();
 }
 
 /** The first year the year list offers when no `min` narrows it. */
@@ -84,9 +133,9 @@ const TWO_MONTHS = { months: 2 } as const;
 
 /**
  * The language a panel names its months and days in, and the names. Month and weekday names
- * follow the document language; the typed format does not. Read when a panel mounts, as the Vue
- * panel reads it (probed: a `lang` set after the import shows on the next mount), so an
- * application that sets `<html lang>` at runtime gets its language on the next calendar.
+ * follow the field's language, else the document's, read when a panel mounts, as the Vue panel
+ * reads it (probed: a `lang` set after the import shows on the next mount), so an application
+ * that sets `<html lang>` at runtime gets its language on the next calendar.
  */
 interface PanelNames {
     locale: string;
@@ -106,32 +155,23 @@ interface PanelNames {
 
 /**
  * The document language, or German when it is empty or a tag `Intl` refuses (the underscore form
- * a server writes, `en_US`). Tested once here, because every formatter below, and React Aria's
- * under the provider, would otherwise throw while the panel renders, and a throw in a render
- * unmounts the application. The Vue panel throws there and stays closed.
+ * a server writes, `en_US`). Tested once, through core's `resolveDateLocale`, because every
+ * formatter below, and React Aria's under the provider, would otherwise throw while the panel
+ * renders, and a throw in a render unmounts the application. The Vue panel tests it the same way.
  */
 function documentLocale(): string {
-    const lang = typeof document !== 'undefined' ? document.documentElement.lang : '';
-    if (!lang) {
-        return 'de';
-    }
-    try {
-        Intl.getCanonicalLocales(lang);
-        return lang;
-    } catch {
-        return 'de';
-    }
+    return resolveDateLocale(typeof document !== 'undefined' ? document.documentElement.lang : '');
 }
 
-function readNames(): PanelNames {
-    const locale = documentLocale();
+function readNames(locale: string, weekStart: Weekday): PanelNames {
     const titleFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
     const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long' });
     const yearFormat = new Intl.DateTimeFormat(locale, { year: 'numeric' });
     const asDate = (month: CalendarDate) => new Date(month.year, month.month - 1, 1);
-    // 1 January 2024 was a Monday. Some locales end the short form with a dot ("Mo."); the grid
-    // header does without.
+    // 1 January 2024 was a Monday; the header starts at the week's first day. Some locales end
+    // the short form with a dot ("Mo."); the grid header does without.
     const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+    const sinceMonday = (weekStart + 6) % 7;
     return {
         locale,
         dayLabel: new DateFormatter(locale, {
@@ -153,7 +193,7 @@ function readNames(): PanelNames {
         },
         months: Array.from({ length: 12 }, (_, i) => monthFormat.format(new Date(2024, i, 1))),
         weekdays: Array.from({ length: 7 }, (_, i) =>
-            weekdayFormat.format(new Date(2024, 0, 1 + i)).replace(/\.$/, ''),
+            weekdayFormat.format(new Date(2024, 0, 1 + sinceMonday + i)).replace(/\.$/, ''),
         ),
     };
 }
@@ -166,8 +206,8 @@ const footerButton =
     'hover:bg-primary/10 rounded-md px-1.5 py-1 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50';
 
 /**
- * The calendar the date fields open: header variant A (‹ month ▾ year ▾ ›), a Monday-first
- * grid and the "Today" / "Clear" footer. It only reports what was chosen; the field decides
+ * The calendar the date fields open: header variant A (‹ month ▾ year ▾ ›), a grid whose week
+ * starts on `weekStart` (Monday unless the field says otherwise) and the "Today" / "Clear" footer. It only reports what was chosen; the field decides
  * what a pick means (commit and close, set one end of a range, stay open for a time).
  *
  * Dates go in and out as 'YYYY-MM-DD' strings and are only ever converted through
@@ -194,11 +234,15 @@ const footerButton =
  * The chevrons are the `prevIcon` and `nextIcon` props (ADR 0013); each is used at both of the
  * places the header can sit (above one month, or on either side of two).
  */
-export function CalendarPanel({ ref, ...props }: CalendarPanelProps) {
-    const [names] = useState(readNames);
+export function CalendarPanel({ ref, locale, weekStart = 1, ...props }: CalendarPanelProps) {
+    const [mountLocale] = useState(documentLocale);
+    const shown = locale ?? mountLocale;
+    // Not named `names`: the parity check reads a constant by its name, and the day context's
+    // `names` key would then read this one's initialiser, the heading's words included.
+    const panelNames = useMemo(() => readNames(shown, weekStart), [shown, weekStart]);
     return (
-        <I18nProvider locale={names.locale}>
-            <PanelBody {...props} names={names} handle={ref} />
+        <I18nProvider locale={panelNames.locale}>
+            <PanelBody {...props} weekStart={weekStart} names={panelNames} handle={ref} />
         </I18nProvider>
     );
 }
@@ -217,14 +261,21 @@ function PanelBody({
     onClear,
     prevIcon,
     nextIcon,
+    weekStart,
+    timeZone,
     names,
     handle,
-}: Omit<CalendarPanelProps, 'ref'> & { names: PanelNames; handle?: Ref<CalendarPanelHandle> }) {
+}: Omit<CalendarPanelProps, 'ref' | 'locale' | 'weekStart'> & {
+    weekStart: Weekday;
+    names: PanelNames;
+    handle?: Ref<CalendarPanelHandle>;
+}) {
     const { locale } = names;
     const labels = useUiLabels();
+    const firstDay = FIRST_DAY[weekStart];
 
-    // Today as the panel opened, as the Vue panel takes it once.
-    const [todayDate] = useState(() => todayIn(getLocalTimeZone()));
+    // Today as the panel opened, as the Vue panel takes it once, in the given zone.
+    const [todayDate] = useState(() => todayIn(todayZone(timeZone)));
     const todayIso = todayDate.toString();
 
     const minDate = useMemo(() => toDate(min), [min]);
@@ -260,7 +311,7 @@ function PanelBody({
         minValue: minDate ?? null,
         maxValue: maxDate ?? null,
         defaultFocusedValue: initialView(),
-        firstDayOfWeek: 'mon',
+        firstDayOfWeek: firstDay,
         weeksInMonth: 6,
         visibleDuration: twoMonths ? TWO_MONTHS : ONE_MONTH,
         pageBehavior: 'single',
@@ -326,8 +377,8 @@ function PanelBody({
             event.stopPropagation();
             state.setFocusedDate(
                 event.key === 'Home'
-                    ? startOfWeek(from, locale, 'mon')
-                    : endOfWeek(from, locale, 'mon'),
+                    ? startOfWeek(from, locale, firstDay)
+                    : endOfWeek(from, locale, firstDay),
             );
         } else if (event.shiftKey && (event.key === 'PageUp' || event.key === 'PageDown')) {
             event.preventDefault();
@@ -346,7 +397,18 @@ function PanelBody({
         state.visibleRange.start.add({ months: i }),
     );
 
-    const day: DayContext = { state, selected, min, max, range, large, todayIso, onPick, names };
+    const day: DayContext = {
+        state,
+        selected,
+        min,
+        max,
+        range,
+        large,
+        todayIso,
+        onPick,
+        names,
+        firstDay,
+    };
 
     return (
         <div
@@ -497,6 +559,7 @@ interface DayContext {
     todayIso: string;
     onPick: ((iso: string) => void) | undefined;
     names: PanelNames;
+    firstDay: (typeof FIRST_DAY)[number];
 }
 
 /** One month's grid: the weekday row and six weeks, under the hook's grid props. */
@@ -514,7 +577,7 @@ function MonthGrid({
         {
             startDate: month,
             endDate: month.add({ months: 1 }).subtract({ days: 1 }),
-            firstDayOfWeek: 'mon',
+            firstDayOfWeek: day.firstDay,
         },
         state,
     );

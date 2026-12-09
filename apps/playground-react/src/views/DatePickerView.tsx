@@ -49,6 +49,11 @@ export function DatePickerView() {
     const [untilOpen, setUntilOpen] = useState(true);
     const [arrival, setArrival] = useState('');
     const [saved, setSaved] = useState('none yet');
+    const [pickupGerman, setPickupGerman] = useState('2026-12-24');
+    const [pickupUs, setPickupUs] = useState('2026-12-24');
+    const [pickupIso, setPickupIso] = useState('2026-12-24');
+    const [warranty, setWarranty] = useState('');
+    const [warrantyOpen, setWarrantyOpen] = useState(false);
 
     return (
         <FamilyPage
@@ -61,41 +66,97 @@ export function DatePickerView() {
               empty string when there is none. A date that does not parse, or lies outside the
               bounds, keeps its text, shows an error and leaves the value alone."
             variants={
-                <DemoBlock
-                    title="A date field, and one that ends at today"
-                    note="`DatePicker` takes `value` as `YYYY-MM-DD`. `UntilDatePicker` is the same
+                <>
+                    <DemoBlock
+                        title="A date field, and one that ends at today"
+                        note="`DatePicker` takes `value` as `YYYY-MM-DD`. `UntilDatePicker` is the same
                       field with an extra switch for an open end: while it is on, the value is
                       empty and the field shows today's label instead."
-                >
-                    <div className="grid max-w-xl gap-4">
-                        <DatePicker
-                            value={plain}
-                            onValueChange={setPlain}
-                            aria-label="A date"
-                            className="w-64"
-                        />
-                        {/* Carries the first open state: a day is selected, so it is drawn. */}
-                        <DatePicker
-                            value={chosen}
-                            onValueChange={setChosen}
-                            data-testid="date-picker-measured"
-                            aria-label="A date with a day chosen"
-                            className="w-64"
-                        />
+                    >
+                        <div className="grid max-w-xl gap-4">
+                            <DatePicker
+                                value={plain}
+                                onValueChange={setPlain}
+                                aria-label="A date"
+                                className="w-64"
+                            />
+                            {/* Carries the first open state: a day is selected, so it is drawn. */}
+                            <DatePicker
+                                value={chosen}
+                                onValueChange={setChosen}
+                                data-testid="date-picker-measured"
+                                aria-label="A date with a day chosen"
+                                className="w-64"
+                            />
+                            <UntilDatePicker
+                                value={until}
+                                onValueChange={setUntil}
+                                openEnd={untilOpen}
+                                onOpenEndChange={setUntilOpen}
+                                aria-label="Valid until"
+                                className="w-80"
+                            />
+                        </div>
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Value: {plain || 'empty'} · {chosen || 'empty'} ·{' '}
+                            {untilOpen ? 'open end' : until || 'empty'}
+                        </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Locale and format"
+                        note="`format` sets the typed and shown order, or `'locale'` for the one `locale`
+                      writes; `weekStart` sets the calendar's first column, or `'locale'` for the
+                      language's own. Without them a field keeps DD.MM.YYYY and Monday. Typed ISO
+                      (2026-03-05) is read in every format."
+                    >
+                        <div className="grid max-w-3xl gap-4 sm:grid-cols-3">
+                            <div className="grid gap-1">
+                                <DatePicker
+                                    value={pickupGerman}
+                                    onValueChange={setPickupGerman}
+                                    aria-label="Pickup (German)"
+                                />
+                                <p className="text-muted-foreground text-xs">
+                                    Pickup (German): {pickupGerman || 'empty'}
+                                </p>
+                            </div>
+                            <div className="grid gap-1">
+                                <DatePicker
+                                    value={pickupUs}
+                                    onValueChange={setPickupUs}
+                                    format="locale"
+                                    locale="en-US"
+                                    weekStart="locale"
+                                    aria-label="Pickup (US)"
+                                />
+                                <p className="text-muted-foreground text-xs">
+                                    Pickup (US): {pickupUs || 'empty'}
+                                </p>
+                            </div>
+                            <div className="grid gap-1">
+                                <DatePicker
+                                    value={pickupIso}
+                                    onValueChange={setPickupIso}
+                                    format="YYYY-MM-DD"
+                                    aria-label="Pickup (ISO)"
+                                />
+                                <p className="text-muted-foreground text-xs">
+                                    Pickup (ISO): {pickupIso || 'empty'}
+                                </p>
+                            </div>
+                        </div>
                         <UntilDatePicker
-                            value={until}
-                            onValueChange={setUntil}
-                            openEnd={untilOpen}
-                            onOpenEndChange={setUntilOpen}
-                            aria-label="Valid until"
-                            className="w-80"
+                            value={warranty}
+                            onValueChange={setWarranty}
+                            openEnd={warrantyOpen}
+                            onOpenEndChange={setWarrantyOpen}
+                            locale="en-GB"
+                            weekStart="sun"
+                            aria-label="Warranty until"
+                            className="mt-4 w-80"
                         />
-                    </div>
-                    <p className="text-muted-foreground mt-2 text-xs">
-                        Value: {plain || 'empty'} · {chosen || 'empty'} ·{' '}
-                        {untilOpen ? 'open end' : until || 'empty'}
-                    </p>
-                </DemoBlock>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

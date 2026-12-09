@@ -15,6 +15,11 @@ const invalid = ref('');
 const until = ref('');
 const untilOpen = ref(true);
 const arrival = ref('');
+const pickupGerman = ref('2026-12-24');
+const pickupUs = ref('2026-12-24');
+const pickupIso = ref('2026-12-24');
+const warranty = ref('');
+const warrantyOpen = ref(false);
 
 const saved = ref('none yet');
 
@@ -90,6 +95,52 @@ const openStates: OpenState[] = [
                     Model: {{ plain || 'empty' }} · {{ chosen || 'empty' }} ·
                     {{ untilOpen ? 'open end' : until || 'empty' }}
                 </p>
+            </DemoBlock>
+            <DemoBlock
+                title="Locale and format"
+                note="`format` sets the typed and shown order, or `'locale'` for the one `locale`
+                      writes; `week-start` sets the calendar's first column, or `'locale'` for the
+                      language's own. Without them a field keeps DD.MM.YYYY and Monday. Typed ISO
+                      (2026-03-05) is read in every format."
+            >
+                <div class="grid max-w-3xl gap-4 sm:grid-cols-3">
+                    <div class="grid gap-1">
+                        <DatePicker v-model="pickupGerman" aria-label="Pickup (German)" />
+                        <p class="text-muted-foreground text-xs">
+                            Pickup (German): {{ pickupGerman || 'empty' }}
+                        </p>
+                    </div>
+                    <div class="grid gap-1">
+                        <DatePicker
+                            v-model="pickupUs"
+                            format="locale"
+                            locale="en-US"
+                            week-start="locale"
+                            aria-label="Pickup (US)"
+                        />
+                        <p class="text-muted-foreground text-xs">
+                            Pickup (US): {{ pickupUs || 'empty' }}
+                        </p>
+                    </div>
+                    <div class="grid gap-1">
+                        <DatePicker
+                            v-model="pickupIso"
+                            format="YYYY-MM-DD"
+                            aria-label="Pickup (ISO)"
+                        />
+                        <p class="text-muted-foreground text-xs">
+                            Pickup (ISO): {{ pickupIso || 'empty' }}
+                        </p>
+                    </div>
+                </div>
+                <UntilDatePicker
+                    v-model="warranty"
+                    v-model:open-end="warrantyOpen"
+                    locale="en-GB"
+                    week-start="sun"
+                    aria-label="Warranty until"
+                    class="mt-4 w-80"
+                />
             </DemoBlock>
         </template>
 

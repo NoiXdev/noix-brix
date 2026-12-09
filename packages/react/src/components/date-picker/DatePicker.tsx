@@ -1,11 +1,27 @@
-import { formatIsoDate, isWithin, maskDateTyping, parseDateInput } from '@noix-dev/brix-core';
+import {
+    dateInvalidFor,
+    datePlaceholderFor,
+    formatIsoDate,
+    isWithin,
+    maskDateTyping,
+    parseDateInput,
+    type DateFormatPattern,
+    type WeekStart,
+} from '@noix-dev/brix-core';
 import { useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
 import { useUiLabels } from '../../labels';
 import { useControllableState } from '../../lib/useControllableState';
 import { useMediaQuery } from '../../lib/useMediaQuery';
-import { CalendarPanel, type CalendarPanelHandle } from './CalendarPanel';
+import { CalendarPanel, resolveWeekStart, type CalendarPanelHandle } from './CalendarPanel';
 import { DateField, type DateFieldHandle } from './DateField';
+import { resolveDateSettings, useDateDefaults } from './dateDefaults';
 import { useDateField } from './useDateField';
+
+/**
+ * Whether typed ISO text (`2026-03-05`) is read in every format. On by default: it reads only text
+ * that was refused before. `false` here is the one line that makes it refused again.
+ */
+const READ_TYPED_ISO = true;
 
 export type DatePickerProps = Omit<
     ComponentPropsWithRef<'input'>,
@@ -23,6 +39,18 @@ export type DatePickerProps = Omit<
     max?: string;
     /** Greys the field out; it cannot be typed into and the calendar does not open. */
     disabled?: boolean;
+    /**
+     * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; the
+     * document's `<html lang>` when not given, German when that is empty or refused.
+     */
+    locale?: string;
+    /**
+     * The order and separator a date is typed and shown in, or `'locale'` for the one the
+     * language writes; `'DD.MM.YYYY'` when not given.
+     */
+    format?: 'locale' | DateFormatPattern;
+    /** The calendar's first column, or `'locale'` for the language's own; Monday when not given. */
+    weekStart?: WeekStart;
     /** Lands on the outer element. */
     className?: string;
     /** Lands on the outer element. */
@@ -38,7 +66,9 @@ function localToday(): string {
 /**
  * A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go,
  * see `maskDateTyping`; short forms are normalised when the field is left) or pick from the
- * calendar. A drop-in for `<input type="date">`: the value is the ISO date ('YYYY-MM-DD'), `''`
+ * calendar. `format` takes another order and separator (`MM/DD/YYYY`, `YYYY-MM-DD`), or
+ * `'locale'` for the one `locale` writes; the placeholder and the error follow it. Typed ISO
+ * (`2026-03-05`) is read in every format. A drop-in for `<input type="date">`: the value is the ISO date ('YYYY-MM-DD'), `''`
  * when empty, as `value`, `onValueChange` and `defaultValue`, and `id`, `name`, `data-testid`,
  * `aria-*`, `required` and `ref` land on the inner text input; `className` and `style` on the
  * outer element.
@@ -54,9 +84,9 @@ function localToday(): string {
  * `react-stately` and `@internationalized/date`; this is why the component is published on its
  * own subpath, `@noix-dev/brix-react/date-picker`, and not through the root barrel (ADR 0014).
  *
- * Hidden default: when `document.documentElement.lang` is empty, or a tag `Intl` refuses such as
- * `en_US`, the calendar panel falls back to the `'de'` locale for its month and weekday names.
- * Set `<html lang>` to get another one.
+ * The language of the month and weekday names is `locale`, else `<html lang>`, else German when
+ * that is empty or a tag `Intl` refuses such as `en_US`. `weekStart` sets the calendar's first
+ * column (Monday by default; `'locale'` for the language's own).
  */
 export function DatePicker({
     value,
@@ -65,12 +95,24 @@ export function DatePicker({
     min = '',
     max = '',
     disabled = false,
+    locale,
+    format: formatSetting,
+    weekStart,
     className,
     style,
     ref,
     ...rest
 }: DatePickerProps) {
     const labels = useUiLabels();
+    const settings = resolveDateSettings(
+        { locale, format: formatSetting, weekStart },
+        useDateDefaults(),
+    );
+    const format = settings.format;
+    const weekday = resolveWeekStart(settings.weekStart, settings.locale);
+    const errorText = dateInvalidFor(format, labels);
+    const mask = (typed: string) => maskDateTyping(typed, format);
+    const show = (iso: string) => formatIsoDate(iso, format);
 
     const [model, setModel] = useControllableState({
         value,
@@ -85,16 +127,17 @@ export function DatePicker({
     const { open, setOpen, error, setError, dropError } = useDateField(
         () => fieldRef.current?.input,
         seed,
+        () => errorText,
     );
 
     /** The value this field last showed as committed: the given value, or what it just reported. */
     const [current, setCurrent] = useState(model);
-    const [text, setText] = useState(() => formatIsoDate(model));
+    const [text, setText] = useState(() => show(model));
 
     /** Shows the value and drops a pending error. Also a date field guard's `reset()`. */
     function seed(): void {
         setCurrent(model);
-        setText(formatIsoDate(model));
+        setText(show(model));
         setError(false);
     }
 
@@ -106,13 +149,21 @@ export function DatePicker({
     if (seeded !== model) {
         setSeeded(model);
         setCurrent(model);
-        setText(formatIsoDate(model));
+        setText(show(model));
+        dropError();
+    }
+
+    // A new typed format shows the committed value again in it, the same way, and reports nothing.
+    const [shownFormat, setShownFormat] = useState(format);
+    if (shownFormat !== format) {
+        setShownFormat(format);
+        setText(show(current));
         dropError();
     }
 
     function emitValue(iso: string): void {
         setCurrent(iso);
-        setText(formatIsoDate(iso));
+        setText(show(iso));
         setError(false);
         setModel(iso);
     }
@@ -125,13 +176,13 @@ export function DatePicker({
         const typed = fieldRef.current?.input?.value ?? text;
         // Untouched text is left alone: a stored date outside min/max (an old record) stays
         // without an error until someone edits it.
-        if (typed.trim() === formatIsoDate(current)) {
-            setText(formatIsoDate(current));
+        if (typed.trim() === show(current)) {
+            setText(show(current));
             setError(false);
             return;
         }
         // Pasted digits ('9999') read the way typed ones would have been masked.
-        const parsed = parseDateInput(maskDateTyping(typed));
+        const parsed = parseDateInput(mask(typed), new Date(), format, READ_TYPED_ISO);
         if (parsed.kind === 'empty') {
             emitValue('');
             return;
@@ -165,8 +216,9 @@ export function DatePicker({
             slotName="date-picker"
             className={className}
             style={style}
-            placeholder={labels.datePlaceholder}
-            mask={maskDateTyping}
+            placeholder={datePlaceholderFor(format, labels)}
+            errorText={errorText}
+            mask={mask}
             narrow={narrow}
             error={error}
             disabled={disabled}
@@ -181,6 +233,8 @@ export function DatePicker({
                 selected={current}
                 min={min}
                 max={max}
+                locale={settings.panelLocale}
+                weekStart={weekday}
                 onPick={pick}
                 onToday={() => pick(localToday())}
                 onClear={() => pick('')}

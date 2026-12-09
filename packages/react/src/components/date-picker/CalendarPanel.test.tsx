@@ -2,7 +2,12 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { StrictMode, createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
-import { CalendarPanel, type CalendarPanelHandle, type CalendarPanelProps } from './CalendarPanel';
+import {
+    CalendarPanel,
+    resolveWeekStart,
+    type CalendarPanelHandle,
+    type CalendarPanelProps,
+} from './CalendarPanel';
 
 beforeEach(() => {
     // Only Date is faked: the hooks' focus handling runs on real timers, and the clock keeps moving.
@@ -277,6 +282,89 @@ describe('CalendarPanel locale', () => {
 
         press('ArrowLeft');
         expect(focused()).toBe('2026-11-11');
+    });
+});
+
+describe('CalendarPanel week start, language and zone', () => {
+    afterEach(() => {
+        document.documentElement.lang = '';
+    });
+
+    function headerCells(): string[] {
+        return Array.from(document.body.querySelectorAll('thead th')).map(
+            (cell) => cell.textContent?.trim() ?? '',
+        );
+    }
+
+    /** The dates of the first grid row, in column order. */
+    function firstRow(): string[] {
+        return Array.from(document.body.querySelectorAll('tbody tr:first-child [data-date]')).map(
+            (cell) => cell.getAttribute('data-date') ?? '',
+        );
+    }
+
+    it('starts the week on Monday by default', () => {
+        renderPanel({ selected: '2026-11-11' });
+
+        expect(headerCells()[0]).toBe('Mo');
+        expect(firstRow()[0]).toBe('2026-10-26');
+    });
+
+    it('starts the week on Sunday for weekStart 0', () => {
+        renderPanel({ selected: '2026-11-11', weekStart: 0 });
+
+        expect(headerCells()[0]).toBe('So');
+        expect(headerCells()[6]).toBe('Sa');
+        expect(firstRow()[0]).toBe('2026-11-01');
+
+        focusDay('2026-11-11');
+        press('Home');
+        expect(focused()).toBe('2026-11-08');
+        press('End');
+        expect(focused()).toBe('2026-11-14');
+    });
+
+    it('names months in the given locale', () => {
+        document.documentElement.lang = 'de';
+        renderPanel({ locale: 'en-GB' });
+
+        expect(select('date-picker-month').options[0]!.textContent?.trim()).toBe('January');
+    });
+
+    it('does not throw on a refused document tag', () => {
+        document.documentElement.lang = 'en_US';
+        renderPanel({ selected: '2026-03-10' });
+
+        expect(select('date-picker-month').options[2]!.textContent?.trim()).toBe('März');
+    });
+
+    // Two zones on either side of the date line at one instant: whatever the machine's own zone,
+    // a panel that ignored the zone would mark the same day in both.
+    it('marks today in the given zone', () => {
+        vi.setSystemTime(new Date('2026-12-09T23:30:00Z'));
+        const tokyo = renderPanel({ timeZone: 'Asia/Tokyo' });
+
+        expect(day('2026-12-10').getAttribute('aria-current')).toBe('date');
+        expect(day('2026-12-09').getAttribute('aria-current')).toBeNull();
+
+        tokyo.unmount();
+        renderPanel({ timeZone: 'America/New_York' });
+
+        expect(day('2026-12-09').getAttribute('aria-current')).toBe('date');
+        expect(day('2026-12-10').getAttribute('aria-current')).toBeNull();
+    });
+
+    it('takes the browser zone for an unknown zone', () => {
+        renderPanel({ timeZone: 'Europe/Berlinn' });
+
+        expect(day('2026-11-03').getAttribute('aria-current')).toBe('date');
+    });
+
+    it('resolves a week start setting to a weekday', () => {
+        expect(resolveWeekStart('mon', 'en-US')).toBe(1);
+        expect(resolveWeekStart('locale', 'en-US')).toBe(0);
+        expect(resolveWeekStart('locale', 'de-DE')).toBe(1);
+        expect(resolveWeekStart('sat', 'de')).toBe(6);
     });
 });
 

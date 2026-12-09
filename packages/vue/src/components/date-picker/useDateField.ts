@@ -10,12 +10,16 @@ import { registerDateField } from './dateFieldGuard';
  * the field only on its next render, and an Enter that commits invalid text must block the
  * browser's implicit submit, which follows the keydown at once.
  *
+ * The validity message is `message()` when the picker gives one (the error worded for its typed
+ * format), else the `dateInvalid` label.
+ *
  * The field also registers with a host's date field guard, if one is provided (see
  * `dateFieldGuard.ts`): `reseed` re-shows the model and drops the error when the host resets.
  */
 export function useDateField(
     input: () => HTMLInputElement | null | undefined,
     reseed: () => void,
+    message?: () => string,
 ): {
     open: Ref<boolean>;
     error: Ref<boolean>;
@@ -26,7 +30,7 @@ export function useDateField(
     const error = ref(false);
 
     watch(
-        [error, () => labels.value.dateInvalid],
+        [error, () => message?.() ?? labels.value.dateInvalid],
         ([invalid, message]) => input()?.setCustomValidity(invalid ? message : ''),
         { flush: 'sync' },
     );

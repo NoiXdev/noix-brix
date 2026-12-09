@@ -46,6 +46,18 @@ function toggle(container: HTMLElement): HTMLButtonElement {
 }
 
 describe('UntilDatePicker', () => {
+    it('passes locale, format and weekStart to its field', () => {
+        const { container } = renderPicker({
+            value: '2026-03-05',
+            locale: 'en-US',
+            format: 'locale',
+            weekStart: 'sun',
+        });
+
+        expect(container.querySelector('input')!.value).toBe('03/05/2026');
+        expect(container.querySelector('input')!.placeholder).toBe('MM/DD/YYYY');
+    });
+
     it('shows the date field and an unpressed open-end button beside it', () => {
         const { container } = renderPicker({ value: '2022-06-30', 'data-testid': 'until' });
 

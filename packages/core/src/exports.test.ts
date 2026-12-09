@@ -109,6 +109,35 @@ describe('package exports', () => {
         expect(typeof barrel.breakpointQuery).toBe('function');
     });
 
+    it('offers the typed date formats from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(barrel.DEFAULT_DATE_FORMAT).toBe('DD.MM.YYYY');
+        expect(typeof barrel.resolveDateLocale).toBe('function');
+        expect(typeof barrel.dateFormatFor).toBe('function');
+        expect(typeof barrel.resolveDateFormat).toBe('function');
+        expect(typeof barrel.datePlaceholderFor).toBe('function');
+        expect(typeof barrel.dateTimePlaceholderFor).toBe('function');
+        expect(typeof barrel.dateInvalidFor).toBe('function');
+    });
+
+    it('offers the typed time reading from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(barrel.parseTypedTime('14.45')).toEqual({ hour: 14, minute: 45 });
+    });
+
+    it('offers the zoned time helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'isTimeZone',
+            'instantToWall',
+            'wallToInstant',
+            'parseWallDateTime',
+            'formatWallDateTime',
+        ] as const) {
+            expect(typeof barrel[name], name).toBe('function');
+        }
+    });
+
     it('imports no framework anywhere in the shipped source', () => {
         const offenders: string[] = [];
         const walk = (dir: string): void => {

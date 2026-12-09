@@ -53,37 +53,124 @@ function expandYear(yy: number, currentYear: number): number {
     return yy <= (currentYear % 100) + 10 ? 2000 + yy : 1900 + yy;
 }
 
-// d.m.yy / d.m.yyyy with `.`, `-`, `/` or spaces between the parts (whitespace around a
-// separator is tolerated: `03. 04. 2025`); ddmmyy / ddmmyyyy without.
-const SEPARATED = /^(\d{1,2})(?:\s*[./-]\s*|\s+)(\d{1,2})(?:\s*[./-]\s*|\s+)(\d{4}|\d{2})$/;
-const COMPACT = /^(\d{2})(\d{2})(\d{4}|\d{2})$/;
+/**
+ * The order and the separator a date is typed and shown in: an order of day, month and year and
+ * one of `.`, `/` and `-`. `'DD.MM.YYYY'` is the default every date field starts with.
+ */
+export type DateFormatPattern =
+    | 'DD.MM.YYYY'
+    | 'DD/MM/YYYY'
+    | 'DD-MM-YYYY'
+    | 'MM/DD/YYYY'
+    | 'MM.DD.YYYY'
+    | 'MM-DD-YYYY'
+    | 'YYYY-MM-DD'
+    | 'YYYY/MM/DD'
+    | 'YYYY.MM.DD';
 
 /**
- * Reads a typed date: day, month and year separated by `.`, `-`, `/` or spaces, or written
- * together as ddmmyy or ddmmyyyy. A two-digit year is 20xx up to the current year plus ten, else
- * 19xx. Blank text is `empty`; anything else it cannot read, an impossible day included, is
- * `invalid`.
+ * The first day of a calendar week: a weekday, or `'locale'` for the one the field's language
+ * uses.
  */
-export function parseDateInput(text: string, today: Date = new Date()): DateParse {
-    const value = text.trim();
+export type WeekStart = 'locale' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
 
-    if (value === '') {
-        return { kind: 'empty' };
+/** A day of the week as a number, 0 for Sunday to 6 for Saturday. */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/** The typed format a date field uses when it is given none: day, month and year with dots. */
+export const DEFAULT_DATE_FORMAT: DateFormatPattern = 'DD.MM.YYYY';
+
+const DATE_FORMATS: readonly DateFormatPattern[] = [
+    'DD.MM.YYYY',
+    'DD/MM/YYYY',
+    'DD-MM-YYYY',
+    'MM/DD/YYYY',
+    'MM.DD.YYYY',
+    'MM-DD-YYYY',
+    'YYYY-MM-DD',
+    'YYYY/MM/DD',
+    'YYYY.MM.DD',
+];
+
+type Part = 'D' | 'M' | 'Y';
+
+/** A format's three parts in their order, and the separator between them. */
+function formatParts(format: DateFormatPattern): { order: [Part, Part, Part]; separator: string } {
+    const separator = format.startsWith('Y') ? format[4]! : format[2]!;
+    const order = format.split(separator).map((token) => token[0] as Part);
+
+    return { order: order as [Part, Part, Part], separator };
+}
+
+/** The language fallback of the date fields: the tag is not used when it is not one. */
+const FALLBACK_LOCALE = 'de';
+
+/**
+ * The language a date field names its months and days in: `tag` when `Intl` accepts it as a
+ * language tag, else German. An empty tag and the underscore form a server writes (`en_US`) are
+ * both refused and give German; the tag is returned as given, not rewritten.
+ */
+export function resolveDateLocale(tag?: string): string {
+    if (!tag) {
+        return FALLBACK_LOCALE;
+    }
+    try {
+        Intl.getCanonicalLocales(tag);
+        return tag;
+    } catch {
+        return FALLBACK_LOCALE;
+    }
+}
+
+/**
+ * The typed format a language writes a numeric date in, read from
+ * `Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })`: its order
+ * and the separator after its first part, space trimmed. A separator that is none of `.`, `/`
+ * and `-` becomes `-` for a year-first order and `/` otherwise. The answer follows the runtime's
+ * own locale data, so two runtimes can differ for the same tag.
+ */
+export function dateFormatFor(locale: string): DateFormatPattern {
+    const parts = new Intl.DateTimeFormat(resolveDateLocale(locale), {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+    }).formatToParts(new Date(2026, 2, 5));
+    const order = parts
+        .filter((part) => part.type === 'day' || part.type === 'month' || part.type === 'year')
+        .map((part) => (part.type === 'day' ? 'DD' : part.type === 'month' ? 'MM' : 'YYYY'));
+    const literal = parts.find((part) => part.type === 'literal')?.value.trim() ?? '';
+    const separator = ['.', '/', '-'].includes(literal) ? literal : order[0] === 'YYYY' ? '-' : '/';
+    const format = order.join(separator) as DateFormatPattern;
+
+    return DATE_FORMATS.includes(format) ? format : DEFAULT_DATE_FORMAT;
+}
+
+/**
+ * The typed format a field uses: the given pattern, the language's own for `'locale'`, and the
+ * default (`'DD.MM.YYYY'`) when none, or no known pattern, is given.
+ */
+export function resolveDateFormat(
+    format: 'locale' | DateFormatPattern | undefined,
+    locale: string,
+): DateFormatPattern {
+    if (format === 'locale') {
+        return dateFormatFor(locale);
     }
 
-    const match = SEPARATED.exec(value) ?? COMPACT.exec(value);
+    return format !== undefined && DATE_FORMATS.includes(format) ? format : DEFAULT_DATE_FORMAT;
+}
 
-    if (!match) {
-        return { kind: 'invalid' };
-    }
+// Typed ISO: a four-digit year, a month and a day with hyphens. Read before any format's order.
+const TYPED_ISO = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+// `.`, `-`, `/` or spaces between the parts (whitespace around a separator is tolerated:
+// `03. 04. 2025`); the compact form without.
+const SEP = String.raw`(?:\s*[./-]\s*|\s+)`;
+const YEAR_LAST = new RegExp(String.raw`^(\d{1,2})${SEP}(\d{1,2})${SEP}(\d{4}|\d{2})$`);
+const YEAR_LAST_COMPACT = /^(\d{2})(\d{2})(\d{4}|\d{2})$/;
+const YEAR_FIRST = new RegExp(String.raw`^(\d{4})${SEP}(\d{1,2})${SEP}(\d{1,2})$`);
+const YEAR_FIRST_COMPACT = /^(\d{4})(\d{2})(\d{2})$/;
 
-    const day = Number(match[1]);
-    const month = Number(match[2]);
-    const year =
-        match[3]!.length === 2
-            ? expandYear(Number(match[3]), today.getFullYear())
-            : Number(match[3]);
-
+function checkedDate(year: number, month: number, day: number): DateParse {
     if (year < 1 || month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) {
         return { kind: 'invalid' };
     }
@@ -92,26 +179,87 @@ export function parseDateInput(text: string, today: Date = new Date()): DatePars
 }
 
 /**
- * Puts in the dots while a date is typed, wherever they can only go: a day digit 4-9 and a month
- * digit 2-9 stand alone ('9999' → '9.9.99'), 0-3 and 0-1 wait for the next digit, and a pair
- * that is no day or month splits ('35' → '3.5.'). A typed dot ends the part it follows; a dot
- * with no digits before it (right after an automatic one, say) is absorbed. The year takes the
- * digits as they come. Anything but digits and dots (other separators, a time) is left as typed.
+ * Reads a typed date in the order of `format` (day first by default): day, month and year
+ * separated by `.`, `-`, `/` or spaces, whatever the format's own separator, or written together
+ * (ddmmyy and ddmmyyyy day first, mmddyy and mmddyyyy month first, yyyymmdd year first). A
+ * two-digit year is 20xx up to the current year plus ten, else 19xx, and only an order that ends
+ * in the year reads one. ISO text (`YYYY-MM-DD`) is read as year, month and day before the
+ * format's order is tried, so it is never read day first; `readIso: false` switches that off.
+ * Blank text is `empty`; anything else it cannot read, an impossible day included, is `invalid`.
  */
-export function maskDateTyping(text: string): string {
-    if (!/^[\d.]*$/.test(text)) {
+export function parseDateInput(
+    text: string,
+    today: Date = new Date(),
+    format: DateFormatPattern = DEFAULT_DATE_FORMAT,
+    readIso = true,
+): DateParse {
+    const value = text.trim();
+
+    if (value === '') {
+        return { kind: 'empty' };
+    }
+
+    const iso = readIso ? TYPED_ISO.exec(value) : null;
+    if (iso) {
+        return checkedDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+    }
+
+    const { order } = formatParts(format);
+
+    if (order[0] === 'Y') {
+        const match = YEAR_FIRST.exec(value) ?? YEAR_FIRST_COMPACT.exec(value);
+
+        return match
+            ? checkedDate(Number(match[1]), Number(match[2]), Number(match[3]))
+            : { kind: 'invalid' };
+    }
+
+    const match = YEAR_LAST.exec(value) ?? YEAR_LAST_COMPACT.exec(value);
+
+    if (!match) {
+        return { kind: 'invalid' };
+    }
+
+    const first = Number(match[1]);
+    const second = Number(match[2]);
+    const year =
+        match[3]!.length === 2
+            ? expandYear(Number(match[3]), today.getFullYear())
+            : Number(match[3]);
+
+    return order[0] === 'D' ? checkedDate(year, second, first) : checkedDate(year, first, second);
+}
+
+/**
+ * Puts in the separators while a date is typed, in the order of `format` (day first with dots by
+ * default), wherever they can only go: a day digit 4-9 and a month digit 2-9 stand alone
+ * ('9999' → '9.9.99'), 0-3 and 0-1 wait for the next digit, and a pair that is no day or month
+ * splits ('35' → '3.5.'). A year that comes first closes after four digits. A typed separator ends
+ * the part it follows; one with no digits before it (right after an automatic one, say) is
+ * absorbed. The last part takes the digits as they come. Anything but digits and the format's
+ * separator (another separator, a `T`, a space, a time) is left as typed, so pasted ISO text
+ * reaches the parser intact.
+ */
+export function maskDateTyping(
+    text: string,
+    format: DateFormatPattern = DEFAULT_DATE_FORMAT,
+): string {
+    const { order, separator } = formatParts(format);
+
+    if (![...text].every((char) => (char >= '0' && char <= '9') || char === separator)) {
         return text;
     }
 
     const parts: string[] = [''];
     // The highest first digit that may still grow into a pair: 3 for the day (30, 31), 1 for the month.
-    const waits = (part: number) => (part === 0 ? 3 : 1);
-    const fits = (pair: number, part: number) => pair >= 1 && pair <= (part === 0 ? 31 : 12);
+    const waits = (part: number) => (order[part] === 'D' ? 3 : 1);
+    const fits = (pair: number, part: number) =>
+        pair >= 1 && pair <= (order[part] === 'D' ? 31 : 12);
 
     function startPart(char: string): void {
         const index = parts.length - 1;
         parts[index] = char;
-        if (index < 2 && Number(char) > waits(index)) {
+        if (index < 2 && order[index] !== 'Y' && Number(char) > waits(index)) {
             parts.push('');
         }
     }
@@ -120,12 +268,17 @@ export function maskDateTyping(text: string): string {
         const index = parts.length - 1;
         const part = parts[index]!;
 
-        if (char === '.') {
+        if (char === separator) {
             if (index < 2 && part !== '') {
                 parts.push('');
             }
         } else if (index === 2) {
             parts[2] = part + char;
+        } else if (order[index] === 'Y') {
+            parts[index] = part + char;
+            if (parts[index]!.length === 4) {
+                parts.push('');
+            }
         } else if (part === '') {
             startPart(char);
         } else if (fits(Number(part + char), index)) {
@@ -138,14 +291,82 @@ export function maskDateTyping(text: string): string {
         }
     }
 
-    return parts.join('.');
+    return parts.join(separator);
 }
 
-/** '2027-03-31' → '31.03.2027'; an empty or malformed value → ''. */
-export function formatIsoDate(iso: string): string {
+/**
+ * '2027-03-31' in the order and with the separator of `format`: '31.03.2027' by default,
+ * '03/31/2027' for `'MM/DD/YYYY'`. An empty or malformed value → ''.
+ */
+export function formatIsoDate(
+    iso: string,
+    format: DateFormatPattern = DEFAULT_DATE_FORMAT,
+): string {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
 
-    return match ? `${match[3]}.${match[2]}.${match[1]}` : '';
+    if (!match) {
+        return '';
+    }
+
+    const { order, separator } = formatParts(format);
+    const value: Record<Part, string> = { Y: match[1]!, M: match[2]!, D: match[3]! };
+
+    return order.map((part) => value[part]).join(separator);
+}
+
+type PlaceholderLabels = Pick<
+    UiLabels,
+    | 'datePlaceholder'
+    | 'dateTimePlaceholder'
+    | 'dateInvalid'
+    | 'dateInvalidFormat'
+    | 'datePlaceholderDay'
+    | 'datePlaceholderMonth'
+    | 'datePlaceholderYear'
+    | 'datePlaceholderTime'
+>;
+
+/**
+ * The placeholder of a date field in `format`: the `datePlaceholder` label for the default
+ * format, so an override of it keeps working, and otherwise the three part labels in the
+ * format's order with its separator (`MM/DD/YYYY`, German `MM/TT/JJJJ`).
+ */
+export function datePlaceholderFor(format: DateFormatPattern, labels: PlaceholderLabels): string {
+    if (format === DEFAULT_DATE_FORMAT) {
+        return labels.datePlaceholder;
+    }
+
+    const { order, separator } = formatParts(format);
+    const word: Record<Part, string> = {
+        D: labels.datePlaceholderDay,
+        M: labels.datePlaceholderMonth,
+        Y: labels.datePlaceholderYear,
+    };
+
+    return order.map((part) => word[part]).join(separator);
+}
+
+/**
+ * The placeholder of a date and time field in `format`: the `dateTimePlaceholder` label for the
+ * default format, otherwise the date placeholder and the `datePlaceholderTime` label after a space.
+ */
+export function dateTimePlaceholderFor(
+    format: DateFormatPattern,
+    labels: PlaceholderLabels,
+): string {
+    return format === DEFAULT_DATE_FORMAT
+        ? labels.dateTimePlaceholder
+        : `${datePlaceholderFor(format, labels)} ${labels.datePlaceholderTime}`;
+}
+
+/**
+ * The error a date field shows for text it cannot read in `format`: the `dateInvalid` label for
+ * the default format, otherwise `dateInvalidFormat` with `{format}` the built placeholder.
+ */
+export function dateInvalidFor(format: DateFormatPattern, labels: PlaceholderLabels): string {
+    return format === DEFAULT_DATE_FORMAT
+        ? labels.dateInvalid
+        : formatLabel(labels.dateInvalidFormat, { format: datePlaceholderFor(format, labels) });
 }
 
 // A trailing time: H:MM / HH:MM, or four digits (HHMM).

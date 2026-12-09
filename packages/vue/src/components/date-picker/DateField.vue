@@ -57,9 +57,18 @@ const props = withDefaults(
          * Deleting, typing in the middle and pasting are left alone.
          */
         mask?: (text: string) => string;
+        /** The error paragraph's text; the `dateInvalid` label when not given. */
+        errorText?: string;
         class?: HTMLAttributes['class'];
     }>(),
-    { error: false, disabled: false, keyboard: 'numeric', mask: undefined, class: undefined },
+    {
+        error: false,
+        disabled: false,
+        keyboard: 'numeric',
+        mask: undefined,
+        errorText: undefined,
+        class: undefined,
+    },
 );
 
 const emit = defineEmits<{
@@ -287,7 +296,7 @@ const iconButton =
             data-testid="date-field-error"
             class="text-destructive mt-1 text-[11px]"
         >
-            {{ labels.dateInvalid }}
+            {{ props.errorText ?? labels.dateInvalid }}
         </p>
     </div>
 </template>

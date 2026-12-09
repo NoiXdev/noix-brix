@@ -1,17 +1,35 @@
 <script setup lang="ts">
-import { formatIsoDate, isWithin, maskDateTyping, parseDateInput } from '@noix-dev/brix-core';
+import {
+    dateInvalidFor,
+    datePlaceholderFor,
+    formatIsoDate,
+    isWithin,
+    maskDateTyping,
+    parseDateInput,
+    type DateFormatPattern,
+    type WeekStart,
+} from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { useMediaQuery } from '@vueuse/core';
-import { ref, useTemplateRef, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
-import CalendarPanel from './CalendarPanel.vue';
+import CalendarPanel, { resolveWeekStart } from './CalendarPanel.vue';
 import DateField from './DateField.vue';
+import { resolveDateSettings, useDateDefaults } from './dateDefaults';
 import { useDateField } from './useDateField';
+
+/**
+ * Whether typed ISO text (`2026-03-05`) is read in every format. On by default: it reads only text
+ * that was refused before. `false` here is the one line that makes it refused again.
+ */
+const READ_TYPED_ISO = true;
 
 /**
  * A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go,
  * see `maskDateTyping`; short forms are normalised when the field is left) or pick from the
- * calendar. A drop-in for `<input type="date">`: the model is the ISO date ('YYYY-MM-DD'),
+ * calendar. `format` takes another order and separator (`MM/DD/YYYY`, `YYYY-MM-DD`), or
+ * `'locale'` for the one `locale` writes; the placeholder and the error follow it. Typed ISO
+ * (`2026-03-05`) is read in every format. A drop-in for `<input type="date">`: the model is the ISO date ('YYYY-MM-DD'),
  * `''` when empty, and `id`, `name`, `data-testid`, `aria-*` and `required` land on the inner text
  * input.
  *
@@ -22,8 +40,9 @@ import { useDateField } from './useDateField';
  * `@internationalized/date`; this is why the component is published on its own subpath,
  * `@noix-dev/brix-vue/date-picker`, and not through the root barrel (ADR 0014).
  *
- * Hidden default: when `document.documentElement.lang` is empty, the calendar panel falls back
- * to the `'de'` locale for its month and weekday names. Set `<html lang>` to get another one.
+ * The language of the month and weekday names is `locale`, else `<html lang>`, else German when
+ * that is empty or a tag `Intl` refuses. `week-start` sets the calendar's first column (Monday by
+ * default; `'locale'` for the language's own).
  */
 defineOptions({ inheritAttrs: false });
 
@@ -37,9 +56,29 @@ const props = withDefaults(
         max?: string;
         /** Greys the field out; it cannot be typed into and the calendar does not open. */
         disabled?: boolean;
+        /**
+         * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; the
+         * document's `<html lang>` when not given, German when that is empty or refused.
+         */
+        locale?: string;
+        /**
+         * The order and separator a date is typed and shown in, or `'locale'` for the one the
+         * language writes; `'DD.MM.YYYY'` when not given.
+         */
+        format?: 'locale' | DateFormatPattern;
+        /** The calendar's first column, or `'locale'` for the language's own; Monday when not given. */
+        weekStart?: WeekStart;
         class?: HTMLAttributes['class'];
     }>(),
-    { min: '', max: '', disabled: false, class: undefined },
+    {
+        min: '',
+        max: '',
+        disabled: false,
+        locale: undefined,
+        format: undefined,
+        weekStart: undefined,
+        class: undefined,
+    },
 );
 
 const emit = defineEmits<{
@@ -48,29 +87,52 @@ const emit = defineEmits<{
 }>();
 
 const labels = useUiLabels();
+const defaults = useDateDefaults();
+
+const settings = computed(() =>
+    resolveDateSettings(
+        { locale: props.locale, format: props.format, weekStart: props.weekStart },
+        defaults.value,
+    ),
+);
+const typedFormat = computed(() => settings.value.format);
+const weekday = computed(() => resolveWeekStart(settings.value.weekStart, settings.value.locale));
+const placeholder = computed(() => datePlaceholderFor(typedFormat.value, labels.value));
+const errorText = computed(() => dateInvalidFor(typedFormat.value, labels.value));
+const mask = (text: string) => maskDateTyping(text, typedFormat.value);
+const show = (iso: string) => formatIsoDate(iso, typedFormat.value);
 
 const fieldRef = useTemplateRef<InstanceType<typeof DateField>>('field');
 const panelRef = useTemplateRef<InstanceType<typeof CalendarPanel>>('panel');
 
-const { open, error } = useDateField(() => fieldRef.value?.input, seed);
+const { open, error } = useDateField(
+    () => fieldRef.value?.input,
+    seed,
+    () => errorText.value,
+);
 
 /** The value this field last showed as committed: the model, or what it just emitted. */
 const current = ref(props.modelValue);
-const text = ref(formatIsoDate(props.modelValue));
+const text = ref(show(props.modelValue));
 
 /** Shows the model and drops a pending error. Also a date field guard's `reset()`. */
 function seed(): void {
     current.value = props.modelValue;
-    text.value = formatIsoDate(props.modelValue);
+    text.value = show(props.modelValue);
     error.value = false;
 }
 
-// A form that re-seeds or resets replaces what is shown and drops a pending error.
+// A form that re-seeds or resets replaces what is shown and drops a pending error. A new typed
+// format shows the committed value again in it, the same way, and emits nothing.
 watch(() => props.modelValue, seed);
+watch(typedFormat, () => {
+    text.value = show(current.value);
+    error.value = false;
+});
 
 function emitValue(iso: string): void {
     current.value = iso;
-    text.value = formatIsoDate(iso);
+    text.value = show(iso);
     error.value = false;
     emit('update:modelValue', iso);
 }
@@ -79,13 +141,13 @@ function emitValue(iso: string): void {
 function commit(): void {
     // Untouched text is left alone: a stored date outside min/max (an old record) stays
     // without an error until someone edits it.
-    if (text.value.trim() === formatIsoDate(current.value)) {
-        text.value = formatIsoDate(current.value);
+    if (text.value.trim() === show(current.value)) {
+        text.value = show(current.value);
         error.value = false;
         return;
     }
     // Pasted digits ('9999') read the way typed ones would have been masked.
-    const parsed = parseDateInput(maskDateTyping(text.value));
+    const parsed = parseDateInput(mask(text.value), new Date(), typedFormat.value, READ_TYPED_ISO);
     if (parsed.kind === 'empty') {
         emitValue('');
         return;
@@ -126,8 +188,9 @@ function reset(): void {
         v-model:text="text"
         slot-name="date-picker"
         :class="props.class"
-        :placeholder="labels.datePlaceholder"
-        :mask="maskDateTyping"
+        :placeholder="placeholder"
+        :error-text="errorText"
+        :mask="mask"
         :narrow="narrow"
         :error="error"
         :disabled="props.disabled"
@@ -142,6 +205,8 @@ function reset(): void {
             :selected="current"
             :min="props.min"
             :max="props.max"
+            :locale="settings.panelLocale"
+            :week-start="weekday"
             @pick="pick"
             @today="pickToday"
             @clear="reset"

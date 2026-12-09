@@ -1492,11 +1492,46 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "dateFormatFor",
+            "kind": "function",
+            "signature": "(locale: string) => DateFormatPattern",
+            "value": null,
+            "description": "The typed format a language writes a numeric date in, read from `Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })`: its order and the separator after its first part, space trimmed. A separator that is none of `.`, `/` and `-` becomes `-` for a year-first order and `/` otherwise. The answer follows the runtime's own locale data, so two runtimes can differ for the same tag."
+          },
+          {
+            "name": "dateInvalidFor",
+            "kind": "function",
+            "signature": "(format: DateFormatPattern, labels: PlaceholderLabels) => string",
+            "value": null,
+            "description": "The error a date field shows for text it cannot read in `format`: the `dateInvalid` label for the default format, otherwise `dateInvalidFormat` with `{format}` the built placeholder."
+          },
+          {
+            "name": "datePlaceholderFor",
+            "kind": "function",
+            "signature": "(format: DateFormatPattern, labels: PlaceholderLabels) => string",
+            "value": null,
+            "description": "The placeholder of a date field in `format`: the `datePlaceholder` label for the default format, so an override of it keeps working, and otherwise the three part labels in the format's order with its separator (`MM/DD/YYYY`, German `MM/TT/JJJJ`)."
+          },
+          {
+            "name": "dateTimePlaceholderFor",
+            "kind": "function",
+            "signature": "(format: DateFormatPattern, labels: PlaceholderLabels) => string",
+            "value": null,
+            "description": "The placeholder of a date and time field in `format`: the `dateTimePlaceholder` label for the default format, otherwise the date placeholder and the `datePlaceholderTime` label after a space."
+          },
+          {
+            "name": "DEFAULT_DATE_FORMAT",
+            "kind": "constant",
+            "signature": "DateFormatPattern",
+            "value": "'DD.MM.YYYY'",
+            "description": "The typed format a date field uses when it is given none: day, month and year with dots."
+          },
+          {
             "name": "formatIsoDate",
             "kind": "function",
-            "signature": "(iso: string) => string",
+            "signature": "(iso: string, format?: DateFormatPattern) => string",
             "value": null,
-            "description": "'2027-03-31' → '31.03.2027'; an empty or malformed value → ''."
+            "description": "'2027-03-31' in the order and with the separator of `format`: '31.03.2027' by default, '03/31/2027' for `'MM/DD/YYYY'`. An empty or malformed value → ''."
           },
           {
             "name": "formatRange",
@@ -1515,16 +1550,16 @@
           {
             "name": "maskDateTyping",
             "kind": "function",
-            "signature": "(text: string) => string",
+            "signature": "(text: string, format?: DateFormatPattern) => string",
             "value": null,
-            "description": "Puts in the dots while a date is typed, wherever they can only go: a day digit 4-9 and a month digit 2-9 stand alone ('9999' → '9.9.99'), 0-3 and 0-1 wait for the next digit, and a pair that is no day or month splits ('35' → '3.5.'). A typed dot ends the part it follows; a dot with no digits before it (right after an automatic one, say) is absorbed. The year takes the digits as they come. Anything but digits and dots (other separators, a time) is left as typed."
+            "description": "Puts in the separators while a date is typed, in the order of `format` (day first with dots by default), wherever they can only go: a day digit 4-9 and a month digit 2-9 stand alone ('9999' → '9.9.99'), 0-3 and 0-1 wait for the next digit, and a pair that is no day or month splits ('35' → '3.5.'). A year that comes first closes after four digits. A typed separator ends the part it follows; one with no digits before it (right after an automatic one, say) is absorbed. The last part takes the digits as they come. Anything but digits and the format's separator (another separator, a `T`, a space, a time) is left as typed, so pasted ISO text reaches the parser intact."
           },
           {
             "name": "parseDateInput",
             "kind": "function",
-            "signature": "(text: string, today?: Date) => DateParse",
+            "signature": "(text: string, today?: Date, format?: DateFormatPattern, readIso?: boolean) => DateParse",
             "value": null,
-            "description": "Reads a typed date: day, month and year separated by `.`, `-`, `/` or spaces, or written together as ddmmyy or ddmmyyyy. A two-digit year is 20xx up to the current year plus ten, else 19xx. Blank text is `empty`; anything else it cannot read, an impossible day included, is `invalid`."
+            "description": "Reads a typed date in the order of `format` (day first by default): day, month and year separated by `.`, `-`, `/` or spaces, whatever the format's own separator, or written together (ddmmyy and ddmmyyyy day first, mmddyy and mmddyyyy month first, yyyymmdd year first). A two-digit year is 20xx up to the current year plus ten, else 19xx, and only an order that ends in the year reads one. ISO text (`YYYY-MM-DD`) is read as year, month and day before the format's order is tried, so it is never read day first; `readIso: false` switches that off. Blank text is `empty`; anything else it cannot read, an impossible day included, is `invalid`."
           },
           {
             "name": "parseDateTimeInput",
@@ -1553,9 +1588,31 @@
             "signature": "(key: RangePresetKey, today: Date) => { from: string; to: string; }",
             "value": null,
             "description": "The first and last day of a preset range around `today`, as 'YYYY-MM-DD'. A week starts on Monday, and `last30Days` ends today and counts it as one of its thirty days."
+          },
+          {
+            "name": "resolveDateFormat",
+            "kind": "function",
+            "signature": "(format: \"locale\" | DateFormatPattern | undefined, locale: string) => DateFormatPattern",
+            "value": null,
+            "description": "The typed format a field uses: the given pattern, the language's own for `'locale'`, and the default (`'DD.MM.YYYY'`) when none, or no known pattern, is given."
+          },
+          {
+            "name": "resolveDateLocale",
+            "kind": "function",
+            "signature": "(tag?: string) => string",
+            "value": null,
+            "description": "The language a date field names its months and days in: `tag` when `Intl` accepts it as a language tag, else German. An empty tag and the underscore form a server writes (`en_US`) are both refused and give German; the tag is returned as given, not rewritten."
           }
         ],
-        "types": ["DateParse", "DateTimeParse", "RangeParse", "RangePresetKey"]
+        "types": [
+          "DateFormatPattern",
+          "DateParse",
+          "DateTimeParse",
+          "RangeParse",
+          "RangePresetKey",
+          "Weekday",
+          "WeekStart"
+        ]
       },
       {
         "id": "focus-return",

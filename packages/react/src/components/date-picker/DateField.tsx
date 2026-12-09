@@ -53,6 +53,8 @@ export type DateFieldProps = Omit<
      * Deleting, typing in the middle and pasting are left alone.
      */
     mask?: (text: string) => string;
+    /** The error paragraph's text; the `dateInvalid` label when not given. */
+    errorText?: string;
     className?: string;
     style?: CSSProperties;
     onCommit?: () => void;
@@ -119,6 +121,7 @@ export function DateField({
     disabled = false,
     keyboard = 'numeric',
     mask,
+    errorText,
     className,
     style,
     onCommit,
@@ -378,7 +381,7 @@ export function DateField({
                     data-testid="date-field-error"
                     className="text-destructive mt-1 text-[11px]"
                 >
-                    {labels.dateInvalid}
+                    {errorText ?? labels.dateInvalid}
                 </p>
             ) : null}
         </div>

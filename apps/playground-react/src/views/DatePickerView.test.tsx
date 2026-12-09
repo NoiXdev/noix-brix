@@ -32,12 +32,22 @@ describe('the date picker page', () => {
         const { container } = render(<DatePickerView />);
         const text = container.textContent ?? '';
         expect(text).toContain('A date field, and one that ends at today');
+        expect(text).toContain('Locale and format');
         expect(text).toContain('Bounds, disabled and invalid');
         expect(text).toContain('A date among its neighbours');
         expect(text).toContain('Usage');
         for (const id of ['date-picker-measured', 'date-picker-bounded']) {
             expect(container.querySelectorAll(`input[data-testid="${id}"]`)).toHaveLength(1);
         }
+    });
+
+    it('shows the same pickup in three formats', () => {
+        const { container } = render(<DatePickerView />);
+        const value = (label: string) =>
+            container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!.value;
+        expect(value('Pickup (German)')).toBe('24.12.2026');
+        expect(value('Pickup (US)')).toBe('12/24/2026');
+        expect(value('Pickup (ISO)')).toBe('2026-12-24');
     });
 
     it('declares the two open states by name, and drives each open and shut', async () => {

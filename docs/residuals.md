@@ -2955,3 +2955,69 @@ Object]`. A caller formats such a value first.
   falls back), which makes a group with an empty id and an empty heading.
 - **The mapping is typed by the built-in group ids.** A consumer who passes their own `icons` with
   ids of their own cannot remap those without a cast, although the function handles them.
+
+## Date fields: typed format, week start and zone
+
+- **Typed ISO is read by default** (owner decision O3, provisional). `DatePicker` and
+  `UntilDatePicker` read `2026-03-05` in every format, text that was refused before. It is one
+  constant in each package's `DatePicker` (`READ_TYPED_ISO`); `false` there refuses it again.
+  `DateRangePicker` reads ISO at either end behind its own `READ_TYPED_ISO`, passed to
+  `parseRangeInput` as `iso`; `DateTimePicker` has its own `READ_TYPED_ISO` and `TimePicker` its
+  `READ_TYPED_TIMES`, so each family is reverted in one line.
+- **The range field reads its own text back for any label.** The words around `{date}` match with
+  the template's own spacing: white space where the template writes some, none needed where it
+  writes none (`'{date}から'`, `'≥{date}'`), so a catalogue that writes no space beside the date
+  gets its shown text read back.
+- **ISO typed character by character into a day-first or month-first field is rewritten by the
+  mask** at the fourth digit, as any four-digit run is. Pasted ISO reaches the parser intact in
+  every format: the mask leaves text alone that holds anything but digits and the format's own
+  separator, and in a format that does not start with the year (`DD-MM-YYYY`, `MM-DD-YYYY`, and
+  `format="locale"` under a hyphen locale such as `nl-NL`) also text that starts with four digits
+  and a hyphen, which the mask itself never writes. Not changed for typing.
+- **A year-first field does not close a year that starts with a zero.** The mask closes a leading
+  year after four digits only when its first digit is not `0`, so `050326` stays as typed and is
+  refused, where it read as the year 503. A year below 1000 written out with its separators
+  (`0503-02-06`) is still read, as in every format.
+- **`format="locale"` follows the runtime's own locale data** (`dateFormatFor` reads
+  `Intl.DateTimeFormat#formatToParts`). The suite's figures are Node 24's; a browser with other
+  data can give another order for the same tag. A tag the runtime has no data for gives
+  `DD.MM.YYYY`, not the order of the machine's own locale, which `Intl` would fall back to.
+- **No application-wide default yet** (O5 not taken). The fields read their defaults through the
+  private `useDateDefaults()`, which returns the built-in values (`DD.MM.YYYY`, Monday, the
+  document's language); no provider sets them.
+- **Without its own `locale` a field reads `<html lang>` twice**: the picker as it renders, for
+  `format="locale"` and `weekStart="locale"`, and the panel as it mounts, for the names. A language
+  set between the two reads gives a format of one language and names of the other.
+
+- **The date-time field does not show its zone** (mockup item M6, not built). A field with
+  `time-zone` shows the wall time of that zone with nothing beside it to say which zone it is; the
+  application labels it if the zone is not the reader's.
+- **A wall time in the spring gap is moved forward**, and the field shows the moved time only after
+  the commit: `29.03.2026 02:30` in `Europe/Berlin` emits 03:30 local and the text then reads 03:30.
+  An autumn wall time shown twice takes the earlier instant. Both follow `Temporal`'s
+  `'compatible'` rule, which is what `Date` does in the runtime's own zone.
+- **An unknown zone warns once per field**, in development only, and the field then uses the
+  browser's own zone, as it did before it took one. A zone given with `model="wall"` warns and is
+  ignored the same way. Neither is an error.
+- **`min` and `max` are now the date-time field's own props.** Before, a `min` or `max` attribute
+  fell through to the inner text input, where it meant nothing; now it is read in the model's form,
+  or as a date alone: `min="2026-01-01"` (the date picker's form) is the start of that day and
+  `max` the end of its day (23:59), as wall time in the field's zone, in both models. A bound the
+  field cannot read is no bound, with no warning (owner item: a development warning).
+- **A year from 1 to 99 is that year in a zone too.** `05.03.0026 14:30` with a `time-zone` emits
+  an instant in the year 26, as it did without one; the zone maths no longer goes through
+  `Date.UTC`, which reads such a year as 19xx. The plain date field reads the year as given, as it
+  always did, so the date and time field keeps it rather than refusing it.
+- **A disabled time row draws no hover tint.** The row's tint is `enabled:hover:bg-primary/10`
+  in both packages, so a row outside the bounds stays as it is under the pointer.
+
+## Time field: typed forms on Enter and on blur
+
+- **Leaving the field reads only whole forms** (`HH:MM`, `HMM`, `HHMM`, and the dotted and comma
+  forms with two minute digits, `14.45`, `14,45`); a bare hour (`14`, `1`) and a one-digit minute
+  (`14:3`, `19:7`) put the old time back, as before stage 3. Enter, a deliberate act, reads the
+  short forms too. The reason: a short form is also what is left of a whole time after a deleted
+  character, and a Tab, a click elsewhere or a press on the clock button would then write a
+  truncated time. Spec decision 42.9 asked for the short forms on blur as well; that is an owner
+  item. `READ_TYPED_TIMES = false` in each package's `TimePicker` gives the old Enter and blur
+  back exactly.

@@ -17,7 +17,7 @@
         "name": "DatePicker",
         "importPath": "@noix-dev/brix-vue/date-picker",
         "peers": ["@internationalized/date"],
-        "description": "A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go, see `maskDateTyping`; short forms are normalised when the field is left) or pick from the calendar. A drop-in for `<input type=\"date\">`: the model is the ISO date ('YYYY-MM-DD'), `''` when empty, and `id`, `name`, `data-testid`, `aria-*` and `required` land on the inner text input.",
+        "description": "A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go, see `maskDateTyping`; short forms are normalised when the field is left) or pick from the calendar. `format` takes another order and separator (`MM/DD/YYYY`, `YYYY-MM-DD`), or `'locale'` for the one `locale` writes; the placeholder and the error follow it. Typed ISO (`2026-03-05`) is read in every format. A drop-in for `<input type=\"date\">`: the model is the ISO date ('YYYY-MM-DD'), `''` when empty, and `id`, `name`, `data-testid`, `aria-*` and `required` land on the inner text input.",
         "domTarget": null,
         "props": [
           {
@@ -53,6 +53,33 @@
             "required": false,
             "default": "false",
             "description": "Greys the field out; it cannot be typed into and the calendar does not open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The language (a BCP 47 tag) of the calendar's names and of `format=\"locale\"`; the document's `<html lang>` when not given, German when that is empty or refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "'locale' | DateFormatPattern",
+            "required": false,
+            "default": "undefined",
+            "description": "The order and separator a date is typed and shown in, or `'locale'` for the one the language writes; `'DD.MM.YYYY'` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": "undefined",
+            "description": "The calendar's first column, or `'locale'` for the language's own; Monday when not given.",
             "kind": "prop",
             "source": "brix"
           }
@@ -129,6 +156,33 @@
             "description": "Greys the field and the open-end button out.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The field's language (see `DatePicker`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "'locale' | DateFormatPattern",
+            "required": false,
+            "default": "undefined",
+            "description": "The field's typed and shown format (see `DatePicker`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": "undefined",
+            "description": "The calendar's first column (see `DatePicker`).",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model", "v-model:openEnd"],
@@ -162,7 +216,7 @@
         "name": "DatePicker",
         "importPath": "@noix-dev/brix-react/date-picker",
         "peers": ["@internationalized/date", "react-aria", "react-stately"],
-        "description": "A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go, see `maskDateTyping`; short forms are normalised when the field is left) or pick from the calendar. A drop-in for `<input type=\"date\">`: the value is the ISO date ('YYYY-MM-DD'), `''` when empty, as `value`, `onValueChange` and `defaultValue`, and `id`, `name`, `data-testid`, `aria-*`, `required` and `ref` land on the inner text input; `className` and `style` on the outer element.",
+        "description": "A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go, see `maskDateTyping`; short forms are normalised when the field is left) or pick from the calendar. `format` takes another order and separator (`MM/DD/YYYY`, `YYYY-MM-DD`), or `'locale'` for the one `locale` writes; the placeholder and the error follow it. Typed ISO (`2026-03-05`) is read in every format. A drop-in for `<input type=\"date\">`: the value is the ISO date ('YYYY-MM-DD'), `''` when empty, as `value`, `onValueChange` and `defaultValue`, and `id`, `name`, `data-testid`, `aria-*`, `required` and `ref` land on the inner text input; `className` and `style` on the outer element.",
         "domTarget": null,
         "props": [
           {
@@ -216,6 +270,33 @@
             "required": false,
             "default": "false",
             "description": "Greys the field out; it cannot be typed into and the calendar does not open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The language (a BCP 47 tag) of the calendar's names and of `format=\"locale\"`; the document's `<html lang>` when not given, German when that is empty or refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "'locale' | DateFormatPattern",
+            "required": false,
+            "default": null,
+            "description": "The order and separator a date is typed and shown in, or `'locale'` for the one the language writes; `'DD.MM.YYYY'` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": null,
+            "description": "The calendar's first column, or `'locale'` for the language's own; Monday when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -301,6 +382,33 @@
             "required": false,
             "default": "false",
             "description": "Greys the field out; it cannot be typed into and the calendar does not open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The language (a BCP 47 tag) of the calendar's names and of `format=\"locale\"`; the document's `<html lang>` when not given, German when that is empty or refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "'locale' | DateFormatPattern",
+            "required": false,
+            "default": null,
+            "description": "The order and separator a date is typed and shown in, or `'locale'` for the one the language writes; `'DD.MM.YYYY'` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": null,
+            "description": "The calendar's first column, or `'locale'` for the language's own; Monday when not given.",
             "kind": "prop",
             "source": "brix"
           },

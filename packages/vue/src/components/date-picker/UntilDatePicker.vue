@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DateFormatPattern, WeekStart } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { computed, useAttrs } from 'vue';
 import type { HTMLAttributes } from 'vue';
@@ -18,7 +19,7 @@ import DatePicker from './DatePicker.vue';
  * gets the data-testid with `-open-end`, the `dateToday` box with `-today`.
  *
  * Published on `@noix-dev/brix-vue/date-picker` with `DatePicker`, for the same reason (ADR 0014).
- * The calendar falls back to the `'de'` locale when `<html lang>` is empty (see `DatePicker`).
+ * `locale`, `format` and `week-start` are passed to the field (see `DatePicker`).
  */
 defineOptions({ inheritAttrs: false });
 
@@ -39,9 +40,24 @@ const props = withDefaults(
         max?: string;
         /** Greys the field and the open-end button out. */
         disabled?: boolean;
+        /** The field's language (see `DatePicker`). */
+        locale?: string;
+        /** The field's typed and shown format (see `DatePicker`). */
+        format?: 'locale' | DateFormatPattern;
+        /** The calendar's first column (see `DatePicker`). */
+        weekStart?: WeekStart;
         class?: HTMLAttributes['class'];
     }>(),
-    { openEndLabel: undefined, min: '', max: '', disabled: false, class: undefined },
+    {
+        openEndLabel: undefined,
+        min: '',
+        max: '',
+        disabled: false,
+        locale: undefined,
+        format: undefined,
+        weekStart: undefined,
+        class: undefined,
+    },
 );
 
 const emit = defineEmits<{
@@ -86,6 +102,9 @@ function toggle(): void {
             :min="props.min"
             :max="props.max"
             :disabled="props.disabled"
+            :locale="props.locale"
+            :format="props.format"
+            :week-start="props.weekStart"
             @update:model-value="(value) => emit('update:modelValue', value)"
         />
         <button
