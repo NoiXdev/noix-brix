@@ -83,10 +83,15 @@ describe('the touch size reaches', () => {
         );
         const [text, icon] = host.querySelectorAll('[data-slot="button"]');
         expect(declared(text!)).toEqual(
-            new Set(['height', 'gap', 'padding-inline', 'border-radius', 'font-size']),
+            new Set(['min-height', 'gap', 'padding-inline', 'border-radius', 'font-size']),
         );
-        expect(declared(icon!).has('width')).toBe(true);
-        expect(declared(text!).has('width')).toBe(false);
+        expect(declared(icon!).has('min-width')).toBe(true);
+        expect(declared(text!).has('min-width')).toBe(false);
+        // A minimum, never a fixed size: a larger button (`size="xl"`, a consumer's `h-14`) stays larger.
+        for (const button of [text!, icon!]) {
+            expect(declared(button).has('height')).toBe(false);
+            expect(declared(button).has('width')).toBe(false);
+        }
     });
 
     it('an input, a textarea and a label', () => {
@@ -98,7 +103,7 @@ describe('the touch size reaches', () => {
             </>,
         );
         expect(declared(one(host, 'input'))).toEqual(
-            new Set(['height', 'border-radius', 'font-size', 'padding-inline']),
+            new Set(['min-height', 'border-radius', 'font-size', 'padding-inline']),
         );
         expect(declared(one(host, 'textarea'))).toEqual(
             new Set(['min-height', 'padding', 'border-radius', 'font-size']),
@@ -115,7 +120,7 @@ describe('the touch size reaches', () => {
             </Select>,
         );
         expect(declared(one(host, '[data-slot="select-trigger"]'))).toEqual(
-            new Set(['height', 'border-radius', 'font-size', 'padding-inline-start']),
+            new Set(['min-height', 'border-radius', 'font-size', 'padding-inline-start']),
         );
     });
 
@@ -133,10 +138,10 @@ describe('the touch size reaches', () => {
         );
         const trigger = one(host, '[role="combobox"]');
         expect(declared(trigger)).toEqual(
-            new Set(['height', 'font-size', 'padding-inline', 'border-radius']),
+            new Set(['min-height', 'font-size', 'padding-inline', 'border-radius']),
         );
         const clear = one(host, '[data-slot="search-select"] > button[aria-label]');
-        expect(declared(clear)).toEqual(new Set(['height', 'font-size']));
+        expect(declared(clear)).toEqual(new Set(['min-height', 'font-size']));
 
         act(() => {
             fireEvent.click(trigger);
@@ -150,18 +155,18 @@ describe('the touch size reaches', () => {
             <DatePicker value="2026-12-10" onValueChange={noop} aria-label="Drop-off" />,
         );
         const box = one(host, '[data-slot="date-picker"] > div');
-        expect(declared(box)).toEqual(new Set(['height', 'border-radius', 'font-size']));
+        expect(declared(box)).toEqual(new Set(['min-height', 'border-radius', 'font-size']));
         expect(declared(one(box, 'input'))).toEqual(new Set(['padding-inline', 'font-size']));
         const buttons = box.querySelectorAll(':scope > button');
         expect(buttons).toHaveLength(2);
         for (const button of buttons)
-            expect(declared(button)).toEqual(new Set(['width', 'height']));
+            expect(declared(button)).toEqual(new Set(['min-width', 'height']));
     });
 
     it("a time picker's box, whose input takes the box's type", () => {
         const host = touch(<TimePicker value="16:30" onValueChange={noop} label="Pickup" />);
         const box = one(host, 'div[data-slot="input"]');
-        expect(declared(box)).toEqual(new Set(['height', 'border-radius', 'font-size']));
+        expect(declared(box)).toEqual(new Set(['min-height', 'border-radius', 'font-size']));
         expect(declared(one(box, 'input'))).toEqual(new Set(['font-size']));
     });
 
@@ -176,15 +181,15 @@ describe('the touch size reaches', () => {
         const boxes = host.querySelectorAll('[data-slot="form-field"] [data-slot="input"]');
         expect(boxes.length).toBeGreaterThanOrEqual(12);
         for (const box of boxes) {
-            expect(declared(box).has('width'), box.outerHTML).toBe(true);
-            expect(declared(box).has('height')).toBe(true);
+            expect(declared(box).has('min-width'), box.outerHTML).toBe(true);
+            expect(declared(box).has('min-height')).toBe(true);
         }
         const plain = touch(
             <div data-slot="form-field">
                 <Input aria-label="Plain" />
             </div>,
         );
-        expect(declared(one(plain, 'input')).has('width')).toBe(false);
+        expect(declared(one(plain, 'input')).has('min-width')).toBe(false);
     });
 
     it('a toggle chip and a removable one, not a static one; the resting edge only at rest', () => {
@@ -203,7 +208,7 @@ describe('the touch size reaches', () => {
         expect(declared(pressed!).has('min-height')).toBe(true);
         expect(declared(pressed!).has('border-color')).toBe(false);
         expect(declared(one(removable!, '[data-slot="chip-remove"]'))).toEqual(
-            new Set(['width', 'height', 'margin-inline-end']),
+            new Set(['min-width', 'min-height', 'margin-inline-end']),
         );
     });
 

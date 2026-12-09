@@ -60,58 +60,81 @@ const DATES =
  * part that is a narrower case of another (an icon button, a PinField box) takes its height from
  * that one's rule, which `from` names: both selectors match the element.
  */
-const TARGETS: Record<string, { height: 'height' | 'min-height'; from?: string; width?: true }> = {
-    "[data-slot='button']": { height: 'height' },
+const TARGETS: Record<string, { from?: string; width?: true }> = {
+    "[data-slot='button']": {},
     "[data-slot='button'][data-size^='icon']": {
-        height: 'height',
         from: "[data-slot='button']",
         width: true,
     },
-    "[data-slot='input']": { height: 'height' },
-    "[data-slot='select-trigger']": { height: 'height' },
-    "[data-slot='textarea']": { height: 'min-height' },
-    "[data-slot='search-select'] > button": { height: 'height' },
-    [`${DATES} > div`]: { height: 'height' },
+    "[data-slot='input']": {},
+    "[data-slot='select-trigger']": {},
+    "[data-slot='textarea']": {},
+    // The trigger takes its height from the rule both of the slot's buttons take (below).
+    "[data-slot='search-select'] > button[role='combobox']": {
+        from: "[data-slot='search-select'] > button",
+    },
+    [`${DATES} > div`]: {},
     "[data-slot='form-field'] > [role='group'] > [data-slot='input']": {
-        height: 'height',
         from: "[data-slot='input']",
         width: true,
     },
     "[data-slot='input'][data-pin-box]": {
-        height: 'height',
         from: "[data-slot='input']",
         width: true,
     },
-    "[data-slot='select-item']": { height: 'min-height' },
-    "[data-slot='menu-item']": { height: 'min-height' },
-    "[data-slot='menu-checkbox-item']": { height: 'min-height' },
-    "[data-slot='menu-radio-item']": { height: 'min-height' },
-    "[data-slot='menu-sub-trigger']": { height: 'min-height' },
-    "[data-slot='search-select'] [role='option']": { height: 'min-height' },
-    "[data-slot='chip']:is([data-kind='toggle'], [data-kind='removable'])": {
-        height: 'min-height',
-    },
-    "[data-slot='tabs-trigger']": { height: 'min-height' },
+    "[data-slot='select-item']": {},
+    "[data-slot='menu-item']": {},
+    "[data-slot='menu-checkbox-item']": {},
+    "[data-slot='menu-radio-item']": {},
+    "[data-slot='menu-sub-trigger']": {},
+    "[data-slot='search-select'] [role='option']": {},
+    "[data-slot='chip']:is([data-kind='toggle'], [data-kind='removable'])": {},
+    "[data-slot='tabs-trigger']": {},
     // The switch and the radio circle are smaller than a target; their row is the target.
-    "[data-slot='switch-field']": { height: 'min-height' },
-    "[data-slot='radio-option']": { height: 'min-height' },
+    "[data-slot='switch-field']": {},
+    "[data-slot='radio-option']": {},
 };
 
 /**
  * Parts a press lands on that are smaller than 48 by the approved scale, each with the box it
  * declares and the reason. Pinned by figure, so a change to either is a visible edit.
  */
-const UNDER: Record<string, { width: string; height: string; why: string }> = {
+const UNDER: Record<string, { declares: Record<string, string>; why: string }> = {
     "[data-slot='chip-remove']": {
-        width: '2rem',
-        height: '2rem',
-        why: "the approved 32px remove button, inside the chip's 48px",
+        declares: { 'min-width': '2rem', 'min-height': '2rem' },
+        why: "32 x 32, the approved remove button, inside the chip's 48px",
     },
     [`${DATES} > div > button`]: {
-        width: '3rem',
-        height: '100%',
-        why: "48px wide and the box's height less its 1px edges, 46px",
+        declares: { 'min-width': '3rem', height: '100%' },
+        why: "48 x 46: 48px wide and the box's height less its 1px edges",
     },
+    // The selector is the trigger AND the clear button beside it; the clear button has no slot,
+    // so its width is its 16px glyph's: 16 x 48, under WCAG 2.5.8's 24px, a defect left to the
+    // follow-up that names it (`search-select-clear`).
+    "[data-slot='search-select'] > button": {
+        declares: { 'min-height': '3rem' },
+        why: 'the clear button: 16 x 48, inside the trigger, under 24px wide',
+    },
+};
+
+/**
+ * Targets the stylesheet does not reach at all, each with what it measures at touch size and
+ * the slot the follow-up gives it. A rule that starts naming that slot fails the last case here,
+ * so the entry has to move into the tables above with its figure.
+ */
+const UNREACHED: Record<string, { slot: string; figure: string }> = {
+    'Checkbox box': { slot: 'checkbox', figure: '20 x 20' },
+    'Switch outside a SwitchField': { slot: 'switch', figure: '36 x 20' },
+    'SegmentedChoice option': { slot: 'segmented-choice-option', figure: 'about 27 high' },
+    'Combobox field box': { slot: 'combobox-field', figure: '38 high' },
+    'Combobox option row': { slot: 'combobox-option', figure: '32 high' },
+    'SplitButton arrow': { slot: 'split-button-trigger', figure: '32 x 32' },
+    'CopyButton and the CopyField reveal': { slot: 'copy-button', figure: '28 x 28' },
+    'calendar day cell': { slot: 'calendar-day', figure: '32 x 32' },
+    'TimePicker option row': { slot: 'time-picker-option', figure: '30 high' },
+    'TimePicker clock button': { slot: 'time-picker-trigger', figure: '36 x 46' },
+    'RowActions kebab': { slot: 'row-actions-trigger', figure: 'about 22 high' },
+    'UntilDatePicker toggle': { slot: 'until-date-picker-toggle', figure: '32 x 32' },
 };
 
 /** Parts drawn inside a target, which take a size but are not themselves pressed apart from it. */
@@ -127,7 +150,6 @@ const INSIDE = new Set([
 const NOT_A_TARGET = new Set([
     "input[data-slot='input']",
     "[data-slot='input'] > input",
-    "[data-slot='search-select'] > button[role='combobox']",
     `${DATES} > div > input`,
     "[data-slot='label']",
     "[data-slot='button'] svg:not([class*='size-'])",
@@ -154,21 +176,45 @@ describe('touch hit targets', () => {
         expect([...known].filter((selector) => !declared.has(selector))).toEqual([]);
     });
 
-    for (const [selector, { height, from, width }] of Object.entries(TARGETS)) {
+    for (const [selector, { from, width }] of Object.entries(TARGETS)) {
         it(`${selector} is at least ${MIN}px ${width ? 'square' : 'high'}`, () => {
             const box = declared.get(selector)!;
             const tall = from === undefined ? box : declared.get(from)!;
-            expect(px(tall.get(height)), `${selector} ${height}`).toBeGreaterThanOrEqual(MIN);
+            expect(px(tall.get('min-height')), `${selector} min-height`).toBeGreaterThanOrEqual(
+                MIN,
+            );
             if (width)
-                expect(px(box.get('width')), `${selector} width`).toBeGreaterThanOrEqual(MIN);
+                expect(px(box.get('min-width')), `${selector} min-width`).toBeGreaterThanOrEqual(
+                    MIN,
+                );
         });
     }
 
-    it('keeps the two parts under 48 at their approved figures', () => {
+    /**
+     * A target's size is a floor, never a fixed size: `Button size="xl"` (52px) stays 52, and a
+     * consumer's own taller control (`h-14`) stays taller, while nothing goes under 48.
+     */
+    it('declares every target as a minimum, so a larger control stays larger', () => {
+        for (const selector of [...Object.keys(TARGETS), ...Object.keys(UNDER)]) {
+            const box = declared.get(selector)!;
+            expect(box.has('width'), `${selector} width`).toBe(false);
+            if (box.get('height') !== '100%')
+                expect(box.has('height'), `${selector} height`).toBe(false);
+        }
+    });
+
+    it('keeps the parts under 48 at their approved figures', () => {
         for (const [selector, figure] of Object.entries(UNDER)) {
             const box = declared.get(selector)!;
-            expect(box.get('width'), selector).toBe(figure.width);
-            expect(box.get('height'), selector).toBe(figure.height);
+            for (const [property, value] of Object.entries(figure.declares))
+                expect(box.get(property), `${selector} ${property}`).toBe(value);
+        }
+    });
+
+    it('names none of the unreached targets, so each is moved here when a rule reaches it', () => {
+        for (const [part, { slot }] of Object.entries(UNREACHED)) {
+            const naming = [...declared.keys()].filter((s) => s.includes(`[data-slot='${slot}']`));
+            expect(naming, part).toEqual([]);
         }
     });
 
@@ -185,8 +231,8 @@ describe('touch hit targets', () => {
 
     it('draws the PinField box at 64 x 48 and the type at 18px', () => {
         const box = declared.get("[data-slot='input'][data-pin-box]")!;
-        expect(px(box.get('width'))).toBe(64);
-        expect(px(declared.get("[data-slot='input']")!.get('height'))).toBe(48);
+        expect(px(box.get('min-width'))).toBe(64);
+        expect(px(declared.get("[data-slot='input']")!.get('min-height'))).toBe(48);
         for (const selector of [
             "[data-slot='button']",
             "[data-slot='input']",

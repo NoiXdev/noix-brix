@@ -91,7 +91,7 @@ describe('control size CSS', () => {
         );
         expect(both.length).toBe(1);
         for (const { property } of both[0]!.declarations) {
-            expect(property).toMatch(/^(height|font-size)$/);
+            expect(property).toMatch(/^(min-height|font-size)$/);
         }
     });
 
