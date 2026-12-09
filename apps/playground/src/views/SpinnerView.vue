@@ -21,8 +21,8 @@ const jobs = [
         <template #variants>
             <DemoBlock
                 title="Sizes"
-                note="`default` is 16px, for a spinner on its own; `sm` is 14px, the size a busy
-                      button draws in place of its leading icon."
+                note="`default` is 16px, for a spinner on its own; `sm` is 14px. Inside a busy button
+                      the spinner takes the box of the button's glyph instead."
             >
                 <div class="flex flex-wrap items-center gap-6">
                     <Spinner />
@@ -41,8 +41,9 @@ const jobs = [
             </p>
             <DemoBlock
                 title="Inline status"
-                note="Words make it a `status` region, quiet secondary text at 12.5px, so they are
-                      announced when they appear."
+                note="Words make it a `status` region, quiet secondary text at 12.5px. Keep it
+                      mounted and let the words arrive: a change inside a region already there is
+                      what a screen reader announces reliably."
             >
                 <Spinner>Saving…</Spinner>
             </DemoBlock>

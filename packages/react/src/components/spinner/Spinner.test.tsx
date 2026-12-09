@@ -85,4 +85,23 @@ describe('Spinner', () => {
         expect(classesOf(screen.getByRole('status'))).toContain('mt-2');
         expect(classesOf(glyph(worded.container))).not.toContain('mt-2');
     });
+
+    it('draws an empty region before its words arrive, and the same region with them', () => {
+        const { container, rerender } = render(<Spinner>{false}</Spinner>);
+        // No words yet: the region is on the page, with nothing in it to draw or to say.
+        const region = screen.getByRole('status');
+        expect(region.getAttribute('data-slot')).toBe('spinner-status');
+        expect(glyph(container)).toBeNull();
+        expect(region.textContent).toBe('');
+        rerender(<Spinner>{'Saving…'}</Spinner>);
+        // The words arrive inside the region that was already there, with the arc beside them.
+        expect(screen.getByRole('status')).toBe(region);
+        expect(glyph(container)).not.toBeNull();
+        expect(region.textContent).toBe('Saving…');
+        for (const empty of [null, undefined, '']) {
+            rerender(<Spinner>{empty}</Spinner>);
+            expect(screen.getByRole('status'), String(empty)).toBe(region);
+            expect(glyph(container), String(empty)).toBeNull();
+        }
+    });
 });

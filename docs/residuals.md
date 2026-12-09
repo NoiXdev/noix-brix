@@ -2434,6 +2434,11 @@ Listed only so this file is not read as the whole picture.
   browser, so `animate-[spin_0.8s_linear_infinite]` and `motion-reduce:animate-none` are read from
   the class strings and the suites, not watched. Nor was a screen reader heard announcing a status
   line; the `status` role is asserted, the announcement reasoned from it.
+- **React `Spinner` with words spreads its `svg` props onto the wrapping `span`** by a cast, so a
+  `ref` typed for an `SVGSVGElement` receives an `HTMLSpanElement` there.
+- **Four spinning looks ship**: `Spinner`'s arc at 0.8s, the toast's `LoaderCircleIcon` at 1s, the
+  table's empty-row ring and the file preview's ring, both at 1s; the playground's loading-row demo
+  draws `Spinner` where `Table`'s own loading row draws its ring.
 
 ## Button loading: what the work did not see
 

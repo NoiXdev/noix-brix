@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { defineComponent, h, ref } from 'vue';
 import Spinner from './Spinner.vue';
 
 describe('Spinner', () => {
@@ -75,5 +76,25 @@ describe('Spinner', () => {
         });
         expect(worded.get('[role="status"]').classes()).toContain('mt-2');
         expect(worded.get('[data-slot="spinner"]').classes()).not.toContain('mt-2');
+    });
+
+    it('draws an empty region before its words arrive, and the same region with them', async () => {
+        const saving = ref(false);
+        const wrapper = mount(
+            defineComponent({
+                render: () => h(Spinner, null, () => (saving.value ? 'Saving…' : '')),
+            }),
+        );
+        // No words yet: the region is on the page, with nothing in it to draw or to say.
+        const region = wrapper.get('[role="status"]').element;
+        expect(region.getAttribute('data-slot')).toBe('spinner-status');
+        expect(wrapper.find('[data-slot="spinner"]').exists()).toBe(false);
+        expect(region.textContent).toBe('');
+        saving.value = true;
+        await wrapper.vm.$nextTick();
+        // The words arrive inside the region that was already there, with the arc beside them.
+        expect(wrapper.get('[role="status"]').element).toBe(region);
+        expect(wrapper.find('[data-slot="spinner"]').exists()).toBe(true);
+        expect(region.textContent).toBe('Saving…');
     });
 });

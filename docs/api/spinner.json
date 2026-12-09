@@ -25,7 +25,7 @@
             "type": "'sm' | 'default'",
             "required": false,
             "default": "'default'",
-            "description": "`sm` (14px, inside a button) or `default` (16px, alone).",
+            "description": "`sm` (14px) or `default` (16px, alone).",
             "kind": "prop",
             "source": "brix"
           }
@@ -62,7 +62,7 @@
             "type": "'sm' | 'default'",
             "required": false,
             "default": "'default'",
-            "description": "`sm` (14px, inside a button) or `default` (16px, alone).",
+            "description": "`sm` (14px) or `default` (16px, alone).",
             "kind": "prop",
             "source": "brix"
           },

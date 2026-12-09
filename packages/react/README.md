@@ -196,8 +196,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   property (default `--series-1`), and it is named by `label` plus a summary it computes, or hidden
   with `decorative`. It does not use the chart library.
 - `Spinner`: a small turning arc in the surrounding ink, always hidden from a screen reader, in two
-  sizes (`sm` inside a button, `default` alone). Given `children` ("Saving…") the arc and the words
-  are a `status` line.
+  sizes (`sm` and `default`). Given `children` ("Saving…") the arc and the words are a `status`
+  line; `children` that render nothing draw the region alone, so the words can arrive in it.
 - `StatTile` and `StatSummary`, with the types `StatTileTrend` and `StatTileState`: a number with its
   label as one fact, an optional unit, trend badge, state badge and detail line, and a `chart` node
   (a decorative `Sparkline`) in the tile size. `onPress` makes the tile a button, `to` with
