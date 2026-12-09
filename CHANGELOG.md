@@ -1,3 +1,38 @@
+# [1.1.0](https://github.com/NoiXdev/noix-brix/compare/v1.0.0...v1.1.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **code-editor:** log what a load listener throws and steady the colour cases ([c6bdc57](https://github.com/NoiXdev/noix-brix/commit/c6bdc57e5c5941e4f10390cc10f8b91735df8788))
+* **code-editor:** report a failed load of the editor library ([a4a46cc](https://github.com/NoiXdev/noix-brix/commit/a4a46ccbac28df1ee1d5f9080a5f9a52e53a8225))
+* **comments:** name the composer's field and hold a send while busy ([3c2d955](https://github.com/NoiXdev/noix-brix/commit/3c2d9550bebf9b9ed8a8e51b555ec4230b219115))
+* **playground:** pick a day the range calendar shows ([1980ab6](https://github.com/NoiXdev/noix-brix/commit/1980ab6f43e848494d4d81a0fbd01d143a0d5c19))
+* **react:** close the date field once on Escape ([6c37a63](https://github.com/NoiXdev/noix-brix/commit/6c37a6343184164cd8b1a10f7fef72f1efd66c54))
+* **react:** drop the range picker's second copy of its pending start ([2a6bea6](https://github.com/NoiXdev/noix-brix/commit/2a6bea62efc8ee7d8869bac2e0404b7bbf5430ec))
+* **react:** fall back to German names for an invalid document language ([0172964](https://github.com/NoiXdev/noix-brix/commit/0172964985695c9cfeebfc8ef4027c055dec9845))
+* **react:** keep the text when a controlled value is withdrawn ([7076596](https://github.com/NoiXdev/noix-brix/commit/7076596487981935a7cbb7fd94f4fcb774e783a3))
+* **rich-editor:** call the link button's hint a description and read the state once ([ccbea69](https://github.com/NoiXdev/noix-brix/commit/ccbea69bfd8fe6d77000315d887495f6abd70086))
+* **rich-editor:** disable the link button where a link cannot go ([a2d2e1b](https://github.com/NoiXdev/noix-brix/commit/a2d2e1b12e363168b3daafffae1dc733ff2b83a5))
+* **rich-editor:** keep the link dialog open on a refused target ([a0aae07](https://github.com/NoiXdev/noix-brix/commit/a0aae0761ff64c15328b142116434c78550c6bfb))
+* **rich-editor:** say why the link button is disabled ([17995f7](https://github.com/NoiXdev/noix-brix/commit/17995f7239c112101feb0b5139c2bb1fc11e97ba))
+* **vue:** ask the code editor's load listener only by the keys emit reads ([eeae9f9](https://github.com/NoiXdev/noix-brix/commit/eeae9f9c0e1b290ead6077a457565591e94401a3))
+* **vue:** report a failed code editor load to a once listener too ([033a903](https://github.com/NoiXdev/noix-brix/commit/033a903e39a0a1f9c06b9a12f8814acbae60b1da))
+
+
+### Features
+
+* **react:** add BarChart and StackedBarChart ([3b93fcc](https://github.com/NoiXdev/noix-brix/commit/3b93fcc3c0840a5e89c10a2b309f8011edd2f8a4))
+* **react:** add CodeEditor ([a2eaa73](https://github.com/NoiXdev/noix-brix/commit/a2eaa737050eccdac84991b88df6dadf5eb9d35e))
+* **react:** add DatePicker ([1add7b6](https://github.com/NoiXdev/noix-brix/commit/1add7b6e4493d63f9a96aea66b4032e3ab6a0430))
+* **react:** add DateRangePicker ([039f0a0](https://github.com/NoiXdev/noix-brix/commit/039f0a03b4b9812826613791294fdfff39e7ebf9))
+* **react:** add DateTimePicker ([03629b0](https://github.com/NoiXdev/noix-brix/commit/03629b06f0e4c81288305c7a707063c9bc5abdc1))
+* **react:** add ImageCropDialog ([21b3fc6](https://github.com/NoiXdev/noix-brix/commit/21b3fc624fcf9df2d036e5a92fbc054b678a8c7b))
+* **react:** add ImageUpload ([1764a2d](https://github.com/NoiXdev/noix-brix/commit/1764a2db0a08e4f2d2d360544a50e18a069494ad))
+* **react:** add RichEditor ([449be05](https://github.com/NoiXdev/noix-brix/commit/449be058316a80437b8d547dadb68892068a1bb5))
+* **react:** add the comments family ([8c77be4](https://github.com/NoiXdev/noix-brix/commit/8c77be472b93e65bade2c2d7d82852b7b8c18488))
+
+
+
 # [1.0.0](https://github.com/NoiXdev/noix-brix/compare/v0.2.0...v1.0.0) (2026-12-08)
 
 
