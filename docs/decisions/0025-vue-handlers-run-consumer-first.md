@@ -192,7 +192,7 @@ engine update reorders its listeners or renames `dismiss` or `placed`, the rows 
 the part is re-measured. Undoing the rule altogether means undoing the breaking commits, a second
 breaking release, and a Vue package whose order differs from the React one again, part by part.
 
-## Amendment (2026-12-10): a busy button's guard runs first
+## Amendment (2026-12-09): a busy button's guard runs first
 
 `Button`'s `loading` brings the one own listener that runs before the consumer's on purpose. While
 the button is busy, capture-phase listeners on it refuse the click and the middle click (default
@@ -209,7 +209,8 @@ guard stands in for while busy.
 
 What it costs: a capture-phase listener on an ancestor, the document or the window still sees a
 refused event, and a bubble-phase listener on the document does not, so a press on a busy button
-does not reach a dismissable layer that listens there; an open non-modal panel elsewhere is closed
-by the focus moving onto the button instead (`docs/residuals.md`). If a consumer needs to hear a
+does not reach a dismissable layer that listens there. An open non-modal panel elsewhere is closed
+by the focus moving onto the button only where a press focuses a button; in Safari, and in Firefox
+on macOS, a press does not, and that panel stays open (`docs/residuals.md`). If a consumer needs to hear a
 refused press, the guard moves behind the consumer and the busy button vetoes in its own handler
 instead, which a consumer that calls `stopImmediatePropagation()` would then get around.

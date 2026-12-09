@@ -2447,8 +2447,10 @@ Listed only so this file is not read as the whole picture.
   3.83 in kingfisher light), and the busy split button's faded arrow keeps the default cursor where
   the page draws `not-allowed`.
 - **A press on a busy button does not reach a bubble-phase listener on the document**, so a
-  dismissable layer listening there does not see it; an open non-modal panel elsewhere is closed by
-  the focus moving onto the button (reasoned, not probed in a browser).
+  dismissable layer listening there does not see it. Where a press focuses a button (Chromium), an
+  open non-modal panel elsewhere is closed by the focus moving onto it; where a press does not
+  focus a button (Safari, and Firefox on macOS) nothing moves the focus, so that panel stays open
+  on a press on a busy button (reasoned, not probed in a browser).
 - **The widths, the icon square and the hidden glyph were not measured in a browser**: they are
   asserted as classes and DOM shape (jsdom computes no layout), and the 20px is arithmetic. Nor is
   a tooltip over a busy button pinned: it opens on hover and focus because the guard touches

@@ -36,7 +36,7 @@ export type SpinnerProps = Omit<ComponentProps<'svg'>, 'children'> & {
  * the busy control beside it carry the state.
  *
  * `size` is `sm` (14px) or `default` (16px); inside a busy `Button` the spinner takes the box
- * the button draws an unsized glyph at, whatever `size` says. The
+ * the button draws an unsized glyph at, whatever `size` says, and draws its arc 1px inside it. The
  * class and any other prop land on the outermost element: the drawing alone, or the wrapper with
  * words.
  */

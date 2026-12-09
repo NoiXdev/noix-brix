@@ -1,9 +1,36 @@
-import type { ComponentPropsWithRef, ElementType, KeyboardEvent, ReactElement } from 'react';
+import type {
+    ComponentPropsWithRef,
+    ElementType,
+    KeyboardEvent,
+    ReactElement,
+    ReactNode,
+} from 'react';
 import { cn } from '../../lib/cn';
 import { Slot } from '../../lib/Slot';
 import { Spinner } from '../spinner/Spinner';
-import { busyButtonClass, busySpinnerClass, refuseKey, refusePointer, refusePress } from './busy';
+import {
+    busyButtonClass,
+    busySpinnerClass,
+    isBusySquare,
+    refuseKey,
+    refusePointer,
+    refusePress,
+} from './busy';
 import { buttonVariants, type ButtonVariants } from './index';
+
+// A bare text among the children, wrapped in a span so that a busy square's rule, which reaches
+// element children only, hides it as it hides a glyph. Elements are passed through as they are,
+// at the same place, so they stay mounted when `loading` flips; a wrapped text in a list takes a
+// key of its own place.
+function wrapText(children: ReactNode, key?: number): ReactNode {
+    if (typeof children === 'string' || typeof children === 'number') {
+        return String(children).trim() === '' ? children : <span key={key}>{children}</span>;
+    }
+    if (Array.isArray(children)) {
+        return children.map((child: ReactNode, index) => wrapText(child, index));
+    }
+    return children;
+}
 
 type ButtonOwnProps = {
     /**
@@ -58,17 +85,19 @@ export type ButtonProps<T extends ElementType = 'button'> = ButtonOwnProps & {
  * It stays focusable and in the tab order, and it is drawn at full strength: busy is not
  * unavailable, and faded a default button's label reads 2.20 to 3.45 against its fill
  * (CLAUDE.md, "Disabled"). The spinner takes the box the button draws an unsized glyph at
- * (16px at the default size, 12px at `xs`, 14px at `sm`, 18px at `xl`). A leading icon marked
+ * (16px at the default size, 12px at `xs`, 14px at `sm`, 18px at `xl`) and draws its arc 1px
+ * inside it, 14px at the default size as the approved page draws it. A leading icon marked
  * `data-icon="inline-start"` is hidden while busy and the spinner takes its place, so a button
  * whose icon is unsized keeps its exact width; an unmarked label gains the spinner and its gap,
  * 20px at the default size. On the four `icon` sizes the spinner replaces the glyph: every other
  * child stays in the DOM, visually hidden and out of the flow, so a name it carries is still
- * read, and the square keeps its size. The name is unchanged and the button announces nothing;
- * saying what the request does is the caller's (a toast, a `Spinner` with words). `disabled`
- * with `loading` is natively disabled and still busy. With `as` the same holds on the element
- * drawn; with `asChild` the attributes, the classes and the guard land on the child, and no
- * spinner is drawn into it, because its content is the caller's. Without `loading` the button is
- * exactly what it was.
+ * read, and the square keeps its size; a bare text among them (`×`, a digit) is wrapped in a
+ * `span` while busy, so it is hidden the same way. The name is unchanged and the button
+ * announces nothing; saying what the request does is the caller's (a toast, a `Spinner` with
+ * words). `disabled` with `loading` is natively disabled and still busy. With `as` the same holds
+ * on the element drawn; with `asChild` the attributes, the cursor class and the guard land on the
+ * child, and no spinner is drawn into it and nothing of it is hidden, because its content is the
+ * caller's. Without `loading` the button is exactly what it was.
  */
 export function Button<T extends ElementType = 'button'>({
     variant,
@@ -104,7 +133,7 @@ export function Button<T extends ElementType = 'button'>({
         'data-size': size,
         className: cn(
             buttonVariants({ variant, size }),
-            loading && busyButtonClass(size),
+            loading && busyButtonClass(size, asChild),
             className as string | undefined,
         ),
     };
@@ -116,7 +145,7 @@ export function Button<T extends ElementType = 'button'>({
     return (
         <Tag {...shared}>
             {loading && <Spinner data-icon="inline-start" className={busySpinnerClass(size)} />}
-            {children}
+            {loading && isBusySquare(size) ? wrapText(children) : children}
         </Tag>
     );
 }

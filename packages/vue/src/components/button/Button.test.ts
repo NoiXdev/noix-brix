@@ -536,6 +536,89 @@ describe('Button', () => {
             }
         });
 
+        it('draws the arc 1px inside the glyph box, so a default button draws it at 14px', () => {
+            for (const size of Object.keys(GLYPH_SIZE) as (keyof typeof GLYPH_SIZE)[]) {
+                const wrapper = mount(Button, {
+                    props: { loading: true, size },
+                    slots: { default: 'Save job' },
+                });
+                const spinner = (wrapper.element as HTMLElement).firstElementChild!;
+                // The box stays the glyph's; the padding is what the arc is drawn inside of.
+                expect(spinner.classList.contains('p-px'), size).toBe(true);
+                wrapper.unmount();
+            }
+        });
+
+        it('hides nothing of the element drawn with asChild, at any size', () => {
+            for (const size of Object.keys(GLYPH_SIZE) as (keyof typeof GLYPH_SIZE)[]) {
+                const wrapper = mount(Button, {
+                    props: { loading: true, asChild: true, size },
+                    slots: {
+                        default: () =>
+                            h('a', { href: '#/jobs' }, [
+                                h('svg', { 'data-icon': 'inline-start', 'data-testid': 'glyph' }),
+                            ]),
+                    },
+                });
+                const el = wrapper.element as HTMLElement;
+                // No spinner is drawn into the child, so no rule may take its glyph away.
+                expect(el.querySelector('[data-slot="spinner"]'), size).toBeNull();
+                expect(el.classList.contains(SQUARE_BUSY), size).toBe(false);
+                expect(el.classList.contains(LOADING_CLASSES[1]!), size).toBe(false);
+                expect(el.classList.contains(LOADING_CLASSES[0]!), size).toBe(true);
+                wrapper.unmount();
+            }
+        });
+
+        it('hides a bare text child of a busy icon button as it hides an element', async () => {
+            for (const size of ICON_SIZES) {
+                const wrapper = mount(Button, {
+                    props: { loading: true, size },
+                    attrs: { 'aria-label': 'Close the job' },
+                    slots: { default: '×' },
+                });
+                const el = wrapper.element as HTMLElement;
+                // Every text the square draws sits in an element child, which the square rule
+                // reaches; a bare text node would stay painted beside the spinner.
+                const bare = Array.from(el.childNodes).filter(
+                    (node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '',
+                );
+                expect(bare, size).toEqual([]);
+                const children = Array.from(el.children);
+                expect(children[0]!.getAttribute('data-slot'), size).toBe('spinner');
+                expect(
+                    children.slice(1).map((c) => c.textContent),
+                    size,
+                ).toEqual(['×']);
+                expect(el.textContent, size).toBe('×');
+                // Not busy, the button is again exactly its slot.
+                await wrapper.setProps({ loading: false });
+                expect(el.innerHTML, size).toBe('×');
+                wrapper.unmount();
+            }
+        });
+
+        it('keeps an element child mounted beside wrapped text when a square flips', async () => {
+            let mounts = 0;
+            const Counted = defineComponent({
+                setup() {
+                    onMounted(() => (mounts += 1));
+                    return () => h('svg', { 'data-testid': 'glyph' });
+                },
+            });
+            const wrapper = mount(Button, {
+                props: { size: 'icon' },
+                attrs: { 'aria-label': 'Jobs waiting' },
+                slots: { default: () => [h(Counted), '3'] },
+            });
+            const before = wrapper.get('[data-testid="glyph"]').element;
+            await wrapper.setProps({ loading: true });
+            expect(wrapper.find('[data-slot="spinner"]').exists()).toBe(true);
+            await wrapper.setProps({ loading: false });
+            expect(mounts).toBe(1);
+            expect(wrapper.get('[data-testid="glyph"]').element).toBe(before);
+        });
+
         it('keeps the slot content mounted when loading flips', async () => {
             let mounts = 0;
             const Counted = defineComponent({

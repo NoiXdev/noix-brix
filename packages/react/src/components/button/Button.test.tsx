@@ -634,6 +634,90 @@ describe('Button', () => {
             }
         });
 
+        it('draws the arc 1px inside the glyph box, so a default button draws it at 14px', () => {
+            for (const size of Object.keys(GLYPH_SIZE) as (keyof typeof GLYPH_SIZE)[]) {
+                const { container, unmount } = render(
+                    <Button loading size={size}>
+                        Save job
+                    </Button>,
+                );
+                const spinner = button(container).firstElementChild!;
+                // The box stays the glyph's; the padding is what the arc is drawn inside of.
+                expect(spinner.classList.contains('p-px'), size).toBe(true);
+                unmount();
+            }
+        });
+
+        it('hides nothing of the element drawn with asChild, at any size', () => {
+            for (const size of Object.keys(GLYPH_SIZE) as (keyof typeof GLYPH_SIZE)[]) {
+                const { container, unmount } = render(
+                    <Button asChild loading size={size}>
+                        <a href="#/jobs">
+                            <svg data-icon="inline-start" data-testid="glyph" />
+                        </a>
+                    </Button>,
+                );
+                const el = button(container);
+                // No spinner is drawn into the child, so no rule may take its glyph away.
+                expect(el.querySelector('[data-slot="spinner"]'), size).toBeNull();
+                expect(el.classList.contains(SQUARE_BUSY), size).toBe(false);
+                expect(el.classList.contains(LOADING_CLASSES[1]!), size).toBe(false);
+                expect(el.classList.contains(LOADING_CLASSES[0]!), size).toBe(true);
+                unmount();
+            }
+        });
+
+        it('hides a bare text child of a busy icon button as it hides an element', () => {
+            for (const size of ICON_SIZES) {
+                const { container, rerender, unmount } = render(
+                    <Button loading size={size} aria-label="Close the job">
+                        ×
+                    </Button>,
+                );
+                const el = button(container);
+                // Every text the square draws sits in an element child, which the square rule
+                // reaches; a bare text node would stay painted beside the spinner.
+                const bare = Array.from(el.childNodes).filter(
+                    (node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '',
+                );
+                expect(bare, size).toEqual([]);
+                const children = Array.from(el.children);
+                expect(children[0]!.getAttribute('data-slot'), size).toBe('spinner');
+                expect(
+                    children.slice(1).map((c) => c.textContent),
+                    size,
+                ).toEqual(['×']);
+                expect(el.textContent, size).toBe('×');
+                // Not busy, the button is again exactly its children.
+                rerender(
+                    <Button size={size} aria-label="Close the job">
+                        ×
+                    </Button>,
+                );
+                expect(button(container).innerHTML, size).toBe('×');
+                unmount();
+            }
+        });
+
+        it('keeps an element child mounted beside wrapped text when a square flips', () => {
+            const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const at = (loading: boolean) => (
+                <Button loading={loading} size="icon" aria-label="Jobs waiting">
+                    <svg data-testid="glyph" />3
+                </Button>
+            );
+            const { container, rerender } = render(at(false));
+            const before = container.querySelector('[data-testid="glyph"]');
+            rerender(at(true));
+            expect(container.querySelector('[data-slot="spinner"]')).not.toBeNull();
+            expect(container.querySelector('[data-testid="glyph"]')).toBe(before);
+            rerender(at(false));
+            expect(container.querySelector('[data-testid="glyph"]')).toBe(before);
+            // No key warning from the wrapping.
+            expect(errors).not.toHaveBeenCalled();
+            errors.mockRestore();
+        });
+
         it('opens no menu and no popover while busy, by pointer or by key', () => {
             const keys = ['Enter', ' ', 'ArrowDown', 'ArrowUp'];
             const press = (el: HTMLElement) => {
