@@ -59,6 +59,7 @@
   "datePresetLastYear": "Last year",
   "uploadTooLarge": "“{name}” is too large ({size}) – the maximum is {max}.",
   "uploadHint": "JPG, PNG or PDF · max. {max}",
+  "uploadHintImages": "JPG or PNG · max. {max}",
   "uploadRecrop": "Adjust crop",
   "uploadRemove": "Remove",
   "uploadConverting": "Converting PDF…",

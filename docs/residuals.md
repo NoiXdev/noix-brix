@@ -1798,10 +1798,6 @@ Smaller things the slice knowingly deferred:
 - **The gesture flags are written when the cropper is built.** A change of `zoomable` or `output`
   while the dialog is open changes the buttons and the output at once, and the library's wheel,
   pinch and twist at the next build (a new picture, Reset). The prop docblocks say so.
-- **An image upload without a converter still says "PDF" in its default hint.** The contract's
-  `uploadHint` names JPG, PNG and PDF, and the upload does not swap it when `convertPdf` is left
-  out; a caller who offers images only passes `hint` (or `labels.hint`). A second hint key would
-  be a contract change this stage did not make.
 - **The uploading announcement was not tried in a screen reader.** The status region is rendered
   from the start and filled when `uploading` turns on, which is the pattern that is announced
   reliably; that it is, and once, is reasoned rather than heard.

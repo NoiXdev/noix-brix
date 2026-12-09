@@ -1,4 +1,11 @@
-import type { AspectRatioText, CropResult, CropVariant } from '@noix-dev/brix-core';
+import {
+    formatLabel,
+    formatMegabytes,
+    MAX_UPLOAD_BYTES,
+    type AspectRatioText,
+    type CropResult,
+    type CropVariant,
+} from '@noix-dev/brix-core';
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -163,7 +170,8 @@ const roundDropzoneClass =
  * variants dialog whose picture never loaded, both call `onApply` with one argument, so `variants`
  * being set decides nothing about the payload and `'crops' in payload` is the question to ask.
  *
- * WORDING. Everything comes from the labels contract (`uploadDropzone`, `uploadHint`,
+ * WORDING. Everything comes from the labels contract (`uploadDropzone`, `uploadHint` with a
+ * converter and `uploadHintImages` without one,
  * `uploadRecrop`, `uploadRemove`, `uploadConverting`, `uploadConvertError`, `uploadPdfUnsupported`,
  * `uploadPreviewPending`, and the dialog's own `crop*` strings). `labels` overrides member by
  * member and whatever it omits keeps the contract's wording; `label` and `hint` are the two
@@ -214,6 +222,15 @@ export function ImageUpload({
         pdfUnsupported: labels?.pdfUnsupported ?? contract.uploadPdfUnsupported,
         previewLabel: labels?.previewLabel ?? contract.uploadPreviewPending,
     };
+    // The helper line: the caller's `hint`, else `labels.hint`, else the contract's. Without a
+    // converter that is `uploadHintImages`, which names no PDF; with one, `FileUpload`'s own
+    // `uploadHint`. The limit is the dropzone's, which this component leaves at its default.
+    const hintInForce =
+        hint ??
+        labels?.hint ??
+        (convertPdf
+            ? undefined
+            : formatLabel(contract.uploadHintImages, { max: formatMegabytes(MAX_UPLOAD_BYTES) }));
 
     // `undefined` members must be dropped, not passed: the dialog spreads its `labels` over the
     // contract, and a spread `undefined` would blank the string instead of leaving it alone.
@@ -379,7 +396,7 @@ export function ImageUpload({
                             : 'image/jpeg,image/png')
                     }
                     label={label ?? labels?.fileLabel}
-                    hint={hint ?? labels?.hint}
+                    hint={hintInForce}
                     disabled={disabled}
                     loading={busy || convertingPdf}
                     className={round ? roundDropzoneClass : undefined}

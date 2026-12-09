@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { type AspectRatioText, type CropResult, type CropVariant } from '@noix-dev/brix-core';
+import {
+    formatLabel,
+    formatMegabytes,
+    MAX_UPLOAD_BYTES,
+    type AspectRatioText,
+    type CropResult,
+    type CropVariant,
+} from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { Button } from '../button';
@@ -42,7 +49,8 @@ import { ImageCropDialog, type ImageCropDialogLabels } from '../image-crop-dialo
  * variants dialog whose picture never loaded, both emit one argument, so `variants` being set
  * decides nothing about the payload and `'crops' in payload` is the question to ask.
  *
- * WORDING. Everything comes from the labels contract (`uploadDropzone`, `uploadHint`,
+ * WORDING. Everything comes from the labels contract (`uploadDropzone`, `uploadHint` with a
+ * converter and `uploadHintImages` without one,
  * `uploadRecrop`, `uploadRemove`, `uploadConverting`, `uploadConvertError`, `uploadPdfUnsupported`,
  * `uploadPreviewPending`, and the dialog's own `crop*` strings). `labels` overrides member by
  * member and whatever it omits keeps the contract's wording; `label` and `hint` are the two
@@ -243,6 +251,22 @@ const acceptInForce = computed(
         (props.convertPdf ? 'image/jpeg,image/png,application/pdf' : 'image/jpeg,image/png'),
 );
 
+/**
+ * The helper line: the caller's `hint`, else `labels.hint`, else the contract's. Without a
+ * converter that is `uploadHintImages`, which names no PDF; with one, `FileUpload`'s own
+ * `uploadHint`. The limit is the dropzone's, which this component leaves at its default.
+ */
+const hintInForce = computed(
+    () =>
+        props.hint ??
+        props.labels?.hint ??
+        (props.convertPdf
+            ? undefined
+            : formatLabel(contract.value.uploadHintImages, {
+                  max: formatMegabytes(MAX_UPLOAD_BYTES),
+              })),
+);
+
 const isBlocked = computed(
     () => props.disabled === true || props.busy === true || convertingPdf.value,
 );
@@ -332,7 +356,7 @@ onBeforeUnmount(revokeCreatedUrl);
             v-if="!hasFile"
             :accept="acceptInForce"
             :label="label ?? labels?.fileLabel"
-            :hint="hint ?? labels?.hint"
+            :hint="hintInForce"
             :disabled="disabled"
             :loading="busy || convertingPdf"
             :class="round ? roundDropzoneClass : undefined"

@@ -100,6 +100,7 @@ describe('ui labels', () => {
     it('ships the file-upload copy in both languages', async () => {
         expect(DEFAULT_UI_LABELS).toMatchObject({
             uploadHint: 'JPG, PNG or PDF · max. {max}',
+            uploadHintImages: 'JPG or PNG · max. {max}',
             uploadRecrop: 'Adjust crop',
             uploadRemove: 'Remove',
             uploadConverting: 'Converting PDF…',
@@ -114,6 +115,7 @@ describe('ui labels', () => {
         expect(de.uploadUploading).toBe('Wird hochgeladen…');
         expect(de.uploadPdfUnsupported).toBe('PDF-Dateien können hier nicht verwendet werden.');
         expect(de.uploadRemove).toBe('Entfernen');
+        expect(de.uploadHintImages).toBe('JPG oder PNG · max. {max}');
     });
 
     // This case asserts only what nothing else can, and the rest is deliberately left to the

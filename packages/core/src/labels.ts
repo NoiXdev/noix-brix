@@ -325,6 +325,11 @@ export interface UiLabels {
      * component's `hint` prop.
      */
     uploadHint: string;
+    /**
+     * The image upload's helper line when it has no PDF converter and so offers images only;
+     * `{max}` as in `uploadHint`, which stays the line of an upload that does take a PDF.
+     */
+    uploadHintImages: string;
     uploadRecrop: string;
     uploadRemove: string;
     uploadConverting: string;
@@ -734,6 +739,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     datePresetLastYear: 'Last year',
     uploadTooLarge: '“{name}” is too large ({size}) – the maximum is {max}.',
     uploadHint: 'JPG, PNG or PDF · max. {max}',
+    uploadHintImages: 'JPG or PNG · max. {max}',
     uploadRecrop: 'Adjust crop',
     uploadRemove: 'Remove',
     uploadConverting: 'Converting PDF…',

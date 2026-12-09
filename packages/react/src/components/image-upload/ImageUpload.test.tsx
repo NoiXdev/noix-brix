@@ -1327,6 +1327,27 @@ describe('ImageUpload', () => {
             expect(onError.mock.calls).toEqual([['Only photos, please.']]);
         });
 
+        it('names no PDF in its default hint without a converter', () => {
+            const { root } = mountStubbed({ convertPdf: undefined });
+            expect(root.textContent).toContain('JPG or PNG · max. 100 MB');
+            expect(root.textContent).not.toContain('PDF');
+        });
+
+        it('keeps the PDF hint with a converter, as before', () => {
+            const { root } = mountStubbed({ convertPdf: vi.fn() });
+            expect(root.textContent).toContain(
+                formatLabel(DEFAULT_UI_LABELS.uploadHint, { max: '100 MB' }),
+            );
+        });
+
+        it('lets a given hint win without a converter', () => {
+            const { root, setProps } = mountStubbed({ convertPdf: undefined, hint: 'Photos only' });
+            expect(root.textContent).toContain('Photos only');
+            setProps({ hint: undefined, labels: { hint: 'Snapshots' } });
+            expect(root.textContent).toContain('Snapshots');
+            expect(root.textContent).not.toContain('JPG or PNG');
+        });
+
         it('passes a w:h ratio to the dialog', () => {
             mountStubbed({ aspectRatio: '1:1' });
             expect(dialog().aspectRatio).toBe('1:1');
