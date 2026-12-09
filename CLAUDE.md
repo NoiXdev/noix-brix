@@ -486,7 +486,7 @@ incremented.
 
 **Two new text-on-tint surfaces did arrive, and an earlier revision of this paragraph said
 none had.** `Tabs` draws `--primary-on-wash` on `--accent-tint` twice — the **selected pill
-tab** (`tabs/Tabs.vue:109`) and the count tag inside a tab (`:118`) — which is the exact
+tab** (`tabs/Tabs.vue:208`) and the count tag inside a tab (`:217`) — which is the exact
 pairing the second limit below singles out as the one the gate **refuses** rather than
 measures. That paragraph named one site, `SegmentedChoice`; there are three, and
 `grep -rn accent-tint packages/vue/src` is the whole list. The figures do not change, because
@@ -623,8 +623,8 @@ There is a **second** limit, and it is the one that stopped the obvious seventh 
 pair's `over` has to be an opaque colour the gate can parse: `src/contrast.ts` refuses a
 translucent surface rather than guessing what is behind it, and it reads hex, `oklch()`,
 `oklab()` and `rgb()` and nothing else. **Three sites** draw `--primary-on-wash` on
-`--accent-tint` — `SegmentedChoice.vue:126`, and, new in the overlay slice, the selected pill
-tab and the count tag inside a tab (`Tabs.vue:109` and `:118`) — which clears AA everywhere it
+`--accent-tint` — `SegmentedChoice.vue:132`, and, new in the overlay slice, the selected pill
+tab and the count tag inside a tab (`Tabs.vue:208` and `:217`) — which clears AA everywhere it
 can be measured by hand — 8.28 / 8.21 / 6.04
 / 5.18 / 7.08 in the five theme/mode pairs that have a flat value — but kingfisher's **dark**
 `--accent-tint` is `color-mix(in oklab, var(--brand-light) 10%, transparent)`, a translucent
