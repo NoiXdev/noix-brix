@@ -329,9 +329,21 @@ describe('Pagination', () => {
             outside.remove();
         });
 
-        it('reads an unknown per-page as the default size', async () => {
+        // Fails if: a size outside the list is named as another size, or a row is ticked for it.
+        it('names an unknown per-page as itself, with no size ticked', async () => {
             const wrapper = await mountSwitch({ perPage: 35 });
-            expect(trigger(wrapper).text()).toBe('25 per page');
+            expect(trigger(wrapper).text()).toBe('35 per page');
+            await openSwitch(wrapper);
+            expect([
+                ...document.body.querySelectorAll('[role="menuitemradio"][aria-checked="true"]'),
+            ]).toEqual([]);
+        });
+
+        // Fails if: from a size outside the list, the default size can no longer be picked.
+        it('reports the default size picked from an unknown per-page', async () => {
+            const wrapper = await mountSwitch({ perPage: 35 });
+            await choose(wrapper, 25);
+            expect(wrapper.emitted('update:perPage')).toEqual([[25]]);
         });
 
         it('emits the chosen size and never a page change', async () => {

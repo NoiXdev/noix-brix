@@ -86,8 +86,8 @@ import {
  *
  * YOUR OWN SIZES. `pageSizes` replaces the offered list: positive integers only, each once, in the
  * order given, with "Show all" below its separator as always (an empty list offers only that). On
- * this path the button shows the real `perPage` even when it is not in the list, and then no row
- * is ticked; a pick is reported as the size given. The component is generic over the sizes, so
+ * every path the button shows the real `perPage` even when it is not in the list, and then no
+ * row is ticked; a pick is reported as the size given. The component is generic over the sizes, so
  * the size event carries the caller's own type. Without `pageSizes` the list is
  * `PAGE_SIZE_OPTIONS` and every type is as before.
  *
@@ -229,12 +229,10 @@ const offered = computed<readonly number[]>(() => {
 });
 
 /**
- * The size the switch names. With `pageSizes` it is the real `perPage`, offered or not; without,
- * a size outside the list still reads as the default size, as it always has.
+ * The size the switch names: the real `perPage`, offered or not. A size outside the list ticks no
+ * row, so every listed size, the default one included, can be picked from it.
  */
-const shownSize = computed<number>(() =>
-    props.pageSizes !== undefined ? props.perPage : asPageSize(props.perPage),
-);
+const shownSize = computed<number>(() => props.perPage);
 
 /** Always what the list is really using (the props), never the last thing picked. */
 const selected = computed<string>(() => (props.showAll ? 'all' : String(shownSize.value)));
