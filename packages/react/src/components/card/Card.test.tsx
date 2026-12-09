@@ -1,5 +1,5 @@
 import { cleanup, render } from '@testing-library/react';
-import type { ComponentType } from 'react';
+import { createRef, type ComponentType } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Card } from './Card';
 import { CardAction } from './CardAction';
@@ -148,6 +148,17 @@ describe('Card', () => {
             ]);
             expect(heading.id).toBe('jobs-title');
             expect(heading.getAttribute('aria-label')).toBe('Jobs');
+        });
+
+        it('hands a ref the heading element', () => {
+            const ref = createRef<HTMLDivElement>();
+            render(
+                <CardTitle as="h2" ref={ref}>
+                    Jobs
+                </CardTitle>,
+            );
+
+            expect(ref.current?.tagName).toBe('H2');
         });
 
         // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.

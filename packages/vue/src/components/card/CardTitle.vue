@@ -5,7 +5,7 @@ import { cn } from '../../lib/cn';
 import { cardTitleVariants } from '.';
 
 /**
- * The heading of a card.
+ * The heading of a card. Pass `as` to draw it as a heading element (`h1` to `h6`); the default is a `div`.
  *
  * @slot default - - The title text.
  */

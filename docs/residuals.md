@@ -27,17 +27,12 @@ composes it inherits the margin and sits the counter low.
 public API in the `textarea` family plus regenerated figures for it, which is why the comment
 family worked around it by grouping rather than by cancelling it.
 
-### A title is drawn as a `div`, not a heading
+### A title is a `div` unless the page asks for a heading
 
-`packages/vue/src/components/card/CardTitle.vue:22` and
-`packages/vue/src/components/containers/SectionTitle.vue:11` both render a `div`. A page built from
-cards and sections therefore has no heading outline, and a screen reader's heading navigation
-finds nothing.
-
-**Repair:** a level, as a prop with no default that a consumer must choose, or a rendered `h2`
-with the consumer able to override the tag. Both change the rendered element of a shipped
-component, so both want a mockup-gate pass for the type scale and a sweep of the pages that
-compose them.
+`CardTitle` and `SectionTitle`, in both packages, take `as` (`div`, or `h1` to `h6`). The default
+stays `div` by the owner's decision, because a changed default alters the rendered element of
+every existing application. A page that sets nothing therefore still has no heading outline, and
+a screen reader's heading navigation finds nothing on it; each page has to choose its levels.
 
 ### Row selection leaves nine things open
 

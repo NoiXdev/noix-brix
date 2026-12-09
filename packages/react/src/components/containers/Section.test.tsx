@@ -1,3 +1,4 @@
+import { createRef } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Section } from './Section';
@@ -318,6 +319,17 @@ describe('Section', () => {
             ]);
             expect(heading.id).toBe('orders-title');
             expect(heading.getAttribute('aria-label')).toBe('Orders');
+        });
+
+        it('hands a ref the heading element', () => {
+            const ref = createRef<HTMLDivElement>();
+            render(
+                <SectionTitle as="h2" ref={ref}>
+                    Open orders
+                </SectionTitle>,
+            );
+
+            expect(ref.current?.tagName).toBe('H2');
         });
 
         // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.

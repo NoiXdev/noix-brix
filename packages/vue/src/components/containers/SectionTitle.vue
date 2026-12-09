@@ -3,7 +3,7 @@ import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
 /**
- * The heading of a section.
+ * The heading of a section. Pass `as` to draw it as a heading element (`h1` to `h6`); the default is a `div`.
  *
  * @slot default - - The title text.
  */

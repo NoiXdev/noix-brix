@@ -1,5 +1,4 @@
 import { mount } from '@vue/test-utils';
-import { h } from 'vue';
 import { describe, expect, it } from 'vitest';
 import Card from './Card.vue';
 import CardAction from './CardAction.vue';
@@ -125,11 +124,10 @@ describe('Card', () => {
 
         // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
         it('does not accept an element that is not a div or a heading', () => {
-            const take = (): unknown =>
-                // @ts-expect-error — `span` is not one of the elements a title can be
-                h(CardTitle, { as: 'span' });
+            // @ts-expect-error — `span` is not one of the elements a title can be
+            const props: InstanceType<typeof CardTitle>['$props'] = { as: 'span' };
 
-            expect(take).toBeTypeOf('function');
+            expect(props).toBeTruthy();
         });
     });
 });
