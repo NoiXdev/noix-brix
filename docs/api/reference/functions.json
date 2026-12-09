@@ -371,6 +371,20 @@
             "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
           },
           {
+            "name": "opensRowMenu",
+            "kind": "function",
+            "signature": "(event: Event, row: Node) => boolean",
+            "value": null,
+            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `input`, `textarea`, `select` or `[contenteditable]`, or while the document holds a selection that is not collapsed and reaches into the row, so the browser's menu stays on links, fields and selected text. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives."
+          },
+          {
+            "name": "orderedColumns",
+            "kind": "function",
+            "signature": "(columns: readonly DataTableColumn[], visibleKeys: readonly string[], order: \"columns\" | \"visibleKeys\") => DataTableColumn[]",
+            "value": null,
+            "description": "Which columns a table draws, in which order. `'columns'` keeps the definition order and draws a column that is `alwaysVisible` or named in `visibleKeys`, as a table always has. `'visibleKeys'` draws the named columns in the order of the keys, a key naming no column skipped and a repeated key counted once (the first), with every `alwaysVisible` column the keys do not name drawn before them, in definition order. Pure, so a table built by hand orders by the same rule."
+          },
+          {
             "name": "PINNED_CELL",
             "kind": "constant",
             "signature": "string",
@@ -907,6 +921,20 @@
             "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
           },
           {
+            "name": "opensRowMenu",
+            "kind": "function",
+            "signature": "(event: Event, row: Node) => boolean",
+            "value": null,
+            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `input`, `textarea`, `select` or `[contenteditable]`, or while the document holds a selection that is not collapsed and reaches into the row, so the browser's menu stays on links, fields and selected text. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives."
+          },
+          {
+            "name": "orderedColumns",
+            "kind": "function",
+            "signature": "(columns: readonly DataTableColumn[], visibleKeys: readonly string[], order: \"columns\" | \"visibleKeys\") => DataTableColumn[]",
+            "value": null,
+            "description": "Which columns a table draws, in which order. `'columns'` keeps the definition order and draws a column that is `alwaysVisible` or named in `visibleKeys`, as a table always has. `'visibleKeys'` draws the named columns in the order of the keys, a key naming no column skipped and a repeated key counted once (the first), with every `alwaysVisible` column the keys do not name drawn before them, in definition order. Pure, so a table built by hand orders by the same rule."
+          },
+          {
             "name": "PINNED_CELL",
             "kind": "constant",
             "signature": "string",
@@ -1435,6 +1463,13 @@
             "description": "What the header box draws for this page and this list."
           },
           {
+            "name": "holdKeyContextmenu",
+            "kind": "function",
+            "signature": "(doc: Document) => () => void",
+            "value": null,
+            "description": "Holds the `contextmenu` event the platform may still raise for a key press that has already opened a row's menu itself. Armed from the keydown of the ContextMenu key or Shift+F10 that opened the menu, it cancels the first `contextmenu` that reaches `doc` and stops it in the capture phase, so neither the browser's own menu nor a second open of the row's menu follows, whether the platform raises it on the keydown or on the keyup and wherever focus has gone in between (the menu's panel is portalled out of the row, so no row handler would hear it there)."
+          },
+          {
             "name": "isRowActivationTarget",
             "kind": "function",
             "signature": "(event: Event, row?: Node) => boolean",
@@ -1468,6 +1503,13 @@
             "signature": null,
             "value": null,
             "description": "What a key pressed in an activatable body row asks for, or `null` when the row has nothing to do with it. Called from the row's own keydown handler with the event it received, the row's position among the body rows the table has drawn (group headings, expanded panels and progress rows are not counted) and how many there are."
+          },
+          {
+            "name": "rowMenuPoint",
+            "kind": "function",
+            "signature": "(event: MouseEvent, row: Element) => { x: number; y: number; } | null",
+            "value": null,
+            "description": "Where a row's menu opens for a `contextmenu` event on the row: at the event's point, or `null`, which opens it under the row's kebab, when that point lies outside the row's box."
           },
           {
             "name": "rowPanelId",

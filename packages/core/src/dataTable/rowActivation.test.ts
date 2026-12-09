@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isRowActivationTarget, opensRowMenu } from './rowActivation';
+import {
+    holdKeyContextmenu,
+    isRowActivationTarget,
+    opensRowMenu,
+    rowMenuPoint,
+} from './rowActivation';
 
 function clickOn(html: string, selector: string): Event {
     const row = document.createElement('tr');
@@ -163,5 +168,115 @@ describe('opensRowMenu', () => {
     it('is false for a target that is not an element', () => {
         const event = new MouseEvent('contextmenu');
         expect(opensRowMenu(event, document.body)).toBe(false);
+    });
+});
+
+describe('rowMenuPoint', () => {
+    function rowAt(box: Partial<DOMRect> | null): HTMLElement {
+        const row = document.createElement('tr');
+        if (box !== null) {
+            const rect = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, ...box };
+            row.getBoundingClientRect = () => rect as DOMRect;
+        }
+        return row;
+    }
+    const at = (x: number, y: number) => new MouseEvent('contextmenu', { clientX: x, clientY: y });
+    const box = { left: 10, top: 100, right: 610, bottom: 140, width: 600, height: 40 };
+
+    // Fails if: a right-click on the row does not open at the pointer.
+    it('is the point for a point inside the row, its edges included', () => {
+        expect(rowMenuPoint(at(120, 120), rowAt(box))).toEqual({ x: 120, y: 120 });
+        expect(rowMenuPoint(at(10, 140), rowAt(box))).toEqual({ x: 10, y: 140 });
+    });
+
+    // Fails if: an event raised from the keyboard, which reports a point of the platform's own
+    // choosing, opens at the window's corner or anywhere away from the row.
+    it.each([
+        [0, 0],
+        [120, 90],
+        [700, 120],
+        [120, 141],
+    ])('is null (open at the row) for %s, %s outside the row', (x, y) => {
+        expect(rowMenuPoint(at(x, y), rowAt(box))).toBeNull();
+    });
+
+    // Fails if: a row with no box (nothing laid out) is judged, and every point counts as outside.
+    it('keeps the point for a row with no box', () => {
+        expect(rowMenuPoint(at(120, 80), rowAt(null))).toEqual({ x: 120, y: 80 });
+        expect(rowMenuPoint(at(0, 0), rowAt(null))).toEqual({ x: 0, y: 0 });
+    });
+});
+
+describe('holdKeyContextmenu', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+        document.body.innerHTML = '';
+    });
+
+    function contextmenu(target: EventTarget = document.body): MouseEvent {
+        const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+        target.dispatchEvent(event);
+        return event;
+    }
+
+    // Fails if: the platform's own contextmenu for the key press still shows the browser's menu,
+    // or reaches a row's handler and opens the menu a second time.
+    it('cancels and stops the first contextmenu anywhere, wherever focus has gone', () => {
+        const row = document.createElement('div');
+        document.body.append(row);
+        const heard = vi.fn();
+        row.addEventListener('contextmenu', heard);
+        holdKeyContextmenu(document);
+        const first = contextmenu(row);
+        expect(first.defaultPrevented).toBe(true);
+        expect(heard).not.toHaveBeenCalled();
+        const second = contextmenu(row);
+        expect(second.defaultPrevented).toBe(false);
+        expect(heard).toHaveBeenCalledTimes(1);
+    });
+
+    // Fails if: a pointer right-click right after the key is swallowed.
+    it('ends at the next pointerdown', () => {
+        holdKeyContextmenu(document);
+        document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        expect(contextmenu().defaultPrevented).toBe(false);
+    });
+
+    // Fails if: a contextmenu raised on keyup is not held, or the hold outlives the key.
+    it('holds through the keyup and ends a moment after it', () => {
+        vi.useFakeTimers();
+        holdKeyContextmenu(document);
+        document.body.dispatchEvent(
+            new KeyboardEvent('keyup', { bubbles: true, key: 'ContextMenu' }),
+        );
+        vi.advanceTimersByTime(100);
+        expect(contextmenu().defaultPrevented).toBe(true);
+        holdKeyContextmenu(document);
+        document.body.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'F10' }));
+        vi.advanceTimersByTime(300);
+        expect(contextmenu().defaultPrevented).toBe(false);
+    });
+
+    // Fails if: a key whose keyup never arrives leaves every later right-click swallowed.
+    it('ends on its own after a few seconds', () => {
+        vi.useFakeTimers();
+        holdKeyContextmenu(document);
+        vi.advanceTimersByTime(5000);
+        expect(contextmenu().defaultPrevented).toBe(false);
+    });
+
+    // Fails if: two holds on one document swallow two events, or stack their listeners.
+    it('keeps one hold per document: a second ends the first', () => {
+        holdKeyContextmenu(document);
+        holdKeyContextmenu(document);
+        expect(contextmenu().defaultPrevented).toBe(true);
+        expect(contextmenu().defaultPrevented).toBe(false);
+    });
+
+    // Fails if: the returned function does not end the hold.
+    it('ends when its returned function is called', () => {
+        const release = holdKeyContextmenu(document);
+        release();
+        expect(contextmenu().defaultPrevented).toBe(false);
     });
 });

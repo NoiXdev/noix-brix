@@ -61,6 +61,8 @@ export {
     headSelection,
     isRowActivationTarget,
     nextSort,
+    opensRowMenu,
+    orderedColumns,
     PINNED_CELL,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_SELECTED_WASH,

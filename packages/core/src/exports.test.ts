@@ -40,6 +40,8 @@ describe('package exports', () => {
         expect(typeof barrel.nextSort).toBe('function');
         expect(typeof barrel.orderedColumns).toBe('function');
         expect(typeof barrel.opensRowMenu).toBe('function');
+        expect(typeof barrel.rowMenuPoint).toBe('function');
+        expect(typeof barrel.holdKeyContextmenu).toBe('function');
         expect(typeof barrel.rowPanelId).toBe('function');
     });
 

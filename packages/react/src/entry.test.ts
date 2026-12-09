@@ -174,6 +174,8 @@ describe('the root barrel', () => {
             'menuLabelClass',
             'narrowestLevel',
             'nextSort',
+            'opensRowMenu',
+            'orderedColumns',
             'stateToneClasses',
             'stateToneDotClasses',
             'stateToneEdgeClasses',

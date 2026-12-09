@@ -6,12 +6,16 @@ import { provideUiLabels } from '../../labels';
 import DataTable from './DataTable.vue';
 import { PINNED_CELL_HOVER_WASH, PINNED_CELL_SELECTED_WASH } from './pinned';
 import RowActions from '../row-actions/RowActions.vue';
+import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
 import SortableHead from './SortableHead.vue';
 
 const mounted: VueWrapper[] = [];
 
 afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    // A pointer press ends a key's hold on the next contextmenu (`holdKeyContextmenu`), which a
+    // case that presses the ContextMenu key with no keyup would otherwise leave to the next case.
+    document.dispatchEvent(new Event('pointerdown'));
     window.getSelection()?.removeAllRanges();
     document.body.innerHTML = '';
 });
@@ -2152,6 +2156,99 @@ describe('DataTable stage 3', () => {
             expect(wrapper.findAll('[data-slot="tooltip-name"]')).toHaveLength(1);
             vi.restoreAllMocks();
         });
+
+        // Cuts the cells whose text names a brake job, as the case above does.
+        const cutBrake = (): void => {
+            const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get');
+            vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+            wide.mockImplementation(function (this: HTMLElement) {
+                return this.textContent?.includes('Brake') === true ? 300 : 50;
+            });
+        };
+
+        // Fails if: a cut cell, which is a tab stop, draws only the browser's outline instead of
+        // the recipe's ring, inset because the table's box clips the inline axis.
+        it("draws the recipe's inset focus ring on a cut cell", async () => {
+            cutBrake();
+            const wrapper = mountJobs({
+                columns: [{ key: 'title', label: 'Work', truncate: true }],
+            });
+            await wrapper.vm.$forceUpdate();
+            await flushPromises();
+            const span = wrapper.get('[data-slot="data-table-cell-text"]').element;
+            for (const name of [
+                'outline-none',
+                'focus-visible:ring-2',
+                'focus-visible:ring-inset',
+                'focus-visible:ring-ring',
+            ]) {
+                expect(span.classList.contains(name)).toBe(true);
+            }
+            vi.restoreAllMocks();
+        });
+
+        // Fails if: a cut plain cell turns its tooltip into a description because the row's link,
+        // in another column, has a label of its own.
+        it('names a cut plain cell by its tooltip when the row link has a label', async () => {
+            cutBrake();
+            const wrapper = mountJobs({
+                columns: [
+                    { key: 'id', label: 'Job' },
+                    { key: 'title', label: 'Work', truncate: true },
+                ],
+                rowHref: (row: unknown) => `/jobs/${(row as Job).id}`,
+                rowLinkLabel: (row: unknown) => `W-${(row as Job).id}, open the job`,
+            });
+            await wrapper.vm.$forceUpdate();
+            await flushPromises();
+            expect(wrapper.findAll('[data-slot="tooltip-name"]')).toHaveLength(1);
+            vi.restoreAllMocks();
+        });
+
+        // Fails if: a truncated link column adds a second tab stop beside its anchor, or the
+        // anchor is not the cut element.
+        it('cuts the anchor itself in a truncated link column', async () => {
+            cutBrake();
+            const wrapper = mountJobs({
+                columns: [{ key: 'title', label: 'Work', truncate: true }],
+                rowHref: (row: unknown) => `/jobs/${(row as Job).id}`,
+            });
+            await wrapper.vm.$forceUpdate();
+            await flushPromises();
+            const cell = bodyRow(wrapper).querySelector('td')!;
+            const anchor = cell.querySelector('a[data-slot="data-table-row-link"]')!;
+            expect(anchor.classList.contains('truncate')).toBe(true);
+            expect(anchor.hasAttribute('tabindex')).toBe(false);
+            expect(cell.querySelector('[data-slot="data-table-cell-text"]')).toBeNull();
+            expect(cell.querySelectorAll('a, [tabindex]')).toHaveLength(1);
+            vi.restoreAllMocks();
+        });
+
+        // Fails if: the table's observer outlives it.
+        it('lets go of its observer when it unmounts', async () => {
+            const disconnect = vi.fn();
+            const built = vi.fn();
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    constructor() {
+                        built();
+                    }
+                    observe(): void {}
+                    unobserve(): void {}
+                    disconnect = disconnect;
+                },
+            );
+            const wrapper = mountJobs({
+                columns: [{ key: 'title', label: 'Work', truncate: true }],
+            });
+            await flushPromises();
+            expect(built).toHaveBeenCalledTimes(1);
+            wrapper.unmount();
+            mounted.splice(mounted.indexOf(wrapper), 1);
+            expect(disconnect).toHaveBeenCalled();
+            vi.unstubAllGlobals();
+        });
     });
 
     describe('the footer', () => {
@@ -2438,16 +2535,91 @@ describe('DataTable stage 3', () => {
             expect(document.activeElement?.getAttribute('data-testid')).toBe('ready');
         });
 
-        // Fails if: a keyboard-raised contextmenu opens at the window's corner instead of the kebab.
-        it('opens a keyboard-raised contextmenu under the kebab', async () => {
+        // The row's box, so a point can lie inside or outside it.
+        const boxed = (row: HTMLElement): HTMLElement => {
+            const box = { x: 0, y: 60, left: 0, top: 60, right: 800, bottom: 100 };
+            row.getBoundingClientRect = () => ({ ...box, width: 800, height: 40 }) as DOMRect;
+            return row;
+        };
+        const pointOf = (wrapper: VueWrapper): unknown =>
+            wrapper.findComponent(RowActionsMenu).props('point');
+        const pressKey = (target: Element, type: 'keydown' | 'keyup'): KeyboardEvent => {
+            const event = new KeyboardEvent(type, {
+                key: 'ContextMenu',
+                bubbles: true,
+                cancelable: true,
+            });
+            target.dispatchEvent(event);
+            return event;
+        };
+
+        // Fails if: a pointer right-click on the row does not open at the pointer.
+        it('opens at the pointer for a point inside the row', async () => {
+            const wrapper = mountJobs(menu);
+            contextOn(boxed(bodyRow(wrapper)).querySelectorAll('td')[1]!, {
+                clientX: 120,
+                clientY: 80,
+            });
+            await settle();
+            expect(pointOf(wrapper)).toEqual({ x: 120, y: 80 });
+        });
+
+        // Fails if: a contextmenu the platform raised from the keyboard, at a point of its own
+        // choosing outside the row, opens there instead of at the row.
+        it.each([
+            [0, 0],
+            [120, 400],
+        ])('opens at the row for a point outside it (%s, %s)', async (clientX, clientY) => {
             const wrapper = mountJobs({ ...menu, rowActivatable: true });
-            const event = contextOn(bodyRow(wrapper), { clientX: 0, clientY: 0 });
+            const event = contextOn(boxed(bodyRow(wrapper)), { clientX, clientY });
             await settle();
             expect(event.defaultPrevented).toBe(true);
             expect(panel()).not.toBeNull();
-            expect(
-                wrapper.get('[data-testid="data-table-row-menu-1042"]').attributes('aria-expanded'),
-            ).toBe('true');
+            expect(pointOf(wrapper)).toBeNull();
+        });
+
+        // Fails if: the contextmenu a platform raises on the key's keydown, while focus is on the
+        // row, opens the menu a second time at a point.
+        it("cancels the key's own contextmenu on the row and opens nothing again", async () => {
+            const wrapper = mountJobs({ ...menu, rowActivatable: true });
+            const row = boxed(bodyRow(wrapper));
+            row.focus();
+            pressKey(row, 'keydown');
+            const event = contextOn(row, { clientX: 120, clientY: 80 });
+            await settle();
+            expect(event.defaultPrevented).toBe(true);
+            expect(pointOf(wrapper)).toBeNull();
+            expect(document.body.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        });
+
+        // Fails if: the contextmenu a platform raises on the key's keyup, when focus is already
+        // in the menu's panel, opens the browser's menu over the row's.
+        it("cancels the key's own contextmenu raised on keyup in the panel", async () => {
+            const wrapper = mountJobs({ ...menu, rowActivatable: true });
+            const row = bodyRow(wrapper);
+            row.focus();
+            pressKey(row, 'keydown');
+            await settle();
+            const inPanel = document.activeElement!;
+            expect(inPanel.getAttribute('data-testid')).toBe('ready');
+            pressKey(inPanel, 'keyup');
+            const event = contextOn(inPanel, { clientX: 0, clientY: 0 });
+            await settle();
+            expect(event.defaultPrevented).toBe(true);
+            expect(panel()).not.toBeNull();
+            expect(pointOf(wrapper)).toBeNull();
+        });
+
+        // Fails if: a table with no row menu takes the browser's menu, or the key, away.
+        it("leaves the key and the browser's menu alone without row actions", async () => {
+            const wrapper = mountJobs({ rowActivatable: true });
+            const row = bodyRow(wrapper);
+            row.focus();
+            const key = pressKey(row, 'keydown');
+            const event = contextOn(row, { clientX: 0, clientY: 0 });
+            await settle();
+            expect([key.defaultPrevented, event.defaultPrevented]).toEqual([false, false]);
+            expect(panel()).toBeNull();
         });
 
         // Fails if: a menu opened from the row of an activatable table returns focus elsewhere.

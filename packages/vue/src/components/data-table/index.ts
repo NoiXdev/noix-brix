@@ -12,7 +12,7 @@ export { default as ExpandCaret } from './ExpandCaret.vue';
 export { default as ColumnMenu } from './ColumnMenu.vue';
 export { default as TableLoadingRow } from './TableLoadingRow.vue';
 export { default as TableProgressRow } from './TableProgressRow.vue';
-export { nextSort, isRowActivationTarget } from '@noix-dev/brix-core';
+export { nextSort, isRowActivationTarget, opensRowMenu, orderedColumns } from '@noix-dev/brix-core';
 export {
     PINNED_CELL,
     PINNED_CELL_WASH,

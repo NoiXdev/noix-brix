@@ -85,3 +85,76 @@ export function opensRowMenu(event: Event, row: Node): boolean {
     }
     return !selectionReaches(target, row);
 }
+
+/**
+ * Where a row's menu opens for a `contextmenu` event on the row: at the event's point, or `null`,
+ * which opens it under the row's kebab, when that point lies outside the row's box.
+ *
+ * A browser that raises the event from the keyboard (the ContextMenu key, Shift+F10) reports a
+ * point of its own choosing: the window's corner on one platform, a spot on the focused element
+ * on another. A point outside the row cannot be where a pointer pressed on it, so it is taken as
+ * raised from the keyboard and the menu opens at the row; a point inside the row, edges included,
+ * is kept. A row with no box (nothing laid out: zero width and height) is not judged, and keeps the
+ * point.
+ */
+export function rowMenuPoint(event: MouseEvent, row: Element): { x: number; y: number } | null {
+    const point = { x: event.clientX, y: event.clientY };
+    const box = row.getBoundingClientRect();
+    if (box.width === 0 && box.height === 0) {
+        return point;
+    }
+    const inside =
+        point.x >= box.left && point.x <= box.right && point.y >= box.top && point.y <= box.bottom;
+    return inside ? point : null;
+}
+
+/** The hold each document has armed, so a second one ends the first. */
+const heldKeyContextmenu = new WeakMap<Document, () => void>();
+/** How long after a key is released a `contextmenu` still counts as that key's. */
+const KEY_CONTEXTMENU_AFTER_KEYUP_MS = 250;
+/** The longest a hold lasts when no keyup arrives (focus left the window mid-press). */
+const KEY_CONTEXTMENU_LONGEST_MS = 5000;
+
+/**
+ * Holds the `contextmenu` event the platform may still raise for a key press that has already
+ * opened a row's menu itself. Armed from the keydown of the ContextMenu key or Shift+F10 that
+ * opened the menu, it cancels the first `contextmenu` that reaches `doc` and stops it in the
+ * capture phase, so neither the browser's own menu nor a second open of the row's menu follows,
+ * whether the platform raises it on the keydown or on the keyup and wherever focus has gone in
+ * between (the menu's panel is portalled out of the row, so no row handler would hear it there).
+ *
+ * The hold ends at that event, at the next `pointerdown` (a pointer right-click after the key is
+ * the pointer's own), 250 ms after a `keyup`, or 5 s after it was armed, whichever comes first. A
+ * document holds one at a time: arming a second ends the first. It returns the function that ends
+ * it early; a hold left to end by itself is harmless, since it can only swallow the one event the
+ * key it was armed for may still raise.
+ */
+export function holdKeyContextmenu(doc: Document): () => void {
+    heldKeyContextmenu.get(doc)?.();
+    const view = doc.defaultView ?? globalThis;
+    let timer = view.setTimeout(release, KEY_CONTEXTMENU_LONGEST_MS);
+    let held = true;
+    function onContextmenu(event: Event): void {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        release();
+    }
+    function onKeyup(): void {
+        view.clearTimeout(timer);
+        timer = view.setTimeout(release, KEY_CONTEXTMENU_AFTER_KEYUP_MS);
+    }
+    function release(): void {
+        if (!held) return;
+        held = false;
+        if (heldKeyContextmenu.get(doc) === release) heldKeyContextmenu.delete(doc);
+        view.clearTimeout(timer);
+        doc.removeEventListener('contextmenu', onContextmenu, true);
+        doc.removeEventListener('keyup', onKeyup, true);
+        doc.removeEventListener('pointerdown', release, true);
+    }
+    doc.addEventListener('contextmenu', onContextmenu, true);
+    doc.addEventListener('keyup', onKeyup, true);
+    doc.addEventListener('pointerdown', release, true);
+    heldKeyContextmenu.set(doc, release);
+    return release;
+}

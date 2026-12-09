@@ -38,11 +38,13 @@ import {
     defaultVisibleKeys,
     formatLabel,
     headSelection,
+    holdKeyContextmenu,
     isRowActivationTarget,
     nextSort,
     opensRowMenu,
     orderedColumns,
     rowKeyAction,
+    rowMenuPoint,
     rowPanelId,
     withPageSelected,
     withRowSelected,
@@ -155,7 +157,10 @@ defineOptions({ inheritAttrs: false });
  * (after the `actions` slot's content), and a right-click anywhere on the body row opens the same
  * menu at the pointer, unless the press is on a link, a field or editable text, or there is
  * selected text in the row: the browser's own menu stays there. On a focused row of a
- * `rowActivatable` table the ContextMenu key and Shift+F10 open it under the kebab. One menu is
+ * `rowActivatable` table the ContextMenu key and Shift+F10 open it under the kebab, and the
+ * `contextmenu` the platform raises for that same press, on the keydown or the keyup, is cancelled
+ * and opens nothing (`holdKeyContextmenu`). A `contextmenu` whose point lies outside the row's box
+ * is taken as raised from the keyboard and opens under the kebab too (`rowMenuPoint`). One menu is
  * open at a time across the page, shared with `RowActions`; with a menu open, a right-click on
  * another row only closes it (`docs/design/README.md`, "Row actions"). Opened from the row of a
  * `rowActivatable` table, the menu gives focus back to the row on close, and a dialog an action
@@ -551,6 +556,12 @@ const ROW_LINK =
     'rounded-[5px] no-underline underline-offset-[3px] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 // The cut text of a truncated cell, on its span or on its row link.
 const CELL_TEXT = 'block truncate';
+// A cut cell's span is a tab stop, so it draws the recipe's ring: inset, as the table's other
+// focus sites do (`ROW_FOCUS_RING`, the sort head), because the table's box scrolls sideways and
+// clips the inline axis, where an outset ring and its gap would be cut at the first and last
+// column. The corner is the description list's cut value's.
+const CUT_TEXT_FOCUS =
+    'rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 // The footer's look is the shipped `TableFooter`'s, its weight the body's.
 const FOOTER = 'font-normal';
 
@@ -715,8 +726,8 @@ function menuReturn(row: T): (() => HTMLElement | null) | undefined {
 }
 
 // A right-click on the body row opens its menu at the pointer, except where the browser's own
-// menu belongs (`opensRowMenu`). One raised from the keyboard targets the row at (0, 0), and
-// opens under the kebab instead of at the window's corner.
+// menu belongs (`opensRowMenu`). One whose point lies outside the row was raised from the
+// keyboard, at a point of the platform's choosing, and opens under the kebab (`rowMenuPoint`).
 function onRowContextmenu(event: MouseEvent, row: T): void {
     const element = event.currentTarget;
     if (!(element instanceof HTMLElement) || menuActions(row).length === 0) {
@@ -726,8 +737,7 @@ function onRowContextmenu(event: MouseEvent, row: T): void {
         return;
     }
     event.preventDefault();
-    const fromKeyboard = event.target === element && event.clientX === 0 && event.clientY === 0;
-    openRowMenu(row, fromKeyboard ? null : { x: event.clientX, y: event.clientY }, element);
+    openRowMenu(row, rowMenuPoint(event, element), element);
 }
 
 // A click on a row's data cells opens the record. Genuine controls (links, the kebab
@@ -882,7 +892,8 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
     if (!props.rowActivatable || !(element instanceof HTMLElement)) {
         return;
     }
-    // The ContextMenu key and Shift+F10 on the row itself open its menu under the kebab.
+    // The ContextMenu key and Shift+F10 on the row itself open its menu under the kebab, and hold
+    // the `contextmenu` the platform may still raise for the same press, on keydown or keyup.
     const menuKey =
         event.key === 'ContextMenu' ||
         (event.key === 'F10' &&
@@ -892,6 +903,7 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
             !event.metaKey);
     if (menuKey && event.target === element && menuActions(row).length > 0) {
         event.preventDefault();
+        holdKeyContextmenu(element.ownerDocument);
         openRowMenu(row, null, element);
         return;
     }
@@ -1117,7 +1129,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             v-if="column.truncate"
                                             :as="
                                                 cut.has(cellId(row, column)) &&
-                                                linkLabel(row) === undefined
+                                                (linkIn(row, column) === undefined ||
+                                                    linkLabel(row) === undefined)
                                                     ? 'label'
                                                     : 'description'
                                             "
@@ -1144,7 +1157,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                     :tabindex="
                                                         cut.has(cellId(row, column)) ? 0 : undefined
                                                     "
-                                                    :class="CELL_TEXT"
+                                                    :class="cn(CELL_TEXT, CUT_TEXT_FOCUS)"
                                                     ><slot :name="`cell:${column.key}`" :row="row"
                                                 /></span>
                                             </template>

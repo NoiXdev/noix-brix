@@ -47,12 +47,14 @@ const NAMES = [
     'headSelection',
     'isRowActivationTarget',
     'nextSort',
+    'opensRowMenu',
+    'orderedColumns',
     'withPageSelected',
     'withRowSelected',
 ];
 
 describe('the public surface', () => {
-    it('lets the fourteen parts out of the family door, with the two it already had', () => {
+    it('lets the sixteen parts out of the family door, with the two it already had', () => {
         expect(Object.keys(door).sort()).toEqual(
             ['DataTable', 'defaultVisibleKeys', ...NAMES].sort(),
         );

@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useSt
 import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
 import { routesInApp, type LinkNavigate } from '../../lib/linkPress';
 import { Checkbox } from '../checkbox';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
@@ -23,11 +24,13 @@ import {
     defaultVisibleKeys,
     formatLabel,
     headSelection,
+    holdKeyContextmenu,
     isRowActivationTarget,
     nextSort,
     opensRowMenu,
     orderedColumns,
     rowKeyAction,
+    rowMenuPoint,
     rowPanelId,
     withPageSelected,
     withRowSelected,
@@ -186,13 +189,25 @@ const ROW_LINK =
     'rounded-[5px] no-underline underline-offset-[3px] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 // The cut text of a truncated cell, on its span or on its row link.
 const CELL_TEXT = 'block truncate';
+// A cut cell's span is a tab stop, so it draws the recipe's ring: inset, as the table's other
+// focus sites do (`ROW_FOCUS_RING`, the sort head), because the table's box scrolls sideways and
+// clips the inline axis, where an outset ring and its gap would be cut at the first and last
+// column. The corner is the description list's cut value's.
+const CUT_TEXT_FOCUS =
+    'rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 // The footer's look is the shipped `TableFooter`'s, its weight the body's.
 const FOOTER = 'font-normal';
+
+/** The whole text of a cut element, or `null` while it fits. */
+function cutTextOf(el: HTMLElement): string | null {
+    return el.scrollWidth > el.clientWidth ? (el.textContent?.trim() ?? '') : null;
+}
 
 /**
  * The content of a truncated cell: cut to one line, and only while it is cut a tooltip trigger
  * that names its whole text, and a tab stop (a link is one already). Measured after every commit
- * and whenever its size changes, as the description list measures a value: one observer per cell.
+ * and whenever its size changes: one observer per cell, built once for its element and not on
+ * every render, and released when the cell goes.
  */
 function CutCell({
     children,
@@ -209,20 +224,27 @@ function CutCell({
     const [cut, setCut] = useState<string | null>(null);
     const ref = useCallback((node: HTMLElement | null) => setEl(node), []);
 
+    // After every commit: the text may have changed without the size changing.
     useLayoutEffect(() => {
         if (!el) return;
-        const measure = (): void =>
-            setCut(el.scrollWidth > el.clientWidth ? (el.textContent?.trim() ?? '') : null);
+        const measure = (): void => setCut(cutTextOf(el));
         measure();
-        if (typeof ResizeObserver === 'undefined') return;
-        const observer = new ResizeObserver(measure);
+    });
+    // Whenever the size changes: one observer for the element.
+    useLayoutEffect(() => {
+        if (!el || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => setCut(cutTextOf(el)));
         observer.observe(el);
         return () => observer.disconnect();
-    });
+    }, [el]);
 
     return (
         <Tooltip
-            as={cut !== null && linkLabel === undefined ? 'label' : 'description'}
+            as={
+                cut !== null && (href === undefined || linkLabel === undefined)
+                    ? 'label'
+                    : 'description'
+            }
             disabled={cut === null}
             trigger={
                 href !== undefined ? (
@@ -241,7 +263,7 @@ function CutCell({
                         ref={ref}
                         data-slot="data-table-cell-text"
                         tabIndex={cut !== null ? 0 : undefined}
-                        className={CELL_TEXT}
+                        className={cn(CELL_TEXT, CUT_TEXT_FOCUS)}
                     >
                         {children}
                     </span>
@@ -373,7 +395,11 @@ function reactKey(key: SelectionKey): string {
  * trailing cell, after the `actions` content, and a right-click anywhere on the body row opens the
  * same menu at the pointer, except on a link, a field, editable text or selected text in the row,
  * where the browser's own menu stays. On a focused row of a `rowActivatable` table the ContextMenu
- * key and Shift+F10 open it under the kebab. One menu is open at a time across the page, shared
+ * key and Shift+F10 open it under the kebab, and the `contextmenu` the platform raises for that
+ * same press, on the keydown or the keyup, is cancelled and opens nothing (`holdKeyContextmenu`).
+ * A `contextmenu` whose point lies outside the row's box is taken as raised from the keyboard and
+ * opens under the kebab too (`rowMenuPoint`); one from a node a cell portals out of the row opens
+ * nothing and leaves the browser's menu. One menu is open at a time across the page, shared
  * with `RowActions`. Opened from the row of a `rowActivatable` table, the menu gives focus back to
  * the row, and a dialog an action opens returns there; otherwise to the kebab. `onNavigate` also
  * reaches the menus' link rows.
@@ -787,16 +813,22 @@ export function DataTable<T>({
     }
 
     // A right-click on the body row opens its menu at the pointer, except where the browser's own
-    // menu belongs (`opensRowMenu`). One raised from the keyboard targets the row at (0, 0), and
-    // opens under the kebab instead of at the window's corner.
+    // menu belongs (`opensRowMenu`), or on a node a cell portals out of the row, which React
+    // bubbles through the row although it is not inside it. One whose point lies outside the row
+    // was raised from the keyboard, at a point of the platform's choosing, and opens under the
+    // kebab (`rowMenuPoint`).
     function onRowContextMenu(event: MouseEvent<HTMLTableRowElement>, row: T): void {
         const element = event.currentTarget;
-        if (menuActions(row).length === 0 || !opensRowMenu(event.nativeEvent, element)) {
+        if (
+            menuActions(row).length === 0 ||
+            !(event.target instanceof Node) ||
+            !element.contains(event.target) ||
+            !opensRowMenu(event.nativeEvent, element)
+        ) {
             return;
         }
         event.preventDefault();
-        const fromKeyboard = event.target === element && event.clientX === 0 && event.clientY === 0;
-        openRowMenu(row, fromKeyboard ? null : { x: event.clientX, y: event.clientY }, element);
+        openRowMenu(row, rowMenuPoint(event.nativeEvent, element), element);
     }
 
     // ROWS FROM THE KEYBOARD (`rowActivatable` only). The table keeps ONE tab stop: the row that
@@ -848,7 +880,9 @@ export function DataTable<T>({
         if (!rowActivatable) {
             return;
         }
-        // The ContextMenu key and Shift+F10 on the row itself open its menu under the kebab.
+        // The ContextMenu key and Shift+F10 on the row itself open its menu under the kebab, and
+        // hold the `contextmenu` the platform may still raise for the same press, on keydown or
+        // keyup.
         const menuKey =
             event.key === 'ContextMenu' ||
             (event.key === 'F10' &&
@@ -858,6 +892,7 @@ export function DataTable<T>({
                 !event.metaKey);
         if (menuKey && event.target === element && menuActions(row).length > 0) {
             event.preventDefault();
+            holdKeyContextmenu(element.ownerDocument);
             openRowMenu(row, null, element);
             return;
         }
@@ -1254,7 +1289,7 @@ export function DataTable<T>({
                           })
                         : null}
                 </TableBody>
-                {footer !== undefined ? (
+                {hasContent(footer) ? (
                     <TableFooter className={FOOTER}>
                         <TableRow className="hover:bg-transparent">
                             <TableCell colSpan={colspan} className="px-2.5 py-2">
