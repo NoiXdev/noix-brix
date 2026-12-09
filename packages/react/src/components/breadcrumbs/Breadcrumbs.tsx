@@ -1,0 +1,270 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { ComponentPropsWithRef, MouseEvent, ReactNode } from 'react';
+import { formatLabel } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
+import { CaretGlyph } from '../../lib/CaretGlyph';
+import { cn } from '../../lib/cn';
+import { followsInPlace } from '../../lib/linkPress';
+import type { LinkNavigate } from '../../lib/linkPress';
+import { useComposedRef } from '../../lib/Slot';
+import { buttonVariants } from '../button';
+import { EllipsisIcon } from '../icon';
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../menu';
+import { Tooltip } from '../tooltip';
+import { nextFold, planTrail, trailKey, trailWidth } from './trail';
+import type { BreadcrumbItem, FoldStage } from './trail';
+
+export type BreadcrumbsProps = Omit<
+    ComponentPropsWithRef<'nav'>,
+    'children' | 'aria-label' | 'aria-current'
+> & {
+    /** The levels of the trail, in order. The last one is the current page. */
+    items: BreadcrumbItem[];
+    /** The `nav`'s accessible name. */
+    label?: string;
+    /** Folds earlier than the width would: at most this many entries stay visible. Under 2 counts as 2. */
+    maxItems?: number;
+    /** Between two levels, in place of the system's chevron. Decoration: hidden from assistive technology. */
+    separator?: ReactNode;
+    /**
+     * Called for a primary press without modifier keys on a crumb or a menu row that has `to` and
+     * no `target` other than `_self`, and not when the press was already cancelled. Cancel the
+     * event and route. Without it the anchor is followed as any anchor is. React-only: the Vue
+     * crumb is handed to the application's registered `RouterLink` instead.
+     */
+    onNavigate?: LinkNavigate;
+};
+
+const NAV = 'min-w-0';
+const LIST = 'm-0 flex min-w-0 list-none items-center gap-0.5 p-0 text-[13px]';
+const ITEM = 'flex min-w-0 items-center gap-0.5';
+const LINK =
+    'max-w-[16ch] truncate rounded-[5px] px-[5px] py-0.5 text-muted-foreground no-underline underline-offset-[3px] hover:text-foreground hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+const CURRENT = 'truncate px-[5px] py-0.5 font-semibold text-foreground';
+const SEPARATOR = 'inline-flex shrink-0 text-muted-foreground opacity-60';
+
+/**
+ * The trail to the page you are on: a `nav` named "Breadcrumb" that holds an ordered list of
+ * links. The last entry of `items` is the current page: not a link, marked
+ * `aria-current="page"`, and its `to` is ignored. The separators are decoration and are hidden
+ * from assistive technology. An empty list renders nothing at all.
+ *
+ * A crumb with `to` is a plain anchor handed `href`: this package knows no router, where the Vue
+ * crumb is handed to the application's registered `RouterLink`. An application routes through
+ * `onNavigate`, which is called with the destination and the press for a primary press without
+ * modifier keys on a link with no `target` other than `_self`; it cancels the event and routes.
+ * A crumb with no `to` is drawn as plain text in the link's look and takes no tab stop.
+ *
+ * FOLDING. `maxItems` keeps at most that many entries visible: the first, a "…" button and the
+ * last `maxItems - 1` (values under 2 count as 2). The width folds as well: when the full trail
+ * is wider than the `nav`, the middle folds into the "…" button, and if the trail still does not
+ * fit, the first entry folds too ("… › current"). The current page is never folded. The width
+ * the full trail needed is remembered and the trail unfolds only when the `nav` is at least that
+ * wide again, so it never flips back and forth. A change to `items` measures again from the full
+ * trail. Without `ResizeObserver` (a server, an old engine) nothing folds by width. The stronger
+ * of the two folds wins. The folded entries are the rows of a menu, drawn as links; the button
+ * opens on the pointer down, as the menu family's triggers do.
+ *
+ * A CRUMB WIDER THAN 16 CHARACTERS IS CUT with an ellipsis. Its full text stays in the DOM as its
+ * accessible name, and a tooltip with that text opens on hover and focus, only while the link
+ * measures as cut. The current page is not focusable and so has no tooltip: its cut text is read
+ * in full by assistive technology, and not by a pointer.
+ *
+ * The attributes you pass and `className` land on the `nav`. `aria-label` comes from `label` and
+ * `aria-current` is never taken from you: a consumer able to set it could mark a second page.
+ */
+export function Breadcrumbs({
+    items,
+    label,
+    maxItems,
+    separator,
+    onNavigate,
+    className,
+    ref,
+    ...rest
+}: BreadcrumbsProps) {
+    const labels = useUiLabels();
+    const sig = trailKey(items);
+
+    const nav = useRef<HTMLElement | null>(null);
+    const list = useRef<HTMLOListElement | null>(null);
+    const navRef = useComposedRef(nav, ref);
+
+    // The width fold is keyed to the list it was measured for, so a different list starts from the
+    // full trail, and the width the full trail needed is remembered between measurements.
+    const [fold, setFold] = useState<{ sig: string; stage: FoldStage }>({ sig, stage: 0 });
+    const stage = fold.sig === sig ? fold.stage : 0;
+    const needed = useRef<{ sig: string; width: number | null }>({ sig, width: null });
+    const [cut, setCut] = useState<number[]>([]);
+
+    const drawn = items.length > 0;
+    const parts = planTrail(items.length, maxItems, stage);
+
+    function measure(): void {
+        const el = nav.current;
+        const ol = list.current;
+        if (!el || !ol) return;
+        if (needed.current.sig !== sig) needed.current = { sig, width: null };
+        if (typeof ResizeObserver !== 'undefined') {
+            const next = nextFold({
+                stage,
+                needed: needed.current.width,
+                width: trailWidth(ol),
+                available: el.clientWidth,
+            });
+            needed.current = { sig, width: next.needed };
+            if (next.stage !== stage || fold.sig !== sig) {
+                setFold({ sig, stage: next.stage });
+                if (next.stage !== stage) return;
+            }
+        }
+        const links = [...ol.querySelectorAll<HTMLElement>('[data-slot="breadcrumbs-link"]')];
+        const shown = parts.flatMap((part) => (part.kind === 'crumb' ? [part.index] : []));
+        const now = shown.filter((_, at) => {
+            const link = links[at];
+            return link !== undefined && link.scrollWidth > link.clientWidth;
+        });
+        setCut((before) =>
+            before.length === now.length && before.every((index, at) => index === now[at])
+                ? before
+                : now,
+        );
+    }
+
+    // The observer's callback and the effect after every render run the same, latest measurement.
+    const latest = useRef(measure);
+    useLayoutEffect(() => {
+        latest.current = measure;
+        measure();
+    });
+    useEffect(() => {
+        const el = nav.current;
+        if (typeof ResizeObserver === 'undefined' || !el) return;
+        const observer = new ResizeObserver(() => latest.current());
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [drawn]);
+
+    if (items.length === 0) return null;
+
+    /** A press the application may route, as `NavItem` hands one: after nothing cancelled it. */
+    function press(to: string) {
+        return (event: MouseEvent<HTMLAnchorElement>) => {
+            if (!onNavigate || event.defaultPrevented || !followsInPlace(event)) return;
+            onNavigate(to, event);
+        };
+    }
+
+    return (
+        <nav
+            {...rest}
+            ref={navRef}
+            data-slot="breadcrumbs"
+            aria-label={label ?? labels.breadcrumbsLabel}
+            aria-current={undefined}
+            className={cn(NAV, className)}
+        >
+            <ol ref={list} data-slot="breadcrumbs-list" className={cn(LIST)}>
+                {parts.map((part, at) => {
+                    if (part.kind === 'crumb') {
+                        const item = items[part.index]!;
+                        const Tag = item.to ? 'a' : 'span';
+                        const link = (
+                            <Tag
+                                {...(item.to ? { href: item.to, onClick: press(item.to) } : {})}
+                                data-slot="breadcrumbs-link"
+                                className={cn(LINK)}
+                            >
+                                {item.label}
+                            </Tag>
+                        );
+                        return (
+                            <li
+                                key={part.index}
+                                data-slot="breadcrumbs-item"
+                                className={cn(ITEM, at === 0 && 'shrink-0')}
+                            >
+                                <Tooltip
+                                    as="label"
+                                    disabled={!cut.includes(part.index)}
+                                    trigger={link}
+                                    content={item.label}
+                                />
+                                <span
+                                    data-slot="breadcrumbs-separator"
+                                    aria-hidden="true"
+                                    className={cn(SEPARATOR)}
+                                >
+                                    {separator ?? (
+                                        <CaretGlyph direction="right" className="size-[13px]" />
+                                    )}
+                                </span>
+                            </li>
+                        );
+                    }
+                    if (part.kind === 'more') {
+                        return (
+                            <li
+                                key="more"
+                                data-slot="breadcrumbs-item"
+                                className={cn(ITEM, 'shrink-0')}
+                            >
+                                <MenuRoot>
+                                    <MenuTrigger asChild>
+                                        <button
+                                            type="button"
+                                            data-slot="breadcrumbs-more"
+                                            aria-label={formatLabel(labels.breadcrumbsMore, {
+                                                count: part.folded.length,
+                                            })}
+                                            className={buttonVariants({
+                                                variant: 'ghost',
+                                                size: 'icon-xs',
+                                            })}
+                                        >
+                                            <EllipsisIcon className="size-[13px]" />
+                                        </button>
+                                    </MenuTrigger>
+                                    <MenuContent align="start">
+                                        {part.folded.map((index) => {
+                                            const item = items[index]!;
+                                            return item.to ? (
+                                                <MenuItem key={index} asChild>
+                                                    <a href={item.to} onClick={press(item.to)}>
+                                                        {item.label}
+                                                    </a>
+                                                </MenuItem>
+                                            ) : (
+                                                <MenuItem key={index}>{item.label}</MenuItem>
+                                            );
+                                        })}
+                                    </MenuContent>
+                                </MenuRoot>
+                                <span
+                                    data-slot="breadcrumbs-separator"
+                                    aria-hidden="true"
+                                    className={cn(SEPARATOR)}
+                                >
+                                    {separator ?? (
+                                        <CaretGlyph direction="right" className="size-[13px]" />
+                                    )}
+                                </span>
+                            </li>
+                        );
+                    }
+                    return (
+                        <li key={part.index} data-slot="breadcrumbs-item" className={cn(ITEM)}>
+                            <span
+                                data-slot="breadcrumbs-current"
+                                aria-current="page"
+                                className={cn(CURRENT)}
+                            >
+                                {items[part.index]!.label}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ol>
+        </nav>
+    );
+}

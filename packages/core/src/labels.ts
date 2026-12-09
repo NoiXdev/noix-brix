@@ -131,6 +131,68 @@ export interface UiLabels {
     emptyStateNotFoundText: string;
     /** What a skeleton group's hidden status line says when the caller gives no `label`. */
     skeletonLoading: string;
+    /** The accessible name of a breadcrumb trail's navigation landmark. */
+    breadcrumbsLabel: string;
+    /** The accessible name of a breadcrumb trail's "…" button; `{count}` is the number of levels it folds. */
+    breadcrumbsMore: string;
+    /** The hidden prefix of a done step's label in a stepper. Keep the trailing space. */
+    stepperDone: string;
+    /** The hidden prefix of the current step's label in a stepper. Keep the trailing space. */
+    stepperCurrent: string;
+    /** The hidden prefix of an upcoming step's label in a stepper. Keep the trailing space. */
+    stepperUpcoming: string;
+    /** The hidden prefix of an error step's label in a stepper. Keep the trailing space. */
+    stepperError: string;
+    /** The visible word printed before an error step's message in a stepper. */
+    stepperErrorWord: string;
+    /** The compact stepper's count; `{current}` and `{total}` are the position and the number of steps. */
+    stepperCount: string;
+    /** The accessible name of a stepper's list, or of its compact group. */
+    stepperLabel: string;
+    /** A sparkline's computed summary; `{min}` and `{max}` are the smallest and largest value. */
+    sparklineRangeText: string;
+    /** A sparkline's computed summary when every value is the same; `{value}` is that value. */
+    sparklineFlatText: string;
+    /** A sparkline's computed summary when it has fewer than two values to draw. */
+    sparklineEmpty: string;
+    /** The hidden word beside a stat tile's dash when it has no value. */
+    statTileNoValue: string;
+    /** What a loading stat tile announces; takes `{label}`, the tile's own label. */
+    statTileLoading: string;
+    /** The error text of a stat tile given an empty one. */
+    statTileError: string;
+    /** The retry button of a stat tile in its error state. */
+    statTileRetry: string;
+    /** The hidden word before a stat tile's trend when it went up. */
+    statTileUp: string;
+    /** The hidden word before a stat tile's trend when it went down. */
+    statTileDown: string;
+    /** The hidden word before a stat tile's trend when nothing changed. */
+    statTileFlat: string;
+    /** The timer chip's name while it runs on a named piece of work. Takes `{label}` and `{time}`. */
+    timerChipRunning: string;
+    /** The timer chip's name while it runs on nothing named. Takes `{time}`. */
+    timerChipRunningUnnamed: string;
+    /** The timer chip's name while it is paused on a named piece of work. Takes `{label}`. */
+    timerChipPausedName: string;
+    /** The timer chip's name while it is paused on nothing named. */
+    timerChipPausedUnnamed: string;
+    /** The visible word a paused timer chip draws beside its time. */
+    timerChipPausedWord: string;
+    /** The start button of a timer chip that is not running. */
+    timerChipStart: string;
+    /** The name of a timer chip's pause button. */
+    timerChipPause: string;
+    /** The name of a timer chip's resume button. */
+    timerChipResume: string;
+    /** The name of a timer chip's stop button. */
+    timerChipStop: string;
+    /** What a timer chip announces when it starts or resumes. */
+    timerChipAnnounceRunning: string;
+    /** What a timer chip announces when it is paused. */
+    timerChipAnnouncePaused: string;
+    /** What a timer chip announces when it is stopped. */
+    timerChipAnnounceStopped: string;
     updateTitle: string;
     updateText: string;
     updateReload: string;
@@ -493,6 +555,37 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     emptyStateNotFoundTitle: 'Not found',
     emptyStateNotFoundText: 'It may have been moved or deleted.',
     skeletonLoading: 'Loading…',
+    breadcrumbsLabel: 'Breadcrumb',
+    breadcrumbsMore: 'More levels: {count}',
+    stepperDone: 'Done: ',
+    stepperCurrent: 'Current: ',
+    stepperUpcoming: 'Upcoming: ',
+    stepperError: 'Needs attention: ',
+    stepperErrorWord: 'Needs attention.',
+    stepperCount: 'Step {current} of {total}',
+    stepperLabel: 'Progress',
+    sparklineRangeText: '{min} to {max}',
+    sparklineFlatText: '{value} throughout',
+    sparklineEmpty: 'no data',
+    statTileNoValue: 'No data',
+    statTileLoading: 'Loading {label}',
+    statTileError: 'This figure could not be loaded',
+    statTileRetry: 'Try again',
+    statTileUp: 'Up',
+    statTileDown: 'Down',
+    statTileFlat: 'No change',
+    timerChipRunning: 'Timer running on {label} since {time}',
+    timerChipRunningUnnamed: 'Timer running since {time}',
+    timerChipPausedName: 'Timer paused on {label}',
+    timerChipPausedUnnamed: 'Timer paused',
+    timerChipPausedWord: 'Paused',
+    timerChipStart: 'Start timer',
+    timerChipPause: 'Pause the timer',
+    timerChipResume: 'Resume the timer',
+    timerChipStop: 'Stop the timer',
+    timerChipAnnounceRunning: 'Timer running',
+    timerChipAnnouncePaused: 'Timer paused',
+    timerChipAnnounceStopped: 'Timer stopped',
     updateTitle: 'New version available',
     updateText: 'Reload to use it.',
     updateReload: 'Reload',

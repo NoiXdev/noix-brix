@@ -2168,3 +2168,239 @@ without onOpenChange`) and both docblocks say it; making them agree is an owner 
 
 **Not measured:** the `?dev` instrument was not run on the two pages, and nothing was seen in a
 browser; see `docs/residuals.md`.
+
+## Breadcrumbs (`stage-2c-status.html`, "Breadcrumbs")
+
+Shipped as the mockup draws alternative A, in both packages: a `nav` named "Breadcrumb" holding an
+ordered list, links in `--muted-foreground` that darken and underline on hover, the current page
+in `--foreground` at weight 600 and marked `aria-current="page"`, and the system's caret turned to
+point along the trail between levels. When the trail does not fit, the middle folds into one ghost
+`icon-xs` button ("…") that opens the system's menu. The current page's pairing is a `pairs`
+entry in the contract (`--foreground` on `--background`); the links' `--muted-foreground` over the
+page and over a card were already entries.
+
+**Where it departs from the mockup.**
+
+- **The folded rows are the shipped menu's rows, drawn as links**, not action rows. A row is the
+  application's `RouterLink` (Vue) or an anchor routed through `onNavigate` (React), so a modified
+  press still opens a new tab. `Dropdown` is not used: its rows are actions.
+- **The folded rows are links that carry the menu engine's item role** (`role="menuitem"`),
+  because the shipped menu parts are reused as they are. The navigation chain's rule argues the
+  other way for links elsewhere: a menu role makes every page of the application a command, and
+  a disclosure of links takes no such role. That is an item for the owner (give the menu a
+  link-row part, or accept the role here); nothing outside this family is changed by it.
+- **The fold goes one stage further than the mockup draws**, as its "Not shown" line proposed:
+  when the middle folded and the trail still does not fit, the first entry folds too
+  ("… › current"). The current page is never folded. The width the full trail needed is
+  remembered, and the trail unfolds only when the `nav` is at least that wide again, so it never
+  flips back and forth. `maxItems` folds earlier; the stronger fold wins.
+- **The separator sits inside each `li`**, as drawn, wrapped in a `data-slot` span that hides it
+  from assistive technology. The `separator` slot (Vue) or prop (React) replaces the caret.
+- **Every crumb is capped at `16ch`**, not only the long one, so the cap is a rule of the family
+  and a label's width never depends on its neighbours. The cut ones keep their full text as the
+  accessible name and show it in a tooltip, enabled only while that link measures as cut.
+- **A crumb with no `to` is drawn as plain text** in the link's look and takes no tab stop, so a
+  level the application cannot link to is not a dead anchor.
+- **The width is measured as the trail's natural width**, the larger of the list's scroll width
+  and the sum of its levels at their text width held to the cap, because the levels shrink before
+  the list overflows and the list's own scroll width then never exceeds the `nav`'s.
+- **The `nav` is `w-full`**, which the mockup does not say, because the room the fold measures is
+  the `nav`'s own width: in a flex row (the mockup's top bar, a badge beside the trail) a
+  content-sized `nav` shrink-wraps the folded trail and never reports the room coming back. A
+  pixel a level of rounding still counts as a fit. Reasoned and tested with stubbed widths; not
+  yet seen in a browser.
+- **The router door is shared with `NavItem`** through two private helpers (`lib/routerLink.ts`
+  in the Vue package, `lib/linkPress.ts` in the React package), until the issue that settles one
+  door for every link family. `NavItem` renders exactly what it did.
+- **The React "…" button is a plain `button` drawn with `buttonVariants`**, as `SplitButton`'s
+  arrow is, because `Button` fixes its own `data-slot` after a consumer's.
+
+**Not measured:** the contrast of the folded menu's rows over `--popover` and the tooltip of a cut
+crumb were read from the gate and the suites, not from the playground's `?dev` instrument; see
+`docs/residuals.md`.
+
+## Stepper (`stage-2c-status.html`, "Stepper")
+
+Shipped as the mockup draws alternative A (vertical, numbered), in both packages, with the
+horizontal and the compact forms as drawn. The list is an `ol`; each step has a mark that differs
+in shape and not only in colour: a tick on a filled disc (done), its number in a 2px ring
+(current), its number in a quiet circle (upcoming) and `!` on a destructive wash (error). Only the
+error step prints its word, before the caller's message; the four states are also hidden text in
+front of every label, from the label contract. The first current step is marked
+`aria-current="step"`. The connector is `--primary` below a done step and `--border` elsewhere.
+The compact form is a group with the count, the name of the step the position falls on (with that
+step's state as hidden text in front of it, as in the list), a 4px bar (`--primary`,
+`--destructive` for an error) and, for an error, the alert glyph and the step's reason.
+
+New contract entries: three pairs (`--foreground` on `--card`, and `--destructive` on the page and
+on a card, the error line's ink) and two indicators (`--primary` against the page and against a
+card, the done connector), all enforced and all clearing their floors in every theme and mode; the
+figures are in `CLAUDE.md`, invariant 3. The marks' inks, the muted descriptions and the compact bar
+on its track were entries already.
+
+**Where it departs from the mockup.**
+
+- **A done or error step is a button, not a link.** The mockup draws anchors; decision 6 puts
+  navigation with the caller, so the label is a `<button type="button">` that reports the step's
+  index in `steps` (0-based, the array's own) and the step, and only when the caller listens
+  (`step-select` in Vue, `onStepSelect` in React). Without it nothing in the stepper takes focus.
+- **The compact form sets no `max-width`.** The mockup's 300px is the demo's frame, not a rule of
+  the family; the caller's container decides.
+- **A skipped step is not a state.** The caller marks it done and says so in its description.
+- **The compact switch is a width given by the caller, with no default.** `compactBelow` is
+  measured with a `ResizeObserver` on the root, so the root is watched again when it changes from
+  the list to the group.
+- **An empty `steps` draws nothing**, in every layout, rather than an empty list with a name.
+- **In the list, a step with the error state always prints its word**, with or without a
+  description. In the compact form an error always draws its line with the alert glyph: the
+  step's reason when it has one, as the mockup draws it, and the error word when it has none, which
+  the mockup does not show. So an error differs from the current step by the glyph and not only by
+  the bar's colour, and the hidden state word in front of the name tells assistive technology which
+  of the four states the named step is in.
+
+**Not measured:** the stepper was built without a browser. The layout (the connector against the
+real row heights, the horizontal row's wrapping), the focus ring on a label button and the contrast
+of the marks on a card were read from the gate and the suites, not from the playground's `?dev`
+instrument; see `docs/residuals.md`.
+
+## Sparkline (`stage-2c-status.html`, "Sparkline")
+
+Shipped as alternative A, the line alone at 1.5px, in both packages, with `sparklineGeometry` and
+`sparklineRange` in core. It is one `svg` on a `0 0 100 24` box with `preserveAspectRatio="none"`,
+so its size is its box: `h-7 w-full` by default and a caller's class (a table cell passes
+`h-5 w-24`) replaces it. The stroke stays 1.5px at any size (`vector-effect`). The colour is a role
+name, `--series-1` by default, written as the inline custom property `--brix-spark-ink` the class
+`text-(color:--brix-spark-ink)` reads, so no class is built from a prop; a name that is not
+`--` and word characters is ignored. A gap (`null`, `NaN`, infinity) breaks the line; fewer than two
+finite values draw nothing and keep the box. The domain is the data's, padded two units from each
+edge, or a fixed `domain` that clamps. The name is `label` plus a summary, or the caller's own;
+`decorative` hides it.
+
+New contract entries: two indicators, `--warning` and `--destructive` against `--card` (a line in a
+state role, enforced at 3:1, 5.02 and 4.90 at worst). The default line is held by the `series`
+entry; over the page it clears 3:1 as the mockup says, and no page entry was added. The figures are
+in `CLAUDE.md`, invariant 3.
+
+**Where it departs from the mockup.**
+
+- **A lone value is a round-capped zero-length path, not a `circle`.** Under
+  `preserveAspectRatio="none"` a circle becomes an ellipse; a 3px non-scaling stroke on a path of no
+  length is a circle at any box shape. It is `data-slot="sparkline-dot"`.
+- **The summary's wording and number format are the label contract's.** "1 to 5", "3 throughout"
+  and "no data" (`sparklineRangeText`, `sparklineFlatText`, `sparklineEmpty`, with a German
+  catalogue), the numbers in the `<html lang>` locale (German when it is empty, as the date
+  components do) with at most two decimals. The mockup's "1 to 5" is the English default.
+- **One finite value reads "no data".** The mockup's rule is fewer than two points; the summary
+  says the same as the empty box.
+
+**Not shown here, and not proposed:** a hover readout (a chart is the place for that), a fill under
+the line (alternative B), a last-point marker.
+
+## Stat tile (`stage-2c-status.html`, "StatTile")
+
+Shipped as alternative A, the state as a badge, in both packages, with `StatSummary` as a second
+export. A static tile is `div > dl > div > (dt, dd)`: the label (and the state badge) is the `dt`,
+the value and unit the `dd`, so each tile is a one-pair list (a row of tiles is several lists); the
+detail and trend line and the chart come after the `dl`. The `tile` size is the card of the mockup (`rounded-xl bg-card`, the
+foreground ring, `px-4 py-3.5`, a 28px heading-font value in tabular figures, a 12px label), and
+`h-full` keeps tiles in a row equal in every state. The `summary` size is a cell of a `StatSummary`:
+no card, a hairline on its start edge, a 16px value. The trend is a `Badge` in the caller's tone
+(`neutral` by default; the family never decides that up is good) holding an arrow, a hidden
+direction word and the caller's label; the state is a dotted `Badge` at the end of the label line.
+
+New contract entries: two pairs on a card, `--card-foreground` (the value) and `--primary-on-wash`
+(the retry link), both enforced at 4.5:1. The badges' tones on a card, the muted text on a card, the
+error ink (`--destructive` on a card, from the stepper) and the skeleton's `--muted` against
+`--card` were entries already, and are reused.
+
+**Where it departs from the mockup.**
+
+- **The chart is a slot, not an embedded sparkline** (the mockup's decision 7, over the brief's
+  "may embed"). The tile does not import the sparkline family: Vue `#chart`, React `chart`. It is
+  drawn under the detail line, in the `tile` size only. The playground pages and the example put a
+  decorative `Sparkline` there, because the tile's value already says what the line shows.
+- **An interactive tile draws spans, not a `dl`.** A link or a button cannot hold a list. It draws
+  the same parts as spans with the same classes and data-slots, and its name is one explicit
+  `aria-label`: "label, value unit, direction trend, detail, state" (for example "Bench time, 31.5
+  h, Up +2, since Monday, Low"), so it does not depend on which spans are block-level. `to` makes it a link (Vue: the registered `RouterLink`, the door
+  `NavItem` uses; React: an anchor, routed through `onNavigate`), a `press` listener a button, and
+  `to` wins when both are given. A tile in `loading` is never interactive.
+- **Loading announces from a sibling, and the error is an alert.** The hidden status line is not
+  inside the `aria-busy` block, is filled after mount and names its subject ("Loading Bench time").
+  A static tile's error line is `role="alert"`; an empty `error` takes the label contract's text.
+- **The chart slot is `aria-hidden` unless `chartDecorative` is `false`**, so a chart never lands in
+  a control's name. The mockup's tile had no such prop.
+- **A `null` value draws "—"**, with the words "No data" hidden for assistive technology. The issue
+  asks for a no-data case; the mockup shows only the dash.
+- **The neutral state tone stands for "unknown" or stale.** The mockup shows warning and danger
+  states only.
+- **The skeleton is restated as three plain blocks** with the shape stream A's `Skeleton` ships
+  (`h-2.5 rounded-[5px] bg-muted motion-safe:animate-pulse`, widths 55%, 35% at 26px and 70%),
+  because that family is not on this branch. The three spans are to be swapped for it at the merge:
+  an item for the controller.
+- **The retry needs a listener.** The "Try again" button is drawn only on a static tile that has a
+  `retry` listener (`onRetry` in React), so there is never a button that does nothing. An
+  interactive tile in error draws no second control, as the mockup's decision 6 says.
+- **Small layout additions the brief's strings do not carry.** The summary root is `grid` and its
+  label a flex row, so a link or button cell stacks label over value and can hold a state badge;
+  the retry is `justify-self-start text-xs`, so its hit area is its text; the label text is wrapped
+  in a span so a badge beside it does not leave a stray space in the name.
+- **The detail line holds the trend and the detail text together**, with the trend first, as the
+  mockup draws them.
+
+**Not shown here, and not proposed:** a hover readout, an animation when a value changes, a
+second tone treatment for the whole tile (alternative B).
+
+## Timer chip (`stage-2c-status.html`, "TimerChip")
+
+Shipped as alternative A, running takes the info tone, in both packages, with `timerElapsedMs` and
+`formatTimerElapsed` in core. It is a family of its own (the mockup's decision 1) and imports
+nothing from `session`: it shares the idle chip's look and nothing else. A test in each package
+mounts the shipped `IdleTimer` and the paused chip and asserts that both carry `rounded-md border
+text-xs tabular-nums border-border bg-muted/40 text-muted-foreground`. The three differences are
+recorded: a fixed `h-[26px]` with end padding `pe-[3px]` for the 20px controls (the idle chip
+reaches 26px through `py-1`), `gap-1.5` for `gap-1`, and the active tone, info for warning, taken
+from the badge maps (`stateToneClasses.info`, `stateToneEdgeClasses.info`).
+
+The caller owns `state`, `startedAt` and `elapsed`, so the time survives a reload and the chip
+never changes its own state. The shown time is `timerElapsedMs` over `Date.now()`, re-read by a
+one-second interval that runs only while the chip is running and the tab is visible; coming back
+from a hidden tab re-reads the clock at once, so a sleeping tab cannot drift the figure. The chip
+is a `role="timer"`, which is not live; the change of state is said once, in a status region.
+
+New contract entries: four pairs, all enforced at 4.5:1: `--muted-foreground` and `--foreground`,
+each on a 40% `--muted` wash over the page and over a card. The first two are also the idle
+chip's resting look, which the contract held over a sidebar only. The running chip's pairs
+(`--primary-on-wash` on a 10% `--primary` wash, over the page and over a card) were entries
+already; the start button's `--foreground` on `--background` came with the breadcrumbs.
+
+**Where it departs from the mockup.**
+
+- **The root is a wrapper, not the chip.** The mockup puts `role="timer"` on the outer element. The
+  root here is `div[data-slot=timer-chip]` holding the chip and a persistent `role="status"` region,
+  because the announcement of "Timer stopped" has to survive the chip turning into the start
+  button, which would unmount a live region that lived inside it. `data-state` is on the root.
+- **Fixed height and padding against the idle chip's.** See above: `h-[26px]` and `pe-[3px]`
+  (`pe-2` when no control is drawn) replace `py-1`, so a chip with 20px controls and a chip
+  without keep one height.
+- **A control is drawn only when it is listened to.** The mockup draws pause and stop always. Here
+  a chip with no `pause` listener draws no pause button, so there is never a button that does
+  nothing; with none at all the chip is only the time (the mockup's "in a list row" form).
+- **The lone `idle` without a `start` listener draws nothing visible.** The root and its hidden
+  status region stay mounted; there is no button to press.
+- **The label underlines only as a link.** The shipped label rule is `underline` for a link only; a label
+  without `to` is plain text of the chip's ink, because an underlined word that does nothing reads
+  as a link that is broken. As a link it takes the underline and the focus recipe.
+- **Pause and resume are one button, and focus follows a swap.** The two controls share one
+  element whose name and glyph switch with the state, so a keyboard user who presses Space on it
+  stays on it. When stop turns the chip into the start button, or start into the running chip,
+  focus moves to the successor (start; then pause, resume or stop) if, and only if, it was on the
+  control that was pressed. A state change from outside while focus is elsewhere moves nothing.
+- **A start time that has not come, or that is missing, counts as now.** A future `startedAt`
+  gives an empty running span (the time shows what `elapsed` holds), and one that is not a finite
+  time is read as now. A span never subtracts from earlier time.
+- **The start time in the name follows `<html lang>`.** `Intl.DateTimeFormat` with the document's
+  language and two-digit hours and minutes; an empty or invalid tag falls back to the browser's.
+
+**Not shown here, and not proposed:** a countdown, a stored history of spans, a seconds-level
+announcement, alternative B (a resting running chip with only the dot in the primary colour).

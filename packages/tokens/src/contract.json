@@ -530,6 +530,13 @@
       "over": "--foreground",
       "min": 4.5,
       "site": "tooltip/Tooltip.vue — the inverted tooltip: --background ink on a --foreground panel"
+    },
+    {
+      "text": "--foreground",
+      "on": "--background",
+      "over": "--background",
+      "min": 4.5,
+      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on"
     }
   ],
   "indicators": [

@@ -7,6 +7,8 @@
 // `<XIcon aria-hidden={false} />` reaches the accessibility tree. `className` is merged through
 // `cn` rather than replaced, which is what lets `size-3` beat the default `size-4`.
 // `Icon.test.tsx` pins both halves.
+export { ArrowUpRightIcon } from './ArrowUpRightIcon';
+export { ArrowDownRightIcon } from './ArrowDownRightIcon';
 export { BellIcon } from './BellIcon';
 export { BoldIcon } from './BoldIcon';
 export { CalendarDaysIcon } from './CalendarDaysIcon';
@@ -19,6 +21,7 @@ export { CircleAlertIcon } from './CircleAlertIcon';
 export { CircleCheckIcon } from './CircleCheckIcon';
 export { ClockIcon } from './ClockIcon';
 export { Columns3Icon } from './Columns3Icon';
+export { EllipsisIcon } from './EllipsisIcon';
 export { FileTextIcon } from './FileTextIcon';
 export { FlipHorizontalIcon } from './FlipHorizontalIcon';
 export { InboxIcon } from './InboxIcon';
@@ -28,6 +31,7 @@ export { LinkIcon } from './LinkIcon';
 export { ListIcon } from './ListIcon';
 export { ListOrderedIcon } from './ListOrderedIcon';
 export { LoaderCircleIcon } from './LoaderCircleIcon';
+export { MinusIcon } from './MinusIcon';
 export { LockIcon } from './LockIcon';
 export { PenLineIcon } from './PenLineIcon';
 export { PlusIcon } from './PlusIcon';
@@ -41,3 +45,6 @@ export { Undo2Icon } from './Undo2Icon';
 export { XIcon } from './XIcon';
 export { ZoomInIcon } from './ZoomInIcon';
 export { ZoomOutIcon } from './ZoomOutIcon';
+export { PlayIcon } from './PlayIcon';
+export { PauseIcon } from './PauseIcon';
+export { SquareIcon } from './SquareIcon';

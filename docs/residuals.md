@@ -2244,3 +2244,196 @@ Listed only so this file is not read as the whole picture.
   document (decision 1).
 - **The `?dev` instrument was not run** on the two pages, and nothing was seen in a browser: the
   suites run under jsdom.
+
+## Breadcrumbs: what the work did not see
+
+- **The playground's `?dev` instrument and the layout were not run** on the two breadcrumbs pages,
+  because the work was done without a browser. The suites run under jsdom, where every rectangle is
+  zero, so the width fold and the cut measurement are driven with mocked `clientWidth`,
+  `scrollWidth` and `ResizeObserver`; how the real flex layout shrinks the levels, and whether the
+  natural width the fold remembers equals what the browser needs, is not seen.
+- **The current page's cut text has no tooltip.** It is not focusable, so a tooltip would be
+  reachable by a pointer only; its full text stays in the DOM for assistive technology.
+- **Folding by width is not measured without `ResizeObserver`** (a server, an old engine): nothing
+  folds by width there, and only `maxItems` folds.
+- **A `RouterLink`'s own active class is not looked at.** The Vue crumb is the application's
+  `RouterLink` and may add `router-link-active` beside this family's classes, as it does on
+  `NavItem`; the current page is marked by the last entry, never by the router.
+- **The React menu trigger opens on the pointer down**, as every composing family's does (ADR 0023).
+- **The folded rows carry `role="menuitem"` on links.** They reuse the shipped menu parts, so the
+  engine writes the role. The navigation chain's rule says links in a disclosure take no menu
+  role; the two disagree and the owner decides which holds for links in a menu.
+- **`trailWidth` is unit-tested with stubbed rectangles and computed styles**; the value a real
+  browser reports for the `16ch` max-width and for the flex gaps is not seen.
+- **The width fold takes its room from a `nav` that is as wide as its box, reasoned and tested
+  with stubbed widths, not yet seen in a browser.** The `nav` carries `w-full`, so in a flex row
+  beside a badge or a button it is handed the room its siblings leave and reports that room
+  growing back; a content-sized `nav` there would shrink-wrap the folded trail and never unfold.
+  A pixel a level of rounding still counts as a fit, because each part's width is a rounded
+  figure. Both rules are pinned in the suites with stubbed `clientWidth` and `scrollWidth` and a
+  model of the flex row, not with a layout. A caller's own wrapper that is content-sized (a
+  `w-fit` box, an inline-flex item of its own) brings the old fault back, and the docblock says so.
+- **A routed press on a cut crumb may leave its tooltip open** in React: `onNavigate` cancels the
+  press, and the library's close on a press skips a cancelled event. Read from the code, not
+  probed. The trail changes with the route, which takes the tooltip with it; nothing else closes it.
+
+## Stepper: what the work did not see
+
+- **The playground's `?dev` instrument and the layout were not run** on the two stepper pages,
+  because the work was done without a browser. The suites run under jsdom, where every rectangle is
+  zero, so the compact switch is driven with a mocked `ResizeObserver` and `clientWidth`; how the
+  connector lines up with the marks at the real row heights, and how a horizontal row of long
+  labels wraps, is not seen.
+- **The compact switch does not exist without `ResizeObserver`** (a server, an old engine):
+  `compactBelow` does nothing there and the caller's `layout` stands. The first paint of a narrow
+  host is the full form, and the switch follows in the same task as the mount.
+- **The upcoming mark's edge is unmeasured decoration.** `--muted-foreground` as a 1px edge on a
+  card reads 4.73 or more, but no `indicators` entry holds it: the number inside it is the cue, and
+  the number's ink is the muted-foreground pair already in the contract.
+- **The compact switch measures the stepper's own width**, so it holds only for a stepper that is
+  a block taking its container's width. In a content-sized box (a flex item, `w-fit`) the compact
+  group is narrower than the list it replaced, and it stays compact when the box grows. The
+  docblock says so; nothing in the family detects it.
+- **Vue reads the `step-select` listener at render**, through the package's `lib/listened.ts`, the
+  one helper the stepper, the stat tile and the timer chip share. A listener that appears or goes
+  away with no other prop changing shows at the next render, as Vue does not render a component
+  again for its listeners alone. React reads its props directly.
+- **Nothing is announced when the current step changes.** The caller moves focus to the new step's
+  heading, as the mockup proposed.
+- **A second `current` step is drawn like the first and not marked**, so a caller that passes two
+  is not told; the compact form names the first.
+
+## Sparkline: what the work did not see
+
+- **A role other than the series, `--warning` and `--destructive` is unmeasured.** A caller can name
+  any custom property; the gate holds the five series roles and those two against a card, and
+  nothing else, nor any ground other than a card. The default line over the page reads 3:1 or more
+  in the mockup's own figures and has no entry of its own.
+- **There is no hover readout.** Not proposed: a sparkline with a tooltip is a small chart.
+- **The playground's `?dev` instrument and the layout were not run** on the two sparkline pages,
+  because the work was done without a browser: the stretch of the box under
+  `preserveAspectRatio="none"`, the dot's roundness at a 96 by 20 cell and the 1.5px stroke at
+  other sizes are read from the markup, not seen.
+- **The number format falls back to German when `<html lang>` is empty or a tag `Intl` refuses**,
+  as the date components do, while the words of the summary stay English unless the label
+  contract is replaced. With no `lang` and the default English catalogue a line reads
+  "1.234,5 to 2.000". Whether the package's fallback for a number should be the browser's locale
+  instead (the date components' `de` is a calendar default) is the owner's to decide.
+- **React takes no `aria-label` on the svg**: the type leaves it out and the name comes from `label`
+  and the summary. The Vue twin lets a fallthrough `aria-label` win, as its attributes do.
+
+## Stat tile: what the work did not see
+
+- **The hover ground is measured by hand, not by the gate.** An interactive tile hovers to
+  `color-mix(in oklab, var(--muted) 50%, var(--card))`, which the gate cannot read. The ink does not
+  change but the ground does, so the pairings are new ones. Over the oklab midpoint of the two roles,
+  in house order (kingfisher light and dark, graphite light and dark, noix light and dark): the muted
+  text 4.53 6.43 5.35 6.72 5.30 7.13 (4.73 6.91 5.60 7.20 5.54 7.61 on a card, kingfisher light with
+  0.03 of headroom), the value 18.96 15.97 17.02 13.18 16.61 13.68, `--destructive` 4.70 5.81 6.29
+  5.45 5.44 6.43, and the 10% washes of the tones under their inks: info 7.59 9.02 7.85 5.09 4.80
+  5.94, success 6.40 9.08 6.40 8.39 6.40 8.62, warning 6.66 8.19 6.64 7.68 6.63 7.89, danger 4.43
+  5.07 5.32 4.72 4.68 5.50. **The danger badge in kingfisher light, 4.43, is under 4.5.** It is the
+  destructive wash a step darker than on a card, and it goes with the destructive-hover decision.
+  The summary size sits on the page but takes the same mix with `--card`; the two are one colour
+  in light and not in dark, and the dark figure over the page was not taken.
+- **Loading ends silently, and loading is announced from a line that exists before its text.** The
+  hidden `role="status"` line is a sibling of the busy block, filled after mount and named for its
+  subject ("Loading Bench time"). Nothing is said when the value arrives, nor when a value changes
+  while the tile is on screen (the mockup's "Not shown"). A caller that needs one owns a live
+  region. How assistive technology treats a line that is filled in the tick after it is inserted is
+  not seen: it is the usual way to make a live region speak, and was not run against a screen reader.
+- **A control's name is an `aria-label`, and the name a browser computes was not seen.** The
+  string is built from the parts in one order and pinned in both suites, so it no longer depends on
+  which spans are block-level. A consumer's own `aria-label` replaces it. The name, the value and
+  the unit are separated by ", " and a space in the text; whether a screen reader reads "31.5 h" as
+  "31.5 hours" is up to it.
+- **An error is announced on a static tile only.** The error line is `role="alert"` there. In a
+  link or a button the children are not announced, so the error text is part of the control's name
+  and a change in it speaks only when the name is read again.
+- **The chart slot is hidden from assistive technology by default.** `chartDecorative={false}` (Vue
+  prop `chart-decorative`) lets a meaningful chart be read, and in a link or a button tile it is
+  then inside the control, where the control's `aria-label` replaces it anyway.
+- **Vue reads `press` and `retry` from the vnode's props at render.** `defineEmits` cannot say
+  whether a listener was given, and Vue does not re-render a component for a change in its
+  listeners alone: a listener that appears or goes away with no other prop changing (for instance
+  `@press="ready ? go : undefined"`) shows at the tile's next render, so the tag (`div` or `button`)
+  follows then. React reads its props directly and has no such delay.
+- **A caller's trend and state tones are measured on a card only.** The semantic tones are entries
+  on a page, a card and a popover; a tile in a callout or on a tinted ground is the caller's to
+  measure. A custom tone pair is theirs as for `Badge`.
+- **A focused link or button tile that goes `loading` drops keyboard focus.** `loading` draws the
+  root as a `div`, so the focused `a` or `button` is replaced and focus falls to the page body;
+  nothing restores it when the value arrives. Keeping the control while loading was weighed and not
+  taken: a control that is busy and not actionable would have to swallow its own press (an anchor
+  still follows its `href`), and the status line that announces the loading would sit inside a
+  control, whose children are not announced. Advice for a caller: do not set `loading` on a tile
+  that refreshes in place; keep the old figure until the new one arrives. If tiles are meant to be
+  refreshed under the keyboard, this becomes a decision for the owner.
+- **Each loading tile announces.** Six tiles loading on one page are six polite announcements
+  ("Loading Open jobs", ...) at load. The behaviour is per tile; a status for the whole strip, in
+  `StatSummary` or on the page, is the owner's to decide.
+- **A summary-size tile's retry link sits on the page, and no entry holds it there.** The summary
+  cell draws no card, so `text-primary-on-wash` is read on `--background`; the entry is plain on
+  `--card`. Measured with the gate's own maths over the page, in house order: 9.34 13.38 9.65 7.00
+  5.79 8.21, every one over 4.5 (taken by adding the entry for one run and removing it again, so the
+  pair count stays as it is). Its other inks on the page (`--muted-foreground`, `--foreground`,
+  `--destructive`) are entries already.
+- **The skeleton is a restatement.** Until the `Skeleton` family is on the branch the three blocks
+  are plain spans with its shape; they are not the family and do not follow a change to it.
+- **The Vue link and button forms are read from the markup in a real router and a real browser
+  only through the playground, not seen.** The suites mount a stand-in `RouterLink`; the registered
+  one starts the navigation before a consumer's `click` handler (see `handlerOrder.test.ts`), and
+  a `preventDefault()` there stops nothing.
+- **The `?dev` instrument and the layout were not run** on the two stat tile pages, because the
+  work was done without a browser: the row of four at the grid's breakpoints, the equal heights of
+  tiles with and without a chart, the focus ring around a link tile and the summary strip's wrap
+  are read from the markup, not seen.
+
+## Timer chip: what the work did not see
+
+- **Running over `--sidebar` is not an entry.** The info tone's ink over a 10% `--primary` wash is
+  gated over the page and over a card. A chip in the navigation column sits on `--sidebar`, where
+  the mockup's figures are 7.59 9.80 7.71 5.50 4.78 6.36 (house order); they are the mockup's own
+  and were not measured by the gate here. They clear 4.5 in all six pairs, noix light thinnest.
+  Promoting them is one entry in `contract.json` and an owner's decision on where the chip may sit.
+- **The 20px controls are under the 24px a pointer target should have** (the mockup's decision 5).
+  The chip's own 26px height is the spacing between two of them. The alternative, a 30px chip, no
+  longer matches the idle chip beside it.
+- **The time of day in the name follows `<html lang>`, not the label contract.** An application
+  that changes its language without changing the attribute gets the old format in the name. When
+  the attribute is empty or a tag `Intl` refuses, the time is German, the same rule as the
+  sparkline's number format and the date components'; it used to be the browser's locale. Whether
+  the package's fallback should be the browser's locale instead is the owner's to decide, for both
+  families at once (see the sparkline's entry).
+- **The running name says "since" the current span's start.** `startedAt` is when the last
+  running span began, so after a resume the name reads "since 10:40" beside a figure that holds
+  the earlier spans too. The wording is the mockup's; changing it is the owner's call.
+- **The paused chip's time of day is not in the name.** Only the running chip names its start;
+  a paused one says it is paused and what on, because its start has passed into `elapsed`.
+- **The ticking, the visibility stop and the announcements are tested in jsdom with fake timers,
+  not seen.** The `?dev` instrument and the layout were not run on the two timer chip pages
+  (another agent held the browser pane): the top-bar frame, the 16ch cut, the focus ring around a
+  20px control inside the 26px chip and the pulse are read from the markup, not seen. The
+  infinite dot pulse does not hold the instrument's walk.
+- **A running chip rerenders every second.** The interval sets state once a second, so the chip
+  and nothing above it re-render; a host that wraps it in a heavy tree pays for what it wraps.
+- **The controls' hover tint is measured, and clears 3:1.** A control is an icon, so 3:1 applies.
+  `hover:bg-foreground/10` on the paused ground (a 40% `--muted` wash) reads, ink against hovered
+  ground, in house order over the page: 3.69 5.39 4.41 5.46 4.38 5.92, and over a card 3.69 4.87
+  4.41 5.16 4.38 5.50 (the resting figures are 4.57 7.04 5.41 7.20 5.34 7.69 and 4.57 6.50 5.41
+  6.80 5.34 7.21). On the running ground (a 10% `--primary` wash, `--primary-on-wash` ink) it reads
+  6.36 8.49 6.74 4.57 4.14 5.42 over the page and 6.36 7.19 6.74 4.16 4.14 4.83 over a card. The
+  worst is 3.69, kingfisher light, paused. The hover is not a contract entry.
+- **The outset focus ring of a 20px control exceeds the 26px chip.** The chip has no `overflow`,
+  so nothing clips it (a box-shadow is not clipped by its own box), but the recipe's 2px ring and
+  2px gap reach 4px from a control that sits 3px inside the chip: 1px past the chip's edge at top,
+  bottom and end, and the rings of the two neighbouring controls overlap across their 1px gap.
+  A host that clips (a top bar with `overflow: hidden`) cuts it. Not seen in a browser.
+- **Focus is handed on, not held.** When a change of `state` removes the control the keyboard
+  rested on, the chip moves focus to a successor in a layout effect (React) or after the render
+  (Vue), only while focus is on the page body: stop to start or the toggle, start to the toggle or
+  stop, and the toggle (a `pause` given without `resume`, or the reverse) to stop or start. A
+  control that stays through a change made elsewhere (another tab pauses) is still tracked. With
+  no successor drawn (the toggle goes and no stop is given) focus falls to the page body. A parent
+  that unmounts the whole chip loses focus as any unmount does. Whether `:focus-visible` shows
+  after the handoff is a browser's decision and was not seen.

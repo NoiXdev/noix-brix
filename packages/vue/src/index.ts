@@ -159,6 +159,7 @@ export {
 export { TimePicker } from './components/time-picker';
 export { ToastHost } from './components/toast';
 export { Tooltip } from './components/tooltip';
+export { Breadcrumbs, type BreadcrumbItem } from './components/breadcrumbs';
 export { IdleTimer, SessionDialogs } from './components/session';
 export { AutoFillDialog, type AutoFillDialogHandle } from './components/autofill';
 export { UpdateNotice } from './components/update-notice';

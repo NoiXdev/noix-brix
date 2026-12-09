@@ -62,6 +62,11 @@ import UserMenu from './components/user-menu/UserMenu.vue';
 import PopoverPanel from './components/popover-panel/PopoverPanel.vue';
 import RelativeTime from './components/relative-time/RelativeTime.vue';
 import Tooltip from './components/tooltip/Tooltip.vue';
+import Breadcrumbs from './components/breadcrumbs/Breadcrumbs.vue';
+import Stepper from './components/stepper/Stepper.vue';
+import TimerChip from './components/timer-chip/TimerChip.vue';
+import StatTile from './components/stat-tile/StatTile.vue';
+import Sparkline from './components/sparkline/Sparkline.vue';
 import ColourPicker from './components/colour-picker/ColourPicker.vue';
 import IconPicker from './components/icon-picker/IconPicker.vue';
 import NotificationList from './components/notification-list/NotificationList.vue';
@@ -568,6 +573,29 @@ const RELATIVE_TIME_TIME: Row = {
     event: 'focus',
     effect: () => current!.findComponent(Tooltip).emitted('update:open') !== undefined,
     applied: (root) => $(root, 'time').getAttribute('data-state') === 'instant-open',
+    veto: 'none',
+};
+
+/**
+ * `StatTile` as a button: a tile with a `press` listener and no `to`. Its own click handler is
+ * bound through `consumerFirst`, so a consumer's `click` runs before the `press` it emits, and the
+ * emit happens after a consumer's `preventDefault()`.
+ *
+ * The link form (a tile with `to`) is not a row: the consumer's listeners fall through to the
+ * application's `RouterLink`, which starts the navigation before them, so a `preventDefault()`
+ * there vetoes nothing. That is the order `nav`'s `ENGINE_INTERNAL` entry measures against
+ * vue-router for `NavItem`; the tile hands the router the same door (`useLinkDoor`) and so keeps
+ * the same order.
+ */
+const STAT_TILE_BUTTON: Row = {
+    family: 'stat-tile',
+    part: 'the tile as a button',
+    mount: () =>
+        h(StatTile, { label: 'Open jobs', value: 23, onPress: note('press'), ...on('click') }),
+    target: (root) => $(root, 'button'),
+    event: 'click',
+    effect: emittedAny,
+    applied: emittedAny,
     veto: 'none',
 };
 
@@ -1174,6 +1202,7 @@ const ROWS: Row[] = [
     ...POPOVER_TRIGGERS,
     TOOLTIP_TRIGGER,
     RELATIVE_TIME_TIME,
+    STAT_TILE_BUTTON,
     ...DIALOG_CONTENTS,
     ...PANEL_CONTENT,
     ...LIST_CONTENTS,
@@ -1195,6 +1224,51 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         part: 'the edit button',
         mount: () => h(AddressField, { modelValue: null, ...on('click') }),
         acting: (root) => $(root, 'button'),
+        event: 'click',
+    },
+    {
+        family: 'breadcrumbs',
+        part: 'the more button',
+        mount: () =>
+            h(Breadcrumbs, {
+                items: [
+                    { label: 'Workshop', to: '/' },
+                    { label: 'Customers', to: '/customers' },
+                    { label: 'Mara Linden', to: '/customers/1' },
+                    { label: 'Job #1042' },
+                ],
+                maxItems: 2,
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="breadcrumbs-more"]'),
+        event: 'click',
+    },
+    {
+        family: 'timer-chip',
+        part: 'the stop button',
+        mount: () =>
+            h(TimerChip, {
+                state: 'running',
+                startedAt: 0,
+                onStop: () => undefined,
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="timer-chip-stop"]'),
+        event: 'click',
+    },
+    {
+        family: 'stepper',
+        part: "a step's button",
+        mount: () =>
+            h(Stepper, {
+                steps: [
+                    { label: 'Customer', state: 'done' },
+                    { label: 'Quote', state: 'current' },
+                ],
+                onStepSelect: () => undefined,
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="stepper-label"]'),
         event: 'click',
     },
     {
@@ -1384,6 +1458,8 @@ async function landing(
 /** Exception A: the consumer's listener lands on an ancestor of the element that acts. */
 const ANCESTOR: Record<string, string> = {
     'address-field': 'The edit button acts; a consumer listener lands on the root grid around it.',
+    breadcrumbs:
+        "The more button acts, a press on it runs the trigger's own first; a consumer listener lands on the nav around the list.",
     callout: 'The dismiss control acts; a consumer listener lands on the callout around it.',
     disclosure: 'The summary button acts; a consumer listener lands on the root around it.',
     'empty-state':
@@ -1405,7 +1481,11 @@ const ANCESTOR: Record<string, string> = {
     'segmented-choice':
         'Each option acts; a consumer listener lands on the group around the options.',
     'split-button': 'The two buttons act; a consumer listener lands on the group around them.',
+    stepper:
+        "A step's button acts, a press on it runs the button's own first; a consumer listener lands on the list around the steps.",
     tabs: 'A tab acts; a consumer listener lands on the root around the list.',
+    'timer-chip':
+        "A control's button acts, a press on the stop button runs the button's own first; a consumer listener lands on the root around the chip.",
     toast: "A toast's own controls act; a consumer listener lands on the viewport around the toasts.",
     'update-notice':
         "The notice's buttons act; a consumer listener lands on the notice around them.",
@@ -1444,6 +1524,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
         'A div with an image or initials: no listener on the element a consumer reaches.',
     session:
         'The idle timer is a bare div. The dialogs are two Dialog parts in a fragment root, so a consumer listener lands on no element (Vue warns): there is no same-element order to keep.',
+    sparkline: 'One svg with no listener of its own; a consumer listener is its only one.',
     table: "The table's parts are bare table elements: no listener of their own.",
 };
 
@@ -1621,6 +1702,7 @@ describe('where a part has no own handler', () => {
             avatar: () => h(RecordAvatar, { initials: 'AB', ...onAll(NO_OWN_EVENTS) }),
         },
         session: { idle: () => h(IdleTimer, { remainingMs: 1000, ...onAll(NO_OWN_EVENTS) }) },
+        sparkline: { sparkline: () => h(Sparkline, { values: [1, 2], ...onAll(NO_OWN_EVENTS) }) },
         table: { table: () => h(Table, onAll(NO_OWN_EVENTS), () => 'x') },
     };
 
@@ -1755,6 +1837,7 @@ describe('the families', () => {
             'filter-check-menu: the trigger, click',
             'tooltip: the trigger, focus',
             'relative-time: the time, focus',
+            'stat-tile: the tile as a button, click',
             'dialog: the content on Tab, keydown',
             'dialog: the surface on Tab, keydown',
             'confirm-dialog: the content on Tab, keydown',
@@ -1772,6 +1855,7 @@ describe('the families', () => {
     it('the ancestor list is exactly this', () => {
         expect(Object.keys(ANCESTOR).sort()).toEqual([
             'address-field',
+            'breadcrumbs',
             'callout',
             'chart',
             'code-editor',
@@ -1787,7 +1871,9 @@ describe('the families', () => {
             'rich-editor',
             'segmented-choice',
             'split-button',
+            'stepper',
             'tabs',
+            'timer-chip',
             'toast',
             'update-notice',
         ]);
@@ -1821,6 +1907,7 @@ describe('the families', () => {
             'keycap',
             'record-avatar',
             'session',
+            'sparkline',
             'table',
         ]);
     });

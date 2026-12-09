@@ -1,6 +1,7 @@
 import { Fragment, isValidElement, use, useEffect, useLayoutEffect, useRef } from 'react';
 import type { AnchorHTMLAttributes, ElementType, MouseEvent, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
+import { followsInPlace } from '../../lib/linkPress';
 import {
     navIconClass,
     navIconCurrentClass,
@@ -62,19 +63,6 @@ function textOf(node: ReactNode): string {
         return out;
     }
     return '';
-}
-
-/**
- * The press a link follows in place: the primary button, no modifier asking for elsewhere, and
- * no `target` naming another browsing context. A row given `target="_blank"` (or any target but
- * `_self`) is left to the browser, as the Vue row's router link leaves it.
- */
-function followsInPlace(event: MouseEvent<HTMLElement>): boolean {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-        return false;
-    }
-    const target = event.currentTarget.getAttribute('target');
-    return target === null || target === '' || target.toLowerCase() === '_self';
 }
 
 const NAME_GRACE_MS = 1500;

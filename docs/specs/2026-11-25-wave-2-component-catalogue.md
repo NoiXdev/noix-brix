@@ -96,13 +96,13 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 62 families, 68,308 lines, counted as `scripts/family-facts.mjs` counts them:
-newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `badge`, `build-stamp`, `button`, `card`, `chart`, `checkbox`,
+brix: 67 families, 71,926 lines, counted as `scripts/family-facts.mjs` counts them:
+newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `badge`, `breadcrumbs`, `build-stamp`, `button`, `callout`, `card`, `chart`, `checkbox`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `dialog`, `disclosure`, `dropdown`, `empty-state`, `file-preview`, `file-upload`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `keycap`, `label`,
-`menu`, `morph-select`, `nav`, `notification-list`, `pagination`, `pin-field`, `popover-panel`, `rating`, `record-avatar`, `result-window`, `rich-editor`, `row-actions`, `search-select`,
-`segmented-choice`, `select`, `session`, `split-button`, `switch`, `table`, `tabs`, `textarea`, `time-picker`, `toast`, `update-notice`, `user-menu`.
-Beside them, 1,203 lines in the one internal directory no family owns and the facts bar
-reports separately per family that composes it (`icon/` 1,203). `menu/` and `popover-panel/` were
+`menu`, `morph-select`, `nav`, `notification-list`, `pagination`, `pin-field`, `popover-panel`, `rating`, `record-avatar`, `relative-time`, `result-window`, `rich-editor`, `row-actions`, `search-select`,
+`segmented-choice`, `select`, `session`, `sparkline`, `split-button`, `stat-tile`, `stepper`, `switch`, `table`, `tabs`, `textarea`, `time-picker`, `timer-chip`, `toast`, `tooltip`, `update-notice`, `user-menu`.
+Beside them, 1,418 lines in the one internal directory no family owns and the facts bar
+reports separately per family that composes it (`icon/` 1,418). `menu/` and `popover-panel/` were
 internal too until they were published (Wave 3, slice H), and are now families with their own
 pages. Those figures are gated: `derived-numbers-check.mjs` reads the directory out of the
 same generated file, counting it once however many families compose it, and its suite fails if a
@@ -115,7 +115,7 @@ longer be a pair and saying what each figure was a figure OF is the whole of the
 `lib/` is a further directory no family owns, and the one the figures above leave out: it is public
 API (`createSessionMonitor`, `createUpdateCheck`), `scripts/family-facts.mjs` walks only
 `src/components/`, and so the session family's bar says nothing of the module behind it. It holds
-2,940 lines in `packages/vue/src/lib/`, tests included, gated like the figures above but read from the
+3,075 lines in `packages/vue/src/lib/`, tests included, gated like the figures above but read from the
 directory itself because the facts file does not carry it. `appearance-picker`,
 `badge`, `button`, `card` and `input` were the whole of brix when this
 document was written (4,322 lines, measured before the facts script existed, so
@@ -197,8 +197,8 @@ It also converts an unmeasurable pairing into a measurable one: kingfisher's
 catalogue puts ink on solid destructive, and a role no component names is a role
 that drifts.
 
-**Total: 62 families. Shipped: 62. To build: 0.** The total is the catalogue's entries outside
-its page groups; shipped is the families that have generated facts (62), which the catalogue's
+**Total: 67 families. Shipped: 67. To build: 0.** The total is the catalogue's entries outside
+its page groups; shipped is the families that have generated facts (67), which the catalogue's
 shipped entries also number; to build is what remains of the total, whether it is to be built or
 ported. Nothing remains: the last one, `autofill`, was application-shaped with existing source.
 It was a straight port: it already took every string as a prop and knows nothing about where its

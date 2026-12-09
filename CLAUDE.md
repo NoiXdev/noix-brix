@@ -103,7 +103,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **29**
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **30**
 `pairs`, ink on a ground at 4.5:1, **32** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -258,6 +258,10 @@ block, `--muted` against `--card`, recorded at 1.09-1.18 and not enforced for th
 track is not: a faint tint of its ground is what it is for, and the entry is there to catch a theme
 that binds the two to one value. Figures are the gate's own, pair path for the pairs and indicator
 path for the indicators, in all three themes and both dark preludes.
+
+**The thirtieth pair arrived with breadcrumbs**, and is the last of `pairs`, so the ordinals above
+still name the same rows: `--foreground` on `--background`, the current crumb's ink on the page it
+sits on, 15.29 at worst (graphite dark), the tooltip's pairing read the other way round.
 
 #### Six pairings this system draws that nothing measures
 
@@ -424,7 +428,7 @@ column, is the enforced entry beside it: 3.12 at worst, also noix light.
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 29 pairings
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 30 pairings
 over twelve inks (`--primary-on-wash` six times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active, and
 plain on `--sidebar`, where a shut group names its page —
@@ -434,8 +438,8 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 `--primary-foreground`, `--warning-foreground`, `--success-on-wash` three times, over the page, over a card and over a popover, `--success-foreground`,
 `--muted-foreground`, whose four entries are the idle chip's resting ink over a sidebar,
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, and plain on the
-page and on a card, `--foreground` once, on `--muted`, `--background` once, on `--foreground`, and
-`--destructive-on-wash`, which carries five of the 29: the resting wash over the page, over a card and over a
+page and on a card, `--foreground` twice, on `--muted` and on `--background`, `--background` once, on `--foreground`, and
+`--destructive-on-wash`, which carries five of the 30: the resting wash over the page, over a card and over a
 popover, and the hover wash over the page and over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -520,7 +524,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 29 entries and a gate that is
+Knowing this is the difference between a gate with 30 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 

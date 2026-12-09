@@ -160,6 +160,31 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `absoluteAfter` switches to a date past a distance. `now` stops the clock; `focusable={false}`
   drops the tab stop. Its helpers `formatRelativeTime`, `relativeTimeCadenceMs`,
   `relativeTimeRefreshMs` and `subscribeRelativeTimeClock` are in `@noix-dev/brix-core`.
+- `Breadcrumbs`, with the type `BreadcrumbItem`: the trail to the page you are on, a `nav` named
+  "Breadcrumb" over an ordered list. The last entry is the current page and no link. A crumb with
+  `to` is a plain anchor; `onNavigate(to, event)` is called for a primary press without modifier
+  keys, and the application cancels the event and routes. `maxItems` and the width fold the middle
+  into a "…" button that opens a menu of links.
+- `Stepper`, with the types `StepperStep` and `StepperState`: an ordered list of steps and where you
+  are in it, drawn vertical, horizontal or compact (a count and a bar, also below `compactBelow`
+  pixels). The caller sets each step's state: done, current, upcoming or error. With `onStepSelect`
+  the label of a done or error step is a button; without it nothing takes focus.
+- `Sparkline`: a word-sized trend line with no axes, drawn as plain SVG from a list of numbers in
+  which `null` is a gap. Its size is its box (`className="h-5 w-24"`), `color` names a custom
+  property (default `--series-1`), and it is named by `label` plus a summary it computes, or hidden
+  with `decorative`. It does not use the chart library.
+- `StatTile` and `StatSummary`, with the types `StatTileTrend` and `StatTileState`: a number with its
+  label as one fact, an optional unit, trend badge, state badge and detail line, and a `chart` node
+  (a decorative `Sparkline`) in the tile size. `onPress` makes the tile a button, `to` with
+  `onNavigate` a link; loading and error are states of their own, and `onRetry` draws a retry
+  button on a tile that is not itself a control. `StatSummary` is the card-less strip for the
+  `summary` size.
+- `TimerChip`, with the type `TimerChipState`: a chip with a running clock for a piece of work, with
+  pause and stop. The caller owns `state` (`idle`, `running`, `paused`), `startedAt` and `elapsed`;
+  the shown time is derived from the clock, never from counted ticks, and the one-second interval
+  stops in a hidden tab. A control is drawn only when its callback (`onStart`, `onPause`, `onResume`,
+  `onStop`) is given; `to` with `onNavigate` makes the label a link. `timerElapsedMs` and
+  `formatTimerElapsed` are in `@noix-dev/brix-core`.
 - `Card`, with `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent` and
   `CardFooter`, and `cardTitleVariants` with the type `CardTitleVariants`: a surface of seven
   parts that compose, in two sizes.

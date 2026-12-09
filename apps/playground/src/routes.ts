@@ -229,6 +229,12 @@ export const routes = [
         component: () => import('./views/TooltipView.vue'),
     },
     {
+        path: '/breadcrumbs',
+        name: 'breadcrumbs',
+        meta: { nav: 'Breadcrumbs' },
+        component: () => import('./views/BreadcrumbsView.vue'),
+    },
+    {
         path: '/dialog',
         name: 'dialog',
         meta: { nav: 'Dialog' },

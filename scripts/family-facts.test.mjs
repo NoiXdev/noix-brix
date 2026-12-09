@@ -47,6 +47,7 @@ describe('familyFacts, over the real tree', () => {
             'appearance-picker',
             'autofill',
             'badge',
+            'breadcrumbs',
             'build-stamp',
             'button',
             'callout',

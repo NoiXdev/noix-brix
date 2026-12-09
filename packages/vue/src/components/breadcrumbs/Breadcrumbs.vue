@@ -1,0 +1,230 @@
+<script setup lang="ts">
+import type { HTMLAttributes } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue';
+import { formatLabel } from '@noix-dev/brix-core';
+import { cn } from '../../lib/cn';
+import EngineChild from '../../lib/EngineChild.vue';
+import CaretGlyph from '../../lib/CaretGlyph.vue';
+import { useLinkDoor } from '../../lib/routerLink';
+import { useUiLabels } from '../../labels';
+import { Button } from '../button';
+import { EllipsisIcon } from '../icon';
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../menu';
+import { Tooltip } from '../tooltip';
+import { nextFold, planTrail, trailKey, trailWidth } from './trail';
+import type { BreadcrumbItem, FoldStage } from './trail';
+
+/**
+ * The trail to the page you are on: a `nav` named "Breadcrumb" that holds an ordered list of
+ * links. The last entry of `items` is the current page: not a link, marked
+ * `aria-current="page"`, and its `to` is ignored. The separators are decoration and are hidden
+ * from assistive technology. An empty list renders nothing at all.
+ *
+ * A crumb with `to` is a link: the application's registered `RouterLink` (handed `to`) where
+ * there is one, otherwise a plain anchor (handed `href`), the same door `NavItem` uses. A crumb
+ * with no `to` is drawn as plain text in the link's look and takes no tab stop.
+ *
+ * FOLDING. `maxItems` keeps at most that many entries visible: the first, a "…" button and the
+ * last `maxItems - 1` (values under 2 count as 2). The width folds as well: when the full trail
+ * is wider than the `nav`, the middle folds into the "…" button, and if the trail still does not
+ * fit, the first entry folds too ("… › current"). The current page is never folded. The width
+ * the full trail needed is remembered and the trail unfolds only when the `nav` is at least that
+ * wide again, so it never flips back and forth. A change to `items` measures again from the full
+ * trail. Without `ResizeObserver` (a server, an old engine) nothing folds by width. The stronger
+ * of the two folds wins. The folded entries are the rows of a menu, drawn as links.
+ *
+ * A CRUMB WIDER THAN 16 CHARACTERS IS CUT with an ellipsis. Its full text stays in the DOM as its
+ * accessible name, and a tooltip with that text opens on hover and focus, only while the link
+ * measures as cut. The current page is not focusable and so has no tooltip: its cut text is read
+ * in full by assistive technology, and not by a pointer.
+ *
+ * The attributes you pass and `class` land on the `nav`. `aria-label` comes from `label` and
+ * `aria-current` is never taken from you: a consumer able to set it could mark a second page.
+ *
+ * @slot separator - - Between two levels, in place of the system's chevron. Decoration: it is hidden from assistive technology.
+ */
+defineOptions({ inheritAttrs: false });
+
+const props = defineProps<{
+    /** The levels of the trail, in order. The last one is the current page. */
+    items: BreadcrumbItem[];
+    /** The `nav`'s accessible name. */
+    label?: string;
+    /** Folds earlier than the width would: at most this many entries stay visible. Under 2 counts as 2. */
+    maxItems?: number;
+    class?: HTMLAttributes['class'];
+}>();
+
+const labels = useUiLabels();
+const door = useLinkDoor();
+
+const nav = ref<HTMLElement | null>(null);
+const list = ref<HTMLElement | null>(null);
+
+const stage = ref<FoldStage>(0);
+let needed: number | null = null;
+let observer: ResizeObserver | undefined;
+/** The entries whose link measures as cut, by index in `items`. */
+const cut = ref<number[]>([]);
+
+const parts = computed(() => planTrail(props.items.length, props.maxItems, stage.value));
+
+function moreName(count: number): string {
+    return formatLabel(labels.value.breadcrumbsMore, { count });
+}
+
+/** Measures the width fold and the cut links. A fold that changes is measured again after it draws. */
+function measure(): void {
+    const el = nav.value;
+    const ol = list.value;
+    if (!el || !ol) return;
+    if (observer) {
+        const next = nextFold({
+            stage: stage.value,
+            needed,
+            width: trailWidth(ol),
+            available: el.clientWidth,
+        });
+        needed = next.needed;
+        if (next.stage !== stage.value) {
+            stage.value = next.stage;
+            return;
+        }
+    }
+    const links = [...ol.querySelectorAll<HTMLElement>('[data-slot="breadcrumbs-link"]')];
+    const shown = parts.value.flatMap((part) => (part.kind === 'crumb' ? [part.index] : []));
+    const now = shown.filter((_, at) => {
+        const link = links[at];
+        return link !== undefined && link.scrollWidth > link.clientWidth;
+    });
+    if (now.length !== cut.value.length || now.some((index, at) => index !== cut.value[at])) {
+        cut.value = now;
+    }
+}
+
+onMounted(() => {
+    if (typeof ResizeObserver !== 'undefined' && nav.value) {
+        observer = new ResizeObserver(measure);
+        observer.observe(nav.value);
+    }
+    measure();
+});
+onUpdated(measure);
+onBeforeUnmount(() => observer?.disconnect());
+
+// A different list is measured again from the full trail.
+watch(
+    () => trailKey(props.items),
+    () => {
+        stage.value = 0;
+        needed = null;
+    },
+);
+
+const NAV = 'min-w-0';
+const LIST = 'm-0 flex min-w-0 list-none items-center gap-0.5 p-0 text-[13px]';
+const ITEM = 'flex min-w-0 items-center gap-0.5';
+const LINK =
+    'max-w-[16ch] truncate rounded-[5px] px-[5px] py-0.5 text-muted-foreground no-underline underline-offset-[3px] hover:text-foreground hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+const CURRENT = 'truncate px-[5px] py-0.5 font-semibold text-foreground';
+const SEPARATOR = 'inline-flex shrink-0 text-muted-foreground opacity-60';
+</script>
+
+<template>
+    <nav
+        v-if="items.length > 0"
+        ref="nav"
+        v-bind="$attrs"
+        data-slot="breadcrumbs"
+        :aria-label="label ?? labels.breadcrumbsLabel"
+        :aria-current="undefined"
+        :class="cn(NAV, props.class)"
+    >
+        <ol ref="list" data-slot="breadcrumbs-list" :class="cn(LIST)">
+            <template v-for="(part, at) in parts" :key="part.kind === 'more' ? 'more' : part.index">
+                <li
+                    v-if="part.kind === 'crumb'"
+                    data-slot="breadcrumbs-item"
+                    :class="cn(ITEM, at === 0 && 'shrink-0')"
+                >
+                    <Tooltip as="label" :disabled="!cut.includes(part.index)">
+                        <template #trigger>
+                            <component
+                                :is="
+                                    items[part.index]!.to ? door(items[part.index]!.to!).is : 'span'
+                                "
+                                v-bind="
+                                    items[part.index]!.to ? door(items[part.index]!.to!).bind : {}
+                                "
+                                data-slot="breadcrumbs-link"
+                                :class="cn(LINK)"
+                                >{{ items[part.index]!.label }}</component
+                            >
+                        </template>
+                        <template #content>{{ items[part.index]!.label }}</template>
+                    </Tooltip>
+                    <span
+                        data-slot="breadcrumbs-separator"
+                        aria-hidden="true"
+                        :class="cn(SEPARATOR)"
+                    >
+                        <slot name="separator"
+                            ><CaretGlyph direction="right" class="size-[13px]"
+                        /></slot>
+                    </span>
+                </li>
+                <li
+                    v-else-if="part.kind === 'more'"
+                    data-slot="breadcrumbs-item"
+                    :class="cn(ITEM, 'shrink-0')"
+                >
+                    <MenuRoot>
+                        <MenuTrigger as-child>
+                            <EngineChild
+                                :as="Button"
+                                variant="ghost"
+                                size="icon-xs"
+                                :aria-label="moreName(part.folded.length)"
+                                :consumer="{ type: 'button', 'data-slot': 'breadcrumbs-more' }"
+                            >
+                                <EllipsisIcon class="size-[13px]" />
+                            </EngineChild>
+                        </MenuTrigger>
+                        <MenuContent align="start">
+                            <MenuItem
+                                v-for="index in part.folded"
+                                :key="index"
+                                :as-child="!!items[index]!.to"
+                            >
+                                <component
+                                    :is="door(items[index]!.to!).is"
+                                    v-if="items[index]!.to"
+                                    v-bind="door(items[index]!.to!).bind"
+                                    >{{ items[index]!.label }}</component
+                                >
+                                <template v-else>{{ items[index]!.label }}</template>
+                            </MenuItem>
+                        </MenuContent>
+                    </MenuRoot>
+                    <span
+                        data-slot="breadcrumbs-separator"
+                        aria-hidden="true"
+                        :class="cn(SEPARATOR)"
+                    >
+                        <slot name="separator"
+                            ><CaretGlyph direction="right" class="size-[13px]"
+                        /></slot>
+                    </span>
+                </li>
+                <li v-else data-slot="breadcrumbs-item" :class="cn(ITEM)">
+                    <span
+                        data-slot="breadcrumbs-current"
+                        aria-current="page"
+                        :class="cn(CURRENT)"
+                        >{{ items[part.index]!.label }}</span
+                    >
+                </li>
+            </template>
+        </ol>
+    </nav>
+</template>

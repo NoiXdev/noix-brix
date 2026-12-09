@@ -7,15 +7,17 @@ const allEntries = () => catalogue.flatMap((group) => group.entries);
 
 describe('the catalogue', () => {
     test('holds every family in the catalogue', () => {
-        expect(familyCount).toBe(62);
-        expect(shippedCount).toBe(62);
+        expect(familyCount).toBe(67);
+        expect(shippedCount).toBe(67);
     });
 
-    test('has a page for each of the three data families', () => {
+    test('has a page for each of the five data families', () => {
         const data = catalogue.find((group) => group.title === 'Data');
         expect(data?.entries).toEqual([
             { name: 'Data table', status: 'shipped', route: 'data-table' },
             { name: 'Chart', status: 'shipped', route: 'chart' },
+            { name: 'Sparkline', status: 'shipped', route: 'sparkline' },
+            { name: 'Stat tile', status: 'shipped', route: 'stat-tile' },
             { name: 'Filter menu', status: 'shipped', route: 'filter-check-menu' },
         ]);
     });
@@ -44,6 +46,6 @@ describe('the catalogue', () => {
             'Foundations',
             'Patterns',
         ]);
-        expect(allEntries()).toHaveLength(67);
+        expect(allEntries()).toHaveLength(72);
     });
 });

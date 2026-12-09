@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "family": "breadcrumbs",
+  "title": "Breadcrumbs",
+  "group": "Structure & overlays",
+  "summary": "The trail to the page you are on: a `nav` named \"Breadcrumb\" that holds an ordered list of links.",
+  "playground": {
+    "vue": "/breadcrumbs",
+    "react": "/breadcrumbs"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Breadcrumbs",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The trail to the page you are on: a `nav` named \"Breadcrumb\" that holds an ordered list of links. The last entry of `items` is the current page: not a link, marked `aria-current=\"page\"`, and its `to` is ignored. The separators are decoration and are hidden from assistive technology. An empty list renders nothing at all.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "BreadcrumbItem[]",
+            "required": true,
+            "default": null,
+            "description": "The levels of the trail, in order. The last one is the current page.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The `nav`'s accessible name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxItems",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Folds earlier than the width would: at most this many entries stay visible. Under 2 counts as 2.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "separator",
+            "props": "",
+            "description": "Between two levels, in place of the system's chevron. Decoration: it is hidden from assistive technology."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["BreadcrumbItem"],
+    "example": "<script setup lang=\"ts\">\nimport { Breadcrumbs, type BreadcrumbItem } from '@noix-dev/brix-vue';\n\nconst trail: BreadcrumbItem[] = [\n    { label: 'Workshop', to: '/' },\n    { label: 'Customers', to: '/customers' },\n    { label: 'Mara Linden', to: '/customers/mara-linden' },\n    { label: 'Jobs', to: '/customers/mara-linden/jobs' },\n    { label: 'Job #1042' },\n];\n</script>\n\n<template>\n    <Breadcrumbs :items=\"trail\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Breadcrumbs",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The trail to the page you are on: a `nav` named \"Breadcrumb\" that holds an ordered list of links. The last entry of `items` is the current page: not a link, marked `aria-current=\"page\"`, and its `to` is ignored. The separators are decoration and are hidden from assistive technology. An empty list renders nothing at all.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "BreadcrumbItem[]",
+            "required": true,
+            "default": null,
+            "description": "The levels of the trail, in order. The last one is the current page.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The `nav`'s accessible name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxItems",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Folds earlier than the width would: at most this many entries stay visible. Under 2 counts as 2.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "separator",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Between two levels, in place of the system's chevron. Decoration: hidden from assistive technology.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called for a primary press without modifier keys on a crumb or a menu row that has `to` and no `target` other than `_self`, and not when the press was already cancelled. Cancel the event and route. Without it the anchor is followed as any anchor is. React-only: the Vue crumb is handed to the application's registered `RouterLink` instead.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["BreadcrumbItem"],
+    "example": "import { Breadcrumbs, type BreadcrumbItem } from '@noix-dev/brix-react';\n\nconst trail: BreadcrumbItem[] = [\n    { label: 'Workshop', to: '/' },\n    { label: 'Customers', to: '/customers' },\n    { label: 'Mara Linden', to: '/customers/mara-linden' },\n    { label: 'Jobs', to: '/customers/mara-linden/jobs' },\n    { label: 'Job #1042' },\n];\n\nexport function Example() {\n    return (\n        <Breadcrumbs\n            items={trail}\n            onNavigate={(to, event) => {\n                event.preventDefault();\n                console.log('go to', to);\n            }}\n        />\n    );\n}\n"
+  }
+}

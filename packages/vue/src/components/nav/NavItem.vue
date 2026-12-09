@@ -10,12 +10,12 @@ import {
     onBeforeUnmount,
     onDeactivated,
     ref,
-    resolveDynamicComponent,
     useAttrs,
     useSlots,
     watch,
 } from 'vue';
 import { cn } from '../../lib/cn';
+import { useLinkDoor } from '../../lib/routerLink';
 import { NAV_CHAIN } from './navChain';
 import {
     navIconClass,
@@ -92,18 +92,11 @@ const props = defineProps<{
 const slots = useSlots();
 const attrs = useAttrs();
 
-// Every app registers RouterLink globally; this package must not import vue-router itself.
-// An unregistered name resolves to the name STRING, which `<component :is>` would render as an
-// unknown `<routerlink>` element: no href, no keyboard behaviour. Hence the typeof guard.
-// `resolveDynamicComponent` is used over `resolveComponent` because it resolves the same name
-// without the "Failed to resolve component" warning, which would otherwise print once per row
-// in an application with no router.
-const routerLink = resolveDynamicComponent('RouterLink');
+// The application's registered RouterLink, or a plain anchor: `lib/routerLink.ts` is the one door.
+const linkDoor = useLinkDoor();
 
-const is = computed(() => (!props.to ? 'div' : typeof routerLink === 'string' ? 'a' : routerLink));
-const destination = computed(() =>
-    !props.to ? {} : typeof routerLink === 'string' ? { href: props.to } : { to: props.to },
-);
+const is = computed(() => (!props.to ? 'div' : linkDoor(props.to).is));
+const destination = computed(() => (!props.to ? {} : linkDoor(props.to).bind));
 
 const depth = inject(NAV_DEPTH, ref(0));
 const collapsed = inject(NAV_COLLAPSED, ref(false));

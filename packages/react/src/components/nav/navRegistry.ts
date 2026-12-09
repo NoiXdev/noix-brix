@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { MouseEvent } from 'react';
+import type { LinkNavigate } from '../../lib/linkPress';
 
 /** What an item tells its enclosing group about itself. */
 export interface NavEntry {
@@ -37,7 +37,7 @@ export const NAV_COLLAPSED = createContext(false);
  * `NavSidebar`'s `onNavigate`). React-only: the Vue row hands its link to the application's
  * registered `RouterLink` instead.
  */
-export type NavNavigate = (to: string, event: MouseEvent<HTMLAnchorElement>) => void;
+export type NavNavigate = LinkNavigate;
 
 /** The column's `onNavigate`, delivered to every row it draws. */
 export const NAV_NAVIGATE = createContext<NavNavigate | undefined>(undefined);

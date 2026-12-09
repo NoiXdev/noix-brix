@@ -18,6 +18,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/appearance', family: 'appearance-picker' },
     { path: '/autofill', family: 'autofill' },
     { path: '/badge', family: 'badge' },
+    { path: '/breadcrumbs', family: 'breadcrumbs' },
     { path: '/button', family: 'button' },
     { path: '/build-stamp', family: 'build-stamp' },
     { path: '/callout', family: 'callout' },

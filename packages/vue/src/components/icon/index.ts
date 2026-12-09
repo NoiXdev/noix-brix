@@ -7,6 +7,8 @@
 // `<XIcon aria-hidden="false" />` reaches the accessibility tree. `class` is merged through
 // `cn` rather than replaced, which is what lets `size-3` beat the default `size-4`.
 // `Icon.test.ts` pins both halves.
+export { default as ArrowUpRightIcon } from './ArrowUpRightIcon.vue';
+export { default as ArrowDownRightIcon } from './ArrowDownRightIcon.vue';
 export { default as BellIcon } from './BellIcon.vue';
 export { default as BoldIcon } from './BoldIcon.vue';
 export { default as CalendarDaysIcon } from './CalendarDaysIcon.vue';
@@ -19,6 +21,7 @@ export { default as CircleAlertIcon } from './CircleAlertIcon.vue';
 export { default as CircleCheckIcon } from './CircleCheckIcon.vue';
 export { default as ClockIcon } from './ClockIcon.vue';
 export { default as Columns3Icon } from './Columns3Icon.vue';
+export { default as EllipsisIcon } from './EllipsisIcon.vue';
 export { default as FileTextIcon } from './FileTextIcon.vue';
 export { default as FlipHorizontalIcon } from './FlipHorizontalIcon.vue';
 export { default as InboxIcon } from './InboxIcon.vue';
@@ -28,6 +31,7 @@ export { default as LinkIcon } from './LinkIcon.vue';
 export { default as ListIcon } from './ListIcon.vue';
 export { default as ListOrderedIcon } from './ListOrderedIcon.vue';
 export { default as LoaderCircleIcon } from './LoaderCircleIcon.vue';
+export { default as MinusIcon } from './MinusIcon.vue';
 export { default as LockIcon } from './LockIcon.vue';
 export { default as PenLineIcon } from './PenLineIcon.vue';
 export { default as PlusIcon } from './PlusIcon.vue';
@@ -41,3 +45,6 @@ export { default as Undo2Icon } from './Undo2Icon.vue';
 export { default as XIcon } from './XIcon.vue';
 export { default as ZoomInIcon } from './ZoomInIcon.vue';
 export { default as ZoomOutIcon } from './ZoomOutIcon.vue';
+export { default as PlayIcon } from './PlayIcon.vue';
+export { default as PauseIcon } from './PauseIcon.vue';
+export { default as SquareIcon } from './SquareIcon.vue';
