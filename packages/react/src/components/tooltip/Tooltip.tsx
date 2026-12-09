@@ -6,6 +6,7 @@ import {
     useId,
     useLayoutEffect,
     useRef,
+    useState,
     useSyncExternalStore,
     type ComponentPropsWithRef,
     type ReactElement,
@@ -41,6 +42,8 @@ export type TooltipProps = Omit<
     sideOffset?: number;
     /** Milliseconds the pointer rests on the trigger before the tooltip opens. */
     delay?: number;
+    /** Lets the tooltip exist only while its trigger's text is cut (its own overflow). */
+    onlyWhenTruncated?: boolean;
     /** The element that opens the tooltip: ONE element, which becomes the trigger. */
     trigger: ReactNode;
     /** What the tooltip says: text, or text with a `Keycap`. */
@@ -114,6 +117,31 @@ function without(props: object, names: readonly string[]): Record<string, unknow
  * the topmost layer. `disabled` keeps it shut however the open state is driven, and closes one
  * that is open.
  *
+ * ONLY WHILE THE TEXT IS CUT: `onlyWhenTruncated` makes the tooltip exist only while its trigger
+ * is cut, for a text drawn with `truncate` or a `line-clamp` whose whole wording is the tooltip.
+ * The shell measures the trigger element itself (cut when `scrollWidth > clientWidth` or
+ * `scrollHeight > clientHeight`) after mount, after every render of the tooltip, and whenever that
+ * element's size changes (one `ResizeObserver`, on that element only; without the class, at mount
+ * and on render only). While it fits, the tooltip behaves as `disabled` does and says nothing at
+ * all: it does not open, an open one closes and reports it, no `aria-describedby` is written and,
+ * with `as="label"`, no hidden copy is drawn and no id is appended to `aria-labelledby`. While it
+ * is cut it is the tooltip above. Prefer `as="label"` for a cut text, so its whole wording is read
+ * once. A trigger that does not take focus on its own (a `span`, with no `tabIndex` of the child's)
+ * is given `tabIndex={0}` while it is cut, and only then, so a keyboard user reaches the full text;
+ * give that element the recipe's focus ring with its gap (`outline-none focus-visible:ring-2
+ * focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`). A
+ * natively focusable trigger keeps its own tab order. A trigger the shell cannot measure (a
+ * string, a fragment or nothing) is never cut, so the tooltip stays shut. A trigger cut by an
+ * ancestor's clip rather than by its own overflow is not seen as cut.
+ *
+ * A DISABLED CONTROL. A natively `disabled` control takes no focus and no pointer events, so a
+ * tooltip on it is unreachable by keyboard and does not open by pointer either. Two patterns, in
+ * this order: say why next to the control in text (a hint, as `RowActions` does for a disabled
+ * row); or keep the control focusable with `aria-disabled="true"` instead of `disabled`, refuse
+ * the action in its own handler, and give it the recipe's fade (`opacity-50`), which `Button`
+ * does not draw for `aria-disabled` today. Never wrap a disabled control in a focusable element
+ * to carry a tooltip.
+ *
  * WHERE IT GOES: `side` (default `top`), `align` (default `center`) and `sideOffset` (default 6)
  * are declared props, and the tooltip flips to the opposite side and shifts along the edge when
  * it would leave the viewport. It is portalled to `document.body` on the top layer of the scale
@@ -142,6 +170,7 @@ export function Tooltip({
     align = 'center',
     sideOffset = 6,
     delay = 500,
+    onlyWhenTruncated = false,
     className,
     trigger,
     content,
@@ -159,12 +188,26 @@ export function Tooltip({
     const wait = skipping ? 0 : delay;
 
     const nameId = useId();
+
+    // Whether the trigger's text is cut, whether it has been measured, and whether a cut trigger
+    // needs a tab stop of the shell's (decided once per element, before anything is written).
+    const [cut, setCut] = useState(false);
+    const [measured, setMeasured] = useState(false);
+    const [stop, setStop] = useState(false);
+    const [observed, setObserved] = useState<HTMLElement | null>(null);
+    const decidedFor = useRef<HTMLElement | null>(null);
+    /** Whether the tooltip is quiet because its text fits. */
+    const fits = onlyWhenTruncated && !cut;
+    /** Whether the tooltip is kept shut, by `disabled` or because its text fits. */
+    const shut = Boolean(disabled) || fits;
+
     const isTrigger = isValidElement(trigger) && trigger.type !== Fragment;
     let triggerChild: ReactNode = trigger;
     if (isTrigger) {
         const child = trigger as ReactElement<Record<string, unknown>>;
         const props: Record<string, unknown> = without(child.props, TRIGGER_STATE);
-        if (as === 'label') {
+        if (stop && cut) props.tabIndex = 0;
+        if (as === 'label' && !fits) {
             // The consumer's own names stay first and the hidden copy's id follows.
             const own = child.props['aria-labelledby'];
             props['aria-labelledby'] =
@@ -175,7 +218,7 @@ export function Tooltip({
         triggerChild = createElement(child.type, props);
     }
 
-    const shown = current && !disabled;
+    const shown = current && !shut;
 
     // This instance's own trigger and tooltip, never one found in the document: another
     // tooltip may be open at the same time.
@@ -183,6 +226,39 @@ export function Tooltip({
     const contentRef = useRef<HTMLElement | null>(null);
     const contentRefs = useComposedRef(contentRef, rest.ref as Ref<HTMLElement> | undefined);
     const lastAs = useRef(as);
+
+    // The measurement, on the trigger element itself, after every commit.
+    const childTabIndex = isTrigger
+        ? (trigger as ReactElement<Record<string, unknown>>).props.tabIndex !== undefined
+        : false;
+    const measure = useRef<() => void>(() => {});
+    useLayoutEffect(() => {
+        const run = () => {
+            const el = triggerRef.current;
+            setObserved(onlyWhenTruncated ? el : null);
+            if (!onlyWhenTruncated || !el) {
+                setCut(false);
+                return;
+            }
+            if (decidedFor.current !== el) {
+                decidedFor.current = el;
+                setStop(el.tabIndex < 0 && !childTabIndex);
+            }
+            setCut(el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
+            setMeasured(true);
+        };
+        // The observer reads the newest measurement, with the props of the last commit.
+        measure.current = run;
+        run();
+    });
+
+    // One observer on the trigger alone, only while the prop is on.
+    useEffect(() => {
+        if (!observed || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => measure.current());
+        observer.observe(observed);
+        return () => observer.disconnect();
+    }, [observed]);
 
     // A label is read once: the open tooltip is not also the trigger's description. The library
     // writes the description onto the trigger and a child cannot take it away (its own merge adds
@@ -217,12 +293,14 @@ export function Tooltip({
 
     // Disabling an open tooltip closes the shell's own state too, and reports it, so that enabling
     // it again does not show a tooltip nobody is on the trigger for.
+    // A tooltip whose text is found to fit is closed the same way, once it has been measured.
+    const closing = Boolean(disabled) || (onlyWhenTruncated && measured && !cut);
     useEffect(() => {
-        if (disabled && current) {
+        if (closing && current) {
             skipWindow.closed();
             setCurrent(false);
         }
-    }, [disabled, current, setCurrent]);
+    }, [closing, current, setCurrent]);
 
     return (
         <TooltipPrimitive.Provider delayDuration={wait} skipDelayDuration={0}>
@@ -230,7 +308,7 @@ export function Tooltip({
                 open={shown}
                 delayDuration={wait}
                 onOpenChange={(next) => {
-                    if (disabled) return;
+                    if (shut) return;
                     if (!next) skipWindow.closed();
                     setCurrent(next);
                 }}
@@ -242,7 +320,7 @@ export function Tooltip({
                 ) : (
                     triggerChild
                 )}
-                {as === 'label' ? (
+                {as === 'label' && !fits ? (
                     <span hidden id={nameId} data-slot="tooltip-name">
                         {content}
                     </span>

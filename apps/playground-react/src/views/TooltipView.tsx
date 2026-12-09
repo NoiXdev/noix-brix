@@ -5,6 +5,13 @@ import { FamilyPage } from '../components/FamilyPage';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
 import { until } from '../../../playground/src/lib/mediaDrive';
 
+/** The two job titles the cut demo shows in a 12rem box: one fits, one is cut. */
+const TITLES = ['Brake check', 'Front wheel truing and spoke tension check'];
+
+/** The recipe's focus ring, with its gap, for a cut text that takes focus. */
+const CUT_TEXT =
+    'block w-48 truncate rounded-sm text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
 const tips = (): number => document.querySelectorAll('[data-slot="tooltip"]').length;
 
 export function TooltipView() {
@@ -12,6 +19,12 @@ export function TooltipView() {
     const [driven, setDriven] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [note, setNote] = useState('');
+    const [ordered, setOrdered] = useState(false);
+    const [unavailableNote, setUnavailableNote] = useState('');
+
+    /** The press on an unavailable action: refused in its own handler, with a word on the page. */
+    const fitWheel = () =>
+        setUnavailableNote(ordered ? 'Fitting the wheel.' : 'The part is not on the shelf.');
 
     /**
      * A tooltip is portalled and drawn only while it is open, and nothing opens one from outside
@@ -156,34 +169,88 @@ export function TooltipView() {
                 </>
             }
             states={
-                <DemoBlock
-                    title="Disabled, driven from outside, and with no wait"
-                    note="`disabled` keeps it shut however the open state is set, and closes one that is
+                <>
+                    <DemoBlock
+                        title="Disabled, driven from outside, and with no wait"
+                        note="`disabled` keeps it shut however the open state is set, and closes one that is
                       open. The second is driven from outside by `open` and `onOpenChange`. The third has `delay` of 0: it
                       shows as the pointer arrives."
-                >
-                    <div className="flex flex-wrap items-center gap-6">
-                        <Tooltip
-                            disabled
-                            trigger={<Button variant="outline">Unavailable</Button>}
-                            content="Never shown"
-                        />
-                        <Tooltip
-                            open={driven}
-                            onOpenChange={setDriven}
-                            trigger={<Button variant="outline">Parts on the shelf</Button>}
-                            content="Counted on Monday mornings"
-                        />
-                        <Button variant="ghost" onClick={() => setDriven(!driven)}>
-                            {driven ? 'Close it' : 'Open it'}
-                        </Button>
-                        <Tooltip
-                            delay={0}
-                            trigger={<Button variant="outline">No wait</Button>}
-                            content="Shown as the pointer arrives"
-                        />
-                    </div>
-                </DemoBlock>
+                    >
+                        <div className="flex flex-wrap items-center gap-6">
+                            <Tooltip
+                                disabled
+                                trigger={<Button variant="outline">Unavailable</Button>}
+                                content="Never shown"
+                            />
+                            <Tooltip
+                                open={driven}
+                                onOpenChange={setDriven}
+                                trigger={<Button variant="outline">Parts on the shelf</Button>}
+                                content="Counted on Monday mornings"
+                            />
+                            <Button variant="ghost" onClick={() => setDriven(!driven)}>
+                                {driven ? 'Close it' : 'Open it'}
+                            </Button>
+                            <Tooltip
+                                delay={0}
+                                trigger={<Button variant="outline">No wait</Button>}
+                                content="Shown as the pointer arrives"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Only when cut"
+                        note="`onlyWhenTruncated` lets the tooltip exist only while its text is cut. The
+                      first title fits its 12rem box and says nothing; the second is cut, so it
+                      takes a tab stop and its tooltip, given `as` of `label`, names it with the
+                      whole title."
+                    >
+                        <ul className="grid gap-2" data-demo="only-when-cut">
+                            {TITLES.map((title) => (
+                                <li key={title}>
+                                    <Tooltip
+                                        onlyWhenTruncated
+                                        as="label"
+                                        trigger={<span className={CUT_TEXT}>{title}</span>}
+                                        content={title}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Explaining an unavailable action"
+                        note="A `disabled` button takes no focus and no pointer, so its tooltip could never
+                      open. This one stays focusable with `aria-disabled`, refuses the press in its
+                      own handler and takes the fade from the page (`opacity-50`)."
+                    >
+                        <div className="flex flex-wrap items-center gap-4">
+                            <Tooltip
+                                trigger={
+                                    <Button
+                                        variant="outline"
+                                        aria-disabled={ordered ? undefined : 'true'}
+                                        className={
+                                            ordered ? undefined : 'cursor-not-allowed opacity-50'
+                                        }
+                                        onClick={fitWheel}
+                                    >
+                                        Fit the new wheel
+                                    </Button>
+                                }
+                                content={
+                                    ordered ? 'Fits the wheel on bench 2' : 'Order the part first'
+                                }
+                            />
+                            <Button variant="ghost" onClick={() => setOrdered(!ordered)}>
+                                {ordered ? 'Send the part back' : 'Order the part'}
+                            </Button>
+                            <span className="text-muted-foreground text-sm" aria-live="polite">
+                                {unavailableNote}
+                            </span>
+                        </div>
+                    </DemoBlock>
+                </>
             }
             form={
                 <DemoBlock

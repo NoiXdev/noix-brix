@@ -2180,6 +2180,13 @@ Listed only so this file is not read as the whole picture.
   browser fires no pointer or focus events on a disabled control, so it cannot open one.
 - **The skip window is shared by every tooltip in the page**, including ones in different
   dialogs. A tooltip that opens within 300 ms of any other closing skips its wait.
+- **`onlyWhenTruncated` reads the trigger's own box only.** A trigger cut by an ancestor's clip
+  (an `overflow: hidden` parent, a scroller) and not by its own overflow is measured as fitting,
+  so its tooltip stays shut. The measurement was seen in jsdom with stubbed sizes, not in a
+  browser.
+- **A tooltip has no portal container yet.** Inside a native modal `<dialog>` (the browser's top
+  layer) a tooltip portalled to the body draws under the dialog; a per-instance target waits for
+  the package-wide portal target.
 
 ## Relative time: what the work did not see
 

@@ -13,6 +13,20 @@ const held = computed(() => (pinned.value ? true : undefined));
 const driven = ref(false);
 const dialogOpen = ref(false);
 const note = ref('');
+const ordered = ref(false);
+const unavailableNote = ref('');
+
+/** The two job titles the cut demo shows in a 12rem box: one fits, one is cut. */
+const titles = ['Brake check', 'Front wheel truing and spoke tension check'];
+
+/** The press on an unavailable action: refused in its own handler, with a word on the page. */
+function fitWheel(): void {
+    unavailableNote.value = ordered.value ? 'Fitting the wheel.' : 'The part is not on the shelf.';
+}
+
+/** The recipe's focus ring, with its gap, for a cut text that takes focus. */
+const CUT_TEXT =
+    'block w-48 truncate rounded-sm text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 const tips = (): number => document.querySelectorAll('[data-slot="tooltip"]').length;
 
@@ -166,6 +180,53 @@ const openStates: OpenState[] = [
                         </template>
                         <template #content>Shown as the pointer arrives</template>
                     </Tooltip>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Only when cut"
+                note="`only-when-truncated` lets the tooltip exist only while its text is cut. The
+                      first title fits its 12rem box and says nothing; the second is cut, so it
+                      takes a tab stop and its tooltip, given `as` of `label`, names it with the
+                      whole title."
+            >
+                <ul class="grid gap-2" data-demo="only-when-cut">
+                    <li v-for="title in titles" :key="title">
+                        <Tooltip only-when-truncated as="label">
+                            <template #trigger>
+                                <span :class="CUT_TEXT">{{ title }}</span>
+                            </template>
+                            <template #content>{{ title }}</template>
+                        </Tooltip>
+                    </li>
+                </ul>
+            </DemoBlock>
+            <DemoBlock
+                title="Explaining an unavailable action"
+                note="A `disabled` button takes no focus and no pointer, so its tooltip could never
+                      open. This one stays focusable with `aria-disabled`, refuses the press in its
+                      own handler and takes the fade from the page (`opacity-50`)."
+            >
+                <div class="flex flex-wrap items-center gap-4">
+                    <Tooltip>
+                        <template #trigger>
+                            <Button
+                                variant="outline"
+                                :aria-disabled="ordered ? undefined : 'true'"
+                                :class="ordered ? undefined : 'cursor-not-allowed opacity-50'"
+                                @click="fitWheel"
+                                >Fit the new wheel</Button
+                            >
+                        </template>
+                        <template #content>{{
+                            ordered ? 'Fits the wheel on bench 2' : 'Order the part first'
+                        }}</template>
+                    </Tooltip>
+                    <Button variant="ghost" @click="ordered = !ordered">
+                        {{ ordered ? 'Send the part back' : 'Order the part' }}
+                    </Button>
+                    <span class="text-muted-foreground text-sm" aria-live="polite">{{
+                        unavailableNote
+                    }}</span>
                 </div>
             </DemoBlock>
         </template>

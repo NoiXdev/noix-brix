@@ -75,6 +75,15 @@
             "source": "brix"
           },
           {
+            "name": "onlyWhenTruncated",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the tooltip exist only while its trigger's text is cut (its own overflow).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "open",
             "type": "boolean",
             "required": false,
@@ -300,6 +309,15 @@
             "required": false,
             "default": "500",
             "description": "Milliseconds the pointer rests on the trigger before the tooltip opens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onlyWhenTruncated",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the tooltip exist only while its trigger's text is cut (its own overflow).",
             "kind": "prop",
             "source": "brix"
           },

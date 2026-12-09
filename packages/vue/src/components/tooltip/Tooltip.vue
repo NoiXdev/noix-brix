@@ -7,6 +7,10 @@ import {
     getCurrentInstance,
     h,
     isVNode,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    onUpdated,
     ref,
     useId,
     watch,
@@ -57,6 +61,30 @@ import { skipWindow } from './skipWindow';
  * the topmost layer. `disabled` keeps it shut however the open state is driven, and closes one
  * that is open, at mount too.
  *
+ * ONLY WHILE THE TEXT IS CUT: `only-when-truncated` makes the tooltip exist only while its trigger
+ * is cut, for a text drawn with `truncate` or a `line-clamp` whose whole wording is the tooltip.
+ * The shell measures the trigger element itself (cut when `scrollWidth > clientWidth` or
+ * `scrollHeight > clientHeight`) after mount, after every render of the tooltip, and whenever that
+ * element's size changes (one `ResizeObserver`, on that element only; without the class, at mount
+ * and on render only). While it fits, the tooltip behaves as `disabled` does and says nothing at
+ * all: it does not open, an open one closes and reports it, no `aria-describedby` is written and,
+ * with `as="label"`, no hidden copy is drawn and no id is appended to `aria-labelledby`. While it
+ * is cut it is the tooltip above. Prefer `as="label"` for a cut text, so its whole wording is read
+ * once. A trigger that does not take focus on its own (a `span`, with no `tabindex` of the child's)
+ * is given `tabindex="0"` while it is cut, and only then, so a keyboard user reaches the full text;
+ * give that element the recipe's focus ring with its gap (`outline-none focus-visible:ring-2
+ * focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`). A
+ * natively focusable trigger keeps its own tab order. A trigger cut by an ancestor's clip rather
+ * than by its own overflow is not seen as cut.
+ *
+ * A DISABLED CONTROL. A natively `disabled` control takes no focus and no pointer events, so a
+ * tooltip on it is unreachable by keyboard and does not open by pointer either. Two patterns, in
+ * this order: say why next to the control in text (a hint, as `RowActions` does for a disabled
+ * row); or keep the control focusable with `aria-disabled="true"` instead of `disabled`, refuse
+ * the action in its own handler, and give it the recipe's fade (`opacity-50`), which `Button`
+ * does not draw for `aria-disabled` today. Never wrap a disabled control in a focusable element
+ * to carry a tooltip.
+ *
  * WHO OWNS THE OPEN STATE. `v-model:open` follows the user and lets the caller say otherwise.
  * `open` given with no `update:open` listener holds the tooltip as the caller says: hover,
  * focus, Escape and another tooltip opening change nothing, as with a controlled `open` in the
@@ -97,6 +125,8 @@ const props = withDefaults(
         sideOffset?: TooltipContentProps['sideOffset'];
         /** Milliseconds the pointer rests on the trigger before the tooltip opens. */
         delay?: number;
+        /** Lets the tooltip exist only while its trigger's text is cut (its own overflow). */
+        onlyWhenTruncated?: boolean;
     }>(),
     { as: 'description', side: 'top', align: 'center', sideOffset: 6, delay: 500 },
 );
@@ -105,6 +135,78 @@ const props = withDefaults(
 const open = defineModel<boolean>('open', { default: false });
 
 const nameId = useId();
+
+/**
+ * The trigger's element, set by the shell's ref on it. The ref runs on every patch of the
+ * trigger, so a text the trigger slot changes without a render of the shell is measured too,
+ * once the patch is in the document.
+ */
+let triggerEl: HTMLElement | null = null;
+let queued = false;
+function setTrigger(value: unknown): void {
+    triggerEl = value instanceof HTMLElement ? value : null;
+    if (!props.onlyWhenTruncated || queued) return;
+    queued = true;
+    void nextTick(() => {
+        queued = false;
+        track();
+    });
+}
+/** Whether the child gave a `tabindex` of its own, read as the trigger is wired. */
+let childTabIndex = false;
+/** Whether the trigger's text is cut, and whether it has been measured once. */
+const cut = ref(false);
+const measured = ref(false);
+/** Whether a cut trigger needs a tab stop of the shell's: decided once per element. */
+const stop = ref(false);
+let decidedFor: HTMLElement | null = null;
+
+/** Whether the tooltip is quiet because its text fits. */
+const fits = (): boolean => props.onlyWhenTruncated && !cut.value;
+/** Whether the tooltip is kept shut, by `disabled` or because its text fits. */
+const shut = (): boolean => props.disabled || fits();
+
+let observer: ResizeObserver | undefined;
+let observed: HTMLElement | null = null;
+
+function measure(): void {
+    const el = triggerEl;
+    if (!props.onlyWhenTruncated || !el) {
+        cut.value = false;
+        return;
+    }
+    if (decidedFor !== el) {
+        // Read before the shell writes anything on the element: its own tab order.
+        decidedFor = el;
+        stop.value = el.tabIndex < 0 && !childTabIndex;
+    }
+    cut.value = el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
+    measured.value = true;
+}
+
+/** One observer on the trigger alone, only while the prop is on. */
+function observe(): void {
+    const el = props.onlyWhenTruncated ? triggerEl : null;
+    if (el === observed) return;
+    observer?.disconnect();
+    observed = null;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    observer ??= new ResizeObserver(measure);
+    observer.observe(el);
+    observed = el;
+}
+
+function track(): void {
+    measure();
+    observe();
+}
+onMounted(track);
+onUpdated(track);
+onBeforeUnmount(() => {
+    observer?.disconnect();
+    observer = undefined;
+    observed = null;
+});
 const tipId = useId();
 
 const TRIGGER_STATE = [
@@ -136,8 +238,10 @@ function wired(nodes: VNode[], describedBy: (own: unknown) => string | undefined
         if (node.type === Fragment && Array.isArray(node.children)) {
             return wired(node.children as VNode[], describedBy);
         }
-        const clone = cloneVNode(node);
+        // The trigger's element, for the measurement: a ref of the shell's own beside the child's.
+        const clone = cloneVNode(node, { ref: setTrigger }, true);
         const own = { ...(node.props ?? {}) };
+        childTabIndex = own.tabindex !== undefined || own.tabIndex !== undefined;
         const labelled = own['aria-labelledby'] ?? own.ariaLabelledby;
         const described = own['aria-describedby'] ?? own.ariaDescribedby;
         for (const name of TRIGGER_STATE) delete own[name];
@@ -145,8 +249,9 @@ function wired(nodes: VNode[], describedBy: (own: unknown) => string | undefined
             ...own,
             'aria-describedby': describedBy(described),
             'aria-labelledby':
-                props.as === 'label' ? ids(labelled, nameId) : ids(labelled, undefined),
+                props.as === 'label' && !fits() ? ids(labelled, nameId) : ids(labelled, undefined),
         };
+        if (stop.value && cut.value) clone.props.tabindex = '0';
         // Make the renderer diff every prop and ignore the compiled list of dynamic ones, so the
         // removed names are not patched back (the popover shell's reasoning, unchanged).
         if (clone.patchFlag > 0) clone.patchFlag |= 16;
@@ -163,10 +268,7 @@ const Trigger: FunctionalComponent = (_props, { slots }) =>
     h(TooltipTrigger, { asChild: true }, () => [
         h(EngineChild, { asChild: true, consumer: {} }, () =>
             wired(slots.default?.() ?? [], (own) =>
-                ids(
-                    own,
-                    props.as === 'description' && open.value && !props.disabled ? tipId : undefined,
-                ),
+                ids(own, props.as === 'description' && open.value && !shut() ? tipId : undefined),
             ),
         ),
     ]);
@@ -218,8 +320,9 @@ function onOpenChange(next: boolean): void {
 // Disabling an open tooltip closes the shell's own state too, and reports it, so that enabling it
 // again does not show a tooltip nobody is on the trigger for. It runs at mount as well, so a
 // tooltip that mounts open and disabled is closed and reported at once.
+// A tooltip whose text is found to fit is closed the same way, once it has been measured.
 watch(
-    () => props.disabled,
+    () => props.disabled || (props.onlyWhenTruncated && measured.value && !cut.value),
     (now) => {
         if (now && open.value) onOpenChange(false);
     },
@@ -230,13 +333,13 @@ watch(
 <template>
     <TooltipProvider :delay-duration="wait()" :skip-delay-duration="0">
         <TooltipRoot
-            :open="open && !disabled"
+            :open="open && !shut()"
             :delay-duration="wait()"
-            :disabled="disabled"
+            :disabled="shut()"
             @update:open="onOpenChange"
         >
             <Trigger><slot name="trigger" /></Trigger>
-            <span v-if="as === 'label'" :id="nameId" hidden data-slot="tooltip-name"
+            <span v-if="as === 'label' && !fits()" :id="nameId" hidden data-slot="tooltip-name"
                 ><slot name="content"
             /></span>
             <TooltipPortal>

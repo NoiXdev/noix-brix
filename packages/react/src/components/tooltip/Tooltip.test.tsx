@@ -579,3 +579,235 @@ describe('Tooltip', () => {
         expect(ref.current).toBe(tip());
     });
 });
+
+describe('Tooltip, onlyWhenTruncated', () => {
+    /** The callbacks of every observer made, with what each one watches. */
+    const observers: Watcher[] = [];
+    class Watcher {
+        targets: Element[] = [];
+        constructor(public callback: (entries: { target: Element }[]) => void) {
+            observers.push(this);
+        }
+        observe(target: Element): void {
+            this.targets.push(target);
+        }
+        unobserve(): void {}
+        disconnect(): void {
+            this.targets = [];
+        }
+    }
+    /** The sizes the trigger reports, in place of a layout engine; every other element is 0. */
+    const size = { scroll: 100, client: 100, height: 20 };
+    const proto = HTMLElement.prototype;
+    const KEYS = ['scrollWidth', 'clientWidth', 'scrollHeight', 'clientHeight'] as const;
+    const saved = new Map(KEYS.map((key) => [key, Object.getOwnPropertyDescriptor(proto, key)]));
+
+    beforeEach(() => {
+        observers.length = 0;
+        size.scroll = 100;
+        size.client = 100;
+        size.height = 20;
+        vi.stubGlobal('ResizeObserver', Watcher);
+        for (const key of KEYS) {
+            Object.defineProperty(proto, key, {
+                configurable: true,
+                get(this: HTMLElement) {
+                    if (this.id !== 'trigger') return 0;
+                    if (key === 'scrollWidth') return size.scroll;
+                    if (key === 'clientWidth') return size.client;
+                    if (key === 'scrollHeight') return size.height;
+                    return 20;
+                },
+            });
+        }
+    });
+    afterEach(() => {
+        for (const key of KEYS) {
+            const descriptor = saved.get(key);
+            if (descriptor) Object.defineProperty(proto, key, descriptor);
+            else Reflect.deleteProperty(proto, key);
+        }
+    });
+
+    const LONG = 'Front wheel truing and spoke tension check';
+
+    /** A tooltip over a span that shows a job title, as a cut text is drawn. */
+    function SpanTip({
+        text = LONG,
+        tag = 'span',
+        triggerProps = {},
+        ...props
+    }: TipProps & { text?: string; tag?: 'span' | 'button'; triggerProps?: object }) {
+        const Tag = tag;
+        return (
+            <Tooltip
+                {...props}
+                trigger={
+                    <Tag id="trigger" className="truncate" {...triggerProps}>
+                        {text}
+                    </Tag>
+                }
+                content={text}
+            />
+        );
+    }
+
+    /** Fires the observer that watches the trigger, as a resize of it would. */
+    const resize = async (): Promise<void> => {
+        for (const observer of observers) {
+            if (observer.targets.includes(trigger())) {
+                act(() => observer.callback([{ target: trigger() }]));
+            }
+        }
+        await settle();
+    };
+
+    it('changes nothing when no new prop is given', async () => {
+        render(<Tip />);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        expect(document.body.contains(tip())).toBe(true);
+        expect(trigger().hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('stays shut and silent while the trigger fits', async () => {
+        render(<SpanTip onlyWhenTruncated as="label" />);
+        await settle();
+        focus();
+        hover();
+        await settle(600);
+        expect(tip()).toBeNull();
+        expect(trigger().getAttribute('aria-labelledby')).toBeNull();
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+        expect(document.querySelector('[data-slot="tooltip-name"]')).toBeNull();
+        expect(trigger().hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('stays shut while a button trigger fits, even on keyboard focus', async () => {
+        render(<SpanTip onlyWhenTruncated tag="button" />);
+        await settle();
+        focus();
+        await settle();
+        expect(tip()).toBeNull();
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+    });
+
+    it('opens while the trigger is cut, and becomes a tab stop', async () => {
+        size.scroll = 240;
+        render(<SpanTip onlyWhenTruncated as="label" />);
+        await settle();
+        expect(trigger().getAttribute('tabindex')).toBe('0');
+        const name = document.getElementById(trigger().getAttribute('aria-labelledby')!);
+        expect(name?.textContent).toBe(LONG);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+    });
+
+    it('takes a cut in height, as a clamped text is', async () => {
+        size.height = 60;
+        render(<SpanTip onlyWhenTruncated />);
+        await settle();
+        expect(trigger().getAttribute('tabindex')).toBe('0');
+    });
+
+    it('follows a resize: cut, then fits again', async () => {
+        const seen: boolean[] = [];
+        render(<SpanTip onlyWhenTruncated onOpenChange={(open) => seen.push(open)} />);
+        await settle();
+        expect(trigger().hasAttribute('tabindex')).toBe(false);
+        size.scroll = 240;
+        await resize();
+        expect(trigger().getAttribute('tabindex')).toBe('0');
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        size.scroll = 100;
+        await resize();
+        await settle();
+        expect(seen).toEqual([true, false]);
+        expect(tip()).toBeNull();
+        expect(trigger().hasAttribute('tabindex')).toBe(false);
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+    });
+
+    it('watches only the trigger, and lets go of it on unmount', async () => {
+        const view = render(<SpanTip onlyWhenTruncated />);
+        await settle();
+        const mine = observers.filter((observer) => observer.targets.includes(trigger()));
+        expect(mine).toHaveLength(1);
+        expect(mine[0]!.targets).toEqual([trigger()]);
+        view.unmount();
+        expect(mine[0]!.targets).toEqual([]);
+    });
+
+    it('keeps one observer under StrictMode', async () => {
+        render(
+            <StrictMode>
+                <SpanTip onlyWhenTruncated />
+            </StrictMode>,
+        );
+        await settle();
+        const watching = observers.filter((observer) => observer.targets.includes(trigger()));
+        expect(watching).toHaveLength(1);
+    });
+
+    it('measures again after the text changes at the same width', async () => {
+        size.scroll = 240;
+        const view = render(<SpanTip onlyWhenTruncated />);
+        await settle();
+        expect(trigger().getAttribute('tabindex')).toBe('0');
+        size.scroll = 80;
+        view.rerender(<SpanTip onlyWhenTruncated text="Bell" />);
+        await settle();
+        expect(trigger().hasAttribute('tabindex')).toBe(false);
+    });
+
+    it("leaves a focusable trigger's tab order alone", async () => {
+        size.scroll = 240;
+        render(<SpanTip onlyWhenTruncated tag="button" />);
+        await settle();
+        expect(trigger().hasAttribute('tabindex')).toBe(false);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+    });
+
+    it('keeps a tabIndex the child gives', async () => {
+        size.scroll = 240;
+        render(<SpanTip onlyWhenTruncated triggerProps={{ tabIndex: -1 }} />);
+        await settle();
+        expect(trigger().getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('stays shut when disabled although cut', async () => {
+        size.scroll = 240;
+        render(<SpanTip onlyWhenTruncated disabled />);
+        await settle();
+        hover();
+        await settle(600);
+        expect(tip()).toBeNull();
+    });
+
+    it('is never cut for a trigger it cannot measure', async () => {
+        size.scroll = 240;
+        render(<Tooltip onlyWhenTruncated defaultOpen trigger="Front wheel" content={LONG} />);
+        await settle();
+        expect(tip()).toBeNull();
+    });
+
+    it('measures at mount without ResizeObserver', async () => {
+        vi.stubGlobal('ResizeObserver', undefined);
+        size.scroll = 240;
+        render(<SpanTip onlyWhenTruncated />);
+        await settle();
+        expect(observers).toHaveLength(0);
+        expect(trigger().getAttribute('tabindex')).toBe('0');
+        // The positioning layer needs one to open; the shell measured without it.
+        vi.stubGlobal('ResizeObserver', Watcher);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+    });
+});

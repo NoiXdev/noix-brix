@@ -2079,6 +2079,23 @@ it with `as="label"`.
   `EngineChild` composes (`handlerOrder.test.ts`).
 - **No shipped family gains a tooltip here**, as the mockup's decision 5 proposed.
 
+**Added in stage 3, with no new look.**
+
+- **`onlyWhenTruncated`** lets a tooltip exist only while its trigger's text is cut. The shell
+  measures the trigger element itself (its own `scrollWidth` and `scrollHeight` against its client
+  box) after mount, after every render and from one `ResizeObserver` on that element. While the
+  text fits, the tooltip says nothing: it does not open, writes no `aria-describedby`, draws no
+  hidden copy with `as="label"`, and gives no tab stop. While it is cut, a trigger that does not
+  take focus on its own gets `tabindex="0"`, and the page gives it the recipe's ring with its gap.
+  The measurement is the shell's: `DescriptionList` and `Breadcrumbs` keep their own, unchanged.
+- **A disabled control**: both docblocks say that a natively `disabled` control cannot open a
+  tooltip (no focus, no pointer events), and give two patterns: the reason as text beside the
+  control, or `aria-disabled="true"` with the press refused in its own handler and the recipe's
+  `opacity-50` from the page. The playground shows the second. A focusable wrapper around a
+  disabled control is never the answer.
+- **No portal container.** A tooltip is still portalled to the body only; a per-instance target
+  waits for the package-wide one.
+
 **Not measured:** the contrast of the tooltip over a page was read from the gate, not from the
 playground's `?dev` instrument; see `docs/residuals.md`.
 
