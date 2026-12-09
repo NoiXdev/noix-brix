@@ -55,6 +55,7 @@ export { DescriptionList, type DescriptionItem } from './components/description-
 export { DiffView, type DiffHunk, type DiffLayout, type DiffLine } from './components/diff-view';
 export { JsonViewer, type JsonPath, type JsonViewerMask } from './components/json-viewer';
 export { LogViewer, type LogLine, type LogTone } from './components/log-viewer';
+export { DetailLayout } from './components/detail-layout';
 export { CodeSnippet, CopyButton, CopyField } from './components/copy';
 export {
     Box,
@@ -136,6 +137,7 @@ export {
 export { MorphSelect } from './components/morph-select';
 export { NavGroup, NavItem, NavSection, NavSidebar, type NavNode } from './components/nav';
 export { Pagination } from './components/pagination';
+export { PageHeader } from './components/page-header';
 export { PinField } from './components/pin-field';
 export { DurationField } from './components/duration-field';
 export { MoneyField } from './components/money-field';
@@ -151,9 +153,16 @@ export {
     type RowLinkAction,
     type RowMenuAction,
 } from './components/row-actions';
+export { SaveBar } from './components/save-bar';
 export { SearchSelect, type SearchSelectOption } from './components/search-select';
 export { MultiSelect, type MultiSelectOption } from './components/multi-select';
 export { TagInput } from './components/tag-input';
+export {
+    SectionNav,
+    type SectionNavEntry,
+    type SectionNavScroller,
+} from './components/section-nav';
+export { SettingsCard, SettingsRow, type SettingsRowSlotProps } from './components/settings';
 export { SegmentedChoice, type SegmentedOption } from './components/segmented-choice';
 export { RadioGroup, ChoiceCards, type RadioOption } from './components/radio-group';
 export {

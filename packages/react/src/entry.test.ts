@@ -122,6 +122,7 @@ describe('the root barrel', () => {
             'SectionContent',
             'SectionDescription',
             'SectionHeader',
+            'SectionNav',
             'SectionTitle',
             'SegmentedBar',
             'SegmentedChoice',

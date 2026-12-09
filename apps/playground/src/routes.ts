@@ -331,6 +331,12 @@ export const routes = [
         component: () => import('./views/StepperView.vue'),
     },
     {
+        path: '/section-nav',
+        name: 'section-nav',
+        meta: { nav: 'Section nav' },
+        component: () => import('./views/SectionNavView.vue'),
+    },
+    {
         path: '/dialog',
         name: 'dialog',
         meta: { nav: 'Dialog' },

@@ -101,6 +101,17 @@ describe('package exports', () => {
         expect(typeof barrel.fileIsImage).toBe('function');
     });
 
+    it('offers the in-page section rule from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.currentSection).toBe('function');
+        expect(typeof barrel.sectionInView).toBe('function');
+        expect(typeof barrel.followSection).toBe('function');
+        expect(typeof barrel.scrolledToEnd).toBe('function');
+        expect(typeof barrel.frameBarHeight).toBe('function');
+        expect(typeof barrel.customPropertyPixels).toBe('function');
+        expect(barrel.SECTION_LINE_SLACK).toBe(4);
+    });
+
     it('offers the icon group remapping from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.remapIconGroups).toBe('function');

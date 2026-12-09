@@ -21,6 +21,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/blocking-screen', family: 'blocking-screen' },
     { path: '/breadcrumbs', family: 'breadcrumbs' },
     { path: '/stepper', family: 'stepper' },
+    { path: '/section-nav', family: 'section-nav' },
     { path: '/button', family: 'button' },
     { path: '/build-stamp', family: 'build-stamp' },
     { path: '/status-dot', family: 'status-dot' },

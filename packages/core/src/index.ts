@@ -31,6 +31,7 @@ export * from './richEditorFeatures';
 export * from './rowDrafts';
 export * from './saveTextFile';
 export * from './safeHref';
+export * from './sectionSpy';
 export * from './sparkline';
 export * from './stepper';
 export * from './timeSeries';

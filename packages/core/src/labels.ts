@@ -966,6 +966,26 @@ export interface UiLabels {
     commentAttachments: string;
     /** The name of an attachment's link when its size is given. Carries `{name}` and `{size}`. */
     commentAttachmentName: string;
+    /** The in-page navigation's accessible name and its visible heading. */
+    sectionNavLabel: string;
+    /** The narrow in-page navigation's button; `{section}` is the section in view. */
+    sectionNavCurrent: string;
+    /** A save bar's name, and its status while a form has unsaved changes. */
+    saveBarLabel: string;
+    /** A save bar's status while the form is being saved. */
+    saveBarSaving: string;
+    /** A save bar's status once the form is saved. */
+    saveBarSaved: string;
+    /** A save bar's status when saving failed. `{error}` is the reason. */
+    saveBarError: string;
+    /** A save bar's save button. */
+    saveBarSave: string;
+    /** A save bar's button that saves and leaves the form. */
+    saveBarSaveClose: string;
+    /** A save bar's button that drops the unsaved changes. */
+    saveBarDiscard: string;
+    /** A save bar's save button after saving failed. */
+    saveBarRetry: string;
 }
 
 /**
@@ -1478,6 +1498,16 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     codeEditorProblemsMore: 'and {count} more',
     commentAttachments: 'Attachments',
     commentAttachmentName: '{name}, {size}',
+    sectionNavLabel: 'On this page',
+    sectionNavCurrent: 'On this page: {section}',
+    saveBarLabel: 'Unsaved changes',
+    saveBarSaving: 'Saving…',
+    saveBarSaved: 'Saved',
+    saveBarError: 'Could not save: {error}',
+    saveBarSave: 'Save',
+    saveBarSaveClose: 'Save and close',
+    saveBarDiscard: 'Discard',
+    saveBarRetry: 'Try again',
 });
 
 /** Fills `{name}` placeholders in a label template; an unknown placeholder stays as written. */

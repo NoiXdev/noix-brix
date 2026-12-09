@@ -4143,3 +4143,113 @@ and on a card.
 - **Focus.** A pill that goes while focus is on it, by its button or because the page dropped it,
   hands focus to the next pill, else the previous one (the chip's own rule), else to Reset, the same
   in both packages; when the pills and Reset go, to the first input of the `search` slot.
+
+## Section nav (`stage-3c-page-and-shell.html`, "SectionNav")
+
+Shipped as the page draws alternative A (O5) in both packages: a `nav` named "On this page" (the
+label contract's `sectionNavLabel`) with the same words as its heading (`text-[11px] font-bold
+tracking-[0.08em] uppercase`, `--muted-foreground`), and a list hanging off a 2px `--border` rule
+(`border-s-2`). The current entry takes a 2px `--primary` bar on the rule (`-ms-0.5` and its own
+`border-s-2`), `--foreground` and weight 600; the rest are `--muted-foreground`, `--foreground` on
+hover. A badge is the shipped `Badge` in its tone at the row's end. Below `lg` the nav is one 36px
+button in the flow ("On this page: Brakes", the prefix in `--muted-foreground`, the section at
+weight 600, a trailing `CaretGlyph`) that opens the shipped menu with the sections as radio rows.
+The button starts with the page's note glyph (`FileTextIcon`, the icon family's page with a folded
+corner and two lines, 16px, `--muted-foreground`). The menu opens with the current section's row
+highlighted and focused, by key and by pointer alike, as the page's open sample draws it.
+
+No contract change. A row's badge sits on an opaque `bg-popover` ground in the badge's shape
+(`rounded-full`), so on a highlighted row its wash is still read over `--popover`, which the
+badge tones' existing popover entries hold, and never over the row's `--accent`.
+
+**Where it departs from the page.**
+
+- **The section's name on the narrow button is weight 600**, where the page writes a `<b>` (700):
+  600 is the current entry's weight in the wide form, so the two forms say "current" alike.
+- **The narrow menu's highlighted row** is the menu's own `--accent` row with its inset ring, and
+  its check is the radio row's tick at the end; the page draws a "current" hint word instead of the
+  tick. The tick is what a `MenuRadioItem` draws, and a hint word would need a row shape the menu
+  does not have.
+
+## Detail layout (`stage-3c-page-and-shell.html`, "Page parts", "Detail layout")
+
+Shipped as the page draws it (C45.4) in both packages: a grid of a 200px column and the rest
+(`grid-cols-[200px_minmax(0,1fr)] items-start gap-7`), the column `sticky` at
+`top-[calc(var(--brix-frame-bar-height,0px)+8px)]`, the main column `min-w-0`. Below `stackBelow`
+(`lg`) it is `grid grid-cols-[minmax(0,1fr)] gap-4`, the column first, `min-w-0` and not sticky. It draws no colour, so no pairing.
+
+**Where it departs from the page.** The page draws the column at 170px inside its narrower review
+cards and at 200px in its own section (`.x-dl`); the family takes the 200px the section names. A
+column without content (no slot, or one that renders nothing) is not drawn at all.
+
+## Page header (`stage-3c-page-and-shell.html`, "Page parts", "Page header")
+
+Shipped as the page draws it (C45.2) in both packages: `data-slot="page-head"` (`flex flex-wrap
+items-start gap-x-4 gap-y-3`, `p-3.5` on a phone and `px-[18px] py-4` from `sm`) holding
+`data-slot="page-identity"` (`basis-full`, so the actions always go under it on a phone, and
+`basis-[280px]` from `sm`) and the actions in a `div` with no `data-slot`, so every page rule in
+`density.css` takes it unchanged. The back link is 12.5px `--muted-foreground` with a leading left
+caret, `--foreground` and underlined on hover; the heading is 19px on a phone and 22px from `sm`,
+weight 700, `--foreground`, wrapping anywhere and isolated in a `bdi`; the badges sit beside it in
+one line `div`, outside the heading element, as the page draws them; the description 13.5px
+`--muted-foreground` at most 70ch. The tabs render under the head inside a wrapper
+`data-slot="page-header"`, composed as `Tabs kind="links"` (the page draws links with
+`aria-current="page"`), their inline padding the head's at every page density. Every ink is an
+entry already (`--muted-foreground` and `--foreground` on the page and on a card), so no contract
+change.
+
+**Where it departs from the page.**
+
+- **The density sizes live in the family's own classes as well.** `density.css` names the
+  identity's `h1`, so the family gives any `titleAs` the same compact and dense heading size (1rem
+  and 0.9375rem), and the head's and the tabs' padding the same values, a second place those
+  figures live until Task 20's rules name them (`docs/residuals.md`).
+
+## Settings row and card (`stage-3c-page-and-shell.html`, "Settings row and the save bar")
+
+Shipped as the page draws it (C45.3) in both packages: a row of two columns
+(`minmax(0,1fr)` and `minmax(0,1.1fr)`, `gap-x-8`), the label at 13.5px weight 500 and its hint at
+12px `--muted-foreground` on the left, the control on the right, `--border` rules between rows,
+one column below `sm`. The error is 12px `--destructive` under the control. The card is the shipped
+`Card` without its gap and block padding, its heading 15px weight 600. Every ink is an entry
+already, so no contract change.
+
+**Where it departs from the page.**
+
+- **The card does not clip.** The page's card is `overflow:hidden`; the family's is
+  `overflow-visible`, because a clipping card holds a sticky `SaveBar` in place, and the bar rounds
+  its own lower corners instead.
+- **The label is a real `<label>`** (the shipped `Label`), where the page draws a `div` with an id;
+  the id is kept, so a switch is still named by `aria-labelledby`.
+- **The error is `role="alert"`**, as `FormField`'s is, which the page does not say.
+- **The line under the label is `hint`, at 12px**, where the page draws it at 12.5px: the prop,
+  its `-hint` id suffix and its size are `FormField`'s, so the two families read as one rule.
+
+## Save bar (`stage-3c-page-and-shell.html`, "Settings row and the save bar", alternative A)
+
+Shipped as the page draws alternative A (O7) in both packages: docked as the card's last row,
+`sticky bottom-0` on layer 10, `--card` under a `--border` rule with the page's upward shadow and the
+card's lower radius. The status is 12.5px `--muted-foreground`: a 7px `--warning` dot and "Unsaved
+changes", a small spinner and "Saving…", a `--success` tick and "Saved", a `--destructive` alert
+glyph and "Could not save: …" in `--destructive`. The buttons sit at the end: Discard, Save and
+close (outline), Save (solid), all `sm`. Every ink and mark is an entry already (`--warning` and
+`--success` against a card are enforced indicators), so no contract change.
+
+**Where it departs from the page.**
+
+- **Discard is `ghost`**, as the page draws it, where the plan wrote `outline`.
+- **Saved draws no buttons and an error offers Discard and Try again only**, as the page's three
+  state samples do; "Save and close" is drawn while dirty and while saving.
+- **The root is the region.** The plan describes a wrapper holding a separate bar; the family's root
+  is always rendered and takes the region role and the bar's look while shown, so the status line
+  is one element in every state and the wrapper adds no box.
+- **An error with no reason** reads the label up to its reason ("Could not save"), which the page
+  does not draw.
+- **While saving, the submits are busy rather than disabled** (`Button`'s `loading`: full strength
+  with its spinner, `aria-busy`, presses ignored), so the button pressed keeps the focus; Discard is
+  disabled. The page draws the saving sample's buttons faded.
+- **"Save and close" is a `type="button"`** that submits the form through a hidden submit button of
+  the value `save-close`, so Save is the form's first submit and Enter in a field presses it; the
+  drawn order, and the tab order, are the page's.
+- **The buttons wrap and end-align** (`flex-wrap justify-end`), so the German labels fit at 375px,
+  and the bar pads its foot by `env(safe-area-inset-bottom)`.

@@ -237,6 +237,23 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `steps` (`--primary` at five strengths), and a segment's `role` overrides either. `label` and
   `total` draw a head, `unit` and `format` write the values, `size` is `sm` (10px) or `md` (14px).
   With `legend={false}` the bar is an image named by its parts. It does not use the chart library.
+- `SaveBar`: the docked bar at a form's foot, by `state` (`dirty`, `saving`, `saved` for `savedFor` ms,
+  `error` with its reason): Discard (`onDiscard`), and Save, Save and close and Try again as submits
+  named `intent`. The polite status line is always mounted.
+- `SectionNav`, with the type `SectionNavEntry`: links to the sections of one long page, marking
+  the section in view with `aria-current="location"`. The sections are data (`{ id, label, badge?
+}`); following a link scrolls there, focuses the section's heading and replaces the hash.
+  `current`, `defaultCurrent` and `onCurrentChange` follow the section in view; below `narrowBelow`
+  (`lg`) it is one button that opens a menu of the sections.
+- `DetailLayout`: a record page's two columns, a 200px `nav` column (a `SectionNav`, or facts) that
+  sticks under the frame's bar beside the main column (`children`). Below `stackBelow` (`lg`) the
+  two stack, the column first; give the section nav the same breakpoint.
+- `PageHeader`: the head of a record or settings page, a real `h1` (`titleAs`) with `badges` beside
+  it but outside it, a `description`, `actions` and `tabs`, and a back link to `backTo` with the words
+  `backLabel`, which `onNavigate(to, event)` routes. It keeps the page-density hooks.
+- `SettingsRow` and `SettingsCard`: a setting's label and hint beside its control and an error under
+  it, `children(field)` taking the wiring (`attrs`, and `labelId` for a switch); a card of rows under
+  a heading, unclipped so that a `SaveBar` in its `footer` can stick.
 - `Sparkline`: a word-sized trend line with no axes, drawn as plain SVG from a list of numbers in
   which `null` is a gap. Its size is its box (`className="h-5 w-24"`), `color` names a custom
   property (default `--series-1`), and it is named by `label` plus a summary it computes, or hidden

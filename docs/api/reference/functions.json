@@ -2546,6 +2546,64 @@
         "types": ["SafeHrefUse"]
       },
       {
+        "id": "section-spy",
+        "title": "Section spy",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "currentSection",
+            "kind": "function",
+            "signature": "(entries: readonly SectionTop[], line: number, atEnd: boolean) => string | null",
+            "value": null,
+            "description": "The section an in-page navigation marks as the one in view. `entries` are the listed sections that have an element, in list order, each with its element's top edge in viewport pixels (as `getBoundingClientRect().top` gives it); `line` is the observer line, in pixels below the viewport's top. The answer is the last entry whose top is at or above the line; when none has reached it, the first; and when `atEnd` (the page is scrolled to its end), the last entry, whether its top reached the line or not, so a short last section can still be marked. `null` for an empty list. Touches neither `window` nor `document`."
+          },
+          {
+            "name": "customPropertyPixels",
+            "kind": "function",
+            "signature": "(element: Element, name: string) => number",
+            "value": null,
+            "description": "A custom property of `element`, read as a number of pixels (`48px` and `48` both read 48); 0 when it is not set or does not start with a number. Another unit is not converted: `3rem` reads 3."
+          },
+          {
+            "name": "followSection",
+            "kind": "function",
+            "signature": "(id: string, line: number, scroller?: SectionScroller) => HTMLElement | null",
+            "value": null,
+            "description": "Follows a section: scrolls `scroller` (the window when `null`) so that the top of the element with `id` lands on `line` (smoothly, or at once under reduced motion, whatever the page's own `scroll-behavior`), focuses the element's first heading (else the element), giving it `tabindex=\"-1\"` if it has none, and replaces the URL's hash with `history.replaceState`, keeping the entry's `history.state`, so Back leaves the page and a router keeps what it stored there. The element's own `scroll-margin-top` is not used: `line` is. Returns the element focused, or `null`, having done nothing, when the id names no element or its element draws no box (`display: none`, `hidden`)."
+          },
+          {
+            "name": "frameBarHeight",
+            "kind": "function",
+            "signature": "(element: Element) => number",
+            "value": null,
+            "description": "The frame bar's height, read from the `--brix-frame-bar-height` custom property on `element` (the frame writes it on its root, and it inherits), in pixels; 0 when it is not set."
+          },
+          {
+            "name": "scrolledToEnd",
+            "kind": "function",
+            "signature": "(scroller?: SectionScroller) => boolean",
+            "value": null,
+            "description": "Whether `scroller` (the window when `null`) can scroll and is scrolled to its end, within two pixels. A scroller whose content fits is never at its end, so a page that does not scroll marks its sections by the ordinary rule."
+          },
+          {
+            "name": "SECTION_LINE_SLACK",
+            "kind": "constant",
+            "signature": "number",
+            "value": "4",
+            "description": "How far below the observer line a section's top may sit and still count as past it, in pixels. A followed section lands on the line, and a browser may land it a fraction of a pixel short; a section whose `scroll-margin-top` equals the line lands there too when the browser jumps to it."
+          },
+          {
+            "name": "sectionInView",
+            "kind": "function",
+            "signature": "(ids: readonly string[], line: number, scroller?: SectionScroller) => string | null",
+            "value": null,
+            "description": "The section in view among `ids`, as `currentSection` decides it, with each top measured from `scroller`'s top edge (the viewport's for the window), `SECTION_LINE_SLACK` pixels of room under `line`, and `scrolledToEnd` for the end. An id with no element, or whose element draws no box (`display: none`, `hidden`), is skipped; `null` when none is left. Without `IntersectionObserver`, which jsdom and the server lack, the first section left is current."
+          }
+        ],
+        "types": ["SectionScroller", "SectionTop"]
+      },
+      {
         "id": "sparkline",
         "title": "Sparkline",
         "family": null,

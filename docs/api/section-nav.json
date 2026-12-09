@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "family": "section-nav",
+  "title": "Section nav",
+  "group": "Structure & overlays",
+  "summary": "An in-page navigation: links to the sections of one long page, marking the one in view.",
+  "playground": {
+    "vue": "/section-nav",
+    "react": "/section-nav"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SectionNav",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Links to the sections of one long page, marking the section in view with `aria-current=\"location\"`. A `nav` named by `label` (\"On this page\"), with that label as its visible heading and a list of ordinary links to `#<id>` hanging off a 2px `--border` rule; the current entry takes a 2px `--primary` bar on the rule, `--foreground` and weight 600. It draws no layer and does not stick: `sticky` is the job of the column it sits in (`DetailLayout`'s nav column does it).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "sections",
+            "type": "SectionNavEntry[]",
+            "required": true,
+            "default": null,
+            "description": "The sections, in page order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The `nav`'s accessible name and its visible heading. Defaults to the label contract's `sectionNavLabel`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "offset",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The observer line, in pixels below the viewport's top. Defaults to the frame bar's height plus 8, else 8.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "narrowBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "SECTION_NAV_NARROW",
+            "description": "Below this breakpoint the nav is one button that opens a menu.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "current",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The section shown as current. Without it the nav shows what it computes.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:current"],
+        "events": [
+          {
+            "name": "update:current",
+            "payload": "id: string",
+            "description": "The section the nav computed as the one in view, each time it changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["SectionNavEntry"],
+    "example": "<script setup lang=\"ts\">\nimport { SectionNav, type SectionNavEntry } from '@noix-dev/brix-vue';\n\nconst sections: SectionNavEntry[] = [\n    { id: 'overview', label: 'Overview' },\n    { id: 'brakes', label: 'Brakes' },\n    {\n        id: 'drivetrain',\n        label: 'Drivetrain',\n        badge: { text: '2', tone: 'warning', label: '2 open questions' },\n    },\n];\n</script>\n\n<template>\n    <SectionNav :sections=\"sections\" />\n    <section id=\"overview\"><h2>Overview</h2></section>\n    <section id=\"brakes\"><h2>Brakes</h2></section>\n    <section id=\"drivetrain\"><h2>Drivetrain</h2></section>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SectionNav",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Links to the sections of one long page, marking the section in view with `aria-current=\"location\"`. A `nav` named by `label` (\"On this page\"), with that label as its visible heading and a list of ordinary links to `#<id>` hanging off a 2px `--border` rule; the current entry takes a 2px `--primary` bar on the rule, `--foreground` and weight 600. It draws no layer and does not stick: `sticky` is the job of the column it sits in (`DetailLayout`'s nav column does it).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "sections",
+            "type": "SectionNavEntry[]",
+            "required": true,
+            "default": null,
+            "description": "The sections, in page order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The `nav`'s accessible name and its visible heading. Defaults to the label contract's `sectionNavLabel`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "offset",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The observer line, in pixels below the viewport's top. Defaults to the frame bar's height plus 8, else 8.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "narrowBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "SECTION_NAV_NARROW",
+            "description": "Below this breakpoint the nav is one button that opens a menu.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "current",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The section shown as current. Without it the nav shows what it computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultCurrent",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The section shown before the nav has computed one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCurrentChange",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The section the nav computed as the one in view, each time it changes.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["SectionNavEntry"],
+    "example": "import { SectionNav, type SectionNavEntry } from '@noix-dev/brix-react';\n\nconst sections: SectionNavEntry[] = [\n    { id: 'overview', label: 'Overview' },\n    { id: 'brakes', label: 'Brakes' },\n    {\n        id: 'drivetrain',\n        label: 'Drivetrain',\n        badge: { text: '2', tone: 'warning', label: '2 open questions' },\n    },\n];\n\nexport function Example() {\n    return (\n        <>\n            <SectionNav sections={sections} />\n            <section id=\"overview\">\n                <h2>Overview</h2>\n            </section>\n            <section id=\"brakes\">\n                <h2>Brakes</h2>\n            </section>\n            <section id=\"drivetrain\">\n                <h2>Drivetrain</h2>\n            </section>\n        </>\n    );\n}\n"
+  }
+}

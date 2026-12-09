@@ -499,5 +499,15 @@
   "moneyFieldNegative": "Der Betrag darf nicht negativ sein.",
   "moneyFieldAtMost": "Höchstens {amount}.",
   "moneyFieldAtLeast": "Mindestens {amount}.",
-  "moneyFieldUnreadable": "Geben Sie einen Betrag wie {example} ein."
+  "moneyFieldUnreadable": "Geben Sie einen Betrag wie {example} ein.",
+  "sectionNavLabel": "Auf dieser Seite",
+  "sectionNavCurrent": "Auf dieser Seite: {section}",
+  "saveBarLabel": "Ungespeicherte Änderungen",
+  "saveBarSaving": "Wird gespeichert…",
+  "saveBarSaved": "Gespeichert",
+  "saveBarError": "Nicht gespeichert: {error}",
+  "saveBarSave": "Speichern",
+  "saveBarSaveClose": "Speichern und schließen",
+  "saveBarDiscard": "Verwerfen",
+  "saveBarRetry": "Erneut versuchen"
 }

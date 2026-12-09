@@ -499,5 +499,15 @@
   "moneyFieldNegative": "The amount cannot be negative.",
   "moneyFieldAtMost": "At most {amount}.",
   "moneyFieldAtLeast": "At least {amount}.",
-  "moneyFieldUnreadable": "Type an amount such as {example}."
+  "moneyFieldUnreadable": "Type an amount such as {example}.",
+  "sectionNavLabel": "On this page",
+  "sectionNavCurrent": "On this page: {section}",
+  "saveBarLabel": "Unsaved changes",
+  "saveBarSaving": "Saving…",
+  "saveBarSaved": "Saved",
+  "saveBarError": "Could not save: {error}",
+  "saveBarSave": "Save",
+  "saveBarSaveClose": "Save and close",
+  "saveBarDiscard": "Discard",
+  "saveBarRetry": "Try again"
 }

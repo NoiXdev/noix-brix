@@ -1911,8 +1911,8 @@ code:
   pins the bare click.
 - **The families that draw a `to` link take one prop the Vue families do not.** The Vue row
   resolves the application's router link and the React package knows no router, so `NavSidebar`
-  (and a lone `NavItem`), `Breadcrumbs`, `StatTile`, `TimerChip` and `UserMenu` take
-  `onNavigate(to, event)`: called for a primary press without modifier keys on a link with `to`
+  (and a lone `NavItem`), `Breadcrumbs`, `StatTile`, `TimerChip`, `UserMenu` and `PageHeader` (its
+  back link, `backTo`) take `onNavigate(to, event)`: called for a primary press without modifier keys on a link with `to`
   and no `target` other than `_self`, after the consumer's own `onClick` and not when that
   prevented the default. The consumer cancels the event and routes. In the navigation it reaches
   every row the column draws, in the drawer and in every flyout panel (`docs/residuals.md`). A

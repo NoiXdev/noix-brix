@@ -4217,3 +4217,84 @@ workspace suite hides the scripts suite, which is how two commits of the editors
 with `component-api.test.mjs` failing. The script is left as it is; a gate run is therefore made
 per package (`pnpm -r --no-bail test`, then the scripts suite on its own), and a red workspace is
 never read as saying anything about the scripts.
+
+## Section nav: what the work did not see
+
+- **The marker moving was not seen.** The work was done without a browser: the observer, the scroll
+  and `scrollend` checks and the page-end rule are driven by a stand-in observer, stubbed element
+  tops and a stubbed `scrollTo` in both suites and in core's. Smooth scrolling and its stop under
+  reduced motion are asserted as the options passed to `scrollTo`, not watched.
+- **An inner scroller is followed only when it is named.** The nav watches the window unless it is
+  given `scroller`; given one, the observer's root, the scroll listeners, the page-end rule and the
+  follow are that element's. A page that does not scroll at all is never at its end, so it marks
+  by the line alone and does not mark the last section for good.
+- **The observer is built once per id list and scroller** (`offset`'s value, a frame bar measured
+  later, and a section whose element mounts after the nav do not rebuild it); the scroll check
+  reads fresh values, so the answer is right at the next scroll. A custom property is read with
+  `parseFloat`, so a value not in pixels misreads (`3rem` is 3).
+- **The marker during and after a follow** walks every section a smooth scroll passes, and a
+  section followed near the page's end can settle under the page-end rule on the last one, focus
+  on the followed heading (owner item: hold the followed id until the next user scroll).
+- **Two sections whose tops are under 4px apart** mark as one: following the first lands it on the
+  line, where the second is inside the 4px slack too, so the second is marked.
+- **A `scroll-margin-top` more than 4px over `offset`** marks the previous section after the
+  browser's own jump to `#<id>` (a load, a link opened in a new tab): 64 against 56 marks the one
+  before, 60 the right one. A follow from the nav lands on the line and is not affected.
+- **React's `followsHere` restates `lib/linkPress.ts`'s `followsInPlace`** plus the prevented test.
+- **A page with more sections than fit beside the content** (the nav's own scroller inside its
+  sticky box, with the ring room) is not drawn; the page lists it under "Needs a mockup".
+
+## Detail layout: what the work did not see
+
+- **The sticky column was not seen sticking.** No browser: the class is asserted, not watched, and
+  a column taller than the viewport (a long nav) scrolls away with the page instead of scrolling on
+  its own, which the page lists under "Needs a mockup".
+
+## Page header: what the work did not see
+
+- **The density rules were not watched taking the header.** The DOM shape the selectors in
+  `density.css` name is asserted in both suites; the compact and dense paddings were not seen in a
+  browser.
+- **The back link in Vue is a `RouterLink` where one is registered**, so a press is the router's;
+  the React link routes only through `onNavigate`, and without it is a plain anchor.
+
+- **The density rules for the header are Task 20's.** `density.css` names the identity's `h1`; the
+  family's own classes give any `titleAs` and the tabs' padding the same compact and dense values,
+  which is a second place those figures live until the rules name them. With no back link the
+  heading's line is the identity's first child and takes the 11px meant for the back link, so plain
+  text in `badges` shrinks there (a `Badge` sizes itself).
+- **Dense density puts the back link, the title and the description on one baseline row.** Nobody
+  has seen it (owner item).
+- **Right to left: the back caret is not mirrored**, as no family's caret is, and a title that
+  starts with a neutral character takes the line's direction inside its `bdi` (`dir="auto"` on the
+  heading is the later cure).
+
+## Settings: what the work did not see
+
+- **The stacking below `sm` was not seen.** The classes are asserted; the 375px layout was not
+  looked at in a browser.
+- **A row hands no `required` or `disabled`.** `attrs` has the form field's shape, but the row has
+  neither prop, so those keys never appear; a disabled setting is the control's own `disabled`.
+
+## Save bar: what the work did not see
+
+- **The bar was not seen sticking.** Its `sticky bottom-0` is asserted; that it sticks to the
+  viewport's foot inside a `SettingsCard` (which is `overflow-visible` for it) and nowhere else was
+  not watched in a browser, and an ancestor that clips stops it, as it stops any sticky part.
+- **What a screen reader says was not heard.** The status line is always mounted and changes in
+  place; whether "Saved" and the error are announced in each reader was not checked.
+- **The React timer restarts when `savedFor` changes** while the bar says "Saved"; the Vue one keeps
+  the time it started with.
+- **The focus moving to the bar was not seen in a browser.** When the focused button leaves (Saved
+  draws none), the root takes the focus (`tabindex="-1"`) and is named "Saved" while it says so;
+  after a failed "Save and close" the focus goes to Try again. When Saved then expires the focus
+  stays on the now empty, unnamed root. Whether Saved should keep a focus target, or the focus return to the form,
+  is an owner item. React tracks the focus with its focus events, and a blur whose target has left
+  the document does not count as leaving.
+- **The reasonless error is cut from the label with a pattern**: "Could not save: {error}" with the
+  reason and its colon removed. A catalogue whose wording does not end in the reason breaks it; an
+  eleventh key for the reasonless error is the owner's.
+- **A consumer `class` stays on the root while `clean`**, where nothing is drawn.
+- **A bar outside a `<form>` does nothing on Save**, and only the docblock says so (owner item: a
+  `save` event for a page with no form).
+- **The 375px wrap of the German buttons was not seen**; the classes are asserted.

@@ -94,6 +94,12 @@ import StatTile from './components/stat-tile/StatTile.vue';
 import Sparkline from './components/sparkline/Sparkline.vue';
 import Spinner from './components/spinner/Spinner.vue';
 import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
+import SaveBar from './components/save-bar/SaveBar.vue';
+import SettingsCard from './components/settings/SettingsCard.vue';
+import SettingsRow from './components/settings/SettingsRow.vue';
+import PageHeader from './components/page-header/PageHeader.vue';
+import DetailLayout from './components/detail-layout/DetailLayout.vue';
+import SectionNav from './components/section-nav/SectionNav.vue';
 import ColourPicker from './components/colour-picker/ColourPicker.vue';
 import IconPicker from './components/icon-picker/IconPicker.vue';
 import NotificationList from './components/notification-list/NotificationList.vue';
@@ -1970,6 +1976,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     containers: 'Box and Section are bare divs: no listener of their own.',
     'description-list':
         'The root is a bare div: no listener of its own. The copy buttons inside it are the copy family, which is measured there.',
+    'detail-layout':
+        "Two divs around the slots; a consumer's listener lands on the root, which has none of its own.",
     'file-preview': 'A div around an image whose own listener is on the image, not on the root.',
     'form-field': "A div around the field: no listener of its own; the field is the consumer's.",
     frames: 'The three frames are bare divs: no listener of their own.',
@@ -1977,11 +1985,19 @@ const NO_OWN_HANDLER: Record<string, string> = {
         'The root is a bare div: no listener of its own. The fold buttons inside the region are private, and the copy buttons are the copy family, which is measured there.',
     icon: "Thirty svg wrappers that bind the caller's attributes last and own no listener.",
     keycap: 'A span of kbd elements: no listener of its own.',
+    'page-header':
+        "Divs, a heading and a link drawn through the door; a consumer's listener lands on the wrapper, which has none of its own.",
     'record-avatar':
         'A div with an image or initials: no listener on the element a consumer reaches.',
+    'save-bar':
+        "A wrapper around the status and the buttons; a consumer's listener lands on the root, which has none of its own (Discard's is on its button).",
     session:
         'The idle timer is a bare div. The dialogs are two Dialog parts in a fragment root, so a consumer listener lands on no element (Vue warns): there is no same-element order to keep.',
     'segmented-bar': 'A bar and a legend with no listener; a consumer listener lands on the root.',
+    'section-nav':
+        "A consumer's listener lands on the nav, which has none of its own: the links' and the narrow trigger's are inside it.",
+    settings:
+        "A row and a card around the slots; a consumer's listener lands on the root of each, which has none of its own.",
     sparkline: 'One svg with no listener of its own; a consumer listener is its only one.',
     spinner: 'One svg, or a status span around it and its words: no listener of its own on either.',
     table: "The table's parts are bare table elements: no listener of their own.",
@@ -2156,6 +2172,7 @@ describe('where a part has no own handler', () => {
             box: () => h(Box, onAll(NO_OWN_EVENTS), () => 'x'),
             section: () => h(Section, onAll(NO_OWN_EVENTS), () => 'x'),
         },
+        'detail-layout': { layout: () => h(DetailLayout, onAll(NO_OWN_EVENTS), () => 'x') },
         'file-preview': {
             preview: () =>
                 h(FilePreview, { previewUrl: 'x.png', hasFile: true, ...onAll(NO_OWN_EVENTS) }),
@@ -2175,9 +2192,11 @@ describe('where a part has no own handler', () => {
         },
         icon: { star: () => h(StarIcon, onAll(NO_OWN_EVENTS)) },
         keycap: { keycap: () => h(Keycap, { keys: ['a'], ...onAll(NO_OWN_EVENTS) }) },
+        'page-header': { header: () => h(PageHeader, { title: 'x', ...onAll(NO_OWN_EVENTS) }) },
         'record-avatar': {
             avatar: () => h(RecordAvatar, { initials: 'AB', ...onAll(NO_OWN_EVENTS) }),
         },
+        'save-bar': { bar: () => h(SaveBar, { state: 'dirty', ...onAll(NO_OWN_EVENTS) }) },
         session: { idle: () => h(IdleTimer, { remainingMs: 1000, ...onAll(NO_OWN_EVENTS) }) },
         'segmented-bar': {
             bar: () =>
@@ -2185,6 +2204,17 @@ describe('where a part has no own handler', () => {
                     segments: [{ id: 'repair', label: 'Repair', value: 1 }],
                     ...onAll(NO_OWN_EVENTS),
                 }),
+        },
+        'section-nav': {
+            nav: () =>
+                h(SectionNav, {
+                    sections: [{ id: 'brakes', label: 'Brakes' }],
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        settings: {
+            row: () => h(SettingsRow, { label: 'x', ...onAll(NO_OWN_EVENTS) }, () => 'x'),
+            card: () => h(SettingsCard, { title: 'x', ...onAll(NO_OWN_EVENTS) }),
         },
         sparkline: { sparkline: () => h(Sparkline, { values: [1, 2], ...onAll(NO_OWN_EVENTS) }) },
         spinner: {
@@ -2470,15 +2500,20 @@ describe('the families', () => {
             'card',
             'containers',
             'description-list',
+            'detail-layout',
             'file-preview',
             'form-field',
             'frames',
             'icon',
             'json-viewer',
             'keycap',
+            'page-header',
             'record-avatar',
+            'save-bar',
+            'section-nav',
             'segmented-bar',
             'session',
+            'settings',
             'sparkline',
             'spinner',
             'table',
