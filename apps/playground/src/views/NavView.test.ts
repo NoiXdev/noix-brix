@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
 import NavView from './NavView.vue';
@@ -187,6 +187,32 @@ describe('the navigation page', () => {
         document.removeEventListener('click', stop);
         await flushPromises();
         expect(document.querySelector('[data-testid="nav-drawer"]')).toBeNull();
+    });
+
+    it('closes the drawer when the window widens past md', async () => {
+        // Reddened by: dropping `close-above` from the drawer.
+        const listeners = new Set<() => void>();
+        const state = { matches: false };
+        vi.stubGlobal('matchMedia', (media: string) => ({
+            get matches() {
+                return state.matches;
+            },
+            media,
+            addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+            removeEventListener: (_type: string, listener: () => void) =>
+                listeners.delete(listener),
+        }));
+        try {
+            const states = await declared();
+            await states[1]!.open();
+            expect(document.querySelector('[data-testid="nav-drawer"]')).not.toBeNull();
+            state.matches = true;
+            for (const listener of [...listeners]) listener();
+            await flushPromises();
+            expect(document.querySelector('[data-testid="nav-drawer"]')).toBeNull();
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     it('draws a shut group that names the page it holds', async () => {

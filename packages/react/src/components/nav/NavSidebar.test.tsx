@@ -808,6 +808,97 @@ describe('NavSidebar', () => {
             press(row('Customers'));
             expect(onOpenChange).not.toHaveBeenCalled();
         });
+
+        describe('above a breakpoint', () => {
+            /** A `matchMedia` whose one answer the test flips, telling every listener. */
+            const stubMatchMedia = () => {
+                const state = { matches: false };
+                const listeners = new Set<() => void>();
+                const matchMedia = vi.fn((media: string) => ({
+                    get matches() {
+                        return state.matches;
+                    },
+                    media,
+                    addEventListener: (_type: string, listener: () => void) =>
+                        listeners.add(listener),
+                    removeEventListener: (_type: string, listener: () => void) =>
+                        listeners.delete(listener),
+                }));
+                vi.stubGlobal('matchMedia', matchMedia);
+                const widen = () =>
+                    act(() => {
+                        state.matches = true;
+                        for (const listener of [...listeners]) listener();
+                    });
+                return { matchMedia, widen, listening: () => listeners.size };
+            };
+            afterEach(() => vi.unstubAllGlobals());
+
+            // Fails if: closeAbove is not read, or reads a breakpoint of its own.
+            it('closes the drawer above the breakpoint', () => {
+                const media = stubMatchMedia();
+                const onOpenChange = vi.fn();
+                const { unmount } = render(
+                    <NavSidebar
+                        drawer
+                        open
+                        closeAbove="md"
+                        items={MENU}
+                        onOpenChange={onOpenChange}
+                        aria-label="Main"
+                    />,
+                );
+                expect(media.matchMedia).toHaveBeenCalledWith('(min-width: 768px)');
+                media.widen();
+                expect(onOpenChange.mock.calls).toEqual([[false]]);
+                unmount();
+                expect(media.listening()).toBe(0);
+            });
+
+            it('leaves a closed drawer alone above the breakpoint', () => {
+                const media = stubMatchMedia();
+                const onOpenChange = vi.fn();
+                render(
+                    <NavSidebar
+                        drawer
+                        open={false}
+                        closeAbove="md"
+                        items={MENU}
+                        onOpenChange={onOpenChange}
+                        aria-label="Main"
+                    />,
+                );
+                media.widen();
+                expect(onOpenChange).not.toHaveBeenCalled();
+            });
+
+            // Fails if: a column that is not asked to close above a breakpoint asks a query.
+            it("keeps today's drawer without closeAbove", () => {
+                const media = stubMatchMedia();
+                const onOpenChange = vi.fn();
+                render(
+                    <NavSidebar
+                        drawer
+                        open
+                        items={MENU}
+                        onOpenChange={onOpenChange}
+                        aria-label="Main"
+                    />,
+                );
+                media.widen();
+                expect(media.matchMedia).not.toHaveBeenCalled();
+                expect(onOpenChange).not.toHaveBeenCalled();
+            });
+
+            it('asks nothing of a column in the page', () => {
+                const media = stubMatchMedia();
+                const onOpenChange = vi.fn();
+                render(<NavSidebar closeAbove="md" items={MENU} onOpenChange={onOpenChange} />);
+                media.widen();
+                expect(media.matchMedia).not.toHaveBeenCalled();
+                expect(onOpenChange).not.toHaveBeenCalled();
+            });
+        });
     });
 
     // Fails if: NavSidebar.tsx's, NavNodes.tsx's, NavItem.tsx's or NavGroup.tsx's own source

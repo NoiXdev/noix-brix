@@ -2797,8 +2797,8 @@ Object]`. A caller formats such a value first.
 
 ## Navigation footer and drawer closing (stage 3)
 
-- **`closeAbove` is not built.** It reads `useBreakpoint`, which another change adds; until both
-  are in one tree a drawer left open while the window widens stays open. Refs #66.
+- **`closeAbove` answers the change only.** A drawer opened on a viewport already past the
+  breakpoint stays open, as the spec's "reaching" reads; nothing in a browser has driven it.
 - **A router row in a drawer always closes it.** The router cancels the press it follows before
   any consumer handler runs, so in Vue `defaultPrevented` cannot say a consumer vetoed it; the
   "not prevented" condition is read for a plain anchor only.

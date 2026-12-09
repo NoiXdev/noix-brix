@@ -215,6 +215,15 @@
             "description": "In a drawer, ask for `update:open(false)` when a row is followed in place. Absent, the drawer stays open until it is dismissed.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "closeAbove",
+            "type": "BreakpointName",
+            "required": false,
+            "default": null,
+            "description": "In a drawer, ask for `update:open(false)` when the viewport reaches this breakpoint while the drawer is open. Absent, a widening window leaves the drawer as it is.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:open", "v-model:collapsed"],
@@ -222,7 +231,7 @@
           {
             "name": "update:open",
             "payload": "boolean",
-            "description": "Asked for when the drawer is dismissed (Escape, a press on the scrim), and with `closeOnNavigate` when a row in it is followed.",
+            "description": "Asked for when the drawer is dismissed (Escape, a press on the scrim), and with `closeOnNavigate` when a row in it is followed, and with `closeAbove` when the viewport reaches that breakpoint.",
             "source": "brix"
           },
           {
@@ -473,7 +482,7 @@
             "type": "(open: boolean) => void",
             "required": false,
             "default": null,
-            "description": "Asked for when the drawer is dismissed (Escape, a press on the scrim), and with `closeOnNavigate` when a row in it is followed.",
+            "description": "Asked for when the drawer is dismissed (Escape, a press on the scrim), and with `closeOnNavigate` when a row in it is followed, and with `closeAbove` when the viewport reaches that breakpoint.",
             "kind": "callback",
             "source": "brix"
           },
@@ -501,6 +510,15 @@
             "required": false,
             "default": null,
             "description": "In a drawer, ask for `onOpenChange(false)` when a row is followed in place. Absent, the drawer stays open until it is dismissed.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "closeAbove",
+            "type": "BreakpointName",
+            "required": false,
+            "default": null,
+            "description": "In a drawer, ask for `onOpenChange(false)` when the viewport reaches this breakpoint while the drawer is open. Absent, a widening window leaves the drawer as it is.",
             "kind": "prop",
             "source": "brix"
           },

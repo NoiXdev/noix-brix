@@ -311,7 +311,8 @@ const openStates: OpenState[] = [
                       dismissal are not written twice. The panel is the menu's own `w-54` capped
                       at `max-w-[85vw]`, and a drawer is always the expanded column. Narrow the
                       window to a phone width to see the cap do something. With
-                      `close-on-navigate`, following a row closes the drawer."
+                      `close-on-navigate`, following a row closes the drawer; with
+                      `close-above` set to `md`, widening the window past 768px closes it too."
             >
                 <div class="flex items-center gap-3">
                     <Button data-testid="drawer-open" size="sm" @click="drawerOpen = true">
@@ -328,6 +329,7 @@ const openStates: OpenState[] = [
                     aria-label="Workshop, in a drawer"
                     drawer
                     close-on-navigate
+                    close-above="md"
                     :items="items"
                     current="/rims"
                 />

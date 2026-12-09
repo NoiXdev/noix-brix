@@ -316,7 +316,8 @@ export function NavView() {
                       dismissal are not written twice. The panel is the menu's own `w-54` capped
                       at `max-w-[85vw]`, and a drawer is always the expanded column. Narrow the
                       window to a phone width to see the cap do something. With
-                      `closeOnNavigate`, following a row closes the drawer."
+                      `closeOnNavigate`, following a row closes the drawer; with
+                      `closeAbove` set to `md`, widening the window past 768px closes it too."
                     >
                         <div className="flex items-center gap-3">
                             <Button
@@ -338,6 +339,7 @@ export function NavView() {
                             aria-label="Workshop, in a drawer"
                             drawer
                             closeOnNavigate
+                            closeAbove="md"
                             items={items}
                             current={hrefFor('/rims')}
                             onNavigate={followRow}

@@ -707,6 +707,73 @@ describe('NavSidebar', () => {
             expect(wrapper.emitted('update:open')).toBeUndefined();
             wrapper.unmount();
         });
+
+        describe('above a breakpoint', () => {
+            /** A `matchMedia` whose one answer the test flips, telling every listener. */
+            const stubMatchMedia = () => {
+                const state = { matches: false };
+                const listeners = new Set<() => void>();
+                const matchMedia = vi.fn((media: string) => ({
+                    get matches() {
+                        return state.matches;
+                    },
+                    media,
+                    addEventListener: (_type: string, listener: () => void) =>
+                        listeners.add(listener),
+                    removeEventListener: (_type: string, listener: () => void) =>
+                        listeners.delete(listener),
+                }));
+                vi.stubGlobal('matchMedia', matchMedia);
+                const widen = () => {
+                    state.matches = true;
+                    for (const listener of [...listeners]) listener();
+                };
+                return { matchMedia, widen, listening: () => listeners.size };
+            };
+            afterEach(() => vi.unstubAllGlobals());
+
+            // Fails if: closeAbove is not read, or reads a breakpoint of its own.
+            it('closes the drawer above the breakpoint', async () => {
+                const media = stubMatchMedia();
+                const wrapper = await drawer({ closeAbove: 'md' });
+                expect(media.matchMedia).toHaveBeenCalledWith('(min-width: 768px)');
+                media.widen();
+                await flushPromises();
+                expect(wrapper.emitted('update:open')).toEqual([[false]]);
+                wrapper.unmount();
+                expect(media.listening()).toBe(0);
+            });
+
+            it('leaves a closed drawer alone above the breakpoint', async () => {
+                const media = stubMatchMedia();
+                const wrapper = await drawer({ closeAbove: 'md', open: false });
+                media.widen();
+                await flushPromises();
+                expect(wrapper.emitted('update:open')).toBeUndefined();
+                wrapper.unmount();
+            });
+
+            // Fails if: a column that is not asked to close above a breakpoint asks a query.
+            it("keeps today's drawer without closeAbove", async () => {
+                const media = stubMatchMedia();
+                const wrapper = await drawer({});
+                media.widen();
+                await flushPromises();
+                expect(media.matchMedia).not.toHaveBeenCalled();
+                expect(wrapper.emitted('update:open')).toBeUndefined();
+                wrapper.unmount();
+            });
+
+            it('asks nothing of a column in the page', async () => {
+                const media = stubMatchMedia();
+                const wrapper = mount(NavSidebar, { props: { items: MENU, closeAbove: 'md' } });
+                media.widen();
+                await flushPromises();
+                expect(media.matchMedia).not.toHaveBeenCalled();
+                expect(wrapper.emitted('update:open')).toBeUndefined();
+                wrapper.unmount();
+            });
+        });
     });
 
     // Fails if: NavSidebar.vue's or NavNodes.ts's own source carries a colour utility, inline or

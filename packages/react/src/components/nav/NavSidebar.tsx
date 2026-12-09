@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
+import type { BreakpointName } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { Dialog } from '../dialog';
 import {
     navSidebarClass,
@@ -30,7 +32,8 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
     open?: boolean;
     /**
      * Asked for when the drawer is dismissed (Escape, a press on the scrim), and with
-     * `closeOnNavigate` when a row in it is followed.
+     * `closeOnNavigate` when a row in it is followed, and with `closeAbove` when the viewport
+     * reaches that breakpoint.
      */
     onOpenChange?: (open: boolean) => void;
     /** The object door. Absent means the markup door. */
@@ -42,6 +45,11 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
      * drawer stays open until it is dismissed.
      */
     closeOnNavigate?: boolean;
+    /**
+     * In a drawer, ask for `onOpenChange(false)` when the viewport reaches this breakpoint while
+     * the drawer is open. Absent, a widening window leaves the drawer as it is.
+     */
+    closeAbove?: BreakpointName;
     /**
      * Delivered to every row the column draws, in the column, in the drawer and in every flyout
      * panel of the rail; a row's own `onNavigate` stands in for it. Called with the destination
@@ -125,6 +133,12 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
  * modifier keys on a row with `to` and no `target` other than `_self`, not prevented by the
  * row's own `onClick`. It is asked for after that `onClick` and after `onNavigate`.
  *
+ * CLOSING THE DRAWER ABOVE A BREAKPOINT. With `closeAbove` (a name of core's `BREAKPOINTS`), an
+ * open drawer asks for `onOpenChange(false)` when the viewport reaches that breakpoint, so a drawer
+ * left open while the window widens past it gives the page back. It answers the change only: a
+ * drawer opened on a viewport that is already wider stays open. Without `closeAbove`, or outside a
+ * drawer, no media query is asked.
+ *
  * The consumer's props are spread before `data-slot`, so they cannot overwrite the selector
  * anchor.
  */
@@ -137,6 +151,7 @@ export function NavSidebar({
     items,
     current,
     closeOnNavigate,
+    closeAbove,
     onNavigate,
     top,
     footer,
@@ -234,15 +249,43 @@ export function NavSidebar({
 
     if (!drawer) return column;
     return (
-        <Dialog
-            open={!!open}
-            edge="start"
-            hideClose
-            aria-label={dialogName()}
-            className="max-w-[85vw] w-54 gap-0 p-0"
-            onOpenChange={(value) => onOpenChange?.(value)}
-        >
-            {column}
-        </Dialog>
+        <>
+            {closeAbove !== undefined && (
+                <CloseAbove
+                    target={closeAbove}
+                    onReach={() => {
+                        if (open) onOpenChange?.(false);
+                    }}
+                />
+            )}
+            <Dialog
+                open={!!open}
+                edge="start"
+                hideClose
+                aria-label={dialogName()}
+                className="max-w-[85vw] w-54 gap-0 p-0"
+                onOpenChange={(value) => onOpenChange?.(value)}
+            >
+                {column}
+            </Dialog>
+        </>
     );
+}
+
+/**
+ * Asks `useBreakpoint(target)` and calls `onReach` when it turns true, never at the first render.
+ * A component of its own so that a column without `closeAbove` asks no media query at all.
+ */
+function CloseAbove({ target, onReach }: { target: BreakpointName; onReach: () => void }) {
+    const wide = useBreakpoint(target);
+    const reach = useRef(onReach);
+    const before = useRef(wide);
+    useEffect(() => {
+        reach.current = onReach;
+    });
+    useEffect(() => {
+        if (wide && !before.current) reach.current();
+        before.current = wide;
+    }, [wide]);
+    return null;
 }

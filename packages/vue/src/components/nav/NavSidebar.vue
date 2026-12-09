@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { createReusableTemplate } from '@vueuse/core';
+import type { BreakpointName } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
-import { computed, provide, reactive, useAttrs, useSlots } from 'vue';
+import { computed, effectScope, provide, reactive, useAttrs, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { Dialog } from '../dialog';
 import {
     navSidebarClass,
@@ -83,6 +85,12 @@ import { NAV_COLLAPSED, NAV_FOLLOWED } from './navRegistry';
  * who routes a plain anchor by hand (`@click.prevent`, then its own navigation) has prevented the
  * press, so the drawer stays open: that consumer closes it too, by setting `open` to false.
  *
+ * CLOSING THE DRAWER ABOVE A BREAKPOINT. With `closeAbove` (a name of core's `BREAKPOINTS`), an
+ * open drawer asks for `update:open(false)` when the viewport reaches that breakpoint, so a drawer
+ * left open while the window widens past it gives the page back. It answers the change only: a
+ * drawer opened on a viewport that is already wider stays open. Without `closeAbove`, or outside a
+ * drawer, no media query is asked.
+ *
  * `v-bind="$attrs"` comes before `data-slot` so a consumer attribute cannot overwrite the
  * selector anchor.
  *
@@ -113,6 +121,11 @@ const props = defineProps<{
      * drawer stays open until it is dismissed.
      */
     closeOnNavigate?: boolean;
+    /**
+     * In a drawer, ask for `update:open(false)` when the viewport reaches this breakpoint while
+     * the drawer is open. Absent, a widening window leaves the drawer as it is.
+     */
+    closeAbove?: BreakpointName;
     class?: HTMLAttributes['class'];
 }>();
 const emit = defineEmits<{
@@ -123,7 +136,8 @@ const emit = defineEmits<{
     'update:collapsed': [boolean];
     /**
      * Asked for when the drawer is dismissed (Escape, a press on the scrim), and with
-     * `closeOnNavigate` when a row in it is followed.
+     * `closeOnNavigate` when a row in it is followed, and with `closeAbove` when the viewport
+     * reaches that breakpoint.
      */
     'update:open': [boolean];
 }>();
@@ -156,6 +170,23 @@ provide(
             ? () => emit('update:open', false)
             : null,
     ),
+);
+// Asked only of a drawer given `closeAbove`, in a scope of its own that a new target or a
+// column leaving the drawer stops, so a column that does not opt in asks no media query.
+watch(
+    () => (props.drawer ? props.closeAbove : undefined),
+    (target, _previous, onCleanup) => {
+        if (target === undefined) return;
+        const scope = effectScope();
+        scope.run(() => {
+            const wide = useBreakpoint(target);
+            watch(wide, (now) => {
+                if (now && props.drawer && props.open) emit('update:open', false);
+            });
+        });
+        onCleanup(() => scope.stop());
+    },
+    { immediate: true },
 );
 const slots = useSlots();
 

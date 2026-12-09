@@ -204,6 +204,36 @@ describe('the navigation page', () => {
         expect(byTestId('nav-drawer')).toBeNull();
     });
 
+    it('closes the drawer when the window widens past md', async () => {
+        // Reddened by: dropping `closeAbove` from the drawer.
+        const listeners = new Set<() => void>();
+        const state = { matches: false };
+        vi.stubGlobal('matchMedia', (media: string) => ({
+            get matches() {
+                return state.matches;
+            },
+            media,
+            addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+            removeEventListener: (_type: string, listener: () => void) =>
+                listeners.delete(listener),
+        }));
+        try {
+            mountPage();
+            const states = declared.current!;
+            await act(async () => {
+                await states[1]!.open();
+            });
+            expect(byTestId('nav-drawer')).not.toBeNull();
+            await act(async () => {
+                state.matches = true;
+                for (const listener of [...listeners]) listener();
+            });
+            expect(byTestId('nav-drawer')).toBeNull();
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('draws a shut group that names the page it holds', () => {
         // Reddened by: starting `shutGroupOpen` at true, which draws the current row one level in
         // and takes the label away.
