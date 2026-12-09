@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { StrictMode, useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { IdleTimer } from '../session/IdleTimer';
@@ -394,6 +394,115 @@ describe('TimerChip', () => {
             expect(idle.classList.contains(token)).toBe(true);
             expect(paused.classList.contains(token)).toBe(true);
         }
+    });
+
+    // Fails if: a swap of controls drops the keyboard to the page, or steals focus from elsewhere.
+    describe('keyboard focus', () => {
+        const noop = () => undefined;
+        const handlers = { onStart: noop, onPause: noop, onResume: noop, onStop: noop };
+
+        it('keeps focus on the one pause and resume button', () => {
+            const { root, view } = chip(running(handlers));
+            const toggle = slot(root, 'pause')!;
+            act(() => toggle.focus());
+            expect(document.activeElement).toBe(toggle);
+            view.rerender(<TimerChip state="paused" elapsed={1000} {...handlers} />);
+            expect(slot(root, 'resume')).toBe(toggle);
+            expect(document.activeElement).toBe(toggle);
+            expect(toggle.getAttribute('aria-label')).toBe('Resume the timer');
+            view.rerender(<TimerChip state="running" startedAt={Date.now()} {...handlers} />);
+            expect(slot(root, 'pause')).toBe(toggle);
+            expect(document.activeElement).toBe(toggle);
+        });
+
+        it('moves focus from stop to the start control, and from start to pause', () => {
+            const { root, view } = chip(running(handlers));
+            act(() => slot(root, 'stop')!.focus());
+            view.rerender(<TimerChip state="idle" {...handlers} />);
+            expect(document.activeElement).toBe(slot(root, 'start'));
+            view.rerender(<TimerChip state="running" startedAt={Date.now()} {...handlers} />);
+            expect(document.activeElement).toBe(slot(root, 'pause'));
+        });
+
+        it('moves focus from stop to start from a paused chip too', () => {
+            const { root, view } = chip({ state: 'paused', elapsed: 1000, ...handlers });
+            act(() => slot(root, 'stop')!.focus());
+            view.rerender(<TimerChip state="idle" {...handlers} />);
+            expect(document.activeElement).toBe(slot(root, 'start'));
+        });
+
+        it('leaves focus alone when it is elsewhere', () => {
+            const other = document.createElement('input');
+            document.body.append(other);
+            const { view } = chip(running(handlers));
+            act(() => other.focus());
+            view.rerender(<TimerChip state="paused" elapsed={1000} {...handlers} />);
+            view.rerender(<TimerChip state="idle" {...handlers} />);
+            expect(document.activeElement).toBe(other);
+            act(() => other.blur());
+            view.rerender(<TimerChip state="running" startedAt={Date.now()} {...handlers} />);
+            expect(document.activeElement).toBe(document.body);
+        });
+    });
+
+    // Fails if: the first frame after a change to running shows the clock of the last tick.
+    it('paints the true time in the first frame after a change to running', () => {
+        const seen: string[] = [];
+        function Probe() {
+            useLayoutEffect(() => {
+                const time = document.querySelector('[data-slot="timer-chip-time"]');
+                if (time) seen.push(time.textContent ?? '');
+            });
+            return null;
+        }
+        const view = render(
+            <>
+                <TimerChip state="idle" />
+                <Probe />
+            </>,
+        );
+        vi.setSystemTime(START + 600_000);
+        view.rerender(
+            <>
+                <TimerChip state="running" startedAt={START} />
+                <Probe />
+            </>,
+        );
+        expect(seen[0]).toBe('0:10:00');
+    });
+
+    it('does not restart the interval for a new Date of the same time', () => {
+        const spy = vi.spyOn(globalThis, 'setInterval');
+        const { view } = chip(running({ startedAt: new Date(START - 5000) }));
+        expect(spy).toHaveBeenCalledTimes(1);
+        view.rerender(<TimerChip state="running" startedAt={new Date(START - 5000)} />);
+        expect(spy).toHaveBeenCalledTimes(1);
+        view.rerender(<TimerChip state="running" startedAt={new Date(START - 9000)} />);
+        expect(spy).toHaveBeenCalledTimes(2);
+        expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('never shows less than the earlier time when the clock jumps backwards', () => {
+        const { root } = chip({ state: 'running', startedAt: START - 5000, elapsed: 60_000 });
+        expect(slot(root, 'time')!.textContent).toBe('0:01:05');
+        vi.setSystemTime(START - 3_600_000);
+        tick(1000);
+        expect(slot(root, 'time')!.textContent).toBe('0:01:00');
+    });
+
+    it('follows a start time that changes while running', () => {
+        const { root, view } = chip(running());
+        view.rerender(<TimerChip state="running" startedAt={START - 60_000} />);
+        expect(slot(root, 'time')!.textContent).toBe('0:01:00');
+    });
+
+    it('prints a span past 99 hours in full', () => {
+        const { root } = chip({
+            state: 'running',
+            startedAt: START - 1000,
+            elapsed: (123 * 3600 + 4 * 60 + 4) * 1000,
+        });
+        expect(slot(root, 'time')!.textContent).toBe('123:04:05');
     });
 
     it('lands attributes and class on the root', () => {

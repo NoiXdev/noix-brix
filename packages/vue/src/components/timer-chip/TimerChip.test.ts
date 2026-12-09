@@ -39,6 +39,7 @@ const running = (extra: Record<string, unknown> = {}) => ({
 
 const slot = (wrapper: VueWrapper, name: string) =>
     wrapper.element.querySelector(`[data-slot="timer-chip-${name}"]`) as HTMLElement | null;
+const slotSel = (name: string) => `[data-slot="timer-chip-${name}"]`;
 const timerEl = (wrapper: VueWrapper) =>
     wrapper.element.querySelector('[role="timer"]') as HTMLElement | null;
 
@@ -368,6 +369,117 @@ describe('TimerChip', () => {
             expect(idle.element.classList.contains(token)).toBe(true);
             expect(paused.classList.contains(token)).toBe(true);
         }
+    });
+
+    // Fails if: a swap of controls drops the keyboard to the page, or steals focus from elsewhere.
+    describe('keyboard focus', () => {
+        const noop = () => undefined;
+        const handlers = { onStart: noop, onPause: noop, onResume: noop, onStop: noop };
+
+        it('keeps focus on the one pause and resume button', async () => {
+            const wrapper = chip(running(), { attrs: handlers });
+            const toggle = slot(wrapper, 'pause')!;
+            toggle.focus();
+            expect(document.activeElement).toBe(toggle);
+            await wrapper.setProps({ state: 'paused', elapsed: 1000 });
+            const after = slot(wrapper, 'resume')!;
+            expect(after).toBe(toggle);
+            expect(document.activeElement).toBe(toggle);
+            expect(toggle.getAttribute('aria-label')).toBe('Resume the timer');
+            await wrapper.setProps({ state: 'running', startedAt: Date.now() });
+            expect(slot(wrapper, 'pause')).toBe(toggle);
+            expect(document.activeElement).toBe(toggle);
+        });
+
+        it('moves focus from stop to the start control, and from start to pause', async () => {
+            const wrapper = chip(running(), { attrs: handlers });
+            slot(wrapper, 'stop')!.focus();
+            await wrapper.setProps({ state: 'idle' });
+            await nextTick();
+            expect(document.activeElement).toBe(slot(wrapper, 'start'));
+            await wrapper.setProps({ state: 'running', startedAt: Date.now() });
+            await nextTick();
+            expect(document.activeElement).toBe(slot(wrapper, 'pause'));
+        });
+
+        it('moves focus from stop to start from a paused chip too', async () => {
+            const wrapper = chip({ state: 'paused', elapsed: 1000 }, { attrs: handlers });
+            slot(wrapper, 'stop')!.focus();
+            await wrapper.setProps({ state: 'idle' });
+            await nextTick();
+            expect(document.activeElement).toBe(slot(wrapper, 'start'));
+        });
+
+        it('leaves focus alone when it is elsewhere', async () => {
+            const other = document.createElement('input');
+            document.body.append(other);
+            const wrapper = chip(running(), { attrs: handlers });
+            other.focus();
+            await wrapper.setProps({ state: 'paused', elapsed: 1000 });
+            await wrapper.setProps({ state: 'idle' });
+            await nextTick();
+            expect(document.activeElement).toBe(other);
+            // Focus on the page body is not taken either when it never was on a control.
+            other.blur();
+            await wrapper.setProps({ state: 'running', startedAt: Date.now() });
+            await nextTick();
+            expect(document.activeElement).toBe(document.body);
+        });
+    });
+
+    it('reads the listeners per render, not once per state', async () => {
+        const Host = defineComponent({
+            props: { stop: Boolean },
+            setup(props) {
+                return () =>
+                    h(TimerChip, {
+                        state: 'running',
+                        startedAt: START,
+                        ...(props.stop ? { onStop: () => undefined } : {}),
+                    });
+            },
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        expect(wrapper.find(slotSel('stop')).exists()).toBe(false);
+        await wrapper.setProps({ stop: true });
+        expect(wrapper.find(slotSel('stop')).exists()).toBe(true);
+        await wrapper.setProps({ stop: false });
+        expect(wrapper.find(slotSel('stop')).exists()).toBe(false);
+    });
+
+    it('does not restart the interval for a new Date of the same time', async () => {
+        const spy = vi.spyOn(globalThis, 'setInterval');
+        const wrapper = chip(running({ startedAt: new Date(START - 5000) }));
+        expect(spy).toHaveBeenCalledTimes(1);
+        await wrapper.setProps({ startedAt: new Date(START - 5000) });
+        expect(spy).toHaveBeenCalledTimes(1);
+        await wrapper.setProps({ startedAt: new Date(START - 9000) });
+        expect(spy).toHaveBeenCalledTimes(2);
+        expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('never shows less than the earlier time when the clock jumps backwards', async () => {
+        const wrapper = chip({ state: 'running', startedAt: START - 5000, elapsed: 60_000 });
+        expect(slot(wrapper, 'time')!.textContent).toBe('0:01:05');
+        vi.setSystemTime(START - 3_600_000);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(slot(wrapper, 'time')!.textContent).toBe('0:01:00');
+    });
+
+    it('follows a start time that changes while running', async () => {
+        const wrapper = chip(running());
+        await wrapper.setProps({ startedAt: START - 60_000 });
+        expect(slot(wrapper, 'time')!.textContent).toBe('0:01:00');
+    });
+
+    it('prints a span past 99 hours in full', () => {
+        const wrapper = chip({
+            state: 'running',
+            startedAt: START - 1000,
+            elapsed: (123 * 3600 + 4 * 60 + 4) * 1000,
+        });
+        expect(slot(wrapper, 'time')!.textContent).toBe('123:04:05');
     });
 
     it('lands attributes and class on the root', () => {

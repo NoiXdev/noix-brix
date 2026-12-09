@@ -2,6 +2,7 @@
 import type { HTMLAttributes } from 'vue';
 import {
     computed,
+    nextTick,
     getCurrentInstance,
     onBeforeUnmount,
     onMounted,
@@ -114,7 +115,38 @@ onBeforeUnmount(() => {
     document.removeEventListener('visibilitychange', sync);
     halt();
 });
-watch(() => [props.state, props.startedAt], sync);
+const startedMs = computed(() =>
+    props.startedAt instanceof Date ? props.startedAt.getTime() : props.startedAt,
+);
+watch(() => [props.state, startedMs.value], sync);
+
+const root = ref<HTMLElement | null>(null);
+// The control the keyboard last rested on, so a swap that removes it can hand the focus on. It
+// is cleared when focus leaves the chip; removing a focused element fires no such event.
+let focused: 'stop' | 'start' | null = null;
+function noteFocus(event: FocusEvent): void {
+    const slot = (event.target as HTMLElement).getAttribute('data-slot');
+    focused = slot === 'timer-chip-stop' ? 'stop' : slot === 'timer-chip-start' ? 'start' : null;
+}
+const clearFocus = () => {
+    focused = null;
+};
+watch(
+    () => props.state,
+    async () => {
+        const had = focused;
+        focused = null;
+        await nextTick();
+        const active = document.activeElement;
+        if (!had || (active && active !== document.body)) return;
+        const find = (slot: string) =>
+            root.value?.querySelector<HTMLElement>(`[data-slot="timer-chip-${slot}"]`);
+        const next =
+            had === 'stop' ? find('start') : (find('pause') ?? find('resume') ?? find('stop'));
+        next?.focus();
+    },
+    { flush: 'pre' },
+);
 
 const status = ref('');
 watch(
@@ -168,12 +200,14 @@ const name = computed(() => {
         : l.timerChipPausedUnnamed;
 });
 
-const controls = computed(() => ({
-    pause: props.state === 'running' && listened('onPause'),
-    resume: props.state === 'paused' && listened('onResume'),
+/** Read per render: a listener is no reactive source, so nothing may cache these. */
+const controls = () => ({
+    toggle:
+        (props.state === 'running' && listened('onPause')) ||
+        (props.state === 'paused' && listened('onResume')),
     stop: props.state !== 'idle' && listened('onStop'),
-}));
-const hasControls = () => controls.value.pause || controls.value.resume || controls.value.stop;
+});
+const hasControls = () => controls().toggle || controls().stop;
 
 const labelTag = () => (props.to ? door(props.to).is : 'span');
 const labelBind = () => (props.to ? door(props.to).bind : {});
@@ -197,10 +231,13 @@ const ICON = 'size-3';
 
 <template>
     <div
+        ref="root"
         v-bind="attrs"
         data-slot="timer-chip"
         :data-state="props.state"
         :class="cn(ROOT, props.class)"
+        @focusin="noteFocus"
+        @focusout="clearFocus"
     >
         <span
             v-if="props.state !== 'idle'"
@@ -240,27 +277,22 @@ const ICON = 'size-3';
             >
             <span v-if="hasControls()" data-slot="timer-chip-controls" :class="CONTROLS">
                 <button
-                    v-if="controls.pause"
+                    v-if="controls().toggle"
                     type="button"
-                    data-slot="timer-chip-pause"
-                    :aria-label="labels.timerChipPause"
+                    :data-slot="
+                        props.state === 'running' ? 'timer-chip-pause' : 'timer-chip-resume'
+                    "
+                    :aria-label="
+                        props.state === 'running' ? labels.timerChipPause : labels.timerChipResume
+                    "
                     :class="CONTROL"
-                    @click="emit('pause')"
+                    @click="props.state === 'running' ? emit('pause') : emit('resume')"
                 >
-                    <PauseIcon :class="ICON" />
+                    <PauseIcon v-if="props.state === 'running'" :class="ICON" />
+                    <PlayIcon v-else :class="ICON" />
                 </button>
                 <button
-                    v-if="controls.resume"
-                    type="button"
-                    data-slot="timer-chip-resume"
-                    :aria-label="labels.timerChipResume"
-                    :class="CONTROL"
-                    @click="emit('resume')"
-                >
-                    <PlayIcon :class="ICON" />
-                </button>
-                <button
-                    v-if="controls.stop"
+                    v-if="controls().stop"
                     type="button"
                     data-slot="timer-chip-stop"
                     :aria-label="labels.timerChipStop"

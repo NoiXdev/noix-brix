@@ -1,5 +1,5 @@
 import { formatLabel, formatTimerElapsed, timerElapsedMs } from '@noix-dev/brix-core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ElementType, HTMLAttributes, MouseEvent } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -102,9 +102,13 @@ export function TimerChip({
     ...rest
 }: TimerChipProps) {
     const labels = useUiLabels();
-    const [now, setNow] = useState(() => Date.now());
+    const [, setTick] = useState(0);
     const [status, setStatus] = useState('');
     const previous = useRef(state);
+    // Read in the render itself, so the first frame after a change of state is already true; the
+    // interval only asks for the next render.
+    // eslint-disable-next-line react-hooks/purity -- the clock is the point of this component
+    const now = Date.now();
     const startedMs = startedAt instanceof Date ? startedAt.getTime() : startedAt;
 
     useEffect(() => {
@@ -117,9 +121,9 @@ export function TimerChip({
         const sync = () => {
             halt();
             if (state !== 'running') return;
-            setNow(Date.now());
+            setTick((tick) => tick + 1);
             if (document.visibilityState !== 'visible') return;
-            interval = setInterval(() => setNow(Date.now()), 1000);
+            interval = setInterval(() => setTick((tick) => tick + 1), 1000);
         };
         sync();
         document.addEventListener('visibilitychange', sync);
@@ -172,13 +176,51 @@ export function TimerChip({
         onNavigate(to, event);
     };
 
-    const showPause = state === 'running' && !!onPause;
-    const showResume = state === 'paused' && !!onResume;
+    const showToggle = state === 'running' ? !!onPause : state === 'paused' ? !!onResume : false;
     const showStop = state !== 'idle' && !!onStop;
-    const hasControls = showPause || showResume || showStop;
+    const hasControls = showToggle || showStop;
+
+    // The control the keyboard last rested on, so a swap that removes it can hand the focus on.
+    // Cleared when focus leaves the chip; removing a focused element fires no such event.
+    const root = useRef<HTMLDivElement>(null);
+    const focused = useRef<'stop' | 'start' | null>(null);
+    const lastState = useRef(state);
+    useLayoutEffect(() => {
+        if (lastState.current === state) return;
+        lastState.current = state;
+        const had = focused.current;
+        focused.current = null;
+        const active = document.activeElement;
+        if (!had || (active && active !== document.body)) return;
+        const find = (slot: string) =>
+            root.current?.querySelector<HTMLElement>(`[data-slot="timer-chip-${slot}"]`);
+        const next =
+            had === 'stop' ? find('start') : (find('pause') ?? find('resume') ?? find('stop'));
+        next?.focus();
+    }, [state]);
 
     return (
-        <div {...rest} data-slot="timer-chip" data-state={state} className={cn(ROOT, className)}>
+        <div
+            {...rest}
+            ref={root}
+            onFocus={(event) => {
+                rest.onFocus?.(event);
+                const slot = (event.target as HTMLElement).getAttribute('data-slot');
+                focused.current =
+                    slot === 'timer-chip-stop'
+                        ? 'stop'
+                        : slot === 'timer-chip-start'
+                          ? 'start'
+                          : null;
+            }}
+            onBlur={(event) => {
+                rest.onBlur?.(event);
+                focused.current = null;
+            }}
+            data-slot="timer-chip"
+            data-state={state}
+            className={cn(ROOT, className)}
+        >
             {state !== 'idle' ? (
                 <span
                     role="timer"
@@ -215,26 +257,29 @@ export function TimerChip({
                     ) : null}
                     {hasControls ? (
                         <span data-slot="timer-chip-controls" className={CONTROLS}>
-                            {showPause ? (
+                            {showToggle ? (
                                 <button
                                     type="button"
-                                    data-slot="timer-chip-pause"
-                                    aria-label={labels.timerChipPause}
+                                    data-slot={
+                                        state === 'running'
+                                            ? 'timer-chip-pause'
+                                            : 'timer-chip-resume'
+                                    }
+                                    aria-label={
+                                        state === 'running'
+                                            ? labels.timerChipPause
+                                            : labels.timerChipResume
+                                    }
                                     className={CONTROL}
-                                    onClick={() => onPause()}
+                                    onClick={() =>
+                                        state === 'running' ? onPause?.() : onResume?.()
+                                    }
                                 >
-                                    <PauseIcon className={ICON} />
-                                </button>
-                            ) : null}
-                            {showResume ? (
-                                <button
-                                    type="button"
-                                    data-slot="timer-chip-resume"
-                                    aria-label={labels.timerChipResume}
-                                    className={CONTROL}
-                                    onClick={() => onResume()}
-                                >
-                                    <PlayIcon className={ICON} />
+                                    {state === 'running' ? (
+                                        <PauseIcon className={ICON} />
+                                    ) : (
+                                        <PlayIcon className={ICON} />
+                                    )}
                                 </button>
                             ) : null}
                             {showStop ? (
