@@ -985,9 +985,23 @@ describe('PinField, autocomplete and the single input', () => {
 
     it('appends a pasted code to the digits already typed', () => {
         const { root, heard } = mountPin({ variant: 'single', length: 4, value: '4' });
-        fireEvent.paste(single(root), { clipboardData: { getData: () => '8-21 7' } });
+        fireEvent.paste(single(root), { clipboardData: { getData: () => '8-21' } });
         expect(heard.updates).toEqual(['4821']);
         expect(heard.completes).toEqual(['4821']);
+    });
+
+    it('replaces a whole code with a paste of at least the length', () => {
+        const { root, heard } = mountPin({ variant: 'single', length: 4, value: '1111' });
+        fireEvent.paste(single(root), { clipboardData: { getData: () => '8-21 79' } });
+        expect(heard.updates).toEqual(['8217']);
+        expect(heard.completes).toEqual(['8217']);
+        expect(single(root).value).toBe('8217');
+    });
+
+    it('replaces a part code with a paste of at least the length', () => {
+        const { root, heard } = mountPin({ variant: 'single', length: 4, value: '12' });
+        fireEvent.paste(single(root), { clipboardData: { getData: () => '8217' } });
+        expect(heard.updates).toEqual(['8217']);
     });
 
     it('is named by the FormField around it', () => {
@@ -1022,6 +1036,21 @@ describe('PinField, autocomplete and the single input', () => {
         const pointed = mountPin({ variant: 'single', 'aria-labelledby': 'door-title' });
         expect(single(pointed.root).hasAttribute('aria-label')).toBe(false);
         expect(single(pointed.root).getAttribute('aria-labelledby')).toBe('door-title');
+    });
+
+    it.each([
+        ['an empty aria-label', { 'aria-label': '' }],
+        ['a blank aria-label', { 'aria-label': '  ' }],
+        ['an empty aria-labelledby', { 'aria-labelledby': '' }],
+        ['a blank aria-labelledby', { 'aria-labelledby': ' ' }],
+    ])('writes the contract name over %s', (_, given) => {
+        const { root } = mountPin({ variant: 'single', ...given });
+        expect(single(root).getAttribute('aria-label')).toBe('Security code');
+    });
+
+    it('takes no empty aria-label over its label', () => {
+        const { root } = mountPin({ variant: 'single', label: 'Bench lock PIN', 'aria-label': '' });
+        expect(single(root).hasAttribute('aria-label')).toBe(false);
     });
 
     it.each([

@@ -85,11 +85,14 @@ import { Label } from '../label';
  * named by `label` through `<label for>`, or by `pinFieldGroup` when nothing else names it, with
  * no group. Attributes (`id`, `name`, `aria-*`, `data-*`) land on that input, so a `FormField`
  * names it; a consumer's `aria-label` wins, and an `aria-labelledby` or an `id` stands the
- * contract's name down. The box where the next digit lands (the first empty one, or the last)
+ * contract's name down (an empty or blank `aria-label` or `aria-labelledby` does not). A consumer
+ * who passes `id` owes the `<label for>` that points at it: the field cannot see one, and without
+ * it the input has no name. The box where the next digit lands (the first empty one, or the last)
  * draws the focus ring while the input matches `:focus-visible`, and the caret is kept at the
  * end (on focus, a press, a released key, a selection and after every input), so the next digit
  * always appends. Typing and an autofill arrive as input; a paste is cancelled and its digits,
- * filtered first and cut to the length after, are appended, so `123 456` fills six boxes. Digits
+ * filtered first and cut to the length after, are appended, so `123 456` fills six boxes; a paste
+ * of at least `length` digits replaces the value instead, so a full code can be pasted over. Digits
  * are kept, anything else is put back, and `complete` fires when what a person did makes a whole
  * code, never for a value set from outside. Backspace takes the last digit, and in an empty
  * input puts right a stored value that draws as nothing.
@@ -364,7 +367,8 @@ function onSingleKeydown(event: KeyboardEvent): void {
 /**
  * A paste is cancelled and its digits appended, filtered first and cut to the length after:
  * the browser would cut it to `maxlength` before the input event, separators counted, so
- * `123 456` would arrive as five digits.
+ * `123 456` would arrive as five digits. A paste of at least `length` digits is a whole code and
+ * replaces the value, so a full field can take the right code over a wrong one.
  */
 function onSinglePaste(event: ClipboardEvent): void {
     if (props.disabled) {
@@ -373,7 +377,10 @@ function onSinglePaste(event: ClipboardEvent): void {
     event.preventDefault();
     const input = event.target as HTMLInputElement;
     const pasted = onlyDigits(event.clipboardData?.getData('text') ?? '');
-    const next = (digits.value + pasted).slice(0, props.length);
+    const next = (pasted.length >= props.length ? pasted : digits.value + pasted).slice(
+        0,
+        props.length,
+    );
     input.value = next;
     if (pasted !== '' && next !== stored.value && next !== digits.value) {
         emit('update:modelValue', next);
@@ -393,17 +400,21 @@ function onSingleCaret(event: Event): void {
     caretToEnd(event.target as HTMLInputElement);
 }
 
+/** An attribute given as an empty or blank string names nothing, so it counts as not given. */
+const givenName = (value: unknown): boolean =>
+    value !== undefined && value !== null && String(value).trim() !== '';
+
 /**
  * The input's own name, `pinFieldGroup`, is a fallback: a consumer's `aria-label` wins, and an
  * `aria-labelledby`, an `id` (which a `FormField`'s `<label for>` points at) or the `label` prop
- * names it instead.
+ * names it instead. An empty or blank `aria-label` or `aria-labelledby` is not a name.
  */
 const singleAriaLabel = computed(() => {
-    const given = attrs['aria-label'] as string | undefined;
-    if (given !== undefined) {
-        return given;
+    const given = attrs['aria-label'];
+    if (givenName(given)) {
+        return given as string;
     }
-    const named = props.label || attrs['aria-labelledby'] !== undefined || attrs.id !== undefined;
+    const named = props.label || givenName(attrs['aria-labelledby']) || attrs.id !== undefined;
     return named ? undefined : text.value.pinFieldGroup;
 });
 

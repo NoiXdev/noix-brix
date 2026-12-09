@@ -891,10 +891,34 @@ describe('PinField, autocomplete and the single input', () => {
             length: 4,
             modelValue: '4',
         });
-        await single(wrapper).trigger('paste', { clipboardData: { getData: () => '8-21 7' } });
+        await single(wrapper).trigger('paste', { clipboardData: { getData: () => '8-21' } });
         await flushPromises();
         expect(heard.updates).toEqual(['4821']);
         expect(heard.completes).toEqual(['4821']);
+    });
+
+    it('replaces a whole code with a paste of at least the length', async () => {
+        const { wrapper, heard } = await mountPin({
+            variant: 'single',
+            length: 4,
+            modelValue: '1111',
+        });
+        await single(wrapper).trigger('paste', { clipboardData: { getData: () => '8-21 79' } });
+        await flushPromises();
+        expect(heard.updates).toEqual(['8217']);
+        expect(heard.completes).toEqual(['8217']);
+        expect(single(wrapper).element.value).toBe('8217');
+    });
+
+    it('replaces a part code with a paste of at least the length', async () => {
+        const { wrapper, heard } = await mountPin({
+            variant: 'single',
+            length: 4,
+            modelValue: '12',
+        });
+        await single(wrapper).trigger('paste', { clipboardData: { getData: () => '8217' } });
+        await flushPromises();
+        expect(heard.updates).toEqual(['8217']);
     });
 
     it('is named by the FormField around it', async () => {
@@ -934,6 +958,24 @@ describe('PinField, autocomplete and the single input', () => {
         const pointed = await mountPin({ variant: 'single' }, { 'aria-labelledby': 'door-title' });
         expect(single(pointed.wrapper).attributes('aria-label')).toBeUndefined();
         expect(single(pointed.wrapper).attributes('aria-labelledby')).toBe('door-title');
+    });
+
+    it.each([
+        ['an empty aria-label', { 'aria-label': '' }],
+        ['a blank aria-label', { 'aria-label': '  ' }],
+        ['an empty aria-labelledby', { 'aria-labelledby': '' }],
+        ['a blank aria-labelledby', { 'aria-labelledby': ' ' }],
+    ])('writes the contract name over %s', async (_, attrs) => {
+        const { wrapper } = await mountPin({ variant: 'single' }, attrs);
+        expect(single(wrapper).attributes('aria-label')).toBe('Security code');
+    });
+
+    it('takes no empty aria-label over its label', async () => {
+        const { wrapper } = await mountPin(
+            { variant: 'single', label: 'Bench lock PIN' },
+            { 'aria-label': '' },
+        );
+        expect(single(wrapper).attributes('aria-label')).toBeUndefined();
     });
 
     it.each([

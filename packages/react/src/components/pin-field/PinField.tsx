@@ -144,12 +144,15 @@ export type PinFieldProps = Omit<
  * with no group. Props that are not the field's own (`id`, `name`, `aria-*`, `data-*`, handlers)
  * land on that input, a consumer's handler running before the field's own, so a `FormField` names
  * it; a consumer's `aria-label` wins, and an `aria-labelledby` or an `id` stands the contract's
- * name down; the ref lands on the row. The box where the next digit lands (the first empty one,
+ * name down (an empty or blank `aria-label` or `aria-labelledby` does not). A consumer who passes
+ * `id` owes the `<label htmlFor>` that points at it: the field cannot see one, and without it the
+ * input has no name. The ref lands on the row. The box where the next digit lands (the first empty one,
  * or the last) draws the focus ring while the input matches `:focus-visible`, and the caret is
  * kept at the end (on focus, a press, a released key, a selection and after every input), so the
  * next digit always appends. Typing and an autofill arrive as input; a paste is cancelled and its
- * digits, filtered first and cut to the length after, are appended, so `123 456` fills six boxes.
- * Digits are kept, anything else is put back, and `onComplete` fires when what a person did makes
+ * digits, filtered first and cut to the length after, are appended, so `123 456` fills six boxes;
+ * a paste of at least `length` digits replaces the value instead, so a full code can be pasted
+ * over. Digits are kept, anything else is put back, and `onComplete` fires when what a person did makes
  * a whole code, never for a value set from outside. Backspace takes the last digit, and in an empty input puts right a stored value
  * that draws as nothing. Whether a given password manager offers to fill it has not been
  * verified.
@@ -202,6 +205,9 @@ export function PinField({
     const isSingle = interactive && variant === 'single';
 
     const onlyDigits = (raw: string): string => raw.replace(/[^0-9]/g, '');
+    /** An attribute given as an empty or blank string names nothing, so it counts as not given. */
+    const givenName = (value: string | undefined): value is string =>
+        value !== undefined && value.trim() !== '';
 
     /** The model as it was stored, whatever it is. */
     const stored = model;
@@ -371,7 +377,8 @@ export function PinField({
     /**
      * A paste is cancelled and its digits appended, filtered first and cut to the length after:
      * the browser would cut it to `maxLength` before the input event, separators counted, so
-     * `123 456` would arrive as five digits.
+     * `123 456` would arrive as five digits. A paste of at least `length` digits is a whole code
+     * and replaces the value, so a full field can take the right code over a wrong one.
      */
     function onSinglePaste(event: ClipboardEvent<HTMLInputElement>): void {
         consumer.onPaste?.(event);
@@ -381,7 +388,7 @@ export function PinField({
         event.preventDefault();
         const input = event.currentTarget;
         const pasted = onlyDigits(event.clipboardData.getData('text'));
-        const next = (digits + pasted).slice(0, length);
+        const next = (pasted.length >= length ? pasted : digits + pasted).slice(0, length);
         input.value = next;
         if (pasted !== '' && next !== stored && next !== digits) {
             setModel(next);
@@ -420,13 +427,14 @@ export function PinField({
     /**
      * The input's own name, `pinFieldGroup`, is a fallback: a consumer's `aria-label` wins, and an
      * `aria-labelledby`, an `id` (which a `FormField`'s `<label htmlFor>` points at) or the
-     * `label` prop names it instead.
+     * `label` prop names it instead. An empty or blank `aria-label` or `aria-labelledby` is not a
+     * name.
      */
-    const singleAriaLabel =
-        consumer['aria-label'] ??
-        (label || consumer['aria-labelledby'] !== undefined || consumer.id !== undefined
-            ? undefined
-            : text.pinFieldGroup);
+    const singleAriaLabel = givenName(consumer['aria-label'])
+        ? consumer['aria-label']
+        : label || givenName(consumer['aria-labelledby']) || consumer.id !== undefined
+          ? undefined
+          : text.pinFieldGroup;
 
     useEffect(() => {
         if (interactive && autofocus && !disabled) {
