@@ -277,6 +277,12 @@ export const routes = [
         component: () => import('./views/ChartView.vue'),
     },
     {
+        path: '/sparkline',
+        name: 'sparkline',
+        meta: { nav: 'Sparkline' },
+        component: () => import('./views/SparklineView.vue'),
+    },
+    {
         path: '/filter-menu',
         name: 'filter-check-menu',
         meta: { nav: 'Filter menu' },

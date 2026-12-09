@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "family": "sparkline",
+  "title": "Sparkline",
+  "group": "Data",
+  "summary": "A word-sized trend line with no axes, drawn as plain SVG.",
+  "playground": {
+    "vue": "/sparkline",
+    "react": "/sparkline"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Sparkline",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A word-sized trend line with no axes, drawn as plain SVG. It takes its size from its box (a class such as `h-5 w-24` on it) and draws a list of numbers on a `0 0 100 24` box that stretches to fit, with a stroke that stays 1.5px at any size. A `null`, `NaN` or infinite value is a gap and nothing is drawn across it; a value alone between two gaps is a dot. With fewer than two finite values nothing is drawn, and the box is kept so the neighbours line up.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "values",
+            "type": "(number | null)[]",
+            "required": true,
+            "default": null,
+            "description": "The values, in order. `null` (and `NaN`, `±Infinity`) is a gap.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "domain",
+            "type": "[number, number]",
+            "required": false,
+            "default": null,
+            "description": "A fixed `[low, high]` instead of the smallest and largest value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "color",
+            "type": "string",
+            "required": false,
+            "default": "'--series-1'",
+            "description": "A custom property name for the line's colour. Default `--series-1`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the line measures; the summary follows it in the accessible name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the computed summary (\"1 to 5\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "decorative",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Hide it from assistive technology: no role, no name.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Sparkline } from '@noix-dev/brix-vue';\n\nconst closed = [3, 5, 4, 7, 6, 9, 8, 5, 6, 10, 9, 12, 11, 14];\nconst bench = [6, 7, 5, null, null, 8, 7, 9, 6, 8, 7, 10, 9, 8];\n</script>\n\n<template>\n    <Sparkline label=\"Jobs closed per day, last 14 days\" :values=\"closed\" />\n    <Sparkline label=\"Bench hours per day, last 14 days\" :values=\"bench\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Sparkline",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A word-sized trend line with no axes, drawn as plain SVG. It takes its size from its box (a `className` such as `h-5 w-24` on it) and draws a list of numbers on a `0 0 100 24` box that stretches to fit, with a stroke that stays 1.5px at any size. A `null`, `NaN` or infinite value is a gap and nothing is drawn across it; a value alone between two gaps is a dot. With fewer than two finite values nothing is drawn, and the box is kept so the neighbours line up.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "values",
+            "type": "(number | null)[]",
+            "required": true,
+            "default": null,
+            "description": "The values, in order. `null` (and `NaN`, `±Infinity`) is a gap.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "domain",
+            "type": "[number, number]",
+            "required": false,
+            "default": null,
+            "description": "A fixed `[low, high]` instead of the smallest and largest value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "color",
+            "type": "string",
+            "required": false,
+            "default": "'--series-1'",
+            "description": "A custom property name for the line's colour. Default `--series-1`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the line measures; the summary follows it in the accessible name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the computed summary (\"1 to 5\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "decorative",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Hide it from assistive technology: no role, no name.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { Sparkline } from '@noix-dev/brix-react';\n\nconst closed = [3, 5, 4, 7, 6, 9, 8, 5, 6, 10, 9, 12, 11, 14];\nconst bench = [6, 7, 5, null, null, 8, 7, 9, 6, 8, 7, 10, 9, 8];\n\nexport function Example() {\n    return (\n        <>\n            <Sparkline label=\"Jobs closed per day, last 14 days\" values={closed} />\n            <Sparkline label=\"Bench hours per day, last 14 days\" values={bench} />\n        </>\n    );\n}\n"
+  }
+}

@@ -854,6 +854,18 @@
       "against": "--background",
       "min": 3,
       "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page"
+    },
+    {
+      "ink": "--warning",
+      "against": "--card",
+      "min": 3,
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card"
+    },
+    {
+      "ink": "--destructive",
+      "against": "--card",
+      "min": 3,
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card"
     }
   ]
 }

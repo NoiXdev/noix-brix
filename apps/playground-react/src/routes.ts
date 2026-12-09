@@ -9,6 +9,7 @@ import { ButtonView } from './views/ButtonView';
 import { BuildStampView } from './views/BuildStampView';
 import { CardView } from './views/CardView';
 import { ChartView } from './views/ChartView';
+import { SparklineView } from './views/SparklineView';
 import { CheckboxView } from './views/CheckboxView';
 import { CodeEditorView } from './views/CodeEditorView';
 import { ColourPickerView } from './views/ColourPickerView';
@@ -101,6 +102,7 @@ export const routes: FamilyRoute[] = [
     { path: '/callout', family: 'callout', view: CalloutView },
     { path: '/card', family: 'card', view: CardView },
     { path: '/chart', family: 'chart', view: ChartView },
+    { path: '/sparkline', family: 'sparkline', view: SparklineView },
     { path: '/checkbox', family: 'checkbox', view: CheckboxView },
     { path: '/code-editor', family: 'code-editor', view: CodeEditorView },
     { path: '/colour-picker', family: 'colour-picker', view: ColourPickerView },

@@ -96,6 +96,7 @@ describe('familyFacts, over the real tree', () => {
             'segmented-choice',
             'select',
             'session',
+            'sparkline',
             'split-button',
             'stepper',
             'switch',

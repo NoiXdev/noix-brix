@@ -123,6 +123,7 @@ export const catalogue: CatalogueGroup[] = [
         entries: [
             shipped('Data table', 'data-table'),
             shipped('Chart', 'chart'),
+            shipped('Sparkline', 'sparkline'),
             shipped('Filter menu', 'filter-check-menu'),
         ],
     },

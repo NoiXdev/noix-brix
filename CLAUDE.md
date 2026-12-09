@@ -104,7 +104,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **four** kinds of entry — **33**
-`pairs`, ink on a ground at 4.5:1, **34** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **36** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -270,6 +270,13 @@ ink, `--destructive`, on the page and on a card, both 4.90 at worst (kingfisher 
 field's own error ink. The two indicators are the connector below a done step, `--primary` against
 `--card` and against `--background`, enforced at 3:1 and reading 5.79 at worst on both (noix light).
 Figures are the gate's own, in all three themes and both dark preludes.
+
+**Two indicators arrived with the sparkline**, the last two of `indicators`: a line drawn in a state
+role, `--warning` and `--destructive` against `--card`, enforced at 3:1 and reading 5.02 and 4.90 at
+worst (both light; `--warning` is the same 5.02 in all three themes, `--destructive` is lowest in
+kingfisher). The default line, `--series-1`, is held by the `series` entry against `--card` and
+needs none; any other role a caller names is theirs to measure. Figures are the gate's own, indicator
+path, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
