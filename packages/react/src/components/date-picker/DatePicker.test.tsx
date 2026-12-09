@@ -435,6 +435,34 @@ describe('DatePicker calendar', () => {
             expect(document.activeElement?.getAttribute('data-date')).toBe('2026-11-12'),
         );
     });
+
+    // An `<html lang>` that `Intl` refuses (the underscore form a server writes) used to throw
+    // while the calendar rendered, and the error unmounted the whole application. The panel now
+    // falls back to German, where the Vue panel stays closed with an error (probed).
+    it('opens in German under an <html lang> that is not a language tag', async () => {
+        stubMatchMedia(false);
+        document.documentElement.lang = 'en_US';
+        try {
+            const { container } = render(
+                <div>
+                    <p data-testid="rest-of-page">The bench</p>
+                    <DatePicker defaultValue="2026-11-10" />
+                </div>,
+            );
+            await open(container);
+
+            expect(document.body.querySelector('[data-testid="rest-of-page"]')).not.toBeNull();
+            const month = document.body.querySelector<HTMLSelectElement>(
+                '[data-testid="date-picker-month"]',
+            )!;
+            expect(month.options[2]?.textContent).toBe('März');
+            expect(day('2026-11-10').getAttribute('aria-label')).toBe(
+                'Dienstag, 10. November 2026',
+            );
+        } finally {
+            document.documentElement.lang = '';
+        }
+    });
 });
 
 // Review focus 2: typing, or a value from outside, while the calendar is open.

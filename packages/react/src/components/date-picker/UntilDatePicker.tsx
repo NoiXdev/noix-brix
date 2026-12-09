@@ -33,8 +33,8 @@ export type UntilDatePickerProps = DatePickerProps & {
  * `-today`. `className` lands on the row.
  *
  * Published on `@noix-dev/brix-react/date-picker` with `DatePicker`, for the same reason (ADR
- * 0014). The calendar falls back to the `'de'` locale when `<html lang>` is empty (see
- * `DatePicker`).
+ * 0014). The calendar falls back to the `'de'` locale when `<html lang>` is empty or a tag
+ * `Intl` refuses (see `DatePicker`).
  */
 export function UntilDatePicker({
     value,

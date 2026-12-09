@@ -54,8 +54,9 @@ function localToday(): string {
  * `react-stately` and `@internationalized/date`; this is why the component is published on its
  * own subpath, `@noix-dev/brix-react/date-picker`, and not through the root barrel (ADR 0014).
  *
- * Hidden default: when `document.documentElement.lang` is empty, the calendar panel falls back
- * to the `'de'` locale for its month and weekday names. Set `<html lang>` to get another one.
+ * Hidden default: when `document.documentElement.lang` is empty, or a tag `Intl` refuses such as
+ * `en_US`, the calendar panel falls back to the `'de'` locale for its month and weekday names.
+ * Set `<html lang>` to get another one.
  */
 export function DatePicker({
     value,

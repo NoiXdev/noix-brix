@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import { Dialog } from '../dialog';
+import { provideDateFieldGuard, type DateFieldGuard } from '../date-picker';
 import { DateTimePicker, type DateTimePickerProps } from './DateTimePicker';
 
 // The suite reads local wall-clock time, so the zone is pinned: the spring-forward case needs
@@ -728,6 +729,42 @@ describe('DateTimePicker with the calendar open', () => {
 
         expect(emitted).toEqual([isoOf('2026-11-12T10:00')]);
         // No time waited for this day, so the panel stays open for one.
+        expect(panel()).not.toBeNull();
+    });
+});
+
+describe('DateTimePicker under a date field guard', () => {
+    // The guard's reset() runs the picker's seed(), which drops a time waiting for a day, as a
+    // parent's value does above. The Vue seed() leaves it (docs/residuals.md): this pins the
+    // React half of that recorded difference.
+    it("drops a time waiting for a day when the guard's reset() runs", async () => {
+        const held: { guard?: DateFieldGuard } = {};
+        const emitted: (string | null)[] = [];
+        function Host() {
+            const guard = provideDateFieldGuard();
+            useEffect(() => {
+                held.guard = guard;
+            }, [guard]);
+            return (
+                <guard.Provider>
+                    <DateTimePicker onValueChange={(next) => emitted.push(next)} />
+                </guard.Provider>
+            );
+        }
+        const { container } = render(<Host />);
+        await open(container);
+        fireEvent.click(time('14:15'));
+        expect(time('14:15').getAttribute('aria-pressed')).toBe('true');
+
+        act(() => held.guard!.reset());
+
+        expect(panel()).not.toBeNull();
+        expect(time('14:15').getAttribute('aria-pressed')).toBe('false');
+
+        fireEvent.click(day('2026-11-12'));
+
+        // Nothing waits now: the day takes the declared 09:00 and the panel stays open for a time.
+        expect(emitted).toEqual([isoOf('2026-11-12T09:00')]);
         expect(panel()).not.toBeNull();
     });
 });

@@ -93,8 +93,9 @@ function same(a: LocalDateTime | null, b: LocalDateTime | null): boolean {
  * own subpath, `@noix-dev/brix-react/date-time-picker`, and not through the root barrel
  * (ADR 0014).
  *
- * Hidden default: when `document.documentElement.lang` is empty, the calendar panel falls back
- * to the `'de'` locale for its month and weekday names. Set `<html lang>` to get another one.
+ * Hidden default: when `document.documentElement.lang` is empty, or a tag `Intl` refuses such as
+ * `en_US`, the calendar panel falls back to the `'de'` locale for its month and weekday names.
+ * Set `<html lang>` to get another one.
  * The typed format is day first (`DD.MM.YYYY HH:MM`) whatever the language.
  * The time list is 24-hour.
  */

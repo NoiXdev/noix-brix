@@ -205,6 +205,18 @@ describe('CalendarPanel locale', () => {
         expect(monthNames()[2]).toBe('März');
     });
 
+    // `Intl` throws on a tag it refuses, such as the underscore form a server writes. The panel
+    // tests the language once and falls back to German rather than throwing while it renders.
+    it.each(['en_US', 'not a tag'])(
+        'falls back to German names when <html lang> is %j, which is not a language tag',
+        (lang) => {
+            renderWith(lang, { selected: '2026-11-10' });
+            expect(monthNames()[2]).toBe('März');
+            expect(document.body.querySelector('th')?.textContent).toBe('Mo');
+            expect(day('2026-11-03').getAttribute('aria-label')).toBe('Dienstag, 3. November 2026');
+        },
+    );
+
     // The Vue panel reads `<html lang>` at each mount (probed). A language set after the module
     // was imported, with no fresh import, names the next panel; a panel already open keeps its own.
     it('reads <html lang> when a panel mounts, not when the module loads', () => {
@@ -540,6 +552,24 @@ describe('CalendarPanel keyboard', () => {
 
         fireEvent.change(select('date-picker-year'), { target: { value: '2020' } });
         expect(select('date-picker-year').value).toBe('2026');
+    });
+
+    // The fourth difference: in the two-month view a key that takes focus out of the months on
+    // show moves the view by two months, because the state aligns the new range to the focused
+    // day's far end. The Vue panel moves by one month, so the day left behind stays in view
+    // (probed: ArrowLeft on 1 November shows October and November there).
+    it('DIFFERENCE: in two months, a key that leaves the view moves it by two months', () => {
+        const titles = () =>
+            [...document.body.querySelectorAll('[data-testid="date-picker-month-title"]')].map(
+                (el) => el.textContent,
+            );
+        renderPanel({ selected: '', range: { from: '2026-11-10', to: '' }, months: 2 });
+        expect(titles()).toEqual(['November 2026', 'Dezember 2026']);
+        focusDay('2026-11-01');
+
+        press('ArrowLeft');
+        expect(focused()).toBe('2026-10-31');
+        expect(titles()).toEqual(['September 2026', 'Oktober 2026']);
     });
 });
 

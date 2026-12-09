@@ -104,8 +104,27 @@ interface PanelNames {
     weekdays: string[];
 }
 
+/**
+ * The document language, or German when it is empty or a tag `Intl` refuses (the underscore form
+ * a server writes, `en_US`). Tested once here, because every formatter below, and React Aria's
+ * under the provider, would otherwise throw while the panel renders, and a throw in a render
+ * unmounts the application. The Vue panel throws there and stays closed.
+ */
+function documentLocale(): string {
+    const lang = typeof document !== 'undefined' ? document.documentElement.lang : '';
+    if (!lang) {
+        return 'de';
+    }
+    try {
+        Intl.getCanonicalLocales(lang);
+        return lang;
+    } catch {
+        return 'de';
+    }
+}
+
 function readNames(): PanelNames {
-    const locale = (typeof document !== 'undefined' && document.documentElement.lang) || 'de';
+    const locale = documentLocale();
     const titleFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
     const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long' });
     const yearFormat = new Intl.DateTimeFormat(locale, { year: 'numeric' });
@@ -163,11 +182,14 @@ const footerButton =
  * contract's, never the library's: the month buttons are this panel's own, and the calendar's
  * name and each day's name are written over the hook's.
  *
- * Two announcements are the hooks' and have no option to turn them off: the selected date, read
- * politely when it changes while the panel is open, and the month or months on show, read assertively after the month
- * buttons or the selects change them (two months joined by the library's word for "to", "bis" or
- * "to"). The Vue panel makes neither. Both go to a live region React Aria adds to `document.body`
- * on the first announcement and keeps there for the life of the page.
+ * Two announcements are the hooks' and have no option to turn them off, both in the library's
+ * wording and the panel's language. The selected date is read politely when it changes while the
+ * panel is open: a day pick, a typed commit, a parent's value (range mode holds no selection, so
+ * never there). The month or months on show are read assertively when they change while focus is
+ * outside the grid: the month buttons, the selects, a typed commit, a parent's value (two months
+ * joined by the library's word for "to", "bis" or "to"). The Vue panel makes neither. Both go to
+ * a live region React Aria adds to `document.body` on the first announcement and leaves there
+ * after the last calendar unmounts.
  *
  * The chevrons are the `prevIcon` and `nextIcon` props (ADR 0013); each is used at both of the
  * places the header can sit (above one month, or on either side of two).
@@ -502,9 +524,11 @@ function MonthGrid({
         <table {...gridProps} className="w-full border-separate border-spacing-0.5">
             <thead {...headerProps}>
                 <tr>
-                    {day.names.weekdays.map((name) => (
+                    {day.names.weekdays.map((name, i) => (
                         <th
-                            key={name}
+                            // By position: two short names can be the same string once a
+                            // trailing dot is dropped, and a key must be unique.
+                            key={i}
                             className="text-muted-foreground py-1 text-center text-[10.5px] font-semibold"
                         >
                             {name}
