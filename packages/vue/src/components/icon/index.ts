@@ -63,3 +63,8 @@ export { default as Heading3Icon } from './Heading3Icon.vue';
 export { default as Heading4Icon } from './Heading4Icon.vue';
 export { default as Heading5Icon } from './Heading5Icon.vue';
 export { default as Heading6Icon } from './Heading6Icon.vue';
+export { default as ExternalLinkIcon } from './ExternalLinkIcon.vue';
+export { default as ChevronsUpDownIcon } from './ChevronsUpDownIcon.vue';
+export { default as MenuIcon } from './MenuIcon.vue';
+export { default as FilterIcon } from './FilterIcon.vue';
+export { default as WifiOffIcon } from './WifiOffIcon.vue';

@@ -56,6 +56,11 @@ import ArrowRightIcon from './ArrowRightIcon.vue';
 import CopyIcon from './CopyIcon.vue';
 import EyeIcon from './EyeIcon.vue';
 import EyeOffIcon from './EyeOffIcon.vue';
+import ExternalLinkIcon from './ExternalLinkIcon.vue';
+import ChevronsUpDownIcon from './ChevronsUpDownIcon.vue';
+import MenuIcon from './MenuIcon.vue';
+import FilterIcon from './FilterIcon.vue';
+import WifiOffIcon from './WifiOffIcon.vue';
 
 const ICONS = [
     ['ChevronDownIcon', ChevronDownIcon],
@@ -114,6 +119,11 @@ const ICONS = [
     ['CopyIcon', CopyIcon],
     ['EyeIcon', EyeIcon],
     ['EyeOffIcon', EyeOffIcon],
+    ['ExternalLinkIcon', ExternalLinkIcon],
+    ['ChevronsUpDownIcon', ChevronsUpDownIcon],
+    ['MenuIcon', MenuIcon],
+    ['FilterIcon', FilterIcon],
+    ['WifiOffIcon', WifiOffIcon],
 ] as const;
 
 describe('icons', () => {

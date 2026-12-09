@@ -63,3 +63,8 @@ export { Heading3Icon } from './Heading3Icon';
 export { Heading4Icon } from './Heading4Icon';
 export { Heading5Icon } from './Heading5Icon';
 export { Heading6Icon } from './Heading6Icon';
+export { ExternalLinkIcon } from './ExternalLinkIcon';
+export { ChevronsUpDownIcon } from './ChevronsUpDownIcon';
+export { MenuIcon } from './MenuIcon';
+export { FilterIcon } from './FilterIcon';
+export { WifiOffIcon } from './WifiOffIcon';

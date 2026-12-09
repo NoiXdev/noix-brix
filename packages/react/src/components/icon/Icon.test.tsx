@@ -26,6 +26,11 @@ import { ArrowRightIcon } from './ArrowRightIcon';
 import { CopyIcon } from './CopyIcon';
 import { EyeIcon } from './EyeIcon';
 import { EyeOffIcon } from './EyeOffIcon';
+import { ExternalLinkIcon } from './ExternalLinkIcon';
+import { ChevronsUpDownIcon } from './ChevronsUpDownIcon';
+import { MenuIcon } from './MenuIcon';
+import { FilterIcon } from './FilterIcon';
+import { WifiOffIcon } from './WifiOffIcon';
 import { PenLineIcon } from './PenLineIcon';
 import { ArrowUpRightIcon } from './ArrowUpRightIcon';
 import { ArrowDownRightIcon } from './ArrowDownRightIcon';
@@ -84,6 +89,11 @@ const ICONS = [
     ['CopyIcon', CopyIcon],
     ['EyeIcon', EyeIcon],
     ['EyeOffIcon', EyeOffIcon],
+    ['ExternalLinkIcon', ExternalLinkIcon],
+    ['ChevronsUpDownIcon', ChevronsUpDownIcon],
+    ['MenuIcon', MenuIcon],
+    ['FilterIcon', FilterIcon],
+    ['WifiOffIcon', WifiOffIcon],
     ['PenLineIcon', PenLineIcon],
     ['PlusIcon', PlusIcon],
     ['EllipsisIcon', EllipsisIcon],
