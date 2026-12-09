@@ -46,17 +46,21 @@ function named(name: string): OpenState {
 }
 
 describe('the data table page', () => {
-    it('renders its sections and its six data tables', () => {
+    it('renders its sections and its ten data tables', () => {
         const { container } = render(<DataTableView />);
         const text = container.textContent ?? '';
 
         expect(text).toContain('A listing with every part');
         expect(text).toContain('Rows from the keyboard');
+        expect(text).toContain('Rows that are links');
+        expect(text).toContain('Your own columns');
+        expect(text).toContain('Small table');
+        expect(text).toContain('Right-click a row');
         expect(text).toContain('Built by hand from the parts');
         expect(text).toContain('Loading, reloading and empty');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(6);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(10);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',
@@ -270,5 +274,15 @@ describe('the table built by hand', () => {
                 .querySelector('[data-testid="datatable-built"] th[aria-sort]')
                 ?.getAttribute('aria-sort'),
         ).toBe('descending');
+    });
+
+    // Fails if: a row link stops handing its in-app route to the page.
+    it('shows the route a row link handed over', () => {
+        const { container } = render(<DataTableView />);
+        const link = container.querySelector<HTMLAnchorElement>(
+            'a[data-slot="data-table-row-link"]',
+        )!;
+        fireEvent.click(link);
+        expect(container.textContent).toContain(`Last route: ${link.getAttribute('href')}`);
     });
 });

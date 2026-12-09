@@ -192,6 +192,8 @@
   "tableCollapseGroup": "Gruppe zuklappen",
   "tableActions": "Aktionen",
   "tableSelectRow": "Zeile auswählen",
+  "tableSelectRowNamed": "{row} auswählen",
+  "tableRowActionsNamed": "Aktionen für {row}",
   "tableSelectAllRows": "Alle Zeilen dieser Seite auswählen",
   "tableColumns": "Spalten",
   "tableColumnsShowAll": "Alle anzeigen",

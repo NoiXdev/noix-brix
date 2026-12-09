@@ -203,6 +203,7 @@ export type {
     DataTableColumn,
     DataTableSortChoice,
     SelectionKey,
+    SortCycle,
     TableSort,
 } from './components/data-table';
 export { FrameCentred, FrameSidebar, FrameSplit } from './components/frames';

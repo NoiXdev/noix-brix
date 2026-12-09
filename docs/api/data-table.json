@@ -37,6 +37,15 @@
             "description": "The keys of the columns currently shown. Owned by the caller.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "keepOrder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Keeps the order of `visibleKeys`: a column turned off leaves its place, a column turned on and every column \"Show all\" adds are appended at the end (those in definition order). Off, the keys are emitted in definition order, as always.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:visibleKeys"],
@@ -50,7 +59,7 @@
           {
             "name": "update:visibleKeys",
             "payload": "keys: string[]",
-            "description": "Called with the new keys, in column-definition order, after a toggle or a show-all.",
+            "description": "Called with the new keys after a toggle or a show-all: in column-definition order, or with `keepOrder` in the order `visibleKeys` gives.",
             "source": "brix"
           }
         ],
@@ -110,9 +119,9 @@
           {
             "name": "visibleKeys",
             "type": "string[]",
-            "required": true,
-            "default": null,
-            "description": "The keys of the columns that are shown. Owned by the caller; the column menu asks for a change.",
+            "required": false,
+            "default": "undefined",
+            "description": "The keys of the columns that are shown. Owned by the caller; the column menu asks for a change. Unbound, the table holds them itself, seeded from the columns' `defaultVisible`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -214,6 +223,78 @@
             "description": "Whether a row may be picked. Unset, every row may. A refused row draws a disabled box.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "columnMenu",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the column menu. `false` draws none, and no toolbar row without a `toolbar` slot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columnOrder",
+            "type": "'columns' | 'visibleKeys'",
+            "required": false,
+            "default": "'columns'",
+            "description": "The order the columns are drawn in: `'columns'`, the definition order, or `'visibleKeys'`, the order of the visible keys (an unnamed `alwaysVisible` column first).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sortCycle",
+            "type": "SortCycle",
+            "required": false,
+            "default": "'with-none'",
+            "description": "How a press on a sortable head steps: with a return to no sort, or without one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowHref",
+            "type": "(row: T) => string | undefined",
+            "required": false,
+            "default": "undefined",
+            "description": "The destination of a row, which makes its link column's content a link.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLinkLabel",
+            "type": "(row: T) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "The row link's accessible name; it must begin with the link's visible text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLinkColumn",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The key of the column that holds the row link. Defaults to the first drawn column.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLabel",
+            "type": "(row: T) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "A row's name, for its selection box and its menu's kebab.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowActions",
+            "type": "(row: T) => RowMenuAction[]",
+            "required": false,
+            "default": "undefined",
+            "description": "A row's menu: a kebab in the actions cell, and a right-click on the row.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [
@@ -303,6 +384,11 @@
             "description": "The column menu's search glyph."
           },
           {
+            "name": "footer",
+            "props": "",
+            "description": "The table's footer: one row inside the table, across every column, drawn in every state. A `Pagination` is its usual content."
+          },
+          {
             "name": "cell:<key>",
             "props": "{ row: T }",
             "description": "The body of the cell in the column with that key. A key without one draws an empty cell."
@@ -360,6 +446,15 @@
             "required": true,
             "default": null,
             "description": "The table's whole sort; the head shows its own part of it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clearable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether a `sortChoices` menu offers \"Clear sort\". `false` draws neither that entry nor the separator before it, for a table whose rows always have an order.",
             "kind": "prop",
             "source": "brix"
           }
@@ -445,7 +540,7 @@
         "exposed": []
       }
     ],
-    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "TableSort"],
+    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "SortCycle", "TableSort"],
     "example": "<script setup lang=\"ts\">\nimport { DataTable, type DataTableColumn, type TableSort } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst columns: DataTableColumn[] = [\n    { key: 'tag', label: 'Tag' },\n    { key: 'job', label: 'Job' },\n];\nconst rows = [\n    { tag: 'W-1043', job: 'New chain' },\n    { tag: 'W-1044', job: 'Tyre change' },\n];\nconst visibleKeys = ref(['tag', 'job']);\nconst sort = ref<TableSort>(null);\n</script>\n\n<template>\n    <DataTable\n        v-model:visible-keys=\"visibleKeys\"\n        v-model:sort=\"sort\"\n        :columns=\"columns\"\n        :rows=\"rows\"\n        :row-key=\"(row) => row.tag\"\n    >\n        <template #cell:tag=\"{ row }\">{{ row.tag }}</template>\n        <template #cell:job=\"{ row }\">{{ row.job }}</template>\n    </DataTable>\n</template>\n"
   },
   "react": {
@@ -654,8 +749,17 @@
             "type": "(keys: string[]) => void",
             "required": false,
             "default": null,
-            "description": "Called with the new keys, in column-definition order, after a toggle or a show-all.",
+            "description": "Called with the new keys after a toggle or a show-all: in column-definition order, or with `keepOrder` in the order `visibleKeys` gives.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "keepOrder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Keeps the order of `visibleKeys`: a column turned off leaves its place, a column turned on and every column \"Show all\" adds are appended at the end (those in definition order). Off, the keys are emitted in definition order, as always.",
+            "kind": "prop",
             "source": "brix"
           },
           {
@@ -728,9 +832,9 @@
           {
             "name": "visibleKeys",
             "type": "string[]",
-            "required": true,
+            "required": false,
             "default": null,
-            "description": "The keys of the columns that are shown. Owned by the caller; the column menu asks for a change.",
+            "description": "The keys of the columns that are shown. Owned by the caller; the column menu asks for a change. Not given, the table holds them itself, seeded from the columns' `defaultVisible`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -967,6 +1071,96 @@
             "description": "The column menu's search glyph.",
             "kind": "render",
             "source": "brix"
+          },
+          {
+            "name": "columnMenu",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the column menu. `false` draws none, and no toolbar row without a `toolbar`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columnOrder",
+            "type": "'columns' | 'visibleKeys'",
+            "required": false,
+            "default": "'columns'",
+            "description": "The order the columns are drawn in: `'columns'`, the definition order, or `'visibleKeys'`, the order of the visible keys (an unnamed `alwaysVisible` column first).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sortCycle",
+            "type": "SortCycle",
+            "required": false,
+            "default": "'with-none'",
+            "description": "How a press on a sortable head steps: with a return to no sort, or without one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowHref",
+            "type": "(row: T) => string | undefined",
+            "required": false,
+            "default": null,
+            "description": "The destination of a row, which makes its link column's content a link.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLinkLabel",
+            "type": "(row: T) => string",
+            "required": false,
+            "default": null,
+            "description": "The row link's accessible name; it must begin with the link's visible text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLinkColumn",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The key of the column that holds the row link. Defaults to the first drawn column.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLabel",
+            "type": "(row: T) => string",
+            "required": false,
+            "default": null,
+            "description": "A row's name, for its selection box and its menu's kebab.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowActions",
+            "type": "(row: T) => RowMenuAction[]",
+            "required": false,
+            "default": null,
+            "description": "A row's menu: a kebab in the actions cell, and a right-click on the row.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called for a plain press on a row link or a menu's link row whose destination is an in-app path; the consumer cancels the event and routes. Not given, the browser follows the link.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "footer",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The table's footer: one row inside the table, across every column, drawn in every state. A `Pagination` is its usual content.",
+            "kind": "render",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -1047,6 +1241,15 @@
             "description": "The exact sort a menu entry picked, or `null` for \"clear sort\".",
             "kind": "callback",
             "source": "brix"
+          },
+          {
+            "name": "clearable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether a `sortChoices` menu offers \"Clear sort\". `false` draws neither that entry nor the separator before it, for a table whose rows always have an order.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -1117,7 +1320,7 @@
         "exposed": []
       }
     ],
-    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "TableSort"],
+    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "SortCycle", "TableSort"],
     "example": "import { DataTable, type DataTableColumn, type TableSort } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst columns: DataTableColumn[] = [\n    { key: 'tag', label: 'Tag' },\n    { key: 'job', label: 'Job' },\n];\nconst rows = [\n    { tag: 'W-1043', job: 'New chain' },\n    { tag: 'W-1044', job: 'Tyre change' },\n];\n\nexport function Example() {\n    const [visibleKeys, setVisibleKeys] = useState(['tag', 'job']);\n    const [sort, setSort] = useState<TableSort>(null);\n\n    return (\n        <DataTable\n            columns={columns}\n            rows={rows}\n            rowKey={(row) => row.tag}\n            visibleKeys={visibleKeys}\n            onVisibleKeysChange={setVisibleKeys}\n            sort={sort}\n            onSortChange={setSort}\n            cells={{\n                tag: ({ row }) => row.tag,\n                job: ({ row }) => row.job,\n            }}\n        />\n    );\n}\n"
   }
 }

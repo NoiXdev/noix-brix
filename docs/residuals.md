@@ -116,8 +116,9 @@ bound; the record is `docs/design/README.md` under `row-selection.html`. Left op
   only the box tells the two apart. **Repair:** an owner's design decision on a second, stronger
   wash, which brings back the 4.34 above unless the ink moves too.
 - **Every row box is named by the one label "Select row"**, with no row identity, so a screen-reader
-  user hears the same name on each row. **Repair:** a label that takes the row's name, or
-  `aria-labelledby` pointing at a cell of the row.
+  user hears the same name on each row. **Closed for a caller who passes `rowLabel`**: the box then
+  reads `tableSelectRowNamed` ("Select {row}"). A table without it, or a row whose name is empty,
+  keeps the one label.
 
 At phone width (375px) the playground's family pages overflow horizontally on the data-table page
 and the table page alike. That predates row selection and is the playground's page grid, not the
@@ -3073,3 +3074,86 @@ Object]`. A caller formats such a value first.
   truncated time. Spec decision 42.9 asked for the short forms on blur as well; that is an owner
   item. `READ_TYPED_TIMES = false` in each package's `TimePicker` gives the old Enter and blur
   back exactly.
+
+## Data table: row links, columns, the footer and the row menu
+
+- **The footer's ground is measured by hand, not by the gate.** The footer is the shipped
+  `TableFooter`, `bg-muted/50`, which the contract has no entry for. Read with
+  `packages/tokens/src/contrast.ts` (`wash` of `--muted` at 50% over the ground, in sRGB as the
+  browser composites), in the order kingfisher light, kingfisher dark, graphite light, graphite
+  dark, noix light, noix dark: the pager's range text, `--muted-foreground`, reads **4.53 6.85
+  5.37 7.03 5.33 7.52** over the page and **4.53 6.36 5.37 6.70 5.33 7.07** over a card, so
+  kingfisher light keeps 0.03 over 4.5. The pager's outline buttons draw their own fill (the page
+  in light, `--input` at 30% over the footer in dark), and their `--foreground` ink reads **19.79
+  15.24 17.80 12.48 17.39 12.73** over the page and **19.79 13.93 17.80 12.00 17.39 12.00** over a
+  card. Not seen in a browser.
+- **The pager's show-all limit hint reads under 4.5 over the footer.** The hint draws its own
+  `bg-muted/40` wash under `--muted-foreground`, and in the footer that wash lies on the footer's
+  `bg-muted/50`. Read with `contrast.ts` the same way (the 40% wash over the 50% wash over the
+  ground), in the same order: **4.46 6.43 5.27 6.70 5.23 7.13** over the page and **4.46 6.14
+  5.27 6.53 5.23 6.89** over a card, so kingfisher light is **under 4.5** on both grounds. Nothing
+  the family already draws clears it there without changing the footer's look: the remedy is the
+  spec's ground B of owner decision 2 (the row without the wash), which puts the range text on the
+  gated page and card pairs (4.73 at worst) and the hint back on its ordinary wash (**4.57 7.04
+  5.41 7.20 5.34 7.69** over the page, **4.57 6.50 5.41 6.80 5.34 7.21** over a card). The ground
+  is the owner's decision, so the figure is recorded and the footer is unchanged.
+- **A row that is gone when a dialog closes is not followed.** An action that opens a dialog hands
+  it the row (or the kebab) to return to; when that row has left the table by the time the dialog
+  closes, focus falls to the document. **Repair:** the table's "where focus goes" rule for a row
+  that leaves, extended to a hold that outlives its menu.
+- **The keyboard-raised menu is seen only in jsdom.** The row menu does not rest on any one
+  thing a platform sends. The keydown of the `ContextMenu` key or Shift+F10 on a focused row opens
+  the menu at the row, cancels the key, and holds the next `contextmenu` (`holdKeyContextmenu` in
+  core): the one the platform raises for the same press, on the keydown or on the keyup and
+  wherever focus has gone meanwhile, is cancelled in the capture phase and opens nothing a second
+  time. The hold ends at the first of: that event, the next `pointerdown`, 250 ms after the first
+  keyup that follows the key, or 5 s after the key; the clock is one-shot, so a later keyup never
+  extends it. A document keeps one, and a table that unmounts meanwhile leaves it to end so.
+  **What it can still cancel elsewhere on the page**, in this exact sequence: (1) on a focused row
+  of a `rowActivatable` table with `rowActions`, the ContextMenu key or Shift+F10 opens the menu
+  and arms the hold; (2) the platform raises no `contextmenu` for that press (the cancelled keydown
+  suppresses it, or the platform has none for the key, as on macOS); (3) no pointer press follows;
+  (4) a `contextmenu` that no `pointerdown` precedes arrives anywhere in the document within
+  250 ms of the first keyup, or within 5 s of the key when no keyup reached the document (focus
+  left the window mid-press). That event is cancelled and stopped at the document, whatever it was
+  for: a text field's native menu, another component's own context menu, another table's row menu.
+  Such events exist: the ContextMenu key or Shift+F10 on another element, a script's dispatched
+  `contextmenu`, a chorded right press while another button is down (which sends `pointermove`,
+  not `pointerdown`). Unmounting the table does not change it. A pointer right-click is never
+  cancelled, since its own `pointerdown` ends the hold first. A `contextmenu` whose point lies
+  outside the row's box is taken as raised from the
+  keyboard and opens at the row (`rowMenuPoint`); one inside it opens at the pointer; a row with
+  no box keeps the point. A table without row actions cancels neither the key nor the browser's
+  menu. Each case is pinned in both suites with synthetic events. **No real browser and no
+  Windows Menu key was tried**: which events a platform raises, in what order and at what point,
+  is read from no machine. A keyboard `contextmenu` that arrives more than 250 ms after the
+  keyup would show the browser's menu over the row's; one raised at a point inside the row with
+  no keydown before it (a key on a cut cell's text, which is a tab stop of its own) opens at that
+  point.
+- **Touch.** Where a long press raises `contextmenu`, it usually selects a word first, so the
+  selection rule leaves the browser's menu; the kebab is the touch path to the row menu. Not
+  tried on a touch device.
+- **Truncation's layout was not seen in a browser.** `truncate` is pinned with stubbed widths:
+  the cut cell's tab stop, its outset focus ring, its tooltip and the hidden name. The `max-w-0`
+  cell, the `width: 100%` head and the ellipsis were not looked at, in either table mode or at
+  phone width; the controller looks at it at the merge. Unknown until then: whether a `width`
+  under the header's own minimum is ignored, what two truncated columns without a `width` do to
+  each other, what `width: 100%` does to the `w-px` columns, and whether `minWidth` on a `th`
+  holds in Safari. The React family keeps one observer per cut cell, as its description list
+  does, built once for the cell's element and not on a re-render (pinned); the Vue family keeps
+  one per table.
+- **Every cut cell is a tab stop.** Spec 40.3.4 makes a cut cell's text a tab stop while it is
+  cut, so a long table with a truncated column adds one stop per cut row beside
+  `rowActivatable`'s one stop for the table. Kept as the spec decided; whether a long table should
+  have them is the owner's.
+- **`RowActions` and the table's row menu treat the browser's menu differently.** The table's row
+  leaves the browser's own menu on a link, a field, editable text and selected text
+  (`opensRowMenu` in core); `RowActions` still prevents it over everything its row holds
+  (`docs/design/README.md`, "Row actions"). Left as it is on purpose; `opensRowMenu` is the
+  function a later change would reuse.
+- **The second right-click only closes the open menu, on the table's rows too.** The table's row
+  menu is the same modal menu, so with one open a right-click on another row closes it and opens
+  nothing (`docs/design/README.md`, "Row actions").
+- **The row menu is not a declared open state of the data-table page.** Its panel is the
+  `MenuContent` the row-actions page opens and measures; the data-table page's `?dev` walk does not
+  open it.

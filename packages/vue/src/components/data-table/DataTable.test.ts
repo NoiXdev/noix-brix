@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Component, defineComponent, h } from 'vue';
 import { DEFAULT_UI_LABELS, type DataTableColumn, type TableSort } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
@@ -1934,6 +1934,560 @@ describe('DataTable', () => {
         it('draws no stop for an empty table', () => {
             const wrapper = mountKeys({ rows: [] });
             expect(rowEls(wrapper)).toHaveLength(0);
+        });
+    });
+});
+
+describe('DataTable stage 3', () => {
+    interface Job {
+        id: number;
+        title: string;
+        customer: string;
+        due: string;
+    }
+    const jobs: Job[] = [
+        { id: 1042, title: 'Brake bleed', customer: 'Ada', due: 'Mon' },
+        { id: 1043, title: 'New chain', customer: 'Bob', due: 'Tue' },
+    ];
+    const jobColumns: DataTableColumn[] = [
+        { key: 'id', label: 'Job', sortable: true },
+        { key: 'title', label: 'Work' },
+        { key: 'customer', label: 'Customer' },
+        { key: 'due', label: 'Due', defaultVisible: false },
+    ];
+    const jobSlots = {
+        'cell:id': ({ row }: { row: Job }) => `W-${row.id}`,
+        'cell:title': ({ row }: { row: Job }) => row.title,
+        'cell:customer': ({ row }: { row: Job }) => row.customer,
+        'cell:due': ({ row }: { row: Job }) => row.due,
+    };
+    const push = vi.fn();
+    // vue-router's RouterLink, as far as a press goes, as in the row-actions suite.
+    const RouterLink = defineComponent({
+        props: { to: { type: String, required: true } },
+        setup(props, { slots }) {
+            return () =>
+                h(
+                    'a',
+                    {
+                        href: props.to,
+                        onClick: (event: MouseEvent) => {
+                            if (
+                                event.defaultPrevented ||
+                                event.button !== 0 ||
+                                event.metaKey ||
+                                event.ctrlKey ||
+                                event.shiftKey ||
+                                event.altKey
+                            ) {
+                                return;
+                            }
+                            event.preventDefault();
+                            push(props.to);
+                        },
+                    },
+                    slots.default?.(),
+                );
+        },
+    });
+
+    function mountJobs(props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}) {
+        push.mockClear();
+        const wrapper = mount(DataTable, {
+            attachTo: document.body,
+            props: {
+                columns: jobColumns,
+                rows: jobs,
+                rowKey: (row: unknown) => (row as Job).id,
+                sort: null,
+                ...props,
+            },
+            slots: { ...jobSlots, ...slots } as never,
+            global: { components: { RouterLink } },
+        });
+        mounted.push(wrapper);
+        return wrapper;
+    }
+
+    const heads = (wrapper: VueWrapper): string[] =>
+        wrapper.findAll('thead th').map((th) => th.text().replace(/[▲▼↕]/g, '').trim());
+    const bodyRow = (wrapper: VueWrapper, index = 0): HTMLElement =>
+        wrapper.findAll('tbody tr[data-testid="data-table-row"]')[index]!.element as HTMLElement;
+    const settle = async (): Promise<void> => {
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        await flushPromises();
+    };
+
+    describe('the toolbar and the visible columns', () => {
+        // Fails if: a table with no menu and no toolbar still draws an empty toolbar row.
+        it('draws no toolbar row without a column menu or a toolbar', () => {
+            const wrapper = mountJobs({ columnMenu: false });
+            expect(wrapper.find('[data-testid="data-table-toolbar"]').exists()).toBe(false);
+        });
+
+        // Fails if: the toolbar slot's column menu still draws a menu when the menu is off.
+        it('gives the toolbar slot an empty column menu when the menu is off', () => {
+            const wrapper = mountJobs(
+                { columnMenu: false },
+                {
+                    toolbar: ({ columnMenu }: { columnMenu: Component }) =>
+                        h('div', { 'data-testid': 'own-toolbar' }, [h(columnMenu)]),
+                },
+            );
+            expect(wrapper.find('[data-testid="own-toolbar"]').exists()).toBe(true);
+            expect(wrapper.find('[data-testid="column-menu-trigger"]').exists()).toBe(false);
+        });
+
+        // Fails if: an unbound table draws nothing, or every column, instead of its defaults.
+        it('shows the default-visible columns when visibleKeys is unset', () => {
+            const wrapper = mountJobs();
+            expect(heads(wrapper)).toEqual(['Job', 'Work', 'Customer']);
+        });
+
+        // Fails if: the table cannot hold its own columns, or stops reporting the change.
+        it('keeps its own visible columns and still reports them', async () => {
+            const wrapper = mountJobs();
+            await pressElement(wrapper.find('[data-testid="column-menu-trigger"]').element);
+            const box = inDocument('column-menu-option-customer');
+            await pressElement(box);
+            expect(heads(wrapper)).toEqual(['Job', 'Work']);
+            expect(wrapper.emitted('update:visibleKeys')).toEqual([[['id', 'title']]]);
+        });
+
+        // Fails if: a column added after mount ignores its defaultVisible.
+        it('shows a column added later unless it is hidden by default', async () => {
+            const wrapper = mountJobs();
+            await wrapper.setProps({
+                columns: [
+                    ...jobColumns,
+                    { key: 'bike', label: 'Bike' },
+                    { key: 'bay', label: 'Bay', defaultVisible: false },
+                ],
+            });
+            expect(heads(wrapper)).toEqual(['Job', 'Work', 'Customer', 'Bike']);
+        });
+
+        // Fails if: the drawn order stops following the keys when asked to.
+        it('draws columns in the order of the visible keys', () => {
+            const wrapper = mountJobs({
+                visibleKeys: ['due', 'customer', 'id'],
+                columnOrder: 'visibleKeys',
+            });
+            expect(heads(wrapper)).toEqual(['Due', 'Customer', 'Job']);
+        });
+
+        // Fails if: an always-visible column the keys leave out is not drawn first.
+        it('draws an unnamed always-visible column first', () => {
+            const wrapper = mountJobs({
+                columns: [{ ...jobColumns[0]!, alwaysVisible: true }, ...jobColumns.slice(1)],
+                visibleKeys: ['due', 'customer'],
+                columnOrder: 'visibleKeys',
+            });
+            expect(heads(wrapper)).toEqual(['Job', 'Due', 'Customer']);
+        });
+    });
+
+    describe('column sizes and classes', () => {
+        const styled: DataTableColumn[] = [
+            {
+                key: 'id',
+                label: 'Job',
+                width: '6rem',
+                minWidth: '4rem',
+                class: 'w-24',
+                headClass: 'text-muted-foreground',
+                cellClass: 'font-mono',
+            },
+            { key: 'title', label: 'Work', align: 'right', class: 'text-left' },
+        ];
+
+        // Fails if: class, headClass or cellClass land on the wrong cells.
+        it('puts class on head and cells, headClass on the head only, cellClass on cells only', () => {
+            const wrapper = mountJobs({ columns: styled });
+            const th = wrapper.findAll('thead th')[0]!.element;
+            const td = wrapper.findAll('tbody td')[0]!.element;
+            expect(th.className).toContain('w-24');
+            expect(th.className).toContain('text-muted-foreground');
+            expect(th.className).not.toContain('font-mono');
+            expect(td.className).toContain('w-24');
+            expect(td.className).toContain('font-mono');
+            expect(td.className).not.toContain('text-muted-foreground');
+        });
+
+        // Fails if: the table's own alignment beats the caller's class.
+        it("lets a column class win over the table's", () => {
+            const wrapper = mountJobs({ columns: styled });
+            const td = wrapper.findAll('tbody tr')[0]!.findAll('td')[1]!.element;
+            expect(td.className).toContain('text-left');
+            expect(td.className).not.toContain('text-right');
+        });
+
+        // Fails if: width and minWidth are not written on the head.
+        it('writes width and minWidth on the head', () => {
+            const wrapper = mountJobs({ columns: styled });
+            const th = wrapper.findAll('thead th')[0]!.element as HTMLElement;
+            expect(th.style.width).toBe('6rem');
+            expect(th.style.minWidth).toBe('4rem');
+        });
+
+        // Fails if: a cut cell is not a tab stop with a tooltip, or one that fits still is.
+        it('cuts a truncated cell and names it in a tooltip only while cut', async () => {
+            const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get');
+            vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+            wide.mockImplementation(function (this: HTMLElement) {
+                return this.textContent?.includes('Brake') === true ? 300 : 50;
+            });
+            const wrapper = mountJobs({
+                columns: [{ key: 'title', label: 'Work', truncate: true }],
+            });
+            await wrapper.vm.$forceUpdate();
+            await flushPromises();
+            const spans = wrapper.findAll('[data-slot="data-table-cell-text"]');
+            expect(spans).toHaveLength(2);
+            expect(spans[0]!.attributes('tabindex')).toBe('0');
+            expect(spans[0]!.attributes('data-slot')).toBe('data-table-cell-text');
+            expect(spans[0]!.element.closest('[data-slot="tooltip-trigger"]')).toBeDefined();
+            expect(spans[1]!.attributes('tabindex')).toBeUndefined();
+            expect(wrapper.findAll('[data-slot="tooltip-name"]')).toHaveLength(1);
+            vi.restoreAllMocks();
+        });
+    });
+
+    describe('the footer', () => {
+        const footer = { footer: () => h('nav', { 'data-testid': 'pager' }, 'Pager') };
+
+        // Fails if: the footer is drawn outside the table or spans fewer cells than the head.
+        it('draws the footer inside the table across every column', () => {
+            const wrapper = mountJobs({}, footer);
+            const cell = wrapper.get('tfoot td').element as HTMLTableCellElement;
+            expect(cell.colSpan).toBe(wrapper.findAll('thead tr:first-child th').length);
+            expect(
+                cell.querySelector('[data-slot="data-table-footer"] [data-testid="pager"]'),
+            ).not.toBeNull();
+        });
+
+        // Fails if: the footer goes away while the table loads or has nothing to show.
+        it('draws the footer while loading and when empty', async () => {
+            const wrapper = mountJobs({ rows: [], loading: true }, footer);
+            expect(wrapper.find('tfoot [data-testid="pager"]').exists()).toBe(true);
+            await wrapper.setProps({ loading: false });
+            expect(wrapper.find('[data-testid="data-table-empty"]').exists()).toBe(true);
+            expect(wrapper.find('tfoot [data-testid="pager"]').exists()).toBe(true);
+        });
+
+        // Fails if: a table without a footer draws an empty one.
+        it('draws no tfoot without a footer', () => {
+            expect(mountJobs().find('tfoot').exists()).toBe(false);
+        });
+    });
+
+    describe('the sort cycle', () => {
+        // Fails if: asc-desc returns to no sort.
+        it('cycles without none under asc-desc', async () => {
+            const wrapper = mountJobs({ sortCycle: 'asc-desc' });
+            for (let press = 0; press < 3; press += 1) {
+                await wrapper.get('[data-testid="sortable-head-button"]').trigger('click');
+                const all = wrapper.emitted('update:sort')!;
+                await wrapper.setProps({ sort: all[all.length - 1]![0] });
+            }
+            expect(wrapper.emitted('update:sort')).toEqual([
+                [{ column: 'id', direction: 'asc' }],
+                [{ column: 'id', direction: 'desc' }],
+                [{ column: 'id', direction: 'asc' }],
+            ]);
+        });
+    });
+
+    describe('rows that are links', () => {
+        const linked = {
+            rowHref: (row: unknown) =>
+                (row as Job).id === 1042 ? `/jobs/${(row as Job).id}` : undefined,
+        };
+        const anchors = (wrapper: VueWrapper) =>
+            wrapper.findAll('a[data-slot="data-table-row-link"]');
+
+        // Fails if: a linked row is not one anchor in its link column, or an unlinked row has one.
+        it('wraps the link column content in one anchor, and none for a row without a link', () => {
+            const wrapper = mountJobs(linked);
+            expect(anchors(wrapper)).toHaveLength(1);
+            expect(anchors(wrapper)[0]!.attributes('href')).toBe('/jobs/1042');
+            expect(anchors(wrapper)[0]!.text()).toBe('W-1042');
+            expect(anchors(wrapper)[0]!.element.closest('td')).toBe(
+                bodyRow(wrapper).querySelector('td'),
+            );
+        });
+
+        // Fails if: rowLinkLabel does not name the link, or a missing column is not skipped.
+        it('names the link with rowLinkLabel and falls back to the first drawn column', () => {
+            const wrapper = mountJobs({
+                ...linked,
+                rowLinkColumn: 'gone',
+                rowLinkLabel: (row: unknown) => `W-${(row as Job).id}, ${(row as Job).title}`,
+            });
+            expect(anchors(wrapper)[0]!.attributes('aria-label')).toBe('W-1042, Brake bleed');
+            expect(anchors(wrapper)[0]!.text()).toBe('W-1042');
+        });
+
+        // Fails if: the link column the caller named is not the one that holds the link.
+        it('puts the link in the named column', () => {
+            const wrapper = mountJobs({ ...linked, rowLinkColumn: 'title' });
+            expect(anchors(wrapper)[0]!.text()).toBe('Brake bleed');
+        });
+
+        // Fails if: an in-app link is not handed to the application's router.
+        it('hands the link to the registered RouterLink', () => {
+            const wrapper = mountJobs(linked);
+            const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+            anchors(wrapper)[0]!.element.dispatchEvent(event);
+            expect(push).toHaveBeenCalledWith('/jobs/1042');
+            expect(event.defaultPrevented).toBe(true);
+        });
+
+        // Fails if: a press on a plain cell of a linked activatable row activates instead of
+        // following the link.
+        it('follows the link from a press on a plain cell of an activatable row', async () => {
+            const wrapper = mountJobs({ ...linked, rowActivatable: true });
+            const cell = bodyRow(wrapper).querySelectorAll('td')[1]!;
+            cell.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+            await flushPromises();
+            expect(push).toHaveBeenCalledTimes(1);
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        });
+
+        // Fails if: Enter on a linked row activates instead of following the link.
+        it('follows the link on Enter on the row', async () => {
+            const wrapper = mountJobs({ ...linked, rowActivatable: true });
+            const row = bodyRow(wrapper);
+            row.focus();
+            row.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+            );
+            await flushPromises();
+            expect(push).toHaveBeenCalledWith('/jobs/1042');
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        });
+
+        // Fails if: a row without a link stops activating.
+        it('still activates a row without a link', async () => {
+            const wrapper = mountJobs({ ...linked, rowActivatable: true });
+            bodyRow(wrapper, 1)
+                .querySelectorAll('td')[1]!
+                .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+            await flushPromises();
+            expect(wrapper.emitted('rowActivate')).toHaveLength(1);
+            expect(push).not.toHaveBeenCalled();
+        });
+
+        // Fails if: a modified or middle press on a plain cell follows the link.
+        it('does not follow on a modified or middle press on a cell', async () => {
+            const wrapper = mountJobs({ ...linked, rowActivatable: true });
+            const cell = bodyRow(wrapper).querySelectorAll('td')[1]!;
+            cell.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+            cell.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 1 }));
+            await flushPromises();
+            expect(push).not.toHaveBeenCalled();
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        });
+
+        // Fails if: a link makes rows pressable in a table that did not ask for it.
+        it('does not make rows pressable without rowActivatable', async () => {
+            const wrapper = mountJobs(linked);
+            bodyRow(wrapper)
+                .querySelectorAll('td')[1]!
+                .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+            await flushPromises();
+            expect(push).not.toHaveBeenCalled();
+            expect(bodyRow(wrapper).hasAttribute('tabindex')).toBe(false);
+        });
+    });
+
+    describe('naming rows', () => {
+        // Fails if: rowLabel does not reach the row's box.
+        it('names each box with rowLabel', () => {
+            const wrapper = mountJobs({
+                selectedKeys: [],
+                rowLabel: (row: unknown) => `Job ${(row as Job).id}`,
+            });
+            expect(
+                wrapper.get('[data-testid="data-table-select-1042"]').attributes('aria-label'),
+            ).toBe('Select Job 1042');
+        });
+
+        // Fails if: an empty name or no rowLabel loses the plain name.
+        it('keeps the plain name without rowLabel or for an empty one', () => {
+            const wrapper = mountJobs({ selectedKeys: [], rowLabel: () => '' });
+            expect(
+                wrapper.get('[data-testid="data-table-select-1042"]').attributes('aria-label'),
+            ).toBe('Select row');
+        });
+    });
+
+    describe('the row menu', () => {
+        const handler = vi.fn();
+        const menu = {
+            rowActions: (row: unknown) =>
+                (row as Job).id === 1042
+                    ? [
+                          { label: 'Mark as ready', handler, testid: 'ready' },
+                          { label: 'Open job card', href: '/jobs/1042', testid: 'open' },
+                      ]
+                    : [],
+            rowLabel: (row: unknown) => `Job ${(row as Job).id}`,
+        };
+        const panel = (): HTMLElement | null => document.body.querySelector('[role="menu"]');
+        const contextOn = (target: Element, init: MouseEventInit = {}): MouseEvent => {
+            const event = new MouseEvent('contextmenu', {
+                bubbles: true,
+                cancelable: true,
+                clientX: 120,
+                clientY: 80,
+                ...init,
+            });
+            target.dispatchEvent(event);
+            return event;
+        };
+
+        // Fails if: a row with actions has no kebab, or a row with none draws one.
+        it('draws a kebab per row with actions and none for an empty list', () => {
+            const wrapper = mountJobs(menu);
+            expect(wrapper.find('[data-testid="data-table-row-menu-1042"]').exists()).toBe(true);
+            expect(wrapper.find('[data-testid="data-table-row-menu-1043"]').exists()).toBe(false);
+            const span = wrapper.get('[data-testid="data-table-row-menu-1042"]').element
+                .parentElement!;
+            expect(span.dataset.slot).toBe('row-actions');
+            expect(span.closest('td')!.hasAttribute('data-actions-cell')).toBe(true);
+        });
+
+        // Fails if: the kebab is not named by the row.
+        it('names the kebab with rowLabel', () => {
+            const wrapper = mountJobs(menu);
+            expect(
+                wrapper.get('[data-testid="data-table-row-menu-1042"]').attributes('aria-label'),
+            ).toBe('Actions for Job 1042');
+        });
+
+        // Fails if: the actions slot and the kebab do not share the cell, slot first.
+        it('draws actions slot content before the kebab', () => {
+            const wrapper = mountJobs(menu, {
+                actions: () => h('button', { type: 'button', 'data-testid': 'own-action' }, 'Edit'),
+            });
+            const cell = wrapper.get('[data-testid="own-action"]').element.closest('td')!;
+            expect(cell.querySelector('[data-testid="data-table-row-menu-1042"]')).not.toBeNull();
+            expect(cell.firstElementChild!.getAttribute('data-testid')).toBe('own-action');
+        });
+
+        // Fails if: a right-click on the row does not open its menu in place of the browser's.
+        it('opens the row menu at the pointer on a right-click', async () => {
+            const wrapper = mountJobs(menu);
+            const event = contextOn(bodyRow(wrapper).querySelectorAll('td')[1]!);
+            await settle();
+            expect(event.defaultPrevented).toBe(true);
+            expect(panel()).not.toBeNull();
+            expect(document.body.querySelector('[data-testid="ready"]')).not.toBeNull();
+        });
+
+        // Fails if: the row menu takes the browser's menu away from a link, a field or a
+        // selection.
+        it("leaves the browser's menu on a link, a field and selected text", async () => {
+            const wrapper = mountJobs(
+                { ...menu, rowHref: () => '/jobs/1042' },
+                { 'cell:title': () => h('input', { 'data-testid': 'field' }) },
+            );
+            const onLink = contextOn(wrapper.get('a[data-slot="data-table-row-link"]').element);
+            const onField = contextOn(wrapper.get('[data-testid="field"]').element);
+            const range = document.createRange();
+            range.selectNodeContents(bodyRow(wrapper).querySelectorAll('td')[2]!);
+            document.getSelection()!.addRange(range);
+            const onSelection = contextOn(bodyRow(wrapper).querySelectorAll('td')[2]!);
+            await settle();
+            expect([onLink, onField, onSelection].map((e) => e.defaultPrevented)).toEqual([
+                false,
+                false,
+                false,
+            ]);
+            expect(panel()).toBeNull();
+        });
+
+        // Fails if: a row with no actions takes the browser's menu away.
+        it('opens nothing on a row whose list is empty', async () => {
+            const wrapper = mountJobs(menu);
+            const event = contextOn(bodyRow(wrapper, 1).querySelectorAll('td')[1]!);
+            await settle();
+            expect(event.defaultPrevented).toBe(false);
+            expect(panel()).toBeNull();
+        });
+
+        // Fails if: the ContextMenu key or Shift+F10 on a focused row opens nothing.
+        it.each([
+            ['ContextMenu', { key: 'ContextMenu' }],
+            ['Shift+F10', { key: 'F10', shiftKey: true }],
+        ])('opens from %s on a focused row', async (_name, init) => {
+            const wrapper = mountJobs({ ...menu, rowActivatable: true });
+            const row = bodyRow(wrapper);
+            row.focus();
+            const event = new KeyboardEvent('keydown', {
+                bubbles: true,
+                cancelable: true,
+                ...init,
+            });
+            row.dispatchEvent(event);
+            await settle();
+            expect(event.defaultPrevented).toBe(true);
+            expect(panel()).not.toBeNull();
+            expect(document.activeElement?.getAttribute('data-testid')).toBe('ready');
+        });
+
+        // Fails if: a keyboard-raised contextmenu opens at the window's corner instead of the kebab.
+        it('opens a keyboard-raised contextmenu under the kebab', async () => {
+            const wrapper = mountJobs({ ...menu, rowActivatable: true });
+            const event = contextOn(bodyRow(wrapper), { clientX: 0, clientY: 0 });
+            await settle();
+            expect(event.defaultPrevented).toBe(true);
+            expect(panel()).not.toBeNull();
+            expect(
+                wrapper.get('[data-testid="data-table-row-menu-1042"]').attributes('aria-expanded'),
+            ).toBe('true');
+        });
+
+        // Fails if: a menu opened from the row of an activatable table returns focus elsewhere.
+        it('returns focus to the row after a right-click menu in an activatable table', async () => {
+            const wrapper = mountJobs({ ...menu, rowActivatable: true });
+            const row = bodyRow(wrapper);
+            row.focus();
+            contextOn(row.querySelectorAll('td')[1]!);
+            await settle();
+            document.activeElement!.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+            );
+            await settle();
+            expect(panel()).toBeNull();
+            expect(document.activeElement).toBe(row);
+        });
+
+        // Fails if: the kebab's own menu stops returning focus to the kebab.
+        it('returns focus to the kebab otherwise', async () => {
+            const wrapper = mountJobs(menu);
+            const kebab = wrapper.get('[data-testid="data-table-row-menu-1042"]')
+                .element as HTMLElement;
+            contextOn(bodyRow(wrapper).querySelectorAll('td')[1]!);
+            await settle();
+            document.activeElement!.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+            );
+            await settle();
+            expect(document.activeElement).toBe(kebab);
+        });
+
+        // Fails if: a command row's action does not run from the row menu.
+        it('runs a command row from the row menu', async () => {
+            handler.mockClear();
+            const wrapper = mountJobs(menu);
+            contextOn(bodyRow(wrapper).querySelectorAll('td')[1]!);
+            await settle();
+            document.body.querySelector<HTMLElement>('[data-testid="ready"]')!.click();
+            await settle();
+            expect(handler).toHaveBeenCalledTimes(1);
         });
     });
 });

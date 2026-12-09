@@ -410,4 +410,45 @@ describe('ColumnMenu', () => {
             expect(search()!.parentElement!.querySelectorAll('svg')).toHaveLength(0);
         });
     });
+
+    describe('keepOrder', () => {
+        const ordered: DataTableColumn[] = [
+            { key: 'customer', label: 'Customer' },
+            { key: 'bike', label: 'Bike' },
+            { key: 'due', label: 'Due' },
+        ];
+        function mountOrdered(visibleKeys: string[], keepOrder: boolean) {
+            const wrapper = mount(ColumnMenu, {
+                props: { columns: ordered, visibleKeys, keepOrder },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            return wrapper;
+        }
+
+        // Fails if: the given order is lost, or a column turned on does not go to the end.
+        it('keeps the given order when asked', async () => {
+            const wrapper = mountOrdered(['due', 'customer'], true);
+            await open();
+            await click(option('bike'));
+            await click(option('due'));
+            expect(emitted(wrapper)).toEqual([[['due', 'customer', 'bike']], [['customer']]]);
+        });
+
+        // Fails if: show-all reorders the given keys.
+        it('appends what show-all adds, in definition order', async () => {
+            const wrapper = mountOrdered(['due'], true);
+            await open();
+            await click(byId('column-menu-show-all')!);
+            expect(emitted(wrapper)).toEqual([[['due', 'customer', 'bike']]]);
+        });
+
+        // Fails if: the default stops emitting the definition order.
+        it('still emits definition order by default', async () => {
+            const wrapper = mountOrdered(['due', 'customer'], false);
+            await open();
+            await click(option('bike'));
+            expect(emitted(wrapper)).toEqual([[['customer', 'bike', 'due']]]);
+        });
+    });
 });

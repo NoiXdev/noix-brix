@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isRowActivationTarget } from './rowActivation';
+import { isRowActivationTarget, opensRowMenu } from './rowActivation';
 
 function clickOn(html: string, selector: string): Event {
     const row = document.createElement('tr');
@@ -108,5 +108,60 @@ describe('isRowActivationTarget', () => {
             select(cells[1]!);
             expect(answerOnRow(rows[0]!, cells[0]!, true)).toBe(true);
         });
+    });
+});
+
+describe('opensRowMenu', () => {
+    afterEach(() => {
+        document.getSelection()?.removeAllRanges();
+        document.body.innerHTML = '';
+    });
+
+    function pressOn(html: string, selector: string): { event: Event; row: HTMLElement } {
+        document.body.innerHTML = `<table><tbody><tr>${html}</tr><tr><td>Grace</td></tr></tbody></table>`;
+        const row = document.querySelector('tr') as HTMLElement;
+        const event = new MouseEvent('contextmenu', { bubbles: true });
+        Object.defineProperty(event, 'target', { value: row.querySelector(selector) });
+        return { event, row };
+    }
+
+    // Fails if: a right-click on a plain cell or on a button no longer opens the row's menu.
+    it('is true on a plain cell and on a button', () => {
+        const plain = pressOn('<td><span>Ada</span></td>', 'span');
+        expect(opensRowMenu(plain.event, plain.row)).toBe(true);
+        const button = pressOn('<td><button type="button">x</button></td>', 'button');
+        expect(opensRowMenu(button.event, button.row)).toBe(true);
+    });
+
+    // Fails if: the row's menu covers the browser's own on a link or a field.
+    it.each([
+        ['a link', '<td><a href="/jobs/1"><span>W-1</span></a></td>', 'span'],
+        ['an input', '<td><input></td>', 'input'],
+        ['a textarea', '<td><textarea></textarea></td>', 'textarea'],
+        ['a select', '<td><select></select></td>', 'select'],
+        ['editable text', '<td><div contenteditable="true"><b>x</b></div></td>', 'b'],
+    ])('is false inside %s', (_name, html, selector) => {
+        const { event, row } = pressOn(html, selector);
+        expect(opensRowMenu(event, row)).toBe(false);
+    });
+
+    // Fails if: selected text in the row stops keeping the browser's menu.
+    it('is false while text is selected in the row, and true for text in another row', () => {
+        const { event, row } = pressOn('<td>Ada</td>', 'td');
+        const range = document.createRange();
+        range.selectNodeContents(row);
+        document.getSelection()!.addRange(range);
+        expect(opensRowMenu(event, row)).toBe(false);
+        document.getSelection()!.removeAllRanges();
+        const other = document.createRange();
+        other.selectNodeContents(document.querySelectorAll('tr')[1]!);
+        document.getSelection()!.addRange(other);
+        expect(opensRowMenu(event, row)).toBe(true);
+    });
+
+    // Fails if: an event with no element target opens a menu.
+    it('is false for a target that is not an element', () => {
+        const event = new MouseEvent('contextmenu');
+        expect(opensRowMenu(event, document.body)).toBe(false);
     });
 });

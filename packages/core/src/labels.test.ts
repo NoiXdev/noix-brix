@@ -89,6 +89,15 @@ describe('ui labels', () => {
         expect(de.tableSelectAllRows).toBe('Alle Zeilen dieser Seite auswählen');
     });
 
+    // Fails if: a named row's box or kebab loses the row's name, in either language.
+    it('ships the named row box and the named row menu in both languages', async () => {
+        expect(DEFAULT_UI_LABELS.tableSelectRowNamed).toBe('Select {row}');
+        expect(DEFAULT_UI_LABELS.tableRowActionsNamed).toBe('Actions for {row}');
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.tableSelectRowNamed).toBe('{row} auswählen');
+        expect(de.tableRowActionsNamed).toBe('Aktionen für {row}');
+    });
+
     it('ships the crop-variant wording', () => {
         expect(DEFAULT_UI_LABELS.cropVariants).toBe('Variants');
         expect(DEFAULT_UI_LABELS.cropAspectRatio).toBe('Aspect ratio');

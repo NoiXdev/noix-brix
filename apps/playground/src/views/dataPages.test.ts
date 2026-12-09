@@ -234,3 +234,26 @@ describe('expand', () => {
         await expect(expand(toggle(), 'the group toggle', '[data-row]')).resolves.toBeUndefined();
     });
 });
+
+describe('the data table page, stage 3 sections', () => {
+    // Fails if: a new section goes missing, or its table does not use the part it shows.
+    it('draws the link, column, small-table and row-menu sections', async () => {
+        mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        const text = document.body.textContent ?? '';
+        for (const title of [
+            'Rows that are links',
+            'Your own columns',
+            'Small table',
+            'Right-click a row',
+        ]) {
+            expect(text).toContain(title);
+        }
+        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(10);
+        expect(document.querySelector('a[data-slot="data-table-row-link"]')).not.toBeNull();
+        expect(document.querySelector('tfoot [data-slot="pagination"]')).not.toBeNull();
+        expect(
+            document.querySelector('[data-testid="datatable-row-menu"] [data-slot="row-actions"]'),
+        ).not.toBeNull();
+    });
+});

@@ -343,4 +343,53 @@ describe('SortableHead', () => {
             expect(button(container).getAttribute('aria-haspopup')).toBe('menu');
         });
     });
+
+    // Fails if: a head that may not clear still offers "Clear sort", or its separator.
+    it('draws no clear entry when not clearable', async () => {
+        const { container } = mountHead(
+            {
+                key: 'name',
+                label: 'Name',
+                sortChoices: [{ column: 'surname', label: 'Surname' }],
+            },
+            { column: 'surname', direction: 'asc' },
+            { clearable: false },
+        );
+        fireEvent.pointerDown(container.querySelector('[data-testid="sortable-head-button"]')!, {
+            button: 0,
+            ctrlKey: false,
+            pointerType: 'mouse',
+        });
+        await settle();
+        expect(
+            document.body.querySelector('[data-testid="sortable-head-choice-surname-asc"]'),
+        ).not.toBeNull();
+        expect(document.body.querySelector('[data-testid="sortable-head-choice-none"]')).toBeNull();
+        expect(document.body.querySelector('[role="separator"]')).toBeNull();
+    });
+
+    // Fails if: a column's width, classes or head class stop reaching its head.
+    it("writes the column's width and classes on the head", () => {
+        const { container } = mountHead({
+            key: 'id',
+            label: 'Job',
+            width: '6rem',
+            minWidth: '4rem',
+            class: 'w-24',
+            headClass: 'text-muted-foreground',
+            cellClass: 'font-mono',
+        });
+        const th = container.querySelector<HTMLElement>('th')!;
+        expect(th.style.width).toBe('6rem');
+        expect(th.style.minWidth).toBe('4rem');
+        expect(th.className).toContain('w-24');
+        expect(th.className).toContain('text-muted-foreground');
+        expect(th.className).not.toContain('font-mono');
+    });
+
+    // Fails if: a truncated column with no width stops taking the room the others leave.
+    it('gives a truncated column with no width the room left', () => {
+        const { container } = mountHead({ key: 'note', label: 'Notes', truncate: true });
+        expect(container.querySelector<HTMLElement>('th')!.style.width).toBe('100%');
+    });
 });

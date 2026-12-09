@@ -13,6 +13,25 @@ export interface DataTableColumn {
     // with an ascending and a descending entry per choice instead of cycling. Each `column` is
     // the key of another, sortable column, so the sort it sets is that column's sort.
     sortChoices?: DataTableSortChoice[];
+    /**
+     * The column's width, any CSS length (`'6rem'`, `'40%'`), written as inline style on its
+     * head cell; the body cells follow the column. A value is data, never a compiled utility.
+     */
+    width?: string;
+    /** The column's least width, any CSS length, written on its head cell as `width` is. */
+    minWidth?: string;
+    /**
+     * Cuts the cells' content to one line with an ellipsis. Only while a cell is actually cut it
+     * is a tab stop and names its whole text in a tooltip. A truncated column with no `width`
+     * takes the room the other columns leave.
+     */
+    truncate?: boolean;
+    /** Classes on the head cell and every body cell of the column, after the table's own. */
+    class?: string;
+    /** Classes on the head cell only, after `class`. */
+    headClass?: string;
+    /** Classes on the body cells only, after `class`. */
+    cellClass?: string;
 }
 
 export interface DataTableSortChoice {

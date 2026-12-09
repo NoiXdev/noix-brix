@@ -1,10 +1,12 @@
-import { Fragment, useState, type MouseEvent } from 'react';
+import { Fragment, useState, type MouseEvent, type ReactNode } from 'react';
 import {
     Button,
     Card,
+    ConfirmDialog,
     DataTable,
     ExpandCaret,
     FilterCheckMenu,
+    Pagination,
     PINNED_CELL,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_WASH,
@@ -21,7 +23,7 @@ import {
     nextSort,
     useUiLabels,
 } from '@noix-dev/brix-react';
-import type { DataTableColumn, RowAction, TableSort } from '@noix-dev/brix-react';
+import type { DataTableColumn, RowAction, RowMenuAction, TableSort } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { STAGE_FOLD, stageOptions } from '../fixtures/stageFilter';
@@ -110,6 +112,7 @@ const MAIN = 'datatable-main';
 // The keyboard section: one activatable table over the first jobs on the bench, in the order
 // the fixtures give. Rows only report what was activated; the text beneath says so.
 const KEYS = 'datatable-keys';
+const ROW_MENU = 'datatable-row-menu';
 const keyColumns: DataTableColumn[] = [
     { key: 'id', label: 'Tag', alwaysVisible: true },
     { key: 'customer', label: 'Customer' },
@@ -283,6 +286,50 @@ const partColumns: DataTableColumn[] = [
 ];
 const partLines = repairJobs[0]?.parts ?? [];
 const noSort: TableSort = null;
+
+// "Rows that are links": four jobs, each row a link to its job card.
+const linkRows = repairJobs.slice(0, 4);
+const linkColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag' },
+    { key: 'customer', label: 'Customer' },
+    { key: 'service', label: 'Service' },
+];
+// Lower-case, as the playground's one job record route is written (`/jobs/w-1042`).
+const jobHref = (job: RepairJob): string => `/jobs/${job.id.toLowerCase()}`;
+const jobLinkLabel = (job: RepairJob): string => `${job.id}, ${job.service}`;
+const linkCells: Record<string, (state: { row: RepairJob }) => ReactNode> = {
+    id: ({ row }) => <span className="font-medium">{row.id}</span>,
+    customer: ({ row }) => customerOf(row)?.name,
+    service: ({ row }) => row.service,
+};
+
+// "Your own columns": the drawn order is the order of the keys, which two buttons rewrite.
+const ownColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag', width: '6rem', alwaysVisible: true },
+    { key: 'customer', label: 'Customer' },
+    { key: 'bike', label: 'Bike' },
+    { key: 'dueOn', label: 'Due' },
+    { key: 'note', label: 'Work notes', truncate: true },
+];
+const OWN_KEYS = ['dueOn', 'customer', 'bike', 'note'];
+
+// "Small table": three fixed columns, no column menu, a pager in the footer.
+const smallColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag', sortable: true },
+    { key: 'service', label: 'Service' },
+    { key: 'total', label: 'Total', sortable: true, cellClass: 'text-right tabular-nums' },
+];
+const SMALL_PAGE = 4;
+const smallLastPage = Math.ceil(repairJobs.length / SMALL_PAGE);
+function smallRowsFor(by: TableSort, page: number): RepairJob[] {
+    const sign = by?.direction === 'desc' ? -1 : 1;
+    const sorted = [...repairJobs].sort((a, b) => {
+        const x = by?.column === 'total' ? a.totalCents : a.id;
+        const y = by?.column === 'total' ? b.totalCents : b.id;
+        return (x < y ? -1 : x > y ? 1 : 0) * sign;
+    });
+    return sorted.slice((page - 1) * SMALL_PAGE, page * SMALL_PAGE);
+}
 const emptyRows: RepairJob[] = [];
 const stageGroup = (job: RepairJob): string => job.stage;
 
@@ -345,6 +392,22 @@ export function DataTableView() {
     const [partKeys, setPartKeys] = useState(() => defaultVisibleKeys(partColumns));
     const [keyVisible, setKeyVisible] = useState(() => defaultVisibleKeys(keyColumns));
     const [keyOpened, setKeyOpened] = useState('nothing yet');
+    const [lastRoute, setLastRoute] = useState('none yet');
+    const [ownKeys, setOwnKeys] = useState<string[]>(OWN_KEYS);
+    const [smallSort, setSmallSort] = useState<TableSort>({ column: 'id', direction: 'asc' });
+    const [smallPage, setSmallPage] = useState(1);
+    const [menuDone, setMenuDone] = useState('nothing yet');
+    const [cancelling, setCancelling] = useState<RepairJob | null>(null);
+    const jobMenu = (job: RepairJob): RowMenuAction[] => [
+        { label: 'Mark as ready', handler: () => setMenuDone(`ready ${job.id}`) },
+        { label: 'Open job card', href: jobHref(job) },
+        { label: 'Cancel job', danger: true, handler: () => setCancelling(job) },
+    ];
+    // The playground has no router of its own for these: it shows where a route would go.
+    const route = (to: string, event: MouseEvent<HTMLAnchorElement>): void => {
+        event.preventDefault();
+        setLastRoute(to);
+    };
 
     const [builtSort, setBuiltSort] = useState<TableSort>({ column: 'id', direction: 'asc' });
     // Group keys: a bay is its id, a stage inside a bay is `<bay id>/<stage>`.
@@ -549,6 +612,142 @@ export function DataTableView() {
                             <p className="text-muted-foreground mt-2 text-sm">
                                 Opened: <b className="text-foreground">{keyOpened}</b>
                             </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Rows that are links"
+                        note="Each row is a link to its job card: the tag is a real anchor, so a modified press, a middle press and the browser's own menu on it open the card in a new tab. A plain press anywhere on the row, and Enter on a focused row, follow the link."
+                    >
+                        <div className="max-w-xl">
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    sort={noSort}
+                                    columnMenu={false}
+                                    rowActivatable
+                                    columns={linkColumns}
+                                    rows={linkRows}
+                                    rowKey={(job) => job.id}
+                                    rowHref={jobHref}
+                                    rowLinkLabel={jobLinkLabel}
+                                    onNavigate={route}
+                                    cells={linkCells}
+                                />
+                            </Card>
+                            <p className="text-muted-foreground mt-2 text-sm">
+                                Last route: <b className="text-foreground">{lastRoute}</b>
+                            </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Your own columns"
+                        note="The columns are drawn in the order of the visible keys, and the column menu keeps that order: a column turned on goes to the end. The tag column has a width of its own, and the work notes are cut to one line; a cut note is a tab stop and names its whole text in a tooltip."
+                    >
+                        <div className="grid max-w-2xl gap-2">
+                            <div className="flex gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setOwnKeys([...ownKeys].reverse())}
+                                >
+                                    Reverse the order
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setOwnKeys(OWN_KEYS)}
+                                >
+                                    Reset
+                                </Button>
+                            </div>
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    visibleKeys={ownKeys}
+                                    onVisibleKeysChange={setOwnKeys}
+                                    sort={noSort}
+                                    columnOrder="visibleKeys"
+                                    columns={ownColumns}
+                                    rows={linkRows}
+                                    rowKey={(job) => job.id}
+                                    cells={{
+                                        id: ({ row }) => row.id,
+                                        customer: ({ row }) => customerOf(row)?.name,
+                                        bike: ({ row }) => row.bike,
+                                        dueOn: ({ row }) => formatDate(row.dueOn),
+                                        note: ({ row }) => row.note,
+                                    }}
+                                />
+                            </Card>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Small table"
+                        note="No column menu and no visible keys: three fixed columns, a right-aligned total, and a pager in the footer, inside the table. The sort goes ascending, descending, ascending: a press never clears it."
+                    >
+                        <div className="max-w-xl">
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    sort={smallSort}
+                                    onSortChange={setSmallSort}
+                                    columnMenu={false}
+                                    sortCycle="asc-desc"
+                                    columns={smallColumns}
+                                    rows={smallRowsFor(smallSort, smallPage)}
+                                    rowKey={(job) => job.id}
+                                    cells={{
+                                        id: ({ row }) => row.id,
+                                        service: ({ row }) => row.service,
+                                        total: ({ row }) => formatMoney(row.totalCents),
+                                    }}
+                                    footer={
+                                        <Pagination
+                                            currentPage={smallPage}
+                                            lastPage={smallLastPage}
+                                            total={repairJobs.length}
+                                            perPage={SMALL_PAGE}
+                                            onPageChange={setSmallPage}
+                                        />
+                                    }
+                                />
+                            </Card>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Right-click a row"
+                        note="Each row has a menu: the kebab at its end, a right-click anywhere on the row, or, on a focused row, the menu key or Shift+F10. On the tag link and on selected text the browser's own menu stays. Closed, the menu gives focus back to the row it was opened from; cancelling a job asks first, and the dialog gives focus back to the row too."
+                    >
+                        <div data-testid={ROW_MENU} className="max-w-xl">
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    sort={noSort}
+                                    columnMenu={false}
+                                    rowActivatable
+                                    columns={linkColumns}
+                                    rows={linkRows}
+                                    rowKey={(job) => job.id}
+                                    rowLabel={(job) => job.id}
+                                    rowActions={jobMenu}
+                                    onNavigate={route}
+                                    onRowActivate={(job) => setMenuDone(`opened ${job.id}`)}
+                                    cells={linkCells}
+                                />
+                            </Card>
+                            <p className="text-muted-foreground mt-2 text-sm">
+                                Done: <b className="text-foreground">{menuDone}</b>
+                            </p>
+                            <ConfirmDialog
+                                open={cancelling !== null}
+                                title="Cancel this job?"
+                                description={`${cancelling?.id ?? ''} goes off the bench.`}
+                                confirmLabel="Cancel job"
+                                tone="danger"
+                                onOpenChange={(open) => {
+                                    if (!open) setCancelling(null);
+                                }}
+                                onConfirm={() => {
+                                    setMenuDone(`cancelled ${cancelling?.id ?? ''}`);
+                                    setCancelling(null);
+                                }}
+                            />
                         </div>
                     </DemoBlock>
                     <DemoBlock

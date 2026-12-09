@@ -73,6 +73,7 @@ export {
     type DataTableColumn,
     type DataTableSortChoice,
     type SelectionKey,
+    type SortCycle,
     type TableSort,
 } from './components/data-table';
 export {

@@ -24,5 +24,6 @@ export type {
     DataTableColumn,
     DataTableSortChoice,
     SelectionKey,
+    SortCycle,
     TableSort,
 } from '@noix-dev/brix-core';

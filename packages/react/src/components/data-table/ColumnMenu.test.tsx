@@ -498,3 +498,42 @@ describe('ColumnMenu', () => {
         expect(onVisibleKeysChange.mock.calls).toEqual([[['forename', 'actions']]]);
     });
 });
+
+describe('ColumnMenu keepOrder', () => {
+    const ordered: DataTableColumn[] = [
+        { key: 'customer', label: 'Customer' },
+        { key: 'bike', label: 'Bike' },
+        { key: 'due', label: 'Due' },
+    ];
+
+    // Fails if: the given order is lost, or a column turned on does not go to the end.
+    it('keeps the given order when asked', async () => {
+        const { onVisibleKeysChange } = mountMenu(['due', 'customer'], {
+            columns: ordered,
+            keepOrder: true,
+        });
+        await open();
+        await click(option('bike'));
+        await click(option('due'));
+        expect(onVisibleKeysChange.mock.calls).toEqual([
+            [['due', 'customer', 'bike']],
+            [['customer']],
+        ]);
+    });
+
+    // Fails if: show-all reorders the given keys.
+    it('appends what show-all adds, in definition order', async () => {
+        const { onVisibleKeysChange } = mountMenu(['due'], { columns: ordered, keepOrder: true });
+        await open();
+        await click(byId('column-menu-show-all')!);
+        expect(onVisibleKeysChange.mock.calls).toEqual([[['due', 'customer', 'bike']]]);
+    });
+
+    // Fails if: the default stops emitting the definition order.
+    it('still emits definition order by default', async () => {
+        const { onVisibleKeysChange } = mountMenu(['due', 'customer'], { columns: ordered });
+        await open();
+        await click(option('bike'));
+        expect(onVisibleKeysChange.mock.calls).toEqual([[['customer', 'bike', 'due']]]);
+    });
+});

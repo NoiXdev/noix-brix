@@ -47,14 +47,41 @@ export function isRowActivationTarget(event: Event, row?: Node): boolean {
     if (!(scope instanceof Node)) {
         return true;
     }
+    return !selectionReaches(target, scope);
+}
+
+/** Whether the document holds a selection that is not collapsed and reaches into `scope`. */
+function selectionReaches(target: Element, scope: Node): boolean {
     const selection = target.ownerDocument.defaultView?.getSelection() ?? null;
     if (selection === null || selection.isCollapsed) {
-        return true;
+        return false;
     }
     for (let index = 0; index < selection.rangeCount; index += 1) {
         if (selection.getRangeAt(index).intersectsNode(scope)) {
-            return false;
+            return true;
         }
     }
-    return true;
+    return false;
+}
+
+/**
+ * Whether a right-click on a body row should open the row's own menu rather than the browser's:
+ * false when the event's target sits inside an `a`, `input`, `textarea`, `select` or
+ * `[contenteditable]`, or while the document holds a selection that is not collapsed and reaches
+ * into the row, so the browser's menu stays on links, fields and selected text. False for an
+ * event whose target is not an element. `row` is the row element, which a React caller passes
+ * for the reason `isRowActivationTarget` gives.
+ *
+ * Called from the row's own `contextmenu` handler, before it prevents the browser's menu; a row
+ * with nothing in its menu should not call it at all, and opens nothing.
+ */
+export function opensRowMenu(event: Event, row: Node): boolean {
+    const target = event.target;
+    if (
+        !(target instanceof Element) ||
+        target.closest('a, input, textarea, select, [contenteditable]') !== null
+    ) {
+        return false;
+    }
+    return !selectionReaches(target, row);
 }

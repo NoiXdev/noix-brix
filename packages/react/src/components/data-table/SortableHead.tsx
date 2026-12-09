@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, CSSProperties } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import {
@@ -23,7 +23,24 @@ export type SortableHeadProps = Omit<ComponentProps<'th'>, 'children'> & {
     onCycle?: (key: string) => void;
     /** The exact sort a menu entry picked, or `null` for "clear sort". */
     onChoose?: (sort: TableSort) => void;
+    /**
+     * Whether a `sortChoices` menu offers "Clear sort". `false` draws neither that entry nor the
+     * separator before it, for a table whose rows always have an order.
+     */
+    clearable?: boolean;
 };
+
+/**
+ * The column's `width` and `minWidth` as inline style: a caller's length is data, so it cannot be
+ * a compiled utility. A truncated column with no `width` takes the room the others leave.
+ */
+function headStyle(column: DataTableColumn): CSSProperties {
+    const width = column.width ?? (column.truncate === true ? '100%' : undefined);
+    return {
+        ...(width === undefined ? {} : { width }),
+        ...(column.minWidth === undefined ? {} : { minWidth: column.minWidth }),
+    };
+}
 
 const BUTTON =
     'hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring flex h-8 w-full items-center gap-1 rounded-sm px-2.5 uppercase transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset';
@@ -76,7 +93,9 @@ export function SortableHead({
     sort,
     onCycle,
     onChoose,
+    clearable = true,
     className,
+    style,
     ...rest
 }: SortableHeadProps) {
     const labels = useUiLabels();
@@ -111,8 +130,11 @@ export function SortableHead({
             className={cn(
                 column.align === 'right' && 'text-right',
                 isSortable && 'px-0',
+                column.class,
+                column.headClass,
                 className,
             )}
+            style={{ ...headStyle(column), ...style }}
             aria-sort={isSortable ? ariaSort : undefined}
         >
             {hasMenu ? (
@@ -184,14 +206,18 @@ export function SortableHead({
                                 )),
                             )}
                         </MenuGroup>
-                        <MenuSeparator />
-                        <MenuItem
-                            data-testid="sortable-head-choice-none"
-                            disabled={!activeChoice}
-                            onSelect={() => onChoose?.(null)}
-                        >
-                            {labels.tableSortClear}
-                        </MenuItem>
+                        {clearable ? (
+                            <>
+                                <MenuSeparator />
+                                <MenuItem
+                                    data-testid="sortable-head-choice-none"
+                                    disabled={!activeChoice}
+                                    onSelect={() => onChoose?.(null)}
+                                >
+                                    {labels.tableSortClear}
+                                </MenuItem>
+                            </>
+                        ) : null}
                     </MenuContent>
                 </MenuRoot>
             ) : column.sortable ? (

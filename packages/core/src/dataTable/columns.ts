@@ -11,3 +11,33 @@ export function defaultVisibleKeys(columns: readonly DataTableColumn[]): string[
         .filter((c) => c.alwaysVisible === true || c.defaultVisible !== false)
         .map((c) => c.key);
 }
+
+/**
+ * Which columns a table draws, in which order. `'columns'` keeps the definition order and draws a
+ * column that is `alwaysVisible` or named in `visibleKeys`, as a table always has. `'visibleKeys'`
+ * draws the named columns in the order of the keys, a key naming no column skipped and a repeated
+ * key counted once (the first), with every `alwaysVisible` column the keys do not name drawn
+ * before them, in definition order. Pure, so a table built by hand orders by the same rule.
+ */
+export function orderedColumns(
+    columns: readonly DataTableColumn[],
+    visibleKeys: readonly string[],
+    order: 'columns' | 'visibleKeys',
+): DataTableColumn[] {
+    const named = new Set(visibleKeys);
+    if (order === 'columns') {
+        return columns.filter((c) => c.alwaysVisible === true || named.has(c.key));
+    }
+    const byKey = new Map(columns.map((c) => [c.key, c] as const));
+    const pinned = columns.filter((c) => c.alwaysVisible === true && !named.has(c.key));
+    const seen = new Set<string>();
+    const listed: DataTableColumn[] = [];
+    for (const key of visibleKeys) {
+        const column = byKey.get(key);
+        if (column !== undefined && !seen.has(key)) {
+            seen.add(key);
+            listed.push(column);
+        }
+    }
+    return [...pinned, ...listed];
+}

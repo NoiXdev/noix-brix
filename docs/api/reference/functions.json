@@ -366,7 +366,7 @@
           {
             "name": "nextSort",
             "kind": "function",
-            "signature": "(sort: TableSort, key: string) => TableSort",
+            "signature": "(sort: TableSort, key: string, cycle?: SortCycle) => TableSort",
             "value": null,
             "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
           },
@@ -902,7 +902,7 @@
           {
             "name": "nextSort",
             "kind": "function",
-            "signature": "(sort: TableSort, key: string) => TableSort",
+            "signature": "(sort: TableSort, key: string, cycle?: SortCycle) => TableSort",
             "value": null,
             "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
           },
@@ -1444,9 +1444,23 @@
           {
             "name": "nextSort",
             "kind": "function",
-            "signature": "(sort: TableSort, key: string) => TableSort",
+            "signature": "(sort: TableSort, key: string, cycle?: SortCycle) => TableSort",
             "value": null,
             "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
+          },
+          {
+            "name": "opensRowMenu",
+            "kind": "function",
+            "signature": "(event: Event, row: Node) => boolean",
+            "value": null,
+            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `input`, `textarea`, `select` or `[contenteditable]`, or while the document holds a selection that is not collapsed and reaches into the row, so the browser's menu stays on links, fields and selected text. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives."
+          },
+          {
+            "name": "orderedColumns",
+            "kind": "function",
+            "signature": "(columns: readonly DataTableColumn[], visibleKeys: readonly string[], order: \"columns\" | \"visibleKeys\") => DataTableColumn[]",
+            "value": null,
+            "description": "Which columns a table draws, in which order. `'columns'` keeps the definition order and draws a column that is `alwaysVisible` or named in `visibleKeys`, as a table always has. `'visibleKeys'` draws the named columns in the order of the keys, a key naming no column skipped and a repeated key counted once (the first), with every `alwaysVisible` column the keys do not name drawn before them, in definition order. Pure, so a table built by hand orders by the same rule."
           },
           {
             "name": "rowKeyAction",
@@ -1482,6 +1496,7 @@
           "DataTableSortChoice",
           "RowKeyAction",
           "SelectionKey",
+          "SortCycle",
           "TableSort"
         ]
       },

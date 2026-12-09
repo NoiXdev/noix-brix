@@ -19,6 +19,10 @@ export interface UiLabels {
     tableActions: string;
     /** The accessible name of a row's own selection box, which has no visible text beside it. */
     tableSelectRow: string;
+    /** A row's own selection box when the table can name the row; `{row}` is filled in. */
+    tableSelectRowNamed: string;
+    /** The kebab of a row's menu when the table can name the row; `{row}` is filled in. */
+    tableRowActionsNamed: string;
     /** The accessible name of the header's selection box, which picks or clears the rows of the page drawn. */
     tableSelectAllRows: string;
     /** The column menu's trigger text, and the name of its panel. */
@@ -589,6 +593,8 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     tableCollapseGroup: 'Collapse group',
     tableActions: 'Actions',
     tableSelectRow: 'Select row',
+    tableSelectRowNamed: 'Select {row}',
+    tableRowActionsNamed: 'Actions for {row}',
     tableSelectAllRows: 'Select all rows on this page',
     tableColumns: 'Columns',
     tableColumnsShowAll: 'Show all',

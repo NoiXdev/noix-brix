@@ -192,6 +192,8 @@
   "tableCollapseGroup": "Collapse group",
   "tableActions": "Actions",
   "tableSelectRow": "Select row",
+  "tableSelectRowNamed": "Select {row}",
+  "tableRowActionsNamed": "Actions for {row}",
   "tableSelectAllRows": "Select all rows on this page",
   "tableColumns": "Columns",
   "tableColumnsShowAll": "Show all",

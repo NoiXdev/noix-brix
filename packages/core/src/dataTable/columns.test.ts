@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultVisibleKeys } from './columns';
+import { defaultVisibleKeys, orderedColumns } from './columns';
 import type { DataTableColumn } from './types';
 
 describe('defaultVisibleKeys', () => {
@@ -25,5 +25,46 @@ describe('defaultVisibleKeys', () => {
 
     it('returns an empty list for no columns', () => {
         expect(defaultVisibleKeys([])).toEqual([]);
+    });
+});
+
+describe('orderedColumns', () => {
+    const cols: DataTableColumn[] = [
+        { key: 'job', label: 'Job', alwaysVisible: true },
+        { key: 'customer', label: 'Customer' },
+        { key: 'bike', label: 'Bike' },
+        { key: 'due', label: 'Due' },
+    ];
+    const keys = (columns: DataTableColumn[]) => columns.map((c) => c.key);
+
+    // Fails if: the order of the keys is not the order drawn, or an unnamed pinned column moves.
+    it('draws the named columns in the order of the keys, an unnamed always-visible one first', () => {
+        expect(keys(orderedColumns(cols, ['due', 'customer'], 'visibleKeys'))).toEqual([
+            'job',
+            'due',
+            'customer',
+        ]);
+    });
+
+    // Fails if: an always-visible column named in the keys is drawn twice or out of place.
+    it('draws a named always-visible column where the keys name it', () => {
+        expect(keys(orderedColumns(cols, ['due', 'job'], 'visibleKeys'))).toEqual(['due', 'job']);
+    });
+
+    // Fails if: an unknown key or a repeat draws anything.
+    it('skips a key naming no column and counts a repeat once', () => {
+        expect(keys(orderedColumns(cols, ['due', 'ghost', 'due'], 'visibleKeys'))).toEqual([
+            'job',
+            'due',
+        ]);
+    });
+
+    // Fails if: the default order stops being the definition order.
+    it('keeps the definition order by default', () => {
+        expect(keys(orderedColumns(cols, ['due', 'customer'], 'columns'))).toEqual([
+            'job',
+            'customer',
+            'due',
+        ]);
     });
 });

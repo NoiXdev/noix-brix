@@ -2,29 +2,38 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useSt
 import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { routesInApp, type LinkNavigate } from '../../lib/linkPress';
 import { Checkbox } from '../checkbox';
+import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
+import type { RowMenuAction } from '../row-actions/rowAction';
 import {
     Table,
     TableBody,
     TableCell,
     TableEmpty,
+    TableFooter,
     TableHead,
     TableHeader,
     TableRow,
 } from '../table';
+import { Tooltip } from '../tooltip';
 import { ColumnMenu } from './ColumnMenu';
 import { ExpandCaret } from './ExpandCaret';
 import {
     defaultVisibleKeys,
+    formatLabel,
     headSelection,
     isRowActivationTarget,
     nextSort,
+    opensRowMenu,
+    orderedColumns,
     rowKeyAction,
     rowPanelId,
     withPageSelected,
     withRowSelected,
     type DataTableColumn,
     type SelectionKey,
+    type SortCycle,
     type TableSort,
 } from '@noix-dev/brix-core';
 import {
@@ -46,9 +55,9 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     rowKey: (row: T) => string | number;
     /**
      * The keys of the columns that are shown. Owned by the caller; the column menu asks for a
-     * change.
+     * change. Not given, the table holds them itself, seeded from the columns' `defaultVisible`.
      */
-    visibleKeys: string[];
+    visibleKeys?: string[];
     /** Asked for with the new keys, after a toggle, a show-all or a reset in the column menu. */
     onVisibleKeysChange?: (keys: string[]) => void;
     /** The sort in force: a column and a direction, or `null` for none. Owned by the caller. */
@@ -138,6 +147,118 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     chevronIcon?: ReactNode;
     /** The column menu's search glyph. */
     searchIcon?: ReactNode;
+    /** Draws the column menu. `false` draws none, and no toolbar row without a `toolbar`. */
+    columnMenu?: boolean;
+    /**
+     * The order the columns are drawn in: `'columns'`, the definition order, or `'visibleKeys'`,
+     * the order of the visible keys (an unnamed `alwaysVisible` column first).
+     */
+    columnOrder?: 'columns' | 'visibleKeys';
+    /** How a press on a sortable head steps: with a return to no sort, or without one. */
+    sortCycle?: SortCycle;
+    /** The destination of a row, which makes its link column's content a link. */
+    rowHref?: (row: T) => string | undefined;
+    /** The row link's accessible name; it must begin with the link's visible text. */
+    rowLinkLabel?: (row: T) => string;
+    /** The key of the column that holds the row link. Defaults to the first drawn column. */
+    rowLinkColumn?: string;
+    /** A row's name, for its selection box and its menu's kebab. */
+    rowLabel?: (row: T) => string;
+    /** A row's menu: a kebab in the actions cell, and a right-click on the row. */
+    rowActions?: (row: T) => RowMenuAction[];
+    /**
+     * Called for a plain press on a row link or a menu's link row whose destination is an in-app
+     * path; the consumer cancels the event and routes. Not given, the browser follows the link.
+     */
+    onNavigate?: LinkNavigate;
+    /**
+     * The table's footer: one row inside the table, across every column, drawn in every state. A
+     * `Pagination` is its usual content.
+     */
+    footer?: ReactNode;
+};
+
+// The row link's class: the breadcrumbs link (`breadcrumbs/Breadcrumbs.tsx`, `LINK`) without its
+// muted ink, padding and width cap, so it takes the cell's ink: `--foreground` on the page or a
+// card, both gated pairs. Its outset ring has room: a cell's inline padding is 10px and the
+// table's box pays the 4px block axis.
+const ROW_LINK =
+    'rounded-[5px] no-underline underline-offset-[3px] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+// The cut text of a truncated cell, on its span or on its row link.
+const CELL_TEXT = 'block truncate';
+// The footer's look is the shipped `TableFooter`'s, its weight the body's.
+const FOOTER = 'font-normal';
+
+/**
+ * The content of a truncated cell: cut to one line, and only while it is cut a tooltip trigger
+ * that names its whole text, and a tab stop (a link is one already). Measured after every commit
+ * and whenever its size changes, as the description list measures a value: one observer per cell.
+ */
+function CutCell({
+    children,
+    href,
+    linkLabel,
+    onLinkClick,
+}: {
+    children: ReactNode;
+    href: string | undefined;
+    linkLabel: string | undefined;
+    onLinkClick: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+    const [el, setEl] = useState<HTMLElement | null>(null);
+    const [cut, setCut] = useState<string | null>(null);
+    const ref = useCallback((node: HTMLElement | null) => setEl(node), []);
+
+    useLayoutEffect(() => {
+        if (!el) return;
+        const measure = (): void =>
+            setCut(el.scrollWidth > el.clientWidth ? (el.textContent?.trim() ?? '') : null);
+        measure();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    });
+
+    return (
+        <Tooltip
+            as={cut !== null && linkLabel === undefined ? 'label' : 'description'}
+            disabled={cut === null}
+            trigger={
+                href !== undefined ? (
+                    <a
+                        ref={ref}
+                        href={href}
+                        data-slot="data-table-row-link"
+                        aria-label={linkLabel}
+                        className={cn(ROW_LINK, CELL_TEXT)}
+                        onClick={onLinkClick}
+                    >
+                        {children}
+                    </a>
+                ) : (
+                    <span
+                        ref={ref}
+                        data-slot="data-table-cell-text"
+                        tabIndex={cut !== null ? 0 : undefined}
+                        className={CELL_TEXT}
+                    >
+                        {children}
+                    </span>
+                )
+            }
+            content={cut}
+        />
+    );
+}
+
+// The open row menu: its row, where it opened, and the row element when it was opened from the
+// row itself, which is where focus goes back in a `rowActivatable` table.
+type RowMenuState = {
+    key: string | number;
+    point: RowMenuPoint | null;
+    row: HTMLElement | null;
+    open: boolean;
 };
 
 function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
@@ -221,11 +342,44 @@ function reactKey(key: SelectionKey): string {
  *
  * The parts are published by ADR 0022.
  *
- * WHAT THE CALLER OWNS. Everything that changes is the caller's: `visibleKeys`, `sort`,
- * `expandedKeys`, `collapsedGroups` and `selectedKeys` come in as props and go out through their
- * `on…Change` callbacks; the table asks for a change and draws what it is given back. It holds
- * none of that state, so there is no `default…` prop: a caller that never writes back sees a
- * table that never moves.
+ * WHAT THE CALLER OWNS. Everything that changes is the caller's: `visibleKeys` (unless it is not
+ * given, below), `sort`, `expandedKeys`, `collapsedGroups` and `selectedKeys` come in as props and
+ * go out through their `on…Change` callbacks; the table asks for a change and draws what it is
+ * given back. There is no `default…` prop: a caller that never writes back sees a table that
+ * never moves.
+ *
+ * ROWS THAT ARE LINKS (`rowHref`). A row whose `rowHref` gives a destination wraps the content of
+ * its link column (`rowLinkColumn`, else the first drawn column) in one real anchor,
+ * `data-slot="data-table-row-link"`. A plain primary press on an in-app path calls `onNavigate`,
+ * which cancels the event and routes; anything else, and every press without `onNavigate`, is the
+ * browser's. The anchor takes the cell's ink and draws the breadcrumbs link's underline and focus
+ * ring; `rowLinkLabel` writes an `aria-label`, which must begin with the visible text (WCAG
+ * 2.5.3). With `rowActivatable`, a plain primary press on the row's plain cells and Enter on the
+ * row follow the link through that anchor (`click()`), and `onRowActivate` is not called for that
+ * row. The link column's cell content must hold no interactive element of its own.
+ *
+ * COLUMNS. `columnOrder="visibleKeys"` draws the columns in the order of the visible keys
+ * (`orderedColumns`), and the column menu then keeps that order. A column's `width` and
+ * `minWidth` are written on its head; `truncate` cuts its cells to one line, and a cut cell is a
+ * tab stop and names its whole text in a tooltip, only while it is cut. `class`, `headClass` and
+ * `cellClass` are the caller's classes on the column's cells, after the table's own. Without
+ * `visibleKeys` the table holds the visible columns itself, seeded from `defaultVisible`, and
+ * still calls `onVisibleKeysChange`. `columnMenu={false}` draws no column menu, and no toolbar row
+ * without a `toolbar`, whose `columnMenu` is then `null`. `sortCycle="asc-desc"` never returns to
+ * no sort, and a `sortChoices` menu then has no "Clear sort".
+ *
+ * ROW IDENTITY AND THE ROW MENU. `rowLabel` names a row's box (`tableSelectRowNamed`) and its
+ * menu's kebab (`tableRowActionsNamed`). `rowActions` gives each row with actions a kebab in the
+ * trailing cell, after the `actions` content, and a right-click anywhere on the body row opens the
+ * same menu at the pointer, except on a link, a field, editable text or selected text in the row,
+ * where the browser's own menu stays. On a focused row of a `rowActivatable` table the ContextMenu
+ * key and Shift+F10 open it under the kebab. One menu is open at a time across the page, shared
+ * with `RowActions`. Opened from the row of a `rowActivatable` table, the menu gives focus back to
+ * the row, and a dialog an action opens returns there; otherwise to the kebab. `onNavigate` also
+ * reaches the menus' link rows.
+ *
+ * THE FOOTER is drawn inside the table, as `TableFooter` with one cell across every column, in
+ * every state. A `Pagination` is its usual content.
  *
  * SELECTION. Passing `selectedKeys` is the column's switch: passed, `[]` included, a box leads
  * every row and one leads the head; left out (or passed as `undefined`), the table draws, spans
@@ -335,6 +489,16 @@ export function DataTable<T>({
     columnsIcon,
     chevronIcon,
     searchIcon,
+    columnMenu: drawsColumnMenu = true,
+    columnOrder = 'columns',
+    sortCycle = 'with-none',
+    rowHref,
+    rowLinkLabel,
+    rowLinkColumn,
+    rowLabel,
+    rowActions,
+    onNavigate,
+    footer,
     className,
     onKeyDown,
     ref,
@@ -354,7 +518,7 @@ export function DataTable<T>({
     const loadingLabel = loadingText ?? labels.tableLoading;
     const emptyLabel = emptyText ?? labels.tableEmpty;
 
-    const hasActions = actions !== undefined;
+    const hasActions = actions !== undefined || rowActions !== undefined;
     const hasExpansion = expanded !== undefined;
     // Passed at all, `[]` included: the switch for the box column.
     const hasSelection = selectedKeys !== undefined;
@@ -456,9 +620,28 @@ export function DataTable<T>({
         }
     }
 
+    // The visible columns the table holds itself while `visibleKeys` is not given: a choice per
+    // column the user made in the menu, so a column added later shows as its `defaultVisible` says.
+    const [ownChoices, setOwnChoices] = useState<Record<string, boolean>>({});
+    const effectiveKeys =
+        visibleKeys ??
+        columns
+            .filter(
+                (c) =>
+                    c.alwaysVisible === true || (ownChoices[c.key] ?? c.defaultVisible !== false),
+            )
+            .map((c) => c.key);
+
+    function onMenuKeys(keys: string[]): void {
+        if (visibleKeys === undefined) {
+            const on = new Set(keys);
+            setOwnChoices(Object.fromEntries(columns.map((c) => [c.key, on.has(c.key)])));
+        }
+        onVisibleKeysChange?.(keys);
+    }
+
     // Visibility is presentational only: hidden columns are simply not rendered.
-    const visible = new Set(visibleKeys);
-    const visibleColumns = columns.filter((c) => c.alwaysVisible === true || visible.has(c.key));
+    const visibleColumns = orderedColumns(columns, effectiveKeys, columnOrder);
 
     // A `colspan` of 0 is read as 1 by the browser; say 1, so the number the table states is the
     // number it means when no column is left.
@@ -506,12 +689,114 @@ export function DataTable<T>({
     }
 
     function cycleSort(key: string): void {
-        onSortChange?.(nextSort(sort, key));
+        onSortChange?.(nextSort(sort, key, sortCycle));
     }
 
     // Reset restores the default-visible set; always-visible columns stay in it.
     function resetColumns(): void {
+        setOwnChoices({});
         onVisibleKeysChange?.(defaultVisibleKeys(columns));
+    }
+
+    /** The row's destination, or `undefined` for a row that is not a link. */
+    function linkOf(row: T): string | undefined {
+        const href = rowHref?.(row);
+        return href === undefined || href === '' ? undefined : href;
+    }
+
+    // The column that holds the row links: the one named, while it is drawn, else the first drawn.
+    const linkColumnKey =
+        rowHref === undefined
+            ? null
+            : ((visibleColumns.find((c) => c.key === rowLinkColumn) ?? visibleColumns[0])?.key ??
+              null);
+
+    function linkIn(row: T, column: DataTableColumn): string | undefined {
+        return column.key === linkColumnKey ? linkOf(row) : undefined;
+    }
+
+    // A plain press on an in-app link is the consumer's to route; anything else is the browser's.
+    function linkPress(href: string) {
+        return (event: MouseEvent<HTMLAnchorElement>): void => {
+            if (onNavigate !== undefined && !event.defaultPrevented && routesInApp(event, href)) {
+                onNavigate(href, event);
+            }
+        };
+    }
+
+    // A row press that follows its link goes through the anchor itself, so the same path routes it.
+    function followLink(rowEl: Element): void {
+        rowEl.querySelector<HTMLElement>('[data-slot="data-table-row-link"]')?.click();
+    }
+
+    /** The row's name from `rowLabel`, or `undefined` for none or an empty one. */
+    function nameOf(row: T): string | undefined {
+        const name = rowLabel?.(row);
+        return name === undefined || name === '' ? undefined : name;
+    }
+
+    function selectName(row: T): string {
+        const name = nameOf(row);
+        return name === undefined
+            ? labels.tableSelectRow
+            : formatLabel(labels.tableSelectRowNamed, { row: name });
+    }
+
+    function menuName(row: T): string | undefined {
+        const name = nameOf(row);
+        return name === undefined
+            ? undefined
+            : formatLabel(labels.tableRowActionsNamed, { row: name });
+    }
+
+    // THE ROW MENU. The table holds the one open row menu; the registry closes any other.
+    const [rowMenu, setRowMenu] = useState<RowMenuState | null>(null);
+
+    function menuActions(row: T): RowMenuAction[] {
+        return rowActions?.(row) ?? [];
+    }
+
+    function isMenuOf(row: T): boolean {
+        return rowMenu !== null && rowMenu.key === rowKey(row);
+    }
+
+    function openRowMenu(row: T, point: RowMenuPoint | null, rowEl: HTMLElement): void {
+        setRowMenu({ key: rowKey(row), point, row: rowEl, open: true });
+    }
+
+    // The kebab's own toggles; an open from the kebab has no point and no row to go back to.
+    function onMenuOpen(row: T, next: boolean): void {
+        const key = rowKey(row);
+        setRowMenu((prev) =>
+            next
+                ? { key, point: null, row: null, open: true }
+                : prev !== null && prev.key === key
+                  ? { ...prev, open: false }
+                  : prev,
+        );
+    }
+
+    function onMenuPoint(row: T, point: RowMenuPoint | null): void {
+        const key = rowKey(row);
+        setRowMenu((prev) => (prev !== null && prev.key === key ? { ...prev, point } : prev));
+    }
+
+    function menuReturn(row: T): (() => HTMLElement | null) | undefined {
+        const held = isMenuOf(row) ? (rowMenu?.row ?? null) : null;
+        return rowActivatable && held !== null ? () => (held.isConnected ? held : null) : undefined;
+    }
+
+    // A right-click on the body row opens its menu at the pointer, except where the browser's own
+    // menu belongs (`opensRowMenu`). One raised from the keyboard targets the row at (0, 0), and
+    // opens under the kebab instead of at the window's corner.
+    function onRowContextMenu(event: MouseEvent<HTMLTableRowElement>, row: T): void {
+        const element = event.currentTarget;
+        if (menuActions(row).length === 0 || !opensRowMenu(event.nativeEvent, element)) {
+            return;
+        }
+        event.preventDefault();
+        const fromKeyboard = event.target === element && event.clientX === 0 && event.clientY === 0;
+        openRowMenu(row, fromKeyboard ? null : { x: event.clientX, y: event.clientY }, element);
     }
 
     // ROWS FROM THE KEYBOARD (`rowActivatable` only). The table keeps ONE tab stop: the row that
@@ -563,6 +848,19 @@ export function DataTable<T>({
         if (!rowActivatable) {
             return;
         }
+        // The ContextMenu key and Shift+F10 on the row itself open its menu under the kebab.
+        const menuKey =
+            event.key === 'ContextMenu' ||
+            (event.key === 'F10' &&
+                event.shiftKey &&
+                !event.altKey &&
+                !event.ctrlKey &&
+                !event.metaKey);
+        if (menuKey && event.target === element && menuActions(row).length > 0) {
+            event.preventDefault();
+            openRowMenu(row, null, element);
+            return;
+        }
         const siblings = bodyRowsOf(element.parentElement ?? element);
         const action = rowKeyAction(event, siblings.indexOf(element), siblings.length);
         if (action === null) {
@@ -570,7 +868,11 @@ export function DataTable<T>({
         }
         event.preventDefault();
         if (action.type === 'activate') {
-            onRowActivate?.(row);
+            if (linkOf(row) !== undefined) {
+                followLink(element);
+            } else {
+                onRowActivate?.(row);
+            }
         } else {
             siblings[action.index]?.focus();
         }
@@ -580,25 +882,42 @@ export function DataTable<T>({
     // button + its menu items, form fields) and the trailing actions cell keep their own
     // click, so only a click on the plain cells activates the row.
     function onRowClick(event: MouseEvent<HTMLTableRowElement>, row: T): void {
-        if (rowActivatable && isRowActivationTarget(event.nativeEvent, event.currentTarget)) {
-            onRowActivate?.(row);
+        if (!rowActivatable || !isRowActivationTarget(event.nativeEvent, event.currentTarget)) {
+            return;
         }
+        if (linkOf(row) !== undefined) {
+            // A linked row follows its link on a plain primary press only; the anchor is where the
+            // other gestures live.
+            const plain =
+                event.button === 0 &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                !event.shiftKey &&
+                !event.altKey;
+            if (plain) {
+                followLink(event.currentTarget);
+            }
+            return;
+        }
+        onRowActivate?.(row);
     }
 
     // The ColumnMenu bound to this table: an element of the module-level component, so a
     // re-render of the table re-renders the menu and never remounts it (its panel stays open,
     // its search stays typed). The glyphs are read now, so a caller's glyph follows.
-    const columnMenu = (
+    // With `columnMenu` false it is nothing, so a toolbar that places it needs no check.
+    const columnMenu = drawsColumnMenu ? (
         <ColumnMenu
             columns={columns}
-            visibleKeys={visibleKeys}
-            onVisibleKeysChange={onVisibleKeysChange}
+            visibleKeys={effectiveKeys}
+            keepOrder={columnOrder === 'visibleKeys'}
+            onVisibleKeysChange={onMenuKeys}
             onReset={resetColumns}
             columnsIcon={columnsIcon}
             chevronIcon={chevronIcon}
             searchIcon={searchIcon}
         />
-    );
+    ) : null;
 
     return (
         <div
@@ -608,16 +927,18 @@ export function DataTable<T>({
             className={cn('flex flex-col', flush ? 'gap-0' : 'gap-3', className)}
             onKeyDown={onRootKeyDown}
         >
-            <div
-                data-testid="data-table-toolbar"
-                className={cn(
-                    'flex flex-wrap items-center gap-2',
-                    toolbar === undefined && 'justify-end',
-                    flush && 'px-4 pb-3',
-                )}
-            >
-                {toolbar === undefined ? columnMenu : toolbar({ columnMenu })}
-            </div>
+            {toolbar !== undefined || drawsColumnMenu ? (
+                <div
+                    data-testid="data-table-toolbar"
+                    className={cn(
+                        'flex flex-wrap items-center gap-2',
+                        toolbar === undefined && 'justify-end',
+                        flush && 'px-4 pb-3',
+                    )}
+                >
+                    {toolbar === undefined ? columnMenu : toolbar({ columnMenu })}
+                </div>
+            ) : null}
 
             <Table
                 loading={loading}
@@ -651,6 +972,7 @@ export function DataTable<T>({
                                 key={column.key}
                                 column={column}
                                 sort={sort}
+                                clearable={sortCycle !== 'asc-desc'}
                                 onCycle={cycleSort}
                                 onChoose={(next) => onSortChange?.(next)}
                             />
@@ -746,6 +1068,9 @@ export function DataTable<T>({
                                                             hasSelection && SELECTED_ROW_WASH,
                                                         )}
                                                         onClick={(event) => onRowClick(event, row)}
+                                                        onContextMenu={(event) =>
+                                                            onRowContextMenu(event, row)
+                                                        }
                                                         onKeyDown={(event) =>
                                                             onRowKeyDown(event, row)
                                                         }
@@ -770,9 +1095,7 @@ export function DataTable<T>({
                                                             >
                                                                 <Checkbox
                                                                     data-testid={`data-table-select-${rowKey(row)}`}
-                                                                    aria-label={
-                                                                        labels.tableSelectRow
-                                                                    }
+                                                                    aria-label={selectName(row)}
                                                                     value={isChosen(row)}
                                                                     disabled={!isSelectable(row)}
                                                                     onValueChange={(on) =>
@@ -801,17 +1124,55 @@ export function DataTable<T>({
                                                                 />
                                                             </TableCell>
                                                         ) : null}
-                                                        {visibleColumns.map((column) => (
-                                                            <TableCell
-                                                                key={column.key}
-                                                                className={cn(
-                                                                    column.align === 'right' &&
-                                                                        'text-right',
-                                                                )}
-                                                            >
-                                                                {cells?.[column.key]?.({ row })}
-                                                            </TableCell>
-                                                        ))}
+                                                        {visibleColumns.map((column) => {
+                                                            const href = linkIn(row, column);
+                                                            const content = cells?.[column.key]?.({
+                                                                row,
+                                                            });
+                                                            return (
+                                                                <TableCell
+                                                                    key={column.key}
+                                                                    className={cn(
+                                                                        column.align === 'right' &&
+                                                                            'text-right',
+                                                                        column.truncate &&
+                                                                            'max-w-0',
+                                                                        column.class,
+                                                                        column.cellClass,
+                                                                    )}
+                                                                >
+                                                                    {column.truncate ? (
+                                                                        <CutCell
+                                                                            href={href}
+                                                                            linkLabel={rowLinkLabel?.(
+                                                                                row,
+                                                                            )}
+                                                                            onLinkClick={linkPress(
+                                                                                href ?? '',
+                                                                            )}
+                                                                        >
+                                                                            {content}
+                                                                        </CutCell>
+                                                                    ) : href !== undefined ? (
+                                                                        <a
+                                                                            href={href}
+                                                                            data-slot="data-table-row-link"
+                                                                            aria-label={rowLinkLabel?.(
+                                                                                row,
+                                                                            )}
+                                                                            className={ROW_LINK}
+                                                                            onClick={linkPress(
+                                                                                href,
+                                                                            )}
+                                                                        >
+                                                                            {content}
+                                                                        </a>
+                                                                    ) : (
+                                                                        content
+                                                                    )}
+                                                                </TableCell>
+                                                            );
+                                                        })}
                                                         {hasActions ? (
                                                             <TableCell
                                                                 className={cn(
@@ -827,6 +1188,47 @@ export function DataTable<T>({
                                                                 data-actions-cell=""
                                                             >
                                                                 {actions?.({ row })}
+                                                                {menuActions(row).length > 0 ? (
+                                                                    <span
+                                                                        data-slot="row-actions"
+                                                                        className="inline-flex"
+                                                                    >
+                                                                        <RowActionsMenu
+                                                                            actions={menuActions(
+                                                                                row,
+                                                                            )}
+                                                                            kebabTestid={`data-table-row-menu-${rowKey(row)}`}
+                                                                            menuLabel={menuName(
+                                                                                row,
+                                                                            )}
+                                                                            open={
+                                                                                isMenuOf(row) &&
+                                                                                rowMenu!.open
+                                                                            }
+                                                                            onOpenChange={(next) =>
+                                                                                onMenuOpen(
+                                                                                    row,
+                                                                                    next,
+                                                                                )
+                                                                            }
+                                                                            point={
+                                                                                isMenuOf(row)
+                                                                                    ? rowMenu!.point
+                                                                                    : null
+                                                                            }
+                                                                            onPointChange={(next) =>
+                                                                                onMenuPoint(
+                                                                                    row,
+                                                                                    next,
+                                                                                )
+                                                                            }
+                                                                            returnFocus={menuReturn(
+                                                                                row,
+                                                                            )}
+                                                                            onNavigate={onNavigate}
+                                                                        />
+                                                                    </span>
+                                                                ) : null}
                                                             </TableCell>
                                                         ) : null}
                                                     </TableRow>
@@ -852,6 +1254,15 @@ export function DataTable<T>({
                           })
                         : null}
                 </TableBody>
+                {footer !== undefined ? (
+                    <TableFooter className={FOOTER}>
+                        <TableRow className="hover:bg-transparent">
+                            <TableCell colSpan={colspan} className="px-2.5 py-2">
+                                <div data-slot="data-table-footer">{footer}</div>
+                            </TableCell>
+                        </TableRow>
+                    </TableFooter>
+                ) : null}
             </Table>
         </div>
     );

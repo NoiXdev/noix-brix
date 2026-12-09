@@ -20,4 +20,23 @@ describe('nextSort', () => {
         });
         expect(nextSort({ column: 'name', direction: 'desc' }, 'name')).toBeNull();
     });
+
+    // Fails if: the cycle without none returns to none, or the default stops clearing.
+    it('cycles ascending and descending without none under asc-desc', () => {
+        expect(nextSort({ column: 'due', direction: 'desc' }, 'due', 'asc-desc')).toEqual({
+            column: 'due',
+            direction: 'asc',
+        });
+        expect(nextSort({ column: 'due', direction: 'asc' }, 'due', 'asc-desc')).toEqual({
+            column: 'due',
+            direction: 'desc',
+        });
+        expect(nextSort(null, 'due', 'asc-desc')).toEqual({ column: 'due', direction: 'asc' });
+        expect(nextSort({ column: 'job', direction: 'desc' }, 'due', 'asc-desc')).toEqual({
+            column: 'due',
+            direction: 'asc',
+        });
+        expect(nextSort({ column: 'due', direction: 'desc' }, 'due')).toBeNull();
+        expect(nextSort({ column: 'due', direction: 'desc' }, 'due', 'with-none')).toBeNull();
+    });
 });

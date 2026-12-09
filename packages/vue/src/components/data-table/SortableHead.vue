@@ -56,12 +56,20 @@ import type { DataTableColumn, TableSort } from '@noix-dev/brix-core';
  * here would be drawn on two sides out of four, which is not an indicator. The fourth kind of
  * `ring-inset` site in CLAUDE.md's control-state recipe.
  */
-const props = defineProps<{
-    /** The column this head names: its label, and whether and how it sorts. */
-    column: DataTableColumn;
-    /** The table's whole sort; the head shows its own part of it. */
-    sort: TableSort;
-}>();
+const props = withDefaults(
+    defineProps<{
+        /** The column this head names: its label, and whether and how it sorts. */
+        column: DataTableColumn;
+        /** The table's whole sort; the head shows its own part of it. */
+        sort: TableSort;
+        /**
+         * Whether a `sortChoices` menu offers "Clear sort". `false` draws neither that entry nor
+         * the separator before it, for a table whose rows always have an order.
+         */
+        clearable?: boolean;
+    }>(),
+    { clearable: true },
+);
 
 const emit = defineEmits<{
     /** "Advance this column": carries the column's own `key`, never its `sortKey`. */
@@ -105,13 +113,33 @@ function isActive(column: string, dir: 'asc' | 'desc'): boolean {
     return props.sort?.column === column && props.sort.direction === dir;
 }
 
+/**
+ * The column's `width` and `minWidth` as inline style: a caller's length is data, so it cannot be
+ * a compiled utility. A truncated column with no `width` takes the room the others leave.
+ */
+const headStyle = computed(() => {
+    const width = props.column.width ?? (props.column.truncate === true ? '100%' : undefined);
+    return {
+        ...(width === undefined ? {} : { width }),
+        ...(props.column.minWidth === undefined ? {} : { minWidth: props.column.minWidth }),
+    };
+});
+
 const BUTTON =
     'hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring flex h-8 w-full items-center gap-1 rounded-sm px-2.5 uppercase transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset';
 </script>
 
 <template>
     <TableHead
-        :class="cn(column.align === 'right' && 'text-right', isSortable && 'px-0')"
+        :class="
+            cn(
+                column.align === 'right' && 'text-right',
+                isSortable && 'px-0',
+                column.class,
+                column.headClass,
+            )
+        "
+        :style="headStyle"
         :aria-sort="isSortable ? ariaSort : undefined"
     >
         <MenuRoot v-if="hasMenu">
@@ -169,14 +197,16 @@ const BUTTON =
                         </MenuItem>
                     </template>
                 </MenuGroup>
-                <MenuSeparator />
-                <MenuItem
-                    data-testid="sortable-head-choice-none"
-                    :disabled="!activeChoice"
-                    @select="emit('choose', null)"
-                >
-                    {{ labels.tableSortClear }}
-                </MenuItem>
+                <template v-if="clearable">
+                    <MenuSeparator />
+                    <MenuItem
+                        data-testid="sortable-head-choice-none"
+                        :disabled="!activeChoice"
+                        @select="emit('choose', null)"
+                    >
+                        {{ labels.tableSortClear }}
+                    </MenuItem>
+                </template>
             </MenuContent>
         </MenuRoot>
         <button

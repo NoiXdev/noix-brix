@@ -5,6 +5,10 @@ import {
     type FunctionalComponent,
     h,
     nextTick,
+    onBeforeUnmount,
+    onMounted,
+    onUpdated,
+    reactive,
     ref,
     useAttrs,
     useId,
@@ -13,29 +17,38 @@ import {
 } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
+import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
 import { Checkbox } from '../checkbox';
+import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
+import type { RowMenuAction } from '../row-actions/rowActions';
 import {
     Table,
     TableBody,
     TableCell,
     TableEmpty,
+    TableFooter,
     TableHead,
     TableHeader,
     TableRow,
 } from '../table';
+import { Tooltip } from '../tooltip';
 import ColumnMenu from './ColumnMenu.vue';
 import ExpandCaret from './ExpandCaret.vue';
 import {
     defaultVisibleKeys,
+    formatLabel,
     headSelection,
     isRowActivationTarget,
     nextSort,
+    opensRowMenu,
+    orderedColumns,
     rowKeyAction,
     rowPanelId,
     withPageSelected,
     withRowSelected,
     type DataTableColumn,
     type SelectionKey,
+    type SortCycle,
     type TableSort,
 } from '@noix-dev/brix-core';
 import {
@@ -81,9 +94,9 @@ defineOptions({ inheritAttrs: false });
  * (a sort) keeps its focus. A row that moves to another group, and focus inside an expanded panel
  * whose row leaves, are not followed: focus falls to the document.
  *
- * WHAT THE CALLER OWNS. Everything that changes is the caller's: `visibleKeys`, `sort`,
- * `expandedKeys`, `collapsedGroups` and `selectedKeys` come in as props and go out as `update:*`
- * events; the table asks for a change and draws what it is given back.
+ * WHAT THE CALLER OWNS. Everything that changes is the caller's: `visibleKeys` (unless it is left
+ * unbound, below), `sort`, `expandedKeys`, `collapsedGroups` and `selectedKeys` come in as props
+ * and go out as `update:*` events; the table asks for a change and draws what it is given back.
  *
  * SELECTION. Binding `selectedKeys` is the column's switch: bound, `[]` included, a box leads
  * every row and one leads the head; unbound, the table draws, spans and emits exactly what it
@@ -110,6 +123,47 @@ defineOptions({ inheritAttrs: false });
  * THE GLYPHS are slots (ADR 0013): `expand-icon` for every row caret and group caret, and
  * `columns-icon`, `chevron-icon` and `search-icon` for the column menu.
  *
+ * ROWS THAT ARE LINKS (`rowHref`). A row whose `rowHref` gives a destination wraps the content of
+ * its link column (`rowLinkColumn`, else the first drawn column) in one real anchor,
+ * `data-slot="data-table-row-link"`, resolved by the package's anchor door: an in-app path goes
+ * to the application's `RouterLink`, anything else is a plain anchor. A modified or middle press,
+ * "open in new tab" and "copy link" on it are the browser's. The anchor takes the cell's ink and
+ * draws the breadcrumbs link's underline and focus ring; its content is its name, and
+ * `rowLinkLabel` writes an `aria-label`, which must begin with the visible text (WCAG 2.5.3). With
+ * `rowActivatable`, a plain primary press on the row's plain cells and Enter on the row follow the
+ * link through that anchor (`click()`), and `rowActivate` is not emitted for that row; a modified
+ * or middle press on a plain cell does nothing. The link column's cell content must hold no
+ * interactive element of its own (an anchor in an anchor is invalid HTML).
+ *
+ * COLUMNS. `columnOrder="visibleKeys"` draws the columns in the order of the visible keys
+ * (`orderedColumns`), and the column menu then keeps that order. A column's `width` and
+ * `minWidth` are written on its head; `truncate` cuts its cells to one line, and a cut cell is a
+ * tab stop and names its whole text in a tooltip, only while it is cut. `class`, `headClass` and
+ * `cellClass` are the caller's classes on the column's cells, after the table's own.
+ *
+ * `visibleKeys` is optional: unbound, the table holds the visible columns itself, seeded from the
+ * columns' `defaultVisible`, and still emits `update:visibleKeys`. `columnMenu: false` draws no
+ * column menu, and no toolbar row unless a `toolbar` slot is given, whose `columnMenu` then draws
+ * nothing. With every column hidden and no menu there is no way back on screen: the caller's
+ * choice. `sortCycle="asc-desc"` never returns to no sort, and a `sortChoices` menu then has no
+ * "Clear sort".
+ *
+ * ROW IDENTITY. `rowLabel` names a row: its selection box reads `tableSelectRowNamed` and its
+ * menu's kebab `tableRowActionsNamed`. Unset, or empty for a row, both keep the plain names.
+ *
+ * A ROW MENU (`rowActions`). Each row with actions gets a kebab in the trailing actions cell
+ * (after the `actions` slot's content), and a right-click anywhere on the body row opens the same
+ * menu at the pointer, unless the press is on a link, a field or editable text, or there is
+ * selected text in the row: the browser's own menu stays there. On a focused row of a
+ * `rowActivatable` table the ContextMenu key and Shift+F10 open it under the kebab. One menu is
+ * open at a time across the page, shared with `RowActions`; with a menu open, a right-click on
+ * another row only closes it (`docs/design/README.md`, "Row actions"). Opened from the row of a
+ * `rowActivatable` table, the menu gives focus back to the row on close, and a dialog an action
+ * opens returns there; otherwise to the kebab.
+ *
+ * THE FOOTER slot is drawn inside the table, as `TableFooter` with one cell across every column,
+ * in every state (loading, empty, every column hidden). A `Pagination` is its usual content.
+ *
  * @slot cell:<key> { row: T } - The body of the cell in the column with that key. A key without
  * one draws an empty cell.
  */
@@ -125,9 +179,9 @@ const props = withDefaults(
         rowKey: (row: T) => string | number;
         /**
          * The keys of the columns that are shown. Owned by the caller; the column menu asks for a
-         * change.
+         * change. Unbound, the table holds them itself, seeded from the columns' `defaultVisible`.
          */
-        visibleKeys: string[];
+        visibleKeys?: string[];
         /** The sort in force: a column and a direction, or `null` for none. Owned by the caller. */
         sort: TableSort;
         /**
@@ -174,6 +228,25 @@ const props = withDefaults(
         selectedKeys?: (string | number)[];
         // Whether a row may be picked. Unset, every row may. A refused row draws a disabled box.
         selectable?: (row: T) => boolean;
+        /** Draws the column menu. `false` draws none, and no toolbar row without a `toolbar` slot. */
+        columnMenu?: boolean;
+        /**
+         * The order the columns are drawn in: `'columns'`, the definition order, or `'visibleKeys'`,
+         * the order of the visible keys (an unnamed `alwaysVisible` column first).
+         */
+        columnOrder?: 'columns' | 'visibleKeys';
+        /** How a press on a sortable head steps: with a return to no sort, or without one. */
+        sortCycle?: SortCycle;
+        /** The destination of a row, which makes its link column's content a link. */
+        rowHref?: (row: T) => string | undefined;
+        /** The row link's accessible name; it must begin with the link's visible text. */
+        rowLinkLabel?: (row: T) => string;
+        /** The key of the column that holds the row link. Defaults to the first drawn column. */
+        rowLinkColumn?: string;
+        /** A row's name, for its selection box and its menu's kebab. */
+        rowLabel?: (row: T) => string;
+        /** A row's menu: a kebab in the actions cell, and a right-click on the row. */
+        rowActions?: (row: T) => RowMenuAction[];
     }>(),
     {
         loading: false,
@@ -187,6 +260,16 @@ const props = withDefaults(
         // No default: `undefined` is the switch that leaves the box column out.
         selectedKeys: undefined,
         selectable: undefined,
+        // No default: `undefined` is the switch that has the table hold the visible columns.
+        visibleKeys: undefined,
+        columnMenu: true,
+        columnOrder: 'columns',
+        sortCycle: 'with-none',
+        rowHref: undefined,
+        rowLinkLabel: undefined,
+        rowLinkColumn: undefined,
+        rowLabel: undefined,
+        rowActions: undefined,
     },
 );
 
@@ -252,6 +335,11 @@ const slots = defineSlots<
         'chevron-icon'?(): unknown;
         /** The column menu's search glyph. */
         'search-icon'?(): unknown;
+        /**
+         * The table's footer: one row inside the table, across every column, drawn in every
+         * state. A `Pagination` is its usual content.
+         */
+        footer?(): unknown;
     } & {
         [K in `cell:${string}`]?: (props: { row: T }) => unknown;
     }
@@ -261,7 +349,7 @@ const labels = useUiLabels();
 const loadingLabel = computed(() => props.loadingText ?? labels.value.tableLoading);
 const emptyLabel = computed(() => props.emptyText ?? labels.value.tableEmpty);
 
-const hasActions = computed(() => slots.actions !== undefined);
+const hasActions = computed(() => slots.actions !== undefined || props.rowActions !== undefined);
 const hasExpansion = computed(() => slots.expanded !== undefined);
 // Bound at all, `[]` included: the switch for the box column.
 const hasSelection = computed(() => props.selectedKeys !== undefined);
@@ -350,11 +438,34 @@ function onEscape(event: KeyboardEvent): void {
 
 const ownKeydown = withKeys(onEscape, ['escape']) as Listener;
 
+// The visible columns the table holds itself while `visibleKeys` is unbound: a choice per
+// column the user made in the menu, so a column added later shows as its `defaultVisible` says.
+const ownChoices = ref<Record<string, boolean>>({});
+
+const effectiveKeys = computed<string[]>(
+    () =>
+        props.visibleKeys ??
+        props.columns
+            .filter(
+                (c) =>
+                    c.alwaysVisible === true ||
+                    (ownChoices.value[c.key] ?? c.defaultVisible !== false),
+            )
+            .map((c) => c.key),
+);
+
+function onMenuKeys(keys: string[]): void {
+    if (props.visibleKeys === undefined) {
+        const on = new Set(keys);
+        ownChoices.value = Object.fromEntries(props.columns.map((c) => [c.key, on.has(c.key)]));
+    }
+    emit('update:visibleKeys', keys);
+}
+
 // Visibility is presentational only: hidden columns are simply not rendered.
-const visibleColumns = computed(() => {
-    const visible = new Set(props.visibleKeys);
-    return props.columns.filter((c) => c.alwaysVisible === true || visible.has(c.key));
-});
+const visibleColumns = computed(() =>
+    orderedColumns(props.columns, effectiveKeys.value, props.columnOrder),
+);
 
 // A `colspan` of 0 is read as 1 by the browser; say 1, so the number the table states is the
 // number it means when no column is left.
@@ -421,21 +532,226 @@ function selectPage(on: boolean): void {
 }
 
 function cycleSort(key: string): void {
-    emit('update:sort', nextSort(props.sort, key));
+    emit('update:sort', nextSort(props.sort, key, props.sortCycle));
 }
 
 // Reset restores the default-visible set; always-visible columns stay in it.
 function resetColumns(): void {
+    ownChoices.value = {};
     emit('update:visibleKeys', defaultVisibleKeys(props.columns));
+}
+
+const anchorDoor = useAnchorDoor();
+
+// The row link's class: the breadcrumbs link (`breadcrumbs/Breadcrumbs.vue`, `LINK`) without
+// its muted ink, padding and width cap, so it takes the cell's ink: `--foreground` on the page
+// or a card, both gated pairs. Its outset ring has room: a cell's inline padding is 10px and the
+// table's box pays the 4px block axis.
+const ROW_LINK =
+    'rounded-[5px] no-underline underline-offset-[3px] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+// The cut text of a truncated cell, on its span or on its row link.
+const CELL_TEXT = 'block truncate';
+// The footer's look is the shipped `TableFooter`'s, its weight the body's.
+const FOOTER = 'font-normal';
+
+/** The row's destination, or `undefined` for a row that is not a link. */
+function linkOf(row: T): string | undefined {
+    const href = props.rowHref?.(row);
+    return href === undefined || href === '' ? undefined : href;
+}
+
+// The column that holds the row links: the one named, while it is drawn, else the first drawn.
+const linkColumnKey = computed<string | null>(() => {
+    if (props.rowHref === undefined) {
+        return null;
+    }
+    const named = visibleColumns.value.find((c) => c.key === props.rowLinkColumn);
+    return (named ?? visibleColumns.value[0])?.key ?? null;
+});
+
+function linkIn(row: T, column: DataTableColumn): string | undefined {
+    return column.key === linkColumnKey.value ? linkOf(row) : undefined;
+}
+
+function rowDoor(href: string): LinkDoor {
+    return anchorDoor(href);
+}
+
+function linkLabel(row: T): string | undefined {
+    return props.rowLinkLabel?.(row);
+}
+
+// A row press that follows its link goes through the anchor itself, so the same door handles it.
+function followLink(rowEl: Element): void {
+    rowEl.querySelector<HTMLElement>('[data-slot="data-table-row-link"]')?.click();
+}
+
+/** The row's name from `rowLabel`, or `undefined` for none or an empty one. */
+function nameOf(row: T): string | undefined {
+    const name = props.rowLabel?.(row);
+    return name === undefined || name === '' ? undefined : name;
+}
+
+function selectName(row: T): string {
+    const name = nameOf(row);
+    return name === undefined
+        ? labels.value.tableSelectRow
+        : formatLabel(labels.value.tableSelectRowNamed, { row: name });
+}
+
+function menuName(row: T): string | undefined {
+    const name = nameOf(row);
+    return name === undefined
+        ? undefined
+        : formatLabel(labels.value.tableRowActionsNamed, { row: name });
+}
+
+// TRUNCATION. Which cut cells are cut, measured as the description list measures its values:
+// one observer for the table, after mount, after every render and on every resize.
+const cut = reactive(new Set<string>());
+const cutText = reactive(new Map<string, string>());
+const cutElements = new Map<string, HTMLElement>();
+const watched = new Set<Element>();
+let observer: ResizeObserver | undefined;
+
+function cellId(row: T, column: DataTableColumn): string {
+    return `${String(props.rowKey(row))}:${column.key}`;
+}
+
+function measure(id: string, el: HTMLElement): void {
+    if (el.scrollWidth > el.clientWidth) {
+        cut.add(id);
+        cutText.set(id, el.textContent?.trim() ?? '');
+    } else {
+        cut.delete(id);
+        cutText.delete(id);
+    }
+}
+function measureAll(): void {
+    cutElements.forEach((el, id) => measure(id, el));
+}
+function track(id: string, ref: unknown): void {
+    const el = ref instanceof HTMLElement ? ref : (ref as { $el?: unknown } | null)?.$el;
+    if (!(el instanceof HTMLElement)) {
+        cutElements.delete(id);
+        cut.delete(id);
+        cutText.delete(id);
+        return;
+    }
+    cutElements.set(id, el);
+    if (typeof ResizeObserver !== 'undefined' && !watched.has(el)) {
+        observer ??= new ResizeObserver(measureAll);
+        observer.observe(el);
+        watched.add(el);
+    }
+}
+/** Stops watching the elements no cell holds any more. */
+function release(): void {
+    const live = new Set<Element>(cutElements.values());
+    for (const el of watched) {
+        if (live.has(el)) continue;
+        observer?.unobserve(el);
+        watched.delete(el);
+    }
+}
+onMounted(measureAll);
+onUpdated(() => {
+    release();
+    measureAll();
+});
+onBeforeUnmount(() => observer?.disconnect());
+
+// THE ROW MENU. The table holds the one open row menu (the registry closes any other): its row,
+// where it opened, and the row element when it was opened from the row itself, which is where
+// focus goes back in a `rowActivatable` table.
+type RowMenuState = {
+    key: string | number;
+    point: { x: number; y: number } | null;
+    row: HTMLElement | null;
+    open: boolean;
+};
+const rowMenu = ref<RowMenuState | null>(null);
+
+function menuActions(row: T): RowMenuAction[] {
+    return props.rowActions?.(row) ?? [];
+}
+
+function isMenuOf(row: T): boolean {
+    return rowMenu.value !== null && rowMenu.value.key === props.rowKey(row);
+}
+
+function menuOpen(row: T): boolean {
+    return isMenuOf(row) && rowMenu.value!.open;
+}
+
+function menuPoint(row: T): { x: number; y: number } | null {
+    return isMenuOf(row) ? rowMenu.value!.point : null;
+}
+
+function openRowMenu(row: T, point: { x: number; y: number } | null, rowEl: HTMLElement): void {
+    rowMenu.value = { key: props.rowKey(row), point, row: rowEl, open: true };
+}
+
+// The kebab's own toggles; an open from the kebab has no point and no row to go back to.
+function onMenuOpen(row: T, next: boolean): void {
+    if (next) {
+        rowMenu.value = { key: props.rowKey(row), point: null, row: null, open: true };
+    } else if (isMenuOf(row)) {
+        rowMenu.value = { ...rowMenu.value!, open: false };
+    }
+}
+
+function onMenuPoint(row: T, point: { x: number; y: number } | null): void {
+    if (isMenuOf(row)) {
+        rowMenu.value = { ...rowMenu.value!, point };
+    }
+}
+
+function menuReturn(row: T): (() => HTMLElement | null) | undefined {
+    const held = isMenuOf(row) ? rowMenu.value!.row : null;
+    return props.rowActivatable && held !== null
+        ? () => (held.isConnected ? held : null)
+        : undefined;
+}
+
+// A right-click on the body row opens its menu at the pointer, except where the browser's own
+// menu belongs (`opensRowMenu`). One raised from the keyboard targets the row at (0, 0), and
+// opens under the kebab instead of at the window's corner.
+function onRowContextmenu(event: MouseEvent, row: T): void {
+    const element = event.currentTarget;
+    if (!(element instanceof HTMLElement) || menuActions(row).length === 0) {
+        return;
+    }
+    if (!opensRowMenu(event, element)) {
+        return;
+    }
+    event.preventDefault();
+    const fromKeyboard = event.target === element && event.clientX === 0 && event.clientY === 0;
+    openRowMenu(row, fromKeyboard ? null : { x: event.clientX, y: event.clientY }, element);
 }
 
 // A click on a row's data cells opens the record. Genuine controls (links, the kebab
 // button + its menu items, form fields) and the trailing actions cell keep their own
 // click, so only a click on the plain cells activates the row.
 function onRowClick(event: MouseEvent, row: T): void {
-    if (props.rowActivatable && isRowActivationTarget(event)) {
-        emit('rowActivate', row);
+    if (!props.rowActivatable || !isRowActivationTarget(event)) {
+        return;
     }
+    if (linkOf(row) !== undefined) {
+        // A linked row follows its link on a plain primary press only; the anchor is where the
+        // other gestures live.
+        const plain =
+            event.button === 0 &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.shiftKey &&
+            !event.altKey;
+        if (plain && event.currentTarget instanceof Element) {
+            followLink(event.currentTarget);
+        }
+        return;
+    }
+    emit('rowActivate', row);
 }
 
 // ROWS FROM THE KEYBOARD (`rowActivatable` only). The table keeps ONE tab stop: the row that
@@ -566,6 +882,19 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
     if (!props.rowActivatable || !(element instanceof HTMLElement)) {
         return;
     }
+    // The ContextMenu key and Shift+F10 on the row itself open its menu under the kebab.
+    const menuKey =
+        event.key === 'ContextMenu' ||
+        (event.key === 'F10' &&
+            event.shiftKey &&
+            !event.altKey &&
+            !event.ctrlKey &&
+            !event.metaKey);
+    if (menuKey && event.target === element && menuActions(row).length > 0) {
+        event.preventDefault();
+        openRowMenu(row, null, element);
+        return;
+    }
     const siblings = bodyRowsOf(element.parentElement ?? element);
     const action = rowKeyAction(event, siblings.indexOf(element), siblings.length);
     if (action === null) {
@@ -573,7 +902,11 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
     }
     event.preventDefault();
     if (action.type === 'activate') {
-        emit('rowActivate', row);
+        if (linkOf(row) !== undefined) {
+            followLink(element);
+        } else {
+            emit('rowActivate', row);
+        }
     } else {
         siblings[action.index]?.focus();
     }
@@ -582,21 +915,25 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
 // The ColumnMenu bound to this table. Created once so its identity is stable across
 // re-renders: a fresh component per render would remount the menu and close its panel. The
 // glyph slots are read when it renders, not when it is made, so a caller's glyph follows.
+// With `columnMenu: false` it draws nothing, so a toolbar slot that places it needs no check.
 const BoundColumnMenu: FunctionalComponent = () =>
-    h(
-        ColumnMenu,
-        {
-            columns: props.columns,
-            visibleKeys: props.visibleKeys,
-            'onUpdate:visibleKeys': (keys: string[]) => emit('update:visibleKeys', keys),
-            onReset: resetColumns,
-        },
-        {
-            'columns-icon': slots['columns-icon'],
-            'chevron-icon': slots['chevron-icon'],
-            'search-icon': slots['search-icon'],
-        },
-    );
+    !props.columnMenu
+        ? null
+        : h(
+              ColumnMenu,
+              {
+                  columns: props.columns,
+                  visibleKeys: effectiveKeys.value,
+                  keepOrder: props.columnOrder === 'visibleKeys',
+                  'onUpdate:visibleKeys': onMenuKeys,
+                  onReset: resetColumns,
+              },
+              {
+                  'columns-icon': slots['columns-icon'],
+                  'chevron-icon': slots['chevron-icon'],
+                  'search-icon': slots['search-icon'],
+              },
+          );
 </script>
 
 <template>
@@ -607,6 +944,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
         v-bind="consumerFirst(attrs, { onKeydown: ownKeydown })"
     >
         <div
+            v-if="$slots.toolbar || columnMenu"
             data-testid="data-table-toolbar"
             :class="
                 cn(
@@ -649,6 +987,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                         :key="column.key"
                         :column="column"
                         :sort="sort"
+                        :clearable="sortCycle !== 'asc-desc'"
                         @cycle="cycleSort"
                         @choose="(next) => emit('update:sort', next)"
                     />
@@ -730,13 +1069,14 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                         )
                                     "
                                     @click="onRowClick($event, row)"
+                                    @contextmenu="onRowContextmenu($event, row)"
                                     @keydown="onRowKeydown($event, row)"
                                     @focusin="onRowFocusin(row)"
                                 >
                                     <TableCell v-if="hasSelection" class="w-px" data-selection-cell>
                                         <Checkbox
                                             :data-testid="`data-table-select-${rowKey(row)}`"
-                                            :aria-label="labels.tableSelectRow"
+                                            :aria-label="selectName(row)"
                                             :model-value="isChosen(row)"
                                             :disabled="!isSelectable(row)"
                                             @update:model-value="(on) => selectRow(row, on)"
@@ -764,9 +1104,64 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     <TableCell
                                         v-for="column in visibleColumns"
                                         :key="column.key"
-                                        :class="cn(column.align === 'right' && 'text-right')"
+                                        :class="
+                                            cn(
+                                                column.align === 'right' && 'text-right',
+                                                column.truncate && 'max-w-0',
+                                                column.class,
+                                                column.cellClass,
+                                            )
+                                        "
                                     >
-                                        <slot :name="`cell:${column.key}`" :row="row" />
+                                        <Tooltip
+                                            v-if="column.truncate"
+                                            :as="
+                                                cut.has(cellId(row, column)) &&
+                                                linkLabel(row) === undefined
+                                                    ? 'label'
+                                                    : 'description'
+                                            "
+                                            :disabled="!cut.has(cellId(row, column))"
+                                        >
+                                            <template #trigger>
+                                                <component
+                                                    :is="rowDoor(linkIn(row, column)!).is"
+                                                    v-if="linkIn(row, column) !== undefined"
+                                                    :ref="
+                                                        (el: unknown) =>
+                                                            track(cellId(row, column), el)
+                                                    "
+                                                    v-bind="rowDoor(linkIn(row, column)!).bind"
+                                                    data-slot="data-table-row-link"
+                                                    :aria-label="linkLabel(row)"
+                                                    :class="cn(ROW_LINK, CELL_TEXT)"
+                                                    ><slot :name="`cell:${column.key}`" :row="row"
+                                                /></component>
+                                                <span
+                                                    v-else
+                                                    :ref="(el) => track(cellId(row, column), el)"
+                                                    data-slot="data-table-cell-text"
+                                                    :tabindex="
+                                                        cut.has(cellId(row, column)) ? 0 : undefined
+                                                    "
+                                                    :class="CELL_TEXT"
+                                                    ><slot :name="`cell:${column.key}`" :row="row"
+                                                /></span>
+                                            </template>
+                                            <template #content>{{
+                                                cutText.get(cellId(row, column))
+                                            }}</template>
+                                        </Tooltip>
+                                        <component
+                                            :is="rowDoor(linkIn(row, column)!).is"
+                                            v-else-if="linkIn(row, column) !== undefined"
+                                            v-bind="rowDoor(linkIn(row, column)!).bind"
+                                            data-slot="data-table-row-link"
+                                            :aria-label="linkLabel(row)"
+                                            :class="ROW_LINK"
+                                            ><slot :name="`cell:${column.key}`" :row="row"
+                                        /></component>
+                                        <slot v-else :name="`cell:${column.key}`" :row="row" />
                                     </TableCell>
                                     <TableCell
                                         v-if="hasActions"
@@ -780,6 +1175,24 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                         data-actions-cell
                                     >
                                         <slot name="actions" :row="row" />
+                                        <span
+                                            v-if="menuActions(row).length > 0"
+                                            data-slot="row-actions"
+                                            class="inline-flex"
+                                        >
+                                            <RowActionsMenu
+                                                :actions="menuActions(row)"
+                                                :kebab-testid="`data-table-row-menu-${rowKey(row)}`"
+                                                :menu-label="menuName(row)"
+                                                :open="menuOpen(row)"
+                                                :point="menuPoint(row)"
+                                                :return-focus="menuReturn(row)"
+                                                @update:open="
+                                                    (next: boolean) => onMenuOpen(row, next)
+                                                "
+                                                @update:point="(next) => onMenuPoint(row, next)"
+                                            />
+                                        </span>
                                     </TableCell>
                                 </TableRow>
                                 <TableRow
@@ -798,6 +1211,13 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     </template>
                 </template>
             </TableBody>
+            <TableFooter v-if="$slots.footer" :class="FOOTER">
+                <TableRow class="hover:bg-transparent">
+                    <TableCell :colspan="colspan" class="px-2.5 py-2">
+                        <div data-slot="data-table-footer"><slot name="footer" /></div>
+                    </TableCell>
+                </TableRow>
+            </TableFooter>
         </Table>
     </div>
 </template>

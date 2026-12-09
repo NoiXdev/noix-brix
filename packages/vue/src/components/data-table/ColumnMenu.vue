@@ -44,15 +44,27 @@ import { PopoverPanel } from '../popover-panel';
  * THE GLYPHS are slots (ADR 0013): `columns-icon` and `chevron-icon` on the trigger, and
  * `search-icon` in the panel.
  */
-const props = defineProps<{
-    /** Every column of the table; an `alwaysVisible` one is not offered. */
-    columns: DataTableColumn[];
-    /** The keys of the columns currently shown. Owned by the caller. */
-    visibleKeys: string[];
-}>();
+const props = withDefaults(
+    defineProps<{
+        /** Every column of the table; an `alwaysVisible` one is not offered. */
+        columns: DataTableColumn[];
+        /** The keys of the columns currently shown. Owned by the caller. */
+        visibleKeys: string[];
+        /**
+         * Keeps the order of `visibleKeys`: a column turned off leaves its place, a column turned
+         * on and every column "Show all" adds are appended at the end (those in definition
+         * order). Off, the keys are emitted in definition order, as always.
+         */
+        keepOrder?: boolean;
+    }>(),
+    { keepOrder: false },
+);
 
 const emit = defineEmits<{
-    /** Called with the new keys, in column-definition order, after a toggle or a show-all. */
+    /**
+     * Called with the new keys after a toggle or a show-all: in column-definition order, or with
+     * `keepOrder` in the order `visibleKeys` gives.
+     */
     (e: 'update:visibleKeys', keys: string[]): void;
     /** Called with nothing when the reset button is pressed. */
     (e: 'reset'): void;
@@ -107,14 +119,37 @@ function emitKeys(isOn: (column: DataTableColumn) => boolean): void {
     );
 }
 
+// With `keepOrder` the given keys keep their places and the new ones go at the end.
+function appendKeys(added: DataTableColumn[]): void {
+    emit('update:visibleKeys', [
+        ...props.visibleKeys,
+        ...added.filter((c) => !visibleSet.value.has(c.key)).map((c) => c.key),
+    ]);
+}
+
 function toggle(column: DataTableColumn, checked: boolean): void {
     if (!checked && isLocked(column)) {
+        return;
+    }
+    if (props.keepOrder) {
+        if (checked) {
+            appendKeys([column]);
+        } else {
+            emit(
+                'update:visibleKeys',
+                props.visibleKeys.filter((key) => key !== column.key),
+            );
+        }
         return;
     }
     emitKeys((c) => (c.key === column.key ? checked : visibleSet.value.has(c.key)));
 }
 
 function showAll(): void {
+    if (props.keepOrder) {
+        appendKeys(toggleable.value);
+        return;
+    }
     emitKeys((c) => (c.alwaysVisible ? visibleSet.value.has(c.key) : true));
 }
 

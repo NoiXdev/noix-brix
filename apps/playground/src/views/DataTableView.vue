@@ -2,9 +2,11 @@
 import {
     Button,
     Card,
+    ConfirmDialog,
     DataTable,
     ExpandCaret,
     FilterCheckMenu,
+    Pagination,
     PINNED_CELL,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_WASH,
@@ -22,6 +24,7 @@ import {
     useUiLabels,
     type DataTableColumn,
     type RowAction,
+    type RowMenuAction,
     type TableSort,
 } from '@noix-dev/brix-vue';
 import { computed, ref } from 'vue';
@@ -80,6 +83,63 @@ const done = ref('nothing yet');
 
 const stageOrder = Object.keys(stageLabels) as JobStage[];
 
+// "Rows that are links": four jobs, each row a link to its job card.
+const linkRows = repairJobs.slice(0, 4);
+const linkColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag' },
+    { key: 'customer', label: 'Customer' },
+    { key: 'service', label: 'Service' },
+];
+// Lower-case, as the playground's one job record route is written (`/jobs/w-1042`).
+const jobHref = (job: RepairJob): string => `/jobs/${job.id.toLowerCase()}`;
+const jobLinkLabel = (job: RepairJob): string => `${job.id}, ${job.service}`;
+
+// "Your own columns": the drawn order is the order of the keys, which two buttons rewrite.
+const ownColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag', width: '6rem', alwaysVisible: true },
+    { key: 'customer', label: 'Customer' },
+    { key: 'bike', label: 'Bike' },
+    { key: 'dueOn', label: 'Due' },
+    { key: 'note', label: 'Work notes', truncate: true },
+];
+const OWN_KEYS = ['dueOn', 'customer', 'bike', 'note'];
+const ownKeys = ref<string[]>([...OWN_KEYS]);
+
+// "Small table": three fixed columns, no column menu, a pager in the footer.
+const smallColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag', sortable: true },
+    { key: 'service', label: 'Service' },
+    { key: 'total', label: 'Total', sortable: true, cellClass: 'text-right tabular-nums' },
+];
+const smallSort = ref<TableSort>({ column: 'id', direction: 'asc' });
+const smallPage = ref(1);
+const SMALL_PAGE = 4;
+const smallRows = computed(() => {
+    const by = smallSort.value;
+    const sign = by?.direction === 'desc' ? -1 : 1;
+    const sorted = [...repairJobs].sort((a, b) => {
+        const x = by?.column === 'total' ? a.totalCents : a.id;
+        const y = by?.column === 'total' ? b.totalCents : b.id;
+        return (x < y ? -1 : x > y ? 1 : 0) * sign;
+    });
+    return sorted.slice((smallPage.value - 1) * SMALL_PAGE, smallPage.value * SMALL_PAGE);
+});
+const smallLastPage = Math.ceil(repairJobs.length / SMALL_PAGE);
+
+// "Right-click a row": a row menu with a command, a link and a danger action behind a dialog.
+const menuRows = repairJobs.slice(0, 4);
+const menuDone = ref('nothing yet');
+const cancelling = ref<RepairJob | null>(null);
+const jobMenu = (job: RepairJob): RowMenuAction[] => [
+    { label: 'Mark as ready', handler: () => (menuDone.value = `ready ${job.id}`) },
+    { label: 'Open job card', href: jobHref(job) },
+    { label: 'Cancel job', danger: true, handler: () => (cancelling.value = job) },
+];
+function confirmCancel(): void {
+    menuDone.value = `cancelled ${cancelling.value?.id ?? ''}`;
+    cancelling.value = null;
+}
+
 function sortValue(job: RepairJob, column: string): string | number {
     switch (column) {
         case 'id':
@@ -131,6 +191,7 @@ const MAIN = 'datatable-main';
 // The keyboard section: one activatable table over the first jobs on the bench, in the order
 // the fixtures give. Rows only report what was activated; the text beneath says so.
 const KEYS = 'datatable-keys';
+const ROW_MENU = 'datatable-row-menu';
 const keyColumns: DataTableColumn[] = [
     { key: 'id', label: 'Tag', alwaysVisible: true },
     { key: 'customer', label: 'Customer' },
@@ -386,6 +447,153 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                     <p class="text-muted-foreground mt-2 text-sm">
                         Opened: <b class="text-foreground">{{ keyOpened }}</b>
                     </p>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Rows that are links"
+                note="Each row is a link to its job card: the tag is a real anchor, so a modified
+                      press, a middle press and the browser's own menu on it open the card in a new
+                      tab. A plain press anywhere on the row, and Enter on a focused row, follow the
+                      link."
+            >
+                <div class="max-w-xl">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            :sort="noSort"
+                            :column-menu="false"
+                            row-activatable
+                            :columns="linkColumns"
+                            :rows="linkRows"
+                            :row-key="(job: RepairJob) => job.id"
+                            :row-href="jobHref"
+                            :row-link-label="jobLinkLabel"
+                        >
+                            <template #cell:id="{ row }">
+                                <span class="font-medium">{{ row.id }}</span>
+                            </template>
+                            <template #cell:customer="{ row }">{{
+                                customerOf(row)?.name
+                            }}</template>
+                            <template #cell:service="{ row }">{{ row.service }}</template>
+                        </DataTable>
+                    </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Your own columns"
+                note="The columns are drawn in the order of the visible keys, and the column menu
+                      keeps that order: a column turned on goes to the end. The tag column has a
+                      width of its own, and the work notes are cut to one line; a cut note is a tab
+                      stop and names its whole text in a tooltip."
+            >
+                <div class="grid max-w-2xl gap-2">
+                    <div class="flex gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            @click="ownKeys = [...ownKeys].reverse()"
+                            >Reverse the order</Button
+                        >
+                        <Button variant="outline" size="sm" @click="ownKeys = [...OWN_KEYS]"
+                            >Reset</Button
+                        >
+                    </div>
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            v-model:visible-keys="ownKeys"
+                            :sort="noSort"
+                            column-order="visibleKeys"
+                            :columns="ownColumns"
+                            :rows="linkRows"
+                            :row-key="(job: RepairJob) => job.id"
+                        >
+                            <template #cell:id="{ row }">{{ row.id }}</template>
+                            <template #cell:customer="{ row }">{{
+                                customerOf(row)?.name
+                            }}</template>
+                            <template #cell:bike="{ row }">{{ row.bike }}</template>
+                            <template #cell:dueOn="{ row }">{{ formatDate(row.dueOn) }}</template>
+                            <template #cell:note="{ row }">{{ row.note }}</template>
+                        </DataTable>
+                    </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Small table"
+                note="No column menu and no visible keys: three fixed columns, a right-aligned
+                      total, and a pager in the footer, inside the table. The sort goes ascending,
+                      descending, ascending: a press never clears it."
+            >
+                <div class="max-w-xl">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            v-model:sort="smallSort"
+                            :column-menu="false"
+                            sort-cycle="asc-desc"
+                            :columns="smallColumns"
+                            :rows="smallRows"
+                            :row-key="(job: RepairJob) => job.id"
+                        >
+                            <template #cell:id="{ row }">{{ row.id }}</template>
+                            <template #cell:service="{ row }">{{ row.service }}</template>
+                            <template #cell:total="{ row }">{{
+                                formatMoney(row.totalCents)
+                            }}</template>
+                            <template #footer>
+                                <Pagination
+                                    :current-page="smallPage"
+                                    :last-page="smallLastPage"
+                                    :total="repairJobs.length"
+                                    :per-page="SMALL_PAGE"
+                                    @update:page="smallPage = $event"
+                                />
+                            </template>
+                        </DataTable>
+                    </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Right-click a row"
+                note="Each row has a menu: the kebab at its end, a right-click anywhere on the row,
+                      or, on a focused row, the menu key or Shift+F10. On the tag link and on
+                      selected text the browser's own menu stays. Closed, the menu gives focus back
+                      to the row it was opened from; cancelling a job asks first, and the dialog
+                      gives focus back to the row too."
+            >
+                <div :data-testid="ROW_MENU" class="max-w-xl">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            :sort="noSort"
+                            :column-menu="false"
+                            row-activatable
+                            :columns="linkColumns"
+                            :rows="menuRows"
+                            :row-key="(job: RepairJob) => job.id"
+                            :row-label="(job: RepairJob) => job.id"
+                            :row-actions="jobMenu"
+                            @row-activate="(job: RepairJob) => (menuDone = `opened ${job.id}`)"
+                        >
+                            <template #cell:id="{ row }">
+                                <span class="font-medium">{{ row.id }}</span>
+                            </template>
+                            <template #cell:customer="{ row }">{{
+                                customerOf(row)?.name
+                            }}</template>
+                            <template #cell:service="{ row }">{{ row.service }}</template>
+                        </DataTable>
+                    </Card>
+                    <p class="text-muted-foreground mt-2 text-sm">
+                        Done: <b class="text-foreground">{{ menuDone }}</b>
+                    </p>
+                    <ConfirmDialog
+                        :open="cancelling !== null"
+                        title="Cancel this job?"
+                        :description="`${cancelling?.id ?? ''} goes off the bench.`"
+                        confirm-label="Cancel job"
+                        tone="danger"
+                        @update:open="(open: boolean) => !open && (cancelling = null)"
+                        @confirm="confirmCancel"
+                    />
                 </div>
             </DemoBlock>
             <DemoBlock

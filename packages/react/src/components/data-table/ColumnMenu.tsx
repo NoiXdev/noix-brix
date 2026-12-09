@@ -17,8 +17,17 @@ export type ColumnMenuProps = Omit<
     columns: DataTableColumn[];
     /** The keys of the columns currently shown. Owned by the caller. */
     visibleKeys: string[];
-    /** Called with the new keys, in column-definition order, after a toggle or a show-all. */
+    /**
+     * Called with the new keys after a toggle or a show-all: in column-definition order, or with
+     * `keepOrder` in the order `visibleKeys` gives.
+     */
     onVisibleKeysChange?: (keys: string[]) => void;
+    /**
+     * Keeps the order of `visibleKeys`: a column turned off leaves its place, a column turned on
+     * and every column "Show all" adds are appended at the end (those in definition order). Off,
+     * the keys are emitted in definition order, as always.
+     */
+    keepOrder?: boolean;
     /** Called with nothing when the reset button is pressed. */
     onReset?: () => void;
     /** The trigger's leading glyph. Defaults to three columns in a box. */
@@ -80,6 +89,7 @@ export function ColumnMenu({
     visibleKeys,
     onVisibleKeysChange,
     onReset,
+    keepOrder = false,
     columnsIcon,
     chevronIcon,
     searchIcon,
@@ -118,14 +128,34 @@ export function ColumnMenu({
         onVisibleKeysChange?.(columns.filter((c) => isOn(c)).map((c) => c.key));
     }
 
+    // With `keepOrder` the given keys keep their places and the new ones go at the end.
+    function appendKeys(added: DataTableColumn[]): void {
+        onVisibleKeysChange?.([
+            ...visibleKeys,
+            ...added.filter((c) => !visibleSet.has(c.key)).map((c) => c.key),
+        ]);
+    }
+
     function toggle(column: DataTableColumn, checked: boolean): void {
         if (!checked && isLocked(column)) {
+            return;
+        }
+        if (keepOrder) {
+            if (checked) {
+                appendKeys([column]);
+            } else {
+                onVisibleKeysChange?.(visibleKeys.filter((key) => key !== column.key));
+            }
             return;
         }
         emitKeys((c) => (c.key === column.key ? checked : visibleSet.has(c.key)));
     }
 
     function showAll(): void {
+        if (keepOrder) {
+            appendKeys(toggleable);
+            return;
+        }
         emitKeys((c) => (c.alwaysVisible ? visibleSet.has(c.key) : true));
     }
 
