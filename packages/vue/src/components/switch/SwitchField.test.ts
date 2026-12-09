@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import SwitchField from './SwitchField.vue';
 
 const control = (wrapper: VueWrapper) => wrapper.get('[role="switch"]');
@@ -68,6 +68,20 @@ describe('SwitchField', () => {
         const wrapper = mountField({ modelValue: false, description: 'Sent once.' });
         await wrapper.get('[data-slot="switch-field-description"]').trigger('click');
         expect(wrapper.emitted('update:modelValue')).toEqual([[true]]);
+        wrapper.unmount();
+    });
+
+    it('does not toggle when a press ends a text selection in the description', async () => {
+        const wrapper = mountField({ modelValue: false, description: 'Sent once.' });
+        const selection = vi
+            .spyOn(window, 'getSelection')
+            .mockReturnValue({ toString: () => 'Sent' } as Selection);
+        try {
+            await wrapper.get('[data-slot="switch-field-description"]').trigger('click');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        } finally {
+            selection.mockRestore();
+        }
         wrapper.unmount();
     });
 

@@ -699,7 +699,7 @@
     "deps": ["radix-ui"],
     "files": 6,
     "fixed": 0,
-    "lines": 645,
+    "lines": 667,
     "roles": 8,
     "source": "brix",
     "tests": 2

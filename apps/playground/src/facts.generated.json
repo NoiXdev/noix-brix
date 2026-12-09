@@ -693,7 +693,7 @@
     "deps": ["reka-ui"],
     "files": 6,
     "fixed": 0,
-    "lines": 496,
+    "lines": 511,
     "roles": 8,
     "source": "brix",
     "tests": 2

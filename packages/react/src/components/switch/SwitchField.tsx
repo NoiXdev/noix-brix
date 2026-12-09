@@ -59,7 +59,8 @@ export function SwitchField({
      * so those two are left alone, which is what keeps a press from toggling twice.
      */
     function onRowClick(event: MouseEvent<HTMLDivElement>): void {
-        if (disabled) {
+        // A press that ends a text selection in the description is a selection, not a toggle.
+        if (disabled || window.getSelection()?.toString()) {
             return;
         }
         const target = event.target as Node;

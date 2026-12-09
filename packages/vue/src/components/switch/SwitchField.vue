@@ -79,7 +79,8 @@ const switchAttrs = computed(() => {
  * those two are left alone, which is what keeps a press from toggling twice.
  */
 function onRowClick(event: MouseEvent): void {
-    if (props.disabled) {
+    // A press that ends a text selection in the description is a selection, not a toggle.
+    if (props.disabled || window.getSelection()?.toString()) {
         return;
     }
     const row = event.currentTarget as HTMLElement;

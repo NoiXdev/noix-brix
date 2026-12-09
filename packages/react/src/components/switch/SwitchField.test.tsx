@@ -72,6 +72,27 @@ describe('SwitchField', () => {
         expect(onValueChange.mock.calls).toEqual([[true]]);
     });
 
+    it('does not toggle when a press ends a text selection in the description', () => {
+        const onValueChange = vi.fn();
+        const { container } = render(
+            <SwitchField
+                label="Text the customer"
+                description="Sent once."
+                value={false}
+                onValueChange={onValueChange}
+            />,
+        );
+        const selection = vi
+            .spyOn(window, 'getSelection')
+            .mockReturnValue({ toString: () => 'Sent' } as Selection);
+        try {
+            fireEvent.click(description(container));
+            expect(onValueChange).not.toHaveBeenCalled();
+        } finally {
+            selection.mockRestore();
+        }
+    });
+
     it('does not toggle twice from the switch', () => {
         const onValueChange = vi.fn();
         render(
