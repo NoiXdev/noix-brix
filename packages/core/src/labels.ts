@@ -103,6 +103,8 @@ export interface UiLabels {
     commentsSend: string;
     /** The composer's send button while its re-entry latch is shut. */
     commentsSending: string;
+    /** The accessible name of the composer's writing area. */
+    commentsBody: string;
     updateTitle: string;
     updateText: string;
     updateReload: string;
@@ -442,6 +444,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     commentsNoEscalation: 'An answer cannot reach further than the comment it answers.',
     commentsSend: 'Send',
     commentsSending: 'Sending…',
+    commentsBody: 'Comment',
     updateTitle: 'New version available',
     updateText: 'Reload to use it.',
     updateReload: 'Reload',

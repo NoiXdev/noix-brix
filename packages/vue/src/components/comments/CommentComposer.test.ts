@@ -1,5 +1,5 @@
 import { provideUiLabels } from '../../labels';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { defineComponent, h } from 'vue';
 import CommentComposer from './CommentComposer.vue';
@@ -21,6 +21,65 @@ const at = (props: Record<string, unknown> = {}, slots: Record<string, string> =
 const send = (wrapper: ReturnType<typeof at>) => wrapper.get('[data-testid="comment-send"]');
 
 describe('CommentComposer', () => {
+    describe('the writing area', () => {
+        const field = (wrapper: ReturnType<typeof at>) =>
+            wrapper.get('[role="textbox"]').element as HTMLElement;
+
+        // Fails if: the editable element loses its role, or its name. Without both, a screen
+        // reader announces an unnamed edit field in the middle of the page.
+        it('is a textbox named Comment', async () => {
+            const wrapper = at();
+            await flushPromises();
+            const element = field(wrapper);
+
+            expect(element.getAttribute('aria-label')).toBe('Comment');
+            expect(element.getAttribute('aria-multiline')).toBe('true');
+        });
+
+        // Fails if: the prop stops overriding the contract.
+        it('takes bodyLabel over the contract', async () => {
+            const wrapper = at({ bodyLabel: 'Note' });
+            await flushPromises();
+
+            expect(field(wrapper).getAttribute('aria-label')).toBe('Note');
+        });
+
+        // Fails if: the name is a literal. German cannot agree with the default by coincidence.
+        it('takes its name from the label contract', async () => {
+            const wrapper = mount(
+                defineComponent({
+                    setup() {
+                        provideUiLabels({ commentsBody: 'Kommentar' });
+                        return () => h(CommentComposer, { modelValue: '<p>hallo</p>' });
+                    },
+                }),
+                { attachTo: document.body },
+            );
+
+            await flushPromises();
+
+            expect(wrapper.get('[role="textbox"]').attributes('aria-label')).toBe('Kommentar');
+        });
+    });
+
+    describe('a send while busy', () => {
+        // Fails if: a changed draft opens the latch and the send goes out under a busy flag. The
+        // button's look does not change, so only the component can refuse.
+        it('is refused, and goes out once busy falls', async () => {
+            const wrapper = at({ busy: true });
+
+            await wrapper.setProps({ modelValue: '<p>the chain was slipping badly</p>' });
+            await send(wrapper).trigger('click');
+
+            expect(wrapper.emitted('submit')).toBeUndefined();
+
+            await wrapper.setProps({ busy: false });
+            await send(wrapper).trigger('click');
+
+            expect(wrapper.emitted('submit')).toHaveLength(1);
+        });
+    });
+
     describe('the re-entry guard', () => {
         // Fails if: the latch goes. One of the two implementations this family replaces has no
         // guard at all and posts twice on a double click — the defect this component exists to

@@ -1735,13 +1735,21 @@ it, from the suite:
   where the thread's docblock says a Vue scoped slot that renders nothing still draws an empty
   row (`CommentThread.tsx:78-81`; read from the code, no case pins it, and not probed). **Repair:**
   a case, and the same sentence in the README.
-- **The composer's re-entry latch is a ref, and it compares the body.** It closes when
-  `onSubmit` goes out and opens when the draft changes to a body other than the one sent or `busy`
-  falls (`CommentComposer.tsx:229-254`, pinned at `CommentComposer.test.tsx:97`, `:113`, `:125`
-  and `:140`). The comparison is React's alone: an effect still pending from a parent's late
-  write-back would otherwise open the latch for a second press (pinned at `:160`). The docblock's
-  claim that the Vue `watch` has no such window (`CommentComposer.tsx:226-227`) is not probed. As
-  in Vue (probed), the composer clears nothing and moves no focus after a send (pinned at `:740`).
+- **The composer sends nothing while `busy` is true, and the latch is a ref that compares the
+  body.** The send path returns first on `busy === true`, in both packages, and a refused press
+  latches nothing, so the press after `busy` falls goes out once (pinned at
+  `CommentComposer.test.tsx:124`). The latch closes when `onSubmit` goes out and opens when the
+  draft changes to a body other than the one sent or `busy` falls (`CommentComposer.tsx:234-259`,
+  pinned at `CommentComposer.test.tsx:144`, `:160`, `:172` and `:187`). The comparison is React's
+  alone: an effect still pending from a parent's late write-back would otherwise open the latch
+  for a second press (pinned at `:207`). The docblock's claim that the Vue `watch` has no such
+  window (`CommentComposer.tsx:231-232`) is not probed. As in Vue (probed), the composer clears
+  nothing and moves no focus after a send (pinned at `:741`).
+- **The composer's writing area is named by `contentAttributes`, not by the library.** Both
+  composers pass `role="textbox"`, `aria-multiline="true"` and `aria-label` (`bodyLabel`, else the
+  contract's `commentsBody`) to `RichEditor`, so the name does not depend on what the editor
+  library writes on its editable element. The library's own defaults were not probed. Pinned in
+  both composer suites under "the writing area".
 - **The chart draws the canvas `vue-chartjs` draws**, an image role with no name and an empty
   fallback paragraph (probed; `chart/BarChart.tsx:128-134`, pinned at `BarChart.test.tsx:248`),
   and **a role no theme declares throws from the render** (`BarChart.tsx:64-76`, pinned at

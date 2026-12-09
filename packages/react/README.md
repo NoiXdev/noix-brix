@@ -299,7 +299,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `value`, `defaultValue` and `onValueChange`, and the level in `level`, `defaultLevel` and
   `onLevelChange`, the narrowest by default; an answer (`parentLevel`) cannot reach further than
   its parent. `onSubmit({ body, level })` is called once per press, never for a blank body, and
-  not again until the body changes or `busy` falls. It clears nothing itself: set `value` to `''`
+  not again until the body changes or `busy` falls, and never while `busy` is true. The writing area
+  is a textbox named by `bodyLabel`, else the label contract's `commentsBody`. It clears nothing itself: set `value` to `''`
   after a post, or remount a composer that keeps its own draft with a new `key`. A parent that
   stops giving `value` leaves the draft as it is.
 - `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,

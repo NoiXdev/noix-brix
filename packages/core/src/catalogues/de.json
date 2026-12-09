@@ -213,5 +213,6 @@
   "commentsExternalWarning": "Verlässt das Haus. {label} sieht diesen Kommentar.",
   "commentsNoEscalation": "Eine Antwort kann nicht weiter reichen als der Kommentar, auf den sie antwortet.",
   "commentsSend": "Senden",
-  "commentsSending": "Wird gesendet…"
+  "commentsSending": "Wird gesendet…",
+  "commentsBody": "Kommentar"
 }

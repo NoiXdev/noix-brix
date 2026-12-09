@@ -400,6 +400,15 @@
             "description": "The level choice's accessible name; the contract's `commentsLevelName` when not given.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "bodyLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The writing area's accessible name; the contract's `commentsBody` when not given.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model", "v-model:level"],
@@ -419,7 +428,7 @@
           {
             "name": "submit",
             "payload": "payload: { body: string; level: string | undefined }",
-            "description": "The writer pressed send: the body and the level that applies. Sent once until the body changes or `busy` falls back to false.",
+            "description": "The writer pressed send: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
             "source": "brix"
           }
         ],
@@ -912,11 +921,20 @@
             "source": "brix"
           },
           {
+            "name": "bodyLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The writing area's accessible name; the contract's `commentsBody` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onSubmit",
             "type": "(payload: { body: string; level: string | undefined }) => void",
             "required": false,
             "default": null,
-            "description": "The writer pressed send: the body and the level that applies. Sent once until the body changes or `busy` falls back to false.",
+            "description": "The writer pressed send: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
             "kind": "callback",
             "source": "brix"
           },

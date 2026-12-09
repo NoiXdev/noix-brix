@@ -127,10 +127,10 @@ describe('ui labels', () => {
     //
     // Fails if: a comment key is dropped from the defaults (the count), the warning loses its
     // placeholder, or its English sentence changes.
-    it('ships eleven comment keys, and one warning that carries the level label inside it', () => {
+    it('ships twelve comment keys, and one warning that carries the level label inside it', () => {
         const keys = Object.keys(DEFAULT_UI_LABELS).filter((key) => key.startsWith('comments'));
 
-        expect(keys).toHaveLength(11);
+        expect(keys).toHaveLength(12);
         expect(DEFAULT_UI_LABELS.commentsExternalWarning).toContain('{label}');
         expect(
             formatLabel(DEFAULT_UI_LABELS.commentsExternalWarning, { label: 'Everyone involved' }),

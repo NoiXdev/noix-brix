@@ -36,6 +36,9 @@ import {
  * the draft — or `busy` falls from true to false, which is a failure the consumer reported. A
  * guard that waited only on `busy` would be the original defect again, because the implementation
  * that has that defect never passed one. A guard that never released would be worse. So both.
+ * While `busy` is true nothing is sent at all, whatever the latch says: an edit made meanwhile may
+ * open the latch, but the send is refused until the flag falls, and a refused press latches
+ * nothing.
  *
  * **Four behaviours belong to this family, not to the consumer's vocabulary.** No silent
  * escalation: an answer cannot reach further than the comment it answers, and a parent level this
@@ -74,6 +77,8 @@ const props = defineProps<{
     sendingLabel?: string;
     /** The level choice's accessible name; the contract's `commentsLevelName` when not given. */
     levelName?: string;
+    /** The writing area's accessible name; the contract's `commentsBody` when not given. */
+    bodyLabel?: string;
     class?: string;
 }>();
 
@@ -84,7 +89,7 @@ const emit = defineEmits<{
     (e: 'update:level', key: string): void;
     /**
      * The writer pressed send: the body and the level that applies. Sent once until the body
-     * changes or `busy` falls back to false.
+     * changes or `busy` falls back to false, and never while `busy` is true.
      */
     (e: 'submit', payload: { body: string; level: string | undefined }): void;
 }>();
@@ -195,8 +200,19 @@ watch(
     },
 );
 
+const contentAttributes = computed(() => ({
+    role: 'textbox',
+    'aria-multiline': 'true',
+    'aria-label': props.bodyLabel ?? labels.value.commentsBody,
+}));
+
 function onSend(): void {
-    if (latched.value || props.disabled === true || isBlankBody(props.modelValue)) {
+    if (
+        props.busy === true ||
+        latched.value ||
+        props.disabled === true ||
+        isBlankBody(props.modelValue)
+    ) {
         return;
     }
 
@@ -236,6 +252,7 @@ function onSend(): void {
         -->
         <RichEditor
             :model-value="props.modelValue"
+            :content-attributes="contentAttributes"
             class="rounded-none border-0 focus-within:ring-0 focus-within:ring-offset-0"
             @update:model-value="emit('update:modelValue', $event)"
         />

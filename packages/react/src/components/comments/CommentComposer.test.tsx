@@ -91,6 +91,53 @@ async function until(check: () => boolean): Promise<void> {
 }
 
 describe('CommentComposer', () => {
+    describe('the writing area', () => {
+        const field = (root: ParentNode) => get(root, '[role="textbox"]');
+
+        // Fails if: the editable element loses its role, or its name.
+        it('is a textbox named Comment', () => {
+            const element = field(at().container);
+
+            expect(element.getAttribute('aria-label')).toBe('Comment');
+            expect(element.getAttribute('aria-multiline')).toBe('true');
+        });
+
+        // Fails if: the prop stops overriding the contract.
+        it('takes bodyLabel over the contract', () => {
+            expect(field(at({ bodyLabel: 'Note' }).container).getAttribute('aria-label')).toBe(
+                'Note',
+            );
+        });
+
+        // Fails if: the name is a literal.
+        it('takes its name from the label contract', () => {
+            const { container } = render(
+                <UiLabelsProvider labels={{ commentsBody: 'Kommentar' }}>
+                    <CommentComposer value="<p>hallo</p>" />
+                </UiLabelsProvider>,
+            );
+
+            expect(field(container).getAttribute('aria-label')).toBe('Kommentar');
+        });
+    });
+
+    describe('a send while busy', () => {
+        // Fails if: a changed draft opens the latch and the send goes out under a busy flag.
+        it('is refused, and goes out once busy falls', () => {
+            const { container, onSubmit, rerender } = at({ busy: true });
+
+            rerender({ busy: true, value: '<p>the chain was slipping badly</p>' });
+            fireEvent.click(send(container));
+
+            expect(onSubmit).not.toHaveBeenCalled();
+
+            rerender({ busy: false, value: '<p>the chain was slipping badly</p>' });
+            fireEvent.click(send(container));
+
+            expect(onSubmit).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('the re-entry guard', () => {
         // Fails if: the latch goes. One of the two implementations this family replaces has no
         // guard at all and posts twice on a double click.
@@ -833,9 +880,7 @@ describe('CommentComposer', () => {
     // remount. A fresh `key` builds a fresh composer from `defaultValue`, with its latch open.
     it('starts a fresh draft from defaultValue when it is remounted with a new key', () => {
         const onSubmit = vi.fn();
-        const view = render(
-            <CommentComposer key="first" defaultValue="" onSubmit={onSubmit} busy />,
-        );
+        const view = render(<CommentComposer key="first" defaultValue="" onSubmit={onSubmit} />);
         act(() => {
             editorIn(view.container).commands.setContent('<p>bench 4</p>', { emitUpdate: true });
         });

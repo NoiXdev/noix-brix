@@ -61,9 +61,11 @@ type CommentComposerProps = Omit<
     sendingLabel?: string;
     /** The level choice's accessible name; the contract's `commentsLevelName` when not given. */
     levelName?: string;
+    /** The writing area's accessible name; the contract's `commentsBody` when not given. */
+    bodyLabel?: string;
     /**
      * The writer pressed send: the body and the level that applies. Sent once until the body
-     * changes or `busy` falls back to false.
+     * changes or `busy` falls back to false, and never while `busy` is true.
      */
     onSubmit?: (payload: { body: string; level: string | undefined }) => void;
     /** A strip above the editor, inside the box. */
@@ -92,7 +94,9 @@ type CommentComposerProps = Omit<
  * reported. A guard that waited only on `busy` would be the original defect again, because the
  * implementation that has that defect never passed one. A guard that never released would be
  * worse. So both. The latch is a ref rather than state, so a second press that arrives before a
- * render is refused as well.
+ * render is refused as well. While `busy` is true nothing is sent at all, whatever the latch says:
+ * an edit made meanwhile may open the latch, but the send is refused until the flag falls, and a
+ * refused press latches nothing.
  *
  * **It neither clears nor refocuses anything after a send**, as the Vue family does not (probed):
  * the draft stays in the editor until the consumer clears it, which it does by setting `value` to
@@ -126,6 +130,7 @@ export function CommentComposer({
     sendLabel,
     sendingLabel,
     levelName,
+    bodyLabel,
     onSubmit,
     header,
     hint,
@@ -245,7 +250,7 @@ export function CommentComposer({
     }, [busy]);
 
     function onSend(): void {
-        if (latched.current || disabled === true || isBlankBody(body)) {
+        if (busy === true || latched.current || disabled === true || isBlankBody(body)) {
             return;
         }
 
@@ -284,6 +289,11 @@ export function CommentComposer({
             <RichEditor
                 value={body}
                 onValueChange={setBody}
+                contentAttributes={{
+                    role: 'textbox',
+                    'aria-multiline': 'true',
+                    'aria-label': bodyLabel ?? labels.commentsBody,
+                }}
                 className="rounded-none border-0 focus-within:ring-0 focus-within:ring-offset-0"
             />
 
