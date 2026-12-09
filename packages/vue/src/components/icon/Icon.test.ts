@@ -9,6 +9,9 @@ import ChevronUpIcon from './ChevronUpIcon.vue';
 import ArrowUpRightIcon from './ArrowUpRightIcon.vue';
 import ArrowDownRightIcon from './ArrowDownRightIcon.vue';
 import MinusIcon from './MinusIcon.vue';
+import PlayIcon from './PlayIcon.vue';
+import PauseIcon from './PauseIcon.vue';
+import SquareIcon from './SquareIcon.vue';
 import EllipsisIcon from './EllipsisIcon.vue';
 import PlusIcon from './PlusIcon.vue';
 import SearchIcon from './SearchIcon.vue';
@@ -54,6 +57,9 @@ const ICONS = [
     ['ArrowUpRightIcon', ArrowUpRightIcon],
     ['ArrowDownRightIcon', ArrowDownRightIcon],
     ['MinusIcon', MinusIcon],
+    ['PlayIcon', PlayIcon],
+    ['PauseIcon', PauseIcon],
+    ['SquareIcon', SquareIcon],
     ['TriangleAlertIcon', TriangleAlertIcon],
     ['ZoomInIcon', ZoomInIcon],
     ['ZoomOutIcon', ZoomOutIcon],

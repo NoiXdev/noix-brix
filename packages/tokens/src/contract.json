@@ -572,6 +572,38 @@
       "over": "--card",
       "min": 4.5,
       "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card"
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--muted",
+      "over": "--background",
+      "mix": 0.4,
+      "min": 4.5,
+      "site": "timer-chip/TimerChip.vue; session/IdleTimer.vue — the paused chip and the resting idle chip: a 40% --muted wash under the secondary ink, on the page"
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--muted",
+      "over": "--card",
+      "mix": 0.4,
+      "min": 4.5,
+      "site": "timer-chip/TimerChip.vue; session/IdleTimer.vue — the same chip on a card"
+    },
+    {
+      "text": "--foreground",
+      "on": "--muted",
+      "over": "--background",
+      "mix": 0.4,
+      "min": 4.5,
+      "site": "timer-chip/TimerChip.vue — the paused chip's time, --foreground at weight 600 on the same 40% --muted wash, on the page"
+    },
+    {
+      "text": "--foreground",
+      "on": "--muted",
+      "over": "--card",
+      "mix": 0.4,
+      "min": 4.5,
+      "site": "timer-chip/TimerChip.vue — the paused chip's time on a card"
     }
   ],
   "indicators": [

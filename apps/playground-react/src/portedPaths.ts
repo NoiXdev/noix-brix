@@ -72,6 +72,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/segmented-choice', family: 'segmented-choice' },
     { path: '/select', family: 'select' },
     { path: '/session', family: 'session' },
+    { path: '/timer-chip', family: 'timer-chip' },
     { path: '/split-button', family: 'split-button' },
     { path: '/switch', family: 'switch' },
     { path: '/table', family: 'table' },

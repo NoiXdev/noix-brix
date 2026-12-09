@@ -1,0 +1,233 @@
+{
+  "schema": 1,
+  "family": "timer-chip",
+  "title": "Timer chip",
+  "group": "Application",
+  "summary": "A chip with a running clock for a piece of work, and pause and stop.",
+  "playground": {
+    "vue": "/timer-chip",
+    "react": "/timer-chip"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "TimerChip",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A chip with a running clock for a piece of work, and pause and stop. It is the session family's idle-timer chip's sibling and shares its look and nothing else: that one counts down to a sign-out from a monitor, this one counts up from a start time the caller owns. State, start time and earlier time all enter by props and leave by events; the chip never changes `state` itself, so the time survives a reload and a second tab.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "state",
+            "type": "TimerChipState",
+            "required": false,
+            "default": "'idle'",
+            "description": "What the timer is doing. The caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "startedAt",
+            "type": "Date | number",
+            "required": false,
+            "default": null,
+            "description": "When the current running span began, as a `Date` or epoch milliseconds.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "elapsed",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "Milliseconds from earlier running spans.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What is tracked, in the chip and in its name: \"Job #1042\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Makes the label a link to this destination.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "precision",
+            "type": "'seconds' | 'minutes'",
+            "required": false,
+            "default": "'seconds'",
+            "description": "`seconds` prints `h:mm:ss`, `minutes` prints `h:mm`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "start",
+            "payload": "",
+            "description": "The start button was pressed (the chip is idle).",
+            "source": "brix"
+          },
+          {
+            "name": "pause",
+            "payload": "",
+            "description": "The pause button was pressed (the chip is running).",
+            "source": "brix"
+          },
+          {
+            "name": "resume",
+            "payload": "",
+            "description": "The resume button was pressed (the chip is paused).",
+            "source": "brix"
+          },
+          {
+            "name": "stop",
+            "payload": "",
+            "description": "The stop button was pressed (the chip is running or paused).",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["TimerChipState"],
+    "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { TimerChip, type TimerChipState } from '@noix-dev/brix-vue';\n\nconst state = ref<TimerChipState>('running');\nconst startedAt = ref(Date.now() - 60 * 60 * 1000);\nconst elapsed = ref(0);\n\nfunction pause() {\n    elapsed.value += Date.now() - startedAt.value;\n    state.value = 'paused';\n}\nfunction resume() {\n    startedAt.value = Date.now();\n    state.value = 'running';\n}\nfunction stop() {\n    elapsed.value = 0;\n    state.value = 'idle';\n}\n</script>\n\n<template>\n    <TimerChip\n        :state=\"state\"\n        :started-at=\"startedAt\"\n        :elapsed=\"elapsed\"\n        label=\"Job #1042\"\n        @start=\"resume\"\n        @pause=\"pause\"\n        @resume=\"resume\"\n        @stop=\"stop\"\n    />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "TimerChip",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A chip with a running clock for a piece of work, and pause and stop. It is the session family's idle-timer chip's sibling and shares its look and nothing else: that one counts down to a sign-out from a monitor, this one counts up from a start time the caller owns. State, start time and earlier time all enter by props and leave by callbacks; the chip never changes `state` itself, so the time survives a reload and a second tab.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "state",
+            "type": "TimerChipState",
+            "required": false,
+            "default": "'idle'",
+            "description": "What the timer is doing. The caller owns it. Default `idle`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "startedAt",
+            "type": "Date | number",
+            "required": false,
+            "default": null,
+            "description": "When the current running span began, as a `Date` or epoch milliseconds.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "elapsed",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "Milliseconds from earlier running spans. Default 0.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What is tracked, in the chip and in its name: \"Job #1042\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Makes the label a link to this destination.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called for a primary press without modifier keys on the label link (`to`) that has no `target` other than `_self`, and not when the press was cancelled. Cancel the event and route. React-only: the Vue chip is handed to the application's registered `RouterLink`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "precision",
+            "type": "'seconds' | 'minutes'",
+            "required": false,
+            "default": "'seconds'",
+            "description": "`seconds` prints `h:mm:ss`, `minutes` prints `h:mm`. Default `seconds`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onStart",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The start button was pressed (the chip is idle). The button is drawn only with this.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onPause",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The pause button was pressed (the chip is running). The button is drawn only with this.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onResume",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The resume button was pressed (the chip is paused). The button is drawn only with this.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onStop",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The stop button was pressed (running or paused). The button is drawn only with this.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["TimerChipState"],
+    "example": "import { useState } from 'react';\nimport { TimerChip, type TimerChipState } from '@noix-dev/brix-react';\n\nexport function Example() {\n    const [state, setState] = useState<TimerChipState>('running');\n    const [startedAt, setStartedAt] = useState(() => Date.now() - 60 * 60 * 1000);\n    const [elapsed, setElapsed] = useState(0);\n\n    const resume = () => {\n        setStartedAt(Date.now());\n        setState('running');\n    };\n\n    return (\n        <TimerChip\n            state={state}\n            startedAt={startedAt}\n            elapsed={elapsed}\n            label=\"Job #1042\"\n            onStart={resume}\n            onResume={resume}\n            onPause={() => {\n                setElapsed((e) => e + Date.now() - startedAt);\n                setState('paused');\n            }}\n            onStop={() => {\n                setElapsed(0);\n                setState('idle');\n            }}\n        />\n    );\n}\n"
+  }
+}

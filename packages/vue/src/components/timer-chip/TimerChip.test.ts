@@ -1,0 +1,379 @@
+import { mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, nextTick } from 'vue';
+import { provideUiLabels } from '../../labels';
+import IdleTimer from '../session/IdleTimer.vue';
+import TimerChip from './TimerChip.vue';
+
+const START = new Date('2026-12-09T09:00:00Z').getTime();
+const mounted: VueWrapper[] = [];
+
+beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(START);
+});
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+});
+
+function chip(
+    props: Record<string, unknown> = {},
+    options: Record<string, unknown> = {},
+): VueWrapper {
+    const wrapper = mount(TimerChip, { attachTo: document.body, props, ...options });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+const running = (extra: Record<string, unknown> = {}) => ({
+    state: 'running',
+    startedAt: START - 5_047_000,
+    label: 'Job #1042',
+    ...extra,
+});
+
+const slot = (wrapper: VueWrapper, name: string) =>
+    wrapper.element.querySelector(`[data-slot="timer-chip-${name}"]`) as HTMLElement | null;
+const timerEl = (wrapper: VueWrapper) =>
+    wrapper.element.querySelector('[role="timer"]') as HTMLElement | null;
+
+function visibility(value: 'visible' | 'hidden'): void {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(value);
+    document.dispatchEvent(new Event('visibilitychange'));
+}
+
+describe('TimerChip', () => {
+    // Fails if: the clock is read once, or counted in ticks instead of read from the clock.
+    it('ticks once a second while running', async () => {
+        const wrapper = chip(running());
+        expect(slot(wrapper, 'time')!.textContent).toBe('1:24:07');
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(slot(wrapper, 'time')!.textContent).toBe('1:24:08');
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(slot(wrapper, 'time')!.textContent).toBe('1:24:11');
+    });
+
+    // Fails if: the interval keeps running in a hidden tab, or the return shows the old time.
+    it('stops the interval while the tab is hidden and shows the true time on return', async () => {
+        const wrapper = chip(running());
+        visibility('hidden');
+        expect(vi.getTimerCount()).toBe(0);
+        // The tab sleeps for ten minutes: the system clock moves, no tick runs.
+        vi.setSystemTime(START + 600_000);
+        await vi.advanceTimersByTimeAsync(5000);
+        await nextTick();
+        expect(slot(wrapper, 'time')!.textContent).toBe('1:24:07');
+        visibility('visible');
+        await nextTick();
+        expect(slot(wrapper, 'time')!.textContent).toBe('1:34:12');
+        expect(vi.getTimerCount()).toBe(1);
+    });
+
+    // Fails if: a timer is left behind after pausing, stopping or unmounting.
+    it('stops ticking when paused and on unmount', async () => {
+        const wrapper = chip(running());
+        expect(vi.getTimerCount()).toBe(1);
+        await wrapper.setProps({ state: 'paused', elapsed: 5_047_000 });
+        expect(vi.getTimerCount()).toBe(0);
+        await wrapper.setProps({ state: 'running', startedAt: Date.now() });
+        expect(vi.getTimerCount()).toBe(1);
+        wrapper.unmount();
+        mounted.pop();
+        expect(vi.getTimerCount()).toBe(0);
+        // Nothing listens for visibility any more either.
+        expect(() => visibility('visible')).not.toThrow();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('starts no timer unless running', () => {
+        chip({ state: 'paused', elapsed: 1000 });
+        chip({ state: 'idle' });
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('names the timer with its label and start time', () => {
+        document.documentElement.lang = 'en-GB';
+        const at = new Date(START - 5_047_000);
+        const time = new Intl.DateTimeFormat('en-GB', {
+            hour: '2-digit',
+            minute: '2-digit',
+        }).format(at);
+        const named = chip(running());
+        expect(timerEl(named)!.getAttribute('aria-label')).toBe(
+            `Timer running on Job #1042 since ${time}`,
+        );
+        const unnamed = chip(running({ label: undefined }));
+        expect(timerEl(unnamed)!.getAttribute('aria-label')).toBe(`Timer running since ${time}`);
+        const paused = chip({ state: 'paused', label: 'Job #1042', elapsed: 1000 });
+        expect(timerEl(paused)!.getAttribute('aria-label')).toBe('Timer paused on Job #1042');
+        const pausedUnnamed = chip({ state: 'paused', elapsed: 1000 });
+        expect(timerEl(pausedUnnamed)!.getAttribute('aria-label')).toBe('Timer paused');
+        document.documentElement.lang = '';
+    });
+
+    // Fails if: the timer role is made live, so every second would be read out.
+    it('is a role=timer that is not live', () => {
+        const wrapper = chip(running());
+        const el = timerEl(wrapper)!;
+        expect(el.getAttribute('aria-live')).toBeNull();
+        expect(el.closest('[aria-live]')).toBeNull();
+        expect(el.querySelector('[aria-live]')).toBeNull();
+        const status = slot(wrapper, 'status')!;
+        expect(status.getAttribute('role')).toBe('status');
+        expect(status.getAttribute('aria-live')).toBe('polite');
+        expect(status.classList.contains('sr-only')).toBe(true);
+        expect(status.contains(el)).toBe(false);
+    });
+
+    // Fails if: mount announces, a change is missed, or the status goes with the chip.
+    it('announces a change of state once and nothing on mount', async () => {
+        const wrapper = chip({ state: 'running', startedAt: START, onStart: () => undefined });
+        const status = slot(wrapper, 'status')!;
+        expect(status.textContent).toBe('');
+        await wrapper.setProps({ state: 'paused', elapsed: 1000 });
+        expect(slot(wrapper, 'status')).toBe(status);
+        expect(status.textContent).toBe('Timer paused');
+        await wrapper.setProps({ state: 'running', startedAt: Date.now() });
+        expect(status.textContent).toBe('Timer running');
+        // Running to idle: the chip becomes the start button, the same status span says so.
+        await wrapper.setProps({ state: 'idle' });
+        expect(timerEl(wrapper)).toBeNull();
+        expect(slot(wrapper, 'start')).not.toBeNull();
+        expect(slot(wrapper, 'status')).toBe(status);
+        expect(status.textContent).toBe('Timer stopped');
+        // Ticks write nothing.
+        await wrapper.setProps({ state: 'running', startedAt: Date.now() });
+        status.textContent = '';
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(status.textContent).toBe('');
+    });
+
+    // Fails if: a control shows without a listener, or one that has a listener is missing.
+    it('draws each control only when its callback is given', () => {
+        const names = (wrapper: VueWrapper) =>
+            ['pause', 'resume', 'stop', 'start'].filter((name) => slot(wrapper, name));
+        const noop = () => undefined;
+        expect(names(chip(running()))).toEqual([]);
+        expect(slot(chip(running()), 'controls')).toBeNull();
+        expect(names(chip(running(), { attrs: { onPause: noop } }))).toEqual(['pause']);
+        expect(names(chip(running(), { attrs: { onStop: noop } }))).toEqual(['stop']);
+        expect(names(chip(running(), { attrs: { onPause: noop, onStop: noop } }))).toEqual([
+            'pause',
+            'stop',
+        ]);
+        // A resume listener means nothing while running, and a pause listener nothing while paused.
+        const pausedProps = { state: 'paused', elapsed: 1000 };
+        expect(names(chip(pausedProps, { attrs: { onPause: noop } }))).toEqual([]);
+        expect(names(chip(pausedProps, { attrs: { onResume: noop, onStop: noop } }))).toEqual([
+            'resume',
+            'stop',
+        ]);
+        expect(names(chip({ state: 'idle' }, { attrs: { onStart: noop, onStop: noop } }))).toEqual([
+            'start',
+        ]);
+        expect(names(chip(running(), { attrs: { onStart: noop, onResume: noop } }))).toEqual([]);
+    });
+
+    it('names the controls from the labels', () => {
+        const noop = () => undefined;
+        const wrapper = chip(running(), { attrs: { onPause: noop, onStop: noop } });
+        expect(slot(wrapper, 'pause')!.getAttribute('aria-label')).toBe('Pause the timer');
+        expect(slot(wrapper, 'stop')!.getAttribute('aria-label')).toBe('Stop the timer');
+        const paused = chip(
+            { state: 'paused', elapsed: 1000 },
+            { attrs: { onResume: noop, onStop: noop } },
+        );
+        expect(slot(paused, 'resume')!.getAttribute('aria-label')).toBe('Resume the timer');
+        const idle = chip({ state: 'idle' }, { attrs: { onStart: noop } });
+        expect(slot(idle, 'start')!.textContent).toBe('Start timer');
+        expect(slot(idle, 'start')!.tagName).toBe('BUTTON');
+        expect(slot(idle, 'start')!.getAttribute('type')).toBe('button');
+    });
+
+    it('takes every word from the label contract', () => {
+        const Host = defineComponent({
+            setup() {
+                provideUiLabels({
+                    timerChipPause: 'Anhalten',
+                    timerChipStart: 'Starten',
+                    timerChipPausedWord: 'Angehalten',
+                });
+                return () => [
+                    h(TimerChip, { state: 'running', startedAt: START, onPause: () => undefined }),
+                    h(TimerChip, { state: 'paused', elapsed: 0 }),
+                    h(TimerChip, { state: 'idle', onStart: () => undefined }),
+                ];
+            },
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        expect(wrapper.text()).toContain('Angehalten');
+        expect(wrapper.text()).toContain('Starten');
+        expect(wrapper.find('[data-slot="timer-chip-pause"]').attributes('aria-label')).toBe(
+            'Anhalten',
+        );
+    });
+
+    // Fails if: each control emits something else, or nothing.
+    it('emits start, pause, resume and stop', async () => {
+        const calls: string[] = [];
+        const on = {
+            onStart: () => calls.push('start'),
+            onPause: () => calls.push('pause'),
+            onResume: () => calls.push('resume'),
+            onStop: () => calls.push('stop'),
+        };
+        const wrapper = chip(running(), { attrs: on });
+        await slot(wrapper, 'pause')!.click();
+        await slot(wrapper, 'stop')!.click();
+        await wrapper.setProps({ state: 'paused', elapsed: 1000 });
+        await slot(wrapper, 'resume')!.click();
+        await slot(wrapper, 'stop')!.click();
+        await wrapper.setProps({ state: 'idle' });
+        await slot(wrapper, 'start')!.click();
+        expect(calls).toEqual(['pause', 'stop', 'resume', 'stop', 'start']);
+        // The chip never changes the state itself.
+        expect(wrapper.element.getAttribute('data-state')).toBe('idle');
+    });
+
+    it('idle with no start callback draws nothing visible', () => {
+        const wrapper = chip({ state: 'idle' });
+        expect(slot(wrapper, 'start')).toBeNull();
+        expect(timerEl(wrapper)).toBeNull();
+        expect(wrapper.element.querySelectorAll('button')).toHaveLength(0);
+        expect(slot(wrapper, 'status')).not.toBeNull();
+        expect(wrapper.element.getAttribute('data-slot')).toBe('timer-chip');
+        expect(wrapper.element.getAttribute('data-state')).toBe('idle');
+        // Only the hidden status region is inside: no visible text.
+        const visible = [...wrapper.element.children].filter(
+            (child) => !child.classList.contains('sr-only'),
+        );
+        expect(visible).toEqual([]);
+    });
+
+    it('the label is a link with to', () => {
+        const RouterLink = defineComponent({
+            props: { to: { type: String, default: '' } },
+            template: '<a data-testid="router-link" :href="to"><slot /></a>',
+        });
+        const linked = chip(running({ to: '/jobs/1042' }), {
+            global: { components: { RouterLink } },
+        });
+        const label = slot(linked, 'label')!;
+        expect(label.getAttribute('data-testid')).toBe('router-link');
+        expect(label.getAttribute('href')).toBe('/jobs/1042');
+        expect(label.textContent).toBe('Job #1042');
+        const plain = chip(running({ to: '/jobs/1042' }));
+        expect(slot(plain, 'label')!.tagName).toBe('A');
+        expect(slot(plain, 'label')!.getAttribute('href')).toBe('/jobs/1042');
+        const unlinked = chip(running());
+        expect(slot(unlinked, 'label')!.tagName).toBe('SPAN');
+        expect(slot(chip(running({ label: undefined })), 'label')).toBeNull();
+    });
+
+    it('minutes precision prints h:mm', async () => {
+        const wrapper = chip(running({ precision: 'minutes' }));
+        expect(slot(wrapper, 'time')!.textContent).toBe('1:24');
+        const short = chip({ state: 'running', startedAt: START - 7_000, precision: 'minutes' });
+        expect(slot(short, 'time')!.textContent).toBe('0:00');
+    });
+
+    it('shows zero for a start time in the future', () => {
+        const wrapper = chip({ state: 'running', startedAt: START + 60_000 });
+        expect(slot(wrapper, 'time')!.textContent).toBe('0:00:00');
+    });
+
+    it('paused shows the elapsed time, the word and a pause glyph', () => {
+        const wrapper = chip({ state: 'paused', elapsed: 5_047_000, label: 'Job #1042' });
+        expect(slot(wrapper, 'time')!.textContent).toBe('1:24:07');
+        expect(timerEl(wrapper)!.textContent).toContain('Paused');
+        expect(slot(wrapper, 'dot')).toBeNull();
+        expect(timerEl(wrapper)!.querySelector('svg')).not.toBeNull();
+    });
+
+    // Fails if: the tones swap, the dot goes, or the dot's pulse stops being motion-safe.
+    it('running takes the info tone and paused the resting look', () => {
+        const run = timerEl(chip(running()))!;
+        for (const token of ['border-primary/40', 'bg-primary/10', 'text-primary-on-wash']) {
+            expect(run.classList.contains(token)).toBe(true);
+        }
+        expect(run.classList.contains('bg-muted/40')).toBe(false);
+        const dot = run.querySelector('[data-slot="timer-chip-dot"]')!;
+        expect(dot.getAttribute('aria-hidden')).toBe('true');
+        for (const token of [
+            'size-[7px]',
+            'rounded-full',
+            'bg-primary',
+            'motion-safe:animate-pulse',
+        ]) {
+            expect(dot.classList.contains(token)).toBe(true);
+        }
+        const paused = timerEl(chip({ state: 'paused', elapsed: 1000 }))!;
+        for (const token of ['border-border', 'bg-muted/40', 'text-muted-foreground']) {
+            expect(paused.classList.contains(token)).toBe(true);
+        }
+        expect(paused.classList.contains('bg-primary/10')).toBe(false);
+        const time = paused.querySelector('[data-slot="timer-chip-time"]')!;
+        expect(time.classList.contains('text-foreground')).toBe(true);
+        expect(
+            run
+                .querySelector('[data-slot="timer-chip-time"]')!
+                .classList.contains('text-foreground'),
+        ).toBe(false);
+    });
+
+    it('is 26px tall, with the end padding for its controls only when it has them', () => {
+        const noop = () => undefined;
+        const withControls = timerEl(chip(running(), { attrs: { onStop: noop } }))!;
+        expect(withControls.classList.contains('h-[26px]')).toBe(true);
+        expect(withControls.classList.contains('pe-[3px]')).toBe(true);
+        const without = timerEl(chip(running()))!;
+        expect(without.classList.contains('pe-2')).toBe(true);
+        expect(without.classList.contains('pe-[3px]')).toBe(false);
+        const start = slot(chip({ state: 'idle' }, { attrs: { onStart: noop } }), 'start')!;
+        for (const token of [
+            'ps-[7px]',
+            'pe-[9px]',
+            'bg-background',
+            'font-medium',
+            'border-border',
+        ]) {
+            expect(start.classList.contains(token)).toBe(true);
+        }
+    });
+
+    // Fails if: the two chips in one top bar stop sharing a look.
+    it("shares the idle chip's resting tokens", () => {
+        const idle = mount(IdleTimer, {
+            attachTo: document.body,
+            props: { remainingMs: 7_000_000 },
+        });
+        mounted.push(idle);
+        const paused = timerEl(chip({ state: 'paused', elapsed: 1000 }))!;
+        const shared = [
+            'rounded-md',
+            'border',
+            'text-xs',
+            'tabular-nums',
+            'border-border',
+            'bg-muted/40',
+            'text-muted-foreground',
+        ];
+        for (const token of shared) {
+            expect(idle.element.classList.contains(token)).toBe(true);
+            expect(paused.classList.contains(token)).toBe(true);
+        }
+    });
+
+    it('lands attributes and class on the root', () => {
+        const wrapper = chip(running(), { attrs: { 'data-testid': 'my-chip', class: 'ms-2' } });
+        expect(wrapper.element.getAttribute('data-testid')).toBe('my-chip');
+        expect(wrapper.element.classList.contains('ms-2')).toBe(true);
+        expect(wrapper.element.getAttribute('data-state')).toBe('running');
+    });
+});

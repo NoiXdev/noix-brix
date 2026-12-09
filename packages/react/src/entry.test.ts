@@ -136,6 +136,7 @@ describe('the root barrel', () => {
             'TextLimitCounter',
             'Textarea',
             'TimePicker',
+            'TimerChip',
             'ToastHost',
             'Tooltip',
             'UPDATE_POLL_MS',

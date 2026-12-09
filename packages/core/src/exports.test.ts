@@ -55,6 +55,12 @@ describe('package exports', () => {
         expect(barrel.TOAST_CLOCK_MAX_MS).toBe(2 ** 31 - 1);
     });
 
+    it('offers the timer clock from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.timerElapsedMs).toBe('function');
+        expect(typeof barrel.formatTimerElapsed).toBe('function');
+    });
+
     it('imports no framework anywhere in the shipped source', () => {
         const offenders: string[] = [];
         const walk = (dir: string): void => {

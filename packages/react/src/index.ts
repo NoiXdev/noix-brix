@@ -52,6 +52,8 @@ export type { StatTileTrend, StatTileState } from './components/stat-tile';
 export { Stepper } from './components/stepper';
 export type { StepperStep, StepperState } from './components/stepper';
 export { Tabs } from './components/tabs';
+export { TimerChip } from './components/timer-chip';
+export type { TimerChipState } from './components/timer-chip';
 export type { TabItem } from './components/tabs';
 export { PopoverPanel } from './components/popover-panel';
 export {

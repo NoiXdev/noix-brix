@@ -1,0 +1,275 @@
+import { formatLabel, formatTimerElapsed, timerElapsedMs } from '@noix-dev/brix-core';
+import { useEffect, useRef, useState } from 'react';
+import type { ElementType, HTMLAttributes, MouseEvent } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { followsInPlace } from '../../lib/linkPress';
+import type { LinkNavigate } from '../../lib/linkPress';
+import { stateToneClasses, stateToneEdgeClasses } from '../badge';
+import { PauseIcon, PlayIcon, SquareIcon } from '../icon';
+import type { TimerChipState } from './types';
+
+export type TimerChipProps = Omit<
+    HTMLAttributes<HTMLDivElement>,
+    'children' | 'onStart' | 'onPause' | 'onResume' | 'onStop'
+> & {
+    /** What the timer is doing. The caller owns it. Default `idle`. */
+    state?: TimerChipState;
+    /** When the current running span began, as a `Date` or epoch milliseconds. */
+    startedAt?: Date | number;
+    /** Milliseconds from earlier running spans. Default 0. */
+    elapsed?: number;
+    /** What is tracked, in the chip and in its name: "Job #1042". */
+    label?: string;
+    /** Makes the label a link to this destination. */
+    to?: string;
+    /**
+     * Called for a primary press without modifier keys on the label link (`to`) that has no
+     * `target` other than `_self`, and not when the press was cancelled. Cancel the event and
+     * route. React-only: the Vue chip is handed to the application's registered `RouterLink`.
+     */
+    onNavigate?: LinkNavigate;
+    /** `seconds` prints `h:mm:ss`, `minutes` prints `h:mm`. Default `seconds`. */
+    precision?: 'seconds' | 'minutes';
+    /** The start button was pressed (the chip is idle). The button is drawn only with this. */
+    onStart?: () => void;
+    /** The pause button was pressed (the chip is running). The button is drawn only with this. */
+    onPause?: () => void;
+    /** The resume button was pressed (the chip is paused). The button is drawn only with this. */
+    onResume?: () => void;
+    /** The stop button was pressed (running or paused). The button is drawn only with this. */
+    onStop?: () => void;
+};
+
+const ROOT = 'inline-flex max-w-full';
+const CHIP =
+    'inline-flex h-[26px] max-w-full items-center gap-1.5 rounded-md border text-xs leading-4 tabular-nums';
+const RESTING = 'border-border bg-muted/40 text-muted-foreground';
+const START =
+    'ps-[7px] pe-[9px] border-border bg-background font-medium text-foreground cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+const TIME = 'font-semibold';
+const DOT = 'size-[7px] shrink-0 rounded-full bg-primary motion-safe:animate-pulse';
+const LABEL = 'max-w-[16ch] truncate rounded-[3px] text-inherit';
+const LINK =
+    'underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+const CONTROLS = 'inline-flex gap-px';
+const CONTROL =
+    'grid size-5 place-items-center rounded-sm bg-transparent text-current hover:bg-foreground/10 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50';
+const ICON = 'size-3';
+
+/**
+ * A chip with a running clock for a piece of work, and pause and stop. It is the session
+ * family's idle-timer chip's sibling and shares its look and nothing else: that one counts down
+ * to a sign-out from a monitor, this one counts up from a start time the caller owns. State,
+ * start time and earlier time all enter by props and leave by callbacks; the chip never changes
+ * `state` itself, so the time survives a reload and a second tab.
+ *
+ * CLOCK. While `state` is `running` and the tab is visible, a one-second interval re-reads
+ * `Date.now()`. The shown time is always `timerElapsedMs` over that reading (timestamps, never
+ * counted ticks), so a throttled or sleeping tab cannot make it drift. The interval stops while
+ * the tab is hidden, on leaving `running` and on unmount, and the effect that owns it cleans up
+ * after itself, so StrictMode's second run leaves exactly one. On return the chip shows the true
+ * time at once.
+ *
+ * STATES. Running is the info tone: a pulsing dot (still under reduced motion), the time, the
+ * label and the controls. Paused is the resting ground: a pause glyph in place of the dot, the
+ * time, the word "Paused", the label and the controls. Idle is the start button. A control is
+ * drawn only when its callback is given: `onPause` while running, `onResume` while paused,
+ * `onStop` while running or paused, `onStart` while idle; idle with no `onStart` draws nothing
+ * visible.
+ *
+ * ANNOUNCEMENTS. The chip is a `role="timer"`, which is not live, so a tick is never read. A
+ * persistent polite status region beside it says "Timer running", "Timer paused" or "Timer
+ * stopped" once per change of `state` after the mount, and stays mounted when the chip turns into
+ * the start button, so the last of those is heard.
+ *
+ * The attributes you pass and `className` land on the root; `data-slot` and `data-state` are
+ * written after them. The label link is an anchor handed `href`: route it through `onNavigate`.
+ */
+export function TimerChip({
+    state = 'idle',
+    startedAt,
+    elapsed = 0,
+    label,
+    to,
+    onNavigate,
+    precision = 'seconds',
+    onStart,
+    onPause,
+    onResume,
+    onStop,
+    className,
+    ...rest
+}: TimerChipProps) {
+    const labels = useUiLabels();
+    const [now, setNow] = useState(() => Date.now());
+    const [status, setStatus] = useState('');
+    const previous = useRef(state);
+    const startedMs = startedAt instanceof Date ? startedAt.getTime() : startedAt;
+
+    useEffect(() => {
+        let interval: ReturnType<typeof setInterval> | undefined;
+        const halt = () => {
+            if (interval !== undefined) clearInterval(interval);
+            interval = undefined;
+        };
+        // Re-reads the clock and (re)starts the interval when the chip runs in a visible tab.
+        const sync = () => {
+            halt();
+            if (state !== 'running') return;
+            setNow(Date.now());
+            if (document.visibilityState !== 'visible') return;
+            interval = setInterval(() => setNow(Date.now()), 1000);
+        };
+        sync();
+        document.addEventListener('visibilitychange', sync);
+        return () => {
+            document.removeEventListener('visibilitychange', sync);
+            halt();
+        };
+    }, [state, startedMs]);
+
+    useEffect(() => {
+        if (previous.current === state) return;
+        previous.current = state;
+        setStatus(
+            state === 'running'
+                ? labels.timerChipAnnounceRunning
+                : state === 'paused'
+                  ? labels.timerChipAnnouncePaused
+                  : labels.timerChipAnnounceStopped,
+        );
+    }, [state, labels]);
+
+    const time = formatTimerElapsed(timerElapsedMs({ state, startedAt, elapsed, now }), precision);
+
+    const startedTime = (): string => {
+        const date = new Date(startedAt === undefined ? now : startedAt);
+        const when = Number.isFinite(date.getTime()) ? date : new Date(now);
+        const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+        try {
+            return new Intl.DateTimeFormat(
+                document.documentElement.lang || undefined,
+                options,
+            ).format(when);
+        } catch {
+            return new Intl.DateTimeFormat(undefined, options).format(when);
+        }
+    };
+
+    const name =
+        state === 'running'
+            ? label
+                ? formatLabel(labels.timerChipRunning, { label, time: startedTime() })
+                : formatLabel(labels.timerChipRunningUnnamed, { time: startedTime() })
+            : label
+              ? formatLabel(labels.timerChipPausedName, { label })
+              : labels.timerChipPausedUnnamed;
+
+    const Label: ElementType<Record<string, unknown>> = to ? 'a' : 'span';
+    const followLink = (event: MouseEvent<HTMLAnchorElement>) => {
+        if (!to || !onNavigate || event.defaultPrevented || !followsInPlace(event)) return;
+        onNavigate(to, event);
+    };
+
+    const showPause = state === 'running' && !!onPause;
+    const showResume = state === 'paused' && !!onResume;
+    const showStop = state !== 'idle' && !!onStop;
+    const hasControls = showPause || showResume || showStop;
+
+    return (
+        <div {...rest} data-slot="timer-chip" data-state={state} className={cn(ROOT, className)}>
+            {state !== 'idle' ? (
+                <span
+                    role="timer"
+                    aria-label={name}
+                    className={cn(
+                        CHIP,
+                        'ps-2',
+                        hasControls ? 'pe-[3px]' : 'pe-2',
+                        state === 'running'
+                            ? [stateToneEdgeClasses.info, stateToneClasses.info]
+                            : RESTING,
+                    )}
+                >
+                    {state === 'running' ? (
+                        <span data-slot="timer-chip-dot" aria-hidden="true" className={DOT} />
+                    ) : (
+                        <PauseIcon className={cn(ICON, 'shrink-0')} />
+                    )}
+                    <span
+                        data-slot="timer-chip-time"
+                        className={cn(TIME, state === 'paused' && 'text-foreground')}
+                    >
+                        {time}
+                    </span>
+                    {state === 'paused' ? <span>{labels.timerChipPausedWord}</span> : null}
+                    {label ? (
+                        <Label
+                            {...(to ? { href: to, onClick: followLink } : {})}
+                            data-slot="timer-chip-label"
+                            className={cn(LABEL, to ? LINK : undefined)}
+                        >
+                            {label}
+                        </Label>
+                    ) : null}
+                    {hasControls ? (
+                        <span data-slot="timer-chip-controls" className={CONTROLS}>
+                            {showPause ? (
+                                <button
+                                    type="button"
+                                    data-slot="timer-chip-pause"
+                                    aria-label={labels.timerChipPause}
+                                    className={CONTROL}
+                                    onClick={() => onPause()}
+                                >
+                                    <PauseIcon className={ICON} />
+                                </button>
+                            ) : null}
+                            {showResume ? (
+                                <button
+                                    type="button"
+                                    data-slot="timer-chip-resume"
+                                    aria-label={labels.timerChipResume}
+                                    className={CONTROL}
+                                    onClick={() => onResume()}
+                                >
+                                    <PlayIcon className={ICON} />
+                                </button>
+                            ) : null}
+                            {showStop ? (
+                                <button
+                                    type="button"
+                                    data-slot="timer-chip-stop"
+                                    aria-label={labels.timerChipStop}
+                                    className={CONTROL}
+                                    onClick={() => onStop()}
+                                >
+                                    <SquareIcon className={ICON} />
+                                </button>
+                            ) : null}
+                        </span>
+                    ) : null}
+                </span>
+            ) : onStart ? (
+                <button
+                    type="button"
+                    data-slot="timer-chip-start"
+                    className={cn(CHIP, START)}
+                    onClick={() => onStart()}
+                >
+                    <PlayIcon className={cn(ICON, 'shrink-0')} />
+                    {labels.timerChipStart}
+                </button>
+            ) : null}
+            <span
+                data-slot="timer-chip-status"
+                role="status"
+                aria-live="polite"
+                className="sr-only"
+            >
+                {status}
+            </span>
+        </div>
+    );
+}

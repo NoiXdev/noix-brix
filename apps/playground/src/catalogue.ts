@@ -132,6 +132,7 @@ export const catalogue: CatalogueGroup[] = [
         title: 'Application',
         entries: [
             shipped('Session', 'session'),
+            shipped('Timer chip', 'timer-chip'),
             shipped('User menu', 'user-menu'),
             shipped('Notification list', 'notification-list'),
             shipped('Comments', 'comments'),

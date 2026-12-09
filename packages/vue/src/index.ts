@@ -144,6 +144,7 @@ export {
 } from './components/stat-tile';
 export { Stepper, type StepperStep, type StepperState } from './components/stepper';
 export { Tabs, type TabItem } from './components/tabs';
+export { TimerChip, type TimerChipState } from './components/timer-chip';
 export {
     Table,
     TableBody,

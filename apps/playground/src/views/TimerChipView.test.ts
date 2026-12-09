@@ -1,0 +1,60 @@
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import FamilyPage from '../components/FamilyPage.vue';
+import TimerChipView from './TimerChipView.vue';
+
+enableAutoUnmount(afterEach);
+
+const slot = (name: string) => `[data-slot="timer-chip-${name}"]`;
+
+describe('the timer chip page', () => {
+    it('renders its sections and the family it takes its facts from', async () => {
+        const page = mount(TimerChipView, { attachTo: document.body });
+        await flushPromises();
+
+        expect(page.findComponent(FamilyPage).props('family')).toBe('timer-chip');
+        const text = page.text();
+        expect(text).toContain('In a top bar, beside the idle chip');
+        expect(text).toContain('Running, paused, idle');
+        expect(text).toContain('In a list row, and with a long label');
+        expect(text).toContain('A start time in the future');
+        expect(text).toContain('Log work');
+        expect(text).toContain('Usage');
+        expect(page.find('[data-slot="idle-timer"]').exists()).toBe(true);
+    });
+
+    it('pauses, resumes and stops the chip the page drives', async () => {
+        const page = mount(TimerChipView, { attachTo: document.body });
+        await flushPromises();
+
+        const chip = () => page.get('[data-testid="timer-chip-driven"]');
+        expect(chip().attributes('data-state')).toBe('running');
+        await chip().get(slot('pause')).trigger('click');
+        expect(chip().attributes('data-state')).toBe('paused');
+        expect(chip().get(slot('time')).text()).toMatch(/^1:24:0[78]$/);
+        await chip().get(slot('resume')).trigger('click');
+        expect(chip().attributes('data-state')).toBe('running');
+        await chip().get(slot('stop')).trigger('click');
+        expect(chip().attributes('data-state')).toBe('idle');
+        await chip().get(slot('start')).trigger('click');
+        expect(chip().attributes('data-state')).toBe('running');
+    });
+
+    it('stops the chip and fills the duration when the work is logged', async () => {
+        const page = mount(TimerChipView, { attachTo: document.body });
+        await flushPromises();
+
+        const chip = () => page.get('[data-testid="timer-chip-form"]');
+        expect(chip().attributes('data-state')).toBe('running');
+        await page.get('form').trigger('submit');
+        expect(chip().attributes('data-state')).toBe('idle');
+        expect(chip().find(slot('start')).exists()).toBe(true);
+        const duration = (
+            page.get('[data-testid="timer-chip-duration"]').element as HTMLInputElement
+        ).value;
+        expect(duration).toMatch(/^0:4\d$/);
+        expect(page.get('[data-testid="timer-chip-logged"]').text()).toContain(
+            `Logged ${duration}`,
+        );
+    });
+});

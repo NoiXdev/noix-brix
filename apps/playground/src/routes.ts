@@ -289,6 +289,12 @@ export const routes = [
         component: () => import('./views/StatTileView.vue'),
     },
     {
+        path: '/timer-chip',
+        name: 'timer-chip',
+        meta: { nav: 'Timer chip' },
+        component: () => import('./views/TimerChipView.vue'),
+    },
+    {
         path: '/filter-menu',
         name: 'filter-check-menu',
         meta: { nav: 'Filter menu' },

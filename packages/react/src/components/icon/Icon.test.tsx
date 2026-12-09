@@ -26,6 +26,9 @@ import { PenLineIcon } from './PenLineIcon';
 import { ArrowUpRightIcon } from './ArrowUpRightIcon';
 import { ArrowDownRightIcon } from './ArrowDownRightIcon';
 import { MinusIcon } from './MinusIcon';
+import { PlayIcon } from './PlayIcon';
+import { PauseIcon } from './PauseIcon';
+import { SquareIcon } from './SquareIcon';
 import { EllipsisIcon } from './EllipsisIcon';
 import { PlusIcon } from './PlusIcon';
 import { RotateCcwIcon } from './RotateCcwIcon';
@@ -68,6 +71,9 @@ const ICONS = [
     ['ArrowUpRightIcon', ArrowUpRightIcon],
     ['ArrowDownRightIcon', ArrowDownRightIcon],
     ['MinusIcon', MinusIcon],
+    ['PlayIcon', PlayIcon],
+    ['PauseIcon', PauseIcon],
+    ['SquareIcon', SquareIcon],
     ['RotateCcwIcon', RotateCcwIcon],
     ['RotateCwIcon', RotateCwIcon],
     ['SearchIcon', SearchIcon],

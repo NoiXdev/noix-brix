@@ -103,7 +103,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **35**
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **39**
 `pairs`, ink on a ground at 4.5:1, **36** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -285,6 +285,17 @@ muted text on a card, `--destructive` on a card (the error line) and the skeleto
 `--card`. The hover ground of an interactive tile, `color-mix(in oklab, var(--muted) 50%, var(--card))`,
 is not measured: no ink changes on it.
 
+**Four pairs arrived with the timer chip**, the last four of `pairs`: the resting ground of a chip, a
+40% `--muted` wash, under the secondary ink (`--muted-foreground`) and under the primary ink
+(`--foreground`, the paused chip's time at weight 600), each over the page and over a card, all enforced
+at 4.5:1. The first two are also the idle-timer chip's resting look, which was recorded over a sidebar
+only and now has its page and card grounds measured: 4.57 7.04 5.41 7.20 5.34 7.69 over the page and
+4.57 6.50 5.41 6.80 5.34 7.21 over a card, in house order, kingfisher light the thinnest. The time reads
+19.13 17.49 17.20 14.11 16.76 14.74 over the page and 19.13 16.15 17.20 13.34 16.76 13.82 over a card.
+The running chip's ink is the info tone's, already an entry over the page and a card; over a sidebar it
+is not one (`docs/residuals.md`). Figures are the gate's own, pair path, in all three themes and both
+dark preludes.
+
 #### Six pairings this system draws that nothing measures
 
 The rung half of the rule is broken in exactly one place. Its **purpose** — never draw text
@@ -450,7 +461,7 @@ column, is the enforced entry beside it: 3.12 at worst, also noix light.
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 35 pairings
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 39 pairings
 over thirteen inks (`--primary-on-wash` six times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active, and
 plain on `--sidebar`, where a shut group names its page —
@@ -462,7 +473,7 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, and plain on the
 page and on a card, `--foreground` three times, on `--muted`, on `--background` and on a card, `--background` once, on `--foreground`,
 `--destructive` twice, over the page and over a card, and
-`--destructive-on-wash`, which carries five of the 35: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries five of the 39: the resting wash over the page, over a card and over a
 popover, and the hover wash over the page and over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -547,7 +558,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 35 entries and a gate that is
+Knowing this is the difference between a gate with 39 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 

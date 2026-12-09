@@ -57,6 +57,7 @@ import { SearchSelectView } from './views/SearchSelectView';
 import { SegmentedChoiceView } from './views/SegmentedChoiceView';
 import { SelectView } from './views/SelectView';
 import { SessionView } from './views/SessionView';
+import { TimerChipView } from './views/TimerChipView';
 import { SplitButtonView } from './views/SplitButtonView';
 import { SwitchView } from './views/SwitchView';
 import { TableView } from './views/TableView';
@@ -150,6 +151,7 @@ export const routes: FamilyRoute[] = [
     { path: '/segmented-choice', family: 'segmented-choice', view: SegmentedChoiceView },
     { path: '/select', family: 'select', view: SelectView },
     { path: '/session', family: 'session', view: SessionView },
+    { path: '/timer-chip', family: 'timer-chip', view: TimerChipView },
     { path: '/split-button', family: 'split-button', view: SplitButtonView },
     { path: '/switch', family: 'switch', view: SwitchView },
     { path: '/table', family: 'table', view: TableView },
