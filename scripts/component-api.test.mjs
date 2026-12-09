@@ -896,13 +896,18 @@ describe('the committed API files', () => {
                 .peers;
         assert.deepEqual(peers('code-editor'), [
             '@codemirror/language',
+            '@codemirror/lint',
             '@codemirror/state',
             '@codemirror/view',
             '@lezer/highlight',
             'codemirror',
         ]);
         assert.deepEqual(peers('rich-editor'), [
+            '@tiptap/extension-image',
             '@tiptap/extension-link',
+            '@tiptap/extension-mention',
+            '@tiptap/extension-table',
+            '@tiptap/pm',
             '@tiptap/starter-kit',
             '@tiptap/vue-3',
         ]);
