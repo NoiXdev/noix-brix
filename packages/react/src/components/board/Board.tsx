@@ -195,7 +195,7 @@ const countText = (count: number, limit: number | undefined) =>
  * `createPointerDrag`, ADR 0028), within its column and across the open ones: a mouse or a pen
  * after 4px of travel, a finger after a 250 ms press held still, so a finger swiping over the cards
  * still scrolls. No drag starts while a move waits for `onMove`'s answer. The card stays where it
- * was as a ghost at 40%, a copy of it (a clone: `renderCard` is not called a second time) follows
+ * was as a ghost at 40%, a copy of it (a picture: `renderCard` is not called a second time) follows
  * the pointer, and a dashed `--primary` slot opens where it would land, while the counts, the
  * over-limit line and the edge read as they would with the card there; the drop lands there and
  * asks `onMove` as a keyboard drop does, and the board scrolls near its edge. The drag is the same
@@ -858,7 +858,7 @@ export function Board<C extends BoardCard>({
         element.style.width = `${origin.width}px`;
         element.style.height = `${origin.height}px`;
     }, [dragState, pointerDragging]);
-    // The copy's content: the dragged card's own, cloned once when the drag begins.
+    // The copy's content: a picture of the dragged card's own, built once when the drag begins.
     const copyBody = useRef<HTMLDivElement | null>(null);
     const draggedId = pointerDragging ? (carry?.id ?? null) : null;
     useLayoutEffect(() => {
@@ -866,7 +866,7 @@ export function Board<C extends BoardCard>({
         if (source && copyBody.current !== null) {
             copyBody.current.replaceChildren(...dragCopyOf(source).childNodes);
         }
-        // `cardOf` reads the rendered board; only a new drag clones again.
+        // `cardOf` reads the rendered board; only a new drag builds it again.
     }, [draggedId]);
 
     return (

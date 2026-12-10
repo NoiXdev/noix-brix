@@ -66,7 +66,7 @@ import type { BoardCard, BoardColumn, BoardMove, BoardMoveAnswer } from './types
  * `createPointerDrag`, ADR 0028), within its column and across the open ones: a mouse or a pen
  * after 4px of travel, a finger after a 250 ms press held still, so a finger swiping over the cards
  * still scrolls. No drag starts while a move waits for `onMove`'s answer. The card stays where it
- * was as a ghost at 40%, a copy of it (a clone: the slot is not drawn a second time) follows the
+ * was as a ghost at 40%, a copy of it (a picture: the slot is not drawn a second time) follows the
  * pointer, and a dashed `--primary` slot opens where it would land, while the counts, the
  * over-limit line and the edge read as they would with the card there; the drop lands there and
  * asks `onMove` as a keyboard drop does, and the board scrolls near its edge. The drag is the same
@@ -816,7 +816,7 @@ const slotStyle = computed(() => {
     return origin === null ? undefined : { height: `${origin.height}px` };
 });
 
-/** The copy's content: the dragged card's own, cloned once when the drag begins. */
+/** The copy's content: a picture of the dragged card's own, built once when the drag begins. */
 const copyBody = ref<HTMLElement | null>(null);
 watch(
     pointerDragging,

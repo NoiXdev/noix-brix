@@ -103,18 +103,18 @@ const idOf = (item: SortableItem) => item.id;
  * contract's words.
  *
  * A pointer drags a row by its handle (core's `createPointerDrag`, ADR 0028): a mouse or a pen
- * after 4px of travel, a finger after a 250 ms press held still, so the list still scrolls under
- * a finger. The row stays where it was as a ghost at 40%, a copy drawn as the lifted row follows
- * the pointer, and a 2px drop line marks where it lands; the drop lands there, nothing passes a
- * fixed item, and the nearest scroller scrolls near its edge. The copy is a picture of the row,
- * cloned once when the drag begins without its ids and names: `renderItem` is not called for it,
- * and a canvas or a video in the row is not pictured. The drag is the same carry as the
- * keyboard's: it is said in the same words, drops in the same `onReorder`, and puts the focus on
- * the handle the same way; a place is said once the pointer has rested on it for 300 ms, the
- * pick-up, the drop and a cancel at once. Escape, a release out of reach and the drag being cut off (the pointer
- * cancelled, the window left) put the item back; Escape is consumed, so a surrounding dialog or
- * popover panel stays open and the next Escape is theirs. A press on the handle that does not
- * move is a press, as it was; the click a drop's release fires is swallowed.
+ * after 4px of travel, a finger after a 250 ms press held still, so the list still scrolls under a
+ * finger. The row stays where it was as a ghost at 40%, a copy drawn as the lifted row follows the
+ * pointer, and a 2px drop line marks where it lands; the drop lands there, nothing passes a fixed
+ * item, and the nearest scroller scrolls near its edge. The copy is a picture of the row, built
+ * once when the drag begins without its ids and names: `renderItem` is not called for it, and
+ * nothing in it loads or runs (core's `dragCopyOf` lists what it leaves out). The drag is the same
+ * carry as the keyboard's: it is said in the same words, drops in the same `onReorder`, and puts
+ * the focus on the handle the same way; a place is said once the pointer has rested on it for 300
+ * ms, the pick-up, the drop and a cancel at once. Escape, a release out of reach and the drag being
+ * cut off (the pointer cancelled, the window left) put the item back; Escape is consumed, so a
+ * surrounding dialog or popover panel stays open and the next Escape is theirs. A press on the
+ * handle that does not move is a press, as it was; the click a drop's release fires is swallowed.
  *
  * A carry belongs to the carried item's id, not to the array: a parent may re-render, hand over a
  * new array or change its own and render again, and the carry goes on over the items as they are
@@ -546,7 +546,7 @@ export function SortableList<T extends SortableItem>({
         element.style.width = `${origin.width}px`;
         element.style.height = `${origin.height}px`;
     }, [dragState, pointerDragging]);
-    // The copy's content: a picture of the dragged row's, cloned once when the copy appears
+    // The copy's content: a picture of the dragged row's, built once when the copy appears
     // (core's `dragCopyOf`), never `renderItem` called a second time.
     const copiedId = pointerDragging ? (carry?.id ?? null) : null;
     useLayoutEffect(() => {
