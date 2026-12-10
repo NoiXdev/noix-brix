@@ -7,6 +7,7 @@ import { defineComponent, h, ref } from 'vue';
 // mounts. A slot that is tested through an inner file and never reaches the public export is
 // the one Critical the previous slice shipped.
 import { ConfirmDialog, RowActions, type RowAction, type RowMenuAction } from '../../index';
+import { pressSwitchesMenu } from './rowActions';
 
 const mounted: VueWrapper[] = [];
 
@@ -1029,5 +1030,227 @@ describe('RowActions link actions', () => {
     it('draws a plain anchor for an in-app link where no router is registered', async () => {
         await openKebab(mountLinks(false));
         expect(item('open').getAttribute('href')).toBe('/jobs/1042');
+    });
+});
+
+// Pinned from the shipped sources before the action icons and the second right-click: a row and
+// its panel without any of the new fields render what they rendered. Generated ids are masked.
+describe('RowActions without the new fields', () => {
+    const mask = (html: string): string =>
+        html
+            .replace(/ (id|aria-controls|aria-labelledby|aria-describedby)="[^"]*"/g, ' $1="…"')
+            .replace(/\s+style="[^"]*"/g, '')
+            // Where floating-ui put the panel is layout, not markup, and jsdom's layout leaks.
+            .replace(/ data-(side|align)="[^"]*"/g, '');
+
+    const pinned: RowMenuAction[] = [
+        { label: 'Rename', handler: () => {}, testid: 'rename' },
+        { label: 'Open job card', href: 'https://parts.example/1042', target: '_blank' },
+        { label: 'Archive', handler: () => {}, disabled: true, hint: 'Closed jobs only' },
+        { label: 'Delete', handler: () => {}, danger: true },
+    ];
+
+    it("keeps today's menu without icons", async () => {
+        const wrapper = mountRow(pinned as RowAction[]);
+        expect(mask(wrapper.html())).toMatchInlineSnapshot(`
+          "<div data-slot="row-actions" class="border-border relative flex items-center gap-3 border-b py-2.5 last:border-b-0"><span data-testid="row-content">Courier bike</span><button id="…" type="button" aria-haspopup="menu" aria-expanded="false" data-state="closed" data-testid="kebab" aria-label="More actions" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2">⋮</button>
+            <!--v-if-->
+          </div>"
+        `);
+
+        await rightClick(wrapper);
+        expect(mask(menuOf()!.outerHTML)).toMatchInlineSnapshot(
+            `"<div data-dismissable-layer="" tabindex="-1" id="…" aria-labelledby="…" data-slot="menu-content" class="bg-popover text-popover-foreground ring-foreground/10 z-50 max-h-(--reka-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto rounded-lg p-1 shadow-md ring-1 outline-none min-w-36" data-orientation="vertical" role="menu" aria-orientation="vertical" data-reka-menu-content="" data-state="open" dir="ltr"><div data-reka-collection-item="" role="menuitem" tabindex="-1" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" data-testid="rename" data-highlighted=""><span>Rename</span><!--v-if--></div><a data-reka-collection-item="" role="menuitem" tabindex="-1" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" href="https://parts.example/1042" target="_blank" rel="noopener"><span>Open job card</span><!--v-if--></a><div data-reka-collection-item="" role="menuitem" tabindex="-1" aria-disabled="true" data-disabled="" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" aria-describedby="…"><span>Archive</span><span id="…" class="text-[11px]">Closed jobs only</span></div><div data-reka-collection-item="" role="menuitem" tabindex="-1" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap text-destructive"><span>Delete</span><!--v-if--></div></div>"`,
+        );
+    });
+});
+
+describe('RowActions, the second right-click and the browser menu', () => {
+    const fixActions: RowAction[] = [{ label: 'Fit new chain', handler: vi.fn(), testid: 'chain' }];
+    const quoteActions: RowAction[] = [{ label: 'Send quote', handler: vi.fn(), testid: 'quote' }];
+
+    function mountWith(rowActions: RowMenuAction[], content: string) {
+        const wrapper = mount(RowActions, {
+            props: { actions: rowActions },
+            slots: { default: content },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        return wrapper;
+    }
+
+    const contextOn = (target: Element, clientX = 200, clientY = 60): MouseEvent => {
+        const event = new MouseEvent('contextmenu', {
+            bubbles: true,
+            cancelable: true,
+            clientX,
+            clientY,
+        });
+        target.dispatchEvent(event);
+        return event;
+    };
+
+    /** The press that comes before a right-click's `contextmenu`; reka reads the button. */
+    const rightPress = (target: Element): void => {
+        target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+    };
+
+    const landedX = (): number => {
+        const wrapperEl = document.body.querySelector<HTMLElement>(
+            '[data-reka-popper-content-wrapper]',
+        );
+        return Number(/translate\(([-\d.]+)px/.exec(wrapperEl?.style.transform ?? '')?.[1]);
+    };
+
+    it('switches when the second row hears the press itself', async () => {
+        const first = mountWith(fixActions, '<span>Courier bike</span>');
+        const second = mountWith(quoteActions, '<span data-testid="second">Cargo bike</span>');
+        await rightClick(first);
+        expect(labels()).toEqual(['Fit new chain']);
+
+        const inner = second.get('[data-testid="second"]').element;
+        rightPress(inner);
+        await flushPromises();
+        const event = contextOn(inner, 200, 60);
+        await afterFocusReturn();
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(document.body.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        expect(labels()).toEqual(['Send quote']);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(landedX()).toBe(200);
+        expect(focusedTestid()).toBe('quote');
+    });
+
+    // The modal menu puts `pointer-events: none` on the body, so a browser delivers the second
+    // right-click to the root element and the row never hears it: this is the real gesture.
+    it('switches to the second target in one right-click', async () => {
+        const first = mountWith(fixActions, '<span>Courier bike</span>');
+        const second = mountWith(quoteActions, '<span data-testid="second">Cargo bike</span>');
+        await rightClick(first);
+        const inner = second.get('[data-testid="second"]').element;
+        // A modal menu puts `pointer-events: none` on the body: a browser delivers the press to
+        // the root element, and the element under the point is only found with the page lifted.
+        const seen: string[] = [];
+        Object.defineProperty(document, 'elementFromPoint', {
+            configurable: true,
+            value: () => {
+                seen.push(document.body.style.pointerEvents);
+                return inner;
+            },
+        });
+        try {
+            rightPress(document.documentElement);
+            await flushPromises();
+            const event = contextOn(document.documentElement, 220, 70);
+            await afterFocusReturn();
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(labels()).toEqual(['Send quote']);
+            expect(seen.every((value) => value === 'auto')).toBe(true);
+        } finally {
+            delete (document as unknown as Record<string, unknown>).elementFromPoint;
+        }
+    });
+
+    it('moves the open menu on a second right-click on the same row', async () => {
+        const row = mountWith(fixActions, '<span data-testid="inner">Courier bike</span>');
+        await rightClick(row, 40, 30);
+        const inner = row.get('[data-testid="inner"]').element;
+        rightPress(inner);
+        await flushPromises();
+        contextOn(inner, 260, 40);
+        await afterFocusReturn();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(document.body.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        expect(landedX()).toBe(260);
+    });
+
+    it('holds the menu open only for a right press aimed at a registered target', async () => {
+        const row = mountWith(fixActions, '<span data-testid="inner">Courier bike</span>');
+        const inner = row.get('[data-testid="inner"]').element;
+        const at = (target: Element, init: MouseEventInit) => {
+            const original = new MouseEvent('pointerdown', { bubbles: true, ...init });
+            target.dispatchEvent(original);
+            return new CustomEvent('interact', { detail: { originalEvent: original } });
+        };
+        expect(pressSwitchesMenu(at(inner, { button: 2 }))).toBe(true);
+        expect(pressSwitchesMenu(at(inner, { button: 0, ctrlKey: true }))).toBe(true);
+        expect(pressSwitchesMenu(at(inner, { button: 0 }))).toBe(false);
+        expect(pressSwitchesMenu(at(document.body, { button: 2 }))).toBe(false);
+    });
+
+    it("keeps the browser's menu on a link, an image and a selection", async () => {
+        const row = mountWith(
+            fixActions,
+            '<a data-testid="link" href="/jobs/1042">Job 1042</a><img data-testid="photo" alt="Front wheel" src="data:," /><span data-testid="text">Courier bike</span>',
+        );
+        for (const testid of ['link', 'photo']) {
+            const event = contextOn(row.get(`[data-testid="${testid}"]`).element);
+            await flushPromises();
+            expect(event.defaultPrevented).toBe(false);
+            expect(menuOf()).toBeNull();
+        }
+        const text = row.get('[data-testid="text"]').element;
+        window.getSelection()!.selectAllChildren(text);
+        const selected = contextOn(text);
+        await flushPromises();
+        expect(selected.defaultPrevented).toBe(false);
+        expect(menuOf()).toBeNull();
+        window.getSelection()!.removeAllRanges();
+
+        const plain = contextOn(text);
+        await flushPromises();
+        expect(plain.defaultPrevented).toBe(true);
+        expect(menuOf()).not.toBeNull();
+    });
+
+    it("closes the open menu and keeps the browser's on a link in another row", async () => {
+        const first = mountWith(fixActions, '<span>Courier bike</span>');
+        const second = mountWith(quoteActions, '<a data-testid="link" href="/q/7">Quote 7</a>');
+        await rightClick(first);
+        const link = second.get('[data-testid="link"]').element;
+        rightPress(link);
+        await flushPromises();
+        const event = contextOn(link);
+        await afterFocusReturn();
+
+        expect(event.defaultPrevented).toBe(false);
+        expect(menuOf()).toBeNull();
+    });
+
+    it("draws an action's icon before its label, hidden from assistive technology", async () => {
+        const Wrench = defineComponent({
+            setup: () => () => h('svg', { 'data-testid': 'wrench', viewBox: '0 0 24 24' }),
+        });
+        const row = mountWith(
+            [{ label: 'Service', handler: vi.fn(), icon: Wrench, testid: 'service' }],
+            '<span>Courier bike</span>',
+        );
+        await rightClick(row);
+        const glyph = item('service').querySelector('[data-testid="wrench"]')!;
+        expect(glyph.getAttribute('class')).toBe('size-3.5 shrink-0 opacity-80');
+        expect(glyph.getAttribute('aria-hidden')).toBe('true');
+        expect(glyph.nextElementSibling?.textContent).toBe('Service');
+        expect(glyph.parentElement!.className).toBe('flex items-center gap-2.5');
+        expect(item('service').textContent).toBe('Service');
+    });
+
+    it('draws a link row with a script address as a row with no href', async () => {
+        const row = mountWith(
+            [
+                { label: 'Run', href: 'java\tscript:alert(1)', testid: 'script' },
+                { label: 'Mail', href: 'mailto:bench@workshop.example', testid: 'mail' },
+                { label: 'Job card', href: '/jobs/1042', testid: 'path' },
+                { label: 'Supplier', href: 'HTTPS://parts.example', testid: 'web' },
+            ],
+            '<span>Courier bike</span>',
+        );
+        await rightClick(row);
+        expect(item('script').hasAttribute('href')).toBe(false);
+        expect(item('mail').hasAttribute('href')).toBe(false);
+        expect(item('path').getAttribute('href')).toBe('/jobs/1042');
+        expect(item('web').getAttribute('href')).toBe('HTTPS://parts.example');
     });
 });

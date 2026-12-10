@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { holdFocusReturn } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { computed, onBeforeUnmount, useId, watch } from 'vue';
+import { computed, h, onBeforeUnmount, useId, watch, type FunctionalComponent } from 'vue';
 import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
-import { claimRowMenu, isLinkAction, type RowMenuAction } from './rowActions';
+import {
+    claimRowMenu,
+    isLinkAction,
+    isSafeHref,
+    pressSwitchesMenu,
+    type RowMenuAction,
+} from './rowActions';
 
 // It draws no element of its own: the kebab and the portalled panel are its whole output.
 defineOptions({ inheritAttrs: false });
@@ -27,7 +33,17 @@ defineOptions({ inheritAttrs: false });
  * `useAnchorDoor`: an in-app path goes to the application's `RouterLink`, anything else (an absolute
  * address, a new tab, a download) is a plain anchor, so a modified or middle press is the browser's.
  * The breadcrumbs' folded rows are the same shape. A disabled row, and one with an empty `href`,
- * draws no `href`, because a browser follows a disabled anchor that has one.
+ * draws no `href`, because a browser follows a disabled anchor that has one, and so does one whose
+ * `href` is neither `http:`, `https:` nor relative (`isSafeHref`).
+ *
+ * ICONS. An action's `icon` is drawn before its label at 14px (`size-3.5`), `aria-hidden`, with the
+ * label beside it in one group so the row's `justify-between` still puts a hint at the end. A row
+ * without one is drawn as it was.
+ *
+ * THE SECOND RIGHT-CLICK. A right press outside the open panel, aimed at another registered
+ * target (a row of `RowActions`, a table row, a `ContextMenu` target), does not dismiss the menu:
+ * the `contextmenu` that follows switches it there in one gesture (`claimRowMenu`'s listener in
+ * `rowActions.ts`). Any other outside press dismisses it as before.
  *
  * FOCUS BACK. Without `returnFocus` the menu hands focus back to the kebab when it closes, as the
  * menu family does. With it, and while it returns an element, focus goes to that element instead,
@@ -114,6 +130,10 @@ function markPressedOutside(event: Event): void {
     if (original && (original.button === 2 || (original.button === 0 && original.ctrlKey))) {
         pressedOutside = true;
     }
+    // Kept open for the `contextmenu` that switches it (THE SECOND RIGHT-CLICK).
+    if (pressSwitchesMenu(event)) {
+        event.preventDefault();
+    }
 }
 
 function onCloseAutoFocus(event: Event): void {
@@ -182,7 +202,12 @@ function choose(handler: () => void): void {
 
 /** Whether a link row can be followed: enabled, and with somewhere to go. */
 function linkLive(action: RowMenuAction): boolean {
-    return isLinkAction(action) && action.disabled !== true && action.href !== '';
+    return (
+        isLinkAction(action) &&
+        action.disabled !== true &&
+        action.href !== '' &&
+        isSafeHref(action.href)
+    );
 }
 
 /** What a link row is drawn with; a row that cannot be followed is an anchor with no `href`. */
@@ -226,6 +251,20 @@ function hintClass(action: RowMenuAction): string {
     return action.disabled === true ? 'text-[11px]' : menuItemHintClass;
 }
 
+/**
+ * A row's label, with the action's glyph before it in one group when it has one (ICONS): the
+ * glyph at 14px, a little quieter than the label's ink, and glyph and label 10px apart, so a
+ * hint still goes to the row's end. Without a glyph it is the plain label it always was.
+ */
+const ActionLabel: FunctionalComponent<{ action: RowMenuAction }> = ({ action }) =>
+    action.icon === undefined
+        ? h('span', action.label)
+        : h('span', { class: 'flex items-center gap-2.5' }, [
+              h(action.icon, { class: 'size-3.5 shrink-0 opacity-80', 'aria-hidden': 'true' }),
+              h('span', action.label),
+          ]);
+ActionLabel.props = ['action'];
+
 /** A hint's own id, so the row can point `aria-describedby` at it. */
 function hintId(index: number): string {
     return `${uid}-hint-${index}`;
@@ -262,7 +301,7 @@ function hintId(index: number): string {
                     :class="itemClass(action)"
                 >
                     <component :is="linkDoor(action).is" v-bind="linkDoor(action).bind">
-                        <span>{{ action.label }}</span>
+                        <ActionLabel :action="action" />
                         <span
                             v-if="action.hint !== undefined"
                             :id="hintId(index)"
@@ -279,7 +318,7 @@ function hintId(index: number): string {
                     :class="itemClass(action)"
                     @select="choose(action.handler)"
                 >
-                    <span>{{ action.label }}</span>
+                    <ActionLabel :action="action" />
                     <span
                         v-if="action.hint !== undefined"
                         :id="hintId(index)"

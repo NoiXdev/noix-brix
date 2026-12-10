@@ -4,6 +4,7 @@ import {
     useId,
     useLayoutEffect,
     useRef,
+    type ComponentType,
     type CSSProperties,
     type MouseEvent,
     type ReactNode,
@@ -15,7 +16,13 @@ import { routesInApp, type LinkNavigate } from '../../lib/linkPress';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { nodeOr } from '../../lib/slotContent';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
-import { claimRowMenu, isLinkAction, type RowMenuAction } from './rowAction';
+import {
+    claimRowMenu,
+    isLinkAction,
+    isSafeHref,
+    pressSwitchesMenu,
+    type RowMenuAction,
+} from './rowAction';
 
 /** A point of the window, where a right-click happened. */
 export type RowMenuPoint = { x: number; y: number };
@@ -100,7 +107,17 @@ function RowActionsPanel({
  * it and routes; the engine skips its own select on a cancelled click, so a routed row closes the
  * menu itself, as the breadcrumbs' folded rows do. Anything else (an absolute address, a new tab,
  * a download, a modified press) is the browser's. A disabled row, and one with an empty `href`,
- * draws no `href`, because a browser follows a disabled anchor that has one.
+ * draws no `href`, because a browser follows a disabled anchor that has one, and so does one whose
+ * `href` is neither `http:`, `https:` nor relative (`isSafeHref`).
+ *
+ * ICONS. An action's `icon` is drawn before its label at 14px (`size-3.5`), `aria-hidden`, with the
+ * label beside it in one group so the row's `justify-between` still puts a hint at the end. A row
+ * without one is drawn as it was.
+ *
+ * THE SECOND RIGHT-CLICK. A right press outside the open panel, aimed at another registered
+ * target (a row of `RowActions`, a table row, a `ContextMenu` target), does not dismiss the menu:
+ * the `contextmenu` that follows switches it there in one gesture (`claimRowMenu`'s listener in
+ * `rowAction.ts`). Any other outside press dismisses it as before.
  *
  * FOCUS BACK. Without `returnFocus` the menu hands focus back to the kebab when it closes. With
  * it, and while it returns an element, focus goes to that element instead, on both paths, and a
@@ -166,6 +183,18 @@ export function RowActionsMenu({
         if (original && (original.button === 2 || (original.button === 0 && original.ctrlKey))) {
             pressedOutside.current = true;
         }
+    }
+
+    // Kept open for the `contextmenu` that switches it (THE SECOND RIGHT-CLICK).
+    function holdForSwitch(event: Event): void {
+        if (pressSwitchesMenu(event)) {
+            event.preventDefault();
+        }
+    }
+
+    function onPressOutside(event: Event): void {
+        markPressedOutside(event);
+        holdForSwitch(event);
     }
 
     /** The kebab path's close: the engine returns to the kebab unless `returnFocus` names another. */
@@ -313,13 +342,30 @@ export function RowActionsMenu({
         };
     }
 
+    /** The label, with the action's glyph before it in one group when it has one (ICONS). */
+    function labelOf(action: RowMenuAction): ReactNode {
+        const Icon = action.icon as
+            ComponentType<{ className?: string; 'aria-hidden'?: 'true' }> | undefined;
+        if (Icon === undefined) {
+            return <span>{action.label}</span>;
+        }
+        return (
+            // The glyph at 14px, a little quieter than the label's ink; glyph and label as one
+            // group, 10px apart, so a hint still goes to the row's end.
+            <span className="flex items-center gap-2.5">
+                <Icon className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
+                <span>{action.label}</span>
+            </span>
+        );
+    }
+
     const rows = actions.map((action, index) => {
         // Prefixed, as `DropdownItems` does: React compares keys as strings, so a `testid`
         // of "0" would otherwise collide with the unnamed row at index 0.
         const key = action.testid === undefined ? `i:${index}` : `t:${action.testid}`;
         const describedBy = action.hint === undefined ? undefined : hintId(index);
         if (isLinkAction(action)) {
-            const live = action.disabled !== true && action.href !== '';
+            const live = action.disabled !== true && action.href !== '' && isSafeHref(action.href);
             const target = live ? action.target : undefined;
             return (
                 <MenuItem
@@ -337,7 +383,7 @@ export function RowActionsMenu({
                         download={live ? action.download : undefined}
                         onClick={live ? linkPress(action.href) : undefined}
                     >
-                        <span>{action.label}</span>
+                        {labelOf(action)}
                         {action.hint !== undefined && (
                             <span id={hintId(index)} className={hintClass(action)}>
                                 {action.hint}
@@ -363,7 +409,7 @@ export function RowActionsMenu({
                     action.handler();
                 }}
             >
-                <span>{action.label}</span>
+                {labelOf(action)}
                 {action.hint !== undefined && (
                     <span id={hintId(index)} className={hintClass(action)}>
                         {action.hint}
@@ -401,7 +447,7 @@ export function RowActionsMenu({
                     align="end"
                     onOpenAutoFocus={focusFirstAction}
                     onCloseAutoFocus={returnFocus === undefined ? undefined : returnFromKebab}
-                    onInteractOutside={returnFocus === undefined ? undefined : markPressedOutside}
+                    onInteractOutside={returnFocus === undefined ? holdForSwitch : onPressOutside}
                 >
                     {rows}
                 </RowActionsPanel>
@@ -424,7 +470,7 @@ export function RowActionsMenu({
                         align="start"
                         onOpenAutoFocus={focusFirstAction}
                         onCloseAutoFocus={returnFromCursor}
-                        onInteractOutside={markPressedOutside}
+                        onInteractOutside={onPressOutside}
                     >
                         {rows}
                     </RowActionsPanel>

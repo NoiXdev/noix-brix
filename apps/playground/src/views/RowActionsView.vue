@@ -18,6 +18,7 @@ import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { repairJobs, stageLabels } from '../fixtures/workshop';
 import type { OpenState } from '../lib/measureContrast';
+import { DuplicateGlyph, EditGlyph, OpenGlyph, RemoveGlyph } from '../lib/menuGlyphs';
 import { pointerHighlight } from '../lib/pointerHighlight';
 
 const jobs = repairJobs.slice(0, 4);
@@ -65,6 +66,19 @@ const linked: RowMenuAction[] = [
     { label: 'Open job card', href: '/jobs/w-1042' },
     { label: 'Download invoice', href: '/invoices/w-1042.pdf', download: true },
     { label: 'Parts supplier', href: 'https://parts.example.test/w-1042', target: '_blank' },
+];
+
+// Actions with a glyph before the label, and a row whose link keeps the browser's own menu.
+const withIcons: RowAction[] = [
+    { label: 'Open job', handler: () => (done.value = 'open W-1044'), icon: OpenGlyph },
+    { label: 'Edit', handler: () => (done.value = 'edit W-1044'), icon: EditGlyph },
+    { label: 'Duplicate', handler: () => (done.value = 'duplicate W-1044'), icon: DuplicateGlyph },
+    {
+        label: 'Delete job',
+        handler: () => (done.value = 'delete W-1044'),
+        danger: true,
+        icon: RemoveGlyph,
+    },
 ];
 
 const densities = [
@@ -363,6 +377,29 @@ const dots = () => h('span', { 'aria-hidden': 'true' }, '…');
                         <RowActions :actions="linked" kebab-testid="kebab-linked">
                             <span class="w-20 text-sm font-medium">W-1042</span>
                             <span class="text-sm">Gravel 700c, frame 54</span>
+                        </RowActions>
+                    </CardContent>
+                </Card>
+            </DemoBlock>
+            <DemoBlock
+                title="Icons, the browser's own menu and the second right-click"
+                note="An action's `icon` is drawn before its label. A right-click on the quote link,
+                      or on selected text, keeps the browser's own menu; anywhere else on the row
+                      opens the row's. With a menu open, a right-click on the other row switches to
+                      its menu in one gesture."
+            >
+                <Card>
+                    <CardContent>
+                        <RowActions :actions="withIcons" kebab-testid="kebab-icons">
+                            <span class="w-20 text-sm font-medium">W-1044</span>
+                            <span class="text-sm"
+                                >Hannah Voss,
+                                <a class="underline" href="#quote-0388">quote 0388</a></span
+                            >
+                        </RowActions>
+                        <RowActions :actions="withIcons" kebab-testid="kebab-icons-2">
+                            <span class="w-20 text-sm font-medium">W-1045</span>
+                            <span class="text-sm">Pavel Idris, wheel true, rear</span>
                         </RowActions>
                     </CardContent>
                 </Card>

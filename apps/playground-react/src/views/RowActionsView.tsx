@@ -17,6 +17,7 @@ import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { repairJobs, stageLabels } from '../../../playground/src/fixtures/workshop';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
+import { DuplicateGlyph, EditGlyph, OpenGlyph, RemoveGlyph } from '../lib/menuGlyphs';
 import { pointerHighlight } from '../lib/pointerHighlight';
 
 const jobs = repairJobs.slice(0, 4);
@@ -249,6 +250,18 @@ function openLongAtBottom(): void {
 
 export function RowActionsView() {
     const [done, setDone] = useState('nothing yet');
+    // Actions with a glyph before the label, and a row whose link keeps the browser's own menu.
+    const withIcons: RowAction[] = [
+        { label: 'Open job', handler: () => setDone('open W-1044'), icon: OpenGlyph },
+        { label: 'Edit', handler: () => setDone('edit W-1044'), icon: EditGlyph },
+        { label: 'Duplicate', handler: () => setDone('duplicate W-1044'), icon: DuplicateGlyph },
+        {
+            label: 'Delete job',
+            handler: () => setDone('delete W-1044'),
+            danger: true,
+            icon: RemoveGlyph,
+        },
+    ];
 
     function actionsFor(id: string, testid?: string): RowAction[] {
         return [
@@ -381,6 +394,31 @@ export function RowActionsView() {
                         <p className="text-muted-foreground mt-2 text-sm">
                             Last route: <b className="text-foreground">{lastRoute}</b>
                         </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Icons, the browser's own menu and the second right-click"
+                        note="An action's `icon` is drawn before its label. A right-click on the quote
+                          link, or on selected text, keeps the browser's own menu; anywhere else on
+                          the row opens the row's. With a menu open, a right-click on the other row
+                          switches to its menu in one gesture."
+                    >
+                        <Card>
+                            <CardContent>
+                                <RowActions actions={withIcons} kebabTestid="kebab-icons">
+                                    <span className="w-20 text-sm font-medium">W-1044</span>
+                                    <span className="text-sm">
+                                        Hannah Voss,{' '}
+                                        <a className="underline" href="#quote-0388">
+                                            quote 0388
+                                        </a>
+                                    </span>
+                                </RowActions>
+                                <RowActions actions={withIcons} kebabTestid="kebab-icons-2">
+                                    <span className="w-20 text-sm font-medium">W-1045</span>
+                                    <span className="text-sm">Pavel Idris, wheel true, rear</span>
+                                </RowActions>
+                            </CardContent>
+                        </Card>
                     </DemoBlock>
                 </>
             }

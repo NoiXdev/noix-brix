@@ -7,7 +7,7 @@ import { installDomShims } from '../../test/dom';
 // consumer mounts them.
 import { ConfirmDialog, RowActions, type RowAction, type RowMenuAction } from '../../index';
 import * as family from './index';
-import { claimRowMenu } from './rowAction';
+import { claimRowMenu, pressSwitchesMenu } from './rowAction';
 
 installDomShims();
 
@@ -1380,5 +1380,257 @@ describe('RowActions link actions', () => {
         const hint = document.getElementById(item('supplier').getAttribute('aria-describedby')!);
         expect(hint?.textContent).toBe('New tab');
         expect(item('delete').classList).toContain('text-destructive');
+    });
+});
+
+// Pinned from the shipped sources before the action icons and the second right-click: a row and
+// its panel without any of the new fields render what they rendered. Generated ids are masked.
+describe('RowActions without the new fields', () => {
+    const mask = (html: string): string =>
+        html
+            .replace(/ (id|aria-controls|aria-labelledby|aria-describedby)="[^"]*"/g, ' $1="…"')
+            .replace(/\s+style="[^"]*"/g, '')
+            // Where floating-ui put the panel is layout, not markup, and jsdom's layout leaks.
+            .replace(/ data-(side|align)="[^"]*"/g, '');
+
+    const pinned = (): RowMenuAction[] => [
+        { label: 'Rename', handler: () => {}, testid: 'rename' },
+        { label: 'Open job card', href: 'https://parts.example/1042', target: '_blank' },
+        { label: 'Archive', handler: () => {}, disabled: true, hint: 'Closed jobs only' },
+        { label: 'Delete', handler: () => {}, danger: true },
+    ];
+
+    it("keeps today's menu without icons", async () => {
+        const { row } = await mountRow(pinned());
+        expect(mask(row.outerHTML)).toMatchInlineSnapshot(
+            `"<div data-slot="row-actions" class="border-border relative flex items-center gap-3 border-b py-2.5 last:border-b-0"><span data-testid="row-content">Courier bike</span><button data-testid="kebab" aria-label="More actions" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2" type="button" id="…" aria-haspopup="menu" aria-expanded="false" data-state="closed">⋮</button></div>"`,
+        );
+
+        await rightClick(row);
+        expect(mask(menuOf()!.outerHTML)).toMatchInlineSnapshot(
+            `"<div role="menu" aria-orientation="vertical" data-state="open" data-radix-menu-content="" dir="ltr" id="…" aria-labelledby="…" data-slot="menu-content" class="bg-popover text-popover-foreground ring-foreground/10 z-50 max-h-(--reka-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto rounded-lg p-1 shadow-md ring-1 outline-none min-w-36" tabindex="-1" data-orientation="vertical"><div role="menuitem" data-testid="rename" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" tabindex="0" data-orientation="vertical" data-radix-collection-item="" data-highlighted=""><span>Rename</span></div><a href="https://parts.example/1042" target="_blank" rel="noopener" role="menuitem" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" tabindex="-1" data-orientation="vertical" data-radix-collection-item=""><span>Open job card</span></a><div role="menuitem" aria-disabled="true" data-disabled="" aria-describedby="…" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" tabindex="-1" data-orientation="vertical" data-radix-collection-item=""><span>Archive</span><span id="…" class="text-[11px]">Closed jobs only</span></div><div role="menuitem" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap text-destructive" tabindex="-1" data-orientation="vertical" data-radix-collection-item=""><span>Delete</span></div></div>"`,
+        );
+    });
+});
+
+describe('RowActions, the second right-click and the browser menu', () => {
+    const fixActions = (): RowAction[] => [
+        { label: 'Fit new chain', handler: vi.fn(), testid: 'chain' },
+    ];
+    const quoteActions = (): RowAction[] => [
+        { label: 'Send quote', handler: vi.fn(), testid: 'quote' },
+    ];
+
+    function mountTwo(second: ReactNode = <span data-testid="second">Cargo bike</span>) {
+        return render(
+            <>
+                <RowActions actions={fixActions()} data-testid="first-row">
+                    <span>Courier bike</span>
+                </RowActions>
+                <RowActions actions={quoteActions()}>{second}</RowActions>
+            </>,
+        );
+    }
+
+    const contextOn = (target: Element, clientX = 200, clientY = 60): MouseEvent => {
+        const event = new MouseEvent('contextmenu', {
+            bubbles: true,
+            cancelable: true,
+            clientX,
+            clientY,
+        });
+        act(() => {
+            target.dispatchEvent(event);
+        });
+        return event;
+    };
+
+    /** The press that comes before a right-click's `contextmenu`; the engine reads the button. */
+    const rightPress = (target: Element) =>
+        fireEvent.pointerDown(target, { button: 2, pointerType: 'mouse' });
+
+    const anchorLeft = (): string =>
+        [...body.querySelectorAll<HTMLElement>('span[aria-hidden="true"]')]
+            .filter(
+                (span) =>
+                    span.style.position === 'fixed' && !span.hasAttribute('data-radix-focus-guard'),
+            )
+            .map((span) => span.style.left)
+            .join(',');
+
+    // The modal menu puts `pointer-events: none` on the body, so a browser delivers the second
+    // right-click to the root element and the row never hears it: this is the real gesture.
+    it('switches to the second target in one right-click', async () => {
+        mountTwo();
+        await settle();
+        await rightClick(body.querySelector('[data-testid="first-row"]')!);
+        expect(labels()).toEqual(['Fit new chain']);
+        const inner = body.querySelector('[data-testid="second"]')!;
+        const seen: string[] = [];
+        Object.defineProperty(document, 'elementFromPoint', {
+            configurable: true,
+            value: () => {
+                seen.push(document.body.style.pointerEvents);
+                return inner;
+            },
+        });
+        try {
+            rightPress(document.documentElement);
+            const event = contextOn(document.documentElement, 220, 70);
+            await settle();
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(body.querySelectorAll('[role="menu"]')).toHaveLength(1);
+            expect(labels()).toEqual(['Send quote']);
+            expect(anchorLeft()).toBe('220px');
+            expect(focusedTestid()).toBe('quote');
+            expect(seen.every((value) => value === 'auto')).toBe(true);
+        } finally {
+            delete (document as unknown as Record<string, unknown>).elementFromPoint;
+        }
+    });
+
+    it('switches when the second row hears the press itself', async () => {
+        mountTwo();
+        await settle();
+        await rightClick(body.querySelector('[data-testid="first-row"]')!);
+        const inner = body.querySelector('[data-testid="second"]')!;
+        rightPress(inner);
+        const event = contextOn(inner, 200, 60);
+        await settle();
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(body.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        expect(labels()).toEqual(['Send quote']);
+    });
+
+    it('moves the open menu on a second right-click on the same row', async () => {
+        const { row } = await mountRow(fixActions(), {});
+        await rightClick(row, 40, 30);
+        const inner = row.querySelector('[data-testid="row-content"]')!;
+        rightPress(inner);
+        contextOn(inner, 260, 40);
+        await settle();
+
+        expect(body.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        expect(anchorLeft()).toBe('260px');
+    });
+
+    it('holds the menu open only for a right press aimed at a registered target', async () => {
+        const { row } = await mountRow();
+        const inner = row.querySelector('[data-testid="row-content"]')!;
+        const at = (target: Element, init: MouseEventInit) => {
+            const original = new MouseEvent('pointerdown', { bubbles: true, ...init });
+            target.dispatchEvent(original);
+            return new CustomEvent('interact', { detail: { originalEvent: original } });
+        };
+        expect(pressSwitchesMenu(at(inner, { button: 2 }))).toBe(true);
+        expect(pressSwitchesMenu(at(inner, { button: 0, ctrlKey: true }))).toBe(true);
+        expect(pressSwitchesMenu(at(inner, { button: 0 }))).toBe(false);
+        expect(pressSwitchesMenu(at(document.body, { button: 2 }))).toBe(false);
+    });
+
+    it("keeps the browser's menu on a link, an image and a selection", async () => {
+        render(
+            <RowActions actions={fixActions()}>
+                <a data-testid="link" href="/jobs/1042">
+                    Job 1042
+                </a>
+                <img data-testid="photo" alt="Front wheel" src="data:," />
+                <span data-testid="text">Courier bike</span>
+            </RowActions>,
+        );
+        await settle();
+        for (const testid of ['link', 'photo']) {
+            const event = contextOn(body.querySelector(`[data-testid="${testid}"]`)!);
+            await settle();
+            expect(event.defaultPrevented).toBe(false);
+            expect(menuOf()).toBeNull();
+        }
+        const text = body.querySelector('[data-testid="text"]')!;
+        window.getSelection()!.selectAllChildren(text);
+        const selected = contextOn(text);
+        await settle();
+        expect(selected.defaultPrevented).toBe(false);
+        expect(menuOf()).toBeNull();
+        window.getSelection()!.removeAllRanges();
+
+        const plain = contextOn(text);
+        await settle();
+        expect(plain.defaultPrevented).toBe(true);
+        expect(menuOf()).not.toBeNull();
+    });
+
+    it("closes the open menu and keeps the browser's on a link in another row", async () => {
+        mountTwo(
+            <a data-testid="link" href="/q/7">
+                Quote 7
+            </a>,
+        );
+        await settle();
+        await rightClick(body.querySelector('[data-testid="first-row"]')!);
+        const link = body.querySelector('[data-testid="link"]')!;
+        rightPress(link);
+        const event = contextOn(link);
+        await settle();
+
+        expect(event.defaultPrevented).toBe(false);
+        expect(menuOf()).toBeNull();
+    });
+
+    it("draws an action's icon before its label, hidden from assistive technology", async () => {
+        function Wrench({ className, ...rest }: { className?: string }) {
+            return <svg data-testid="wrench" viewBox="0 0 24 24" className={className} {...rest} />;
+        }
+        const { row } = await mountRow([
+            { label: 'Service', handler: vi.fn(), icon: Wrench, testid: 'service' },
+        ]);
+        await rightClick(row);
+        const glyph = item('service').querySelector('[data-testid="wrench"]')!;
+        expect(glyph.getAttribute('class')).toBe('size-3.5 shrink-0 opacity-80');
+        expect(glyph.getAttribute('aria-hidden')).toBe('true');
+        expect(glyph.nextElementSibling?.textContent).toBe('Service');
+        expect(glyph.parentElement!.className).toBe('flex items-center gap-2.5');
+        expect(item('service').textContent).toBe('Service');
+    });
+
+    it('draws a link row with a script address as a row with no href', async () => {
+        const { row } = await mountRow([
+            { label: 'Run', href: 'java\tscript:alert(1)', testid: 'script' },
+            { label: 'Mail', href: 'mailto:bench@workshop.example', testid: 'mail' },
+            { label: 'Job card', href: '/jobs/1042', testid: 'path' },
+            { label: 'Supplier', href: 'HTTPS://parts.example', testid: 'web' },
+        ]);
+        await rightClick(row);
+        expect(item('script').hasAttribute('href')).toBe(false);
+        expect(item('mail').hasAttribute('href')).toBe(false);
+        expect(item('path').getAttribute('href')).toBe('/jobs/1042');
+        expect(item('web').getAttribute('href')).toBe('HTTPS://parts.example');
+    });
+
+    it("keeps a consumer's ref on the row: an object, a function and one with a cleanup", async () => {
+        const object = { current: null as HTMLDivElement | null };
+        const calls: (HTMLDivElement | null)[] = [];
+        const cleanup = vi.fn();
+        const { unmount } = render(
+            <>
+                <RowActions actions={fixActions()} ref={object} />
+                <RowActions actions={fixActions()} ref={(node) => void calls.push(node)} />
+                <RowActions
+                    actions={fixActions()}
+                    ref={(node) => {
+                        calls.push(node);
+                        return cleanup;
+                    }}
+                />
+            </>,
+        );
+        await settle();
+        expect(object.current?.dataset.slot).toBe('row-actions');
+        expect(calls.filter((node) => node !== null)).toHaveLength(2);
+        unmount();
+        expect(object.current).toBeNull();
+        expect(cleanup).toHaveBeenCalledTimes(1);
+        expect(calls.at(-1)).toBeNull();
     });
 });

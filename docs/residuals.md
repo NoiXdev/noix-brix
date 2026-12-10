@@ -3312,9 +3312,10 @@ Object]`. A caller formats such a value first.
   keyup would show the browser's menu over the row's; one raised at a point inside the row with
   no keydown before it (a key on a cut cell's text, which is a tab stop of its own) opens at that
   point.
-- **Touch.** Where a long press raises `contextmenu`, it usually selects a word first, so the
-  selection rule leaves the browser's menu; the kebab is the touch path to the row menu. Not
-  tried on a touch device.
+- **Touch.** Where a long press raises `contextmenu`, it raises no secondary-button
+  `pointerdown` first, so the selection rule (which reads the selection at that press) does not
+  apply and the row's menu opens even over a word the press selected. The kebab is the other touch
+  path to the row menu. Not tried on a touch device.
 - **Truncation's layout was not seen in a browser.** `truncate` is pinned with stubbed widths:
   the cut cell's tab stop, its outset focus ring, its tooltip and the hidden name. The `max-w-0`
   cell, the `width: 100%` head and the ellipsis were not looked at, in either table mode or at
@@ -3328,14 +3329,6 @@ Object]`. A caller formats such a value first.
   cut, so a long table with a truncated column adds one stop per cut row beside
   `rowActivatable`'s one stop for the table. Kept as the spec decided; whether a long table should
   have them is the owner's.
-- **`RowActions` and the table's row menu treat the browser's menu differently.** The table's row
-  leaves the browser's own menu on a link, a field, editable text and selected text
-  (`opensRowMenu` in core); `RowActions` still prevents it over everything its row holds
-  (`docs/design/README.md`, "Row actions"). Left as it is on purpose; `opensRowMenu` is the
-  function a later change would reuse.
-- **The second right-click only closes the open menu, on the table's rows too.** The table's row
-  menu is the same modal menu, so with one open a right-click on another row closes it and opens
-  nothing (`docs/design/README.md`, "Row actions").
 - **The row menu is not a declared open state of the data-table page.** Its panel is the
   `MenuContent` the row-actions page opens and measures; the data-table page's `?dev` walk does not
   open it.
@@ -4755,3 +4748,109 @@ never read as saying anything about the scripts.
   constant and is not compared in the `rich-editor` family; the strings are compared in `prose`,
   where `Prose` draws them, and the editor's pins hold its use. Its table rules are its own and
   compared in `rich-editor`.
+
+## Row actions: the second right-click and the browser's menu
+
+- **Not seen in a browser.** The switch rests on what jsdom cannot show: that a modal menu's
+  inert page delivers the second right-click to the root element, and what the browser's hit test
+  finds at the point once the top layer is lifted. jsdom has no `elementsFromPoint`, so the suites
+  either stub it with what a browser would find (a toolbar or a sticky header over a row, the
+  upper of two overlapping targets, a link in the target, the lift and its restore) or run the box
+  test it falls back to; the gesture itself was not tried in Chrome, Safari or Firefox.
+- **A synchronous lift, not geometry alone.** The engines write `pointer-events: none` on the
+  body and on every layer under the menu. Core's `rowMenu.ts` picks the topmost layer that holds
+  a target (a **layer** is the nearest ancestor with an inline `pointer-events`, so a caller's own
+  inline `pointer-events` on an ancestor counts as one too), writes `pointer-events: auto` inline
+  on the body and on that layer and its ancestors, calls `elementsFromPoint`, and puts every value
+  and priority back in a `finally`, in the same task: nothing is painted and no event runs in
+  between, so what the engines wrote is what remains. The first element found must lie in a
+  registered target of that layer, or the right-click only dismisses the menu and the browser's
+  own menu is left alone. A lower layer keeps its `none` and is not found; a page row behind a
+  dialog stays inert. Where there is no `elementsFromPoint` the target is found by its box, held
+  to the box of every ancestor that clips it, and a target **covered** by something unclipped (a
+  sticky header) is then still found. A target with no box of its own (`display: contents`) is
+  found only through an element inside it that the hit test returns, and never by the fallback.
+- **The switch listener runs before a consumer's `contextmenu` handler on the target**, and only
+  while a menu is open: it is a capture listener on the document, so a consumer's handler on the
+  second target sees the event already prevented. On one element the order is unchanged (the
+  consumer's first). `handlerOrder.test.ts` names the document listeners in `DOCUMENT_LEVEL`, and
+  the React row-actions suite pins the same order.
+- **The selection is read at the secondary press.** The browser's own menu stays over selected
+  text only when a non-collapsed selection existed at the secondary-button `pointerdown` (capture
+  phase, while any target is registered) and the press is inside it. A `contextmenu` with no such
+  press before it (the menu key, Shift+F10, a long press) opens the part's menu. What a platform
+  raises around a right press is read from no machine: **Chrome and Safari on macOS** (where a
+  right press may select the word under it before `contextmenu`, and Ctrl+left is the secondary
+  press) **and Android's long press were not seen**. Outside macOS and iOS, Ctrl+left is an
+  ordinary click and neither opens nor switches a menu.
+- **A right press aimed at a registered target holds the open menu** until the `contextmenu` that
+  follows it. A platform that raises none for that press (a right press dragged away and released
+  elsewhere, where the platform raises it on the release) leaves the first menu open, as a press
+  that never happened would.
+- **A long press on a touch screen** opens the target's menu where the platform raises a
+  `contextmenu` for it (Chrome on Android); iOS Safari raises none, so there the kebab is the way
+  in. Not tried on a device.
+- **Focus after any close** returns to the target the open menu belongs to (the kebab for row
+  actions, the row for a focusable table row, the target for a focusable `ContextMenu` target),
+  after Escape, a choice, a press outside, a move to a new point and a switch followed by a close.
+  When that target cannot take focus or has left the page, focus goes to what held it before the
+  first open; never to the body while that element is still in the page. The hand-back runs after
+  the panel has gone, and stands down when an element outside every menu panel already holds focus:
+  a handler that removed its own row and then focused something (in a microtask, on a timer) keeps
+  that focus, as at the base. A handler that focuses later than the hand-back (after a fetch) has
+  focus moved once by the menu and then by itself.
+- **Link rows refuse only script addresses.** Core's `menuHref` drops `javascript:`, `data:` and
+  `vbscript:` (any case, with tabs, newlines and leading control characters taken out first, as
+  the browser does) and leaves every other `href` live: `mailto:`, `tel:`, `blob:`, relative and
+  `http(s)` addresses, as at the base. **Owner item:** whether `mailto:` and `tel:` should stay
+  allowed on a menu row.
+- **Owner item: `aria-haspopup="menu"` on a focusable row.** A table row that takes focus and has
+  a menu says so with `aria-haspopup="menu"`, which stays; the review recommends naming the popup
+  on the kebab only, which is the owner's decision.
+- **Owner item: the mockup's separators between rows** (`x-sep`) are not drawn: the action model
+  has no separator. **From the pointer nothing is highlighted until the pointer moves**, the mockup
+  says; the shipped menu focuses the first action on either path, and that is kept.
+
+## Data table: the target row
+
+- **A flush table's pinned actions cell takes the held wash** only while the row's menu is open:
+  the class `[tr[data-menu-open]>&]:bg-[…]`, the mix of `pinned.ts`'s hover wash, is written on
+  the cell then and never at rest, so the resting markup is unchanged. It was not looked at in a
+  browser, and `has-aria-expanded` (the kebab's own open state) still lights the row and not the
+  cell.
+- **`rowActions(row)` is asked once per row per render** in both packages (at the base, twice):
+  for 2 000 rows, 4 000 calls at the base, 8 000 at the review's tip, 2 000 now. The React table
+  registers each row from a ref callback kept per row key, so a commit that leaves a row in place
+  registers nothing, and no commit queries every row. The Vue table asks inside the render that
+  draws the rows (the slot of `TableBody`) and keeps nothing past it: a first fix held the answers
+  across the table's own renders, and state read inside the caller's function (a `disabled`, an
+  emptied list, a label from a ref) then never reached an open menu, because only the child that
+  draws the slot re-rendered. Both packages pin those three cases.
+- **The React row's focus handler reads `event.currentTarget` inside a `setLastFocused`
+  updater** (`DataTable.tsx`, the body row's `onFocus`), which throws on `row.parentElement` when
+  the updater runs after the event; it is at the base and is left for its own change.
+- **`aria-haspopup="menu"` is new on a focusable row with a menu**, so a table that already
+  passed `rowActions` and `rowActivatable` (or tree rows) renders that one attribute more; the
+  shipped pins in `DataTable.tree.test.*` were updated for it and for nothing else.
+- **The held wash was not looked at in a browser**, in any theme; its secondary line is the
+  contract's `--muted-foreground` on a 50% `--muted` wash entry.
+
+## Context menu
+
+- **Not seen in a browser.** The family was built and tested in jsdom only, in both packages:
+  the held wash on a card, where the panel lands at the pointer and at the target's corner, and
+  the second right-click between two cards have not been looked at in any theme.
+- **iOS Safari raises no `contextmenu` on a long press**, so a target there has no way in unless
+  the caller gives it one; Chrome on Android opens the menu from a long press. The family changes
+  nothing on the target but `data-menu-open`: a target is focusable (the ContextMenu key and
+  Shift+F10 then open the menu), or its actions are reachable elsewhere too, which the caller says
+  with `actionsElsewhere`; without either, development warns once. **Owner item:** whether the
+  family should make a target focusable itself.
+- **A `preventDefault()` in the caller's `contextmenu` listener is not a veto**: the menu opens
+  anyway, in both packages, as on row actions. A caller that wants the browser's menu on part of a
+  target has only the built-in link, image, field and selection rule.
+- **More than one child warns and registers nothing in React** (the children are drawn as
+  given); in Vue the first element is the target, as reka's `as-child` takes it.
+- **The Vue target is found through the slot component's `$el`**, read again after every render,
+  so a slot that swaps its element follows it; a child component whose root is a fragment gives no
+  target, and nothing opens.

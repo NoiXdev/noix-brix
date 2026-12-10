@@ -96,9 +96,9 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 97 families, 137,949 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 98 families, 139,864 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `badge`, `blocking-screen`, `board`, `breadcrumbs`, `build-stamp`, `button`, `calendar-view`, `callout`, `card`, `change-diff`, `chart`, `checkbox`, `chip`,
-`code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `copy`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `detail-layout`, `dialog`, `diff-view`,
+`code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `context-menu`, `copy`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `detail-layout`, `dialog`, `diff-view`,
 `disclosure`, `dropdown`, `duration-field`, `empty-state`, `file-preview`, `file-upload`, `filter-bar`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `json-viewer`,
 `keycap`, `label`, `log-viewer`, `menu`, `money-field`, `morph-select`, `multi-select`, `nav`, `notification-list`, `page-header`, `pagination`, `pin-field`, `popover-panel`, `prose`, `radio-group`, `rating`,
 `record-avatar`, `relative-time`, `repeatable-rows`, `result-window`, `rich-editor`, `row-actions`, `save-bar`, `search-field`, `search-select`, `section-nav`, `segmented-bar`, `segmented-choice`, `select`, `session`, `settings`,
@@ -200,8 +200,8 @@ It also converts an unmeasurable pairing into a measurable one: kingfisher's
 catalogue puts ink on solid destructive, and a role no component names is a role
 that drifts.
 
-**Total: 97 families. Shipped: 97. To build: 0.** The total is the catalogue's entries outside
-its page groups; shipped is the families that have generated facts (97), which the catalogue's
+**Total: 98 families. Shipped: 98. To build: 0.** The total is the catalogue's entries outside
+its page groups; shipped is the families that have generated facts (98), which the catalogue's
 shipped entries also number; to build is what remains of the total, whether it is to be built or
 ported. Nothing remains: the last one, `autofill`, was application-shaped with existing source.
 It was a straight port: it already took every string as a prop and knows nothing about where its

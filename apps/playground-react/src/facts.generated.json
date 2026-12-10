@@ -270,12 +270,12 @@
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2226, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 16,
+    "files": 17,
     "fixed": 0,
-    "lines": 8077,
+    "lines": 8162,
     "roles": 46,
     "source": "brix",
-    "tests": 8
+    "tests": 9
   },
   "date-picker": {
     "composes": {
@@ -767,7 +767,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 2315,
+    "lines": 2832,
     "roles": 7,
     "source": "brix",
     "tests": 2

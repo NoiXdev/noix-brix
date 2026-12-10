@@ -1269,6 +1269,20 @@ two right-clicks, so this is a departure and not a limitation of the pattern.
   row's one gesture conditional on what is under the cursor — so it is the owner's call, not a
   defect of the port.
 
+**Both departures are closed (stage 3c, `stage-3c-page-and-shell.html`, "Context menu").** The
+second right-click takes fix (2): a capture `contextmenu` listener on the document, installed while
+a row menu holds the one open slot (`claimRowMenu`), finds the registered target under the pointer
+(`registerMenuTarget`; the page is lifted out of `pointer-events: none` for that one hit test) and
+opens its menu at the point, closing the first; on the open menu's own target it moves the menu.
+The right press that precedes it no longer dismisses the menu when it is aimed at a registered
+target, so the `contextmenu` still finds one open. The modal lock is unchanged. The browser's menu
+is settled for links, images, fields and a selection that reaches into the row: those keep it, in
+`RowActions` (`keepsBrowserMenu`), the table's rows and `ContextMenu`; every other right-click in
+the row opens the row's menu. **Icons.** `icon` on an action draws a 14px glyph (`size-3.5 shrink-0
+opacity-80`) before the label, in a `flex items-center gap-2.5` group so a hint stays at the row's
+end; the mockup's 10px gap. The mockup's separators between rows are not drawn: the action model
+has none. A link row's `href` is drawn only when it is `http:`, `https:` or relative.
+
 **Link actions.** An action with an `href` (`RowLinkAction`, beside the unchanged `RowAction`)
 is drawn as the menu row the breadcrumbs' folded rows already draw: `MenuItem` as-child over a
 real anchor, with the same classes, hint, danger ink and disabled fade as a command row, so it

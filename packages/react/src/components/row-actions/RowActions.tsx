@@ -1,14 +1,16 @@
 import {
     useCallback,
     useState,
+    type Ref,
     type ComponentPropsWithRef,
     type MouseEvent as ReactMouseEvent,
     type ReactNode,
 } from 'react';
 import { cn } from '../../lib/cn';
+import { useComposedRef } from '../../lib/Slot';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { RowActionsMenu, type RowMenuPoint } from './RowActionsMenu';
-import type { RowMenuAction } from './rowAction';
+import { keepsBrowserMenu, registerMenuTarget, type RowMenuAction } from './rowAction';
 
 export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     /**
@@ -108,6 +110,20 @@ export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
  * Vue family. The row's `onContextMenu` still acts only on an event whose target is inside the
  * row's own DOM.
  *
+ * THE SECOND RIGHT-CLICK. With a menu open, a right-click on another row switches to that row's
+ * menu in one gesture, at the new point, and a right-click on the same row moves its menu there.
+ * The modal menu sets `pointer-events: none` on the body, so the row never hears that press; the
+ * row is registered with the family's target registry instead (`registerMenuTarget`), and a
+ * capture listener on the document, there only while a menu is open, hit-tests the targets under
+ * the pointer. The menu keeps its modal lock. A consumer's `ref` on the row is kept: the row's
+ * own registration is composed with it (an object, a function, or one that returns a cleanup).
+ *
+ * THE BROWSER'S MENU. A right-click on a link, an image, a field or a selection inside the row
+ * keeps the browser's own menu ("Open link in new tab", "Copy") and opens nothing
+ * (`keepsBrowserMenu`); everywhere else in the row it opens the row's menu. A long press on a
+ * touch screen is the browser's `contextmenu` where the platform raises one, so it opens the same
+ * menu; where it raises none (iOS Safari), the kebab is the way in.
+ *
  * Opening one row's menu closes any other row's (`claimRowMenu`). Scrolling closes it: the panel
  * is fixed to the window and would stay where it opened while its row moved away under it. The
  * one exception is the panel's own scroll, which is how a capped long menu is read at all.
@@ -144,6 +160,7 @@ export function RowActions({
     onNavigate,
     className,
     onContextMenu,
+    ref,
     ...rest
 }: RowActionsProps) {
     /**
@@ -163,9 +180,21 @@ export function RowActions({
         if (!event.currentTarget.contains(event.target as Node)) {
             return;
         }
+        // Where the browser's own menu belongs, the row opens nothing (THE BROWSER'S MENU).
+        if (keepsBrowserMenu(event.nativeEvent, event.currentTarget)) {
+            return;
+        }
         event.preventDefault();
         setMenu({ open: true, point: { x: event.clientX, y: event.clientY } });
     }
+
+    // The row is a target of the second right-click (THE SECOND RIGHT-CLICK), for as long as it
+    // is in the document.
+    const register = useCallback((node: HTMLElement | null) => {
+        if (node === null) return;
+        return registerMenuTarget(node, (point) => setMenu({ open: true, point }));
+    }, []);
+    const rowRef = useComposedRef(ref as Ref<HTMLElement> | undefined, register);
 
     const setOpen = useCallback(
         (next: boolean) => setMenu((current) => ({ ...current, open: next })),
@@ -179,6 +208,7 @@ export function RowActions({
     return (
         <div
             {...rest}
+            ref={rowRef}
             data-slot="row-actions"
             className={cn(
                 'border-border relative flex items-center gap-3 border-b py-2.5 last:border-b-0',

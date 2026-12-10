@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, useAttrs, withModifiers } from 'vue';
+import { onBeforeUnmount, onMounted, ref, useAttrs } from 'vue';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import RowActionsMenu from './RowActionsMenu.vue';
-import type { RowMenuAction } from './rowActions';
+import { keepsBrowserMenu, registerMenuTarget, type RowMenuAction } from './rowActions';
 
 // The attributes are bound by hand: the row's own contextmenu handler goes behind a consumer's.
 defineOptions({ inheritAttrs: false });
@@ -44,10 +44,18 @@ defineOptions({ inheritAttrs: false });
  * the same defect as the two unnamed pager arrows this family's slice found: information
  * present for one input modality only.
  *
- * KNOWN DEPARTURE: with a menu open, a right-click on another row only closes it (the modal
- * menu sets `pointer-events: none` on the body, so the row never sees the event); the source
- * switched in one gesture. Changing the `modal` setting is standing in the fix's way: see
- * `docs/design/README.md`, "Row actions".
+ * THE SECOND RIGHT-CLICK. With a menu open, a right-click on another row switches to that row's
+ * menu in one gesture, at the new point, and a right-click on the same row moves its menu there.
+ * The modal menu sets `pointer-events: none` on the body, so the row never hears that press; the
+ * row is registered with the family's target registry instead (`registerMenuTarget`), and a
+ * capture listener on the document, there only while a menu is open, hit-tests the targets under
+ * the pointer. The menu keeps its modal lock.
+ *
+ * THE BROWSER'S MENU. A right-click on a link, an image, a field or a selection inside the row
+ * keeps the browser's own menu ("Open link in new tab", "Copy") and opens nothing
+ * (`keepsBrowserMenu`); everywhere else in the row it opens the row's menu. A long press on a
+ * touch screen is the browser's `contextmenu` where the platform raises one, so it opens the same
+ * menu; where it raises none (iOS Safari), the kebab is the way in.
  *
  * Opening one row's menu closes any other row's. Scrolling closes it: the panel is fixed to
  * the window and would stay where it opened while its row moved away under it. The one
@@ -101,21 +109,38 @@ const open = ref(false);
 /** Where a right-click happened; `null` when the menu belongs to the kebab. */
 const point = ref<{ x: number; y: number } | null>(null);
 
-function openAtPointer(event: MouseEvent): void {
-    point.value = { x: event.clientX, y: event.clientY };
+function openAt(at: { x: number; y: number }): void {
+    point.value = at;
     open.value = true;
 }
 
 const attrs = useAttrs();
-// `.prevent` is the browser's own menu being kept away, and it is this part's, not a veto.
-const ownContextmenu: Listener = withModifiers(
-    (event: Event) => openAtPointer(event as MouseEvent),
-    ['prevent'],
-);
+const rowEl = ref<HTMLElement | null>(null);
+
+// Keeping the browser's own menu away is this part's, not a veto: a consumer's prevented
+// default does not stop it. Where the browser's menu belongs, the row opens nothing.
+const ownContextmenu: Listener = (event: Event) => {
+    const mouse = event as MouseEvent;
+    const row = event.currentTarget;
+    if (row instanceof Element && keepsBrowserMenu(mouse, row)) {
+        return;
+    }
+    event.preventDefault();
+    openAt({ x: mouse.clientX, y: mouse.clientY });
+};
+
+let unregister: (() => void) | undefined;
+onMounted(() => {
+    if (rowEl.value !== null) {
+        unregister = registerMenuTarget(rowEl.value, openAt);
+    }
+});
+onBeforeUnmount(() => unregister?.());
 </script>
 
 <template>
     <div
+        ref="rowEl"
         data-slot="row-actions"
         class="border-border relative flex items-center gap-3 border-b py-2.5 last:border-b-0"
         v-bind="consumerFirst(attrs, { onContextmenu: ownContextmenu })"
