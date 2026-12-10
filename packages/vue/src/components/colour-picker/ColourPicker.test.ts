@@ -728,7 +728,9 @@ describe('ColourPicker, mixing a colour', () => {
         expect(box.className).toContain('size-5');
         expect(box.className).toContain('ring-1');
         expect(box.className).toContain('ring-foreground/15');
-        expect(box.className).toContain('focus-within:ring-offset-2');
+        // The ring is the keyboard's: a press that opens the system picker draws none.
+        expect(box.className).toContain('has-[input:focus-visible]:ring-offset-2');
+        expect(box.className).not.toContain('focus-within:');
         // The well comes before the hex field, in the same row.
         expect(box.parentElement).toBe(hexField().parentElement);
         expect(
@@ -752,12 +754,29 @@ describe('ColourPicker, mixing a colour', () => {
         expect(well()!.value).toBe('#2a2a2a');
     });
 
-    it('stays open when focus leaves for the system picker', async () => {
+    it('stays open when focus leaves for the system picker, and closes when it moves outside', async () => {
         await openCustom();
         well()!.focus();
+        // A system picker takes the window's focus: the page sees a focusout to nothing and a
+        // window blur, and neither a pointer press nor a focusin outside, which is what dismisses.
         well()!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+        window.dispatchEvent(new FocusEvent('blur'));
         await flushPromises();
         expect(panel()).not.toBeNull();
+        const outside = document.body.appendChild(document.createElement('button'));
+        outside.focus();
+        await flushPromises();
+        expect(panel()).toBeNull();
+    });
+
+    it('holds a colour that is not black while the field is empty, so black can be mixed', async () => {
+        const wrapper = await openCustom();
+        expect(hexField().value).toBe('');
+        expect(well()!.value).not.toBe('#000000');
+        await type(well()!, '#000000');
+        well()!.dispatchEvent(new Event('change', { bubbles: true }));
+        await flushPromises();
+        expect(wrapper.emitted('update:modelValue')).toEqual([['#000000']]);
     });
 
     it('draws no well without mixable', async () => {

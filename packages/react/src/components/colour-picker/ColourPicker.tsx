@@ -83,7 +83,13 @@ const COLUMNS = 10;
 const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
 /** The well around the system picker: the swatch's edge at 20px, and the recipe's outset ring. */
 const WELL =
-    'relative size-5 flex-none cursor-pointer overflow-hidden rounded-full ring-1 ring-foreground/15 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background';
+    'relative size-5 flex-none cursor-pointer overflow-hidden rounded-full ring-1 ring-foreground/15 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-background';
+/**
+ * What the well holds while the hex field has no colour: the native input cannot be empty, and a
+ * system picker that closes on the colour it opened with reports nothing, so this is a near-black
+ * no one mixes by eye, which leaves black itself a colour the well can report.
+ */
+const UNSET_WELL = '#000001';
 
 /**
  * A colour field: a round swatch and the hex beside it, and a panel of fifty swatches, a
@@ -518,7 +524,7 @@ export function ColourPicker({
                                                 <input
                                                     ref={well}
                                                     type="color"
-                                                    value={typedColour?.toLowerCase() ?? '#000000'}
+                                                    value={typedColour?.toLowerCase() ?? UNSET_WELL}
                                                     aria-label={text.colourPickerMix}
                                                     className="absolute -inset-2 size-9 cursor-pointer border-0 bg-transparent p-0"
                                                     onChange={(event) => {

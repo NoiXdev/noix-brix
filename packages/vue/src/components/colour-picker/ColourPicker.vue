@@ -364,10 +364,16 @@ const describedBy = computed(
 const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
 /** The well around the system picker: the swatch's edge at 20px, and the recipe's outset ring. */
 const WELL =
-    'relative size-5 flex-none cursor-pointer overflow-hidden rounded-full ring-1 ring-foreground/15 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background';
+    'relative size-5 flex-none cursor-pointer overflow-hidden rounded-full ring-1 ring-foreground/15 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-background';
+/**
+ * What the well holds while the hex field has no colour: the native input cannot be empty, and a
+ * system picker that closes on the colour it opened with reports nothing, so this is a near-black
+ * no one mixes by eye, which leaves black itself a colour the well can report.
+ */
+const UNSET_WELL = '#000001';
 
-/** The well's value: the typed colour in the lower case the native input takes, else black. */
-const wellValue = computed(() => normaliseHex(typed.value)?.toLowerCase() ?? '#000000');
+/** The well's value: the typed colour in the lower case the native input takes, else unset. */
+const wellValue = computed(() => normaliseHex(typed.value)?.toLowerCase() ?? UNSET_WELL);
 
 /** The system picker reports while it is open: the hex field shows it, nothing is emitted. */
 function onMixInput(event: Event): void {
