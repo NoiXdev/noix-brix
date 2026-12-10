@@ -259,6 +259,12 @@ describe('carryPlaceOfTarget', () => {
         const others = ['frame', 'wheels'];
         expect(carryPlaceOfTarget(others, { index: 9, before: null }, id).slot).toBe(2);
         expect(carryPlaceOfTarget(others, { index: -3, before: 'frame' }, id).slot).toBe(0);
+        // A fractional index is truncated, never read as an item that is not there.
+        expect(carryPlaceOfTarget(others, { index: 1.7, before: 'wheels' }, id)).toEqual({
+            after: 'frame',
+            before: 'wheels',
+            slot: 1,
+        });
         expect(carryPlaceOfTarget(others, { index: Number.NaN, before: null }, id)).toEqual({
             after: 'wheels',
             before: null,

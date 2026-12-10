@@ -49,7 +49,9 @@ families draw the ghost, the copy, the drop line and the slot from it.
 3. `guard(root)` once per mounted root; `press(e, id, handle)` from the handle's `pointerdown`
    (React: `e.nativeEvent`, `e.currentTarget`). Keep `touch-action`; a whole card may be a handle.
 4. Never move the dragged node mid-drag. Copy at `origin` + `translate`, ghost at 40%, line or
-   slot at `target`; `remeasure()` after a slot moves items.
+   slot at `target`; `remeasure()` after a slot moves items. The copy is `dragCopyOf(element)`,
+   made once when the drag begins: a clone with every id, name and id reference taken off, never
+   a second render of the caller's content.
 5. `onDrop({ from, to })` calls the family's `move`; `onCancel({ reason })` announces: no move.
 6. Fixed rows, refused columns: `constrain` returns `{ container, index }` or `null`. Nested
    lists need nothing: the innermost engine takes the press.
@@ -145,8 +147,12 @@ axis. A family draws the copy at `origin` moved by `translate`, in viewport coor
   the handle itself: one that bubbles from a child is the finger's implicit capture moving to the
   handle, and is ignored), a blur of the window or a hidden document (`blur`), and `cancel()`
   (`cancel`). After Escape or `cancel()` with the button still down, the click of that button's
-  release is swallowed too. `destroy()` ends the same way and calls no callback, because it runs on
-  an unmount. A press that never became a drag ends with no callback at all.
+  release is swallowed too. Escape on a press that is not a drag yet ends the press with no
+  callback, is consumed the same way, swallows that press's release click and hides the key's
+  held repeats until its keyup, as `carryEscapeGuard` does for a carry, so a held Escape cannot
+  close the dialog behind the list; a fresh Escape afterwards is the dialog's. `destroy()` ends
+  the same way and calls no callback, because it runs on an unmount. A press that never became a
+  drag ends with no callback at all.
 - **A callback that throws** — `containers`, `rectOf`, `scrollerOf`, `constrain`, a subscriber,
   `onDrop` or `onCancel` — ends the drag with no further callback, every listener, the capture,
   the timer, the frame and the document's styles removed, and the error is then rethrown

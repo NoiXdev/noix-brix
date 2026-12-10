@@ -1090,6 +1090,96 @@ describe('createPointerDrag', () => {
             document.removeEventListener('keydown', outer);
         });
 
+        describe('Escape on a press that is not a drag yet', () => {
+            const escape = (init: KeyboardEventInit = {}) => {
+                const key = new KeyboardEvent('keydown', {
+                    key: 'Escape',
+                    bubbles: true,
+                    cancelable: true,
+                    ...init,
+                });
+                document.body.dispatchEvent(key);
+                return key;
+            };
+
+            it('ends the press, consumed, and the press does not become a drag', () => {
+                const { drag, press, move, up, cancels, drops } = setup(fixture);
+                const outer = vi.fn();
+                document.addEventListener('keydown', outer);
+                press('b', 50, 160);
+                expect(drag.state.phase).toBe('pressing');
+                const key = escape();
+                expect(key.defaultPrevented).toBe(true);
+                expect(outer).not.toHaveBeenCalled();
+                expect(drag.state.phase).toBe('idle');
+                move(50, 220);
+                expect(drag.state.phase).toBe('idle');
+                up(50, 220);
+                expect(cancels).toEqual([]);
+                expect(drops).toEqual([]);
+                document.removeEventListener('keydown', outer);
+            });
+
+            it('swallows the click of that press release, and no later one', () => {
+                const { press, up } = setup(fixture);
+                press('b', 50, 160);
+                escape();
+                up(50, 160);
+                const clicked = vi.fn();
+                const handle = fixture.handles.get('b')!;
+                handle.addEventListener('click', clicked);
+                handle.click();
+                expect(clicked).not.toHaveBeenCalled();
+                handle.click();
+                expect(clicked).toHaveBeenCalledTimes(1);
+            });
+
+            it('swallows its held repeats until the keyup, and a fresh Escape is the page’s', () => {
+                const { press } = setup(fixture);
+                const outer = vi.fn();
+                document.addEventListener('keydown', outer);
+                press('b', 50, 160);
+                escape();
+                expect(escape({ repeat: true }).defaultPrevented).toBe(true);
+                expect(escape({ repeat: true }).defaultPrevented).toBe(true);
+                expect(outer).not.toHaveBeenCalled();
+                window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+                expect(escape({ repeat: true }).defaultPrevented).toBe(false);
+                expect(escape().defaultPrevented).toBe(false);
+                expect(outer).toHaveBeenCalledTimes(2);
+                document.removeEventListener('keydown', outer);
+            });
+
+            it('ends the hold on another key, a fresh Escape and a blur', () => {
+                const { press } = setup(fixture);
+                const outer = vi.fn();
+                document.addEventListener('keydown', outer);
+                press('b', 50, 160);
+                escape();
+                document.body.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'a', bubbles: true }),
+                );
+                expect(escape({ repeat: true }).defaultPrevented).toBe(false);
+                press('c', 50, 200);
+                escape();
+                expect(escape().defaultPrevented).toBe(false);
+                press('c', 50, 200);
+                escape();
+                window.dispatchEvent(new Event('blur'));
+                expect(escape({ repeat: true }).defaultPrevented).toBe(false);
+                expect(outer).toHaveBeenCalledTimes(4);
+                document.removeEventListener('keydown', outer);
+            });
+
+            it('leaves nothing behind once destroyed', () => {
+                const { drag, press } = setup(fixture);
+                press('b', 50, 160);
+                escape();
+                drag.destroy();
+                expect(escape({ repeat: true }).defaultPrevented).toBe(false);
+            });
+        });
+
         it('leaves other keys alone', () => {
             const { drag } = dragging();
             const key = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true });

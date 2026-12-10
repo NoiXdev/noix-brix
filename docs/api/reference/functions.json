@@ -2440,6 +2440,13 @@
             "signature": "(options: PointerDragOptions) => PointerDrag",
             "value": null,
             "description": "Creates a pointer drag engine for one list, or for a board of several containers. A press on a handle becomes a drag after 4px of travel for a mouse or a pen, and after a 250 ms still press for a finger (earlier travel is a scroll and drops the press); the pointer is captured on the handle only then, so a press on a link or a button inside a handle that never drags still clicks. While it drags, the engine reports a `DragState` through `subscribe`: the dragged id, the container and insertion index under the pointer and the copy's translate; it scrolls the target container's scroller within 40px of its edge, and it ends in `onDrop` or in `onCancel` (`DragCancelReason` names every way). A drag never outlives its button: a mouse move with no button held, the handle leaving the document and a new press each end it. It draws nothing and touches no DOM until a press, so it can be created during a server render."
+          },
+          {
+            "name": "dragCopyOf",
+            "kind": "function",
+            "signature": "(source: Element) => HTMLElement",
+            "value": null,
+            "description": "The picture of a dragged item a family draws under the pointer: a deep clone of `source`, so that the caller's content is never rendered a second time (no second mount of a component in it, no second fetch, no second registration with a form). Every `id`, `name`, `for`, `form`, `data-slot`, `tabindex` and id reference (`aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-owns` and the like) is taken off it and off every element in it, so the document holds no duplicate while it is drawn and no radio in it joins a group of the page; then what the person typed or chose in its fields is set on the clone from the source. The clone is `inert`, `aria-hidden` and takes no pointer. A canvas or a video is cloned as an empty element: its picture is not copied. Make it once, when the drag begins, and size it to the source's rect."
           }
         ],
         "types": [
@@ -2597,7 +2604,7 @@
             "kind": "function",
             "signature": "<T>(others: readonly T[], target: { index: number; before: string | null; }, idOf: (item: T) => string) => CarryPlace",
             "value": null,
-            "description": "The place of a pointer drag's target, as `placeCarried` reads it, so that a pointer drag and the keyboard carry move one place. `target` is the engine's (`DragTarget` of `createPointerDrag`): `index` is the insertion index among `others`, the container's items with the carried one left out, and `before` the id of the item it lands before (`null` at the end); `placeCarried(others, carried, place)` then puts the item exactly where the drop line or the slot showed it. An index outside `others` is clamped to it, and one that is not a number reads as the end."
+            "description": "The place of a pointer drag's target, as `placeCarried` reads it, so that a pointer drag and the keyboard carry move one place. `target` is the engine's (`DragTarget` of `createPointerDrag`): `index` is the insertion index among `others`, the container's items with the carried one left out, and `before` the id of the item it lands before (`null` at the end); `placeCarried(others, carried, place)` then puts the item exactly where the drop line or the slot showed it. A fractional index is truncated, one outside `others` is clamped to it, and one that is not a number reads as the end."
           },
           {
             "name": "isHeldCarryKey",

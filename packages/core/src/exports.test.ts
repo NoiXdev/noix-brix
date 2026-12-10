@@ -97,6 +97,7 @@ describe('package exports', () => {
     it('offers the pointer drag engine from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.createPointerDrag).toBe('function');
+        expect(typeof barrel.dragCopyOf).toBe('function');
     });
 
     it('offers the reorder helpers from the barrel', async () => {

@@ -138,8 +138,9 @@ export function carryPlaceOf<T>(
  * keyboard carry move one place. `target` is the engine's (`DragTarget` of `createPointerDrag`):
  * `index` is the insertion index among `others`, the container's items with the carried one left
  * out, and `before` the id of the item it lands before (`null` at the end); `placeCarried(others,
- * carried, place)` then puts the item exactly where the drop line or the slot showed it. An index
- * outside `others` is clamped to it, and one that is not a number reads as the end.
+ * carried, place)` then puts the item exactly where the drop line or the slot showed it. A
+ * fractional index is truncated, one outside `others` is clamped to it, and one that is not a
+ * number reads as the end.
  */
 export function carryPlaceOfTarget<T>(
     others: readonly T[],

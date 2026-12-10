@@ -649,6 +649,35 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
         lasting.add(stop);
     };
 
+    /**
+     * Hides the held repeats of the Escape that ended a press, until its keyup, the keydown of any
+     * other key or of a fresh Escape, or the window losing the focus (`carryEscapeGuard`'s hold),
+     * so that holding the key does not close a dialog around the list.
+     */
+    const holdEscape = () => {
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && event.repeat) {
+                event.stopPropagation();
+                event.preventDefault();
+                return;
+            }
+            stop();
+        };
+        const onKeyup = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') stop();
+        };
+        const stop = () => {
+            window.removeEventListener('keydown', onKey, true);
+            window.removeEventListener('keyup', onKeyup, true);
+            window.removeEventListener('blur', stop);
+            lasting.delete(stop);
+        };
+        window.addEventListener('keydown', onKey, true);
+        window.addEventListener('keyup', onKeyup, true);
+        window.addEventListener('blur', stop);
+        lasting.add(stop);
+    };
+
     function cancelWith(reason: DragCancelReason) {
         const { phase, id, from } = state;
         const pressed = pointerId;
@@ -782,7 +811,13 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
                 if ((key as KeyboardEvent).key !== 'Escape') return;
                 key.stopPropagation();
                 key.preventDefault();
-                cancelWith('escape');
+                if (state.phase === 'dragging') return cancelWith('escape');
+                // A press that is not a drag yet ends here and will not become one; its release
+                // clicks nothing, and the key's held repeats stay hidden as a carry's do.
+                const pressed = pointerId;
+                end();
+                swallowAfterRelease(pressed);
+                holdEscape();
             },
             true,
         );
@@ -868,4 +903,64 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
             [...lasting].forEach((stop) => stop());
         },
     };
+}
+
+/** The attributes a copy must not carry: a second one in the document would be a duplicate. */
+const COPY_STRIPPED = [
+    'id',
+    'name',
+    'for',
+    'form',
+    'list',
+    'headers',
+    'autofocus',
+    'tabindex',
+    'data-slot',
+    'aria-labelledby',
+    'aria-describedby',
+    'aria-controls',
+    'aria-owns',
+    'aria-activedescendant',
+    'aria-errormessage',
+    'aria-details',
+    'aria-flowto',
+];
+
+/**
+ * The picture of a dragged item a family draws under the pointer: a deep clone of `source`, so
+ * that the caller's content is never rendered a second time (no second mount of a component in
+ * it, no second fetch, no second registration with a form). Every `id`, `name`, `for`, `form`,
+ * `data-slot`, `tabindex` and id reference (`aria-labelledby`, `aria-describedby`,
+ * `aria-controls`, `aria-owns` and the like) is taken off it and off every element in it, so the
+ * document holds no duplicate while it is drawn and no radio in it joins a group of the page; then
+ * what the person typed or chose in its fields is set on the clone from the source. The clone is
+ * `inert`, `aria-hidden` and takes no pointer. A canvas or a video is cloned as an empty element:
+ * its picture is not copied. Make it once, when the drag begins, and size it to the source's rect.
+ */
+export function dragCopyOf(source: Element): HTMLElement {
+    const copy = source.cloneNode(true) as HTMLElement;
+    for (const element of [copy, ...copy.querySelectorAll('*')]) {
+        for (const name of COPY_STRIPPED) element.removeAttribute(name);
+    }
+    const fields = 'input, textarea, select';
+    const from = [...source.querySelectorAll(fields)];
+    const to = [...copy.querySelectorAll(fields)];
+    from.forEach((field, index) => {
+        const twin = to[index];
+        if (field instanceof HTMLInputElement && twin instanceof HTMLInputElement) {
+            if (field.type !== 'file') twin.value = field.value;
+            twin.checked = field.checked;
+        } else if (field instanceof HTMLTextAreaElement && twin instanceof HTMLTextAreaElement) {
+            twin.value = field.value;
+        } else if (field instanceof HTMLSelectElement && twin instanceof HTMLSelectElement) {
+            [...field.options].forEach((option, at) => {
+                const other = twin.options[at];
+                if (other) other.selected = option.selected;
+            });
+        }
+    });
+    copy.setAttribute('inert', '');
+    copy.setAttribute('aria-hidden', 'true');
+    copy.style.pointerEvents = 'none';
+    return copy;
 }
