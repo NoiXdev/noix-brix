@@ -230,8 +230,8 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 16,
     "fixed": 0,
-    "lines": 6694,
-    "roles": 45,
+    "lines": 7246,
+    "roles": 46,
     "source": "brix",
     "tests": 8
   },
@@ -536,8 +536,8 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 1305,
-    "roles": 10,
+    "lines": 1398,
+    "roles": 11,
     "source": "brix",
     "tests": 2
   },

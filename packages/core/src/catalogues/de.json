@@ -190,6 +190,8 @@
   "tableEmpty": "Keine Einträge",
   "tableExpandRow": "Aufklappen",
   "tableCollapseRow": "Zuklappen",
+  "tableExpandRowNamed": "{row} aufklappen",
+  "tableCollapseRowNamed": "{row} zuklappen",
   "tableExpandGroup": "Gruppe aufklappen",
   "tableCollapseGroup": "Gruppe zuklappen",
   "tableActions": "Aktionen",

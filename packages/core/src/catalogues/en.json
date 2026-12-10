@@ -190,6 +190,8 @@
   "tableEmpty": "No entries",
   "tableExpandRow": "Expand",
   "tableCollapseRow": "Collapse",
+  "tableExpandRowNamed": "Expand {row}",
+  "tableCollapseRowNamed": "Collapse {row}",
   "tableExpandGroup": "Expand group",
   "tableCollapseGroup": "Collapse group",
   "tableActions": "Actions",

@@ -301,7 +301,7 @@
             "type": "(row: T) => string | number | null",
             "required": false,
             "default": "undefined",
-            "description": "The key of the row a row is drawn under, or `null` for a row at the top. Given, the table draws its rows as a tree.",
+            "description": "The key of the row a row is drawn under, or `null` for a row at the top. Given, the table draws its rows as a tree. It answers the same type `rowKey` does: `'1'` names no row keyed `1`. A key given twice keeps its first row in a tree.",
             "kind": "prop",
             "source": "brix"
           },
@@ -469,7 +469,7 @@
             "type": "boolean",
             "required": false,
             "default": "true",
-            "description": "Whether the caret is a control of its own. `false` takes it out of the tab order and the accessibility tree and leaves the open state to the element around it.",
+            "description": "Whether the caret is a tab stop that says its own state. `false` takes it out of the tab order and leaves the open state to the element around it; it is still a button.",
             "kind": "prop",
             "source": "brix"
           }
@@ -1210,7 +1210,7 @@
             "type": "(row: T) => string | number | null",
             "required": false,
             "default": null,
-            "description": "The key of the row a row is drawn under, or `null` for a row at the top. Given, the table draws its rows as a tree.",
+            "description": "The key of the row a row is drawn under, or `null` for a row at the top. Given, the table draws its rows as a tree. It answers the same type `rowKey` does: `'1'` names no row keyed `1`. A key given twice keeps its first row in a tree.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1322,7 +1322,7 @@
             "type": "boolean",
             "required": false,
             "default": "true",
-            "description": "Whether the caret is a control of its own. `false` takes it out of the tab order and the accessibility tree and leaves the open state to the element around it.",
+            "description": "Whether the caret is a tab stop that says its own state. `false` takes it out of the tab order and leaves the open state to the element around it; it is still a button.",
             "kind": "prop",
             "source": "brix"
           }

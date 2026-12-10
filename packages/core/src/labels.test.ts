@@ -100,6 +100,15 @@ describe('ui labels', () => {
         expect(de.tableRowActionsNamed).toBe('Aktionen für {row}');
     });
 
+    // Fails if: a tree row's caret loses the row's name, in either language.
+    it('ships the named tree carets in both languages', async () => {
+        expect(DEFAULT_UI_LABELS.tableExpandRowNamed).toBe('Expand {row}');
+        expect(DEFAULT_UI_LABELS.tableCollapseRowNamed).toBe('Collapse {row}');
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.tableExpandRowNamed).toBe('{row} aufklappen');
+        expect(de.tableCollapseRowNamed).toBe('{row} zuklappen');
+    });
+
     it('ships the crop-variant wording', () => {
         expect(DEFAULT_UI_LABELS.cropVariants).toBe('Variants');
         expect(DEFAULT_UI_LABELS.cropAspectRatio).toBe('Aspect ratio');

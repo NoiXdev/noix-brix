@@ -175,7 +175,8 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     rowActions?: (row: T) => RowMenuAction[];
     /**
      * The key of the row a row is drawn under, or `null` for a row at the top. Given, the table
-     * draws its rows as a tree.
+     * draws its rows as a tree. It answers the same type `rowKey` does: `'1'` names no row keyed
+     * `1`. A key given twice keeps its first row in a tree.
      */
     parentKey?: (row: T) => string | number | null;
     /**
@@ -379,8 +380,21 @@ const TREE_STEP_PX = 24;
 const TREE_DEEP_MARKER = '… / ';
 // The first cell of a tree row: the indent, the caret's room and the content, on one line.
 const TREE_CELL = 'flex min-w-0 items-center gap-1';
-// The path of a flat row, and the marker of a row past the limit: muted, kept whole.
+// The marker of a row past the limit: muted, kept whole (three characters).
 const TREE_MUTED = 'text-muted-foreground shrink-0 whitespace-pre';
+// The path of a flat row: muted, and part of the label's own run of text, so it wraps or is cut
+// with the label and never pushes past its cell.
+const TREE_PATH = 'text-muted-foreground';
+// The name a tree's grid is given moves from the outer box to the element that carries the role.
+const GRID_NAMES = ['aria-label', 'aria-labelledby'] as const;
+
+// The reading direction of a row: the side arrows follow it.
+function readingDir(element: Element): 'ltr' | 'rtl' {
+    return getComputedStyle(element).direction === 'rtl' ||
+        element.closest('[dir]')?.getAttribute('dir') === 'rtl'
+        ? 'rtl'
+        : 'ltr';
+}
 
 /**
  * The React key for a row or a group. A key is `string | number` and the table tells `1` from
@@ -445,7 +459,7 @@ function reactKey(key: SelectionKey): string {
  *
  * TREE ROWS (`parentKey`). A row whose `parentKey` names another row's key is drawn under it,
  * in the first drawn column: one 24px step of `padding-inline-start` per level, and the caret
- * before the content (`ExpandCaret`, not focusable), whose press opens or closes the row's
+ * before the content (`ExpandCaret`, out of the tab order), whose press opens or closes the row's
  * children through `openKeys` (`onOpenKeysChange`, `defaultOpenKeys`) and never activates the row; a row without children keeps the
  * caret's room empty, and a row with children draws its content `font-semibold`. Nothing is drawn
  * under a row that is not open. The rows keep the order they are given among their siblings, so
@@ -453,19 +467,31 @@ function reactKey(key: SelectionKey): string {
  * `rows` (another page, a filter) is drawn at level 1, and a cycle is broken at its first row.
  * With `groupKey` the tree is built inside each group. The indent stops at `treeIndentLimit`
  * steps (4; below 1 reads as 1), and a deeper row starts with an `aria-hidden` "… / " whose
- * `title` is its `rowPath`. The table is then a `treegrid` (written on the `table` element), every
+ * `title` is its `rowPath` (a pointer's hover only; the ancestors are the rows above it). THE
+ * CARET is a button named `tableExpandRow` / `tableCollapseRow`, or `tableExpandRowNamed` /
+ * `tableCollapseRowNamed` with the row's `rowLabel`, so a reader without arrow keys (touch, a
+ * switch, voice control) can open a branch; it is `tabindex="-1"`, because the row holds the one
+ * tab stop and the keys, and carries no `aria-expanded`, because the row says it (and a caret
+ * that did would wash the row through `TableRow`'s `has-aria-expanded`). A press keeps the focus
+ * on the row. While rows are drawn the table is a `treegrid` (written on the `table` element; a
+ * skeleton or the empty row is not), named by the `aria-label` or `aria-labelledby` given to the
+ * table, which move there from the outer box (a table that is not a tree keeps them on its
+ * outer box); a tree with neither warns once in development. Every
  * body row is focusable as with `rowActivatable` and carries `aria-level`, `aria-setsize`,
  * `aria-posinset` and, with children, `aria-expanded`. On a row itself ArrowRight opens a closed
  * row or moves to its first child and ArrowLeft closes an open row or moves to its parent
- * (`treeKeyAction`; physical keys, not mirrored on a right-to-left page); the other keys are the
- * activatable row's, and Enter activates only with `rowActivatable`. A row that holds focus and
+ * (`treeKeyAction`), both mirrored on a right-to-left row (computed `direction`); a held key
+ * may move but never opens or closes; the other keys are the activatable row's, and Enter
+ * activates only with `rowActivatable`. A row that holds focus and
  * leaves because an ancestor closed hands the focus to its nearest drawn ancestor. Selection and
  * the row menu are per row, as without a tree: a parent's box picks the parent alone, and the
  * header box works on the drawn rows, so the children of a closed row are neither added nor
  * removed. `treeFlat` draws every row at level 1 in the given order, a plain table, with no caret
  * and no indent; with `rowPath` the first cell draws the ancestors joined by " / " in
- * `--muted-foreground` before the content (`--foreground` on a chosen row) and the row carries them
- * in `aria-description`. Without `parentKey`, none of the tree props does anything.
+ * `--muted-foreground` before the content, in the same run of text (inside a truncating column's
+ * cut text and a row link's text, so it is cut or wraps with the name and never overflows its
+ * cell; `--foreground` on a chosen row), hidden from assistive technology because the row carries
+ * them in `aria-description`. Without `parentKey`, none of the tree props does anything.
  *
  * THE FOOTER is drawn inside the table, as `TableFooter` with one cell across every column, in
  * every state. A `Pagination` is its usual content.
@@ -516,7 +542,8 @@ function reactKey(key: SelectionKey): string {
  *
  * ROW ACTIVATION is a press, by `isRowActivationTarget`: a press on a link, a button, a
  * field, a label, a menu row, the selection cell or the actions cell does not activate the row.
- * It is also a key, by `rowKeyAction`: with `rowActivatable` the body rows are focusable with ONE
+ * It is also a key, by `rowKeyAction`: with `rowActivatable` (and in a tree, below, without it)
+ * the body rows are focusable with ONE
  * tab stop for the table (the row that last held focus, else the first drawn row). A table with
  * no drawn body row, empty or with every group folded, has no stop. With focus on a row itself
  * `ArrowDown` and `ArrowUp` move to the next and the previous row and stay at the ends, `Home` and
@@ -731,28 +758,47 @@ export function DataTable<T>({
         event.currentTarget.closest('tr')?.focus();
     }
 
+    // A cell's own content, with a flat row's path before it in the same run of text: inside the
+    // cut text of a truncating column, so the two are cut as one, and inside a row link's text.
+    // The row says the path in `aria-description`, so the drawn copy is hidden from assistive
+    // technology.
+    function pathRun(row: T, first: boolean, content: ReactNode): ReactNode {
+        const path = first ? flatPath(row) : '';
+        if (path === '') {
+            return content;
+        }
+        return (
+            <>
+                <span
+                    data-slot="data-table-tree-path"
+                    aria-hidden="true"
+                    className={cn(TREE_PATH, isChosen(row) && 'text-foreground')}
+                >
+                    {`${path} / `}
+                </span>
+                {content}
+            </>
+        );
+    }
+
     // The first drawn column's frame: the tree cell (indent, caret, marker, content) in tree
     // mode, the path before the content in flat mode, and the content alone otherwise, so a table
     // without a tree draws exactly what it drew.
-    function framed(row: T, column: DataTableColumn, content: ReactNode): ReactNode {
-        if (column.key !== visibleColumns[0]?.key) {
+    function framed(row: T, first: boolean, content: ReactNode): ReactNode {
+        if (!first) {
             return content;
         }
         const info = treeOf(row);
         if (info === undefined) {
-            const path = flatPath(row);
-            if (path === '') {
+            if (flatPath(row) === '') {
                 return content;
             }
+            // The path itself is in `content`, inside the cell's own text (`pathRun`).
             return (
                 <span className={TREE_CELL}>
-                    <span
-                        data-slot="data-table-tree-path"
-                        className={cn(TREE_MUTED, isChosen(row) && 'text-foreground')}
-                    >
-                        {`${path} / `}
+                    <span data-slot="data-table-tree-label" className="min-w-0">
+                        {content}
                     </span>
-                    <span className="min-w-0">{content}</span>
                 </span>
             );
         }
@@ -768,6 +814,7 @@ export function DataTable<T>({
                     <ExpandCaret
                         expanded={info.open}
                         focusable={false}
+                        aria-label={caretName(row, info.open)}
                         icon={expandIcon}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={(event) => onTreeCaret(event, info)}
@@ -800,8 +847,21 @@ export function DataTable<T>({
     }
 
     // The table element is drawn by `Table`, whose attributes land on its scrolling box, so the
-    // treegrid role is written on the element itself, and taken off again when the tree goes.
+    // treegrid role and its name are written on the element itself, and taken off again when the
+    // tree goes. The role is written only while rows are drawn: a skeleton or the empty row is no
+    // tree. The name is the `aria-label` or `aria-labelledby` given to the table, which a tree
+    // keeps off its outer box (`rootProps`); a table that is not a tree keeps them there. A tree
+    // with no name warns once in development, as `Dialog` does.
+    const gridNames = GRID_NAMES.map((name) => rest[name]);
+    const rootProps: Partial<typeof rest> = { ...rest };
+    if (isTree) {
+        for (const name of GRID_NAMES) {
+            delete rootProps[name];
+        }
+    }
     const wroteRole = useRef(false);
+    const wroteNames = useRef(false);
+    const warnedUnnamed = useRef(false);
     useLayoutEffect(() => {
         const table = rootEl.current?.querySelector(
             ':scope > [data-slot="table-container"] > table',
@@ -809,12 +869,34 @@ export function DataTable<T>({
         if (!(table instanceof HTMLElement)) {
             return;
         }
-        if (isTree) {
+        if (isTree && table.querySelector('tbody > [data-testid="data-table-row"]') !== null) {
             table.setAttribute('role', 'treegrid');
             wroteRole.current = true;
         } else if (wroteRole.current) {
             table.removeAttribute('role');
             wroteRole.current = false;
+        }
+        if (isTree) {
+            GRID_NAMES.forEach((name, i) => {
+                const value = gridNames[i];
+                if (value === undefined || value === '') {
+                    table.removeAttribute(name);
+                } else {
+                    table.setAttribute(name, String(value));
+                }
+            });
+            wroteNames.current = true;
+            const named = GRID_NAMES.some((name) => table.hasAttribute(name));
+            if (!named && !warnedUnnamed.current && process.env.NODE_ENV !== 'production') {
+                warnedUnnamed.current = true;
+                console.warn(
+                    'Warning: `DataTable` with `parentKey` draws a treegrid, which needs a name for ' +
+                        'screen reader users.\n\nGive it an `aria-label` or an `aria-labelledby` attribute.',
+                );
+            }
+        } else if (wroteNames.current) {
+            GRID_NAMES.forEach((name) => table.removeAttribute(name));
+            wroteNames.current = false;
         }
     });
 
@@ -1002,6 +1084,17 @@ export function DataTable<T>({
             : formatLabel(labels.tableSelectRowNamed, { row: name });
     }
 
+    // A tree row's caret: the open state in its words, with the row's name when the table has one.
+    function caretName(row: T, open: boolean): string {
+        const name = nameOf(row);
+        if (name === undefined) {
+            return open ? labels.tableCollapseRow : labels.tableExpandRow;
+        }
+        return formatLabel(open ? labels.tableCollapseRowNamed : labels.tableExpandRowNamed, {
+            row: name,
+        });
+    }
+
     function menuName(row: T): string | undefined {
         const name = nameOf(row);
         return name === undefined
@@ -1146,7 +1239,16 @@ export function DataTable<T>({
             !event.ctrlKey &&
             !event.metaKey &&
             !event.shiftKey;
-        const treeAction = info !== undefined && plainKey ? treeKeyAction(event.key, info) : null;
+        const treeAction =
+            info !== undefined && plainKey
+                ? treeKeyAction(event.key, info, readingDir(element))
+                : null;
+        // A held key may move from row to row; it never opens or closes, so holding ArrowRight
+        // does not open a whole branch one level per repeat.
+        if (event.repeat && (treeAction === 'open' || treeAction === 'close')) {
+            event.preventDefault();
+            return;
+        }
         if (info !== undefined && treeAction !== null) {
             event.preventDefault();
             if (treeAction === 'open' || treeAction === 'close') {
@@ -1220,7 +1322,7 @@ export function DataTable<T>({
 
     return (
         <div
-            {...rest}
+            {...rootProps}
             ref={setRoot}
             data-testid="data-table"
             className={cn('flex flex-col', flush ? 'gap-0' : 'gap-3', className)}
@@ -1422,7 +1524,8 @@ export function DataTable<T>({
                                                                 />
                                                             </TableCell>
                                                         ) : null}
-                                                        {visibleColumns.map((column) => {
+                                                        {visibleColumns.map((column, at) => {
+                                                            const first = at === 0;
                                                             const href = linkIn(row, column);
                                                             const content = cells?.[column.key]?.({
                                                                 row,
@@ -1441,7 +1544,7 @@ export function DataTable<T>({
                                                                 >
                                                                     {framed(
                                                                         row,
-                                                                        column,
+                                                                        first,
                                                                         column.truncate ? (
                                                                             <CutCell
                                                                                 href={href}
@@ -1452,7 +1555,11 @@ export function DataTable<T>({
                                                                                     href ?? '',
                                                                                 )}
                                                                             >
-                                                                                {content}
+                                                                                {pathRun(
+                                                                                    row,
+                                                                                    first,
+                                                                                    content,
+                                                                                )}
                                                                             </CutCell>
                                                                         ) : href !== undefined ? (
                                                                             <a
@@ -1466,10 +1573,18 @@ export function DataTable<T>({
                                                                                     href,
                                                                                 )}
                                                                             >
-                                                                                {content}
+                                                                                {pathRun(
+                                                                                    row,
+                                                                                    first,
+                                                                                    content,
+                                                                                )}
                                                                             </a>
                                                                         ) : (
-                                                                            content
+                                                                            pathRun(
+                                                                                row,
+                                                                                first,
+                                                                                content,
+                                                                            )
                                                                         ),
                                                                     )}
                                                                 </TableCell>

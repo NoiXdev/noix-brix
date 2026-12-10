@@ -46,11 +46,17 @@ describe('ExpandCaret', () => {
         expect(clicks).toBe(1);
     });
 
-    it('is a pointer target only when it is not focusable, and still turns', () => {
-        const caret = mount(ExpandCaret, { props: { expanded: true, focusable: false } });
+    // Fails if: a caret that is not focusable stays in the tab order, leaves the accessibility
+    // tree (a touch or switch user then has nothing to press) or speaks the row's state.
+    it('is out of the tab order but still a control when it is not focusable, and turns', () => {
+        const caret = mount(ExpandCaret, {
+            props: { expanded: true, focusable: false },
+            attrs: { 'aria-label': 'Collapse Brakes' },
+        });
         const button = caret.get('button');
         expect(button.attributes('tabindex')).toBe('-1');
-        expect(button.attributes('aria-hidden')).toBe('true');
+        expect(button.attributes('aria-hidden')).toBeUndefined();
+        expect(button.attributes('aria-label')).toBe('Collapse Brakes');
         expect(button.attributes('aria-expanded')).toBeUndefined();
         expect(caret.get('[data-testid="expand-caret-glyph"]').classes()).toContain('rotate-90');
 

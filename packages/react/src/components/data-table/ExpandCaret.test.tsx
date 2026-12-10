@@ -82,12 +82,16 @@ describe('ExpandCaret', () => {
         expect(container.querySelectorAll('svg')).toHaveLength(1);
     });
 
-    // Fails if: a caret that is not focusable stays in the tab order or speaks the row's state.
-    it('is a pointer target only when it is not focusable, and still turns', () => {
-        const { container } = render(<ExpandCaret expanded focusable={false} />);
+    // Fails if: a caret that is not focusable stays in the tab order, leaves the accessibility
+    // tree (a touch or switch user then has nothing to press) or speaks the row's state.
+    it('is out of the tab order but still a control when it is not focusable, and turns', () => {
+        const { container } = render(
+            <ExpandCaret expanded focusable={false} aria-label="Collapse Brakes" />,
+        );
         const button = container.querySelector('button')!;
         expect(button.getAttribute('tabindex')).toBe('-1');
-        expect(button.getAttribute('aria-hidden')).toBe('true');
+        expect(button.hasAttribute('aria-hidden')).toBe(false);
+        expect(button.getAttribute('aria-label')).toBe('Collapse Brakes');
         expect(button.hasAttribute('aria-expanded')).toBe(false);
         expect(container.querySelector('[data-testid="expand-caret-glyph"]')!.className).toContain(
             'rotate-90',

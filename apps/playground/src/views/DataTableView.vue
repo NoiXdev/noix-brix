@@ -523,6 +523,7 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             v-model:visible-keys="shelfVisible"
                             v-model:open-keys="shelfOpen"
                             v-model:selected-keys="shelfChosen"
+                            aria-label="Parts on the shelf"
                             :sort="noSort"
                             :column-menu="false"
                             row-activatable

@@ -32,7 +32,13 @@ export interface TreeRow<T> {
  * names no row (its parent is on another page, or filtered out) is drawn at level 1. A row that
  * names itself is drawn at level 1. A cycle (a under b under a) is broken at the row that closes
  * it, the first of its rows in the order given, which is drawn at level 1 with the others under
- * it; the function never loops. A key given twice keeps its first row; the second is left out.
+ * it; the function never loops, and it walks each row once and keeps a stack of its own, so a
+ * chain of any depth is drawn without recursion. A key given twice keeps its first row; the
+ * second is left out, where a table without a tree draws both.
+ *
+ * Keys are compared strictly, as everywhere in the table: `parentKey` has to answer the same type
+ * `keyOf` does. A parent key `'1'` names no row keyed `1`, so that row's children are drawn at
+ * level 1, and nothing says so.
  */
 export function treeRows<T>(
     rows: readonly T[],
@@ -54,19 +60,29 @@ export function treeRows<T>(
         const declared = parentKey(row);
         return declared !== null && declared !== keys[i] && index.has(declared) ? declared : null;
     });
-    // Break every cycle at its first row in the given order: that row's walk upwards comes back
-    // to itself before any other row of the cycle has been walked.
+    // Break every cycle at its first row in the given order. Each row is walked once: a walk
+    // upwards stops at a row already known to reach the top, and a walk that comes back to a row
+    // of its own path has found a cycle, which is broken at its row that comes first in `rows`.
+    // A chain of any length takes one pass, and nothing recurses.
+    const DONE = 2;
+    const ON_PATH = 1;
+    const state = new Uint8Array(items.length);
     for (let i = 0; i < items.length; i += 1) {
-        const seen = new Set<SelectionKey>([keys[i]!]);
-        let current = parents[i];
-        while (current !== null && current !== undefined) {
-            if (seen.has(current)) {
-                if (current === keys[i]) parents[i] = null;
+        if (state[i] === DONE) continue;
+        const path: number[] = [];
+        let at: number | undefined = i;
+        while (at !== undefined && state[at] !== DONE) {
+            if (state[at] === ON_PATH) {
+                const cycle = path.slice(path.indexOf(at));
+                parents[Math.min(...cycle)] = null;
                 break;
             }
-            seen.add(current);
-            current = parents[index.get(current)!];
+            state[at] = ON_PATH;
+            path.push(at);
+            const parent: SelectionKey | null = parents[at]!;
+            at = parent === null ? undefined : index.get(parent);
         }
+        for (const walked of path) state[walked] = DONE;
     }
     const children = new Map<SelectionKey | null, number[]>();
     parents.forEach((parent, i) => {
@@ -75,26 +91,34 @@ export function treeRows<T>(
         else list.push(i);
     });
     const out: TreeRow<T>[] = [];
-    const draw = (parent: SelectionKey | null, level: number): void => {
-        const siblings = children.get(parent) ?? [];
-        siblings.forEach((i, at) => {
-            const key = keys[i]!;
-            const hasChildren = (children.get(key)?.length ?? 0) > 0;
-            const open = hasChildren && openKeys.has(key);
-            out.push({
-                row: items[i]!,
-                key,
-                level,
-                setSize: siblings.length,
-                position: at + 1,
-                hasChildren,
-                open,
-                parent,
-            });
-            if (open) draw(key, level + 1);
+    // Drawn depth first with a stack of its own, in the given order, so a deep tree cannot run
+    // out of call stack.
+    const frames: { siblings: number[]; at: number; level: number; parent: SelectionKey | null }[] =
+        [{ siblings: children.get(null) ?? [], at: 0, level: 1, parent: null }];
+    while (frames.length > 0) {
+        const frame = frames[frames.length - 1]!;
+        if (frame.at >= frame.siblings.length) {
+            frames.pop();
+            continue;
+        }
+        const i = frame.siblings[frame.at]!;
+        frame.at += 1;
+        const key = keys[i]!;
+        const own = children.get(key);
+        const hasChildren = (own?.length ?? 0) > 0;
+        const open = hasChildren && openKeys.has(key);
+        out.push({
+            row: items[i]!,
+            key,
+            level: frame.level,
+            setSize: frame.siblings.length,
+            position: frame.at,
+            hasChildren,
+            open,
+            parent: frame.parent,
         });
-    };
-    draw(null, 1);
+        if (open) frames.push({ siblings: own!, at: 0, level: frame.level + 1, parent: key });
+    }
     return out;
 }
 
@@ -108,16 +132,24 @@ export type TreeKeyAction = 'open' | 'close' | 'first-child' | 'parent';
  * children has nothing to open, and a row at level 1 has no parent to move to. Every other key is
  * `null`, for the caller's own handling (the arrows up and down, Home, End, Enter).
  *
- * The keys are physical, as the table's other keys are: a right-to-left page is not mirrored.
- * The caller decides whether the key was pressed on the row itself and without a modifier, as
- * `rowKeyAction` does, and calls `preventDefault()` on an action it carries out.
+ * The two keys follow the reading direction, as the treegrid pattern says: with `dir` `'rtl'`,
+ * ArrowLeft opens and moves in and ArrowRight closes and moves out. The caller reads the row's
+ * direction, decides whether the key was pressed on the row itself, without a modifier and not
+ * held (`repeat` may move, never open or close), and calls `preventDefault()` on an action it
+ * carries out.
  */
-export function treeKeyAction(key: string, row: TreeRow<unknown>): TreeKeyAction | null {
-    if (key === 'ArrowRight') {
+export function treeKeyAction(
+    key: string,
+    row: TreeRow<unknown>,
+    dir: 'ltr' | 'rtl' = 'ltr',
+): TreeKeyAction | null {
+    const inward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const outward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+    if (key === inward) {
         if (!row.hasChildren) return null;
         return row.open ? 'first-child' : 'open';
     }
-    if (key === 'ArrowLeft') {
+    if (key === outward) {
         if (row.open) return 'close';
         return row.parent === null ? null : 'parent';
     }

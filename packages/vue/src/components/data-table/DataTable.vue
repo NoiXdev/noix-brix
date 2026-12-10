@@ -90,8 +90,9 @@ defineOptions({ inheritAttrs: false });
  * `Enter` that is an auto-repeat. The row acts only when the key was pressed on the row itself
  * (`rowKeyAction`): a key inside a link, a button, the selection box, a field or the actions cell
  * belongs to that control. Group headings, expanded panels and progress rows are not stops. The
- * row draws the inset focus ring. Without `rowActivatable` no row has a `tabindex`, a key
- * handler's effect or a ring. No role is added: this is not a grid (a tree is, below).
+ * row draws the inset focus ring. Without `rowActivatable`, and outside a tree (below), no row
+ * has a `tabindex`, a key handler's effect or a ring. No role is added: this is not a grid (a
+ * tree is, below).
  *
  * WHERE FOCUS GOES. If the row that holds focus, an element in it, or a menu opened from it
  * leaves the drawn rows (removed, filtered out, paged away, in a folded group), focus moves to
@@ -172,7 +173,7 @@ defineOptions({ inheritAttrs: false });
  *
  * TREE ROWS (`parentKey`). A row whose `parentKey` names another row's key is drawn under it,
  * in the first drawn column: one 24px step of `padding-inline-start` per level, and the caret
- * before the content (`ExpandCaret`, not focusable), whose press opens or closes the row's
+ * before the content (`ExpandCaret`, out of the tab order), whose press opens or closes the row's
  * children through `openKeys` and never activates the row; a row without children keeps the
  * caret's room empty, and a row with children draws its content `font-semibold`. Nothing is drawn
  * under a row that is not open. The rows keep the order they are given among their siblings, so
@@ -180,19 +181,31 @@ defineOptions({ inheritAttrs: false });
  * `rows` (another page, a filter) is drawn at level 1, and a cycle is broken at its first row.
  * With `groupKey` the tree is built inside each group. The indent stops at `treeIndentLimit`
  * steps (4; below 1 reads as 1), and a deeper row starts with an `aria-hidden` "… / " whose
- * `title` is its `rowPath`. The table is then a `treegrid` (written on the `table` element), every
+ * `title` is its `rowPath` (a pointer's hover only; the ancestors are the rows above it). THE
+ * CARET is a button named `tableExpandRow` / `tableCollapseRow`, or `tableExpandRowNamed` /
+ * `tableCollapseRowNamed` with the row's `rowLabel`, so a reader without arrow keys (touch, a
+ * switch, voice control) can open a branch; it is `tabindex="-1"`, because the row holds the one
+ * tab stop and the keys, and carries no `aria-expanded`, because the row says it (and a caret
+ * that did would wash the row through `TableRow`'s `has-aria-expanded`). A press keeps the focus
+ * on the row. While rows are drawn the table is a `treegrid` (written on the `table` element; a
+ * skeleton or the empty row is not), named by the `aria-label` or `aria-labelledby` given to the
+ * table, which move there from the outer box (a table that is not a tree keeps them on its
+ * outer box); a tree with neither warns once in development. Every
  * body row is focusable as with `rowActivatable` and carries `aria-level`, `aria-setsize`,
  * `aria-posinset` and, with children, `aria-expanded`. On a row itself ArrowRight opens a closed
  * row or moves to its first child and ArrowLeft closes an open row or moves to its parent
- * (`treeKeyAction`; physical keys, not mirrored on a right-to-left page); the other keys are the
- * activatable row's, and Enter activates only with `rowActivatable`. A row that holds focus and
+ * (`treeKeyAction`), both mirrored on a right-to-left row (computed `direction`); a held key
+ * may move but never opens or closes; the other keys are the activatable row's, and Enter
+ * activates only with `rowActivatable`. A row that holds focus and
  * leaves because an ancestor closed hands the focus to its nearest drawn ancestor. Selection and
  * the row menu are per row, as without a tree: a parent's box picks the parent alone, and the
  * header box works on the drawn rows, so the children of a closed row are neither added nor
  * removed. `treeFlat` draws every row at level 1 in the given order, a plain table, with no caret
  * and no indent; with `rowPath` the first cell draws the ancestors joined by " / " in
- * `--muted-foreground` before the content (`--foreground` on a chosen row) and the row carries them
- * in `aria-description`. Without `parentKey`, none of the tree props does anything.
+ * `--muted-foreground` before the content, in the same run of text (inside a truncating column's
+ * cut text and a row link's text, so it is cut or wraps with the name and never overflows its
+ * cell; `--foreground` on a chosen row), hidden from assistive technology because the row carries
+ * them in `aria-description`. Without `parentKey`, none of the tree props does anything.
  *
  * THE FOOTER slot is drawn inside the table, as `TableFooter` with one cell across every column,
  * in every state (loading, empty, every column hidden). A `Pagination` is its usual content.
@@ -282,7 +295,8 @@ const props = withDefaults(
         rowActions?: (row: T) => RowMenuAction[];
         /**
          * The key of the row a row is drawn under, or `null` for a row at the top. Given, the
-         * table draws its rows as a tree.
+         * table draws its rows as a tree. It answers the same type `rowKey` does: `'1'` names no
+         * row keyed `1`. A key given twice keeps its first row in a tree.
          */
         parentKey?: (row: T) => string | number | null;
         /**
@@ -467,8 +481,11 @@ const TREE_STEP_PX = 24;
 const TREE_DEEP_MARKER = '… / ';
 // The first cell of a tree row: the indent, the caret's room and the content, on one line.
 const TREE_CELL = 'flex min-w-0 items-center gap-1';
-// The path of a flat row, and the marker of a row past the limit: muted, kept whole.
+// The marker of a row past the limit: muted, kept whole (three characters).
 const TREE_MUTED = 'text-muted-foreground shrink-0 whitespace-pre';
+// The path of a flat row: muted, and part of the label's own run of text, so it wraps or is cut
+// with the label and never pushes past its cell.
+const TREE_PATH = 'text-muted-foreground';
 
 const treeLimit = computed(() => Math.max(1, Math.floor(props.treeIndentLimit) || 1));
 
@@ -595,16 +612,13 @@ const TreeFrame: FunctionalComponent<{ frame: Frame | null }> = ({ frame }, { sl
         return slots.default?.();
     }
     if (frame.kind === 'flat') {
+        // The path itself is drawn by `CellRun`, inside the cell's own text.
         return h('span', { class: TREE_CELL }, [
             h(
                 'span',
-                {
-                    'data-slot': 'data-table-tree-path',
-                    class: cn(TREE_MUTED, isChosen(frame.row) && 'text-foreground'),
-                },
-                frame.path,
+                { 'data-slot': 'data-table-tree-label', class: 'min-w-0' },
+                slots.default?.(),
             ),
-            h('span', { class: 'min-w-0' }, slots.default?.()),
         ]);
     }
     const { info, row } = frame;
@@ -618,6 +632,7 @@ const TreeFrame: FunctionalComponent<{ frame: Frame | null }> = ({ frame }, { sl
                   {
                       expanded: info.open,
                       focusable: false,
+                      'aria-label': caretName(row, info.open),
                       onMousedown: (event: MouseEvent) => event.preventDefault(),
                       onClick: (event: MouseEvent) => onTreeCaret(event, row),
                   },
@@ -664,6 +679,35 @@ const TreeFrame: FunctionalComponent<{ frame: Frame | null }> = ({ frame }, { sl
     );
 };
 TreeFrame.props = ['frame'];
+
+/** The path a flat row draws in this column's text, or `''`: the first drawn column only. */
+function pathRun(row: T, column: DataTableColumn): string {
+    if (column.key !== visibleColumns.value[0]?.key) {
+        return '';
+    }
+    const path = flatPath(row);
+    return path === '' ? '' : `${path} / `;
+}
+
+// A cell's own content, with a flat row's path before it in the same run of text: inside the cut
+// text of a truncating column, so the two are cut as one, and inside a row link's text. The row
+// says the path in `aria-description`, so the drawn copy is hidden from assistive technology.
+const CellRun: FunctionalComponent<{ path: string; chosen: boolean }> = (run, { slots }) =>
+    run.path === ''
+        ? slots.default?.()
+        : [
+              h(
+                  'span',
+                  {
+                      'data-slot': 'data-table-tree-path',
+                      'aria-hidden': 'true',
+                      class: cn(TREE_PATH, run.chosen && 'text-foreground'),
+                  },
+                  run.path,
+              ),
+              slots.default?.(),
+          ];
+CellRun.props = ['path', 'chosen'];
 
 const collapsed = computed(() => new Set(props.collapsedGroups));
 
@@ -868,6 +912,20 @@ function selectName(row: T): string {
     return name === undefined
         ? labels.value.tableSelectRow
         : formatLabel(labels.value.tableSelectRowNamed, { row: name });
+}
+
+// A tree row's caret: the open state in its words, with the row's name when the table has one.
+function caretName(row: T, open: boolean): string {
+    const name = nameOf(row);
+    if (name === undefined) {
+        return open ? labels.value.tableCollapseRow : labels.value.tableExpandRow;
+    }
+    return formatLabel(
+        open ? labels.value.tableCollapseRowNamed : labels.value.tableExpandRowNamed,
+        {
+            row: name,
+        },
+    );
 }
 
 function menuName(row: T): string | undefined {
@@ -1180,7 +1238,14 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
         !event.ctrlKey &&
         !event.metaKey &&
         !event.shiftKey;
-    const treeAction = info !== undefined && plainKey ? treeKeyAction(event.key, info) : null;
+    const treeAction =
+        info !== undefined && plainKey ? treeKeyAction(event.key, info, readingDir(element)) : null;
+    // A held key may move from row to row; it never opens or closes, so holding ArrowRight does
+    // not open a whole branch one level per repeat.
+    if (event.repeat && (treeAction === 'open' || treeAction === 'close')) {
+        event.preventDefault();
+        return;
+    }
     if (info !== undefined && treeAction !== null) {
         event.preventDefault();
         if (treeAction === 'open' || treeAction === 'close') {
@@ -1209,20 +1274,72 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
     }
 }
 
+// The reading direction of a row: the side arrows follow it.
+function readingDir(element: Element): 'ltr' | 'rtl' {
+    return getComputedStyle(element).direction === 'rtl' ||
+        element.closest('[dir]')?.getAttribute('dir') === 'rtl'
+        ? 'rtl'
+        : 'ltr';
+}
+
+// The name a tree's grid is given: `aria-label` and `aria-labelledby` move from the outer box,
+// where every other attribute lands, to the element that carries the role. A table that is not a
+// tree keeps them on its outer box, where they always landed.
+const GRID_NAMES = ['aria-label', 'aria-labelledby'] as const;
+
+function rootAttrs(): Record<string, unknown> {
+    if (!isTree.value) {
+        return attrs;
+    }
+    const out: Record<string, unknown> = { ...attrs };
+    for (const name of GRID_NAMES) {
+        delete out[name];
+    }
+    return out;
+}
+
 // The table element is drawn by `Table`, whose attributes land on its scrolling box, so the
-// treegrid role is written on the element itself, and taken off again when the tree goes.
+// treegrid role and its name are written on the element itself, and taken off again when the
+// tree goes. The role is written only while rows are drawn: a skeleton or the empty row is no
+// tree. A tree with no name warns once in development, as `Dialog` does.
 let wroteRole = false;
+let wroteNames = false;
+let warnedUnnamed = false;
 function syncRole(): void {
     const table = rootEl.value?.querySelector(':scope > [data-slot="table-container"] > table');
     if (!(table instanceof HTMLElement)) {
         return;
     }
-    if (isTree.value) {
+    if (isTree.value && showsRows.value) {
         table.setAttribute('role', 'treegrid');
         wroteRole = true;
     } else if (wroteRole) {
         table.removeAttribute('role');
         wroteRole = false;
+    }
+    if (isTree.value) {
+        for (const name of GRID_NAMES) {
+            const value = attrs[name];
+            if (value === undefined || value === null || value === false || value === '') {
+                table.removeAttribute(name);
+            } else {
+                table.setAttribute(name, String(value));
+            }
+        }
+        wroteNames = true;
+        const named = GRID_NAMES.some((name) => table.hasAttribute(name));
+        if (!named && !warnedUnnamed && process.env.NODE_ENV !== 'production') {
+            warnedUnnamed = true;
+            console.warn(
+                'Warning: `DataTable` with `parentKey` draws a treegrid, which needs a name for ' +
+                    'screen reader users.\n\nGive it an `aria-label` or an `aria-labelledby` attribute.',
+            );
+        }
+    } else if (wroteNames) {
+        for (const name of GRID_NAMES) {
+            table.removeAttribute(name);
+        }
+        wroteNames = false;
     }
 }
 onMounted(syncRole);
@@ -1257,7 +1374,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
         ref="rootEl"
         data-testid="data-table"
         :class="cn('flex flex-col', flush ? 'gap-0' : 'gap-3')"
-        v-bind="consumerFirst(attrs, { onKeydown: ownKeydown })"
+        v-bind="consumerFirst(rootAttrs(), { onKeydown: ownKeydown })"
     >
         <div
             v-if="$slots.toolbar || columnMenu"
@@ -1455,10 +1572,13 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                         data-slot="data-table-row-link"
                                                         :aria-label="linkLabel(row)"
                                                         :class="cn(ROW_LINK, CELL_TEXT)"
-                                                        ><slot
-                                                            :name="`cell:${column.key}`"
-                                                            :row="row"
-                                                    /></component>
+                                                        ><CellRun
+                                                            :path="pathRun(row, column)"
+                                                            :chosen="isChosen(row)"
+                                                            ><slot
+                                                                :name="`cell:${column.key}`"
+                                                                :row="row" /></CellRun
+                                                    ></component>
                                                     <span
                                                         v-else
                                                         :ref="
@@ -1471,10 +1591,13 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                                 : undefined
                                                         "
                                                         :class="cn(CELL_TEXT, CUT_TEXT_FOCUS)"
-                                                        ><slot
-                                                            :name="`cell:${column.key}`"
-                                                            :row="row"
-                                                    /></span>
+                                                        ><CellRun
+                                                            :path="pathRun(row, column)"
+                                                            :chosen="isChosen(row)"
+                                                            ><slot
+                                                                :name="`cell:${column.key}`"
+                                                                :row="row" /></CellRun
+                                                    ></span>
                                                 </template>
                                                 <template #content>{{
                                                     cutText.get(cellId(row, column))
@@ -1487,9 +1610,19 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                 data-slot="data-table-row-link"
                                                 :aria-label="linkLabel(row)"
                                                 :class="ROW_LINK"
+                                                ><CellRun
+                                                    :path="pathRun(row, column)"
+                                                    :chosen="isChosen(row)"
+                                                    ><slot
+                                                        :name="`cell:${column.key}`"
+                                                        :row="row" /></CellRun
+                                            ></component>
+                                            <CellRun
+                                                v-else
+                                                :path="pathRun(row, column)"
+                                                :chosen="isChosen(row)"
                                                 ><slot :name="`cell:${column.key}`" :row="row"
-                                            /></component>
-                                            <slot v-else :name="`cell:${column.key}`" :row="row" />
+                                            /></CellRun>
                                             <template v-if="$slots['expand-icon']" #expand-icon>
                                                 <slot name="expand-icon" />
                                             </template>

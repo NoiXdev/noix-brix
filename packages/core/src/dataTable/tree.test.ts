@@ -119,9 +119,42 @@ describe('treeKeyAction', () => {
         expect(treeKeyAction('ArrowLeft', leafRoot)).toBeNull();
     });
 
+    // Fails if: a right-to-left page keeps the physical keys (the treegrid pattern mirrors them).
+    it('mirrors the side arrows for a right-to-left reading direction', () => {
+        expect(treeKeyAction('ArrowLeft', closed, 'rtl')).toBe('open');
+        expect(treeKeyAction('ArrowLeft', open, 'rtl')).toBe('first-child');
+        expect(treeKeyAction('ArrowRight', open, 'rtl')).toBe('close');
+        expect(treeKeyAction('ArrowRight', closed, 'rtl')).toBe('parent');
+        expect(treeKeyAction('ArrowRight', closed, 'ltr')).toBe('open');
+        expect(treeKeyAction('ArrowLeft', open, 'ltr')).toBe('close');
+    });
+
     it('has nothing to say about any other key', () => {
         for (const key of ['ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', ' ', 'Escape']) {
             expect(treeKeyAction(key, closed)).toBeNull();
         }
+    });
+});
+
+describe('treeRows on a deep chain', () => {
+    // Fails if: the cycle walk or the drawing recurses or walks to the root once per row, which
+    // overflowed the stack on a chain of five thousand rows.
+    it('draws a chain of twenty thousand rows without overflowing', () => {
+        const chain = Array.from({ length: 20000 }, (_, i) => ({
+            id: i,
+            p: i === 0 ? null : i - 1,
+        }));
+        const open = new Set(chain.map((r) => r.id));
+        const out = treeRows(chain, keyOf, parentOf, open);
+        expect(out).toHaveLength(20000);
+        expect(out.at(-1)!.level).toBe(20000);
+    });
+
+    it('still breaks a long cycle at its first row', () => {
+        const ring = Array.from({ length: 5000 }, (_, i) => ({ id: i, p: i === 0 ? 4999 : i - 1 }));
+        const out = treeRows(ring, keyOf, parentOf, new Set(ring.map((r) => r.id)));
+        expect(out[0]!.key).toBe(0);
+        expect(out[0]!.level).toBe(1);
+        expect(out).toHaveLength(5000);
     });
 });

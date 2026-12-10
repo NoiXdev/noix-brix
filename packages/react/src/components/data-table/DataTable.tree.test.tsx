@@ -154,11 +154,14 @@ describe('DataTable tree rows', () => {
         ).toHaveLength(1);
     });
 
-    it('draws the caret as a pointer target only, and an empty room for a leaf', () => {
-        mountTree({ openKeys: [1, 2] });
+    // Fails if: the caret leaves the accessibility tree or goes unnamed, so a touch, switch or
+    // voice-control user has no control that opens a branch.
+    it('draws the caret as a named control out of the tab order, and an empty room for a leaf', () => {
+        mountTree({ openKeys: [1, 2], rowLabel: (r) => r.name });
         const c = caret('Disc brakes');
         expect(c.getAttribute('tabindex')).toBe('-1');
-        expect(c.getAttribute('aria-hidden')).toBe('true');
+        expect(c.hasAttribute('aria-hidden')).toBe(false);
+        expect(c.getAttribute('aria-label')).toBe('Collapse Disc brakes');
         expect(c.hasAttribute('aria-expanded')).toBe(false);
         expect(treeCell('Brake pads, resin').querySelector('button')).toBeNull();
         expect(
@@ -319,5 +322,211 @@ describe('DataTable tree rows', () => {
     it('turns its carets with the expand glyph the caller gives', () => {
         mountTree({ openKeys: [1], expandIcon: <i data-testid="own-glyph" /> });
         expect(caret('Brakes').querySelector('[data-testid="own-glyph"]')).not.toBeNull();
+    });
+});
+
+// The flat table in the shapes the first pin does not reach, each generated at the stream's base
+// (006bf3cc) before the tree existed and held since: grouping with a folded group, `flush` with a
+// row menu and selection, a row link, the column menu, loading and empty.
+describe('DataTable without tree rows, in its other shapes', () => {
+    function pinOf(props: Partial<DataTableProps<Part>>) {
+        const view = render(
+            <DataTable<Part>
+                columns={columns}
+                rows={parts.slice(0, 3)}
+                rowKey={(r) => r.id}
+                visibleKeys={['name', 'stock']}
+                sort={null}
+                columnMenu={false}
+                cells={cells}
+                {...props}
+            />,
+        );
+        return view.container.innerHTML.replace(
+            /«[^»]*»|:r[0-9a-z]+:|_r_[0-9a-z]+_|radix-[\w:-]+/g,
+            'ID',
+        );
+    }
+
+    it('draws a grouped table with a folded group as it did', () => {
+        expect(
+            pinOf({
+                groupKey: (r) => (r.id === 1 ? 'top' : 'under'),
+                collapsedGroups: ['under'],
+                group: ({ groupKey }) => <b>{groupKey}</b>,
+            }),
+        ).toMatchInlineSnapshot(
+            `"<div data-testid="data-table" class="flex flex-col gap-3"><div data-slot="table-container" class="relative -my-1 w-full overflow-x-auto py-1"><table data-slot="table" class="w-full caption-bottom text-[12.5px]"><thead data-slot="table-header" class="[&amp;_tr]:border-b"><tr data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors"><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0">Part</th><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 text-right">Stock</th></tr></thead><tbody data-slot="table-body" class="[&amp;_tr:last-child]:border-0"><tr data-testid="data-table-group" data-group-key="top" data-slot="table-row" class="data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors bg-primary/5 hover:bg-primary/10 cursor-pointer"><td colspan="2" data-slot="table-cell" class="px-2.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 py-2"><div class="flex items-center gap-2"><button aria-label="Collapse group" type="button" aria-expanded="true" class="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex size-5 shrink-0 items-center justify-center rounded outline-none focus-visible:ring-2 focus-visible:ring-offset-2"><span data-testid="expand-caret-glyph" class="inline-flex transition-transform rotate-90"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true" stroke-width="2" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" focusable="false" class="size-3.5"><path d="m9 18 6-6-6-6"></path></svg></span></button><b>top</b></div></td></tr><tr data-testid="data-table-row" data-row-key="1" data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors"><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><span>Brakes</span></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right"><span>30</span></td></tr><tr data-testid="data-table-group" data-group-key="under" data-slot="table-row" class="data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors bg-primary/5 hover:bg-primary/10 cursor-pointer"><td colspan="2" data-slot="table-cell" class="px-2.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 py-2"><div class="flex items-center gap-2"><button aria-label="Expand group" type="button" aria-expanded="false" class="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex size-5 shrink-0 items-center justify-center rounded outline-none focus-visible:ring-2 focus-visible:ring-offset-2"><span data-testid="expand-caret-glyph" class="inline-flex transition-transform"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true" stroke-width="2" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" focusable="false" class="size-3.5"><path d="m9 18 6-6-6-6"></path></svg></span></button><b>under</b></div></td></tr></tbody></table></div></div>"`,
+        );
+    });
+
+    it('draws a flush table with a row menu and selection as it did', () => {
+        expect(
+            pinOf({
+                flush: true,
+                selectedKeys: [1],
+                rowLabel: (r) => r.name,
+                rowActions: () => [{ label: 'Reorder', handler: () => undefined }],
+            }),
+        ).toMatchInlineSnapshot(
+            `"<div data-testid="data-table" class="flex flex-col gap-0"><div data-slot="table-container" class="relative -my-1 w-full overflow-x-auto py-1 border-t border-border"><table data-slot="table" class="w-full caption-bottom text-[12.5px] [&amp;_td:first-child]:pl-4 [&amp;_td:last-child]:pr-4 [&amp;_th:first-child]:pl-4 [&amp;_th:last-child]:pr-4"><thead data-slot="table-header" class="[&amp;_tr]:border-b"><tr data-slot="table-row" class="data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors bg-muted/50 hover:bg-muted/50"><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 w-px"><button type="button" role="checkbox" aria-checked="mixed" data-state="indeterminate" value="on" data-testid="data-table-select-all" aria-label="Select all rows on this page" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"><span data-state="indeterminate" class="text-primary-foreground" style="pointer-events: none;"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12h12"></path></svg></span></button></th><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0">Part</th><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 text-right">Stock</th><th data-testid="data-table-actions-head" data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 w-px sticky right-0 bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]"><span class="sr-only">Actions</span></th></tr></thead><tbody data-slot="table-body" class="[&amp;_tr:last-child]:border-0"><tr data-testid="data-table-row" data-row-key="1" data-state="selected" data-slot="table-row" class="hover:bg-muted/50 has-aria-expanded:bg-muted/50 border-b transition-colors data-[state=selected]:bg-muted/50"><td data-selection-cell="" data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px"><button type="button" role="checkbox" aria-checked="true" data-state="checked" value="on" data-testid="data-table-select-1" aria-label="Select Brakes" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"><span data-state="checked" class="text-primary-foreground" style="pointer-events: none;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 h-3.5 w-3.5"><path d="m5 12 5 5 9-10"></path></svg></span></button></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><span>Brakes</span></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right"><span>30</span></td><td data-actions-cell="" data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right sticky right-0 bg-card [tr:hover&gt;&amp;]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] [tr[data-state=selected]&gt;&amp;]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]"><span data-slot="row-actions" class="inline-flex"><button data-testid="data-table-row-menu-1" aria-label="Actions for Brakes" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2" type="button" id="ID" aria-haspopup="menu" aria-expanded="false" data-state="closed">⋮</button></span></td></tr><tr data-testid="data-table-row" data-row-key="2" data-slot="table-row" class="hover:bg-muted/50 has-aria-expanded:bg-muted/50 border-b transition-colors data-[state=selected]:bg-muted/50"><td data-selection-cell="" data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px"><button type="button" role="checkbox" aria-checked="false" data-state="unchecked" value="on" data-testid="data-table-select-2" aria-label="Select Disc brakes" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"></button></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><span>Disc brakes</span></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right"><span>30</span></td><td data-actions-cell="" data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right sticky right-0 bg-card [tr:hover&gt;&amp;]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] [tr[data-state=selected]&gt;&amp;]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]"><span data-slot="row-actions" class="inline-flex"><button data-testid="data-table-row-menu-2" aria-label="Actions for Disc brakes" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2" type="button" id="ID" aria-haspopup="menu" aria-expanded="false" data-state="closed">⋮</button></span></td></tr><tr data-testid="data-table-row" data-row-key="3" data-slot="table-row" class="hover:bg-muted/50 has-aria-expanded:bg-muted/50 border-b transition-colors data-[state=selected]:bg-muted/50"><td data-selection-cell="" data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px"><button type="button" role="checkbox" aria-checked="false" data-state="unchecked" value="on" data-testid="data-table-select-3" aria-label="Select Brake pads, resin" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"></button></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><span>Brake pads, resin</span></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right"><span>24</span></td><td data-actions-cell="" data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right sticky right-0 bg-card [tr:hover&gt;&amp;]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] [tr[data-state=selected]&gt;&amp;]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]"><span data-slot="row-actions" class="inline-flex"><button data-testid="data-table-row-menu-3" aria-label="Actions for Brake pads, resin" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2" type="button" id="ID" aria-haspopup="menu" aria-expanded="false" data-state="closed">⋮</button></span></td></tr></tbody></table></div></div>"`,
+        );
+    });
+
+    it('draws a table of row links as it did', () => {
+        expect(
+            pinOf({ rowHref: (r) => `/parts/${r.id}`, rowActivatable: true }),
+        ).toMatchInlineSnapshot(
+            `"<div data-testid="data-table" class="flex flex-col gap-3"><div data-slot="table-container" class="relative -my-1 w-full overflow-x-auto py-1"><table data-slot="table" class="w-full caption-bottom text-[12.5px]"><thead data-slot="table-header" class="[&amp;_tr]:border-b"><tr data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors"><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0">Part</th><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 text-right">Stock</th></tr></thead><tbody data-slot="table-body" class="[&amp;_tr:last-child]:border-0"><tr data-testid="data-table-row" data-body-row="" data-row-key="1" tabindex="0" data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><a href="/parts/1" data-slot="data-table-row-link" class="rounded-[5px] no-underline underline-offset-[3px] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"><span>Brakes</span></a></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right"><span>30</span></td></tr><tr data-testid="data-table-row" data-body-row="" data-row-key="2" tabindex="-1" data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><a href="/parts/2" data-slot="data-table-row-link" class="rounded-[5px] no-underline underline-offset-[3px] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"><span>Disc brakes</span></a></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right"><span>30</span></td></tr><tr data-testid="data-table-row" data-body-row="" data-row-key="3" tabindex="-1" data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><a href="/parts/3" data-slot="data-table-row-link" class="rounded-[5px] no-underline underline-offset-[3px] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"><span>Brake pads, resin</span></a></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right"><span>24</span></td></tr></tbody></table></div></div>"`,
+        );
+    });
+
+    it('draws the column menu as it did', () => {
+        expect(pinOf({ columnMenu: true })).toMatchInlineSnapshot(
+            `"<div data-testid="data-table" class="flex flex-col gap-3"><div data-testid="data-table-toolbar" class="flex flex-wrap items-center gap-2 justify-end"><button type="button" data-testid="column-menu-trigger" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border bg-clip-padding font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5" id="ID" aria-haspopup="dialog" aria-expanded="false" data-state="closed"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path><path d="M15 3v18"></path></svg><span>Columns</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 text-muted-foreground"><path d="m6 9 6 6 6-6"></path></svg></button></div><div data-slot="table-container" class="relative -my-1 w-full overflow-x-auto py-1"><table data-slot="table" class="w-full caption-bottom text-[12.5px]"><thead data-slot="table-header" class="[&amp;_tr]:border-b"><tr data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors"><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0">Part</th><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 text-right">Stock</th></tr></thead><tbody data-slot="table-body" class="[&amp;_tr:last-child]:border-0"><tr data-testid="data-table-row" data-row-key="1" data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors"><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><span>Brakes</span></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right"><span>30</span></td></tr><tr data-testid="data-table-row" data-row-key="2" data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors"><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><span>Disc brakes</span></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right"><span>30</span></td></tr><tr data-testid="data-table-row" data-row-key="3" data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors"><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><span>Brake pads, resin</span></td><td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right"><span>24</span></td></tr></tbody></table></div></div>"`,
+        );
+    });
+
+    it('draws a loading table as it did', () => {
+        expect(pinOf({ loading: true, rows: [] })).toMatchInlineSnapshot(
+            `"<div data-testid="data-table" class="flex flex-col gap-3"><div data-slot="table-container" class="relative -my-1 w-full overflow-x-auto py-1"><table data-slot="table" aria-busy="true" class="w-full caption-bottom text-[12.5px]"><thead data-slot="table-header" class="[&amp;_tr]:border-b"><tr data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors"><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0">Part</th><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 text-right">Stock</th></tr></thead><tbody data-slot="table-body" class="[&amp;_tr:last-child]:border-0 opacity-60 transition-opacity"><tr data-testid="data-table-loading" data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors"><td colspan="2" data-slot="table-cell" class="[&amp;:has([role=checkbox])]:pr-0 text-foreground p-4 align-middle text-sm whitespace-nowrap"><div data-slot="table-empty" data-state="loading" role="status" class="flex items-center justify-center gap-2 py-10 text-muted-foreground"><span aria-hidden="true" class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"></span>Loading data…</div></td></tr></tbody></table></div></div>"`,
+        );
+    });
+
+    it('draws an empty table as it did', () => {
+        expect(pinOf({ rows: [] })).toMatchInlineSnapshot(
+            `"<div data-testid="data-table" class="flex flex-col gap-3"><div data-slot="table-container" class="relative -my-1 w-full overflow-x-auto py-1"><table data-slot="table" class="w-full caption-bottom text-[12.5px]"><thead data-slot="table-header" class="[&amp;_tr]:border-b"><tr data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors"><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0">Part</th><th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 text-right">Stock</th></tr></thead><tbody data-slot="table-body" class="[&amp;_tr:last-child]:border-0"><tr data-testid="data-table-empty" data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors"><td colspan="2" data-slot="table-cell" class="[&amp;:has([role=checkbox])]:pr-0 text-foreground p-4 align-middle text-sm whitespace-nowrap"><div data-slot="table-empty" data-state="empty" role="status" class="flex items-center justify-center gap-2 py-10"><span class="text-muted-foreground">No entries</span></div></td></tr></tbody></table></div></div>"`,
+        );
+    });
+});
+
+describe('DataTable tree rows: names, keys and the flat path', () => {
+    // Fails if: the caret goes unnamed without `rowLabel`, or keeps its name when the row turns.
+    it('names the caret Expand or Collapse, with the row when the table can name it', () => {
+        const view = mountTree({ openKeys: [] });
+        expect(caret('Brakes').getAttribute('aria-label')).toBe('Expand');
+        view.update({ openKeys: [1], rowLabel: (r) => r.name });
+        expect(caret('Brakes').getAttribute('aria-label')).toBe('Collapse Brakes');
+        expect(caret('Disc brakes').getAttribute('aria-label')).toBe('Expand Disc brakes');
+    });
+
+    // Fails if: a press on the caret leaves the focus on the caret instead of the row.
+    it('keeps the focus on the row after a press on its caret', () => {
+        mountTree({ openKeys: [1] });
+        act(() => caret('Disc brakes').click());
+        expect(document.activeElement).toBe(row('Disc brakes'));
+    });
+
+    // Fails if: a name given to the table stays on the outer box, where the treegrid is unnamed.
+    it('puts the name a tree table is given on its treegrid', () => {
+        mountTree({ 'aria-label': 'Parts on the shelf' });
+        expect(table().getAttribute('aria-label')).toBe('Parts on the shelf');
+        expect(
+            document.querySelector('[data-testid="data-table"]')!.hasAttribute('aria-label'),
+        ).toBe(false);
+    });
+
+    it('puts aria-labelledby on the treegrid too, and leaves a flat table as it was', () => {
+        const view = mountTree({ 'aria-labelledby': 'shelf-heading' });
+        const root = () => document.querySelector('[data-testid="data-table"]')!;
+        expect(table().getAttribute('aria-labelledby')).toBe('shelf-heading');
+        expect(root().hasAttribute('aria-labelledby')).toBe(false);
+        // A table that is not a tree keeps the name where it always landed: its outer box.
+        view.update({ 'aria-labelledby': 'shelf-heading', parentKey: undefined });
+        expect(root().getAttribute('aria-labelledby')).toBe('shelf-heading');
+        expect(table().hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    // Fails if: a tree table with no name says nothing in development.
+    it('warns in development when a tree table has no name', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        try {
+            mountTree();
+            expect(warn.mock.calls.some((c) => String(c[0]).includes('treegrid'))).toBe(true);
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
+    // Fails if: the role is written round a skeleton or an empty row, which have no tree rows.
+    it('is a treegrid only while it draws rows', () => {
+        const view = mountTree({ loading: true, rows: [] });
+        expect(table().hasAttribute('role')).toBe(false);
+        view.update({ rows: [] });
+        expect(table().hasAttribute('role')).toBe(false);
+        view.update({});
+        expect(table().getAttribute('role')).toBe('treegrid');
+    });
+
+    // Fails if: a held ArrowRight opens a whole branch, one level per repeat.
+    it('ignores a held side arrow for opening and closing, but moves on a held one', () => {
+        const onOpenKeysChange = vi.fn();
+        mountTree({ openKeys: [1], onOpenKeysChange });
+        key(row('Disc brakes'), 'ArrowRight', { repeat: true });
+        key(row('Brakes'), 'ArrowLeft', { repeat: true });
+        expect(onOpenKeysChange).not.toHaveBeenCalled();
+        act(() => row('Disc brakes').focus());
+        key(row('Disc brakes'), 'ArrowLeft', { repeat: true });
+        expect(document.activeElement).toBe(row('Brakes'));
+    });
+
+    // Fails if: a right-to-left page keeps the physical keys, so ArrowRight opens against the
+    // reading direction.
+    it('follows the reading direction: in a right-to-left page ArrowLeft opens', () => {
+        document.documentElement.setAttribute('dir', 'rtl');
+        try {
+            const onOpenKeysChange = vi.fn();
+            const view = mountTree({ openKeys: [1], onOpenKeysChange });
+            key(row('Disc brakes'), 'ArrowRight');
+            expect(onOpenKeysChange).not.toHaveBeenCalled();
+            key(row('Disc brakes'), 'ArrowLeft');
+            expect(onOpenKeysChange).toHaveBeenLastCalledWith([1, 2]);
+            view.update({ openKeys: [1], onOpenKeysChange });
+            key(row('Brakes'), 'ArrowRight');
+            expect(onOpenKeysChange).toHaveBeenLastCalledWith([]);
+        } finally {
+            document.documentElement.removeAttribute('dir');
+        }
+    });
+
+    it('keeps the physical keys in a left-to-right page', () => {
+        document.documentElement.setAttribute('dir', 'ltr');
+        try {
+            const onOpenKeysChange = vi.fn();
+            mountTree({ openKeys: [1], onOpenKeysChange });
+            key(row('Disc brakes'), 'ArrowLeft');
+            expect(document.activeElement).toBe(row('Brakes'));
+            key(row('Disc brakes'), 'ArrowRight');
+            expect(onOpenKeysChange).toHaveBeenLastCalledWith([1, 2]);
+        } finally {
+            document.documentElement.removeAttribute('dir');
+        }
+    });
+
+    // Fails if: the path is a sibling of the label that cannot shrink, so a long path paints over
+    // the next cell; it is part of the label's own run of text and is cut with it.
+    it('draws the flat path inside the label, in the cut text of a truncating column', () => {
+        const view = mountTree({ treeFlat: true, rowPath: pathOf });
+        const pad = row('Brake pads, resin');
+        const label = pad.querySelector('[data-slot="data-table-tree-label"]')!;
+        const path = pad.querySelector('[data-slot="data-table-tree-path"]')!;
+        expect(label.contains(path)).toBe(true);
+        expect(label.firstElementChild).toBe(path);
+        // The row says its path once, in `aria-description`; the drawn copy is not read again.
+        expect(path.getAttribute('aria-hidden')).toBe('true');
+        expect(path.className).not.toContain('shrink-0');
+        expect(path.className).not.toContain('whitespace-pre');
+        expect(label.textContent).toBe('Brakes / Disc brakes / Brake pads, resin');
+
+        view.unmount();
+        mountTree({
+            treeFlat: true,
+            rowPath: pathOf,
+            columns: [{ key: 'name', label: 'Part', truncate: true }, columns[1]!],
+        });
+        const cutRow = row('Brake pads, resin');
+        const cutText = cutRow.querySelector('[data-slot="data-table-cell-text"]')!;
+        expect(cutText.querySelector('[data-slot="data-table-tree-path"]')).not.toBeNull();
+        expect(cutText.textContent).toBe('Brakes / Disc brakes / Brake pads, resin');
     });
 });

@@ -683,6 +683,7 @@ export function DataTableView() {
                                     onVisibleKeysChange={setShelfVisible}
                                     openKeys={shelfOpen}
                                     onOpenKeysChange={setShelfOpen}
+                                    aria-label="Parts on the shelf"
                                     selectedKeys={shelfChosen}
                                     onSelectedKeysChange={setShelfChosen}
                                     sort={noSort}

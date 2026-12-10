@@ -11,6 +11,10 @@ export interface UiLabels {
     tableExpandRow: string;
     /** A row's caret while the row's panel is open. */
     tableCollapseRow: string;
+    /** A tree row's caret while its children are hidden, when the table can name the row; `{row}` is filled in. */
+    tableExpandRowNamed: string;
+    /** A tree row's caret while its children are drawn, when the table can name the row; `{row}` is filled in. */
+    tableCollapseRowNamed: string;
     /** A group header's caret while the group is folded. */
     tableExpandGroup: string;
     /** A group header's caret while the group is open. */
@@ -747,6 +751,8 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
     tableCollapseRow: 'Collapse',
+    tableExpandRowNamed: 'Expand {row}',
+    tableCollapseRowNamed: 'Collapse {row}',
     tableExpandGroup: 'Expand group',
     tableCollapseGroup: 'Collapse group',
     tableActions: 'Actions',

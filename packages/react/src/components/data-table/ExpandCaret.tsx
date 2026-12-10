@@ -9,8 +9,8 @@ export type ExpandCaretProps = Omit<ComponentPropsWithRef<'button'>, 'children'>
     /** The glyph (the Vue `#icon` slot). Defaults to a chevron pointing right, which turns down when open. */
     icon?: ReactNode;
     /**
-     * Whether the caret is a control of its own. `false` takes it out of the tab order and the
-     * accessibility tree and leaves the open state to the element around it.
+     * Whether the caret is a tab stop that says its own state. `false` takes it out of the tab
+     * order and leaves the open state to the element around it; it is still a button.
      */
     focusable?: boolean;
 };
@@ -35,9 +35,11 @@ export type ExpandCaretProps = Omit<ComponentPropsWithRef<'button'>, 'children'>
  * The glyph is the `icon` node (ADR 0013). The turn belongs to the wrapper around it and not
  * to the chevron, so a glyph of the caller's turns with the state too.
  *
- * `focusable: false` makes it a pointer target only, for a place where the element around it
- * carries the state and the keys (a tree row of `DataTable`): `tabIndex` -1, `aria-hidden`, and
- * no `aria-expanded`, which the row says instead. The chevron still turns.
+ * `focusable: false` takes it out of the tab sequence, for a place where the element around it
+ * carries the state and the keys (a tree row of `DataTable`): `tabIndex` -1 and no
+ * `aria-expanded`, which the element around it says instead. It stays a named button in the
+ * accessibility tree, so a reader with no arrow keys (touch, a switch, voice control) still has a
+ * control to press. The chevron still turns.
  */
 export function ExpandCaret({
     expanded,
@@ -49,7 +51,7 @@ export function ExpandCaret({
     return (
         <button
             {...rest}
-            {...(focusable ? {} : { tabIndex: -1, 'aria-hidden': true })}
+            {...(focusable ? {} : { tabIndex: -1 })}
             type="button"
             aria-expanded={focusable ? expanded : undefined}
             className={cn(
