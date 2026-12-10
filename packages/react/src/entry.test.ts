@@ -117,6 +117,7 @@ describe('the root barrel', () => {
             'SESSION_KEEPALIVE_MS',
             'SESSION_MARGIN_MS',
             'SESSION_WARNING_MS',
+            'SaveBar',
             'SearchField',
             'SearchSelect',
             'Section',

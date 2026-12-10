@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "family": "save-bar",
+  "title": "Save bar",
+  "group": "Controls",
+  "summary": "A docked bar at a form's foot: unsaved changes, saving, saved and an error, with the save buttons.",
+  "playground": {
+    "vue": "/save-bar",
+    "react": "/save-bar"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SaveBar",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The bar at the foot of a form that says its changes are not saved and offers to save them. Put it last in a `SettingsCard`'s `footer`, inside the `<form>`: it is `sticky` to the viewport's bottom edge (layer 10) while the card runs past it, and rounds the card's lower corners.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "state",
+            "type": "'clean' | 'dirty' | 'saving' | 'saved' | 'error'",
+            "required": true,
+            "default": null,
+            "description": "What the form is doing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Why saving failed, read after \"Could not save:\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "saveAndClose",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws \"Save and close\" beside Save.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "savedFor",
+            "type": "number",
+            "required": false,
+            "default": "2000",
+            "description": "How long, in ms, the bar says \"Saved\" before it leaves.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "discard",
+            "payload": "",
+            "description": "Discard was pressed.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Input, SaveBar, SettingsCard, SettingsRow } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst name = ref('Spoke & Chain');\nconst state = ref<'clean' | 'dirty' | 'saving'>('clean');\n</script>\n\n<template>\n    <form @submit.prevent=\"state = 'saving'\">\n        <SettingsCard title=\"Workshop\">\n            <SettingsRow v-slot=\"{ attrs }\" label=\"Workshop name\">\n                <Input v-bind=\"attrs\" v-model=\"name\" @input=\"state = 'dirty'\" />\n            </SettingsRow>\n            <template #footer>\n                <SaveBar :state=\"state\" @discard=\"state = 'clean'\" />\n            </template>\n        </SettingsCard>\n    </form>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SaveBar",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The bar at the foot of a form that says its changes are not saved and offers to save them. Put it last in a `SettingsCard`'s `footer`, inside the `<form>`: it is `sticky` to the viewport's bottom edge (layer 10) while the card runs past it, and rounds the card's lower corners.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "state",
+            "type": "SaveBarState",
+            "required": true,
+            "default": null,
+            "description": "What the form is doing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Why saving failed, read after \"Could not save:\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "saveAndClose",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws \"Save and close\" beside Save.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "savedFor",
+            "type": "number",
+            "required": false,
+            "default": "2000",
+            "description": "How long, in ms, the bar says \"Saved\" before it leaves.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onDiscard",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "Discard was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { Input, SaveBar, SettingsCard, SettingsRow } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [name, setName] = useState('Spoke & Chain');\n    const [state, setState] = useState<'clean' | 'dirty' | 'saving'>('clean');\n\n    return (\n        <form\n            onSubmit={(event) => {\n                event.preventDefault();\n                setState('saving');\n            }}\n        >\n            <SettingsCard\n                title=\"Workshop\"\n                footer={<SaveBar state={state} onDiscard={() => setState('clean')} />}\n            >\n                <SettingsRow label=\"Workshop name\">\n                    {(field) => (\n                        <Input\n                            {...field.attrs}\n                            value={name}\n                            onChange={(event) => {\n                                setName(event.target.value);\n                                setState('dirty');\n                            }}\n                        />\n                    )}\n                </SettingsRow>\n            </SettingsCard>\n        </form>\n    );\n}\n"
+  }
+}
