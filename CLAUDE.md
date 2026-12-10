@@ -908,28 +908,33 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and twelve sites draw
-it** (re-derived on 2026-12-10, from the grep below; this paragraph said eleven and had missed the
-calendar view, and eight, seven and six before that): `card/Card.vue`,
+**`--foreground/10` is the edge of every panel and card in the catalogue, and twelve declarations
+in eleven files draw it** (re-derived on 2026-12-10, from the grep below; this paragraph named
+`date-picker/DateField.vue` and the small-screen sheet as two more sites after the date field's
+phone calendar had moved onto the dialog's shared sheet, and before that said eleven and had missed
+the calendar view, and eight, seven and six before that): `card/Card.vue`,
 `appearance-picker/AppearancePicker.vue`, `select/SelectContent.vue`,
-`dialog/DialogSurface.vue`, `menu/menuClasses.ts`, `date-picker/DateField.vue`, the small-screen
-sheet, which is a `--popover` panel like the Dialog's and so reads on the same pair,
+`dialog/DialogSurface.vue`, which also draws the small-screen sheet a date field's calendar and a
+dialog's `sheet` are drawn on, a `--popover` panel that reads on the same pair, `menu/menuClasses.ts`,
 `stat-tile/StatTile.vue`, the tile's card, which is a card's edge like `Card`'s,
 `blocking-screen/BlockingScreen.vue`, the overlay's panel, which is the dialog's panel look over a
 darker scrim (that ground is not one of the two rows), `board/boardClasses.ts`, a board card,
 `chart/LineChart.vue`, the crosshair readout, a `--popover` panel, `file-upload/readout.ts`,
 the stored file's row, a card, and `calendar-view/calendarClasses.ts`, the grid's box and the
 agenda's, two declarations that are a card's edge. `grep -rn 'ring-foreground/10' packages/vue/src`
-is the whole list; it prints fourteen more lines, a comment in `menuClasses.ts`, an assertion each
-in `dialog/Dialog.test.ts` and `blocking-screen/BlockingScreen.test.ts`, and eleven snapshot lines
-in `stat-tile/StatTile.test.ts`. It
+is the whole list; it prints twenty-four more lines, a comment in `menuClasses.ts` and
+twenty-three in the suites: eleven snapshot lines in `stat-tile/StatTile.test.ts`, four in
+`dialog/DialogBaseRender.test.ts`, two in `session/SessionDialogs.again.test.ts`, and one each in
+`dialog/Dialog.test.ts`, `dialog/DialogPhone.test.ts`, `blocking-screen/BlockingScreen.test.ts`,
+`board/Board.pointer.test.ts`, `nav/NavSidebar.counts.test.ts` and
+`row-actions/RowActions.test.ts`. It
 has **two** rows because it is a `ring-1`, which Tailwind paints as a box-shadow _outside_ the
 border box: the translucent ink therefore composites over whatever is behind the panel rather
 than over the panel, and is then read on both of its sides. In light mode `--background`,
 `--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
 dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
 (1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
-ring would measure, which is not what any of the eleven sites draws.
+ring would measure, which is not what any of the twelve declarations draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
 wrong first.** `appearance-picker/AppearanceSegment.vue:145` is `ring-foreground/25 … ring-1` on
