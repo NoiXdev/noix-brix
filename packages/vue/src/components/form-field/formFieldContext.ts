@@ -32,3 +32,38 @@ export function injectFormField(): ComputedRef<FormFieldContextValue> | null {
 export function provideNoFormField(): void {
     provide(FORM_FIELD_CONTEXT, null);
 }
+
+/**
+ * A consumer's attributes with the field's own wiring taken out, so that a consumer who binds the
+ * field's `attrs` on a control that reads the field gets the wiring once: `id`, `aria-labelledby`,
+ * `aria-invalid`, `aria-required` and `disabled` are dropped where they carry the field's value,
+ * and the field's ids are dropped from `aria-describedby`, whose other ids stay. Any other value is
+ * the consumer's and is kept. Outside a field the attributes come back as they were.
+ */
+export function withoutFieldWiring<T extends Record<string, unknown>>(
+    attrs: T,
+    field: FormFieldContextValue | null,
+): T {
+    if (!field) return attrs;
+    const kept: Record<string, unknown> = { ...attrs };
+    for (const key of ['id', 'aria-labelledby', 'aria-invalid', 'aria-required'] as const) {
+        const own = field.attrs[key];
+        if (own !== undefined && kept[key] !== undefined && String(kept[key]) === own) {
+            delete kept[key];
+        }
+    }
+    if (field.attrs.disabled && (kept.disabled === true || kept.disabled === '')) {
+        delete kept.disabled;
+    }
+    const given = kept['aria-describedby'];
+    if (typeof given === 'string' && field.describedBy) {
+        const fields = new Set(field.describedBy.split(' '));
+        const rest = given
+            .split(/\s+/)
+            .filter((token) => token !== '' && !fields.has(token))
+            .join(' ');
+        if (rest) kept['aria-describedby'] = rest;
+        else delete kept['aria-describedby'];
+    }
+    return kept as T;
+}

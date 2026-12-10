@@ -50,7 +50,8 @@ import { FORM_FIELD_CONTEXT } from './formFieldContext';
  * injection key. `TimePicker`, `ColourPicker`, `IconPicker` and `PinField` draw their own label,
  * hint and error when they stand alone; inside a `FormField` each takes the field's wiring instead
  * and draws none of its own, and hides the field from everything inside it. Every other control in
- * the catalogue expects one.
+ * the catalogue expects one. These four wire themselves, so they need no `v-bind="attrs"`, and
+ * binding it on them as well is harmless: what the field supplies is taken once.
  *
  * The `id` prop only fixes the value the slot receives (for an external `<label for>` or a
  * test hook); it does not put the id on anything. Without it one is generated.

@@ -23,3 +23,38 @@ export interface FormFieldContextValue extends FormFieldSlotProps {
 export function useFormFieldContext(): FormFieldContextValue | null {
     return useContext(FormFieldContext);
 }
+
+/**
+ * A consumer's props with the field's own wiring taken out, so that a consumer who spreads the
+ * field's `attrs` on a control that reads the field gets the wiring once: `id`, `aria-labelledby`,
+ * `aria-invalid`, `aria-required` and `disabled` are dropped where they carry the field's value,
+ * and the field's ids are dropped from `aria-describedby`, whose other ids stay. Any other value is
+ * the consumer's and is kept. Outside a field the props come back as they were.
+ */
+export function withoutFieldWiring<T extends object>(
+    attrs: T,
+    field: FormFieldContextValue | null,
+): T {
+    if (!field) return attrs;
+    const kept: Record<string, unknown> = { ...(attrs as Record<string, unknown>) };
+    for (const key of ['id', 'aria-labelledby', 'aria-invalid', 'aria-required'] as const) {
+        const own = field.attrs[key];
+        if (own !== undefined && kept[key] !== undefined && String(kept[key]) === own) {
+            delete kept[key];
+        }
+    }
+    if (field.attrs.disabled && (kept.disabled === true || kept.disabled === '')) {
+        delete kept.disabled;
+    }
+    const given = kept['aria-describedby'];
+    if (typeof given === 'string' && field.describedBy) {
+        const fields = new Set(field.describedBy.split(' '));
+        const rest = given
+            .split(/\s+/)
+            .filter((token) => token !== '' && !fields.has(token))
+            .join(' ');
+        if (rest) kept['aria-describedby'] = rest;
+        else delete kept['aria-describedby'];
+    }
+    return kept as T;
+}

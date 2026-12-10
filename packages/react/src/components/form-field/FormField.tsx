@@ -130,7 +130,8 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
  * private context. `TimePicker`, `ColourPicker`, `IconPicker` and `PinField` draw their own label,
  * hint and error when they stand alone; inside a `FormField` each takes the field's wiring instead
  * and draws none of its own, and hides the field from everything inside it. Every other control in
- * the catalogue expects one.
+ * the catalogue expects one. These four wire themselves, so they need no `{...field.attrs}`, and
+ * spreading it on them as well is harmless: what the field supplies is taken once.
  *
  * The `id` prop only fixes the value the control receives (for an external `<label htmlFor>` or
  * a test hook); it does not put the id on anything. Without it one comes from `useId`.
