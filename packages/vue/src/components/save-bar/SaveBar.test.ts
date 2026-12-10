@@ -1,5 +1,6 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { h } from 'vue';
 import SaveBar from './SaveBar.vue';
 
 enableAutoUnmount(afterEach);
@@ -42,14 +43,45 @@ describe('SaveBar', () => {
         ]);
     });
 
-    it('says which submit was pressed', () => {
-        const wrapper = bar('dirty', { saveAndClose: true });
-        const [discard, saveClose, save] = wrapper.findAll('button');
+    it('makes Save the default button and says which button submitted', async () => {
+        const submitters: (string | undefined)[] = [];
+        const wrapper = mount(
+            {
+                render: () =>
+                    h(
+                        'form',
+                        {
+                            onSubmit: (event: SubmitEvent) => {
+                                event.preventDefault();
+                                submitters.push((event.submitter as HTMLButtonElement)?.value);
+                            },
+                        },
+                        [
+                            h('input', { name: 'workshop' }),
+                            h(SaveBar, { state: 'dirty', saveAndClose: true }),
+                        ],
+                    ),
+            },
+            { attachTo: document.body },
+        );
+        const form = wrapper.get('form').element as HTMLFormElement;
+        // The default button, which Enter in a field presses, is the first submit in tree order.
+        expect(form.querySelector<HTMLButtonElement>('[type="submit"]')!.value).toBe('save');
+        const visible = wrapper.findAll('button').filter((button) => !button.element.hidden);
+        expect(visible.map((button) => button.text())).toEqual([
+            'Discard',
+            'Save and close',
+            'Save',
+        ]);
+        const [discard, saveClose, save] = visible;
         expect(discard!.attributes('type')).toBe('button');
+        expect(saveClose!.attributes('type')).toBe('button');
         expect(save!.attributes()).toMatchObject({ type: 'submit', name: 'intent', value: 'save' });
-        expect(saveClose!.attributes()).toMatchObject({ type: 'submit', name: 'intent' });
-        expect(saveClose!.attributes('value')).toBe('save-close');
-        expect(saveClose!.text()).toBe('Save and close');
+        const request = vi.spyOn(form, 'requestSubmit');
+        await saveClose!.trigger('click');
+        expect(request).toHaveBeenCalledTimes(1);
+        await save!.trigger('click');
+        expect(submitters).toEqual(['save-close', 'save']);
     });
 
     it('emits discard', async () => {
@@ -58,15 +90,55 @@ describe('SaveBar', () => {
         expect(wrapper.emitted('discard')).toHaveLength(1);
     });
 
-    it('disables every button while saving', () => {
+    it('keeps the submits focusable and busy while saving, and disables Discard', () => {
         const wrapper = bar('saving', { saveAndClose: true });
-        const buttons = wrapper.findAll('button');
+        const buttons = wrapper.findAll('button').filter((button) => !button.element.hidden);
         expect(buttons).toHaveLength(3);
-        for (const button of buttons) expect(button.attributes('disabled')).toBeDefined();
+        expect(buttons[0]!.attributes('disabled')).toBeDefined();
+        for (const button of buttons.slice(1)) {
+            expect(button.attributes('disabled')).toBeUndefined();
+            expect(button.attributes('aria-disabled')).toBe('true');
+            expect(button.attributes('aria-busy')).toBe('true');
+        }
         const status = wrapper.get('[role="status"]');
         expect(status.text()).toBe('Saving…');
         expect(status.find('svg').attributes('aria-hidden')).toBe('true');
         expect(status.find('[role="status"] [role="status"]').exists()).toBe(false);
+    });
+
+    it('never drops the focus to the page when the pressed button leaves', async () => {
+        const wrapper = mount(SaveBar, { props: { state: 'dirty' }, attachTo: document.body });
+        const save = wrapper.findAll('button').at(-1)!.element as HTMLButtonElement;
+        save.focus();
+        await wrapper.setProps({ state: 'saving' });
+        expect(document.activeElement).toBe(save);
+        await wrapper.setProps({ state: 'saved' });
+        expect(document.activeElement).toBe(wrapper.element);
+        expect(wrapper.attributes('tabindex')).toBe('-1');
+    });
+
+    it('lets the buttons wrap and pads by the safe area', () => {
+        const wrapper = bar('dirty');
+        expect(wrapper.classes()).toContain('pb-[calc(0.625rem+env(safe-area-inset-bottom))]');
+        const buttons = wrapper.get('button').element.parentElement!;
+        expect([...buttons.classList]).toEqual(
+            expect.arrayContaining(['flex-wrap', 'justify-end']),
+        );
+    });
+
+    it('takes a name of your own for the region', () => {
+        const wrapper = mount(SaveBar, {
+            props: { state: 'dirty' },
+            attrs: { 'aria-label': 'Opening hours: unsaved changes' },
+        });
+        expect(wrapper.get('[role="region"]').attributes('aria-label')).toBe(
+            'Opening hours: unsaved changes',
+        );
+    });
+
+    it('marks the status line with a slot of its own', () => {
+        const wrapper = bar('dirty');
+        expect(wrapper.get('[role="status"]').attributes('data-slot')).toBe('save-bar-status');
     });
 
     it('keeps the changes on error and offers a retry', () => {
@@ -104,13 +176,28 @@ describe('SaveBar', () => {
         const wrapper = bar('saved', { savedFor: 500 });
         await vi.advanceTimersByTimeAsync(400);
         await wrapper.setProps({ state: 'dirty' });
-        await vi.advanceTimersByTimeAsync(200);
-        expect(wrapper.find('[role="region"]').exists()).toBe(true);
+        await vi.advanceTimersByTimeAsync(50);
         await wrapper.setProps({ state: 'saved' });
-        await vi.advanceTimersByTimeAsync(499);
+        // The first timer would have fired at 500; only a cleared one leaves the bar up at 520.
+        await vi.advanceTimersByTimeAsync(70);
         expect(wrapper.find('[role="region"]').exists()).toBe(true);
-        await vi.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(430);
         expect(wrapper.find('[role="region"]').exists()).toBe(false);
+    });
+
+    it('clears a running timer when it unmounts', () => {
+        const wrapper = bar('saved');
+        expect(vi.getTimerCount()).toBe(1);
+        wrapper.unmount();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('keeps the status element from clean to dirty', async () => {
+        const wrapper = bar('clean');
+        const status = wrapper.get('[role="status"]').element;
+        await wrapper.setProps({ state: 'dirty' });
+        expect(wrapper.get('[role="status"]').element).toBe(status);
+        expect(status.textContent).toBe('Unsaved changes');
     });
 
     it('keeps one status element across the states', async () => {

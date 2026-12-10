@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SaveBar, type SaveBarProps } from './SaveBar';
 
@@ -39,17 +40,40 @@ describe('SaveBar', () => {
         expect(buttons(container).map((button) => button.textContent)).toEqual(['Discard', 'Save']);
     });
 
-    it('says which submit was pressed', () => {
-        const { container } = bar({ state: 'dirty', saveAndClose: true });
-        const [discard, saveClose, save] = buttons(container);
+    it('makes Save the default button and says which button submitted', () => {
+        const submitters: (string | undefined)[] = [];
+        const { container } = render(
+            <form
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    const native = event.nativeEvent as SubmitEvent;
+                    submitters.push((native.submitter as HTMLButtonElement | null)?.value);
+                }}
+            >
+                <input name="workshop" />
+                <SaveBar state="dirty" saveAndClose />
+            </form>,
+        );
+        const form = container.querySelector('form')!;
+        // The default button, which Enter in a field presses, is the first submit in tree order.
+        expect(form.querySelector<HTMLButtonElement>('[type="submit"]')!.value).toBe('save');
+        const visible = buttons(container).filter((button) => !button.hidden);
+        expect(visible.map((button) => button.textContent)).toEqual([
+            'Discard',
+            'Save and close',
+            'Save',
+        ]);
+        const [discard, saveClose, save] = visible;
         expect(discard!.getAttribute('type')).toBe('button');
+        expect(saveClose!.getAttribute('type')).toBe('button');
         expect(save!.getAttribute('type')).toBe('submit');
         expect(save!.getAttribute('name')).toBe('intent');
         expect(save!.getAttribute('value')).toBe('save');
-        expect(saveClose!.getAttribute('type')).toBe('submit');
-        expect(saveClose!.getAttribute('name')).toBe('intent');
-        expect(saveClose!.getAttribute('value')).toBe('save-close');
-        expect(saveClose!.textContent).toBe('Save and close');
+        const request = vi.spyOn(form, 'requestSubmit');
+        fireEvent.click(saveClose!);
+        expect(request).toHaveBeenCalledTimes(1);
+        fireEvent.click(save!);
+        expect(submitters).toEqual(['save-close', 'save']);
     });
 
     it('calls onDiscard', () => {
@@ -59,14 +83,55 @@ describe('SaveBar', () => {
         expect(onDiscard).toHaveBeenCalledTimes(1);
     });
 
-    it('disables every button while saving', () => {
+    it('keeps the submits focusable and busy while saving, and disables Discard', () => {
         const { container } = bar({ state: 'saving', saveAndClose: true });
-        expect(buttons(container)).toHaveLength(3);
-        for (const button of buttons(container)) expect(button.disabled).toBe(true);
+        const visible = buttons(container).filter((button) => !button.hidden);
+        expect(visible).toHaveLength(3);
+        expect(visible[0]!.disabled).toBe(true);
+        for (const button of visible.slice(1)) {
+            expect(button.disabled).toBe(false);
+            expect(button.getAttribute('aria-disabled')).toBe('true');
+            expect(button.getAttribute('aria-busy')).toBe('true');
+        }
         const status = q(container, '[role="status"]')!;
         expect(status.textContent).toBe('Saving…');
         expect(status.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
         expect(status.querySelector('[role="status"]')).toBeNull();
+    });
+
+    it('never drops the focus to the page when the pressed button leaves', () => {
+        const { container, rerender } = bar({ state: 'dirty' });
+        const save = buttons(container).at(-1)!;
+        act(() => save.focus());
+        rerender(<SaveBar state="saving" />);
+        expect(document.activeElement).toBe(save);
+        rerender(<SaveBar state="saved" />);
+        const root = q(container, '[data-slot="save-bar"]')!;
+        expect(document.activeElement).toBe(root);
+        expect(root.getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('lets the buttons wrap and pads by the safe area', () => {
+        const { container } = bar({ state: 'dirty' });
+        const root = q(container, '[data-slot="save-bar"]')!;
+        expect(root.classList).toContain('pb-[calc(0.625rem+env(safe-area-inset-bottom))]');
+        const row = buttons(container)[0]!.parentElement!;
+        expect([...row.classList]).toEqual(expect.arrayContaining(['flex-wrap', 'justify-end']));
+    });
+
+    it('takes a name of your own for the region', () => {
+        const { container } = bar({
+            state: 'dirty',
+            'aria-label': 'Opening hours: unsaved changes',
+        });
+        expect(q(container, '[role="region"]')!.getAttribute('aria-label')).toBe(
+            'Opening hours: unsaved changes',
+        );
+    });
+
+    it('marks the status line with a slot of its own', () => {
+        const { container } = bar({ state: 'dirty' });
+        expect(q(container, '[role="status"]')!.getAttribute('data-slot')).toBe('save-bar-status');
     });
 
     it('keeps the changes on error and offers a retry', () => {
@@ -104,13 +169,32 @@ describe('SaveBar', () => {
         const { container, rerender } = bar({ state: 'saved', savedFor: 500 });
         act(() => vi.advanceTimersByTime(400));
         rerender(<SaveBar state="dirty" savedFor={500} />);
-        act(() => vi.advanceTimersByTime(200));
-        expect(q(container, '[role="region"]')).not.toBeNull();
+        act(() => vi.advanceTimersByTime(50));
         rerender(<SaveBar state="saved" savedFor={500} />);
-        act(() => vi.advanceTimersByTime(499));
+        // The first timer would have fired at 500; only a cleared one leaves the bar up at 520.
+        act(() => vi.advanceTimersByTime(70));
         expect(q(container, '[role="region"]')).not.toBeNull();
-        act(() => vi.advanceTimersByTime(1));
+        act(() => vi.advanceTimersByTime(430));
         expect(q(container, '[role="region"]')).toBeNull();
+    });
+
+    it('clears a running timer when it unmounts, and keeps one under StrictMode', () => {
+        const { unmount } = render(
+            <StrictMode>
+                <SaveBar state="saved" />
+            </StrictMode>,
+        );
+        expect(vi.getTimerCount()).toBe(1);
+        unmount();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('keeps the status element from clean to dirty', () => {
+        const { container, rerender } = bar({ state: 'clean' });
+        const status = q(container, '[role="status"]');
+        rerender(<SaveBar state="dirty" />);
+        expect(q(container, '[role="status"]')).toBe(status);
+        expect(status!.textContent).toBe('Unsaved changes');
     });
 
     it('keeps one status element across the states', () => {

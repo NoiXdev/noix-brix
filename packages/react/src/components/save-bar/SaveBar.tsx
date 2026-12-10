@@ -1,5 +1,12 @@
 import { formatLabel } from '@noix-dev/brix-core';
-import { useEffect, useState, type ComponentProps } from 'react';
+import {
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ComponentProps,
+    type FocusEvent,
+} from 'react';
 import { cn } from '../../lib/cn';
 import { useUiLabels } from '../../labels';
 import { Button } from '../button';
@@ -22,13 +29,13 @@ export type SaveBarProps = Omit<ComponentProps<'div'>, 'children'> & {
 };
 
 const BAR =
-    'border-border bg-card sticky bottom-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-b-xl border-t px-[18px] py-2.5 shadow-[0_-6px_14px_-8px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
+    'border-border bg-card sticky bottom-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-b-xl border-t px-[18px] pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] outline-none shadow-[0_-6px_14px_-8px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
 const STATUS = 'text-muted-foreground inline-flex items-center gap-1.5 text-[12.5px]';
 const STATUS_ERROR = 'text-destructive';
 const DOT = 'bg-warning size-[7px] shrink-0 rounded-full';
 const TICK = 'text-success size-3.5';
 const ALERT = 'size-3.5 shrink-0';
-const BUTTONS = 'ms-auto flex gap-2';
+const BUTTONS = 'ms-auto flex flex-wrap justify-end gap-2';
 
 /**
  * The bar at the foot of a form that says its changes are not saved and offers to save them. Put
@@ -39,21 +46,36 @@ const BUTTONS = 'ms-auto flex gap-2';
  *
  * - `clean` draws nothing.
  * - `dirty` draws "Unsaved changes", Discard and Save (and "Save and close" with `saveAndClose`).
- * - `saving` draws a spinner and "Saving…", every button disabled.
+ * - `saving` draws a spinner and "Saving…"; Discard is disabled and the submits are busy
+ *   (`Button`'s `loading`: full strength, `aria-busy`, presses ignored), so the one pressed keeps
+ *   the focus.
  * - `saved` draws "Saved" for `savedFor` ms (2000), then the bar leaves until the state changes
  *   again; any change of state clears that timer.
  * - `error` keeps the changes and says "Could not save: {error}", with Discard and Try again.
  *
- * **The buttons.** Discard is `type="button"` and calls `onDiscard`. Save, Save and close and Try
- * again are `type="submit"` with `name="intent"` and the values `save` and `save-close`, so the
- * form's submit event says which was pressed (`event.nativeEvent.submitter`); Try again is a Save.
- * Ctrl/Cmd+S is not bound, and leaving the page with unsaved changes is the application's guard.
+ * **The buttons.** Discard is `type="button"` and calls `onDiscard`. Save and Try again are
+ * `type="submit"` with `name="intent"` and the value `save`, and Save is the form's first submit
+ * button, so **Enter in a field presses Save**, never "Save and close". "Save and close" is drawn
+ * between them as `type="button"` and asks the form to submit (`requestSubmit`) with a hidden
+ * submit button of the value `save-close` as the submitter, so the form's submit event says which
+ * was pressed (`event.submitter.value`) and the tab order is the drawn order. Outside a `<form>`
+ * the submits do nothing. Ctrl/Cmd+S is not bound, and leaving the page with unsaved changes is
+ * the application's guard.
+ *
+ * **Focus.** Nothing is focused when the bar appears. When the button that holds the focus leaves
+ * (Saved draws none), the focus moves to the bar's root (`tabindex="-1"`), never to the page.
  *
  * **What is announced.** The root (`data-slot="save-bar"`) is always rendered, and so is the
  * polite status line (`role="status"`) inside it, empty while there is nothing to say: a live
  * region announces reliably only a change inside a region that was already there. While the bar is
- * drawn the root is a `region` named "Unsaved changes" (`saveBarLabel`). All the words come from
- * the label contract.
+ * drawn the root is a `region` named "Unsaved changes" (`saveBarLabel`); an `aria-label` you pass
+ * replaces that name, which a page with several cards wants. All the words come from the label
+ * contract.
+ *
+ * **Docking.** The bar is `sticky` at the bottom, so it can cover a field the keyboard moves to at
+ * the fold: give the scroll container a `scroll-padding-bottom` of the bar's height (about 56px)
+ * so the browser scrolls a focused field clear of it. The bar pads its foot by
+ * `env(safe-area-inset-bottom)`, which a page reaches only with `viewport-fit=cover`.
  *
  * The other props and `className` land on the root.
  */
@@ -64,9 +86,17 @@ export function SaveBar({
     savedFor = 2000,
     onDiscard,
     className,
+    'aria-label': ariaLabel,
+    onFocus,
+    onBlur,
     ...rest
 }: SaveBarProps) {
     const labels = useUiLabels();
+    const root = useRef<HTMLDivElement | null>(null);
+    const closeSubmitter = useRef<HTMLButtonElement | null>(null);
+    // Whether the focus is inside the bar. A focused button that leaves the document takes no
+    // blur with it in every engine, so a blur only counts while its target is still there.
+    const focusInside = useRef(false);
     // Each state the bar is given is a visit; a `saved` visit whose time is up is not drawn.
     const [visit, setVisit] = useState(0);
     const [lastState, setLastState] = useState(state);
@@ -83,6 +113,13 @@ export function SaveBar({
     }, [state, visit, savedFor]);
 
     const expired = state === 'saved' && expiredVisit === visit;
+
+    // When the focused button leaves (saving to saved), the focus goes to the bar, not the page.
+    useLayoutEffect(() => {
+        const element = root.current;
+        if (!focusInside.current || !element) return;
+        if (!element.contains(document.activeElement)) element.focus({ preventScroll: true });
+    });
     const shown = state !== 'clean' && !expired;
     const busy = state === 'saving';
     const failed = state === 'error';
@@ -100,12 +137,29 @@ export function SaveBar({
     return (
         <div
             {...rest}
+            ref={root}
             data-slot="save-bar"
+            tabIndex={-1}
             role={shown ? 'region' : undefined}
-            aria-label={shown ? labels.saveBarLabel : undefined}
+            aria-label={shown ? (ariaLabel ?? labels.saveBarLabel) : undefined}
             className={cn(shown && BAR, className) || undefined}
+            onFocus={(event: FocusEvent<HTMLDivElement>) => {
+                onFocus?.(event);
+                focusInside.current = true;
+            }}
+            onBlur={(event: FocusEvent<HTMLDivElement>) => {
+                onBlur?.(event);
+                const next = event.relatedTarget;
+                if (next instanceof Node && event.currentTarget.contains(next)) return;
+                if (next === null && !event.target.isConnected) return;
+                focusInside.current = false;
+            }}
         >
-            <span role="status" className={cn(STATUS, failed && shown && STATUS_ERROR)}>
+            <span
+                data-slot="save-bar-status"
+                role="status"
+                className={cn(STATUS, failed && shown && STATUS_ERROR)}
+            >
                 {shown &&
                     (state === 'dirty' ? (
                         <span className={DOT} aria-hidden="true" />
@@ -131,19 +185,32 @@ export function SaveBar({
                     </Button>
                     {saveAndClose && !failed ? (
                         <Button
-                            type="submit"
-                            name="intent"
-                            value="save-close"
+                            type="button"
                             variant="outline"
                             size="sm"
-                            disabled={busy}
+                            loading={busy}
+                            onClick={() => {
+                                const submitter = closeSubmitter.current;
+                                submitter?.form?.requestSubmit(submitter);
+                            }}
                         >
                             {labels.saveBarSaveClose}
                         </Button>
                     ) : null}
-                    <Button type="submit" name="intent" value="save" size="sm" disabled={busy}>
+                    <Button type="submit" name="intent" value="save" size="sm" loading={busy}>
                         {failed ? labels.saveBarRetry : labels.saveBarSave}
                     </Button>
+                    {saveAndClose && !failed ? (
+                        <button
+                            ref={closeSubmitter}
+                            type="submit"
+                            name="intent"
+                            value="save-close"
+                            hidden
+                            tabIndex={-1}
+                            aria-hidden="true"
+                        />
+                    ) : null}
                 </span>
             ) : null}
         </div>
