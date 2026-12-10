@@ -1,6 +1,15 @@
 import { useLayoutEffect, useState, type ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
-import { FRAME_SIZE, PENDING_SM, ROUND_SIZE, TYPE_LABEL, typeLabel } from './frame';
+import { FileTextIcon } from '../icon';
+import {
+    FRAME_SIZE,
+    PENDING_SM,
+    ROUND_SIZE,
+    TYPE_GLYPH,
+    TYPE_LABEL,
+    TYPE_SIZE,
+    typeMark,
+} from './frame';
 import type { FilePreviewSize } from './frame';
 
 type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
@@ -25,6 +34,11 @@ type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
     name?: string;
     /** The file's MIME type; a type that is no image draws its label when there is no picture. */
     type?: string;
+    /**
+     * No picture is on its way: with none shown (none given, or one that failed to load) the
+     * frame draws the file's type, or a file glyph, at once and never the pending frame.
+     */
+    settled?: boolean;
 };
 
 /**
@@ -51,7 +65,14 @@ type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
  * `name` and `type` say what the file is. When no picture is shown because there is none (no
  * `previewUrl`, no local picture) and the file is no image, the frame draws its type in capitals,
  * from the name's extension or else the MIME subtype, in place of the pending spinner: a document
- * has no picture on its way. Without either, or for an image, the pending frame is today's.
+ * has no picture on its way. At `md` and `lg` a file glyph stands above the word; at `sm` the word
+ * stands alone at 12px while it has at most four letters, and the glyph alone stands for a longer
+ * one, as for a file no short word names. Without either, or for an image, the pending frame is
+ * today's.
+ *
+ * `settled` says no picture is coming: a frame that shows none, because none was given or the one
+ * given failed to load (its `error` event), draws the type, or the glyph, at once. Without it a
+ * failed picture draws the pending frame, as it always has.
  *
  * Every colour is a role, the picture's well included: the well is what shows through a
  * transparent image, and it is a surface (`muted`) rather than a chequerboard because this
@@ -67,6 +88,7 @@ export function FilePreview({
     size = 'md',
     name,
     type,
+    settled = false,
     className,
     ...rest
 }: FilePreviewProps) {
@@ -114,7 +136,10 @@ export function FilePreview({
     const shownUrl = storedShown ? previewUrl : localUrl;
     const showImage = shownUrl !== null;
     const noPicture = previewUrl === null && !isImage;
-    const shownType = present && noPicture ? typeLabel(name, type) : null;
+    const shownType =
+        present && !showImage && !awaitingLocal && (settled || noPicture)
+            ? typeMark(name, type, settled, size)
+            : null;
     const showPending = present && !showImage && !awaitingLocal && shownType === null;
 
     if (!present) return null;
@@ -141,8 +166,11 @@ export function FilePreview({
                     }}
                 />
             ) : shownType !== null ? (
-                <div className={cn(TYPE_LABEL, size === 'sm' ? 'text-xs' : 'text-base')}>
-                    {shownType}
+                <div className={cn(TYPE_LABEL, TYPE_SIZE[size])}>
+                    {size !== 'sm' || shownType.word === null ? (
+                        <FileTextIcon className={TYPE_GLYPH[size]} />
+                    ) : null}
+                    {shownType.word}
                 </div>
             ) : showPending && size === 'sm' ? (
                 <div role="img" aria-label={label} className={PENDING_SM}>

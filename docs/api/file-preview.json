@@ -100,6 +100,15 @@
             "description": "The file's MIME type; a type that is no image draws its label when there is no picture.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "settled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "No picture is on its way: with none shown (none given, or one that failed to load) the frame draws the file's type, or a file glyph, at once and never the pending frame.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -201,6 +210,15 @@
             "required": false,
             "default": null,
             "description": "The file's MIME type; a type that is no image draws its label when there is no picture.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "settled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "No picture is on its way: with none shown (none given, or one that failed to load) the frame draws the file's type, or a file glyph, at once and never the pending frame.",
             "kind": "prop",
             "source": "brix"
           }

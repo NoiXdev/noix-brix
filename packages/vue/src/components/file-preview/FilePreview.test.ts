@@ -292,8 +292,8 @@ describe('FilePreview', () => {
             expect(w.find('.animate-spin').exists()).toBe(false);
             const label = w.findAll('div')[1]!;
             expect(label.classes()).toContain('text-foreground');
-            expect(label.classes()).toContain('text-base');
-            expect(label.classes()).toContain('font-semibold');
+            expect(label.classes()).toContain('text-[11px]');
+            expect(label.classes()).toContain('font-bold');
         });
 
         it("draws the type from the name's extension, 12px at sm", () => {
@@ -320,6 +320,97 @@ describe('FilePreview', () => {
         it('shows a stored picture of a document rather than its type', () => {
             const w = frame({ type: 'application/pdf' });
             expect(w.get('img').attributes('src')).toBe(stored);
+        });
+    });
+
+    describe('the type in the frame, as the page draws it', () => {
+        const typed = (props: Record<string, unknown>) =>
+            mount(FilePreview, { props: { previewUrl: null, hasFile: true, ...props } });
+
+        it('draws a file glyph above the word at md and lg, at the page sizes', () => {
+            const mdLabel = typed({ type: 'application/pdf' }).findAll('div')[1]!;
+            expect(mdLabel.classes()).toEqual(
+                expect.arrayContaining(['text-[11px]', 'font-bold', 'tracking-[.04em]']),
+            );
+            expect(mdLabel.get('svg').classes()).toContain('size-[22px]');
+            expect(mdLabel.get('svg').classes()).toContain('text-muted-foreground');
+            expect(mdLabel.text()).toBe('PDF');
+            const lgLabel = typed({ type: 'application/pdf', size: 'lg' }).findAll('div')[1]!;
+            expect(lgLabel.classes()).toContain('text-[13px]');
+            expect(lgLabel.get('svg').classes()).toContain('size-8');
+        });
+
+        it('draws the word alone at sm, 12px semibold, while it fits the frame', () => {
+            const label = typed({ name: 'parts.docx', size: 'sm' }).findAll('div')[1]!;
+            expect(label.text()).toBe('DOCX');
+            expect(label.classes()).toContain('text-xs');
+            expect(label.classes()).toContain('font-semibold');
+            expect(label.find('svg').exists()).toBe(false);
+        });
+
+        it('draws the glyph alone at sm for a word of five letters', () => {
+            const w = typed({ name: 'wheel.woff2', size: 'sm' });
+            expect(w.text()).toBe('');
+            expect(w.find('svg').exists()).toBe(true);
+            expect(w.find('.animate-spin').exists()).toBe(false);
+        });
+
+        it('draws the glyph, not the spinner, for a document no short word names', () => {
+            const w = typed({ name: 'backup', type: 'application/octet-stream' });
+            expect(w.text()).toBe('');
+            expect(w.find('svg').exists()).toBe(true);
+            expect(w.find('.animate-spin').exists()).toBe(false);
+        });
+    });
+
+    describe('settled: no picture is on its way', () => {
+        it('draws an image with no picture as its type, never the spinner', () => {
+            const w = mount(FilePreview, {
+                props: {
+                    previewUrl: null,
+                    hasFile: true,
+                    settled: true,
+                    name: 'rear-hub-crack.jpg',
+                },
+            });
+            expect(w.text()).toBe('JPG');
+            expect(w.find('.animate-spin').exists()).toBe(false);
+        });
+
+        it('draws the glyph for a file nothing names', () => {
+            const w = mount(FilePreview, {
+                props: { previewUrl: null, hasFile: true, settled: true, size: 'sm' },
+            });
+            expect(w.find('svg').exists()).toBe(true);
+            expect(w.find('.animate-spin').exists()).toBe(false);
+            expect(w.find('[role="img"]').exists()).toBe(false);
+        });
+
+        it('falls to the type at once when the picture fails to load', async () => {
+            const w = mount(FilePreview, {
+                props: {
+                    previewUrl: '/thumbs/7',
+                    hasFile: true,
+                    settled: true,
+                    name: 'rear-hub-crack.jpg',
+                },
+            });
+            await w.get('img').trigger('error');
+            expect(w.find('img').exists()).toBe(false);
+            expect(w.text()).toBe('JPG');
+            expect(w.find('.animate-spin').exists()).toBe(false);
+        });
+
+        it('still shows the picture it is given', () => {
+            const w = mount(FilePreview, {
+                props: {
+                    previewUrl: '/thumbs/7',
+                    hasFile: true,
+                    settled: true,
+                    name: 'rear-hub-crack.jpg',
+                },
+            });
+            expect(w.get('img').attributes('src')).toBe('/thumbs/7');
         });
     });
 });

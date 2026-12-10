@@ -2,7 +2,16 @@
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
-import { FRAME_SIZE, PENDING_SM, ROUND_SIZE, TYPE_LABEL, typeLabel } from './frame';
+import { FileTextIcon } from '../icon';
+import {
+    FRAME_SIZE,
+    PENDING_SM,
+    ROUND_SIZE,
+    TYPE_GLYPH,
+    TYPE_LABEL,
+    TYPE_SIZE,
+    typeMark,
+} from './frame';
 import type { FilePreviewSize } from './frame';
 
 /**
@@ -28,7 +37,14 @@ import type { FilePreviewSize } from './frame';
  * `name` and `type` say what the file is. When no picture is shown because there is none (no
  * `previewUrl`, no local picture) and the file is no image, the frame draws its type in capitals,
  * from the name's extension or else the MIME subtype, in place of the pending spinner: a document
- * has no picture on its way. Without either, or for an image, the pending frame is today's.
+ * has no picture on its way. At `md` and `lg` a file glyph stands above the word; at `sm` the word
+ * stands alone at 12px while it has at most four letters, and the glyph alone stands for a longer
+ * one, as for a file no short word names. Without either, or for an image, the pending frame is
+ * today's.
+ *
+ * `settled` says no picture is coming: a frame that shows none, because none was given or the one
+ * given failed to load (its `error` event), draws the type, or the glyph, at once. Without it a
+ * failed picture draws the pending frame, as it always has.
  *
  * Every colour is a role, the picture's well included: the well is what shows through a
  * transparent image, and it is a surface (`muted`) rather than a chequerboard because this
@@ -57,6 +73,11 @@ const props = withDefaults(
         name?: string;
         /** The file's MIME type; a type that is no image draws its label when there is no picture. */
         type?: string;
+        /**
+         * No picture is on its way: with none shown (none given, or one that failed to load) the
+         * frame draws the file's type, or a file glyph, at once and never the pending frame.
+         */
+        settled?: boolean;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -67,6 +88,7 @@ const props = withDefaults(
         size: 'md',
         name: undefined,
         type: undefined,
+        settled: false,
     },
 );
 
@@ -108,7 +130,9 @@ const shownUrl = computed<string | null>(() => {
 const showImage = computed(() => shownUrl.value !== null);
 const noPicture = computed(() => props.previewUrl === null && localUrl.value === null);
 const shownType = computed(() =>
-    present.value && noPicture.value ? typeLabel(props.name, props.type) : null,
+    present.value && !showImage.value && (props.settled || noPicture.value)
+        ? typeMark(props.name, props.type, props.settled, props.size)
+        : null,
 );
 const showPending = computed(() => present.value && !showImage.value && shownType.value === null);
 
@@ -136,11 +160,12 @@ function onImageError(): void {
             class="h-full w-full object-cover"
             @error="onImageError"
         />
-        <div
-            v-else-if="shownType !== null"
-            :class="cn(TYPE_LABEL, size === 'sm' ? 'text-xs' : 'text-base')"
-        >
-            {{ shownType }}
+        <div v-else-if="shownType !== null" :class="cn(TYPE_LABEL, TYPE_SIZE[size])">
+            <FileTextIcon
+                v-if="size !== 'sm' || shownType.word === null"
+                :class="TYPE_GLYPH[size]"
+            />
+            {{ shownType.word }}
         </div>
         <div
             v-else-if="showPending && size === 'sm'"

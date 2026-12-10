@@ -438,8 +438,8 @@ describe('FilePreview', () => {
             expect(container.querySelector('.animate-spin')).toBeNull();
             const label = container.querySelectorAll('div')[1]!;
             expect(label.classList).toContain('text-foreground');
-            expect(label.classList).toContain('text-base');
-            expect(label.classList).toContain('font-semibold');
+            expect(label.classList).toContain('text-[11px]');
+            expect(label.classList).toContain('font-bold');
         });
 
         it("draws the type from the name's extension, 12px at sm", () => {
@@ -467,6 +467,87 @@ describe('FilePreview', () => {
         it('shows a stored picture of a document rather than its type', () => {
             const el = frame({ type: 'application/pdf' });
             expect(el.querySelector('img')!.getAttribute('src')).toBe(stored);
+        });
+    });
+
+    describe('the type in the frame, as the page draws it', () => {
+        const typed = (props: Partial<ComponentProps<typeof FilePreview>>) =>
+            render(<FilePreview previewUrl={null} hasFile {...props} />).container;
+
+        it('draws a file glyph above the word at md and lg, at the page sizes', () => {
+            const md = typed({ type: 'application/pdf' });
+            const mdLabel = md.querySelectorAll('div')[1]!;
+            expect([...mdLabel.classList]).toEqual(
+                expect.arrayContaining(['text-[11px]', 'font-bold', 'tracking-[.04em]']),
+            );
+            const mdGlyph = mdLabel.querySelector('svg')!;
+            expect(mdGlyph.classList).toContain('size-[22px]');
+            expect(mdGlyph.classList).toContain('text-muted-foreground');
+            expect(mdLabel.textContent).toBe('PDF');
+            cleanup();
+            const lg = typed({ type: 'application/pdf', size: 'lg' });
+            const lgLabel = lg.querySelectorAll('div')[1]!;
+            expect(lgLabel.classList).toContain('text-[13px]');
+            expect(lgLabel.querySelector('svg')!.classList).toContain('size-8');
+        });
+
+        it('draws the word alone at sm, 12px semibold, while it fits the frame', () => {
+            const sm = typed({ name: 'parts.docx', size: 'sm' });
+            const label = sm.querySelectorAll('div')[1]!;
+            expect(label.textContent).toBe('DOCX');
+            expect(label.classList).toContain('text-xs');
+            expect(label.classList).toContain('font-semibold');
+            expect(label.querySelector('svg')).toBeNull();
+        });
+
+        it('draws the glyph alone at sm for a word of five letters', () => {
+            const sm = typed({ name: 'wheel.woff2', size: 'sm' });
+            expect(sm.textContent).toBe('');
+            expect(sm.querySelector('svg')).not.toBeNull();
+            expect(sm.querySelector('.animate-spin')).toBeNull();
+        });
+
+        it('draws the glyph, not the spinner, for a document no short word names', () => {
+            const el = typed({ name: 'backup', type: 'application/octet-stream' });
+            expect(el.textContent).toBe('');
+            expect(el.querySelector('svg')).not.toBeNull();
+            expect(el.querySelector('.animate-spin')).toBeNull();
+        });
+    });
+
+    describe('settled: no picture is on its way', () => {
+        it('draws an image with no picture as its type, never the spinner', () => {
+            const { container } = render(
+                <FilePreview previewUrl={null} hasFile settled name="rear-hub-crack.jpg" />,
+            );
+            expect(container.textContent).toBe('JPG');
+            expect(container.querySelector('.animate-spin')).toBeNull();
+        });
+
+        it('draws the glyph for a file nothing names', () => {
+            const { container } = render(
+                <FilePreview previewUrl={null} hasFile settled size="sm" />,
+            );
+            expect(container.querySelector('svg')).not.toBeNull();
+            expect(container.querySelector('.animate-spin')).toBeNull();
+            expect(container.querySelector('[role="img"]')).toBeNull();
+        });
+
+        it('falls to the type at once when the picture fails to load', () => {
+            const { container } = render(
+                <FilePreview previewUrl="/thumbs/7" hasFile settled name="rear-hub-crack.jpg" />,
+            );
+            fireEvent.error(container.querySelector('img')!);
+            expect(container.querySelector('img')).toBeNull();
+            expect(container.textContent).toBe('JPG');
+            expect(container.querySelector('.animate-spin')).toBeNull();
+        });
+
+        it('still shows the picture it is given', () => {
+            const { container } = render(
+                <FilePreview previewUrl="/thumbs/7" hasFile settled name="rear-hub-crack.jpg" />,
+            );
+            expect(container.querySelector('img')!.getAttribute('src')).toBe('/thumbs/7');
         });
     });
 });
