@@ -333,10 +333,14 @@ describe('density CSS', () => {
             const at = (prelude: string, body: string) =>
                 expect(css, prelude).toContain(`${prelude} { ${body} }`);
             at(prose, `font-size: 0.8125rem; line-height: ${leading};`);
+            // `:where`, so that the cell reset below outranks it: an `:is` list that holds an
+            // attribute would weigh as much as the attribute and win over `:is(td, th) > p`.
             at(
-                `${prose} :is(p, ul, ol, blockquote, pre, [data-slot='prose-table'])`,
+                `${prose} :where(p, ul, ol, blockquote, pre, [data-slot='prose-table'])`,
                 `margin-block: ${margin};`,
             );
+            // A table the editor stored holds a paragraph in every cell, drawn with no margin.
+            at(`${prose} :is(td, th) > p`, 'margin-block: 0;');
             at(`${prose} > :first-child`, 'margin-top: 0;');
             at(`${prose} > :last-child`, 'margin-bottom: 0;');
         }

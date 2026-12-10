@@ -106,6 +106,10 @@ describe('Prose', () => {
             '[&_th]:bg-muted',
             '[&_th]:text-start',
             '[&_td]:border-t',
+            // A table the editor stored holds a paragraph in every cell: no margin there.
+            '[&_:is(td,th)>p]:my-0',
+            // A link in a code block takes the block's ink, which reads on the code surface.
+            '[&_pre_a]:text-inherit',
             "[&_[data-level='2']]:text-lg",
             '[&_:is(pre,[data-slot=prose-table]):focus-visible]:ring-2',
             '[&_:is(pre,[data-slot=prose-table]):focus-visible]:ring-offset-2',

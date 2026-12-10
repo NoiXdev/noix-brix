@@ -30,8 +30,9 @@ export const PROSE_ROOT = [
 ].join(' ');
 
 /**
- * What the editor cannot write: a fourth heading level, a code block on the code surface, a
- * table in its scroll box with a `--muted` head row and `--border` row rules, and the look of a
+ * What the editor cannot write: a fourth heading level, a code block on the code surface (a link
+ * in it in the block's ink), a table in its scroll box with a `--muted` head row and `--border` row
+ * rules and no margin on a paragraph in a cell (the editor stores one in each), and the look of a
  * heading whose level an offset moved (`data-level`, written by core's `enhanceProse`), which is
  * the look the editor gives that level.
  */
@@ -42,10 +43,15 @@ export const PROSE_ADDITIONS = [
     "[&_:is([data-level='4'],[data-level='5'],[data-level='6'])]:mt-3.5 [&_:is([data-level='4'],[data-level='5'],[data-level='6'])]:mb-1 [&_:is([data-level='4'],[data-level='5'],[data-level='6'])]:text-sm",
     '[&_pre]:bg-code-surface [&_pre]:text-code-foreground [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-[10px] [&_pre]:px-3.5 [&_pre]:py-3 [&_pre]:text-[12.5px]',
     '[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-inherit [&_pre_code]:text-[length:inherit]',
+    // A link in a code block keeps its underline and takes the block's `--code-foreground`, which
+    // reads on `--code-surface` (a gated pair); `--primary` does not, in light mode.
+    '[&_pre_a]:text-inherit',
     '[&_[data-slot=prose-table]]:my-3 [&_[data-slot=prose-table]]:overflow-x-auto [&_[data-slot=prose-table]]:rounded-lg [&_[data-slot=prose-table]]:ring-1 [&_[data-slot=prose-table]]:ring-border',
     '[&_table]:min-w-full [&_table]:border-collapse [&_table]:text-[13px]',
     '[&_th]:bg-muted [&_th]:px-3 [&_th]:py-[7px] [&_th]:text-start [&_th]:font-semibold [&_th]:whitespace-nowrap',
     '[&_td]:border-border [&_td]:border-t [&_td]:px-3 [&_td]:py-[7px] [&_td]:whitespace-nowrap',
+    // A table the editor stored holds a paragraph in every cell; the cell's padding is the room.
+    '[&_:is(td,th)>p]:my-0',
 ].join(' ');
 
 /**
