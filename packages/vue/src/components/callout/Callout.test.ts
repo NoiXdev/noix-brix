@@ -295,3 +295,71 @@ describe('Callout', () => {
         expect(wrapper.classes()).not.toContain('rounded-lg');
     });
 });
+
+// Rendered by the component at the commit before the paragraph gap and the size scale, pinned
+// verbatim. The gap fix changes exactly one thing in these bytes: the body's class gains
+// `[&_p+p]:mt-1.5` (see FIXED below). Everything else is the base's markup.
+const BASE_CASES: { props: Record<string, unknown>; body?: string[]; actions?: boolean }[] = [
+    {
+        props: { tone: 'warning', title: 'The air line is off this afternoon' },
+        body: [
+            'The compressor is being serviced from 14:00 to 16:00.',
+            'Inflate tyres with the floor pump at bench 3.',
+        ],
+    },
+    {
+        props: { tone: 'info', title: 'Pick-ups move to the side door' },
+        body: ['From Monday, collect finished bikes at the side door.'],
+        actions: true,
+    },
+    { props: { tone: 'success', title: 'Saved' } },
+    { props: { tone: 'danger', dismissible: true }, body: ['The card reader is offline.'] },
+    { props: { tone: 'neutral', titleAs: 'h2', title: 'Notes' }, body: ['One.', 'Two.', 'Three.'] },
+    {
+        props: { tone: 'info', variant: 'banner', title: 'Closed on Sunday', dismissible: true },
+        body: ['Open again on Monday.'],
+        actions: true,
+    },
+    { props: { tone: 'warning', hideIcon: true }, body: ['No glyph here.'] },
+];
+
+const BASE_HTML = [
+    '<div data-slot="callout" data-tone="warning" data-variant="inline" class="flex items-start gap-3 border text-[13px] leading-[1.45] [&amp;_a:not([data-slot=button])]:font-semibold [&amp;_a:not([data-slot=button])]:text-current [&amp;_a:not([data-slot=button])]:underline [&amp;_a:not([data-slot=button])]:underline-offset-3 bg-warning/10 text-warning-on-wash border-warning/40 rounded-lg px-3.5 py-3"><span data-slot="callout-icon" class="mt-px shrink-0 [&amp;_svg]:size-[18px]"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg></span><div data-slot="callout-content" class="min-w-0 flex-1 [overflow-wrap:anywhere]"><div data-slot="callout-title" class="block font-bold">The air line is off this afternoon</div><div data-slot="callout-body" class="not-first:mt-0.5"><p>The compressor is being serviced from 14:00 to 16:00.</p><p>Inflate tyres with the floor pump at bench 3.</p></div><!--v-if--></div><!--v-if--></div>',
+    '<div data-slot="callout" data-tone="info" data-variant="inline" class="flex items-start gap-3 border text-[13px] leading-[1.45] [&amp;_a:not([data-slot=button])]:font-semibold [&amp;_a:not([data-slot=button])]:text-current [&amp;_a:not([data-slot=button])]:underline [&amp;_a:not([data-slot=button])]:underline-offset-3 bg-primary/10 text-primary-on-wash border-primary/40 rounded-lg px-3.5 py-3"><span data-slot="callout-icon" class="mt-px shrink-0 [&amp;_svg]:size-[18px]"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div data-slot="callout-content" class="min-w-0 flex-1 [overflow-wrap:anywhere]"><div data-slot="callout-title" class="block font-bold">Pick-ups move to the side door</div><div data-slot="callout-body" class="not-first:mt-0.5"><p>From Monday, collect finished bikes at the side door.</p></div><div data-slot="callout-actions" class="mt-2.5 flex flex-wrap items-center gap-3"><a href="#map">See the map</a></div></div><!--v-if--></div>',
+    '<div data-slot="callout" data-tone="success" data-variant="inline" class="flex items-start gap-3 border text-[13px] leading-[1.45] [&amp;_a:not([data-slot=button])]:font-semibold [&amp;_a:not([data-slot=button])]:text-current [&amp;_a:not([data-slot=button])]:underline [&amp;_a:not([data-slot=button])]:underline-offset-3 bg-success/10 text-success-on-wash border-success/40 rounded-lg px-3.5 py-3"><span data-slot="callout-icon" class="mt-px shrink-0 [&amp;_svg]:size-[18px]"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg></span><div data-slot="callout-content" class="min-w-0 flex-1 [overflow-wrap:anywhere]"><div data-slot="callout-title" class="block font-bold">Saved</div><!--v-if--><!--v-if--></div><!--v-if--></div>',
+    '<div data-slot="callout" data-tone="danger" data-variant="inline" class="flex items-start gap-3 border text-[13px] leading-[1.45] [&amp;_a:not([data-slot=button])]:font-semibold [&amp;_a:not([data-slot=button])]:text-current [&amp;_a:not([data-slot=button])]:underline [&amp;_a:not([data-slot=button])]:underline-offset-3 bg-destructive/10 text-destructive-on-wash border-destructive/40 rounded-lg px-3.5 py-3"><span data-slot="callout-icon" class="mt-px shrink-0 [&amp;_svg]:size-[18px]"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg></span><div data-slot="callout-content" class="min-w-0 flex-1 [overflow-wrap:anywhere]"><!--v-if--><div data-slot="callout-body" class="not-first:mt-0.5"><p>The card reader is offline.</p></div><!--v-if--></div><button type="button" data-slot="callout-dismiss" aria-label="Dismiss notice" class="-me-[5px] -mt-[3px] grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-current outline-none hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>',
+    '<div data-slot="callout" data-tone="neutral" data-variant="inline" class="flex items-start gap-3 border text-[13px] leading-[1.45] [&amp;_a:not([data-slot=button])]:font-semibold [&amp;_a:not([data-slot=button])]:text-current [&amp;_a:not([data-slot=button])]:underline [&amp;_a:not([data-slot=button])]:underline-offset-3 bg-muted text-foreground border-border rounded-lg px-3.5 py-3"><span data-slot="callout-icon" class="mt-px shrink-0 [&amp;_svg]:size-[18px]"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></span><div data-slot="callout-content" class="min-w-0 flex-1 [overflow-wrap:anywhere]"><h2 data-slot="callout-title" class="block font-bold">Notes</h2><div data-slot="callout-body" class="not-first:mt-0.5"><p>One.</p><p>Two.</p><p>Three.</p></div><!--v-if--></div><!--v-if--></div>',
+    '<div data-slot="callout" data-tone="info" data-variant="banner" class="flex gap-3 border text-[13px] leading-[1.45] [&amp;_a:not([data-slot=button])]:font-semibold [&amp;_a:not([data-slot=button])]:text-current [&amp;_a:not([data-slot=button])]:underline [&amp;_a:not([data-slot=button])]:underline-offset-3 bg-primary/10 text-primary-on-wash border-primary/40 items-center rounded-none border-x-0 border-t-0 px-4 py-[9px]"><span data-slot="callout-icon" class="shrink-0 [&amp;_svg]:size-[18px] mt-0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div data-slot="callout-content" class="min-w-0 flex-1 [overflow-wrap:anywhere] flex flex-wrap items-center gap-x-3.5 gap-y-1"><div data-slot="callout-title" class="block font-bold">Closed on Sunday</div><div data-slot="callout-body" class="not-first:mt-0"><p>Open again on Monday.</p></div><div data-slot="callout-actions" class="flex flex-wrap items-center gap-3 mt-0"><a href="#map">See the map</a></div></div><button type="button" data-slot="callout-dismiss" aria-label="Dismiss notice" class="-me-[5px] grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-current outline-none hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background mt-0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>',
+    '<div data-slot="callout" data-tone="warning" data-variant="inline" class="flex items-start gap-3 border text-[13px] leading-[1.45] [&amp;_a:not([data-slot=button])]:font-semibold [&amp;_a:not([data-slot=button])]:text-current [&amp;_a:not([data-slot=button])]:underline [&amp;_a:not([data-slot=button])]:underline-offset-3 bg-warning/10 text-warning-on-wash border-warning/40 rounded-lg px-3.5 py-3"><!--v-if--><div data-slot="callout-content" class="min-w-0 flex-1 [overflow-wrap:anywhere]"><!--v-if--><div data-slot="callout-body" class="not-first:mt-0.5"><p>No glyph here.</p></div><!--v-if--></div><!--v-if--></div>',
+];
+
+/** The base's markup with the one change the paragraph gap makes. */
+const FIXED = (html: string) =>
+    html
+        .replace('class="not-first:mt-0.5"', 'class="not-first:mt-0.5 [&amp;_p+p]:mt-1.5"')
+        .replace('class="not-first:mt-0"', 'class="[&amp;_p+p]:mt-1.5 not-first:mt-0"');
+
+describe('Callout as it was', () => {
+    // Fails if: a callout that sets no size draws anything but the base's markup and the gap.
+    it('renders the base markup, with the paragraph gap on the body', () => {
+        BASE_CASES.forEach(({ props, body, actions }, index) => {
+            const wrapper = mount(Callout, {
+                props: props as never,
+                slots: {
+                    ...(body ? { default: () => body.map((text) => h('p', text)) } : {}),
+                    ...(actions ? { actions: () => h('a', { href: '#map' }, 'See the map') } : {}),
+                },
+            });
+            expect(wrapper.html({ raw: true })).toBe(FIXED(BASE_HTML[index]!));
+            wrapper.unmount();
+        });
+    });
+
+    // Fails if: two paragraphs of a body run together again.
+    it('spaces the paragraphs of a body', () => {
+        const wrapper = mount(Callout, {
+            slots: { default: () => [h('p', 'One.'), h('p', 'Two.')] },
+        });
+        expect(slot(wrapper, 'callout-body').classes()).toContain('[&_p+p]:mt-1.5');
+    });
+});

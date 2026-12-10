@@ -46,6 +46,8 @@ import {
  * document: the caller moves it somewhere sensible. The control is named by the label contract's
  * `dismiss` key.
  *
+ * Paragraphs in the body are 6px apart (`[&_p+p]:mt-1.5`); a body of one paragraph is unchanged.
+ *
  * A link in the body or the actions takes the callout's ink. The rule skips what `Button` draws
  * (`data-slot="button"`); an anchor styled with `buttonVariants` has to carry that attribute too.
  *
@@ -149,7 +151,7 @@ const hasActions = () => hasContent(slots.actions);
             <div
                 v-if="hasBody()"
                 data-slot="callout-body"
-                :class="cn('not-first:mt-0.5', banner && 'not-first:mt-0')"
+                :class="cn('not-first:mt-0.5 [&_p+p]:mt-1.5', banner && 'not-first:mt-0')"
             >
                 <slot />
             </div>
