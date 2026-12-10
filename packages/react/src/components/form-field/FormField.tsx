@@ -112,8 +112,9 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
  * the control's own `aria-label` in the name, where `htmlFor` does not, so a control that names
  * itself more precisely (`Combobox`'s `label`, say) leaves `aria-labelledby` out of what it binds.
  * The label carries `id="<id>-label"` for it; with the hint, note and error that reserves the
- * suffixes `-label`, `-hint`, `-note` and `-error` on the field's id. The React group writes its
- * `aria-required` from its own `required` prop after the spread, so give it `required` as well.
+ * suffixes `-label`, `-hint`, `-note` and `-error` on the field's id. A group's `aria-required`
+ * comes from the spread: an explicit `aria-required` wins over the group's own `required` prop,
+ * so `{...field.attrs}` alone marks a required group, as in the Vue family.
  *
  * `required` draws an asterisk after the label in the label's own ink (`font-semibold`, not the
  * destructive colour: a red mark before anything is typed makes an untouched form read broken),
