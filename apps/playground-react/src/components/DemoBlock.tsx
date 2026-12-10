@@ -37,7 +37,7 @@ export function DemoBlock({
     );
 
     return (
-        <section className="grid gap-3">
+        <section className="grid min-w-0 gap-3">
             <div className="grid gap-0.5">
                 {heading}
                 {note ? (
@@ -46,7 +46,9 @@ export function DemoBlock({
                     </p>
                 ) : null}
             </div>
-            <div className="border-border rounded-xl border border-dashed p-4">{children}</div>
+            <div className="border-border min-w-0 rounded-xl border border-dashed p-4">
+                {children}
+            </div>
         </section>
     );
 }

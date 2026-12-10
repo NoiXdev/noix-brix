@@ -25,7 +25,7 @@ const noteRuns = computed(() => copyRuns(props.note));
 </script>
 
 <template>
-    <section class="grid gap-3">
+    <section class="grid min-w-0 gap-3">
         <div class="grid gap-0.5">
             <component
                 :is="heading"
@@ -42,7 +42,7 @@ const noteRuns = computed(() => copyRuns(props.note));
                 >
             </p>
         </div>
-        <div class="border-border rounded-xl border border-dashed p-4">
+        <div class="border-border min-w-0 rounded-xl border border-dashed p-4">
             <slot />
         </div>
     </section>
