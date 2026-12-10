@@ -4298,3 +4298,16 @@ never read as saying anything about the scripts.
 - **A bar outside a `<form>` does nothing on Save**, and only the docblock says so (owner item: a
   `save` event for a page with no form).
 - **The 375px wrap of the German buttons was not seen**; the classes are asserted.
+
+## Callout, stat tile and appearance picker: the stage 3 fix wave's parked items
+
+- **Callout: only `p + p` is spaced.** A paragraph beside a list, or a list between two
+  paragraphs, gets no gap from the body; whether those joints want one is the owner's.
+- **Callout: a development warning fires at mount only.** A callout switched to `display` with
+  actions, or to a sized banner, after mount says nothing, in both packages (the house pattern).
+- **Stat tile: `valueTone` inks the no-value dash too.** With a state and `value: null`, the dash
+  takes the tone's ink (a red dash under `danger`); not in the mockup, untested, the owner's.
+- **Appearance picker: the React note takes the focus when a reason arrives while open.** Its
+  effect follows `open` and the note's id; the Vue picker watches `open` only. Read from the code.
+- **Appearance picker: the readable pin covers four cases.** `groups: []`, one group and a reason
+  without `disabled` were compared by hand at the review only; nothing holds them afterwards.

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { stateToneClasses, stateToneEdgeClasses } from '../badge';
@@ -237,7 +237,7 @@ describe('Callout', () => {
 
 // Rendered by the component at the commit before the paragraph gap and the size scale, pinned
 // verbatim. The gap fix changes exactly one thing in these bytes: the body's class gains
-// `[&_p+p]:mt-1.5` (see FIXED below). Everything else is the base's markup.
+// `[:where(&>p+p)]:mt-1.5` (see FIXED below). Everything else is the base's markup.
 const BASE_CASES: { props: Record<string, unknown>; body?: string[]; actions?: boolean }[] = [
     {
         props: { tone: 'warning', title: 'The air line is off this afternoon' },
@@ -275,8 +275,11 @@ const BASE_HTML = [
 /** The base's markup with the one change the paragraph gap makes. */
 const FIXED = (html: string) =>
     html
-        .replace('class="not-first:mt-0.5"', 'class="not-first:mt-0.5 [&amp;_p+p]:mt-1.5"')
-        .replace('class="not-first:mt-0"', 'class="[&amp;_p+p]:mt-1.5 not-first:mt-0"');
+        .replace(
+            'class="not-first:mt-0.5"',
+            'class="not-first:mt-0.5 [:where(&amp;&gt;p+p)]:mt-1.5"',
+        )
+        .replace('class="not-first:mt-0"', 'class="[:where(&amp;&gt;p+p)]:mt-1.5 not-first:mt-0"');
 
 describe('Callout as it was', () => {
     // Fails if: a callout that sets no size draws anything but the base's markup and the gap.
@@ -303,7 +306,7 @@ describe('Callout as it was', () => {
                 <p>Two.</p>
             </Callout>,
         );
-        expect(part(container, 'callout-body')!.className).toContain('[&_p+p]:mt-1.5');
+        expect(part(container, 'callout-body')!.className).toContain('[:where(&>p+p)]:mt-1.5');
     });
 });
 
@@ -330,7 +333,7 @@ describe('Callout sizes', () => {
         );
         expect(classes(root(lg))).not.toContain('text-[13px]');
         expect(classes(part(lg, 'callout-icon'))).toContain('[&_svg]:size-5');
-        expect(classes(part(lg, 'callout-body'))).toContain('[&_p+p]:mt-2');
+        expect(classes(part(lg, 'callout-body'))).toContain('[:where(&>p+p)]:mt-2');
         cleanup();
 
         const display = sized({ size: 'display' });
@@ -347,8 +350,8 @@ describe('Callout sizes', () => {
             expect.arrayContaining(['font-heading', 'text-[28px]', 'font-bold']),
         );
         expect(classes(part(display, 'callout-icon'))).toContain('[&_svg]:size-8');
-        expect(classes(part(display, 'callout-body'))).toContain('[&_p+p]:mt-3');
-        expect(classes(part(display, 'callout-body'))).not.toContain('[&_p+p]:mt-1.5');
+        expect(classes(part(display, 'callout-body'))).toContain('[:where(&>p+p)]:mt-3');
+        expect(classes(part(display, 'callout-body'))).not.toContain('[:where(&>p+p)]:mt-1.5');
     });
 
     // Fails if: a wall screen draws controls nobody can press, or says nothing about dropping them.
@@ -376,6 +379,25 @@ describe('Callout sizes', () => {
         expect(classes(root(banner))).not.toContain('text-[15px]');
         expect(warn).toHaveBeenCalledTimes(1);
         expect(String(warn.mock.calls[0]![0])).toContain('`banner`');
+    });
+
+    // Fails if: StrictMode's second run of the mount effect prints each warning again.
+    it('warns once under StrictMode', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        render(
+            <StrictMode>
+                <Callout size="display" dismissible>
+                    <p>Body</p>
+                </Callout>
+                <Callout size="lg" variant="banner">
+                    <p>Body</p>
+                </Callout>
+            </StrictMode>,
+        );
+        expect(warn.mock.calls.map((call) => String(call[0]).split('\n')[0])).toEqual([
+            expect.stringContaining('`display`'),
+            expect.stringContaining('`banner`'),
+        ]);
     });
 
     // Fails if: md draws anything but the callout without a size.

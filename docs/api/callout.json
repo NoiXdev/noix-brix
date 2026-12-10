@@ -79,7 +79,7 @@
             "type": "'md' | 'lg' | 'display'",
             "required": false,
             "default": "'md'",
-            "description": "`md` (default), `lg` for a page's lead message, `display` for a screen read from afar.",
+            "description": "`md` (default), `lg` for a page's lead message, `display` for a screen read from afar. A banner takes no size and is drawn at `md`; `display` draws no actions and no dismiss control.",
             "kind": "prop",
             "source": "brix"
           }
@@ -219,7 +219,7 @@
             "type": "'md' | 'lg' | 'display'",
             "required": false,
             "default": "'md'",
-            "description": "`md` (default), `lg` for a page's lead message, `display` for a screen read from afar.",
+            "description": "`md` (default), `lg` for a page's lead message, `display` for a screen read from afar. A banner takes no size and is drawn at `md`; `display` draws no actions and no dismiss control.",
             "kind": "prop",
             "source": "brix"
           }

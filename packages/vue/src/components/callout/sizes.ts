@@ -23,7 +23,7 @@ export const CALLOUT_SIZE = {
     },
     body: {
         md: undefined,
-        lg: '[&_p+p]:mt-2',
-        display: 'not-first:mt-1.5 [&_p+p]:mt-3',
+        lg: '[:where(&>p+p)]:mt-2',
+        display: 'not-first:mt-1.5 [:where(&>p+p)]:mt-3',
     },
 } as const;

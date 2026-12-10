@@ -104,12 +104,12 @@
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }
     },
     "deps": [],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 688,
+    "lines": 954,
     "roles": 2,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "card": {
     "composes": {},

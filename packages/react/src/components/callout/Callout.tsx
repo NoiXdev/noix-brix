@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ComponentProps, MouseEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -33,7 +33,11 @@ export type CalloutProps = Omit<ComponentProps<'div'>, 'title'> & {
     dismissible?: boolean;
     /** The reader pressed the dismiss control. Nothing has been hidden. */
     onDismiss?: (event: MouseEvent<HTMLButtonElement>) => void;
-    /** `md` (default), `lg` for a page's lead message, `display` for a screen read from afar. */
+    /**
+     * `md` (default), `lg` for a page's lead message, `display` for a screen read from
+     * afar. A banner takes no size and is drawn at `md`; `display` draws no actions and
+     * no dismiss control.
+     */
     size?: 'md' | 'lg' | 'display';
 };
 
@@ -85,7 +89,9 @@ const GLYPH = {
  * development warning when either is given. The banner takes no size: it is drawn at `md`, with a
  * development warning. The inks do not change with the size.
  *
- * Paragraphs in the body are 6px apart (`[&_p+p]:mt-1.5`); a body of one paragraph is unchanged.
+ * Paragraphs that are the body's own children are 6px apart (`[:where(&>p+p)]:mt-1.5`); a body
+ * of one paragraph is unchanged. The rule has no specificity, so a margin the consumer puts on a
+ * paragraph wins, and it reaches no paragraph inside a block the consumer draws.
  *
  * A link in the body or the actions takes the callout's ink. The rule skips what `Button` draws
  * (`data-slot="button"`); an anchor styled with `buttonVariants` has to carry that attribute too.
@@ -113,8 +119,11 @@ export function Callout({
     const Glyph = GLYPH[tone];
     const withActions = hasContent(actions);
 
+    // StrictMode runs a mount effect twice on one instance; the ref keeps it to one warning.
+    const warned = useRef(false);
     useEffect(() => {
-        if (process.env.NODE_ENV === 'production') return;
+        if (process.env.NODE_ENV === 'production' || warned.current) return;
+        warned.current = true;
         if (banner && askedSize !== 'md') {
             console.warn(
                 'Warning: `Callout` takes no size in the `banner` variant.\n\n' +
@@ -179,7 +188,7 @@ export function Callout({
                     <div
                         data-slot="callout-body"
                         className={cn(
-                            'not-first:mt-0.5 [&_p+p]:mt-1.5',
+                            'not-first:mt-0.5 [:where(&>p+p)]:mt-1.5',
                             banner && 'not-first:mt-0',
                             CALLOUT_SIZE.body[size],
                         )}

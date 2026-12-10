@@ -298,7 +298,7 @@ describe('Callout', () => {
 
 // Rendered by the component at the commit before the paragraph gap and the size scale, pinned
 // verbatim. The gap fix changes exactly one thing in these bytes: the body's class gains
-// `[&_p+p]:mt-1.5` (see FIXED below). Everything else is the base's markup.
+// `[:where(&>p+p)]:mt-1.5` (see FIXED below). Everything else is the base's markup.
 const BASE_CASES: { props: Record<string, unknown>; body?: string[]; actions?: boolean }[] = [
     {
         props: { tone: 'warning', title: 'The air line is off this afternoon' },
@@ -336,8 +336,11 @@ const BASE_HTML = [
 /** The base's markup with the one change the paragraph gap makes. */
 const FIXED = (html: string) =>
     html
-        .replace('class="not-first:mt-0.5"', 'class="not-first:mt-0.5 [&amp;_p+p]:mt-1.5"')
-        .replace('class="not-first:mt-0"', 'class="[&amp;_p+p]:mt-1.5 not-first:mt-0"');
+        .replace(
+            'class="not-first:mt-0.5"',
+            'class="not-first:mt-0.5 [:where(&amp;&gt;p+p)]:mt-1.5"',
+        )
+        .replace('class="not-first:mt-0"', 'class="[:where(&amp;&gt;p+p)]:mt-1.5 not-first:mt-0"');
 
 describe('Callout as it was', () => {
     // Fails if: a callout that sets no size draws anything but the base's markup and the gap.
@@ -360,7 +363,7 @@ describe('Callout as it was', () => {
         const wrapper = mount(Callout, {
             slots: { default: () => [h('p', 'One.'), h('p', 'Two.')] },
         });
-        expect(slot(wrapper, 'callout-body').classes()).toContain('[&_p+p]:mt-1.5');
+        expect(slot(wrapper, 'callout-body').classes()).toContain('[:where(&>p+p)]:mt-1.5');
     });
 });
 
@@ -383,7 +386,7 @@ describe('Callout sizes', () => {
         );
         expect(lg.classes()).not.toContain('text-[13px]');
         expect(slot(lg, 'callout-icon').classes()).toContain('[&_svg]:size-5');
-        expect(slot(lg, 'callout-body').classes()).toContain('[&_p+p]:mt-2');
+        expect(slot(lg, 'callout-body').classes()).toContain('[:where(&>p+p)]:mt-2');
 
         const display = sized({ size: 'display' });
         expect(display.classes()).toEqual(
@@ -399,8 +402,8 @@ describe('Callout sizes', () => {
             expect.arrayContaining(['font-heading', 'text-[28px]', 'font-bold']),
         );
         expect(slot(display, 'callout-icon').classes()).toContain('[&_svg]:size-8');
-        expect(slot(display, 'callout-body').classes()).toContain('[&_p+p]:mt-3');
-        expect(slot(display, 'callout-body').classes()).not.toContain('[&_p+p]:mt-1.5');
+        expect(slot(display, 'callout-body').classes()).toContain('[:where(&>p+p)]:mt-3');
+        expect(slot(display, 'callout-body').classes()).not.toContain('[:where(&>p+p)]:mt-1.5');
     });
 
     // Fails if: a wall screen draws controls nobody can press, or says nothing about dropping them.
