@@ -419,13 +419,13 @@ the line numbers and times the code editor's gutter entry, and the pill's outset
 code-surface ring; the four tone inks are the syntax entries. Figures are the gate's own, in all
 three themes and both dark preludes.
 
-**Two pairs arrived with the zone a date and time field names**, the sixty-second and
-sixty-third and last of `pairs`: `--muted-foreground` on a 30% `--input` wash over the page and
-over a card, the box's dark ground, both enforced at 4.5:1 and drawn in dark only (`modes`
-gives light `null`, because in light the box is bare and the plain `--muted-foreground` entries
-on the page and on a card hold it, 4.73 at worst). In dark they read 7.04 6.95 7.23 over the
-page and 6.14 6.46 6.65 over a card (kingfisher, graphite, noix). Figures are the gate's own,
-pair path.
+**Two pairs hold the zone a date and time field names**, and they are the duration field's
+entries (below), the sixty-eighth and sixty-ninth of `pairs`, whose sites name the zone:
+`--muted-foreground` on the field box's ground over the page and over a card, both enforced at
+4.5:1. The ground is a 30% `--input` wash in dark and transparent in light (`modes` gives light
+`mix` 0, so there the entries read the plain ink on the page and on a card, 4.73 at worst). In
+dark they read 7.04 6.95 7.23 over the page and 6.14 6.46 6.65 over a card (kingfisher, graphite,
+noix). Figures are the gate's own, pair path.
 
 **Three indicators arrived with the multi select**, all enforced at 3:1, and two of them are new
 entries, the fifty-third and fifty-fourth of `indicators`: the empty option box of a row,
