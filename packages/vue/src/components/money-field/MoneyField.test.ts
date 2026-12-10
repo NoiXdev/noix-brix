@@ -276,14 +276,41 @@ describe('MoneyField', () => {
         expect(heard.values).toEqual([]);
     });
 
-    it('keeps typed text over a new value from the parent until blur, and writes it', async () => {
+    it('drops typed text for a reset from the parent, with focus in it, and writes nothing', async () => {
         const { wrapper, input, heard } = await mountField({ modelValue: 100000 });
         await type(input, '12');
         await wrapper.setProps({ modelValue: 250000 });
-        expect(input.element.value).toBe('12');
+        expect(input.element.value).toBe('2.500,00');
+        await blur(input);
+        expect(heard.values).toEqual([]);
+        expect(input.element.value).toBe('2.500,00');
+    });
+
+    it('keeps typed text over an echo of its own last write', async () => {
+        const { wrapper, input, heard } = await mountField({ modelValue: 100000 });
+        await type(input, '12');
         await blur(input);
         expect(heard.values).toEqual([1200]);
-        expect(input.element.value).toBe('12,00');
+        await type(input, '13');
+        await wrapper.setProps({ modelValue: 1200 });
+        expect(input.element.value).toBe('13');
+        await blur(input);
+        expect(heard.values).toEqual([1200, 1300]);
+    });
+
+    it('posts through a form named by the form attribute', async () => {
+        const form = document.createElement('form');
+        form.id = 'elsewhere';
+        document.body.append(form);
+        const { input } = await mountField({
+            modelValue: 2990,
+            name: 'outside',
+            form: 'elsewhere',
+        });
+        const hidden = document.querySelector<HTMLInputElement>('input[type="hidden"]')!;
+        expect(hidden.form).toBe(form);
+        expect(input.element.form).toBe(form);
+        expect(new FormData(form).get('outside')).toBe('2990');
     });
 
     it('clears a refusal when the parent gives a new value, and on unmount', async () => {

@@ -274,13 +274,47 @@ describe('MoneyField', () => {
         expect(heard.values).toEqual([]);
     });
 
-    it('keeps typed text over a new value from the parent until blur, and writes it', () => {
+    it('drops typed text for a reset from the parent, with focus in it, and writes nothing', () => {
         const { input, heard, rerender } = mountField({ value: 100000 });
         type(input, '12');
         rerender({ value: 250000 });
-        expect(input.value).toBe('12');
+        expect(input.value).toBe('2.500,00');
+        blur(input);
+        expect(heard.values).toEqual([]);
+        expect(input.value).toBe('2.500,00');
+    });
+
+    it('keeps typed text over an echo of its own last write', () => {
+        const { input, heard, rerender } = mountField({ value: 100000 });
+        type(input, '12');
         blur(input);
         expect(heard.values).toEqual([1200]);
+        type(input, '13');
+        rerender({ value: 1200 });
+        expect(input.value).toBe('13');
+        blur(input);
+        expect(heard.values).toEqual([1200, 1300]);
+    });
+
+    it('posts through a form named by the form attribute', () => {
+        const view = render(
+            <>
+                <form id="elsewhere" />
+                <MoneyField
+                    currency="EUR"
+                    locale="de-DE"
+                    value={2990}
+                    name="outside"
+                    form="elsewhere"
+                />
+            </>,
+        );
+        const form = view.container.querySelector('form')!;
+        const hidden = view.container.querySelector<HTMLInputElement>('input[type="hidden"]')!;
+        const input = view.container.querySelector<HTMLInputElement>('input:not([type="hidden"])')!;
+        expect(hidden.form).toBe(form);
+        expect(input.form).toBe(form);
+        expect(new FormData(form).get('outside')).toBe('2990');
     });
 
     it('clears a refusal when the parent gives a new value, and on unmount', () => {

@@ -39,8 +39,9 @@ defineOptions({ inheritAttrs: false });
  *
  * Only an edit writes: a blur or an Enter after the text was typed in reads it, while tabbing
  * through, or a blur of a read-only field, writes, rounds and refuses nothing. A new value from
- * the parent is shown at once while the text is not typed in; while it is, the typed text wins
- * and is read on blur. While the field has focus the text is left as typed. On a commit it is
+ * the parent is shown at once, even over typed text and with focus in the field: the typed text
+ * is dropped and a blur writes nothing; only an echo of the field's own last write keeps it.
+ * While the field has focus the text is otherwise left as typed. On a commit it is
  * the locale's form (`1.234,50` in de-DE, `1,234.50` in en-GB), with the currency's mark as an adornment on the
  * side the locale puts it, and a negative with a true minus sign and no colour of its own. The
  * name carries the currency: its name from `Intl.DisplayNames` ("Euro"), else its code, hidden,
@@ -54,7 +55,8 @@ defineOptions({ inheritAttrs: false });
  * a `FormField`'s `error`. While it refuses, the input carries the message as its custom
  * validity, so a native submit (Enter, or a press of Save) is blocked rather than posting the old
  * amount. `name` posts the parsed value through a hidden input, the minor units as a decimal
- * string (`2990`) or the empty string, never the text; the visible input carries no `name`.
+ * string (`2990`) or the empty string, never the text; the visible input carries no `name`, and
+ * a `form` attribute goes on both, so a field outside its form posts into it.
  *
  * The locale is `locale`, else the document's `lang` when the field is set up, resolved as the date fields
  * resolve theirs (`de` when neither names one). A text input with `inputmode="decimal"`, not
@@ -135,6 +137,8 @@ const written = (value: number | null | undefined) =>
 const text = ref(written(model.current.value));
 /** Whether the text was typed in since it was last written; only then does a blur read it. */
 const dirty = ref(false);
+/** The value the field last wrote; its echo from the parent keeps typed text, nothing else does. */
+let lastWritten: number | null | undefined;
 const refusal = ref<string | null>(null);
 const inputEl = ref<HTMLInputElement | null>(null);
 const hiddenEl = ref<HTMLInputElement | null>(null);
@@ -168,8 +172,9 @@ watchEffect(() => {
 watch(
     () => model.current.value,
     (value) => {
-        // A new value from the parent clears a refusal: the field wrote nothing while it refused.
-        if (refusal.value) {
+        // A new value from the parent wins over typed text and clears a refusal: the field wrote
+        // nothing since. Only an echo of the field's own last write keeps the typed text.
+        if (refusal.value || (dirty.value && value !== lastWritten)) {
             dirty.value = false;
             refuse(null);
         } else if (dirty.value) {
@@ -245,6 +250,7 @@ function commit(): void {
 
 function setValue(value: number | null): void {
     if (model.current.value === value) return;
+    lastWritten = value;
     model.set(value);
     post(value);
     emit('update:modelValue', value);
@@ -337,6 +343,7 @@ const inputAttrs = computed(() => {
             ref="hiddenEl"
             type="hidden"
             :name="attrs.name as string"
+            :form="attrs.form as string"
             :value="posted(model.current.value)"
             :disabled="props.disabled || inputAttrs.disabled ? true : undefined"
         />

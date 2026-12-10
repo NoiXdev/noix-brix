@@ -58,8 +58,9 @@ const posted = (value: number | null | undefined) => (holdable(value) ? String(v
  *
  * Only an edit writes: a blur or an Enter after the text was typed in reads it, while tabbing
  * through, or a blur of a read-only field, writes, rounds and refuses nothing. A new value from
- * the parent is shown at once while the text is not typed in; while it is, the typed text wins
- * and is read on blur. While the field has focus the text is left as typed. On a commit it is
+ * the parent is shown at once, even over typed text and with focus in the field: the typed text
+ * is dropped and a blur writes nothing; only an echo of the field's own last write keeps it.
+ * While the field has focus the text is otherwise left as typed. On a commit it is
  * the locale's form (`1.234,50` in de-DE, `1,234.50` in en-GB), with the currency's mark as an adornment on the
  * side the locale puts it, and a negative with a true minus sign and no colour of its own. The
  * name carries the currency: its name from `Intl.DisplayNames` ("Euro"), else its code, hidden,
@@ -73,7 +74,8 @@ const posted = (value: number | null | undefined) => (holdable(value) ? String(v
  * it to a `FormField`'s `error`. While it refuses, the input carries the message as its custom
  * validity, so a native submit (Enter, or a press of Save) is blocked rather than posting the old
  * amount. `name` posts the parsed value through a hidden input, the minor units as a decimal
- * string (`2990`) or the empty string, never the text; the visible input carries no `name`.
+ * string (`2990`) or the empty string, never the text; the visible input carries no `name`, and
+ * a `form` attribute goes on both, so a field outside its form posts into it.
  *
  * The locale is `locale`, else the document's `lang` when the field mounts, resolved as the date fields
  * resolve theirs (`de` when neither names one). A text input with `inputMode="decimal"`, not
@@ -134,12 +136,14 @@ export function MoneyField({
     const [text, setText] = useState(() => written(current));
     // Whether the text was typed in since it was last written; only then does a blur read it.
     const [dirty, setDirty] = useState(false);
+    // The value the field last wrote; its echo from the parent keeps typed text, nothing else does.
+    const [lastWritten, setLastWritten] = useState<number | null | undefined>(undefined);
     const [refusal, setRefusal] = useState<string | null>(null);
     const boxRef = useRef<HTMLDivElement>(null);
     const hiddenRef = useRef<HTMLInputElement>(null);
 
-    // A new value from the parent shows while the text is not typed in, and clears a refusal:
-    // the field wrote nothing while it refused. A new format shows while the text is neither
+    // A new value from the parent shows at once, over typed text too, and clears a refusal: the
+    // field wrote nothing since. Only an echo of the field's own last write keeps typed text. A new format shows while the text is neither
     // typed in nor refused. State derived from props, set during render; the refusal's `null`
     // is said in the effect below, never in render.
     const [seenValue, setSeenValue] = useState(current);
@@ -151,7 +155,8 @@ export function MoneyField({
             setDirty(false);
             setText(written(current));
             setCleared((count) => count + 1);
-        } else if (!dirty) {
+        } else if (!dirty || !Object.is(current, lastWritten)) {
+            setDirty(false);
             setText(written(current));
         }
     }
@@ -219,6 +224,7 @@ export function MoneyField({
         if (current === next) return;
         // Written into the hidden input at once, so a submit in the same task posts it.
         if (hiddenRef.current) hiddenRef.current.value = posted(next);
+        setLastWritten(next);
         setCurrent(next);
     }
 
@@ -333,6 +339,7 @@ export function MoneyField({
                     ref={hiddenRef}
                     type="hidden"
                     name={name}
+                    form={rest.form}
                     value={posted(current)}
                     disabled={disabled}
                 />
