@@ -23,6 +23,7 @@ import {
 import { useUiLabels } from '../../labels';
 import {
     computed,
+    nextTick,
     onBeforeUnmount,
     onMounted,
     onUnmounted,
@@ -36,6 +37,7 @@ import { createReusableTemplate } from '@vueuse/core';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { Button } from '../button';
+import { LockIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import AppearanceSegment from './AppearanceSegment.vue';
 
@@ -72,9 +74,12 @@ defineOptions({ inheritAttrs: false });
  * picker has been unmounted still rolls back, and is reported to nobody.
  *
  * `disabled` disables every option with the recipe's fade, and in the popover layout leaves
- * the trigger working, so the panel and the reason can still be read. `disabledReason` is
- * announced to assistive technology only: an `sr-only` element every group's
- * `aria-describedby` names. Nothing shows it on screen yet. `groups` says which of the four
+ * the trigger working, so the panel and the reason can still be read. `disabledReason` is drawn
+ * as a neutral note (`--foreground` on `--muted`, a lock glyph) at the top of the panel, or as
+ * the first row of the `rows` layout, and it does not fade; every group's `aria-describedby`
+ * names its text. Opening the panel focuses the note (`tabindex="-1"`), so the reason is read
+ * first; Escape closes as before. `disabled` without a reason draws no note and warns once in
+ * development. `groups` says which of the four
  * groups are drawn; they keep the picker's own order whatever the array's. Without the theme
  * group the popover's trigger names the panel rather than the theme, as it does with no theme on
  * offer. An empty array draws no group at all; whether that is worth a control is the caller's.
@@ -136,7 +141,7 @@ const props = withDefaults(
         persist?: (change: AppearanceChange) => void | Promise<void>;
         /** Disables every option; the popover's trigger still opens the panel. */
         disabled?: boolean;
-        /** Why the picker is disabled, announced through every group's `aria-describedby`. */
+        /** Why the picker is disabled: a note atop the panel or the rows, which each group names. */
         disabledReason?: string;
         /** The groups drawn, in the picker's own order whatever the array's. All four by default. */
         groups?: AppearanceGroupName[];
@@ -361,6 +366,40 @@ const reasonId = computed(() =>
     props.disabled && props.disabledReason ? `${reasonBase}-reason` : undefined,
 );
 
+/** The reason's note: the callout's neutral tone without its edge, which does not fade. */
+const NOTE =
+    'bg-muted text-foreground flex items-start gap-2.5 text-[13px] leading-[1.45] outline-none';
+const NOTE_PANEL = 'rounded-lg px-3 py-2.5';
+const NOTE_ROW = 'px-6 py-3';
+const NOTE_ICON = 'mt-px shrink-0';
+
+// While the panel is shut, the reason stays where it always was: an `sr-only` element beside
+// the trigger. Open, the same id is the note's text, at the top of the panel.
+
+/** Moves the focus to the note, so a reader who opens a disabled panel hears why first. */
+function focusNote(): void {
+    const id = reasonId.value;
+    if (id === undefined) return;
+    const note = document.getElementById(id)?.closest('[data-slot="appearance-disabled-note"]');
+    if (note instanceof HTMLElement) note.focus();
+}
+
+/** The shell's own first focus is the note's, while there is a note to focus. */
+function onOpenAutoFocus(event: Event): void {
+    if (reasonId.value === undefined) return;
+    event.preventDefault();
+    focusNote();
+}
+
+onMounted(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    if (!props.disabled || props.disabledReason) return;
+    console.warn(
+        'Warning: `AppearancePicker` is `disabled` without a `disabledReason`.\n\n' +
+            'Give the reason, which the picker shows and announces, so the reader knows why.',
+    );
+});
+
 const themeGroup = computed<AppearanceGroup>(() => ({
     name: 'theme',
     title: labels.value.appearanceTheme,
@@ -447,6 +486,13 @@ const rowGroups = computed(() =>
 
 /** The popover layout: theme and mode stand alone, the two density axes share a heading. */
 const singleGroups = computed(() => offeredGroups(themeGroup.value, modeGroup.value));
+// The note travels in the groups' own list, so a picker without one renders that list exactly as
+// before: a `v-if` beside it would leave an anchor comment of its own in the markup.
+/** The panel's first rows: the reason's note while there is one, then the two single groups. */
+const panelRows = computed<{ key: string; group?: AppearanceGroup }[]>(() => [
+    ...(reasonId.value ? [{ key: 'disabled-note' }] : []),
+    ...singleGroups.value.map((group) => ({ key: group.name, group })),
+]);
 const densityAxes = computed(() =>
     [
         { label: labels.value.appearanceDensityTables, group: densityGroup.value },
@@ -532,6 +578,7 @@ function onPointerDown(event: Event): void {
 watch(open, (isOpen) => {
     if (isOpen && !props.portal) document.addEventListener('pointerdown', onPointerDown, true);
     else document.removeEventListener('pointerdown', onPointerDown, true);
+    if (isOpen) void nextTick(focusNote);
 });
 
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown, true));
@@ -587,13 +634,18 @@ onUnmounted(() => {
     >
         <!-- The settings-page shape: one card, one row per setting, hairlines between. The
              reason is the first child so that the row rules (`divide-y`) stay on the rows. -->
-        <span
+        <div
             v-if="reasonId"
-            :id="reasonId"
-            data-slot="appearance-disabled-reason"
-            class="sr-only"
-            >{{ disabledReason }}</span
+            data-slot="appearance-disabled-note"
+            tabindex="-1"
+            :class="cn(NOTE, NOTE_ROW)"
         >
+            <LockIcon :class="NOTE_ICON" /><span
+                :id="reasonId"
+                data-slot="appearance-disabled-reason"
+                >{{ disabledReason }}</span
+            >
+        </div>
         <div
             v-for="group in rowGroups"
             :key="group.name"
@@ -627,7 +679,7 @@ onUnmounted(() => {
              a ring, which is why it has no offset and only 1px: an outset gap here would read
              as a second focus ring beside the real one. -->
         <span
-            v-if="reasonId"
+            v-if="reasonId && !open"
             :id="reasonId"
             data-slot="appearance-disabled-reason"
             class="sr-only"
@@ -673,17 +725,31 @@ onUnmounted(() => {
             </Button>
         </DefineTrigger>
         <DefinePanel>
-            <div v-for="group in singleGroups" :key="group.name">
+            <template v-for="row in panelRows" :key="row.key">
                 <div
-                    class="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+                    v-if="row.group === undefined"
+                    data-slot="appearance-disabled-note"
+                    tabindex="-1"
+                    :class="cn(NOTE, NOTE_PANEL)"
                 >
-                    {{ group.title }}
+                    <LockIcon :class="NOTE_ICON" /><span
+                        :id="reasonId"
+                        data-slot="appearance-disabled-reason"
+                        >{{ disabledReason }}</span
+                    >
                 </div>
-                <!-- No check on the selected theme here: the filled segment and
+                <div v-else>
+                    <div
+                        class="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+                    >
+                        {{ row.group.title }}
+                    </div>
+                    <!-- No check on the selected theme here: the filled segment and
                          `aria-checked` already say which one it is, and the 18 pixels it cost
                          are what the theme names need to be read in full. -->
-                <AppearanceSegment :group="group" full :checks="false" />
-            </div>
+                    <AppearanceSegment :group="row.group" full :checks="false" />
+                </div>
+            </template>
             <div v-if="densityAxes.length > 0">
                 <div class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
                     {{ labels.appearanceDensity }}
@@ -739,6 +805,7 @@ onUnmounted(() => {
             :side-offset="8"
             data-testid="appearance-panel"
             :class="PANEL_LOOK"
+            @open-auto-focus="onOpenAutoFocus"
         >
             <template #trigger><ReuseTrigger /></template>
             <template #panel><ReusePanel /></template>

@@ -286,8 +286,9 @@ export function AppearanceView() {
                       models live in this page, which applies nothing, so the document stays as it
                       is. The second picker applies a pick at once and then saves it with
                       `persist`; the stand-in server turns down every second save, and the picker
-                      puts the previous value back. Below them, a disabled picker with its reason
-                      announced to assistive technology, and one that draws the mode group only."
+                      puts the previous value back. Below them, a disabled picker whose reason is its
+                      first row, the same picker as a popover, whose panel opens on the reason, and
+                      one that draws the mode group only."
                     >
                         <div className="grid max-w-2xl gap-4">
                             <AppearancePicker
@@ -320,6 +321,14 @@ export function AppearanceView() {
                                 layout="rows"
                                 disabled
                                 disabledReason="Set by the workshop manager"
+                            />
+                            <AppearancePicker
+                                data-demo="disabled-popover"
+                                themes={themes}
+                                storagePrefix="brix"
+                                layout="popover"
+                                disabled
+                                disabledReason="The workshop sets the appearance on this shared screen."
                             />
                             <AppearancePicker
                                 themes={themes}

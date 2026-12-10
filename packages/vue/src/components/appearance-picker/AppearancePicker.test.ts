@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { enableAutoUnmount, mount, type VueWrapper } from '@vue/test-utils';
 import {
     applyTableDensity,
@@ -1208,7 +1209,8 @@ describe('AppearancePicker owned by the application', () => {
             const picker = mountPicker({ disabled: true, disabledReason: 'Set by the manager' });
             const reason = picker.get('[data-slot="appearance-disabled-reason"]');
             expect(reason.text()).toBe('Set by the manager');
-            expect(reason.classes()).toEqual(['sr-only']);
+            // The reason was an `sr-only` element; it is the visible note's text now.
+            expect(reason.classes()).toEqual([]);
             const id = reason.attributes('id')!;
             const groups = picker.findAll('[role="radiogroup"]');
             expect(groups.length).toBe(4);
@@ -1344,5 +1346,145 @@ describe('AppearancePicker owned by the application', () => {
             expect(root().classList.contains('dark')).toBe(true);
             expect(document.querySelector('[data-testid="appearance-panel"]')).not.toBeNull();
         });
+    });
+});
+
+// The markup the picker rendered at the commit before the visible reason existed, for six cases
+// with no `disabledReason`: the SHA-256 of each case's exact HTML and its length, taken from
+// that commit's sources (the HTML runs to 22 kB a case, too long to inline).
+const BASE_CASES: Record<string, unknown>[] = [
+    {},
+    { disabled: true },
+    { groups: ['mode', 'tableDensity'] },
+    { layout: 'popover' },
+    { layout: 'popover', open: true },
+    { layout: 'popover', disabled: true, open: true },
+];
+
+const BASE_MARKUP: [string, number][] = [
+    ['c18f36dbf07dbd5b6850568ee87950795eb312517166404c2361b761aabd4663', 19019],
+    ['2d3545371420610edb8b784862a2afcf74c42b85b016c3bd29a187f5790dfe2e', 19151],
+    ['9eeec4d5af11a08ec338dd71784caa740995fb6085610b0aef797b1f79837487', 10257],
+    ['447c344d93f2dd1446a4c2feda9dc4c3f02c3e9a93e8345c46b92264a0f768c8', 3632],
+    ['db8bd45eaf68dcd4ad789e0de94c6ffc8c961d5dcd0eb5ffc09a8a5b9b97e589', 21939],
+    ['2d3a7a17d7cf5dea1fbc32b13bc1e657d38dca9b197cea6a01a8aee5191424dc', 22071],
+];
+
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+
+describe('the picker without a reason', () => {
+    // Fails if: a picker that gives no reason draws anything but the base's markup.
+    it('renders the markup it rendered before the note existed', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        for (const [index, { open, ...props }] of BASE_CASES.entries()) {
+            clearAppearance();
+            const picker = mountPicker(props, { attachTo: document.body });
+            if (open) await picker.get('[data-testid="appearance-trigger"]').trigger('click');
+            const html = picker.html({ raw: true });
+            expect([sha256(html), html.length], `case ${index}`).toEqual(BASE_MARKUP[index]);
+            picker.unmount();
+        }
+        vi.restoreAllMocks();
+    });
+});
+
+describe('the visible reason', () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const REASON = 'The workshop sets the appearance on this shared screen.';
+    const note = (picker: VueWrapper) => picker.find('[data-slot="appearance-disabled-note"]');
+    const describedText = (picker: VueWrapper) =>
+        picker
+            .findAll('[role="radiogroup"]')
+            .map(
+                (group) =>
+                    document.getElementById(group.attributes('aria-describedby') ?? '')
+                        ?.textContent ?? '',
+            );
+
+    // Fails if: the reason is not seen, not read first, or fades with the groups.
+    it('opens the panel on a focused note above the faded groups', async () => {
+        const picker = mountPicker(
+            { layout: 'popover', disabled: true, disabledReason: REASON },
+            { attachTo: document.body },
+        );
+        await picker.get('[data-testid="appearance-trigger"]').trigger('click');
+        await nextTick();
+        const box = note(picker);
+        expect(box.exists()).toBe(true);
+        expect(box.text()).toBe(REASON);
+        expect(box.attributes('tabindex')).toBe('-1');
+        expect(box.element).toBe(document.activeElement);
+        expect(box.classes()).not.toContain('opacity-50');
+        expect(box.classes()).toEqual(expect.arrayContaining(['bg-muted', 'text-foreground']));
+        expect(box.find('svg').attributes('aria-hidden')).toBe('true');
+        const panel = picker.get('[data-testid="appearance-panel"]').element;
+        expect(panel.firstElementChild).toBe(box.element);
+        const texts = describedText(picker);
+        expect(texts.length).toBe(4);
+        expect(texts.every((text) => text === REASON)).toBe(true);
+    });
+
+    // Fails if: Escape stops closing the panel while the note holds the focus.
+    it('closes on Escape from the note', async () => {
+        const picker = mountPicker(
+            { layout: 'popover', disabled: true, disabledReason: REASON },
+            { attachTo: document.body },
+        );
+        await picker.get('[data-testid="appearance-trigger"]').trigger('click');
+        await nextTick();
+        await note(picker).trigger('keydown', { key: 'Escape' });
+        expect(picker.find('[data-testid="appearance-panel"]').exists()).toBe(false);
+    });
+
+    // Fails if: the rows layout hides the reason, or puts it anywhere but first.
+    it('draws the note as the first row of the rows layout', () => {
+        const picker = mountPicker(
+            { disabled: true, disabledReason: REASON },
+            { attachTo: document.body },
+        );
+        const box = note(picker);
+        expect(picker.element.firstElementChild).toBe(box.element);
+        expect(box.text()).toBe(REASON);
+        expect(box.classes()).not.toContain('opacity-50');
+        for (const title of picker.findAll('h3')) {
+            expect(title.classes()).not.toContain('opacity-50');
+        }
+        expect(describedText(picker).every((text) => text === REASON)).toBe(true);
+    });
+
+    // Fails if: a disabled picker with no reason is silent, or an enabled one warns.
+    it('warns once when disabled comes without a reason', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        warn.mockClear();
+        const picker = mountPicker({ disabled: true });
+        expect(note(picker).exists()).toBe(false);
+        expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+            expect.stringContaining('disabledReason'),
+        ]);
+        warn.mockClear();
+        mountPicker({ disabledReason: REASON });
+        mountPicker({ disabled: true, disabledReason: REASON });
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    // Fails if: the teleported panel takes its first focus anywhere but the note.
+    it('focuses the note in the teleported panel', async () => {
+        const picker = mountPicker(
+            { layout: 'popover', portal: true, disabled: true, disabledReason: REASON },
+            { attachTo: document.body },
+        );
+        await picker.get('[data-testid="appearance-trigger"]').trigger('click');
+        await flush();
+        const box = document.querySelector('[data-slot="appearance-disabled-note"]');
+        expect(box?.textContent).toBe(REASON);
+        expect(document.activeElement).toBe(box);
+    });
+
+    // Fails if: a shut picker loses the hidden reason beside its trigger.
+    it('keeps the hidden reason beside the trigger while the panel is shut', () => {
+        const picker = mountPicker({ layout: 'popover', disabled: true, disabledReason: REASON });
+        const reason = picker.get('[data-slot="appearance-disabled-reason"]');
+        expect(reason.classes()).toEqual(['sr-only']);
+        expect(note(picker).exists()).toBe(false);
     });
 });

@@ -85,7 +85,7 @@ describe('the appearance picker page', () => {
         );
     });
 
-    it('mounts the ten pickers the Vue page mounts, with the same layouts', () => {
+    it('mounts the eleven pickers the Vue page mounts, with the same layouts', () => {
         const { container } = render(<AppearanceView />);
         const pickers = [...container.querySelectorAll('[data-slot="appearance-picker"]')];
 
@@ -98,6 +98,7 @@ describe('the appearance picker page', () => {
             'rows',
             'rows',
             'rows',
+            'popover',
             'popover',
             'popover',
         ]);
@@ -178,5 +179,15 @@ describe('the appearance picker page', () => {
         const reason = container.querySelector('[data-slot="appearance-disabled-reason"]');
 
         expect(reason?.textContent).toBe('Set by the workshop manager');
+    });
+
+    it('opens the disabled popover on its reason', () => {
+        const { container } = render(<AppearanceView />);
+        const picker = container.querySelector('[data-demo="disabled-popover"]')!;
+        fireEvent.click(picker.querySelector('[data-testid="appearance-trigger"]')!);
+        const box = picker.querySelector('[data-slot="appearance-disabled-note"]');
+
+        expect(box?.textContent).toBe('The workshop sets the appearance on this shared screen.');
+        expect(document.activeElement).toBe(box);
     });
 });

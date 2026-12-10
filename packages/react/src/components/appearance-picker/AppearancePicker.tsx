@@ -25,6 +25,7 @@ import {
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
+import { LockIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import { AppearanceSegment } from './AppearanceSegment';
 import type {
@@ -75,7 +76,7 @@ type AppearancePickerProps = Omit<ComponentProps<'div'>, 'children'> & {
     onPersistError?: (error: unknown, change: AppearanceChange) => void;
     /** Disables every option; the popover's trigger still opens the panel. */
     disabled?: boolean;
-    /** Why the picker is disabled, announced through every group's `aria-describedby`. */
+    /** Why the picker is disabled: a note atop the panel or the rows, which each group names. */
     disabledReason?: string;
     /** The groups drawn, in the picker's own order whatever the array's. All four by default. */
     groups?: AppearanceGroupName[];
@@ -97,6 +98,13 @@ const GROUP_OF: Record<string, AppearanceGroupName> = {
  * The panel's look, which the portal hands to the shell's panel as its `className`; in place it
  * is positioned below the trigger as well. The shell then adds its layer and its caps.
  */
+/** The reason's note: the callout's neutral tone without its edge, which does not fade. */
+const NOTE =
+    'bg-muted text-foreground flex items-start gap-2.5 text-[13px] leading-[1.45] outline-none';
+const NOTE_PANEL = 'rounded-lg px-3 py-2.5';
+const NOTE_ROW = 'px-6 py-3';
+const NOTE_ICON = 'mt-px shrink-0';
+
 const PANEL_LOOK =
     'border-border bg-popover text-popover-foreground grid w-85 max-w-[calc(100vw-2rem)] gap-4 rounded-xl border p-4 text-sm shadow-[0_12px_32px_color-mix(in_oklab,var(--foreground)_16%,transparent)]';
 
@@ -273,9 +281,12 @@ function usePickCounter() {
  * picker has been unmounted still rolls back, and `onPersistError` is not called.
  *
  * `disabled` disables every option with the recipe's fade, and in the popover layout leaves
- * the trigger working, so the panel and the reason can still be read. `disabledReason` is
- * announced to assistive technology only: an `sr-only` element every group's
- * `aria-describedby` names. Nothing shows it on screen yet. `groups` says which of the four
+ * the trigger working, so the panel and the reason can still be read. `disabledReason` is drawn
+ * as a neutral note (`--foreground` on `--muted`, a lock glyph) at the top of the panel, or as
+ * the first row of the `rows` layout, and it does not fade; every group's `aria-describedby`
+ * names its text. Opening the panel focuses the note (`tabIndex={-1}`), so the reason is read
+ * first; Escape closes as before. `disabled` without a reason draws no note and warns once in
+ * development. `groups` says which of the four
  * groups are drawn; they keep the picker's own order whatever the array's. Without the theme
  * group the popover's trigger names the panel rather than the theme, as it does with no theme on
  * offer. An empty array draws no group at all; whether that is worth a control is the caller's.
@@ -430,6 +441,36 @@ export function AppearancePicker({
      */
     const reasonBase = useId();
     const reasonId = disabled && disabledReason ? `${reasonBase}-reason` : undefined;
+    // The reason's note, drawn first in either layout. While a popover is shut, the reason stays
+    // where it always was: an `sr-only` element beside the trigger, under the same id.
+    // The two are written out apiece, as the Vue template writes them.
+    const rowNote = reasonId ? (
+        <div data-slot="appearance-disabled-note" tabIndex={-1} className={cn(NOTE, NOTE_ROW)}>
+            <LockIcon className={NOTE_ICON} />
+            <span id={reasonId} data-slot="appearance-disabled-reason">
+                {disabledReason}
+            </span>
+        </div>
+    ) : null;
+    const panelNote = reasonId ? (
+        <div data-slot="appearance-disabled-note" tabIndex={-1} className={cn(NOTE, NOTE_PANEL)}>
+            <LockIcon className={NOTE_ICON} />
+            <span id={reasonId} data-slot="appearance-disabled-reason">
+                {disabledReason}
+            </span>
+        </div>
+    ) : null;
+
+    useEffect(() => {
+        if (process.env.NODE_ENV === 'production') return;
+        if (!disabled || disabledReason) return;
+        console.warn(
+            'Warning: `AppearancePicker` is `disabled` without a `disabledReason`.\n\n' +
+                'Give the reason, which the picker shows and announces, so the reader knows why.',
+        );
+        // Once per mount, as the Vue family's `onMounted`.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const themeGroup: AppearanceGroup = {
         name: 'theme',
@@ -517,6 +558,24 @@ export function AppearancePicker({
     // unconditionally: a hook cannot be conditional, and an unopened panel costs nothing.
 
     const [open, setOpen] = useState(false);
+
+    /** Moves the focus to the note, so a reader who opens a disabled panel hears why first. */
+    const focusNote = useCallback(() => {
+        if (reasonId === undefined) return;
+        const box = document
+            .getElementById(reasonId)
+            ?.closest('[data-slot="appearance-disabled-note"]');
+        if (box instanceof HTMLElement) box.focus();
+    }, [reasonId]);
+    useEffect(() => {
+        if (open) focusNote();
+    }, [open, focusNote]);
+    /** The shell's own first focus is the note's, while there is a note to focus. */
+    const onOpenAutoFocus = (event: Event) => {
+        if (reasonId === undefined) return;
+        event.preventDefault();
+        focusNote();
+    };
     const wrap = useRef<HTMLDivElement | null>(null);
     const trigger = useRef<HTMLButtonElement | null>(null);
     // The popover layout needs the root for its outside-press test, and a consumer's `ref` has
@@ -607,11 +666,7 @@ export function AppearancePicker({
             >
                 {/* The settings-page shape: one card, one row per setting, hairlines between. The
                     reason is the first child so that the row rules (`divide-y`) stay on the rows. */}
-                {reasonId ? (
-                    <span id={reasonId} data-slot="appearance-disabled-reason" className="sr-only">
-                        {disabledReason}
-                    </span>
-                ) : null}
+                {rowNote}
                 {groups.map((group) => (
                     <div
                         key={group.name}
@@ -675,6 +730,7 @@ export function AppearancePicker({
     );
     const panelBody = (
         <>
+            {panelNote}
             {singleGroups.map((group) => (
                 <div key={group.name}>
                     <div className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
@@ -728,7 +784,7 @@ export function AppearancePicker({
                 3.28-12.11:1 against a card. So it strengthens an edge rather than standing in for
                 a ring, which is why it has no offset and only 1px: an outset gap here would read
                 as a second focus ring beside the real one. */}
-            {reasonId ? (
+            {reasonId && !open ? (
                 <span id={reasonId} data-slot="appearance-disabled-reason" className="sr-only">
                     {disabledReason}
                 </span>
@@ -741,6 +797,7 @@ export function AppearancePicker({
                     onOpenChange={setOpen}
                     align={align}
                     sideOffset={8}
+                    onOpenAutoFocus={onOpenAutoFocus}
                     data-testid="appearance-panel"
                     className={PANEL_LOOK}
                     trigger={triggerButton}

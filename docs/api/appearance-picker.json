@@ -115,7 +115,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "Why the picker is disabled, announced through every group's `aria-describedby`.",
+            "description": "Why the picker is disabled: a note atop the panel or the rows, which each group names.",
             "kind": "prop",
             "source": "brix"
           },
@@ -330,7 +330,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "Why the picker is disabled, announced through every group's `aria-describedby`.",
+            "description": "Why the picker is disabled: a note atop the panel or the rows, which each group names.",
             "kind": "prop",
             "source": "brix"
           },

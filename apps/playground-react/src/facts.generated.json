@@ -12,12 +12,14 @@
     "tests": 1
   },
   "appearance-picker": {
-    "composes": {},
+    "composes": {
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
+    },
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 2545,
-    "roles": 19,
+    "lines": 2745,
+    "roles": 21,
     "source": "brix",
     "tests": 1
   },
