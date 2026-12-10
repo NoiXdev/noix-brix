@@ -10,7 +10,11 @@ import { useUiLabels } from '../../labels';
 import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch, watchEffect } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
-import { injectFormField, provideNoFormField } from '../form-field/formFieldContext';
+import {
+    injectFormField,
+    provideNoFormField,
+    withoutFieldWiring,
+} from '../form-field/formFieldContext';
 import { ClockIcon } from '../icon';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
@@ -122,7 +126,9 @@ const READ_TYPED_TIMES = true;
  * `aria-invalid` too, a field's `disabled` disables the picker, a required field draws no Clear,
  * and the clock button is named "Choose a time, " and the field's label. The field's wiring stops
  * here: nothing inside the picker reads it. A consumer `id` gives way to the field's, which is
- * what its label points at. Alone, the picker is exactly what it was. Inside a field a focused
+ * what its label points at; a consumer's `aria-label` names the input over the field's label, and
+ * the field's own attributes bound on the picker as well are taken once. Alone, the picker is
+ * exactly what it was. Inside a field a focused
  * invalid box draws the focus ring over the error's halo, and keeps its destructive edge; alone it
  * draws the halo over the ring, as it always has (`docs/residuals.md`).
  *
@@ -499,8 +505,14 @@ function onOptionKeydown(event: KeyboardEvent, column: Column, optionValue: stri
     void moveTo(column, list[index]!);
 }
 
+/** Inside a field, what the field supplies is taken out, so a consumer who binds it gets it once. */
 const inputAttrs = computed(() =>
-    Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'style' && key !== 'class')),
+    withoutFieldWiring(
+        Object.fromEntries(
+            Object.entries(attrs).filter(([key]) => key !== 'style' && key !== 'class'),
+        ),
+        fieldWiring.value,
+    ),
 );
 const describedBy = computed(
     () =>
@@ -526,7 +538,10 @@ const fieldInputAttrs = computed((): Record<string, string | undefined> => {
     if (!fieldWiring.value) return {};
     const own = inputAttrs.value as Record<string, string | undefined>;
     return {
-        'aria-labelledby': own['aria-labelledby'] ?? fieldWiring.value.attrs['aria-labelledby'],
+        // A consumer who names the input (`aria-label` or `aria-labelledby`) outranks the field.
+        'aria-labelledby':
+            own['aria-labelledby'] ??
+            (own['aria-label']?.trim() ? undefined : fieldWiring.value.attrs['aria-labelledby']),
         'aria-required': fieldWiring.value.attrs['aria-required'] ?? own['aria-required'],
     };
 });

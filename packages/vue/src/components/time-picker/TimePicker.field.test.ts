@@ -46,6 +46,20 @@ function mountInField(
     return { wrapper, fieldProps, pickerProps };
 }
 
+/** A picker inside a `FormField` with the field's `attrs` bound on it as well, as its docblock shows. */
+function mountBound(field: Record<string, unknown>, picker: Record<string, unknown> = {}) {
+    return mount(
+        defineComponent({
+            setup: () => () =>
+                h(FormField, field, {
+                    default: ({ attrs }: { attrs: Record<string, unknown> }) =>
+                        h(TimePicker, { ...attrs, ...picker }),
+                }),
+        }),
+        { attachTo: document.body },
+    );
+}
+
 const input = () => document.querySelector<HTMLInputElement>('[data-slot="input"] input')!;
 const box = () => document.querySelector<HTMLElement>('[data-slot="input"]')!;
 const trigger = () => document.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
@@ -277,5 +291,31 @@ describe('TimePicker inside a form field', () => {
         escape();
         await flushPromises();
         expect(open.value).toBe(false);
+    });
+
+    it("wires once when the field's attrs are bound as well", () => {
+        mountBound({
+            label: 'Pick-up time',
+            required: true,
+            hint: 'Between 8 and 18',
+            error: 'Choose a time',
+            disabled: true,
+        });
+        const label = document.querySelector('label')!;
+        const id = input().id;
+        expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
+        expect(label.getAttribute('for')).toBe(id);
+        expect(input().getAttribute('aria-describedby')).toBe(`${id}-hint ${id}-error`);
+        expect(input().getAttribute('aria-labelledby')).toBe(label.id);
+        expect(input().getAttribute('aria-invalid')).toBe('true');
+        expect(input().getAttribute('aria-required')).toBe('true');
+        expect(input().disabled).toBe(true);
+        expect(trigger().getAttribute('aria-label')).toBe('Choose a time, Pick-up time');
+    });
+
+    it("lets a consumer's aria-label name the input over the field's label", () => {
+        mountInField({ label: 'Pick-up time' }, { 'aria-label': 'Collection' });
+        expect(input().getAttribute('aria-label')).toBe('Collection');
+        expect(input().getAttribute('aria-labelledby')).toBeNull();
     });
 });

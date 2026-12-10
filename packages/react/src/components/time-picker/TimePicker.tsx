@@ -19,7 +19,11 @@ import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { ClockIcon } from '../icon';
-import { FormFieldContext, useFormFieldContext } from '../form-field/formFieldContext';
+import {
+    FormFieldContext,
+    useFormFieldContext,
+    withoutFieldWiring,
+} from '../form-field/formFieldContext';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
 
@@ -225,7 +229,9 @@ const HOURS = hourOptions();
  * `aria-invalid` too, a field's `disabled` disables the picker, a required field draws no Clear,
  * and the clock button is named "Choose a time, " and the field's label. The field's wiring stops
  * here: nothing inside the picker reads it. A consumer `id` gives way to the field's, which is
- * what its label points at. Alone, the picker is exactly what it was. Inside a field a focused
+ * what its label points at; a consumer's `aria-label` names the input over the field's label, and
+ * the field's own attributes bound on the picker as well are taken once. Alone, the picker is
+ * exactly what it was. Inside a field a focused
  * invalid box draws the focus ring over the error's halo, and keeps its destructive edge; alone it
  * draws the halo over the ring, as it always has (`docs/residuals.md`).
  *
@@ -242,33 +248,35 @@ const HOURS = hourOptions();
  * box carry the `form-field`, `label` and `input` slots, so a page's density settings reach this
  * field as they reach every other.
  */
-export function TimePicker({
-    value,
-    defaultValue,
-    onValueChange,
-    label: ownLabel,
-    placeholder,
-    required: ownRequired = false,
-    disabled: ownDisabled = false,
-    error,
-    hint,
-    minuteStep = 15,
-    labels,
-    footer = false,
-    className,
-    style,
-    clockIcon,
-    id,
-    'aria-describedby': consumerDescribedBy,
-    'aria-invalid': consumerInvalid,
-    onChange: consumerOnChange,
-    onKeyDown: consumerOnKeyDown,
-    onBlur: consumerOnBlur,
-    ...rest
-}: TimePickerProps) {
-    const contract = useUiLabels();
-    // The surrounding `FormField`; the picker renders its own parts outside it (below).
+export function TimePicker(props: TimePickerProps) {
+    // The surrounding `FormField`; the picker renders its own parts outside it (below). Inside it,
+    // what the field supplies is taken out of the consumer's props, so spreading it too is harmless.
     const field = useFormFieldContext();
+    const {
+        value,
+        defaultValue,
+        onValueChange,
+        label: ownLabel,
+        placeholder,
+        required: ownRequired = false,
+        disabled: ownDisabled = false,
+        error,
+        hint,
+        minuteStep = 15,
+        labels,
+        footer = false,
+        className,
+        style,
+        clockIcon,
+        id,
+        'aria-describedby': consumerDescribedBy,
+        'aria-invalid': consumerInvalid,
+        onChange: consumerOnChange,
+        onKeyDown: consumerOnKeyDown,
+        onBlur: consumerOnBlur,
+        ...rest
+    } = withoutFieldWiring(props, field);
+    const contract = useUiLabels();
     // Inside a field its label, required and disabled hold; the picker's own label and required
     // do not.
     const label = field ? field.label : ownLabel;
@@ -548,7 +556,10 @@ export function TimePicker({
     /** Inside a field only: alone none of these is drawn, so the input is what it was. */
     const fieldInputProps = field
         ? {
-              'aria-labelledby': rest['aria-labelledby'] ?? field.attrs['aria-labelledby'],
+              // A consumer who names the input (`aria-label` or `aria-labelledby`) outranks the field.
+              'aria-labelledby':
+                  rest['aria-labelledby'] ??
+                  (rest['aria-label']?.trim() ? undefined : field.attrs['aria-labelledby']),
               'aria-required': field.attrs['aria-required'] ?? rest['aria-required'],
           }
         : {};

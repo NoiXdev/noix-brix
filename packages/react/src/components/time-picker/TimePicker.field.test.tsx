@@ -39,6 +39,16 @@ function inField(
 ) {
     return render(<FormField {...field}>{() => <TimePicker {...picker} />}</FormField>);
 }
+
+/** A picker inside a `FormField` with the field's `attrs` spread on it as well, as its docblock shows. */
+function bound(
+    field: Omit<FormFieldProps, 'children'>,
+    picker: ComponentProps<typeof TimePicker> = {},
+) {
+    return render(
+        <FormField {...field}>{(f) => <TimePicker {...f.attrs} {...picker} />}</FormField>,
+    );
+}
 const input = () => document.querySelector<HTMLInputElement>('[data-slot="input"] input')!;
 const box = () => document.querySelector<HTMLElement>('[data-slot="input"]')!;
 const trigger = () => document.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
@@ -243,5 +253,31 @@ describe('TimePicker inside a form field', () => {
         fireEvent.keyDown(trigger(), { key: 'Escape' });
         await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it("wires once when the field's attrs are bound as well", () => {
+        bound({
+            label: 'Pick-up time',
+            required: true,
+            hint: 'Between 8 and 18',
+            error: 'Choose a time',
+            disabled: true,
+        });
+        const label = document.querySelector('label')!;
+        const id = input().id;
+        expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
+        expect(label.getAttribute('for')).toBe(id);
+        expect(input().getAttribute('aria-describedby')).toBe(`${id}-hint ${id}-error`);
+        expect(input().getAttribute('aria-labelledby')).toBe(label.id);
+        expect(input().getAttribute('aria-invalid')).toBe('true');
+        expect(input().getAttribute('aria-required')).toBe('true');
+        expect(input().disabled).toBe(true);
+        expect(trigger().getAttribute('aria-label')).toBe('Choose a time, Pick-up time');
+    });
+
+    it("lets a consumer's aria-label name the input over the field's label", () => {
+        inField({ label: 'Pick-up time' }, { 'aria-label': 'Collection' });
+        expect(input().getAttribute('aria-label')).toBe('Collection');
+        expect(input().getAttribute('aria-labelledby')).toBeNull();
     });
 });
