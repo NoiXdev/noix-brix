@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import { useUiLabels } from '../../labels';
 import {
     SESSION_WARNING_MS,
@@ -8,7 +9,8 @@ import {
 } from '../../sessionMonitor';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
-import { CircleAlertIcon, TriangleAlertIcon } from '../icon';
+import { CircleAlertIcon, CircleCheckIcon, TriangleAlertIcon } from '../icon';
+import { Spinner } from '../spinner';
 
 export interface SessionDialogsProps {
     /**
@@ -36,6 +38,18 @@ export interface SessionDialogsProps {
     onLogout?: () => void;
     /** The reader asked to sign in again after the session ended. */
     onSignIn?: () => void;
+    /** The ended dialog's body, under the reason: typically the application's sign-in form. */
+    children?: ReactNode;
+    /** The id of a form in the body: the primary then submits it and calls no `onSignIn`. */
+    signInForm?: string;
+    /** The person signed in again in place: with phase `active`, the success state stays open. */
+    signedInAgain?: boolean;
+    /** A `confirmExpiry` question is out: the warning shows the checking line. */
+    checking?: boolean;
+    /** Draws no sign-out button, in the warning or beside a body. */
+    hideLogout?: boolean;
+    /** The reader closed the success state after signing in again. */
+    onAcknowledge?: () => void;
 }
 
 /**
@@ -53,7 +67,25 @@ export interface SessionDialogsProps {
  *   in another window; no reason at all reads as inactivity) and whose one answer is `onSignIn`;
  * - `stopped` and `active` draw nothing. The two are never open together.
  *
- * `busy` is a stay request in flight: both buttons lock, nothing closes.
+ * `busy` is a stay request in flight: the primary turns busy (`Button`'s `loading`, a spinner and
+ * `aria-disabled`) and the other button is disabled; nothing closes.
+ *
+ * SIGNING IN AGAIN IN PLACE. The ended dialog takes a body (`children`), drawn under the reason in
+ * the text column: typically the application's own sign-in form. With a body the footer draws
+ * "Sign out" (`endedSignOut`, calls `onLogout`) beside the primary, unless `hideLogout`.
+ * `signInForm` names a form in the body: the primary is then `type="submit"` with `form` set to
+ * it, so pressing it submits the application's form, and `onSignIn` is not called. On open, focus
+ * goes to the first enabled field in the body, else to the primary. Once the application has
+ * signed the person in again (the monitor's `reauthenticated()`), pass `signedInAgain`: while it
+ * is true and the phase is `active` the same dialog stays open in its success state, with the
+ * success tile, `endedAgainTitle` as its name, `endedAgainText`, and one "Close" button with
+ * focus, which calls `onAcknowledge` (call the monitor's `acknowledge()`).
+ *
+ * CHECKING. `checking` (the monitor's `confirming`) swaps the warning's countdown and bar for a
+ * 14px spinner and `warningChecking`, which also becomes the dialog's description; both buttons
+ * are disabled, so focus moves to the panel, and back to "Stay signed in" when `checking` ends
+ * with the warning still open. `hideLogout` draws the warning with "Stay signed in" alone (a
+ * kiosk's short warning).
  *
  * It renders two dialogs side by side and takes no attributes beyond its props: the Vue family
  * renders two roots, where a fallthrough attribute lands on neither.
@@ -87,9 +119,54 @@ export function SessionDialogs({
     onStay,
     onLogout,
     onSignIn,
+    children,
+    signInForm,
+    signedInAgain,
+    checking,
+    hideLogout,
+    onAcknowledge,
 }: SessionDialogsProps) {
     const labels = useUiLabels();
     const stay = useRef<HTMLButtonElement>(null);
+    const acknowledgeButton = useRef<HTMLButtonElement>(null);
+    const endedBody = useRef<HTMLDivElement>(null);
+    const warningBody = useRef<HTMLDivElement>(null);
+    // The success state: signed in again while the clock runs.
+    const again = signedInAgain === true && phase === 'active';
+    const body = children !== undefined && children !== null && children !== false;
+
+    // On open: Close in the success state, else the body's first enabled field, else the engine's.
+    function focusEnded(event: Event | SyntheticEvent): void {
+        if (again) {
+            event.preventDefault();
+            acknowledgeButton.current?.focus();
+            return;
+        }
+        const field = endedBody.current?.querySelector<HTMLElement>(
+            'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])',
+        );
+        if (field) {
+            event.preventDefault();
+            field.focus();
+        }
+    }
+
+    // The dialog that was ended stays open as it turns into the success state: no open to hook.
+    const wasAgain = useRef(again);
+    useEffect(() => {
+        if (again && !wasAgain.current) acknowledgeButton.current?.focus();
+        wasAgain.current = again;
+    }, [again]);
+
+    const wasChecking = useRef(checking === true);
+    useEffect(() => {
+        const now = checking === true;
+        if (now !== wasChecking.current && phase === 'warning') {
+            if (now) warningBody.current?.closest<HTMLElement>('[role="alertdialog"]')?.focus();
+            else stay.current?.focus();
+        }
+        wasChecking.current = now;
+    }, [checking, phase]);
 
     function focusStay(event: Event): void {
         event.preventDefault();
@@ -114,7 +191,7 @@ export function SessionDialogs({
             <Dialog
                 open={phase === 'warning'}
                 title={labels.warningTitle}
-                description={labels.warningText}
+                description={checking ? labels.warningChecking : labels.warningText}
                 persistent
                 hideClose
                 role="alertdialog"
@@ -123,20 +200,23 @@ export function SessionDialogs({
                 onOpenAutoFocus={focusStay}
                 footer={
                     <>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            data-testid="session-logout"
-                            disabled={busy}
-                            onClick={() => onLogout?.()}
-                        >
-                            {labels.warningLogout}
-                        </Button>
+                        {hideLogout ? null : (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                data-testid="session-logout"
+                                disabled={busy || checking}
+                                onClick={() => onLogout?.()}
+                            >
+                                {labels.warningLogout}
+                            </Button>
+                        )}
                         <Button
                             ref={stay}
                             type="button"
                             data-testid="session-stay"
-                            disabled={busy}
+                            loading={busy}
+                            disabled={checking}
                             onClick={() => onStay?.()}
                         >
                             {labels.warningStay}
@@ -144,7 +224,7 @@ export function SessionDialogs({
                     </>
                 }
             >
-                <div className="flex items-start gap-3">
+                <div ref={warningBody} className="flex items-start gap-3">
                     <span
                         data-testid="session-warning-tile"
                         className="bg-warning/10 text-warning-on-wash flex size-11 shrink-0 items-center justify-center rounded-xl"
@@ -153,55 +233,121 @@ export function SessionDialogs({
                     </span>
                     <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                         <p className="text-muted-foreground text-sm">{labels.warningText}</p>
-                        <p
-                            data-testid="session-countdown"
-                            className="text-foreground text-2xl font-semibold tabular-nums"
-                        >
-                            {countdown}
-                        </p>
-                        <div
-                            className="bg-warning/10 h-1.5 overflow-hidden rounded-full"
-                            aria-hidden="true"
-                        >
-                            <div
-                                data-testid="session-countdown-bar"
-                                className="bg-warning h-full rounded-full"
-                                style={{ width: `${barPercent}%` }}
-                            />
-                        </div>
+                        {checking ? (
+                            <p
+                                role="status"
+                                data-testid="session-checking"
+                                className="flex items-center gap-2"
+                            >
+                                <Spinner size="sm" className="text-primary" />
+                                <span className="text-muted-foreground text-sm">
+                                    {labels.warningChecking}
+                                </span>
+                            </p>
+                        ) : (
+                            <>
+                                <p
+                                    data-testid="session-countdown"
+                                    className="text-foreground text-2xl font-semibold tabular-nums"
+                                >
+                                    {countdown}
+                                </p>
+                                <div
+                                    className="bg-warning/10 h-1.5 overflow-hidden rounded-full"
+                                    aria-hidden="true"
+                                >
+                                    <div
+                                        data-testid="session-countdown-bar"
+                                        className="bg-warning h-full rounded-full"
+                                        style={{ width: `${barPercent}%` }}
+                                    />
+                                </div>
+                            </>
+                        )}
                     </div>
                 </div>
             </Dialog>
 
             <Dialog
-                open={phase === 'ended'}
-                title={labels.endedTitle}
-                description={endedText}
+                open={phase === 'ended' || again}
+                title={again ? labels.endedAgainTitle : labels.endedTitle}
+                description={again ? labels.endedAgainText : endedText}
                 persistent
                 hideClose
                 role="alertdialog"
                 data-testid="session-ended"
                 size="md"
+                onOpenAutoFocus={focusEnded}
                 footer={
-                    <Button
-                        type="button"
-                        data-testid="session-sign-in"
-                        onClick={() => onSignIn?.()}
-                    >
-                        {labels.endedSignIn}
-                    </Button>
+                    again ? (
+                        <Button
+                            ref={acknowledgeButton}
+                            type="button"
+                            data-testid="session-acknowledge"
+                            onClick={() => onAcknowledge?.()}
+                        >
+                            {labels.close}
+                        </Button>
+                    ) : (
+                        <>
+                            {body && !hideLogout ? (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    data-testid="session-ended-logout"
+                                    onClick={() => onLogout?.()}
+                                >
+                                    {labels.endedSignOut}
+                                </Button>
+                            ) : null}
+                            <Button
+                                type={signInForm !== undefined ? 'submit' : 'button'}
+                                form={signInForm}
+                                data-testid="session-sign-in"
+                                onClick={() => {
+                                    if (signInForm === undefined) onSignIn?.();
+                                }}
+                            >
+                                {labels.endedSignIn}
+                            </Button>
+                        </>
+                    )
                 }
             >
                 <div className="flex items-start gap-3">
-                    <span
-                        data-testid="session-ended-tile"
-                        className="bg-primary/10 text-primary-on-wash flex size-11 shrink-0 items-center justify-center rounded-xl"
-                    >
-                        <CircleAlertIcon className="size-5" />
-                    </span>
-                    <p data-testid="session-ended-reason" className="text-muted-foreground text-sm">
-                        {endedText}
-                    </p>
+                    {again ? (
+                        <span
+                            data-testid="session-ended-tile"
+                            className="bg-success/10 text-success-on-wash flex size-11 shrink-0 items-center justify-center rounded-xl"
+                        >
+                            <CircleCheckIcon className="size-5" />
+                        </span>
+                    ) : (
+                        <span
+                            data-testid="session-ended-tile"
+                            className="bg-primary/10 text-primary-on-wash flex size-11 shrink-0 items-center justify-center rounded-xl"
+                        >
+                            <CircleAlertIcon className="size-5" />
+                        </span>
+                    )}
+                    {body && !again ? (
+                        <div ref={endedBody} className="grid min-w-0 flex-1 gap-2.5">
+                            <p
+                                data-testid="session-ended-reason"
+                                className="text-muted-foreground text-sm"
+                            >
+                                {endedText}
+                            </p>
+                            {children}
+                        </div>
+                    ) : (
+                        <p
+                            data-testid="session-ended-reason"
+                            className="text-muted-foreground text-sm"
+                        >
+                            {again ? labels.endedAgainText : endedText}
+                        </p>
+                    )}
                 </div>
             </Dialog>
         </>

@@ -92,7 +92,15 @@ export interface SessionMonitor {
     /** Until the client deadline, ≥ 0. */
     readonly remainingMs: number;
     /**
-     * Calls `listener` whenever `phase`, `reason` or `remainingMs` changes; returns the function
+     * True from `reauthenticated()` until `acknowledge()` or `stop()`: the person signed in again
+     * in place, and `SessionDialogs` holds its success state while the phase is `active`.
+     */
+    readonly signedInAgain: boolean;
+    /** True while a `confirmExpiry` question is out, until its answer or its failure. */
+    readonly confirming: boolean;
+    /**
+     * Calls `listener` whenever `phase`, `reason`, `remainingMs`, `signedInAgain` or `confirming`
+     * changes; returns the function
      * that stops it.
      */
     subscribe(listener: () => void): () => void;
@@ -113,6 +121,13 @@ export interface SessionMonitor {
     /** Tells the other tabs to end with 'elsewhere'. */
     announceLogout(): void;
     signInAgain(): void;
+    /**
+     * The person signed in again in place: starts the clock as `start(lifetime)` does and sets
+     * `signedInAgain`.
+     */
+    reauthenticated(lifetime: number): void;
+    /** Clears `signedInAgain`, once the success state was seen. */
+    acknowledge(): void;
     stop(): void;
 }
 
@@ -176,21 +191,39 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
     let phase: SessionPhase = 'stopped';
     let reason: SessionEndReason | null = null;
     let remainingMs = 0;
-    let told: [SessionPhase, SessionEndReason | null, number] = [phase, reason, remainingMs];
+    let signedInAgain = false;
+    let confirming = false;
+    let told: [SessionPhase, SessionEndReason | null, number, boolean, boolean] = [
+        phase,
+        reason,
+        remainingMs,
+        signedInAgain,
+        confirming,
+    ];
     const listeners = new Set<() => void>();
 
     function set(next: {
         phase?: SessionPhase;
         reason?: SessionEndReason | null;
         remainingMs?: number;
+        signedInAgain?: boolean;
+        confirming?: boolean;
     }): void {
         if (next.phase !== undefined) phase = next.phase;
         if (next.reason !== undefined) reason = next.reason;
         if (next.remainingMs !== undefined) remainingMs = next.remainingMs;
-        if (told[0] === phase && told[1] === reason && told[2] === remainingMs) {
+        if (next.signedInAgain !== undefined) signedInAgain = next.signedInAgain;
+        if (next.confirming !== undefined) confirming = next.confirming;
+        if (
+            told[0] === phase &&
+            told[1] === reason &&
+            told[2] === remainingMs &&
+            told[3] === signedInAgain &&
+            told[4] === confirming
+        ) {
             return;
         }
-        told = [phase, reason, remainingMs];
+        told = [phase, reason, remainingMs, signedInAgain, confirming];
         for (const listener of [...listeners]) {
             // A subscriber that throws must not stop the monitor half way (an end that is not
             // yet broadcast to the other tabs, an expiry not yet started), as a throwing Vue
@@ -316,6 +349,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             return;
         }
         asking = true;
+        set({ confirming: true });
         const mine = generation;
         let answer: Promise<'alive' | 'expired'>;
         try {
@@ -327,6 +361,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             (verdict) => {
                 if (generation !== mine) return;
                 asking = false;
+                set({ confirming: false });
                 if (!running() || leaving || lastActivity + lifetimeMs - marginMs > now()) return;
                 if (verdict === 'alive') {
                     // Not `touch`: this tab saw no activity, so it has none to share.
@@ -339,6 +374,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             () => {
                 if (generation !== mine) return;
                 asking = false;
+                set({ confirming: false });
                 askAgainAt = now() + CONFIRM_RETRY_MS;
             },
         );
@@ -449,6 +485,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         staying = false;
         leaving = false;
         asking = false;
+        set({ confirming: false });
         askAgainAt = 0;
         generation++;
         // Written directly: the update() below tells the subscribers, once (see `set`).
@@ -544,7 +581,16 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         asking = false;
         askAgainAt = 0;
         generation++;
-        set({ phase: 'stopped', reason: null });
+        set({ phase: 'stopped', reason: null, signedInAgain: false, confirming: false });
+    }
+
+    function reauthenticated(lifetime: number): void {
+        start(lifetime);
+        if (running()) set({ signedInAgain: true });
+    }
+
+    function acknowledge(): void {
+        set({ signedInAgain: false });
     }
 
     return {
@@ -557,6 +603,12 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         get remainingMs() {
             return remainingMs;
         },
+        get signedInAgain() {
+            return signedInAgain;
+        },
+        get confirming() {
+            return confirming;
+        },
         subscribe,
         running,
         start,
@@ -565,21 +617,27 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         end,
         announceLogout,
         signInAgain: () => options.signInAgain(),
+        reauthenticated,
+        acknowledge,
         stop,
     };
 }
 
-/** What `useSessionMonitor` returns: the monitor's three values at one moment. */
+/** What `useSessionMonitor` returns: the monitor's five values at one moment. */
 export interface SessionState {
     phase: SessionPhase;
     reason: SessionEndReason | null;
     remainingMs: number;
+    /** The monitor's `signedInAgain`. */
+    signedInAgain: boolean;
+    /** The monitor's `confirming`. */
+    confirming: boolean;
 }
 
 /**
- * The monitor's `phase`, `reason` and `remainingMs`, read through `useSyncExternalStore`, so a
- * component re-renders when one of them changes and stops listening when it unmounts. The object
- * is the same one while none of the three changed. Starting and stopping the monitor stays the
+ * The monitor's `phase`, `reason`, `remainingMs`, `signedInAgain` and `confirming`, read through
+ * `useSyncExternalStore`, so a component re-renders when one of them changes and stops listening when it unmounts. The object
+ * is the same one while none of the five changed. Starting and stopping the monitor stays the
  * application's: this hook only reads it.
  */
 export function useSessionMonitor(monitor: SessionMonitor): SessionState {
@@ -589,6 +647,13 @@ export function useSessionMonitor(monitor: SessionMonitor): SessionState {
     const phase = useSyncExternalStore(monitor.subscribe, readPhase, readPhase);
     const reason = useSyncExternalStore(monitor.subscribe, readReason, readReason);
     const remainingMs = useSyncExternalStore(monitor.subscribe, readRemaining, readRemaining);
+    const readAgain = () => monitor.signedInAgain;
+    const readConfirming = () => monitor.confirming;
+    const signedInAgain = useSyncExternalStore(monitor.subscribe, readAgain, readAgain);
+    const confirming = useSyncExternalStore(monitor.subscribe, readConfirming, readConfirming);
 
-    return useMemo(() => ({ phase, reason, remainingMs }), [phase, reason, remainingMs]);
+    return useMemo(
+        () => ({ phase, reason, remainingMs, signedInAgain, confirming }),
+        [phase, reason, remainingMs, signedInAgain, confirming],
+    );
 }

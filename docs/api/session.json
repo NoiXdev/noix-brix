@@ -113,6 +113,42 @@
             "description": "Replaces the ended dialog's reason sentence, for an end the three reasons do not name.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "signInForm",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The id of a form in the body: the primary then submits it and emits no `signIn`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "signedInAgain",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The person signed in again in place: with phase `active`, the success state stays open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "checking",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A `confirmExpiry` question is out: the warning shows the checking line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideLogout",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws no sign-out button, in the warning or beside a body.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -134,9 +170,21 @@
             "payload": "",
             "description": "The reader asked to sign in again after the session ended.",
             "source": "brix"
+          },
+          {
+            "name": "acknowledge",
+            "payload": "",
+            "description": "The reader closed the success state after signing in again.",
+            "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The ended dialog's body, under the reason: typically the application's sign-in form."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -273,6 +321,60 @@
             "required": false,
             "default": null,
             "description": "The reader asked to sign in again after the session ended.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The ended dialog's body, under the reason: typically the application's sign-in form.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "signInForm",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The id of a form in the body: the primary then submits it and calls no `onSignIn`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "signedInAgain",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The person signed in again in place: with phase `active`, the success state stays open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "checking",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "A `confirmExpiry` question is out: the warning shows the checking line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideLogout",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Draws no sign-out button, in the warning or beside a body.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onAcknowledge",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The reader closed the success state after signing in again.",
             "kind": "callback",
             "source": "brix"
           }

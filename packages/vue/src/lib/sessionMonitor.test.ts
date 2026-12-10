@@ -930,6 +930,38 @@ describe('createSessionMonitor, timings and optional requests', () => {
         }
         const zero = () => advance(10 * MINUTE - SESSION_MARGIN_MS);
 
+        it('is confirming while the question is out', async () => {
+            const { monitor, answers } = asking();
+            expect(monitor.confirming.value).toBe(false);
+            await zero();
+            expect(monitor.confirming.value).toBe(true);
+            answers[0]!.resolve('alive');
+            await flushPromises();
+            expect(monitor.confirming.value).toBe(false);
+            await zero();
+            expect(monitor.confirming.value).toBe(true);
+            answers[1]!.reject(new Error('offline'));
+            await flushPromises();
+            expect(monitor.confirming.value).toBe(false);
+        });
+
+        it('sets and clears signedInAgain', async () => {
+            const { monitor, answers } = asking();
+            await zero();
+            answers[0]!.resolve('expired');
+            await flushPromises();
+            expect(monitor.phase.value).toBe('ended');
+            expect(monitor.signedInAgain.value).toBe(false);
+            monitor.reauthenticated(10);
+            expect(monitor.phase.value).toBe('active');
+            expect(monitor.signedInAgain.value).toBe(true);
+            monitor.acknowledge();
+            expect(monitor.signedInAgain.value).toBe(false);
+            monitor.reauthenticated(10);
+            monitor.stop();
+            expect(monitor.signedInAgain.value).toBe(false);
+        });
+
         it('asks before logging out, and restarts on alive, sharing nothing', async () => {
             const { monitor, confirmExpiry, logout, answers, setItem } = asking();
             await zero();

@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import SessionView from './SessionView.vue';
 
 enableAutoUnmount(afterEach);
@@ -25,5 +25,28 @@ describe('the session page', () => {
         expect(at('session-ended-reason')?.textContent).toContain('handed to the next shift');
         await press(page, 'Ended: expired');
         expect(at('session-ended-reason')?.textContent).toContain('Your session has expired.');
+    });
+
+    it('signs Pavel in again inside the ended dialog and holds the success state', async () => {
+        // Reddened by: dropping the body, `sign-in-form` or `signed-in-again` from the block.
+        vi.useFakeTimers();
+        const page = mount(SessionView, { attachTo: document.body });
+        await flushPromises();
+        await page.get('[data-testid="again-end"]').trigger('click');
+        await flushPromises();
+        const input = document.querySelector<HTMLInputElement>('[data-testid="again-password"]')!;
+        input.value = 'spokes';
+        input.dispatchEvent(new Event('input'));
+        const primary = document.querySelector<HTMLButtonElement>(
+            '[data-testid="session-ended"] [data-testid="session-sign-in"]',
+        )!;
+        expect(primary.getAttribute('form')).toBe('sign-in-again');
+        document
+            .querySelector<HTMLFormElement>('#sign-in-again')!
+            .dispatchEvent(new Event('submit', { cancelable: true }));
+        await vi.advanceTimersByTimeAsync(800);
+        await flushPromises();
+        expect(document.body.textContent).toContain('You are signed in again');
+        vi.useRealTimers();
     });
 });

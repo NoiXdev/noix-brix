@@ -9,8 +9,9 @@ import {
     SessionDialogs,
     type SessionEndReason,
     type SessionPhase,
+    provideUiLabels,
 } from '@noix-dev/brix-vue';
-import { nextTick, ref } from 'vue';
+import { defineComponent, nextTick, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
@@ -64,6 +65,61 @@ function signIn(): void {
     lastAnswer.value = 'Sign in again: the application would redirect.';
     phase.value = 'active';
 }
+
+/**
+ * Signing in again in place: Pavel Idris was signed out after 30 minutes and signs in again in
+ * the ended dialog's body. The password is checked by the page; "spokes" is the right one.
+ */
+const againPhase = ref<SessionPhase>('active');
+const signedInAgain = ref(false);
+const checking = ref(false);
+const password = ref('');
+const passwordError = ref<string | undefined>(undefined);
+const signingIn = ref(false);
+
+function endForPavel(): void {
+    password.value = '';
+    passwordError.value = undefined;
+    signedInAgain.value = false;
+    againPhase.value = 'ended';
+}
+
+function submitPassword(): void {
+    if (signingIn.value) return;
+    passwordError.value = undefined;
+    signingIn.value = true;
+    setTimeout(() => {
+        signingIn.value = false;
+        if (password.value !== 'spokes') {
+            passwordError.value = 'That password is not right. Try again.';
+            return;
+        }
+        // What the monitor's `reauthenticated(lifetime)` does: the clock runs, the flag is set.
+        againPhase.value = 'active';
+        signedInAgain.value = true;
+    }, 700);
+}
+
+function showChecking(): void {
+    remainingAgain.value = 0;
+    againPhase.value = 'warning';
+    checking.value = true;
+    setTimeout(() => {
+        checking.value = false;
+    }, 1500);
+}
+
+const remainingAgain = ref(0);
+
+/** The kiosk at the counter: a ten-second warning in its own words, with no sign-out. */
+const kioskPhase = ref<SessionPhase>('active');
+const kioskMs = ref(10_000);
+const KioskWords = defineComponent({
+    setup(_, { slots }) {
+        provideUiLabels({ warningTitle: 'Still there?', warningStay: 'Keep going' });
+        return () => slots.default?.();
+    },
+});
 
 const find = (testid: string): HTMLElement | null =>
     document.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
@@ -210,6 +266,68 @@ const openStates: OpenState[] = [
                     @logout="logout"
                     @sign-in="signIn"
                 />
+            </DemoBlock>
+        </template>
+
+        <template #states>
+            <DemoBlock
+                title="Signing in again in place"
+                note="Pavel Idris was signed out after 30 minutes. The ended dialog holds the page's own
+                      password form, so the work on the page survives; the primary submits that
+                      form. The right password is spokes; a wrong one says so in the field. Once
+                      signed in again the dialog stays open in its success state until Close. The
+                      check at zero shows the spinner in place of the countdown."
+            >
+                <div class="flex flex-wrap gap-2">
+                    <Button variant="outline" data-testid="again-end" @click="endForPavel">
+                        Sign Pavel out after 30 minutes
+                    </Button>
+                    <Button variant="outline" data-testid="again-check" @click="showChecking">
+                        Show the check at zero
+                    </Button>
+                    <Button
+                        variant="outline"
+                        data-testid="again-kiosk"
+                        @click="kioskPhase = 'warning'"
+                    >
+                        Show the kiosk's warning
+                    </Button>
+                </div>
+                <SessionDialogs
+                    :phase="againPhase"
+                    :remaining-ms="remainingAgain"
+                    reason="idle"
+                    ended-text="Pavel Idris, you were signed out after 30 minutes without activity. Sign in to carry on where you were."
+                    sign-in-form="sign-in-again"
+                    :signed-in-again="signedInAgain"
+                    :checking="checking"
+                    @stay="againPhase = 'active'"
+                    @logout="againPhase = 'active'"
+                    @acknowledge="signedInAgain = false"
+                >
+                    <form id="sign-in-again" class="grid gap-2" @submit.prevent="submitPassword">
+                        <FormField v-slot="{ id }" label="Password" :error="passwordError">
+                            <Input
+                                :id="id"
+                                v-model="password"
+                                type="password"
+                                autocomplete="current-password"
+                                data-testid="again-password"
+                            />
+                        </FormField>
+                        <p v-if="signingIn" class="text-muted-foreground text-sm">Signing in…</p>
+                    </form>
+                </SessionDialogs>
+                <KioskWords>
+                    <SessionDialogs
+                        :phase="kioskPhase"
+                        :remaining-ms="kioskMs"
+                        reason="idle"
+                        :warning-ms="10_000"
+                        hide-logout
+                        @stay="kioskPhase = 'active'"
+                    />
+                </KioskWords>
             </DemoBlock>
         </template>
 

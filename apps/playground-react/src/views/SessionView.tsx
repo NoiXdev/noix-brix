@@ -9,6 +9,7 @@ import {
     SessionDialogs,
     type SessionEndReason,
     type SessionPhase,
+    UiLabelsProvider,
 } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -59,6 +60,48 @@ export function SessionView() {
     const [chipMs, setChipMs] = useState(RESTING_MS);
     const [note, setNote] = useState('Chain waxed');
     const [lastAnswer, setLastAnswer] = useState('Nothing answered yet.');
+
+    // Signing in again in place: Pavel Idris was signed out after 30 minutes and signs in again
+    // in the ended dialog's body. The password is checked by the page; "spokes" is the right one.
+    const [againPhase, setAgainPhase] = useState<SessionPhase>('active');
+    const [signedInAgain, setSignedInAgain] = useState(false);
+    const [checking, setChecking] = useState(false);
+    const [password, setPassword] = useState('');
+    const [passwordError, setPasswordError] = useState<string | undefined>(undefined);
+    const [signingIn, setSigningIn] = useState(false);
+    // The kiosk at the counter: a ten-second warning in its own words, with no sign-out.
+    const [kioskPhase, setKioskPhase] = useState<SessionPhase>('active');
+    const againTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(againTimer.current), []);
+
+    function endForPavel(): void {
+        setPassword('');
+        setPasswordError(undefined);
+        setSignedInAgain(false);
+        setAgainPhase('ended');
+    }
+
+    function submitPassword(): void {
+        if (signingIn) return;
+        setPasswordError(undefined);
+        setSigningIn(true);
+        againTimer.current = setTimeout(() => {
+            setSigningIn(false);
+            if (password !== 'spokes') {
+                setPasswordError('That password is not right. Try again.');
+                return;
+            }
+            // What the monitor's `reauthenticated(lifetime)` does: the clock runs, the flag is set.
+            setAgainPhase('active');
+            setSignedInAgain(true);
+        }, 700);
+    }
+
+    function showChecking(): void {
+        setAgainPhase('warning');
+        setChecking(true);
+        againTimer.current = setTimeout(() => setChecking(false), 1500);
+    }
 
     // The pending round trip, cleared when the page goes, so nothing updates after unmount.
     const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -199,6 +242,81 @@ export function SessionView() {
                         </div>
                     </DemoBlock>
                 </>
+            }
+            states={
+                <DemoBlock
+                    title="Signing in again in place"
+                    note="Pavel Idris was signed out after 30 minutes. The ended dialog holds the page's own
+                      password form, so the work on the page survives; the primary submits that
+                      form. The right password is spokes; a wrong one says so in the field. Once
+                      signed in again the dialog stays open in its success state until Close. The
+                      check at zero shows the spinner in place of the countdown."
+                >
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" data-testid="again-end" onClick={endForPavel}>
+                            Sign Pavel out after 30 minutes
+                        </Button>
+                        <Button variant="outline" data-testid="again-check" onClick={showChecking}>
+                            Show the check at zero
+                        </Button>
+                        <Button
+                            variant="outline"
+                            data-testid="again-kiosk"
+                            onClick={() => setKioskPhase('warning')}
+                        >
+                            Show the kiosk&apos;s warning
+                        </Button>
+                    </div>
+                    <SessionDialogs
+                        phase={againPhase}
+                        remainingMs={0}
+                        reason="idle"
+                        endedText="Pavel Idris, you were signed out after 30 minutes without activity. Sign in to carry on where you were."
+                        signInForm="sign-in-again"
+                        signedInAgain={signedInAgain}
+                        checking={checking}
+                        onStay={() => setAgainPhase('active')}
+                        onLogout={() => setAgainPhase('active')}
+                        onAcknowledge={() => setSignedInAgain(false)}
+                    >
+                        <form
+                            id="sign-in-again"
+                            className="grid gap-2"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                submitPassword();
+                            }}
+                        >
+                            <FormField label="Password" error={passwordError}>
+                                {({ id }) => (
+                                    <Input
+                                        id={id}
+                                        value={password}
+                                        onValueChange={setPassword}
+                                        type="password"
+                                        autoComplete="current-password"
+                                        data-testid="again-password"
+                                    />
+                                )}
+                            </FormField>
+                            {signingIn ? (
+                                <p className="text-muted-foreground text-sm">Signing in…</p>
+                            ) : null}
+                        </form>
+                    </SessionDialogs>
+                    <UiLabelsProvider
+                        labels={{ warningTitle: 'Still there?', warningStay: 'Keep going' }}
+                    >
+                        <SessionDialogs
+                            phase={kioskPhase}
+                            remainingMs={10_000}
+                            reason="idle"
+                            warningMs={10_000}
+                            hideLogout
+                            onStay={() => setKioskPhase('active')}
+                        />
+                    </UiLabelsProvider>
+                </DemoBlock>
             }
             form={
                 <DemoBlock

@@ -72,7 +72,8 @@ describe('the session page', () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
         fireEvent.click(at('session-stay')!);
-        expect((at('session-stay') as HTMLButtonElement).disabled).toBe(true);
+        // The primary is busy rather than disabled (`Button`'s `loading`).
+        expect(at('session-stay')!.getAttribute('aria-busy')).toBe('true');
         expect((at('session-logout') as HTMLButtonElement).disabled).toBe(true);
         expect(at('session-warning')).not.toBeNull();
 
@@ -159,5 +160,24 @@ describe('the session page', () => {
         unmount();
 
         expect(clear).toHaveBeenCalledWith(roundTrip!.value);
+    });
+
+    it('signs Pavel in again inside the ended dialog and holds the success state', async () => {
+        // Reddened by: dropping the body, `signInForm` or `signedInAgain` from the block.
+        render(<SessionView />);
+        await press(at('again-end')!);
+        fireEvent.change(at('again-password')!, { target: { value: 'spokes' } });
+        const primary = document.querySelector<HTMLButtonElement>(
+            '[data-testid="session-ended"] [data-testid="session-sign-in"]',
+        )!;
+        expect(primary.getAttribute('form')).toBe('sign-in-again');
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        fireEvent.submit(document.querySelector('#sign-in-again')!);
+        await act(async () => {
+            vi.advanceTimersByTime(800);
+        });
+        vi.useRealTimers();
+        await settle();
+        expect(document.body.textContent).toContain('You are signed in again');
     });
 });

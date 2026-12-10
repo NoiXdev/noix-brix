@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useUiLabels } from '../../labels';
-import { type ComponentPublicInstance, computed, ref } from 'vue';
+import { type ComponentPublicInstance, computed, nextTick, ref, useSlots, watch } from 'vue';
 import {
     SESSION_WARNING_MS,
     type SessionEndReason,
@@ -9,7 +9,8 @@ import {
 } from '../../lib/sessionMonitor';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
-import { CircleAlertIcon, TriangleAlertIcon } from '../icon';
+import { CircleAlertIcon, CircleCheckIcon, TriangleAlertIcon } from '../icon';
+import { Spinner } from '../spinner';
 
 /**
  * The two dialogs of a session's life, driven by the monitor's phase: a warning while the
@@ -25,7 +26,25 @@ import { CircleAlertIcon, TriangleAlertIcon } from '../icon';
  *   in another window; no reason at all reads as inactivity) and whose one answer is `signIn`;
  * - `stopped` and `active` draw nothing. The two are never open together.
  *
- * `busy` is a stay request in flight: both buttons lock, nothing closes.
+ * `busy` is a stay request in flight: the primary turns busy (`Button`'s `loading`, a spinner and
+ * `aria-disabled`) and the other button is disabled; nothing closes.
+ *
+ * SIGNING IN AGAIN IN PLACE. The ended dialog takes a body (the default slot), drawn under the
+ * reason in the text column: typically the application's own sign-in form. With a body the
+ * footer draws "Sign out" (`endedSignOut`, emits `logout`) beside the primary, unless
+ * `hideLogout`. `signInForm` names a form in the body: the primary is then `type="submit"` with
+ * `form` set to it, so pressing it submits the application's form, and `signIn` is not emitted.
+ * On open, focus goes to the first enabled field in the body, else to the primary. Once the
+ * application has signed the person in again (the monitor's `reauthenticated()`), pass
+ * `signedInAgain`: while it is true and the phase is `active` the same dialog stays open in its
+ * success state, with the success tile, `endedAgainTitle` as its name, `endedAgainText`, and one
+ * "Close" button with focus, which emits `acknowledge` (call the monitor's `acknowledge()`).
+ *
+ * CHECKING. `checking` (the monitor's `confirming`) swaps the warning's countdown and bar for a
+ * 14px spinner and `warningChecking`, which also becomes the dialog's description; both buttons
+ * are disabled, so focus moves to the panel, and back to "Stay signed in" when `checking` ends
+ * with the warning still open. `hideLogout` draws the warning with "Stay signed in" alone (a
+ * kiosk's short warning).
  *
  * COMPOSITION. Each is `Dialog` and nothing else, the way `ConfirmDialog` composes it: the
  * overlay, the portal, the focus trap and the stacking are its. `hideClose` and `persistent`
@@ -64,6 +83,14 @@ const props = defineProps<{
     warningMs?: number;
     /** Replaces the ended dialog's reason sentence, for an end the three reasons do not name. */
     endedText?: string;
+    /** The id of a form in the body: the primary then submits it and emits no `signIn`. */
+    signInForm?: string;
+    /** The person signed in again in place: with phase `active`, the success state stays open. */
+    signedInAgain?: boolean;
+    /** A `confirmExpiry` question is out: the warning shows the checking line. */
+    checking?: boolean;
+    /** Draws no sign-out button, in the warning or beside a body. */
+    hideLogout?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -73,9 +100,17 @@ const emit = defineEmits<{
     logout: [];
     /** The reader asked to sign in again after the session ended. */
     signIn: [];
+    /** The reader closed the success state after signing in again. */
+    acknowledge: [];
+}>();
+
+defineSlots<{
+    /** The ended dialog's body, under the reason: typically the application's sign-in form. */
+    default?: () => unknown;
 }>();
 
 const labels = useUiLabels();
+const slots = useSlots();
 
 /** A component ref, so the element is behind `$el`. */
 const stay = ref<ComponentPublicInstance | null>(null);
@@ -83,6 +118,62 @@ const stay = ref<ComponentPublicInstance | null>(null);
 function focusStay(event: Event): void {
     event.preventDefault();
     (stay.value?.$el as HTMLElement | undefined)?.focus();
+}
+
+/** The success state: signed in again while the clock runs. */
+const again = computed(() => props.signedInAgain === true && props.phase === 'active');
+const endedOpen = computed(() => props.phase === 'ended' || again.value);
+const acknowledgeButton = ref<ComponentPublicInstance | null>(null);
+const endedBody = ref<HTMLElement | null>(null);
+const warningBody = ref<HTMLElement | null>(null);
+
+function focusAcknowledge(): void {
+    (acknowledgeButton.value?.$el as HTMLElement | undefined)?.focus();
+}
+
+/** On open: Close in the success state, else the body's first enabled field, else the engine's. */
+function focusEnded(event: Event): void {
+    if (again.value) {
+        event.preventDefault();
+        focusAcknowledge();
+        return;
+    }
+    const field = endedBody.value?.querySelector<HTMLElement>(
+        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])',
+    );
+    if (field) {
+        event.preventDefault();
+        field.focus();
+    }
+}
+
+watch(again, async (now, before) => {
+    if (now && !before) {
+        await nextTick();
+        focusAcknowledge();
+    }
+});
+
+watch(
+    () => props.checking === true,
+    async (now, before) => {
+        if (now === before || props.phase !== 'warning') return;
+        await nextTick();
+        if (now) warningBody.value?.closest<HTMLElement>('[role="alertdialog"]')?.focus();
+        else (stay.value?.$el as HTMLElement | undefined)?.focus();
+    },
+);
+
+/**
+ * The ended dialog's sign-out, beside a body: drawn through a `v-for`, so a dialog without one
+ * renders no placeholder and keeps the markup it had.
+ */
+const endedLogout = computed<string[]>(() =>
+    slots.default !== undefined && props.hideLogout !== true ? ['logout'] : [],
+);
+
+function pressSignIn(): void {
+    if (props.signInForm === undefined) emit('signIn');
 }
 
 const countdown = computed(() => formatRemaining(props.remainingMs));
@@ -112,7 +203,7 @@ const endedText = computed(() => {
     <Dialog
         :open="props.phase === 'warning'"
         :title="labels.warningTitle"
-        :description="labels.warningText"
+        :description="props.checking ? labels.warningChecking : labels.warningText"
         persistent
         hide-close
         role="alertdialog"
@@ -120,7 +211,7 @@ const endedText = computed(() => {
         size="md"
         @open-auto-focus="focusStay"
     >
-        <div class="flex items-start gap-3">
+        <div ref="warningBody" class="flex items-start gap-3">
             <span
                 data-testid="session-warning-tile"
                 class="bg-warning/10 text-warning-on-wash flex size-11 shrink-0 items-center justify-center rounded-xl"
@@ -129,28 +220,43 @@ const endedText = computed(() => {
             </span>
             <div class="flex min-w-0 flex-1 flex-col gap-2.5">
                 <p class="text-muted-foreground text-sm">{{ labels.warningText }}</p>
-                <p
-                    data-testid="session-countdown"
-                    class="text-foreground text-2xl font-semibold tabular-nums"
-                >
-                    {{ countdown }}
-                </p>
-                <div class="bg-warning/10 h-1.5 overflow-hidden rounded-full" aria-hidden="true">
+                <template v-if="!props.checking">
+                    <p
+                        data-testid="session-countdown"
+                        class="text-foreground text-2xl font-semibold tabular-nums"
+                    >
+                        {{ countdown }}
+                    </p>
                     <div
-                        data-testid="session-countdown-bar"
-                        class="bg-warning h-full rounded-full"
-                        :style="{ width: `${barPercent}%` }"
-                    />
-                </div>
+                        class="bg-warning/10 h-1.5 overflow-hidden rounded-full"
+                        aria-hidden="true"
+                    >
+                        <div
+                            data-testid="session-countdown-bar"
+                            class="bg-warning h-full rounded-full"
+                            :style="{ width: `${barPercent}%` }"
+                        />
+                    </div>
+                </template>
+                <p
+                    v-else
+                    role="status"
+                    data-testid="session-checking"
+                    class="flex items-center gap-2"
+                >
+                    <Spinner size="sm" class="text-primary" />
+                    <span class="text-muted-foreground text-sm">{{ labels.warningChecking }}</span>
+                </p>
             </div>
         </div>
 
         <template #footer>
             <Button
+                v-if="!props.hideLogout"
                 type="button"
                 variant="outline"
                 data-testid="session-logout"
-                :disabled="props.busy"
+                :disabled="props.busy || props.checking"
                 @click="emit('logout')"
             >
                 {{ labels.warningLogout }}
@@ -159,7 +265,8 @@ const endedText = computed(() => {
                 ref="stay"
                 type="button"
                 data-testid="session-stay"
-                :disabled="props.busy"
+                :loading="props.busy"
+                :disabled="props.checking"
                 @click="emit('stay')"
             >
                 {{ labels.warningStay }}
@@ -168,31 +275,72 @@ const endedText = computed(() => {
     </Dialog>
 
     <Dialog
-        :open="props.phase === 'ended'"
-        :title="labels.endedTitle"
-        :description="endedText"
+        :open="endedOpen"
+        :title="again ? labels.endedAgainTitle : labels.endedTitle"
+        :description="again ? labels.endedAgainText : endedText"
         persistent
         hide-close
         role="alertdialog"
         data-testid="session-ended"
         size="md"
+        @open-auto-focus="focusEnded"
     >
         <div class="flex items-start gap-3">
             <span
+                v-if="again"
+                data-testid="session-ended-tile"
+                class="bg-success/10 text-success-on-wash flex size-11 shrink-0 items-center justify-center rounded-xl"
+            >
+                <CircleCheckIcon class="size-5" />
+            </span>
+            <span
+                v-else
                 data-testid="session-ended-tile"
                 class="bg-primary/10 text-primary-on-wash flex size-11 shrink-0 items-center justify-center rounded-xl"
             >
                 <CircleAlertIcon class="size-5" />
             </span>
-            <p data-testid="session-ended-reason" class="text-muted-foreground text-sm">
-                {{ endedText }}
+            <div v-if="slots.default && !again" ref="endedBody" class="grid min-w-0 flex-1 gap-2.5">
+                <p data-testid="session-ended-reason" class="text-muted-foreground text-sm">
+                    {{ endedText }}
+                </p>
+                <slot />
+            </div>
+            <p v-else data-testid="session-ended-reason" class="text-muted-foreground text-sm">
+                {{ again ? labels.endedAgainText : endedText }}
             </p>
         </div>
 
         <template #footer>
-            <Button type="button" data-testid="session-sign-in" @click="emit('signIn')">
-                {{ labels.endedSignIn }}
+            <Button
+                v-if="again"
+                ref="acknowledgeButton"
+                type="button"
+                data-testid="session-acknowledge"
+                @click="emit('acknowledge')"
+            >
+                {{ labels.close }}
             </Button>
+            <template v-else>
+                <Button
+                    v-for="part in endedLogout"
+                    :key="part"
+                    type="button"
+                    variant="outline"
+                    data-testid="session-ended-logout"
+                    @click="emit('logout')"
+                >
+                    {{ labels.endedSignOut }}
+                </Button>
+                <Button
+                    :type="props.signInForm !== undefined ? 'submit' : 'button'"
+                    :form="props.signInForm"
+                    data-testid="session-sign-in"
+                    @click="pressSignIn"
+                >
+                    {{ labels.endedSignIn }}
+                </Button>
+            </template>
         </template>
     </Dialog>
 </template>

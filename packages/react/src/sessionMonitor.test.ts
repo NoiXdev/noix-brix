@@ -916,15 +916,23 @@ describe('createSessionMonitor, as a store', () => {
 });
 
 describe('useSessionMonitor', () => {
-    it('reads the three values and follows them, under StrictMode', async () => {
+    it('reads the five values and follows them, under StrictMode', async () => {
         const { monitor } = openTab(sharedStorage());
         const { result } = renderHook(() => useSessionMonitor(monitor), {
             reactStrictMode: true,
         });
-        expect(result.current).toEqual({ phase: 'stopped', reason: null, remainingMs: 0 });
+        expect(result.current).toEqual({
+            ...{ phase: 'stopped', reason: null, remainingMs: 0 },
+            signedInAgain: false,
+            confirming: false,
+        });
 
         act(() => monitor.start(10));
-        expect(result.current).toEqual({ phase: 'active', reason: null, remainingMs: 540_000 });
+        expect(result.current).toEqual({
+            ...{ phase: 'active', reason: null, remainingMs: 540_000 },
+            signedInAgain: false,
+            confirming: false,
+        });
 
         await act(async () => {
             await advance(420_000);
@@ -933,7 +941,11 @@ describe('useSessionMonitor', () => {
         expect(result.current.remainingMs).toBe(120_000);
 
         act(() => monitor.end('expired'));
-        expect(result.current).toEqual({ phase: 'ended', reason: 'expired', remainingMs: 120_000 });
+        expect(result.current).toEqual({
+            ...{ phase: 'ended', reason: 'expired', remainingMs: 120_000 },
+            signedInAgain: false,
+            confirming: false,
+        });
     });
 
     it('returns the same object while nothing changed', () => {
@@ -1214,6 +1226,38 @@ describe('createSessionMonitor, timings and optional requests', () => {
             return { ...tab, confirmExpiry, logout, answers };
         }
         const zero = () => advance(10 * MINUTE - SESSION_MARGIN_MS);
+
+        it('is confirming while the question is out', async () => {
+            const { monitor, answers } = asking();
+            expect(monitor.confirming).toBe(false);
+            await zero();
+            expect(monitor.confirming).toBe(true);
+            answers[0]!.resolve('alive');
+            await flushPromises();
+            expect(monitor.confirming).toBe(false);
+            await zero();
+            expect(monitor.confirming).toBe(true);
+            answers[1]!.reject(new Error('offline'));
+            await flushPromises();
+            expect(monitor.confirming).toBe(false);
+        });
+
+        it('sets and clears signedInAgain', async () => {
+            const { monitor, answers } = asking();
+            await zero();
+            answers[0]!.resolve('expired');
+            await flushPromises();
+            expect(monitor.phase).toBe('ended');
+            expect(monitor.signedInAgain).toBe(false);
+            monitor.reauthenticated(10);
+            expect(monitor.phase).toBe('active');
+            expect(monitor.signedInAgain).toBe(true);
+            monitor.acknowledge();
+            expect(monitor.signedInAgain).toBe(false);
+            monitor.reauthenticated(10);
+            monitor.stop();
+            expect(monitor.signedInAgain).toBe(false);
+        });
 
         it('asks before logging out, and restarts on alive, sharing nothing', async () => {
             const { monitor, confirmExpiry, logout, answers, setItem } = asking();

@@ -219,7 +219,9 @@ describe('SessionDialogs', () => {
     it('locks the action buttons while a stay request is in flight, without closing', async () => {
         await show({ phase: 'warning', busy: true });
 
-        expect((byId('session-stay') as HTMLButtonElement).disabled).toBe(true);
+        // The primary is busy rather than disabled (`Button`'s `loading`): it keeps its focus.
+        expect(byId('session-stay').getAttribute('aria-busy')).toBe('true');
+        expect(byId('session-stay').getAttribute('aria-disabled')).toBe('true');
         expect((byId('session-logout') as HTMLButtonElement).disabled).toBe(true);
         expect(warning()).not.toBeNull();
     });

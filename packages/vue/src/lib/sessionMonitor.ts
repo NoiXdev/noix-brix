@@ -86,6 +86,13 @@ export interface SessionMonitor {
     reason: Readonly<Ref<SessionEndReason | null>>;
     /** Until the client deadline, ≥ 0. */
     remainingMs: Readonly<Ref<number>>;
+    /**
+     * True from `reauthenticated()` until `acknowledge()` or `stop()`: the person signed in again
+     * in place, and `SessionDialogs` holds its success state while the phase is `active`.
+     */
+    signedInAgain: Readonly<Ref<boolean>>;
+    /** True while a `confirmExpiry` question is out, until its answer or its failure. */
+    confirming: Readonly<Ref<boolean>>;
     /** Phase is 'active' or 'warning'. Reactive: reads the phase. */
     running(): boolean;
     /** Idempotent while running. Counts as activity. The lifetime is in `lifetimeUnit`. */
@@ -100,6 +107,13 @@ export interface SessionMonitor {
     /** Tells the other tabs to end with 'elsewhere'. */
     announceLogout(): void;
     signInAgain(): void;
+    /**
+     * The person signed in again in place: starts the clock as `start(lifetime)` does and sets
+     * `signedInAgain`.
+     */
+    reauthenticated(lifetime: number): void;
+    /** Clears `signedInAgain`, once the success state was seen. */
+    acknowledge(): void;
     stop(): void;
 }
 
@@ -147,6 +161,8 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
     const phase = ref<SessionPhase>('stopped');
     const reason = ref<SessionEndReason | null>(null);
     const remainingMs = ref(0);
+    const signedInAgain = ref(false);
+    const confirming = ref(false);
 
     let lifetimeMs = 0;
     // In memory as well, so a throwing localStorage still leaves one working tab.
@@ -255,6 +271,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             return;
         }
         asking = true;
+        confirming.value = true;
         const mine = generation;
         let answer: Promise<'alive' | 'expired'>;
         try {
@@ -266,6 +283,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             (verdict) => {
                 if (generation !== mine) return;
                 asking = false;
+                confirming.value = false;
                 if (!running() || leaving || lastActivity + lifetimeMs - marginMs > now()) return;
                 if (verdict === 'alive') {
                     // Not `touch`: this tab saw no activity, so it has none to share.
@@ -278,6 +296,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             () => {
                 if (generation !== mine) return;
                 asking = false;
+                confirming.value = false;
                 askAgainAt = now() + CONFIRM_RETRY_MS;
             },
         );
@@ -388,6 +407,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         staying = false;
         leaving = false;
         asking = false;
+        confirming.value = false;
         askAgainAt = 0;
         generation++;
         reason.value = null;
@@ -485,12 +505,25 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         generation++;
         phase.value = 'stopped';
         reason.value = null;
+        signedInAgain.value = false;
+        confirming.value = false;
+    }
+
+    function reauthenticated(lifetime: number): void {
+        start(lifetime);
+        if (running()) signedInAgain.value = true;
+    }
+
+    function acknowledge(): void {
+        signedInAgain.value = false;
     }
 
     return {
         phase: readonly(phase),
         reason: readonly(reason),
         remainingMs: readonly(remainingMs),
+        signedInAgain: readonly(signedInAgain),
+        confirming: readonly(confirming),
         running,
         start,
         stayLoggedIn,
@@ -498,6 +531,8 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         end,
         announceLogout,
         signInAgain: () => options.signInAgain(),
+        reauthenticated,
+        acknowledge,
         stop,
     };
 }

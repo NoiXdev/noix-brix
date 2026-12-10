@@ -67,6 +67,8 @@ export interface UiLabels {
     notificationsCount: string;
     /** The notification panel's foot line when more are unread than it lists: `{shown}` and `{total}`. */
     notificationsShowing: string;
+    /** The same foot line when it lists one unread row: `{total}`. */
+    notificationsShowingOne: string;
     /** The result window's visually hidden dialog title. */
     resultWindowName: string;
     /** The result window's search field accessible name. */
@@ -153,7 +155,7 @@ export interface UiLabels {
     breadcrumbsMore: string;
     /** The accessible name of the top bar's menu button that opens the navigation drawer. */
     navMenu: string;
-    /** The menu button's name while rows in the menu carry counts; `{count}` is their sum. */
+    /** Ends the menu button's name while rows in the menu carry counts; `{count}` is their sum. */
     navMenuWaiting: string;
     /** The accessible name of the close button in a navigation drawer's header. */
     navCloseMenu: string;
@@ -437,6 +439,16 @@ export interface UiLabels {
     blockingReconnecting: string;
     /** Announced through a blocking screen's status once, on recovery. */
     blockingConnected: string;
+    /** The ended dialog's sign-out button, drawn beside the primary when the dialog holds a sign-in body. */
+    endedSignOut: string;
+    /** The ended dialog's title once the person signed in again in place. */
+    endedAgainTitle: string;
+    /** The ended dialog's text once the person signed in again in place. */
+    endedAgainText: string;
+    /** The warning's line while the session is checked at zero, in place of the countdown. */
+    warningChecking: string;
+    /** Said in the warning when the check at zero failed or timed out; it is asked again shortly. */
+    warningCheckFailed: string;
     toastOpen: string;
     /** What an error toast says when the error it reports carries no message of its own. */
     writeError: string;
@@ -1081,6 +1093,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     notificationsLoading: 'Loading notifications',
     notificationsCount: 'Notifications: {count}',
     notificationsShowing: 'Showing the latest {shown} of {total} unread.',
+    notificationsShowingOne: 'Showing the latest of {total} unread.',
     resultWindowName: 'Search and jump to',
     resultWindowField: 'Search',
     resultWindowPlaceholder: 'Type to search',
@@ -1122,7 +1135,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     breadcrumbsLabel: 'Breadcrumb',
     breadcrumbsMore: 'More levels: {count}',
     navMenu: 'Menu',
-    navMenuWaiting: 'Menu, {count} waiting',
+    navMenuWaiting: '{count} waiting',
     navCloseMenu: 'Close menu',
     menuLinkNewTab: 'opens in a new tab',
     stepperDone: 'Done: ',
@@ -1273,6 +1286,11 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     blockingRetryIn: 'Trying again in {seconds} s',
     blockingReconnecting: 'Reconnecting…',
     blockingConnected: 'Connected',
+    endedSignOut: 'Sign out',
+    endedAgainTitle: 'You are signed in again',
+    endedAgainText: 'Everything on the page is as you left it.',
+    warningChecking: 'Checking whether you are still signed in…',
+    warningCheckFailed: 'The session could not be checked. It is checked again shortly.',
     toastOpen: 'Open →',
     writeError: 'Something went wrong. Please try again.',
     pagerRange: '{from}–{to} of {total}',
