@@ -5,9 +5,11 @@ import {
     FormField,
     Input,
     Timeline,
+    type TimelineGroupToggle,
     type TimelineItem,
 } from '@noix-dev/brix-react';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import type { OpenState } from '../../../playground/src/lib/measureContrast';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -172,6 +174,68 @@ const tones: TimelineItem[] = [
     ),
 ];
 
+/** A repair job whose four status changes are one group, and whose parts arrive when asked. */
+const statusChanges: TimelineItem[] = [
+    {
+        id: 's4',
+        at: at(40 * MIN),
+        tone: 'success',
+        transition: { from: { label: 'Test ride' }, to: { label: 'Ready', tone: 'success' } },
+    },
+    {
+        id: 's3',
+        at: at(65 * MIN),
+        tone: 'info',
+        transition: { from: { label: 'Repair' }, to: { label: 'Test ride' } },
+    },
+    {
+        id: 's2',
+        at: at(95 * MIN),
+        tone: 'warning',
+        transition: {
+            from: { label: 'Waiting for parts', tone: 'warning' },
+            to: { label: 'Repair', tone: 'info' },
+        },
+    },
+    {
+        id: 's1',
+        at: at(2 * HOUR),
+        transition: { from: { label: 'Inspection' }, to: { label: 'Waiting for parts' } },
+    },
+];
+const partsBooked: TimelineItem[] = [
+    { id: 'b1', at: at(3 * HOUR), text: 'brake pads, disc', tone: 'info' },
+    { id: 'b2', at: at(3 * HOUR + 4 * MIN), text: 'chain, 11-speed', tone: 'info' },
+    { id: 'b3', at: at(3 * HOUR + 9 * MIN), text: 'inner tube, 700 x 28', tone: 'info' },
+];
+
+/** The status group's toggles in both blocks, found by the group's words. */
+function statusToggles(expanded: 'true' | 'false'): HTMLElement[] {
+    return [...document.querySelectorAll<HTMLElement>('[data-slot="timeline-entry"]')]
+        .filter((entry) => entry.textContent?.includes('through four statuses'))
+        .map((entry) =>
+            entry.querySelector<HTMLElement>(
+                `[data-slot="timeline-toggle"][aria-expanded="${expanded}"]`,
+            ),
+        )
+        .filter((toggle): toggle is HTMLElement => toggle !== null);
+}
+
+const openStates: OpenState[] = [
+    {
+        name: 'a group open, its four status changes drawn, at both densities',
+        open: async () => {
+            for (const toggle of statusToggles('false')) toggle.click();
+            await new Promise((resolve) => setTimeout(resolve, 30));
+            if (document.querySelectorAll('[data-slot="timeline-child"]').length < 8)
+                throw new Error('the status group did not open');
+        },
+        close: () => {
+            for (const toggle of statusToggles('true')) toggle.click();
+        },
+    },
+];
+
 const same = at(30 * MIN);
 const callerOrder: TimelineItem[] = [
     { id: 'o1', at: same, actor: 'Jonas', text: 'fitted the chain (same minute, given first)' },
@@ -205,6 +269,41 @@ export function TimelineView() {
         setDraft('');
     };
 
+    const [partsLoaded, setPartsLoaded] = useState<TimelineItem[]>([]);
+    const [partsLoading, setPartsLoading] = useState(false);
+    const partsTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(partsTimer.current), []);
+    /** Loads the parts the first time their group opens, as an application would from its server. */
+    const onGroupToggle = ({ item, open }: TimelineGroupToggle) => {
+        if (item.id !== 'g-parts' || !open || partsLoaded.length > 0 || partsLoading) return;
+        setPartsLoading(true);
+        partsTimer.current = setTimeout(() => {
+            setPartsLoaded(partsBooked);
+            setPartsLoading(false);
+        }, 600);
+    };
+    const together: TimelineItem[] = [
+        {
+            id: 'g-status',
+            actor: 'Jonas',
+            text: 'moved Job #1042 through four statuses',
+            tone: 'info',
+            children: statusChanges,
+        },
+        {
+            id: 'g-parts',
+            at: at(3 * HOUR - 5 * MIN),
+            actor: 'Parts desk',
+            text: 'booked three parts out for Job #1042',
+            tone: 'success',
+            children: partsLoaded,
+            childCount: 3,
+            childrenLoading: partsLoading,
+        },
+        { id: 'g-in', at: at(5 * HOUR), actor: 'Ida Roth', text: 'booked Job #1042 in' },
+    ];
+    const [lastAction, setLastAction] = useState('');
+
     const loadMore = () => {
         setLoadingMore(true);
         timer.current = setTimeout(() => {
@@ -220,6 +319,7 @@ export function TimelineView() {
             family="timeline"
             crumb="Display · Timeline"
             title="Timeline"
+            openStates={openStates}
             lead="What happened to a record, in the order the caller gives: a marker in a tone, the
               actor, the action, a state change, the time and a body, grouped by day."
             variants={
@@ -251,6 +351,63 @@ export function TimelineView() {
                                     items={compact}
                                     density="compact"
                                     label="Activity on Job #1042"
+                                />
+                            </CardContent>
+                        </Card>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Entries that belong together"
+                        note="The four status changes of one job are a group: its line says what happened, its time is the span of its entries, and the toggle under it shows them as dot rows. The parts group loads its entries the first time it opens. The group and the last status change carry actions at the end of their rows."
+                    >
+                        <Card className="max-w-xl">
+                            <CardContent>
+                                <Timeline
+                                    items={together}
+                                    onGroupToggle={onGroupToggle}
+                                    actions={({ item }) =>
+                                        item.id === 'g-status' ? (
+                                            <Button
+                                                size="xs"
+                                                variant="ghost"
+                                                onClick={() => setLastAction('Opened Job #1042')}
+                                            >
+                                                Open job
+                                            </Button>
+                                        ) : item.id === 's4' ? (
+                                            <Button
+                                                size="xs"
+                                                variant="ghost"
+                                                onClick={() =>
+                                                    setLastAction('Reverted to Test ride')
+                                                }
+                                            >
+                                                Undo
+                                            </Button>
+                                        ) : null
+                                    }
+                                />
+                                <p
+                                    className="text-muted-foreground mt-2 text-xs"
+                                    aria-live="polite"
+                                >
+                                    {lastAction}
+                                </p>
+                            </CardContent>
+                        </Card>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Entries that belong together, compact"
+                        note="At compact density a group stays one line: the toggle at its end carries the count."
+                    >
+                        <Card className="w-80">
+                            <CardContent>
+                                <Timeline
+                                    items={together}
+                                    density="compact"
+                                    label="Job #1042, grouped"
+                                    onGroupToggle={onGroupToggle}
                                 />
                             </CardContent>
                         </Card>

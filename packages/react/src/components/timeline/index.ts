@@ -3,6 +3,7 @@ export { Timeline } from './Timeline';
 export { TimelineEntry } from './TimelineEntry';
 export type {
     TimelineDensity,
+    TimelineGroupToggle,
     TimelineItem,
     TimelineState,
     TimelineTransition,

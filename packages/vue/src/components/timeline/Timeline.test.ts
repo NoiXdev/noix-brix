@@ -424,12 +424,15 @@ describe('Timeline', () => {
             icon: () => null,
             action: ({ item }: { item: TimelineItem }) => `did ${item.text}`,
             body: () => 'never drawn',
+            actions: () => null,
+            toggle: () => {},
         };
         const wrapper = mount(TimelineRow, {
             props: {
                 item: items[0]!,
                 density: 'comfortable',
                 grouped: false,
+                open: false,
                 slotKey: 'a',
                 forward,
             },

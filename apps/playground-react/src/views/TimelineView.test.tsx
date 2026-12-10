@@ -17,6 +17,8 @@ describe('the timeline page', () => {
         for (const title of [
             'Activity on a job',
             'Compact, in a side panel',
+            'Entries that belong together',
+            'Entries that belong together, compact',
             'Tones',
             'Loading',
             'Empty',
@@ -24,8 +26,9 @@ describe('the timeline page', () => {
             'Under a note field',
         ])
             expect(text).toContain(title);
-        // The job (6), the side panel (5), the tones (6), the caller order (4) and the notes (1).
-        expect(container.querySelectorAll('[data-slot="timeline-entry"]')).toHaveLength(22);
+        // The job (6), the side panel (5), the two grouped blocks (3 each, their groups shut), the
+        // tones (6), the caller order (4) and the notes (1).
+        expect(container.querySelectorAll('[data-slot="timeline-entry"]')).toHaveLength(28);
         expect(container.querySelector('[data-density="compact"]')).not.toBeNull();
         expect(container.querySelector('[data-tone="custom"]')).not.toBeNull();
         expect(text).toContain('No activity yet');
@@ -36,6 +39,28 @@ describe('the timeline page', () => {
         const { container } = render(<TimelineView />);
         fireEvent.click(container.querySelector('[data-slot="timeline-more"] button')!);
         act(() => vi.advanceTimersByTime(500));
-        expect(container.querySelectorAll('[data-slot="timeline-entry"]')).toHaveLength(25);
+        expect(container.querySelectorAll('[data-slot="timeline-entry"]')).toHaveLength(31);
+    });
+});
+
+describe('the grouped blocks', () => {
+    it('opens a group, and loads the parts the first time their group opens', () => {
+        vi.useFakeTimers();
+        const { container } = render(<TimelineView />);
+        const toggles = () => [
+            ...container.querySelectorAll<HTMLElement>('[data-slot="timeline-toggle"]'),
+        ];
+        expect(toggles()).toHaveLength(4);
+        expect(toggles()[0]!.textContent).toContain('Show 4 entries');
+        fireEvent.click(toggles()[0]!);
+        expect(container.querySelectorAll('[data-slot="timeline-child"]')).toHaveLength(4);
+        expect(container.textContent).toContain('Open job');
+        expect(container.querySelectorAll('[data-slot="timeline-actions"]')).toHaveLength(2);
+        fireEvent.click(toggles()[1]!);
+        expect(
+            container.querySelector('[data-slot="timeline-children"][aria-busy="true"]'),
+        ).not.toBeNull();
+        act(() => vi.advanceTimersByTime(600));
+        expect(container.querySelectorAll('[data-slot="timeline-child"]')).toHaveLength(7);
     });
 });

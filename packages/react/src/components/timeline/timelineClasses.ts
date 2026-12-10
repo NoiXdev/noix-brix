@@ -87,3 +87,53 @@ export const TIMELINE_SKELETON_MARKER = 'size-7';
 
 /** The lines a loading entry draws in the text's place. */
 export const TIMELINE_SKELETON_LINES = 'grid gap-2 pt-1.5';
+
+/** One entry with the actions column at its end. */
+export const TIMELINE_ENTRY_END = 'grid grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3';
+
+/** One entry at compact density with one cell at its end: the group's toggle or the actions. */
+export const TIMELINE_ENTRY_COMPACT_END = 'grid grid-cols-[16px_minmax(0,1fr)_auto] gap-x-2';
+
+/** One entry at compact density with the group's toggle and the actions at its end. */
+export const TIMELINE_ENTRY_COMPACT_ENDS = 'grid grid-cols-[16px_minmax(0,1fr)_auto_auto] gap-x-2';
+
+/** The caller's actions at the end of an entry, level with its line. */
+export const TIMELINE_ACTIONS = 'flex min-h-7 items-center gap-1 self-start';
+
+/** The actions at compact density. */
+export const TIMELINE_ACTIONS_COMPACT = 'flex h-5 items-center gap-1 self-start';
+
+/**
+ * A group's toggle under its line: the unwashed link ink, and the recipe's outset focus ring,
+ * because nothing around it clips.
+ */
+export const TIMELINE_TOGGLE =
+    'mt-1 inline-flex items-center gap-1 rounded-[3px] text-xs font-medium text-primary-on-wash underline-offset-3 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:size-3.5';
+
+/** The toggle at compact density, at the end of the one line: the count and the chevron. */
+export const TIMELINE_TOGGLE_COMPACT =
+    'inline-flex h-5 items-center gap-0.5 self-start rounded-[3px] text-[11.5px] font-medium text-primary-on-wash underline-offset-3 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:size-3';
+
+/** The toggle's chevron while the group is shut: it points along the line. */
+export const TIMELINE_CHEVRON_SHUT = '-rotate-90';
+
+/** A group's children: indented under its text, behind a 1px guide line. */
+export const TIMELINE_CHILDREN = 'm-0 mt-1.5 ms-0.5 grid list-none border-s border-border p-0 ps-3';
+
+/** One child of a group. */
+export const TIMELINE_CHILD = 'py-0.5';
+
+/** A skeleton row while a group's children load. */
+export const TIMELINE_CHILD_SKELETON = 'py-1';
+
+/**
+ * An entry's grid: the marker's column, the text's, and one column for each cell at its end (a
+ * compact group's toggle, the actions).
+ */
+export function timelineEntryClass(compact: boolean, ends: number): string {
+    if (compact) {
+        if (ends === 0) return TIMELINE_ENTRY_COMPACT;
+        return ends === 1 ? TIMELINE_ENTRY_COMPACT_END : TIMELINE_ENTRY_COMPACT_ENDS;
+    }
+    return ends === 0 ? TIMELINE_ENTRY : TIMELINE_ENTRY_END;
+}

@@ -573,7 +573,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, and a tile's value with valueTone under an info state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; filter-bar/FilterBar.vue — Reset filters, a text link, where the bar sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row"
+      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, and a tile's value with valueTone under an info state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; filter-bar/FilterBar.vue — Reset filters, a text link, where the bar sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row; timeline/ — a group's toggle (\"Show 4 entries\", or the count at compact density), unwashed, on a card"
     },
     {
       "text": "--muted-foreground",
@@ -626,7 +626,7 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "change-diff/ChangeDiff.vue — the Show more button, unwashed, on the page; filter-bar/FilterBar.vue — Reset filters, a text link, on the page; 5.79 at worst, noix light"
+      "site": "change-diff/ChangeDiff.vue — the Show more button, unwashed, on the page; filter-bar/FilterBar.vue — Reset filters, a text link, on the page; 5.79 at worst, noix light; timeline/ — a group's toggle, unwashed, on the page"
     },
     {
       "text": "--muted-foreground",

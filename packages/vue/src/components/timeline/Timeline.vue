@@ -21,7 +21,13 @@ import {
     TIMELINE_SKELETON_MARKER,
     TIMELINE_SR_ONLY,
 } from './timelineClasses';
-import type { TimelineDensity, TimelineItem } from './timelineItem';
+import {
+    timelineChildCount,
+    timelinePlaceAt,
+    type TimelineDensity,
+    type TimelineGroupToggle,
+    type TimelineItem,
+} from './timelineItem';
 
 /**
  * A vertical list of what happened to a record, in the order the caller gives: per entry a marker
@@ -56,6 +62,19 @@ import type { TimelineDensity, TimelineItem } from './timelineItem';
  * `timeZone`, `locale`, `now`, whether it is under a heading, which slots are passed); a busy flip
  * or an appended page leaves the entries already drawn alone. Pass `now` as a value that keeps
  * its identity (a number or a string), not a new `Date` on every render.
+ *
+ * GROUPS. An item with `children` (or a `childCount` while none are loaded) is a group: its own
+ * line is the summary, and a toggle under it shows and hides the children as compact dot rows.
+ * Groups start shut, or open where the item says `defaultOpen`; `v-model:open-groups` holds the
+ * ids of the open ones instead, and then `defaultOpen` is not read. Every press emits
+ * `group-toggle` with the item and its new state, so an application can load the children when a
+ * group opens (`childCount` draws the toggle with none loaded, `childrenLoading` the skeleton
+ * rows). Shut children are not mounted. A group with no `at` is placed under the day of its
+ * earliest child and shows its children's span. See `TimelineEntry` for the rest.
+ *
+ * ACTIONS. The `actions` slot is drawn at the end of every entry, a group and its children too,
+ * with `{ item, group }` (`group` for a child). It is not `action`, which replaces the words of
+ * what happened. An empty slot draws nothing.
  *
  * `loading` draws three skeleton entries in the timeline's shape instead of the items; no items
  * and not loading draws the `empty` slot, by default the empty state with the label contract's
@@ -100,6 +119,8 @@ const props = withDefaults(
         loadMoreLabel?: string;
         /** Draws three skeleton entries instead of the items. */
         loading?: boolean;
+        /** The ids of the open groups (`v-model:open-groups`). Left out, the timeline holds them. */
+        openGroups?: Array<string | number>;
     }>(),
     {
         density: 'comfortable',
@@ -113,12 +134,17 @@ const props = withDefaults(
         loadingMore: false,
         loadMoreLabel: undefined,
         loading: false,
+        openGroups: undefined,
     },
 );
 
 const emit = defineEmits<{
     /** The reader pressed "Load older activity". */
     'load-more': [];
+    /** The ids of the open groups after a toggle. */
+    'update:openGroups': [ids: Array<string | number>];
+    /** A group's toggle was pressed: the group and whether it is open now. */
+    'group-toggle': [payload: TimelineGroupToggle];
 }>();
 
 defineSlots<{
@@ -128,6 +154,8 @@ defineSlots<{
     action?: (scope: { item: TimelineItem }) => unknown;
     /** Replaces an entry's plain `body`. */
     body?: (scope: { item: TimelineItem }) => unknown;
+    /** At the end of every entry; `group` is the group of a child. */
+    actions?: (scope: { item: TimelineItem; group?: TimelineItem }) => unknown;
     /** Replaces the empty state drawn when there are no items. */
     empty?: () => unknown;
 }>();
@@ -154,7 +182,10 @@ const lists = computed(() =>
         : [{ id: `${uid}-list`, heading: null as string | null, items: props.items }],
 );
 const days = computed(() =>
-    timelineDays(props.items, { timeZone: props.timeZone }).map((day, index) => ({
+    timelineDays(
+        props.items.map((item) => ({ at: timelinePlaceAt(item), item })),
+        { timeZone: props.timeZone },
+    ).map((day, index) => ({
         id: `${uid}-day-${index}`,
         heading: (day.day === ''
             ? null
@@ -167,7 +198,7 @@ const days = computed(() =>
                       yesterday: labels.value.timelineYesterday,
                   },
               })) as string | null,
-        items: day.items,
+        items: day.items.map((placed) => placed.item),
     })),
 );
 const buttonText = computed(() =>
@@ -234,12 +265,37 @@ watch(
     { flush: 'post' },
 );
 
-/** Which of the three entry slots the caller passes; a change draws every entry again. */
-const slotKey = () => `${slots.icon ? 'i' : ''}${slots.action ? 'a' : ''}${slots.body ? 'b' : ''}`;
+/** The groups the reader opened or shut, while the caller holds no `openGroups`. */
+const own = ref(new Map<string | number, boolean>());
+/** Whether a group is open: the caller's ids, else the reader's presses, else `defaultOpen`. */
+const openOf = (item: TimelineItem): boolean =>
+    props.openGroups !== undefined
+        ? props.openGroups.includes(item.id)
+        : (own.value.get(item.id) ?? item.defaultOpen ?? false);
+
+function toggleGroup(payload: TimelineGroupToggle) {
+    const { item, open } = payload;
+    const ids =
+        props.openGroups !== undefined
+            ? props.openGroups.filter((id) => id !== item.id)
+            : props.items
+                  .filter((entry) => entry.id !== item.id && timelineChildCount(entry) > 0)
+                  .filter(openOf)
+                  .map((entry) => entry.id);
+    if (props.openGroups === undefined) own.value.set(item.id, open);
+    emit('update:openGroups', open ? [...ids, item.id] : ids);
+    emit('group-toggle', payload);
+}
+
+/** Which of the four entry slots the caller passes; a change draws every entry again. */
+const slotKey = () =>
+    `${slots.icon ? 'i' : ''}${slots.action ? 'a' : ''}${slots.body ? 'b' : ''}${slots.actions ? 'x' : ''}`;
 const forward: TimelineForward = {
     icon: (scope) => slots.icon?.(scope),
     action: (scope) => slots.action?.(scope),
     body: (scope) => slots.body?.(scope),
+    actions: (scope) => slots.actions?.(scope),
+    toggle: toggleGroup,
 };
 </script>
 
@@ -308,6 +364,7 @@ const forward: TimelineForward = {
                         :locale="props.locale"
                         :now="props.now"
                         :grouped="day.heading !== null"
+                        :open="openOf(entry)"
                         :slot-key="slotKey()"
                         :forward="forward"
                     />

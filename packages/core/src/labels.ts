@@ -931,6 +931,14 @@ export interface UiLabels {
     timelineEmptyTitle: string;
     /** The description of a timeline with no entries. */
     timelineEmptyText: string;
+    /** A collapsed timeline group's toggle; `{count}` is how many entries it holds. */
+    timelineShowEntries: string;
+    /** The same toggle when the group holds one entry. */
+    timelineShowEntriesOne: string;
+    /** An open timeline group's toggle; `{count}` is how many entries it holds. */
+    timelineHideEntries: string;
+    /** The same toggle when the group holds one entry. */
+    timelineHideEntriesOne: string;
     /** A status dot's state word when the state is fine. */
     statusDotSuccess: string;
     /** A status dot's state word when the state is slow. */
@@ -1632,6 +1640,10 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     timelineMoreLoaded: '{count} more entries',
     timelineEmptyTitle: 'No activity yet',
     timelineEmptyText: 'Changes will be listed here.',
+    timelineShowEntries: 'Show {count} entries',
+    timelineShowEntriesOne: 'Show 1 entry',
+    timelineHideEntries: 'Hide {count} entries',
+    timelineHideEntriesOne: 'Hide 1 entry',
     statusDotSuccess: 'reachable',
     statusDotWarning: 'slow',
     statusDotDanger: 'down',

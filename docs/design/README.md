@@ -5116,3 +5116,82 @@ the change).
 - **The morph select page declares no open state for the row.** The page declares none today,
   reaching the entry's list means driving the type select first, and the row is the combobox's
   own on the same `--popover` ground, whose page declares both of its states.
+
+## Timeline: entries that belong together, and row actions (2026-12-10)
+
+The owner approved the arrangement from a mockup on 2026-12-10: a group is an ordinary entry whose
+line is the summary ("Jonas Brandt fitted 4 parts"), with its time the span of its entries
+("11:05 – 11:40"); under that line a text toggle with a chevron and the count ("Show 4 entries",
+"Hide 4 entries"); open, the entries are compact dot rows on lines of their own, indented under
+the group's text behind a 1px guide line. Shipped in both packages, from the family's own classes.
+
+An item is a group when it has `children`, or a `childCount` while `children` is empty (so an
+application can load them when the group first opens; `childrenLoading` draws two skeleton rows in
+a `SkeletonGroup` meanwhile). Groups start shut; `defaultOpen` on the item opens one, Vue's
+`v-model:open-groups` and React's `openGroups` / `onOpenGroupsChange` hold the open ids instead
+(then `defaultOpen` is not read), React's `defaultOpenGroups` seeds them, and every press reports
+`group-toggle` / `onGroupToggle` with `{ item, open }`. `TimelineEntry` drawn alone holds its own
+state, or takes `open`, and reports the same event. Shut children are not mounted. One level only:
+a child's own `children` or `childCount` is ignored, with one development warning per entry. A
+group with no `at` is placed under the day of its earliest child and shows the span of its
+children through the family's own `RelativeTime`, zone and locale; a group with an `at` shows that.
+Both are absolute whatever the distance: the span is two clock times when its ends fall on one
+calendar day in the zone, the date and time on each end when they do not, and one time when the
+ends are equal. A child draws its clock time, as the mockup shows, with the date when it falls on
+another calendar day than the group's first child; a compact entry outside a group keeps its
+relative wording and its pinned markup.
+Shutting a group while the focus is inside its children puts the focus on its toggle.
+
+The toggle is a real `button` (`type="button"`) with `aria-expanded`, and `aria-controls` naming
+the children's `ul` while that list is drawn, as the navigation's disclosures do. Its ink is
+`--primary-on-wash` unwashed, on the page or a card: the pairs that already measure the change
+diff's Show more button, whose sites now name the toggle. It takes the recipe's outset focus ring:
+nothing around it clips (the compact line's `truncate` does, which is why the compact toggle is a
+cell of its own beside the line and not inside it). The children's dots are the compact density's
+8px dots, whose indicator entries already hold against the page and a card; the guide line is
+`--border`, the rail's role, read against the page and a card by the recorded `--border` entries.
+No contract entry was added.
+
+**The actions slot is new, and it is not the `action` slot.** `action` replaces the words of what
+happened inside the line (links to records are the caller's markup there) and stays as it was,
+now also called for each child with that child. `actions` (React: the `actions` render prop) is
+drawn at the END of the row, in a column of its own, on every entry, on a group and on each child,
+with `{ item, group }` (`group` for a child). An empty slot draws no wrapper, and the entry's grid
+gains its extra column only when the slot draws something.
+
+Without `children` and `childCount`, and without `actions`, every entry's markup is byte for byte
+what it was (`Timeline.pin.test.*`, inline snapshots recorded from the code before the change, at
+both densities, with and without the other slots).
+
+**Where it departs from the mockup.**
+
+- **The chevron is the house's**: `ChevronDownIcon`, turned `-rotate-90` while shut, as the
+  disclosure, the navigation and the JSON viewer draw theirs, where the mockup swaps a right and a
+  down chevron.
+- **No "·" before the time.** The family separates the time from the line with its gap, as every
+  entry already does.
+- **The child row is the compact entry's**: a 16px column for the 8px dot and an 8px gap, where the
+  mockup draws an 8px column and a 10px gap. A child also draws its actor, its state change (as
+  text) and its time, as a compact entry does.
+- **The guide line is `--border`**, the rail's role, where the mockup names a stronger border; it
+  is decoration beside the indent and the dots, like the rail.
+- **The span reads "11:05 – to 11:40" to assistive technology**: the dash is hidden and the change
+  diff's hidden "to" (`changeTo`) stands in for it, as in a state change.
+- **At compact density the toggle is the count and the chevron**, at the end of the one line, with
+  `aria-label` saying "Show 4 entries"; the visible count is part of that name.
+- **`at` is optional on `TimelineItem` now**, because a group may leave it out. An entry that is
+  not a group and has no `at` draws no time.
+- **The list's id is a counter (`brix-timeline-group-N`), not `useId()`**, so that an entry that is
+  not a group keeps every generated id it had. Nothing is promised for a server render.
+- **The Vue entry draws the group's parts through a `v-for` over none or one**, not a `v-if`, so
+  that an entry with no group and no actions leaves no comment node behind (the pins hold that).
+- **Wording**: `timelineShowEntries`, `timelineShowEntriesOne`, `timelineHideEntries`,
+  `timelineHideEntriesOne` in the label contract (EN "Show {count} entries" / "Show 1 entry", DE
+  "{count} Einträge zeigen" / "1 Eintrag zeigen", and the same with hide and verbergen); the
+  singular is its own key, as `notificationsShowingOne` is.
+
+Both playgrounds carry "Entries that belong together" (a job's four status changes as one group,
+the parts desk's group loaded on first open, actions on the status group and its last change) and
+its compact twin, and declare one open state: the status group open at both densities. Not seen in
+a real browser: the arrangement, the focus ring, the chevron and the focus return were checked in
+jsdom only.

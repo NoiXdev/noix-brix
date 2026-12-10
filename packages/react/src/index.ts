@@ -90,6 +90,7 @@ export type { TimerChipState } from './components/timer-chip';
 export { Timeline, TimelineEntry } from './components/timeline';
 export type {
     TimelineDensity,
+    TimelineGroupToggle,
     TimelineItem,
     TimelineState,
     TimelineTransition,

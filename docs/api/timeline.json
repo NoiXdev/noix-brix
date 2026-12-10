@@ -127,14 +127,35 @@
             "description": "Draws three skeleton entries instead of the items.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "openGroups",
+            "type": "Array<string | number>",
+            "required": false,
+            "default": "undefined",
+            "description": "The ids of the open groups (`v-model:open-groups`). Left out, the timeline holds them.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
-        "models": [],
+        "models": ["v-model:openGroups"],
         "events": [
           {
             "name": "load-more",
             "payload": "",
             "description": "The reader pressed \"Load older activity\".",
+            "source": "brix"
+          },
+          {
+            "name": "update:openGroups",
+            "payload": "ids: Array<string | number>",
+            "description": "The ids of the open groups after a toggle.",
+            "source": "brix"
+          },
+          {
+            "name": "group-toggle",
+            "payload": "payload: TimelineGroupToggle",
+            "description": "A group's toggle was pressed: the group and whether it is open now.",
             "source": "brix"
           }
         ],
@@ -153,6 +174,11 @@
             "name": "body",
             "props": "{ item: TimelineItem }",
             "description": "Replaces an entry's plain `body`."
+          },
+          {
+            "name": "actions",
+            "props": "{ item: TimelineItem; group?: TimelineItem }",
+            "description": "At the end of every entry; `group` is the group of a child."
           },
           {
             "name": "empty",
@@ -222,10 +248,26 @@
             "description": "Whether a day heading names the entry's day, which turns the time into the clock time.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether a group is open. Left out, the entry holds it, from the item's `defaultOpen`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
-        "events": [],
+        "events": [
+          {
+            "name": "group-toggle",
+            "payload": "payload: TimelineGroupToggle",
+            "description": "A group's toggle was pressed: the item and whether it is open now.",
+            "source": "brix"
+          }
+        ],
         "slots": [
           {
             "name": "icon",
@@ -241,12 +283,23 @@
             "name": "body",
             "props": "{ item: TimelineItem }",
             "description": "Replaces the plain `body`. Not drawn at compact density."
+          },
+          {
+            "name": "actions",
+            "props": "{ item: TimelineItem; group?: TimelineItem }",
+            "description": "At the end of the entry, and of each child of a group, which is `group` there."
           }
         ],
         "exposed": []
       }
     ],
-    "types": ["TimelineDensity", "TimelineItem", "TimelineState", "TimelineTransition"],
+    "types": [
+      "TimelineDensity",
+      "TimelineGroupToggle",
+      "TimelineItem",
+      "TimelineState",
+      "TimelineTransition"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { Timeline, type TimelineItem } from '@noix-dev/brix-vue';\n\nconst items: TimelineItem[] = [\n    { id: 3, at: '2026-12-09T14:12:00Z', actor: 'Mara Linden', text: 'commented on Job #1042' },\n    {\n        id: 2,\n        at: '2026-12-09T10:40:00Z',\n        actor: 'Jonas',\n        text: 'changed the status',\n        tone: 'info',\n        transition: {\n            from: { label: 'Waiting for parts', tone: 'warning' },\n            to: { label: 'Ready', tone: 'success' },\n        },\n    },\n    { id: 1, at: '2026-12-08T09:05:00Z', actor: 'Parts desk', text: 'received a freehub body' },\n];\n</script>\n\n<template>\n    <Timeline :items=\"items\">\n        <template #icon>\n            <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">\n                <circle cx=\"12\" cy=\"12\" r=\"8\" />\n            </svg>\n        </template>\n    </Timeline>\n</template>\n"
   },
   "react": {
@@ -285,6 +338,15 @@
             "required": false,
             "default": null,
             "description": "Replaces the plain `body`. Not drawn at compact density.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "(context: TimelineActionsContext) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "At the end of the entry, and of each child of a group, which is `group` there.",
             "kind": "render",
             "source": "brix"
           },
@@ -413,6 +475,42 @@
             "description": "Replaces the empty state drawn when there are no items.",
             "kind": "render",
             "source": "brix"
+          },
+          {
+            "name": "openGroups",
+            "type": "Array<string | number>",
+            "required": false,
+            "default": null,
+            "description": "The ids of the open groups. Given, the caller holds them and `defaultOpen` is not read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpenGroups",
+            "type": "Array<string | number>",
+            "required": false,
+            "default": null,
+            "description": "The ids of the groups open at first, while the caller holds none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenGroupsChange",
+            "type": "(ids: Array<string | number>) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the ids of the open groups after every toggle.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onGroupToggle",
+            "type": "(payload: TimelineGroupToggle) => void",
+            "required": false,
+            "default": null,
+            "description": "A group's toggle was pressed: the group and whether it is open now.",
+            "kind": "callback",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -451,6 +549,15 @@
             "required": false,
             "default": null,
             "description": "Replaces the plain `body`. Not drawn at compact density.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "(context: TimelineActionsContext) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "At the end of the entry, and of each child of a group, which is `group` there.",
             "kind": "render",
             "source": "brix"
           },
@@ -507,6 +614,24 @@
             "description": "Whether a day heading names the entry's day, which turns the time into the clock time.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether a group is open. Left out, the entry holds it, from the item's `defaultOpen`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onGroupToggle",
+            "type": "(payload: TimelineGroupToggle) => void",
+            "required": false,
+            "default": null,
+            "description": "A group's toggle was pressed: the item and whether it is open now.",
+            "kind": "callback",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -515,7 +640,13 @@
         "exposed": []
       }
     ],
-    "types": ["TimelineDensity", "TimelineItem", "TimelineState", "TimelineTransition"],
+    "types": [
+      "TimelineDensity",
+      "TimelineGroupToggle",
+      "TimelineItem",
+      "TimelineState",
+      "TimelineTransition"
+    ],
     "example": "import { Timeline, type TimelineItem } from '@noix-dev/brix-react';\n\nconst items: TimelineItem[] = [\n    { id: 3, at: '2026-12-09T14:12:00Z', actor: 'Mara Linden', text: 'commented on Job #1042' },\n    {\n        id: 2,\n        at: '2026-12-09T10:40:00Z',\n        actor: 'Jonas',\n        text: 'changed the status',\n        tone: 'info',\n        transition: {\n            from: { label: 'Waiting for parts', tone: 'warning' },\n            to: { label: 'Ready', tone: 'success' },\n        },\n    },\n    { id: 1, at: '2026-12-08T09:05:00Z', actor: 'Parts desk', text: 'received a freehub body' },\n];\n\nexport function Example() {\n    return (\n        <Timeline\n            items={items}\n            icon={() => (\n                <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"2\">\n                    <circle cx=\"12\" cy=\"12\" r=\"8\" />\n                </svg>\n            )}\n        />\n    );\n}\n"
   }
 }

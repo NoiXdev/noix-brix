@@ -226,6 +226,7 @@ export {
     Timeline,
     TimelineEntry,
     type TimelineDensity,
+    type TimelineGroupToggle,
     type TimelineItem,
     type TimelineState,
     type TimelineTransition,

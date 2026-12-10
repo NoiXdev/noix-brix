@@ -1972,7 +1972,8 @@ const ANCESTOR: Record<string, string> = {
     stepper:
         "A step's button acts, a press on it runs the button's own first; a consumer listener lands on the list around the steps.",
     tabs: "A tab acts, and the list's capture-phase keydown, pointerdown and mousedown and its focusout only note the change's source; a link of a link bar is drawn by the router's link; a consumer listener lands on the root around the list.",
-    timeline: 'The load-more button acts; a consumer listener lands on the root around the lists.',
+    timeline:
+        "The load-more button and a group's toggle act; a consumer listener lands on the root around the lists.",
     'timer-chip':
         "A control's button acts, a press on the stop button runs the button's own first; a consumer listener lands on the root around the chip.",
     toast: "A toast's own controls act; a consumer listener lands on the viewport around the toasts.",

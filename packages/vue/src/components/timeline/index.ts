@@ -3,6 +3,7 @@ export { default as Timeline } from './Timeline.vue';
 export { default as TimelineEntry } from './TimelineEntry.vue';
 export type {
     TimelineDensity,
+    TimelineGroupToggle,
     TimelineItem,
     TimelineState,
     TimelineTransition,

@@ -1,5 +1,14 @@
 import { formatLabel, timelineDayHeading, timelineDays } from '@noix-dev/brix-core';
-import { Fragment, memo, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+    Fragment,
+    memo,
+    useCallback,
+    useEffect,
+    useId,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -21,7 +30,13 @@ import {
     TIMELINE_SKELETON_MARKER,
     TIMELINE_SR_ONLY,
 } from './timelineClasses';
-import type { TimelineDensity, TimelineItem } from './timelineItem';
+import {
+    timelineChildCount,
+    timelinePlaceAt,
+    type TimelineDensity,
+    type TimelineGroupToggle,
+    type TimelineItem,
+} from './timelineItem';
 
 export type TimelineProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     TimelineEntrySlots & {
@@ -56,6 +71,14 @@ export type TimelineProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
         onLoadMore?: () => void;
         /** Replaces the empty state drawn when there are no items. */
         empty?: ReactNode;
+        /** The ids of the open groups. Given, the caller holds them and `defaultOpen` is not read. */
+        openGroups?: Array<string | number>;
+        /** The ids of the groups open at first, while the caller holds none. */
+        defaultOpenGroups?: Array<string | number>;
+        /** Called with the ids of the open groups after every toggle. */
+        onOpenGroupsChange?: (ids: Array<string | number>) => void;
+        /** A group's toggle was pressed: the group and whether it is open now. */
+        onGroupToggle?: (payload: TimelineGroupToggle) => void;
     };
 
 /**
@@ -97,10 +120,24 @@ const FOCUSABLE =
  * contract's, which the application gives in its own language.
  *
  * RE-RENDERING. An entry is drawn again only when its own props change (its item, the density,
- * `timeZone`, `locale`, `now`, whether it is under a heading, and `icon`, `action` and `body` by
- * identity); a busy flip or an appended page leaves the entries already drawn alone. For a long
+ * `timeZone`, `locale`, `now`, whether it is under a heading, whether it is open, and `icon`,
+ * `action`, `body` and `actions` by identity); a busy flip or an appended page leaves the entries already drawn alone. For a long
  * feed, keep the render props stable (`useCallback`, or functions defined outside the component)
  * and pass `now` as a number or a string, not a new `Date` on every render.
+ *
+ * GROUPS. An item with `children` (or a `childCount` while none are loaded) is a group: its own
+ * line is the summary, and a toggle under it shows and hides the children as compact dot rows.
+ * Groups start shut, or open where `defaultOpenGroups` names them or the item says
+ * `defaultOpen`; `openGroups` with `onOpenGroupsChange` holds the ids of the open ones instead,
+ * and then neither default is read. Every press calls `onGroupToggle` with the item and its new
+ * state, so an application can load the children when a group opens (`childCount` draws the
+ * toggle with none loaded, `childrenLoading` the skeleton rows). Shut children are not mounted.
+ * A group with no `at` is placed under the day of its earliest child and shows its children's
+ * span. See `TimelineEntry` for the rest.
+ *
+ * ACTIONS. The `actions` render prop is drawn at the end of every entry, a group and its children
+ * too, with `{ item, group }` (`group` for a child). It is not `action`, which replaces the words
+ * of what happened. One that returns nothing draws nothing.
  *
  * `loading` draws three skeleton entries in the timeline's shape instead of the items; no items
  * and not loading draws `empty`, by default the empty state with the label contract's words.
@@ -126,9 +163,14 @@ export function Timeline({
     loading = false,
     onLoadMore,
     empty,
+    openGroups,
+    defaultOpenGroups,
+    onOpenGroupsChange,
+    onGroupToggle,
     icon,
     action,
     body,
+    actions,
     className,
     ref,
     ...rest
@@ -200,6 +242,36 @@ export function Timeline({
         onLoadMore?.();
     };
 
+    /** The groups the reader opened or shut, while the caller holds no `openGroups`. */
+    const [own, setOwn] = useState<ReadonlyMap<string | number, boolean>>(() => new Map());
+    const [firstOpen] = useState(defaultOpenGroups);
+    const openOf = (item: TimelineItem): boolean =>
+        openGroups !== undefined
+            ? openGroups.includes(item.id)
+            : (own.get(item.id) ?? (firstOpen?.includes(item.id) || item.defaultOpen) ?? false);
+
+    // Read at call time, so the toggle handed to every entry stays one function.
+    const latest = useRef({ items, openGroups, openOf, onOpenGroupsChange, onGroupToggle });
+    useEffect(() => {
+        latest.current = { items, openGroups, openOf, onOpenGroupsChange, onGroupToggle };
+    });
+    const toggleGroup = useCallback((payload: TimelineGroupToggle) => {
+        const { item, open } = payload;
+        const now = latest.current;
+        const ids =
+            now.openGroups !== undefined
+                ? now.openGroups.filter((id) => id !== item.id)
+                : now.items
+                      .filter((entry) => entry.id !== item.id && timelineChildCount(entry) > 0)
+                      .filter(now.openOf)
+                      .map((entry) => entry.id);
+        if (now.openGroups === undefined) {
+            setOwn((map) => new Map(map).set(item.id, open));
+        }
+        now.onOpenGroupsChange?.(open ? [...ids, item.id] : ids);
+        now.onGroupToggle?.(payload);
+    }, []);
+
     const setRoot = (node: HTMLDivElement | null) => {
         rootRef.current = node;
         if (typeof ref === 'function') ref(node);
@@ -242,7 +314,10 @@ export function Timeline({
          * entries whose `at` is not an instant has no day, so it has no heading either.
          */
         const lists = grouped
-            ? timelineDays(items, { timeZone }).map((day, index) => ({
+            ? timelineDays(
+                  items.map((item) => ({ at: timelinePlaceAt(item), item })),
+                  { timeZone },
+              ).map((day, index) => ({
                   id: `${uid}-day-${index}`,
                   heading:
                       day.day === ''
@@ -256,7 +331,7 @@ export function Timeline({
                                     yesterday: labels.timelineYesterday,
                                 },
                             }),
-                  items: day.items,
+                  items: day.items.map((placed) => placed.item),
               }))
             : [{ id: `${uid}-list`, heading: null as string | null, items }];
         const Heading = dayHeadingAs;
@@ -292,9 +367,12 @@ export function Timeline({
                                 locale={locale}
                                 now={now}
                                 grouped={day.heading !== null}
+                                open={openOf(item)}
+                                onGroupToggle={toggleGroup}
                                 icon={icon}
                                 action={action}
                                 body={body}
+                                actions={actions}
                             />
                         </li>
                     ))}
