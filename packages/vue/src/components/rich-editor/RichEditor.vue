@@ -11,6 +11,12 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import type { RichEditorAction } from './action';
+import {
+    RICH_CONTENT_RULES,
+    RICH_IMAGE_RULES,
+    RICH_MENTION_RULES,
+    RICH_TABLE_RULES,
+} from './contentRules';
 import { editorKit, roundTrips } from './kit';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
 import { createMentionBridge, type RichEditorMentions, type RichEditorUpload } from './presets';
@@ -190,14 +196,8 @@ const emit = defineEmits<{
 const labels = useUiLabels();
 
 /**
- * What the editable area draws, from roles, as descendant variants.
- *
- * Tailwind's reset strips the markers off a list and the size off a heading, so every one of
- * these rules is load-bearing rather than decorative: without them a typed list has no bullets
- * and a pasted heading reads as a paragraph, which is exactly the state the ported source
- * shipped in. The figures are the approved design's: headings at the step above body text, both
- * lists indented by one step with the marker in the muted ink, links in `--primary`, inline
- * code on a `--muted` chip, a quote behind a `--border` rule.
+ * What the editable area draws: its own box, then the content rules a viewer reads too
+ * (`contentRules.ts`, which says what each covers).
  *
  * It is one string on one element because that element is the library's, handed over through
  * `editorProps`: there is no component here to put a class on, and a `<style>` block would need
@@ -206,38 +206,18 @@ const labels = useUiLabels();
 const CONTENT_CLASS = [
     // The area itself. No outline of its own: the box below rings for the whole family.
     'min-h-14 px-3 py-2 text-base outline-none md:text-sm',
-    // The first and last blocks sit against the padding rather than adding to it.
-    '[&>:first-child]:mt-0 [&>:last-child]:mb-0',
-    '[&_:is(h1,h2,h3,h4,h5,h6)]:font-bold',
-    '[&_h1]:mt-5 [&_h1]:mb-2 [&_h1]:text-xl',
-    '[&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-lg',
-    '[&_h3]:mt-4 [&_h3]:mb-1 [&_h3]:text-base',
-    '[&_p]:my-3',
-    '[&_:is(ul,ol)]:my-3 [&_:is(ul,ol)]:pl-5 [&_ul]:list-disc [&_ol]:list-decimal',
-    '[&_li]:my-0.5 [&_li::marker]:text-muted-foreground',
-    '[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2',
-    '[&_code]:bg-muted [&_code]:text-foreground [&_code]:rounded-sm [&_code]:px-1.5 [&_code]:py-px [&_code]:font-mono [&_code]:text-[0.9em]',
-    '[&_blockquote]:border-border [&_blockquote]:text-muted-foreground [&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:pl-3',
-    '[&_hr]:border-border [&_hr]:my-4 [&_hr]:border-t',
+    RICH_CONTENT_RULES,
 ].join(' ');
-
-/** The mention atom, in the info tone: `--primary-on-wash` on a 10% `--primary` wash. */
-const MENTION_CONTENT_CLASS =
-    '[&_[data-type=mention]]:bg-primary/10 [&_[data-type=mention]]:text-primary-on-wash [&_[data-type=mention]]:rounded-md [&_[data-type=mention]]:px-1.5 [&_[data-type=mention]]:py-px [&_[data-type=mention]]:font-semibold [&_[data-type=mention]]:whitespace-nowrap';
 
 /**
- * A table: `--border` cells, the header row on 50% `--muted` at weight 600, a selected cell on a
- * 10% `--primary` wash with a 2px `--primary` edge (an `inset-ring`, a state and not focus).
+ * A table (`contentRules.ts`), and a selected cell on a 10% `--primary` wash with a 2px
+ * `--primary` edge (an `inset-ring`, a state and not focus): the editor's own, since the
+ * selection is painted by the library's view and never written into the value.
  */
 const TABLE_CONTENT_CLASS = [
-    '[&_table]:my-3 [&_table]:w-full [&_table]:border-collapse',
-    '[&_:is(td,th)]:border-border [&_:is(td,th)]:border [&_:is(td,th)]:px-2 [&_:is(td,th)]:py-1 [&_:is(td,th)]:text-left [&_:is(td,th)]:align-top',
-    '[&_:is(td,th)>p]:my-0 [&_th]:bg-muted/50 [&_th]:font-semibold',
+    RICH_TABLE_RULES,
     '[&_.selectedCell]:bg-primary/10 [&_.selectedCell]:inset-ring-2 [&_.selectedCell]:inset-ring-primary',
 ].join(' ');
-
-/** A picture from an upload: as wide as the text at most. */
-const IMAGE_CONTENT_CLASS = '[&_img]:my-3 [&_img]:max-w-full [&_img]:rounded-md';
 
 /**
  * One toolbar button: the ghost button's own hover and focus, with the resting ink and the
@@ -298,9 +278,9 @@ const allowImageSrc = props.allowImageSrc;
 const presets = mentions !== undefined || tables || upload !== undefined;
 // Cleared when the presets cannot be loaded, before today's editor is built.
 let presetClass = cn(
-    mentions !== undefined && MENTION_CONTENT_CLASS,
+    mentions !== undefined && RICH_MENTION_RULES,
     tables && TABLE_CONTENT_CLASS,
-    upload !== undefined && IMAGE_CONTENT_CLASS,
+    upload !== undefined && RICH_IMAGE_RULES,
 );
 
 /** The presets' run time once it and their libraries have arrived; never when they failed. */

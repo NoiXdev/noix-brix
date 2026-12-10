@@ -745,12 +745,12 @@
       "@tiptap/pm",
       "@tiptap/starter-kit"
     ],
-    "files": 19,
+    "files": 21,
     "fixed": 0,
-    "lines": 6515,
+    "lines": 7083,
     "roles": 50,
     "source": "brix",
-    "tests": 6
+    "tests": 7
   },
   "row-actions": {
     "composes": {},
