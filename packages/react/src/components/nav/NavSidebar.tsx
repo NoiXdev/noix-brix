@@ -273,7 +273,7 @@ export function NavSidebar({
                     target={closeAbove}
                     onReach={() => {
                         if (!open) return;
-                        closing.current = { focusInside: focusInDrawer() };
+                        closing.current = { focusInside: focusInDrawer('nav-sidebar') };
                         onOpenChange?.(false);
                     }}
                 />

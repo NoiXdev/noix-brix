@@ -211,7 +211,7 @@ watch(
             const wide = useBreakpoint(target);
             watch(wide, (now) => {
                 if (!now || !props.drawer || !props.open) return;
-                closing = { focusInside: focusInDrawer() };
+                closing = { focusInside: focusInDrawer('nav-sidebar') };
                 emit('update:open', false);
             });
         });

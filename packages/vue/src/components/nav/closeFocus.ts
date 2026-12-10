@@ -19,12 +19,16 @@ export function isShown(element: HTMLElement): boolean {
     return true;
 }
 
-/** Whether the focus is on something drawn by the drawer, its column or its dialog. */
-export function focusInDrawer(): boolean {
+/**
+ * Whether the focus is on something drawn by the drawer, its column or its dialog. The caller
+ * names the column's `data-slot`, so that the slot is written in the component alone.
+ */
+export function focusInDrawer(columnSlot: string): boolean {
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || active === document.body) return false;
-    if (active.closest('[data-slot="nav-sidebar"]') !== null) return true;
-    return active.closest('[role="dialog"]')?.querySelector('[data-slot="nav-sidebar"]') != null;
+    const column = `[data-slot="${columnSlot}"]`;
+    if (active.closest(column) !== null) return true;
+    return active.closest('[role="dialog"]')?.querySelector(column) != null;
 }
 
 /** The element that holds the focus now, unless it is the page itself. */
