@@ -67,6 +67,8 @@ const given = (node: ReactNode) => node !== undefined && node !== null && node !
  * `sm`) and wrap under it on a narrow screen, in DOM order, so put the primary one first.
  * **`tabs`** renders under the head: pass the shipped `Tabs` with `kind="links"` and the active
  * value, so each tab is a link to its own page and no tab panel is left inside the header.
+ * Actions that follow the active tab need nothing of the header: the page holds the tab's value,
+ * gives it to the tabs and draws the actions from it.
  *
  * **Page density.** The root of the head is `data-slot="page-head"`, holding the identity
  * (`data-slot="page-identity"`) and the actions in a `div` with no `data-slot`, so the page rules
