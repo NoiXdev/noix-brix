@@ -182,7 +182,7 @@
           {
             "name": "update:open",
             "payload": "open: boolean",
-            "description": "`true` when the list opens and `false` when it closes, once each.",
+            "description": "`true` when the list opens and `false` when it closes, once each. It reports, does not control: there is no `open` prop, so a `v-model:open` follows the list and cannot open or close it. An unmount while the list is open sends no `false`.",
             "source": "brix"
           },
           {
@@ -282,7 +282,7 @@
             "type": "(open: boolean) => void",
             "required": false,
             "default": null,
-            "description": "Called with `true` when the list opens and with `false` when it closes, once each.",
+            "description": "Called with `true` when the list opens and with `false` when it closes, once each. It reports, does not control: there is no `open` prop. An unmount while the list is open sends no `false`.",
             "kind": "callback",
             "source": "brix"
           },

@@ -142,7 +142,7 @@
             "type": "(open: boolean) => void",
             "required": false,
             "default": null,
-            "description": "Called with `true` when the list opens and with `false` when it closes, once each.",
+            "description": "Called with `true` when the list opens and with `false` when it closes, once each. It reports, does not control: there is no `open` prop. An unmount while the list is open sends no `false`.",
             "kind": "callback",
             "source": "brix"
           },

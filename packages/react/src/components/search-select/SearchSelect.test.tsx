@@ -1720,5 +1720,13 @@ describe('SearchSelect', () => {
             key('Escape');
             expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
         });
+
+        it('sends nothing when it is unmounted while open', () => {
+            const onOpenChange = vi.fn();
+            const { unmount } = setup({ onOpenChange });
+            open();
+            unmount();
+            expect(onOpenChange.mock.calls).toEqual([[true]]);
+        });
     });
 });

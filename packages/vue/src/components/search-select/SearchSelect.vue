@@ -2,7 +2,7 @@
 import { formatLabel, matchesOption, optionSections } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { createReusableTemplate, onClickOutside, useDebounceFn } from '@vueuse/core';
-import { computed, h, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { computed, h, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
 import type { CSSProperties, FunctionalComponent, HTMLAttributes, VNode, VNodeChild } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
@@ -166,7 +166,11 @@ const emit = defineEmits<{
      * the list closes is dropped.
      */
     (e: 'search', term: string): void;
-    /** `true` when the list opens and `false` when it closes, once each. */
+    /**
+     * `true` when the list opens and `false` when it closes, once each. It reports, does not
+     * control: there is no `open` prop, so a `v-model:open` follows the list and cannot open or
+     * close it. An unmount while the list is open sends no `false`.
+     */
     (e: 'update:open', open: boolean): void;
 }>();
 
@@ -186,6 +190,15 @@ const slots = defineSlots<{
 }>();
 
 defineOptions({ inheritAttrs: false });
+
+const attrs = useAttrs();
+// `update:open` reports and is no model, so a `v-model:open` hands over an `open` it never
+// reads: kept off the trigger, where it would land as a stray attribute.
+function triggerAttrs(): Record<string, unknown> {
+    const rest: Record<string, unknown> = { ...attrs };
+    delete rest.open;
+    return rest;
+}
 
 const labels = useUiLabels();
 
@@ -921,7 +934,7 @@ onClickOutside(root, () => closeMenu());
             :aria-expanded="open"
             :aria-controls="open ? listId : undefined"
             :disabled="props.disabled"
-            v-bind="$attrs"
+            v-bind="triggerAttrs()"
             class="flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:focus-visible:ring-ring"
             @click="toggle"
             @keydown="onTriggerKeydown"

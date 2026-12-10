@@ -69,7 +69,11 @@ export type SearchSelectProps = Omit<
      * the list closes is dropped.
      */
     onSearch?: (term: string) => void;
-    /** Called with `true` when the list opens and with `false` when it closes, once each. */
+    /**
+     * Called with `true` when the list opens and with `false` when it closes, once each. It
+     * reports, does not control: there is no `open` prop. An unmount while the list is open sends
+     * no `false`.
+     */
     onOpenChange?: (open: boolean) => void;
     /**
      * The options to choose from, each a `value` and a `label`, optionally disabled, described,

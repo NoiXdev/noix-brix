@@ -1491,5 +1491,34 @@ describe('SearchSelect', () => {
             await search(wrapper).trigger('keydown', { key: 'Escape' });
             expect(wrapper.emitted('update:open')).toEqual([[true], [false]]);
         });
+
+        it('reports the list and declares no open prop: v-model:open writes no attribute', async () => {
+            expect(Object.keys(SearchSelect.props ?? {})).not.toContain('open');
+            const state = { open: false };
+            const wrapper = mountInDocument({
+                open: state.open,
+                'onUpdate:open': (next: boolean) => {
+                    state.open = next;
+                    void wrapper.setProps({ open: next } as Record<string, unknown>);
+                },
+            });
+            expect(trigger(wrapper).attributes('open')).toBeUndefined();
+            await openMenu(wrapper);
+            expect(state.open).toBe(true);
+            expect(trigger(wrapper).attributes('open')).toBeUndefined();
+            // Reports, does not control: the model going false leaves the list open.
+            await wrapper.setProps({ open: false } as Record<string, unknown>);
+            expect(wrapper.find('[data-testid="search-select-search"]').exists()).toBe(true);
+            expect(trigger(wrapper).attributes('open')).toBeUndefined();
+        });
+
+        it('sends nothing when it is unmounted while open', async () => {
+            const onOpen = vi.fn();
+            const wrapper = mountInDocument({ 'onUpdate:open': onOpen });
+            await openMenu(wrapper);
+            wrapper.unmount();
+            mounted.splice(mounted.indexOf(wrapper), 1);
+            expect(onOpen.mock.calls).toEqual([[true]]);
+        });
     });
 });
