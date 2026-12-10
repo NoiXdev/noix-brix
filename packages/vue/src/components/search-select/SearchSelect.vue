@@ -97,7 +97,7 @@ const props = withDefaults(
         options: readonly SearchSelectOption[];
         /** The trigger's id, so a `<label for>` can name it. */
         id?: string;
-        /** The trigger's text while nothing is chosen; `Select…` when not given. */
+        /** The trigger's text while nothing is chosen; the contract's `selectPlaceholder` when not given. */
         placeholder?: string;
         /**
          * The trigger's text while `modelValue` is a value no option holds, so a stored value
@@ -139,7 +139,7 @@ const props = withDefaults(
         class?: HTMLAttributes['class'];
     }>(),
     {
-        placeholder: 'Select…',
+        placeholder: undefined,
         selectedLabel: undefined,
         selectedUnavailable: false,
         unavailableLabel: undefined,
@@ -218,6 +218,7 @@ const activeIndex = ref(-1);
  * knows them — the German wording puts the query first.
  */
 const searchText = computed(() => props.searchPlaceholder ?? labels.value.search);
+const placeholderText = computed(() => props.placeholder ?? labels.value.selectPlaceholder);
 const emptyMessage = computed(() => props.emptyText ?? labels.value.noMatches);
 const createText = computed(() =>
     formatLabel(labels.value.createOption, { term: term.value.trim() }),
@@ -950,7 +951,7 @@ onClickOutside(root, () => closeMenu());
                     )
                 "
             >
-                {{ shownLabel || props.placeholder }}
+                {{ shownLabel || placeholderText }}
             </span>
             <TriggerTrail />
             <span class="shrink-0 text-muted-foreground">

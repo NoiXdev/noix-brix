@@ -80,7 +80,7 @@ export type SearchSelectProps = Omit<
      * hinted, grouped and placed in a tree.
      */
     options: readonly SearchSelectOption[];
-    /** The trigger's text while nothing is chosen; `Select…` when not given. */
+    /** The trigger's text while nothing is chosen; the contract's `selectPlaceholder` when not given. */
     placeholder?: string;
     /**
      * The trigger's text while `value` is a value no option holds, so a stored value the list no
@@ -267,7 +267,7 @@ export function SearchSelect({
     onOpenChange,
     options,
     id,
-    placeholder = 'Select…',
+    placeholder,
     selectedLabel,
     selectedUnavailable = false,
     unavailableLabel,
@@ -895,7 +895,7 @@ export function SearchSelect({
                         clearRoom && !trailing && 'pr-6',
                     )}
                 >
-                    {shownLabel || placeholder}
+                    {shownLabel || (placeholder ?? labels.selectPlaceholder)}
                 </span>
                 {triggerHint !== undefined ? (
                     <span

@@ -198,7 +198,7 @@ describe('SearchSelect', () => {
         expect(trigger().textContent).toContain('Pick a mechanic');
     });
 
-    it('says "Select…" when no placeholder is given', () => {
+    it('says the contract\'s "Select…" when no placeholder is given', () => {
         setup();
         expect(trigger().textContent).toContain('Select…');
     });
@@ -924,6 +924,25 @@ describe('SearchSelect', () => {
             createOption: '„{term}“ anlegen',
             search: 'Suchen…',
         };
+
+        it('takes the resting text from the contract, and a placeholder still beats it', () => {
+            const { unmount } = render(
+                <UiLabelsProvider labels={{ selectPlaceholder: 'Auswählen…' }}>
+                    <SearchSelect value={null} options={options} />
+                </UiLabelsProvider>,
+            );
+            expect(trigger().textContent).toContain('Auswählen…');
+            expect(trigger().textContent).not.toContain('Select…');
+            unmount();
+
+            render(
+                <UiLabelsProvider labels={{ selectPlaceholder: 'Auswählen…' }}>
+                    <SearchSelect value={null} options={options} placeholder="Mechaniker wählen" />
+                </UiLabelsProvider>,
+            );
+            expect(trigger().textContent).toContain('Mechaniker wählen');
+            expect(trigger().textContent).not.toContain('Auswählen…');
+        });
 
         it('names the clear button and the search field from the contract', () => {
             render(

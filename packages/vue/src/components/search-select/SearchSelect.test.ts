@@ -1522,3 +1522,25 @@ describe('SearchSelect', () => {
         });
     });
 });
+
+describe('SearchSelect placeholder from the label contract', () => {
+    const host = (props: Record<string, unknown>) =>
+        defineComponent({
+            setup() {
+                provideUiLabels({ selectPlaceholder: 'Auswählen…' });
+                return () => h(SearchSelect, { modelValue: null, options, ...props });
+            },
+        });
+
+    it('takes the resting text from the contract', () => {
+        const wrapper = mount(host({}));
+        mounted.push(wrapper);
+        expect(trigger(wrapper).text()).toBe('Auswählen…');
+    });
+
+    it('lets a placeholder beat the contract', () => {
+        const wrapper = mount(host({ placeholder: 'Mechaniker wählen' }));
+        mounted.push(wrapper);
+        expect(trigger(wrapper).text()).toBe('Mechaniker wählen');
+    });
+});

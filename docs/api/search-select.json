@@ -51,8 +51,8 @@
             "name": "placeholder",
             "type": "string",
             "required": false,
-            "default": "'Select…'",
-            "description": "The trigger's text while nothing is chosen; `Select…` when not given.",
+            "default": "undefined",
+            "description": "The trigger's text while nothing is chosen; the contract's `selectPlaceholder` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -299,8 +299,8 @@
             "name": "placeholder",
             "type": "string",
             "required": false,
-            "default": "'Select…'",
-            "description": "The trigger's text while nothing is chosen; `Select…` when not given.",
+            "default": null,
+            "description": "The trigger's text while nothing is chosen; the contract's `selectPlaceholder` when not given.",
             "kind": "prop",
             "source": "brix"
           },
