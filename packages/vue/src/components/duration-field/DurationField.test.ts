@@ -304,6 +304,21 @@ describe('DurationField', () => {
         expect(heard.values).toEqual([120, 180]);
     });
 
+    it('drops typed text for a reset to its own earlier write once the parent gave another', async () => {
+        const { wrapper, input, heard } = await mountField({ modelValue: 30 });
+        await type(input, '2');
+        await blur(input);
+        expect(heard.values).toEqual([120]);
+        await wrapper.setProps({ modelValue: 75 });
+        expect(input.element.value).toBe('1:15');
+        await type(input, '3');
+        await wrapper.setProps({ modelValue: 120 });
+        expect(input.element.value).toBe('2:00');
+        await blur(input);
+        expect(heard.values).toEqual([120]);
+        expect(input.element.value).toBe('2:00');
+    });
+
     it('posts through a form named by the form attribute', async () => {
         const form = document.createElement('form');
         form.id = 'elsewhere';

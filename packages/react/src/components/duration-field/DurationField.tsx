@@ -104,8 +104,10 @@ export function DurationField({
     const [focused, setFocused] = useState(false);
     // Whether the text was typed in since it was last written; only then does a blur read it.
     const [dirty, setDirty] = useState(false);
-    // The value the field last wrote; its echo from the parent keeps typed text, nothing else does.
-    const [lastWritten, setLastWritten] = useState<number | null | undefined>(undefined);
+    // The value the field last wrote, until the parent's next value arrives. Only that next value,
+    // when it is this one, is the echo that keeps typed text; any value from the parent clears
+    // it, so a later reset to the same number is a reset.
+    const [lastWritten, setLastWritten] = useState<{ value: number | null } | null>(null);
     const [refusal, setRefusal] = useState<string | null>(null);
     const [rounded, setRounded] = useState<string | null>(null);
     // What the live region says: a rounding on commit, or the reading after a pause in typing.
@@ -120,13 +122,14 @@ export function DurationField({
     const [seen, setSeen] = useState(current);
     const [cleared, setCleared] = useState(0);
     if (!Object.is(seen, current)) {
+        setLastWritten(null);
         setSeen(current);
         if (refusal) {
             setRefusal(null);
             setDirty(false);
             setText(written(current));
             setCleared((count) => count + 1);
-        } else if (!dirty || !Object.is(current, lastWritten)) {
+        } else if (!dirty || lastWritten === null || !Object.is(current, lastWritten.value)) {
             setDirty(false);
             setText(written(current));
         }
@@ -180,7 +183,7 @@ export function DurationField({
         if (current === next) return;
         // Written into the hidden input at once, so a submit in the same task posts it.
         if (hiddenRef.current) hiddenRef.current.value = posted(next);
-        setLastWritten(next);
+        setLastWritten({ value: next });
         setCurrent(next);
     }
 

@@ -364,6 +364,21 @@ describe('DurationField', () => {
         expect(heard.values).toEqual([120, 180]);
     });
 
+    it('drops typed text for a reset to its own earlier write once the parent gave another', () => {
+        const { input, heard, rerender } = mountField({ value: 30 });
+        type(input, '2');
+        blur(input);
+        expect(heard.values).toEqual([120]);
+        rerender({ value: 75 });
+        expect(input.value).toBe('1:15');
+        type(input, '3');
+        rerender({ value: 120 });
+        expect(input.value).toBe('2:00');
+        blur(input);
+        expect(heard.values).toEqual([120]);
+        expect(input.value).toBe('2:00');
+    });
+
     it('posts through a form named by the form attribute', () => {
         const view = render(
             <>
