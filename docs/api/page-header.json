@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "family": "page-header",
+  "title": "Page header",
+  "group": "Structure & overlays",
+  "summary": "The head of a record or settings page: back link, heading, badges, actions and tabs.",
+  "playground": {
+    "vue": "/page-header",
+    "react": "/page-header"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "PageHeader",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The head of a record or settings page: a back link, the page's heading with badges beside it, a description line, the page's actions, and its tabs under it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The page's name. The `title` slot replaces it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'h1'",
+            "description": "The heading's element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A line under the heading.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "backTo",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The back link's destination, through the application's router where there is one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "backLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The back link's words. Needed with `backTo`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "back",
+            "props": "",
+            "description": "A back link of your own, in place of the one `backTo` draws."
+          },
+          {
+            "name": "title",
+            "props": "",
+            "description": "The heading's content, in place of `title`."
+          },
+          {
+            "name": "badges",
+            "props": "",
+            "description": "Badges beside the heading, outside the heading element."
+          },
+          {
+            "name": "actions",
+            "props": "",
+            "description": "The page's actions."
+          },
+          {
+            "name": "tabs",
+            "props": "",
+            "description": "The page's tabs, under the head."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Badge, Button, PageHeader } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <PageHeader title=\"#1042 Brake service\" back-to=\"/jobs\" back-label=\"Jobs\">\n        <template #badges>\n            <Badge tone=\"info\">On the bench</Badge>\n        </template>\n        <template #actions>\n            <Button>Mark ready</Button>\n        </template>\n    </PageHeader>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "PageHeader",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The head of a record or settings page: a back link, the page's heading with badges beside it, a description line, the page's actions, and its tabs under it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "title",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The page's name: words, or a node where the name needs markup.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'h1'",
+            "description": "The heading's element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A line under the heading.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "backTo",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The back link's destination.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "backLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The back link's words. Needed with `backTo`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called with `backTo` and the press for a primary press without modifier keys on the back link, so the application can route it: cancel the event and navigate.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "back",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A back link of your own, in place of the one `backTo` draws.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "badges",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Badges beside the heading, outside the heading element.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The page's actions.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "tabs",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The page's tabs, under the head.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { Badge, Button, PageHeader } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <PageHeader\n            title=\"#1042 Brake service\"\n            backTo=\"/jobs\"\n            backLabel=\"Jobs\"\n            badges={<Badge tone=\"info\">On the bench</Badge>}\n            actions={<Button>Mark ready</Button>}\n        />\n    );\n}\n"
+  }
+}

@@ -343,6 +343,12 @@ export const routes = [
         component: () => import('./views/DetailLayoutView.vue'),
     },
     {
+        path: '/page-header',
+        name: 'page-header',
+        meta: { nav: 'Page header' },
+        component: () => import('./views/PageHeaderView.vue'),
+    },
+    {
         path: '/dialog',
         name: 'dialog',
         meta: { nav: 'Dialog' },

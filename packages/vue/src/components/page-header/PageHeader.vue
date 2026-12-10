@@ -1,0 +1,122 @@
+<script setup lang="ts">
+import type { HTMLAttributes } from 'vue';
+import { computed, useSlots, watchEffect } from 'vue';
+import { cn } from '../../lib/cn';
+import CaretGlyph from '../../lib/CaretGlyph.vue';
+import { useLinkDoor } from '../../lib/routerLink';
+
+/**
+ * The head of a record or settings page: a back link, the page's heading with badges beside it, a
+ * description line, the page's actions, and its tabs under it.
+ *
+ * **The heading** is a real `h1` (`titleAs` for another level), 22px in the heading font at weight
+ * 700 in `--foreground`: a page's name is not drawn in the brand colour, because it sits beside
+ * badges and would compete with the info tone. The `badges` slot is in the heading's line but
+ * outside the heading element, so the page's name is the title alone. The `title` slot replaces
+ * `title` where the name needs markup.
+ *
+ * **The back link** goes to `backTo` with the words `backLabel` ("Jobs"), which it needs: a link
+ * with no words has no name. It is the application's registered `RouterLink` where there is one,
+ * otherwise a plain anchor, the door every link family here uses. The `back` slot replaces it
+ * with a link of your own. Without either there is no back link.
+ *
+ * **The actions** wrap under the identity on a narrow screen, in DOM order, so put the primary
+ * one first. **The tabs** slot renders under the head: pass the shipped `Tabs` with the active
+ * value.
+ *
+ * **Page density.** The root of the head is `data-slot="page-head"`, holding the identity
+ * (`data-slot="page-identity"`) and the actions in a `div` with no `data-slot`, so the page rules
+ * in `density.css` take the header inside a `data-brix-page-shape` marker unchanged. It draws no
+ * layer.
+ *
+ * The attributes you pass and `class` land on the outer wrapper, which holds the head and the tabs.
+ *
+ * @slot title - - The heading's content, in place of `title`.
+ * @slot back - - A back link of your own, in place of the one `backTo` draws.
+ * @slot badges - - Badges beside the heading, outside the heading element.
+ * @slot actions - - The page's actions.
+ * @slot tabs - - The page's tabs, under the head.
+ */
+const props = withDefaults(
+    defineProps<{
+        /** The page's name. The `title` slot replaces it. */
+        title?: string;
+        /** The heading's element. */
+        titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+        /** A line under the heading. */
+        description?: string;
+        /** The back link's destination, through the application's router where there is one. */
+        backTo?: string;
+        /** The back link's words. Needed with `backTo`. */
+        backLabel?: string;
+        class?: HTMLAttributes['class'];
+    }>(),
+    {
+        title: undefined,
+        titleAs: 'h1',
+        description: undefined,
+        backTo: undefined,
+        backLabel: undefined,
+    },
+);
+
+const slots = useSlots();
+const door = useLinkDoor();
+const back = computed(() => (props.backTo !== undefined ? door(props.backTo) : undefined));
+
+watchEffect(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    if (props.backTo !== undefined && !slots.back && !props.backLabel) {
+        console.warn(
+            'Warning: `PageHeader` was given `backTo` without `backLabel`.\n\n' +
+                'A back link with no words has no name. Give it `backLabel`.',
+        );
+    }
+});
+
+const ROOT = 'flex flex-col';
+const HEAD = 'flex flex-wrap items-start gap-x-4 gap-y-3 px-[18px] py-4';
+const IDENTITY = 'min-w-0 flex-[1_1_280px]';
+const BACK =
+    'text-muted-foreground hover:text-foreground mb-1.5 inline-flex items-center gap-1 rounded text-[12.5px] no-underline hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+const BACK_CARET = 'size-3.5';
+const HEADING_LINE = 'flex flex-wrap items-center gap-x-2.5 gap-y-1.5';
+const HEADING = 'text-foreground font-heading text-[22px] leading-tight font-bold';
+const DESCRIPTION = 'text-muted-foreground mt-1 max-w-[70ch] text-[13.5px]';
+const ACTIONS = 'flex flex-wrap items-center gap-2';
+const TABS = 'px-[18px]';
+</script>
+
+<template>
+    <div data-slot="page-header" :class="cn(ROOT, props.class)">
+        <div data-slot="page-head" :class="HEAD">
+            <div data-slot="page-identity" :class="IDENTITY">
+                <slot name="back"
+                    ><component
+                        :is="back.is"
+                        v-if="back"
+                        v-bind="back.bind"
+                        data-slot="page-header-back"
+                        :class="BACK"
+                        ><CaretGlyph direction="left" :class="BACK_CARET" />{{
+                            backLabel
+                        }}</component
+                    ></slot
+                >
+                <div :class="HEADING_LINE">
+                    <component :is="titleAs" :class="HEADING"
+                        ><slot name="title">{{ title }}</slot></component
+                    >
+                    <slot name="badges" />
+                </div>
+                <p v-if="description" :class="DESCRIPTION">{{ description }}</p>
+            </div>
+            <div v-if="$slots.actions" :class="ACTIONS">
+                <slot name="actions" />
+            </div>
+        </div>
+        <div v-if="$slots.tabs" data-slot="page-header-tabs" :class="TABS">
+            <slot name="tabs" />
+        </div>
+    </div>
+</template>

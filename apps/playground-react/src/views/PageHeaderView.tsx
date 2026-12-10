@@ -1,0 +1,88 @@
+import { Badge, Button, Card, PageHeader, Tabs } from '@noix-dev/brix-react';
+import { useState } from 'react';
+import { DemoBlock } from '../components/DemoBlock';
+import { FamilyPage } from '../components/FamilyPage';
+
+const tabs = [
+    { value: 'work', label: 'Work' },
+    { value: 'parts', label: 'Parts' },
+    { value: 'history', label: 'History' },
+];
+
+export function PageHeaderView() {
+    const [tab, setTab] = useState('work');
+    return (
+        <FamilyPage
+            family="page-header"
+            crumb="Structure & overlays · Page header"
+            title="Page header"
+            lead="The head of a record or settings page: a back link, a real heading with badges beside
+              it, a description line, the page's actions and its tabs. Inside a page-shape marker
+              the page density axis moves it."
+            variants={
+                <DemoBlock
+                    title="A job record"
+                    note="Job #1042 inside a `data-brix-page-shape` card, so the appearance picker's
+                      page density moves its padding and its heading. The badges sit beside the
+                      heading and are not part of it."
+                >
+                    <Card data-brix-page-shape className="gap-0 py-0">
+                        <PageHeader
+                            title="#1042 Brake service"
+                            description="Mara Linden · city bike · booked in on Monday"
+                            backTo="/jobs"
+                            backLabel="Jobs"
+                            badges={
+                                <>
+                                    <Badge tone="info">On the bench</Badge>
+                                    <Badge tone="warning">Waiting for parts</Badge>
+                                </>
+                            }
+                            actions={
+                                <>
+                                    <Button variant="outline">Print</Button>
+                                    <Button>Mark ready</Button>
+                                </>
+                            }
+                            tabs={
+                                <Tabs
+                                    value={tab}
+                                    onValueChange={setTab}
+                                    items={tabs}
+                                    listLabel="Job"
+                                />
+                            }
+                        />
+                    </Card>
+                </DemoBlock>
+            }
+            states={
+                <DemoBlock
+                    title="A heading alone"
+                    note="No back link, no badges, no actions: the head draws the heading and nothing
+                      else. `titleAs` makes it an `h2` here, because this page has its own `h1`."
+                >
+                    <PageHeader title="Workshop settings" titleAs="h2" />
+                </DemoBlock>
+            }
+            form={
+                <PageHeader
+                    title="New customer"
+                    titleAs="h2"
+                    backTo="/customers"
+                    backLabel="Customers"
+                    actions={<Button type="submit">Save</Button>}
+                />
+            }
+            usage={
+                <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
+                    <code>
+                        {
+                            '<PageHeader title="#1042 Brake service" backTo="/jobs" backLabel="Jobs"\n    badges={<Badge tone="info">On the bench</Badge>}\n    actions={<Button>Mark ready</Button>} />'
+                        }
+                    </code>
+                </pre>
+            }
+        />
+    );
+}
