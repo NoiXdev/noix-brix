@@ -187,7 +187,7 @@ defineOptions({ inheritAttrs: false });
  * switch, voice control) can open a branch; it is `tabindex="-1"`, because the row holds the one
  * tab stop and the keys, and carries no `aria-expanded`, because the row says it (and a caret
  * that did would wash the row through `TableRow`'s `has-aria-expanded`). A press keeps the focus
- * on the row. While rows are drawn the table is a `treegrid` (written on the `table` element; a
+ * on the row. With rows the table is a `treegrid`, every group folded too (on the `table`; a
  * skeleton or the empty row is not), named by the `aria-label` or `aria-labelledby` given to the
  * table, which move there from the outer box (a table that is not a tree keeps them on its
  * outer box); a tree with neither warns once in development. Every
@@ -204,8 +204,9 @@ defineOptions({ inheritAttrs: false });
  * and no indent; with `rowPath` the first cell draws the ancestors joined by " / " in
  * `--muted-foreground` before the content, in the same run of text (inside a truncating column's
  * cut text and a row link's text, so it is cut or wraps with the name and never overflows its
- * cell; `--foreground` on a chosen row), hidden from assistive technology because the row carries
- * them in `aria-description`. Without `parentKey`, none of the tree props does anything.
+ * cell; `--foreground` on a chosen row). The path is ordinary cell text, read when a reader walks
+ * the cells, and the row carries no description that would say it twice. Without `parentKey`,
+ * none of the tree props does anything.
  *
  * THE FOOTER slot is drawn inside the table, as `TableFooter` with one cell across every column,
  * in every state (loading, empty, every column hidden). A `Pagination` is its usual content.
@@ -546,7 +547,8 @@ function flatPath(row: T): string {
     return props.rowPath(row).join(' / ');
 }
 
-// The tree's attributes on a body row: the treegrid's in tree mode, the path in flat mode.
+// The tree's attributes on a body row: the treegrid's in tree mode, none in flat mode, where
+// the path is drawn as the cell's own text.
 function treeRowAttrs(row: T): Record<string, string | number | boolean | undefined> {
     const info = treeOf(row);
     if (info !== undefined) {
@@ -557,8 +559,7 @@ function treeRowAttrs(row: T): Record<string, string | number | boolean | undefi
             'aria-expanded': info.hasChildren ? info.open : undefined,
         };
     }
-    const path = flatPath(row);
-    return path === '' ? {} : { 'aria-description': path };
+    return {};
 }
 
 // The nearest ancestor of `key` that is drawn, walking the given rows' parents.
@@ -690,8 +691,8 @@ function pathRun(row: T, column: DataTableColumn): string {
 }
 
 // A cell's own content, with a flat row's path before it in the same run of text: inside the cut
-// text of a truncating column, so the two are cut as one, and inside a row link's text. The row
-// says the path in `aria-description`, so the drawn copy is hidden from assistive technology.
+// text of a truncating column, so the two are cut as one, and inside a row link's text. It is
+// ordinary text, read with the cell.
 const CellRun: FunctionalComponent<{ path: string; chosen: boolean }> = (run, { slots }) =>
     run.path === ''
         ? slots.default?.()
@@ -700,7 +701,6 @@ const CellRun: FunctionalComponent<{ path: string; chosen: boolean }> = (run, { 
                   'span',
                   {
                       'data-slot': 'data-table-tree-path',
-                      'aria-hidden': 'true',
                       class: cn(TREE_PATH, run.chosen && 'text-foreground'),
                   },
                   run.path,
@@ -1275,11 +1275,12 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
 }
 
 // The reading direction of a row: the side arrows follow it.
+// The computed `direction` decides; the nearest `dir` attribute is read only when that is empty
+// (jsdom), so it never overrules a computed value.
 function readingDir(element: Element): 'ltr' | 'rtl' {
-    return getComputedStyle(element).direction === 'rtl' ||
-        element.closest('[dir]')?.getAttribute('dir') === 'rtl'
-        ? 'rtl'
-        : 'ltr';
+    const computed = getComputedStyle(element).direction;
+    const dir = computed === '' ? element.closest('[dir]')?.getAttribute('dir') : computed;
+    return dir === 'rtl' ? 'rtl' : 'ltr';
 }
 
 // The name a tree's grid is given: `aria-label` and `aria-labelledby` move from the outer box,
@@ -1300,8 +1301,9 @@ function rootAttrs(): Record<string, unknown> {
 
 // The table element is drawn by `Table`, whose attributes land on its scrolling box, so the
 // treegrid role and its name are written on the element itself, and taken off again when the
-// tree goes. The role is written only while rows are drawn: a skeleton or the empty row is no
-// tree. A tree with no name warns once in development, as `Dialog` does.
+// tree goes. The role follows the data: it is written while the table has rows to show, even
+// with every group folded, and not round a skeleton or the empty row. A tree with no name
+// warns once in development, as `Dialog` does.
 let wroteRole = false;
 let wroteNames = false;
 let warnedUnnamed = false;

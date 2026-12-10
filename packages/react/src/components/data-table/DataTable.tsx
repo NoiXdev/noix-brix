@@ -389,11 +389,12 @@ const TREE_PATH = 'text-muted-foreground';
 const GRID_NAMES = ['aria-label', 'aria-labelledby'] as const;
 
 // The reading direction of a row: the side arrows follow it.
+// The computed `direction` decides; the nearest `dir` attribute is read only when that is empty
+// (jsdom), so it never overrules a computed value.
 function readingDir(element: Element): 'ltr' | 'rtl' {
-    return getComputedStyle(element).direction === 'rtl' ||
-        element.closest('[dir]')?.getAttribute('dir') === 'rtl'
-        ? 'rtl'
-        : 'ltr';
+    const computed = getComputedStyle(element).direction;
+    const dir = computed === '' ? element.closest('[dir]')?.getAttribute('dir') : computed;
+    return dir === 'rtl' ? 'rtl' : 'ltr';
 }
 
 /**
@@ -473,7 +474,7 @@ function reactKey(key: SelectionKey): string {
  * switch, voice control) can open a branch; it is `tabindex="-1"`, because the row holds the one
  * tab stop and the keys, and carries no `aria-expanded`, because the row says it (and a caret
  * that did would wash the row through `TableRow`'s `has-aria-expanded`). A press keeps the focus
- * on the row. While rows are drawn the table is a `treegrid` (written on the `table` element; a
+ * on the row. With rows the table is a `treegrid`, every group folded too (on the `table`; a
  * skeleton or the empty row is not), named by the `aria-label` or `aria-labelledby` given to the
  * table, which move there from the outer box (a table that is not a tree keeps them on its
  * outer box); a tree with neither warns once in development. Every
@@ -490,8 +491,9 @@ function reactKey(key: SelectionKey): string {
  * and no indent; with `rowPath` the first cell draws the ancestors joined by " / " in
  * `--muted-foreground` before the content, in the same run of text (inside a truncating column's
  * cut text and a row link's text, so it is cut or wraps with the name and never overflows its
- * cell; `--foreground` on a chosen row), hidden from assistive technology because the row carries
- * them in `aria-description`. Without `parentKey`, none of the tree props does anything.
+ * cell; `--foreground` on a chosen row). The path is ordinary cell text, read when a reader walks
+ * the cells, and the row carries no description that would say it twice. Without `parentKey`,
+ * none of the tree props does anything.
  *
  * THE FOOTER is drawn inside the table, as `TableFooter` with one cell across every column, in
  * every state. A `Pagination` is its usual content.
@@ -720,7 +722,8 @@ export function DataTable<T>({
         return isFlatTree && rowPath !== undefined ? rowPath(row).join(' / ') : '';
     }
 
-    // The tree's attributes on a body row: the treegrid's in tree mode, the path in flat mode.
+    // The tree's attributes on a body row: the treegrid's in tree mode, none in flat mode, where
+    // the path is drawn as the cell's own text.
     function treeRowProps(row: T): Record<string, string | number | boolean | undefined> {
         const info = treeOf(row);
         if (info !== undefined) {
@@ -731,8 +734,7 @@ export function DataTable<T>({
                 'aria-expanded': info.hasChildren ? info.open : undefined,
             };
         }
-        const path = flatPath(row);
-        return path === '' ? {} : { 'aria-description': path };
+        return {};
     }
 
     // The nearest ancestor of `key` that is drawn, walking the given rows' parents.
@@ -760,8 +762,7 @@ export function DataTable<T>({
 
     // A cell's own content, with a flat row's path before it in the same run of text: inside the
     // cut text of a truncating column, so the two are cut as one, and inside a row link's text.
-    // The row says the path in `aria-description`, so the drawn copy is hidden from assistive
-    // technology.
+    // It is ordinary text, read with the cell.
     function pathRun(row: T, first: boolean, content: ReactNode): ReactNode {
         const path = first ? flatPath(row) : '';
         if (path === '') {
@@ -771,7 +772,6 @@ export function DataTable<T>({
             <>
                 <span
                     data-slot="data-table-tree-path"
-                    aria-hidden="true"
                     className={cn(TREE_PATH, isChosen(row) && 'text-foreground')}
                 >
                     {`${path} / `}
@@ -848,10 +848,11 @@ export function DataTable<T>({
 
     // The table element is drawn by `Table`, whose attributes land on its scrolling box, so the
     // treegrid role and its name are written on the element itself, and taken off again when the
-    // tree goes. The role is written only while rows are drawn: a skeleton or the empty row is no
-    // tree. The name is the `aria-label` or `aria-labelledby` given to the table, which a tree
-    // keeps off its outer box (`rootProps`); a table that is not a tree keeps them there. A tree
-    // with no name warns once in development, as `Dialog` does.
+    // tree goes. The role follows the data: it is written while the table has rows to show, even
+    // with every group folded, and not round a skeleton or the empty row. The name is the
+    // `aria-label` or `aria-labelledby` given to the table, which a tree keeps off its outer box
+    // (`rootProps`); a table that is not a tree keeps them there. A tree with no name warns once
+    // in development, as `Dialog` does.
     const gridNames = GRID_NAMES.map((name) => rest[name]);
     const rootProps: Partial<typeof rest> = { ...rest };
     if (isTree) {
@@ -859,47 +860,6 @@ export function DataTable<T>({
             delete rootProps[name];
         }
     }
-    const wroteRole = useRef(false);
-    const wroteNames = useRef(false);
-    const warnedUnnamed = useRef(false);
-    useLayoutEffect(() => {
-        const table = rootEl.current?.querySelector(
-            ':scope > [data-slot="table-container"] > table',
-        );
-        if (!(table instanceof HTMLElement)) {
-            return;
-        }
-        if (isTree && table.querySelector('tbody > [data-testid="data-table-row"]') !== null) {
-            table.setAttribute('role', 'treegrid');
-            wroteRole.current = true;
-        } else if (wroteRole.current) {
-            table.removeAttribute('role');
-            wroteRole.current = false;
-        }
-        if (isTree) {
-            GRID_NAMES.forEach((name, i) => {
-                const value = gridNames[i];
-                if (value === undefined || value === '') {
-                    table.removeAttribute(name);
-                } else {
-                    table.setAttribute(name, String(value));
-                }
-            });
-            wroteNames.current = true;
-            const named = GRID_NAMES.some((name) => table.hasAttribute(name));
-            if (!named && !warnedUnnamed.current && process.env.NODE_ENV !== 'production') {
-                warnedUnnamed.current = true;
-                console.warn(
-                    'Warning: `DataTable` with `parentKey` draws a treegrid, which needs a name for ' +
-                        'screen reader users.\n\nGive it an `aria-label` or an `aria-labelledby` attribute.',
-                );
-            }
-        } else if (wroteNames.current) {
-            GRID_NAMES.forEach((name) => table.removeAttribute(name));
-            wroteNames.current = false;
-        }
-    });
-
     const collapsed = new Set(collapsedGroups);
 
     function toggleGroup(key: string | number): void {
@@ -997,6 +957,47 @@ export function DataTable<T>({
 
     // No column to draw means no row to draw: a row of no cells is nothing, not a record.
     const showsRows = rows.length > 0 && visibleColumns.length > 0;
+
+    const wroteRole = useRef(false);
+    const wroteNames = useRef(false);
+    const warnedUnnamed = useRef(false);
+    useLayoutEffect(() => {
+        const table = rootEl.current?.querySelector(
+            ':scope > [data-slot="table-container"] > table',
+        );
+        if (!(table instanceof HTMLElement)) {
+            return;
+        }
+        if (isTree && showsRows) {
+            table.setAttribute('role', 'treegrid');
+            wroteRole.current = true;
+        } else if (wroteRole.current) {
+            table.removeAttribute('role');
+            wroteRole.current = false;
+        }
+        if (isTree) {
+            GRID_NAMES.forEach((name, i) => {
+                const value = gridNames[i];
+                if (value === undefined || value === '') {
+                    table.removeAttribute(name);
+                } else {
+                    table.setAttribute(name, String(value));
+                }
+            });
+            wroteNames.current = true;
+            const named = GRID_NAMES.some((name) => table.hasAttribute(name));
+            if (!named && !warnedUnnamed.current && process.env.NODE_ENV !== 'production') {
+                warnedUnnamed.current = true;
+                console.warn(
+                    'Warning: `DataTable` with `parentKey` draws a treegrid, which needs a name for ' +
+                        'screen reader users.\n\nGive it an `aria-label` or an `aria-labelledby` attribute.',
+                );
+            }
+        } else if (wroteNames.current) {
+            GRID_NAMES.forEach((name) => table.removeAttribute(name));
+            wroteNames.current = false;
+        }
+    });
 
     const chosen = new Set(selectedKeys);
 

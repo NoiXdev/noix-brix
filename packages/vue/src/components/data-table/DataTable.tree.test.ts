@@ -122,7 +122,7 @@ describe('DataTable without tree rows', () => {
               <table data-slot="table" class="w-full caption-bottom text-[12.5px]">
                 <thead data-slot="table-header" class="[&amp;_tr]:border-b">
                   <tr data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors">
-                    <th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 w-px"><button class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-all" aria-label="Select all rows on this page" role="checkbox" type="button" aria-checked="mixed" aria-required="false" data-state="indeterminate"><span data-state="indeterminate" style="pointer-events: none;" class="text-primary-foreground"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12h12"></path></svg></span></button>
+                    <th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 w-px"><button data-slot="checkbox" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-all" aria-label="Select all rows on this page" role="checkbox" type="button" aria-checked="mixed" aria-required="false" data-state="indeterminate"><span data-state="indeterminate" style="pointer-events: none;" data-slot="checkbox-indicator" class="text-primary-foreground"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12h12"></path></svg></span></button>
                     </th>
                     <th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 w-px"><span class="sr-only">Expand</span></th>
                     <th data-slot="table-head" class="text-muted-foreground h-8 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 px-0" aria-sort="none"><button type="button" data-testid="sortable-head-button" class="hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring flex h-8 w-full items-center gap-1 rounded-sm px-2.5 uppercase transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset justify-start"><span>Part</span><span data-testid="sortable-head-indicator" data-direction="none" aria-hidden="true" class="text-[8px] leading-none opacity-40">↕</span></button></th>
@@ -132,7 +132,7 @@ describe('DataTable without tree rows', () => {
                 </thead>
                 <tbody data-slot="table-body" class="[&amp;_tr:last-child]:border-0">
                   <tr data-slot="table-row" class="hover:bg-muted/50 has-aria-expanded:bg-muted/50 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring border-b-0 data-[state=selected]:bg-muted/50" data-testid="data-table-row" data-body-row="" data-row-key="1" tabindex="0">
-                    <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px" data-selection-cell=""><button class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-1" aria-label="Select row" role="checkbox" type="button" aria-checked="false" aria-required="false" data-state="unchecked">
+                    <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px" data-selection-cell=""><button data-slot="checkbox" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-1" aria-label="Select row" role="checkbox" type="button" aria-checked="false" aria-required="false" data-state="unchecked">
                       </button>
                     </td>
                     <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px pr-0"><button type="button" aria-expanded="true" class="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex size-5 shrink-0 items-center justify-center rounded outline-none focus-visible:ring-2 focus-visible:ring-offset-2" data-testid="data-table-expand-1" aria-controls="v_2d_0-panel-n-1" aria-label="Collapse"><span data-testid="expand-caret-glyph" class="inline-flex transition-transform rotate-90"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true" stroke-width="2" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" focusable="false" class="size-3.5"><path d="m9 18 6-6-6-6"></path></svg></span></button></td>
@@ -147,7 +147,7 @@ describe('DataTable without tree rows', () => {
                     </td>
                   </tr>
                   <tr data-slot="table-row" class="hover:bg-muted/50 has-aria-expanded:bg-muted/50 border-b transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=selected]:bg-muted/50" data-testid="data-table-row" data-body-row="" data-row-key="2" data-state="selected" tabindex="-1">
-                    <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px" data-selection-cell=""><button class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-2" aria-label="Select row" role="checkbox" type="button" aria-checked="true" aria-required="false" data-state="checked"><span data-state="checked" style="pointer-events: none;" class="text-primary-foreground"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 h-3.5 w-3.5"><path d="m5 12 5 5 9-10"></path></svg></span></button>
+                    <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px" data-selection-cell=""><button data-slot="checkbox" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-2" aria-label="Select row" role="checkbox" type="button" aria-checked="true" aria-required="false" data-state="checked"><span data-state="checked" style="pointer-events: none;" data-slot="checkbox-indicator" class="text-primary-foreground"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 h-3.5 w-3.5"><path d="m5 12 5 5 9-10"></path></svg></span></button>
                     </td>
                     <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px pr-0"><button type="button" aria-expanded="false" class="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex size-5 shrink-0 items-center justify-center rounded outline-none focus-visible:ring-2 focus-visible:ring-offset-2" data-testid="data-table-expand-2" aria-label="Expand"><span data-testid="expand-caret-glyph" class="inline-flex transition-transform"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true" stroke-width="2" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" focusable="false" class="size-3.5"><path d="m9 18 6-6-6-6"></path></svg></span></button></td>
                     <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><span>Disc brakes</span></td>
@@ -337,7 +337,9 @@ describe('DataTable tree rows', () => {
         const path = pads.querySelector<HTMLElement>('[data-slot="data-table-tree-path"]')!;
         expect(path.textContent).toBe('Brakes / Disc brakes / ');
         expect(path.className).toContain('text-muted-foreground');
-        expect(pads.getAttribute('aria-description')).toBe('Brakes / Disc brakes');
+        // The drawn path is the cell's text, read when walking the cells, so the row does not
+        // repeat it in a description.
+        expect(pads.hasAttribute('aria-description')).toBe(false);
         const chosen = row('Disc rotor, 160 mm').querySelector<HTMLElement>(
             '[data-slot="data-table-tree-path"]',
         )!;
@@ -465,7 +467,7 @@ describe('DataTable without tree rows, in its other shapes', () => {
               <table data-slot="table" class="w-full caption-bottom text-[12.5px] [&amp;_td:first-child]:pl-4 [&amp;_td:last-child]:pr-4 [&amp;_th:first-child]:pl-4 [&amp;_th:last-child]:pr-4">
                 <thead data-slot="table-header" class="[&amp;_tr]:border-b">
                   <tr data-slot="table-row" class="data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors bg-muted/50 hover:bg-muted/50">
-                    <th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 w-px"><button class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-all" aria-label="Select all rows on this page" role="checkbox" type="button" aria-checked="mixed" aria-required="false" data-state="indeterminate"><span data-state="indeterminate" style="pointer-events: none;" class="text-primary-foreground"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12h12"></path></svg></span></button>
+                    <th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 w-px"><button data-slot="checkbox" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-all" aria-label="Select all rows on this page" role="checkbox" type="button" aria-checked="mixed" aria-required="false" data-state="indeterminate"><span data-state="indeterminate" style="pointer-events: none;" data-slot="checkbox-indicator" class="text-primary-foreground"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12h12"></path></svg></span></button>
                     </th>
                     <th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0">Part</th>
                     <th data-slot="table-head" class="text-muted-foreground h-8 px-2.5 align-middle text-[10px] font-bold tracking-wide whitespace-nowrap uppercase [&amp;:has([role=checkbox])]:pr-0 text-right">Stock</th>
@@ -474,14 +476,14 @@ describe('DataTable without tree rows, in its other shapes', () => {
                 </thead>
                 <tbody data-slot="table-body" class="[&amp;_tr:last-child]:border-0">
                   <tr data-slot="table-row" class="hover:bg-muted/50 has-aria-expanded:bg-muted/50 border-b transition-colors data-[state=selected]:bg-muted/50" data-testid="data-table-row" data-row-key="1" data-state="selected">
-                    <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px" data-selection-cell=""><button class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-1" aria-label="Select Brakes" role="checkbox" type="button" aria-checked="true" aria-required="false" data-state="checked"><span data-state="checked" style="pointer-events: none;" class="text-primary-foreground"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 h-3.5 w-3.5"><path d="m5 12 5 5 9-10"></path></svg></span></button>
+                    <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px" data-selection-cell=""><button data-slot="checkbox" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-1" aria-label="Select Brakes" role="checkbox" type="button" aria-checked="true" aria-required="false" data-state="checked"><span data-state="checked" style="pointer-events: none;" data-slot="checkbox-indicator" class="text-primary-foreground"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 h-3.5 w-3.5"><path d="m5 12 5 5 9-10"></path></svg></span></button>
                     </td>
                     <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><span>Brakes</span></td>
                     <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right"><span>30</span></td>
                     <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right sticky right-0 bg-card [tr:hover&gt;&amp;]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] [tr[data-state=selected]&gt;&amp;]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]" data-actions-cell=""><span data-slot="row-actions" class="inline-flex"><button id="ID" type="button" aria-haspopup="menu" aria-expanded="false" data-state="closed" data-testid="data-table-row-menu-1" aria-label="Actions for Brakes" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2">⋮</button></span></td>
                   </tr>
                   <tr data-slot="table-row" class="hover:bg-muted/50 has-aria-expanded:bg-muted/50 border-b transition-colors data-[state=selected]:bg-muted/50" data-testid="data-table-row" data-row-key="2">
-                    <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px" data-selection-cell=""><button class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-2" aria-label="Select Disc brakes" role="checkbox" type="button" aria-checked="false" aria-required="false" data-state="unchecked">
+                    <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px" data-selection-cell=""><button data-slot="checkbox" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-2" aria-label="Select Disc brakes" role="checkbox" type="button" aria-checked="false" aria-required="false" data-state="unchecked">
                       </button>
                     </td>
                     <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><span>Disc brakes</span></td>
@@ -489,7 +491,7 @@ describe('DataTable without tree rows, in its other shapes', () => {
                     <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 text-right sticky right-0 bg-card [tr:hover&gt;&amp;]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] [tr[data-state=selected]&gt;&amp;]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]" data-actions-cell=""><span data-slot="row-actions" class="inline-flex"><button id="ID" type="button" aria-haspopup="menu" aria-expanded="false" data-state="closed" data-testid="data-table-row-menu-2" aria-label="Actions for Disc brakes" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2">⋮</button></span></td>
                   </tr>
                   <tr data-slot="table-row" class="hover:bg-muted/50 has-aria-expanded:bg-muted/50 border-b transition-colors data-[state=selected]:bg-muted/50" data-testid="data-table-row" data-row-key="3">
-                    <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px" data-selection-cell=""><button class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-3" aria-label="Select Brake pads, resin" role="checkbox" type="button" aria-checked="false" aria-required="false" data-state="unchecked">
+                    <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0 w-px" data-selection-cell=""><button data-slot="checkbox" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" data-testid="data-table-select-3" aria-label="Select Brake pads, resin" role="checkbox" type="button" aria-checked="false" aria-required="false" data-state="unchecked">
                       </button>
                     </td>
                     <td data-slot="table-cell" class="px-2.5 py-1.5 align-middle whitespace-nowrap [&amp;:has([role=checkbox])]:pr-0"><span>Brake pads, resin</span></td>
@@ -775,8 +777,9 @@ describe('DataTable tree rows: names, keys and the flat path', () => {
         const path = pad.querySelector('[data-slot="data-table-tree-path"]')!;
         expect(label.contains(path)).toBe(true);
         expect(label.firstElementChild).toBe(path);
-        // The row says its path once, in `aria-description`; the drawn copy is not read again.
-        expect(path.getAttribute('aria-hidden')).toBe('true');
+        // The drawn path is ordinary cell text: a reader walking the cells reads it.
+        expect(path.hasAttribute('aria-hidden')).toBe(false);
+        expect(pad.hasAttribute('aria-description')).toBe(false);
         expect(path.className).not.toContain('shrink-0');
         expect(path.className).not.toContain('whitespace-pre');
         expect(label.textContent).toBe('Brakes / Disc brakes / Brake pads, resin');
@@ -791,5 +794,85 @@ describe('DataTable tree rows: names, keys and the flat path', () => {
         const cutText = cutRow.querySelector('[data-slot="data-table-cell-text"]')!;
         expect(cutText.querySelector('[data-slot="data-table-tree-path"]')).not.toBeNull();
         expect(cutText.textContent).toBe('Brakes / Disc brakes / Brake pads, resin');
+    });
+});
+
+// Wraps `getComputedStyle` so that `direction` answers `dir`, as a browser does; jsdom answers ''.
+function stubDirection(dir: string) {
+    const real = window.getComputedStyle.bind(window);
+    return vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+        const style = real(el, pseudo);
+        return new Proxy(style, {
+            get(target, prop) {
+                if (prop === 'direction') {
+                    return dir;
+                }
+                const value = Reflect.get(target, prop) as unknown;
+                return typeof value === 'function' ? value.bind(target) : value;
+            },
+        });
+    });
+}
+
+describe('DataTable tree rows, second fix round', () => {
+    // Fails if: the role is read from the rows drawn, so a tree whose groups are all folded is
+    // a plain table in one package and a treegrid in the other.
+    it('is a treegrid with every group folded, because the data is a tree', () => {
+        mountTree({ groupKey: () => 'shelf', collapsedGroups: ['shelf'] });
+        expect(bodyRows()).toHaveLength(0);
+        expect(table().getAttribute('role')).toBe('treegrid');
+    });
+
+    // Fails if: tree mode starts describing its rows with the path.
+    it('gives a tree row no description, with or without rowPath', () => {
+        mountTree({ rowPath: pathOf, openKeys: [1, 2] });
+        const pads = row('Brake pads, resin');
+        expect(pads.getAttribute('aria-level')).toBe('3');
+        expect(pads.hasAttribute('aria-description')).toBe(false);
+        expect(pads.querySelector('[data-slot="data-table-tree-path"]')).toBeNull();
+    });
+
+    // Fails if: the computed direction is not read, so a right-to-left row styled in CSS keeps
+    // the physical keys.
+    it('reads a computed right-to-left direction', async () => {
+        const spy = stubDirection('rtl');
+        try {
+            const wrapper = mountTree({ openKeys: [1] });
+            key(row('Disc brakes'), 'ArrowLeft');
+            await flushPromises();
+            expect(emitted(wrapper, 'update:openKeys').at(-1)).toEqual([[1, 2]]);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    // Fails if: an ancestor's `dir` attribute overrules a computed left-to-right direction.
+    it('keeps a computed left-to-right direction under a right-to-left ancestor', async () => {
+        const spy = stubDirection('ltr');
+        document.documentElement.setAttribute('dir', 'rtl');
+        try {
+            const wrapper = mountTree({ openKeys: [1] });
+            key(row('Disc brakes'), 'ArrowRight');
+            await flushPromises();
+            expect(emitted(wrapper, 'update:openKeys').at(-1)).toEqual([[1, 2]]);
+        } finally {
+            document.documentElement.removeAttribute('dir');
+            spy.mockRestore();
+        }
+    });
+
+    // Fails if: an empty computed direction (jsdom) is not answered by the nearest `dir`.
+    it('falls back to the nearest dir attribute when the computed direction is empty', async () => {
+        const spy = stubDirection('');
+        document.documentElement.setAttribute('dir', 'rtl');
+        try {
+            const wrapper = mountTree({ openKeys: [1] });
+            key(row('Disc brakes'), 'ArrowLeft');
+            await flushPromises();
+            expect(emitted(wrapper, 'update:openKeys').at(-1)).toEqual([[1, 2]]);
+        } finally {
+            document.documentElement.removeAttribute('dir');
+            spy.mockRestore();
+        }
     });
 });
