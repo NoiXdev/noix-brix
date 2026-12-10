@@ -281,6 +281,7 @@
   "tableColumnsKeepOne": "At least one column must stay visible",
   "tableColumnHiddenByDefault": "Hidden by default",
   "tableColumnOff": "off",
+  "tableColumnsResetOrder": "Reset order",
   "tableSortBy": "Sort by",
   "tableSortClear": "Clear sort",
   "tableSortAscending": "A–Z",

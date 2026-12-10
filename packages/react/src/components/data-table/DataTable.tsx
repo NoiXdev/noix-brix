@@ -162,6 +162,11 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
      * the order of the visible keys (an unnamed `alwaysVisible` column first).
      */
     columnOrder?: 'columns' | 'visibleKeys';
+    /**
+     * Lets the visible columns be put in order in the column menu (its `reorder`). Drawn in that
+     * order only with `columnOrder="visibleKeys"`.
+     */
+    columnReorder?: boolean;
     /** How a press on a sortable head steps: with a return to no sort, or without one. */
     sortCycle?: SortCycle;
     /** The destination of a row, which makes its link column's content a link. */
@@ -494,7 +499,10 @@ class RowTargets<T> {
  * row. The link column's cell content must hold no interactive element of its own.
  *
  * COLUMNS. `columnOrder="visibleKeys"` draws the columns in the order of the visible keys
- * (`orderedColumns`), and the column menu then keeps that order. A column's `width` and
+ * (`orderedColumns`), and the column menu then keeps that order. `columnReorder` lets a person put
+ * the visible columns in order in the column menu (its `reorder`, a handle on each row); the table
+ * draws that order only with `columnOrder="visibleKeys"`, and warns once in development without
+ * it. Unbound, the table holds that order itself, beside its visible columns. A column's `width` and
  * `minWidth` are written on its head; `truncate` cuts its cells to one line, and a cut cell is a
  * tab stop and names its whole text in a tooltip, only while it is cut. `class`, `headClass` and
  * `cellClass` are the caller's classes on the column's cells, after the table's own. Without
@@ -668,6 +676,7 @@ export function DataTable<T>({
     searchIcon,
     columnMenu: drawsColumnMenu = true,
     columnOrder = 'columns',
+    columnReorder = false,
     sortCycle = 'with-none',
     rowHref,
     rowLinkLabel,
@@ -984,22 +993,50 @@ export function DataTable<T>({
     // The visible columns the table holds itself while `visibleKeys` is not given: a choice per
     // column the user made in the menu, so a column added later shows as its `defaultVisible` says.
     const [ownChoices, setOwnChoices] = useState<Record<string, boolean>>({});
+    // With `columnReorder`, the order the menu last gave; a column it does not name goes after.
+    const [ownOrder, setOwnOrder] = useState<string[]>([]);
+    const ownKeys = columns
+        .filter(
+            (c) => c.alwaysVisible === true || (ownChoices[c.key] ?? c.defaultVisible !== false),
+        )
+        .map((c) => c.key);
+    const ownShown = new Set(ownKeys);
+    const ownRanked = new Set(ownOrder);
     const effectiveKeys =
         visibleKeys ??
-        columns
-            .filter(
-                (c) =>
-                    c.alwaysVisible === true || (ownChoices[c.key] ?? c.defaultVisible !== false),
-            )
-            .map((c) => c.key);
+        (!columnReorder || ownOrder.length === 0
+            ? ownKeys
+            : [
+                  ...ownOrder.filter((key) => ownShown.has(key)),
+                  ...ownKeys.filter((key) => !ownRanked.has(key)),
+              ]);
 
     function onMenuKeys(keys: string[]): void {
         if (visibleKeys === undefined) {
             const on = new Set(keys);
             setOwnChoices(Object.fromEntries(columns.map((c) => [c.key, on.has(c.key)])));
+            if (columnReorder) {
+                setOwnOrder(keys.slice());
+            }
         }
         onVisibleKeysChange?.(keys);
     }
+
+    // The menu's order is drawn only in the order of the visible keys: say so once, in development.
+    const warnedReorder = useRef(false);
+    const drawsDefinitionOrder = columnReorder && columnOrder === 'columns';
+    useEffect(() => {
+        if (
+            drawsDefinitionOrder &&
+            !warnedReorder.current &&
+            process.env.NODE_ENV !== 'production'
+        ) {
+            warnedReorder.current = true;
+            console.warn(
+                "Warning: `DataTable` with `columnReorder` draws its columns in definition order.\n\nGive it `columnOrder: 'visibleKeys'`, or the order the column menu sets is not drawn.",
+            );
+        }
+    }, [drawsDefinitionOrder]);
 
     // Visibility is presentational only: hidden columns are simply not rendered.
     const visibleColumns = orderedColumns(columns, effectiveKeys, columnOrder);
@@ -1097,6 +1134,7 @@ export function DataTable<T>({
     // Reset restores the default-visible set; always-visible columns stay in it.
     function resetColumns(): void {
         setOwnChoices({});
+        setOwnOrder([]);
         onVisibleKeysChange?.(defaultVisibleKeys(columns));
     }
 
@@ -1385,6 +1423,7 @@ export function DataTable<T>({
             columns={columns}
             visibleKeys={effectiveKeys}
             keepOrder={columnOrder === 'visibleKeys'}
+            reorder={columnReorder}
             onVisibleKeysChange={onMenuKeys}
             onReset={resetColumns}
             columnsIcon={columnsIcon}

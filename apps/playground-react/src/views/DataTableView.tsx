@@ -346,7 +346,8 @@ const linkCells: Record<string, (state: { row: RepairJob }) => ReactNode> = {
     service: ({ row }) => row.service,
 };
 
-// "Your own columns": the drawn order is the order of the keys, which two buttons rewrite.
+// "Your own columns": the drawn order is the order of the keys, which the column menu's handles
+// rewrite; a button puts the keys back.
 const ownColumns: DataTableColumn[] = [
     { key: 'id', label: 'Tag', width: '6rem', alwaysVisible: true },
     { key: 'customer', label: 'Customer' },
@@ -742,17 +743,10 @@ export function DataTableView() {
                     </DemoBlock>
                     <DemoBlock
                         title="Your own columns"
-                        note="The columns are drawn in the order of the visible keys, and the column menu keeps that order: a column turned on goes to the end. The tag column has a width of its own, and the work notes are cut to one line; a cut note is a tab stop and names its whole text in a tooltip."
+                        note="The columns are drawn in the order of the visible keys, and the column menu puts them in order: drag a row by its handle, or press Space on the handle, move it with the arrow keys and press Space again. The tag stays first, and a column turned on goes to the end. The tag column has a width of its own, and the work notes are cut to one line; a cut note is a tab stop and names its whole text in a tooltip."
                     >
                         <div className="grid max-w-2xl gap-2">
                             <div className="flex gap-2">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setOwnKeys([...ownKeys].reverse())}
-                                >
-                                    Reverse the order
-                                </Button>
                                 <Button
                                     variant="outline"
                                     size="sm"
@@ -767,6 +761,7 @@ export function DataTableView() {
                                     onVisibleKeysChange={setOwnKeys}
                                     sort={noSort}
                                     columnOrder="visibleKeys"
+                                    columnReorder
                                     columns={ownColumns}
                                     rows={linkRows}
                                     rowKey={(job) => job.id}

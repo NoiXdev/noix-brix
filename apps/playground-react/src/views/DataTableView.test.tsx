@@ -71,6 +71,39 @@ describe('the data table page', () => {
         expect(toolbar.textContent).toContain('2 selected');
     });
 
+    // Fails if: the own-columns table's menu cannot put its columns in order any more.
+    it('puts the own columns in order from the column menu, and the button puts them back', async () => {
+        render(<DataTableView />);
+        const table = [
+            ...document.querySelectorAll<HTMLElement>('[data-testid="data-table"]'),
+        ].find((each) => each.querySelector('thead')?.textContent?.includes('Work notes'))!;
+        const heads = () =>
+            [...table.querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+        expect(heads()).toEqual(['Tag', 'Due', 'Customer', 'Bike', 'Work notes']);
+        fireEvent.click(table.querySelector<HTMLElement>('[data-testid="column-menu-trigger"]')!);
+        await settle();
+        const grip = [
+            ...document.querySelectorAll<HTMLElement>('[data-slot="column-menu-handle"]'),
+        ].find((el) => el.getAttribute('aria-label')?.startsWith('Reorder Customer,'))!;
+        expect(document.querySelector('[data-slot="column-menu-fixed"]')).not.toBeNull();
+        act(() => grip.focus());
+        for (const key of [' ', 'ArrowUp', ' ']) {
+            act(() => {
+                grip.dispatchEvent(
+                    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+                );
+            });
+            await settle();
+        }
+        expect(heads()).toEqual(['Tag', 'Customer', 'Due', 'Bike', 'Work notes']);
+        const reset = [...document.querySelectorAll('button')].find(
+            (button) => button.textContent?.trim() === 'Reset' && !button.dataset.testid,
+        )!;
+        fireEvent.click(reset);
+        await settle();
+        expect(heads()).toEqual(['Tag', 'Due', 'Customer', 'Bike', 'Work notes']);
+    });
+
     it('declares the column menu, the sort menu and the pinned cell', () => {
         render(<DataTableView />);
 

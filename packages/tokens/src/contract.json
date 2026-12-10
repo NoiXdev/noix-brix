@@ -1159,7 +1159,7 @@
       "ink": "--primary",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line in a popover panel; blocking-screen/ — the 28px spinner's arc on the overlay's --popover panel"
+      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line in a popover panel; data-table/ColumnMenu.vue — with `reorder`, the picked-up column's 2px edge and a pointer drag's 2px drop line in the menu's panel; blocking-screen/ — the 28px spinner's arc on the overlay's --popover panel"
     },
     {
       "ink": "--success",
@@ -1291,7 +1291,7 @@
       "ink": "--muted-foreground",
       "against": "--popover",
       "min": 3,
-      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`)"
+      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`); data-table/ColumnMenu.vue — with `reorder`, a row's grip and an always-visible column's lock in the menu's panel"
     },
     {
       "ink": "--border",

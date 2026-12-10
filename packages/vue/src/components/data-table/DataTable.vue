@@ -144,7 +144,10 @@ defineOptions({ inheritAttrs: false });
  * interactive element of its own (an anchor in an anchor is invalid HTML).
  *
  * COLUMNS. `columnOrder="visibleKeys"` draws the columns in the order of the visible keys
- * (`orderedColumns`), and the column menu then keeps that order. A column's `width` and
+ * (`orderedColumns`), and the column menu then keeps that order. `columnReorder` lets a person put
+ * the visible columns in order in the column menu (its `reorder`, a handle on each row); the table
+ * draws that order only with `columnOrder="visibleKeys"`, and warns once in development without
+ * it. Unbound, the table holds that order itself, beside its visible columns. A column's `width` and
  * `minWidth` are written on its head; `truncate` cuts its cells to one line, and a cut cell is a
  * tab stop and names its whole text in a tooltip, only while it is cut. `class`, `headClass` and
  * `cellClass` are the caller's classes on the column's cells, after the table's own.
@@ -283,6 +286,11 @@ const props = withDefaults(
          * the order of the visible keys (an unnamed `alwaysVisible` column first).
          */
         columnOrder?: 'columns' | 'visibleKeys';
+        /**
+         * Lets the visible columns be put in order in the column menu (its `reorder`). Drawn in
+         * that order only with `columnOrder="visibleKeys"`.
+         */
+        columnReorder?: boolean;
         /** How a press on a sortable head steps: with a return to no sort, or without one. */
         sortCycle?: SortCycle;
         /** The destination of a row, which makes its link column's content a link. */
@@ -329,6 +337,7 @@ const props = withDefaults(
         visibleKeys: undefined,
         columnMenu: true,
         columnOrder: 'columns',
+        columnReorder: false,
         sortCycle: 'with-none',
         rowHref: undefined,
         rowLinkLabel: undefined,
@@ -751,26 +760,55 @@ const ownKeydown = withKeys(onEscape, ['escape']) as Listener;
 // The visible columns the table holds itself while `visibleKeys` is unbound: a choice per
 // column the user made in the menu, so a column added later shows as its `defaultVisible` says.
 const ownChoices = ref<Record<string, boolean>>({});
+// With `columnReorder`, the order the menu last gave; a column it does not name goes after.
+const ownOrder = ref<string[]>([]);
 
-const effectiveKeys = computed<string[]>(
-    () =>
-        props.visibleKeys ??
-        props.columns
-            .filter(
-                (c) =>
-                    c.alwaysVisible === true ||
-                    (ownChoices.value[c.key] ?? c.defaultVisible !== false),
-            )
-            .map((c) => c.key),
-);
+const effectiveKeys = computed<string[]>(() => {
+    if (props.visibleKeys !== undefined) {
+        return props.visibleKeys;
+    }
+    const keys = props.columns
+        .filter(
+            (c) =>
+                c.alwaysVisible === true || (ownChoices.value[c.key] ?? c.defaultVisible !== false),
+        )
+        .map((c) => c.key);
+    if (!props.columnReorder || ownOrder.value.length === 0) {
+        return keys;
+    }
+    const shown = new Set(keys);
+    const ranked = new Set(ownOrder.value);
+    return [
+        ...ownOrder.value.filter((key) => shown.has(key)),
+        ...keys.filter((key) => !ranked.has(key)),
+    ];
+});
 
 function onMenuKeys(keys: string[]): void {
     if (props.visibleKeys === undefined) {
         const on = new Set(keys);
         ownChoices.value = Object.fromEntries(props.columns.map((c) => [c.key, on.has(c.key)]));
+        if (props.columnReorder) {
+            ownOrder.value = keys.slice();
+        }
     }
     emit('update:visibleKeys', keys);
 }
+
+// The menu's order is drawn only in the order of the visible keys: say so once, in development.
+let warnedReorder = false;
+watch(
+    () => props.columnReorder && props.columnOrder === 'columns',
+    (drawsDefinitionOrder) => {
+        if (drawsDefinitionOrder && !warnedReorder && process.env.NODE_ENV !== 'production') {
+            warnedReorder = true;
+            console.warn(
+                "Warning: `DataTable` with `columnReorder` draws its columns in definition order.\n\nGive it `columnOrder: 'visibleKeys'`, or the order the column menu sets is not drawn.",
+            );
+        }
+    },
+    { immediate: true },
+);
 
 // Visibility is presentational only: hidden columns are simply not rendered.
 const visibleColumns = computed(() =>
@@ -860,6 +898,7 @@ function cycleSort(key: string): void {
 // Reset restores the default-visible set; always-visible columns stay in it.
 function resetColumns(): void {
     ownChoices.value = {};
+    ownOrder.value = [];
     emit('update:visibleKeys', defaultVisibleKeys(props.columns));
 }
 
@@ -1429,6 +1468,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                   columns: props.columns,
                   visibleKeys: effectiveKeys.value,
                   keepOrder: props.columnOrder === 'visibleKeys',
+                  reorder: props.columnReorder,
                   'onUpdate:visibleKeys': onMenuKeys,
                   onReset: resetColumns,
               },

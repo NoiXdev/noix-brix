@@ -39,6 +39,8 @@ export interface UiLabels {
     tableColumnHiddenByDefault: string;
     /** The short tag beside a column that is hidden by default. */
     tableColumnOff: string;
+    /** The column menu's button that puts the visible columns back in definition order. */
+    tableColumnsResetOrder: string;
     /** The heading of a column header's sort menu. */
     tableSortBy: string;
     /** The sort menu's entry that removes the sort. */
@@ -1128,6 +1130,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     tableColumnsKeepOne: 'At least one column must stay visible',
     tableColumnHiddenByDefault: 'Hidden by default',
     tableColumnOff: 'off',
+    tableColumnsResetOrder: 'Reset order',
     tableSortBy: 'Sort by',
     tableSortClear: 'Clear sort',
     tableSortAscending: 'A–Z',

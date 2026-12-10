@@ -96,7 +96,8 @@ const linkColumns: DataTableColumn[] = [
 const jobHref = (job: RepairJob): string => `/jobs/${job.id.toLowerCase()}`;
 const jobLinkLabel = (job: RepairJob): string => `${job.id}, ${job.service}`;
 
-// "Your own columns": the drawn order is the order of the keys, which two buttons rewrite.
+// "Your own columns": the drawn order is the order of the keys, which the column menu's handles
+// rewrite; a button puts the keys back.
 const ownColumns: DataTableColumn[] = [
     { key: 'id', label: 'Tag', width: '6rem', alwaysVisible: true },
     { key: 'customer', label: 'Customer' },
@@ -591,18 +592,14 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
             <DemoBlock
                 title="Your own columns"
                 note="The columns are drawn in the order of the visible keys, and the column menu
-                      keeps that order: a column turned on goes to the end. The tag column has a
-                      width of its own, and the work notes are cut to one line; a cut note is a tab
-                      stop and names its whole text in a tooltip."
+                      puts them in order: drag a row by its handle, or press Space on the handle,
+                      move it with the arrow keys and press Space again. The tag stays first, and a
+                      column turned on goes to the end. The tag column has a width of its own, and
+                      the work notes are cut to one line; a cut note is a tab stop and names its
+                      whole text in a tooltip."
             >
                 <div class="grid max-w-2xl gap-2">
                     <div class="flex gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            @click="ownKeys = [...ownKeys].reverse()"
-                            >Reverse the order</Button
-                        >
                         <Button variant="outline" size="sm" @click="ownKeys = [...OWN_KEYS]"
                             >Reset</Button
                         >
@@ -612,6 +609,7 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             v-model:visible-keys="ownKeys"
                             :sort="noSort"
                             column-order="visibleKeys"
+                            column-reorder
                             :columns="ownColumns"
                             :rows="linkRows"
                             :row-key="(job: RepairJob) => job.id"

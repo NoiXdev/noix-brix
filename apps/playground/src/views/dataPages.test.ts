@@ -236,6 +236,39 @@ describe('expand', () => {
 });
 
 describe('the data table page, stage 3 sections', () => {
+    // Fails if: the own-columns table's menu cannot put its columns in order any more.
+    it('puts the own columns in order from the column menu, and the button puts them back', async () => {
+        mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        const table = [
+            ...document.querySelectorAll<HTMLElement>('[data-testid="data-table"]'),
+        ].find((each) => each.querySelector('thead')?.textContent?.includes('Work notes'))!;
+        const heads = () =>
+            [...table.querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+        expect(heads()).toEqual(['Tag', 'Due', 'Customer', 'Bike', 'Work notes']);
+        table.querySelector<HTMLElement>('[data-testid="column-menu-trigger"]')!.click();
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        const grip = [
+            ...document.querySelectorAll<HTMLElement>('[data-slot="column-menu-handle"]'),
+        ].find((el) => el.getAttribute('aria-label')?.startsWith('Reorder Customer,'))!;
+        expect(document.querySelector('[data-slot="column-menu-fixed"]')).not.toBeNull();
+        grip.focus();
+        for (const key of [' ', 'ArrowUp', ' ']) {
+            grip.dispatchEvent(
+                new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+            );
+            await flushPromises();
+        }
+        expect(heads()).toEqual(['Tag', 'Customer', 'Due', 'Bike', 'Work notes']);
+        const reset = [...document.querySelectorAll('button')].find(
+            (button) => button.textContent?.trim() === 'Reset' && !button.dataset.testid,
+        )!;
+        reset.click();
+        await flushPromises();
+        expect(heads()).toEqual(['Tag', 'Due', 'Customer', 'Bike', 'Work notes']);
+    });
+
     // Fails if: a new section goes missing, or its table does not use the part it shows.
     it('draws the link, column, small-table and row-menu sections', async () => {
         mount(DataTableView, { attachTo: document.body });

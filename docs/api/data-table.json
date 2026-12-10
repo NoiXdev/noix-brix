@@ -46,6 +46,15 @@
             "description": "Keeps the order of `visibleKeys`: a column turned off leaves its place, a column turned on and every column \"Show all\" adds are appended at the end (those in definition order). Off, the keys are emitted in definition order, as always.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "reorder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the visible columns be put in order, by a handle on each row; implies `keepOrder`. The table draws that order only with `columnOrder=\"visibleKeys\"`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:visibleKeys"],
@@ -59,7 +68,7 @@
           {
             "name": "update:visibleKeys",
             "payload": "keys: string[]",
-            "description": "Called with the new keys after a toggle or a show-all: in column-definition order, or with `keepOrder` in the order `visibleKeys` gives.",
+            "description": "Called with the new keys after a toggle or a show-all: in column-definition order, or with `keepOrder` in the order `visibleKeys` gives; with `reorder` also after a drop or a press on \"Reset order\".",
             "source": "brix"
           }
         ],
@@ -239,6 +248,15 @@
             "required": false,
             "default": "'columns'",
             "description": "The order the columns are drawn in: `'columns'`, the definition order, or `'visibleKeys'`, the order of the visible keys (an unnamed `alwaysVisible` column first).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columnReorder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the visible columns be put in order in the column menu (its `reorder`). Drawn in that order only with `columnOrder=\"visibleKeys\"`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -810,7 +828,7 @@
             "type": "(keys: string[]) => void",
             "required": false,
             "default": null,
-            "description": "Called with the new keys after a toggle or a show-all: in column-definition order, or with `keepOrder` in the order `visibleKeys` gives.",
+            "description": "Called with the new keys after a toggle or a show-all: in column-definition order, or with `keepOrder` in the order `visibleKeys` gives; with `reorder` also after a drop or a press on \"Reset order\".",
             "kind": "callback",
             "source": "brix"
           },
@@ -820,6 +838,15 @@
             "required": false,
             "default": "false",
             "description": "Keeps the order of `visibleKeys`: a column turned off leaves its place, a column turned on and every column \"Show all\" adds are appended at the end (those in definition order). Off, the keys are emitted in definition order, as always.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reorder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the visible columns be put in order, by a handle on each row; implies `keepOrder`. The table draws that order only with `columnOrder=\"visibleKeys\"`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1148,6 +1175,15 @@
             "required": false,
             "default": "'columns'",
             "description": "The order the columns are drawn in: `'columns'`, the definition order, or `'visibleKeys'`, the order of the visible keys (an unnamed `alwaysVisible` column first).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columnReorder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the visible columns be put in order in the column menu (its `reorder`). Drawn in that order only with `columnOrder=\"visibleKeys\"`.",
             "kind": "prop",
             "source": "brix"
           },

@@ -281,6 +281,7 @@
   "tableColumnsKeepOne": "Mindestens eine Spalte muss sichtbar bleiben",
   "tableColumnHiddenByDefault": "Standardmäßig ausgeblendet",
   "tableColumnOff": "aus",
+  "tableColumnsResetOrder": "Reihenfolge zurücksetzen",
   "tableSortBy": "Sortieren nach",
   "tableSortClear": "Sortierung aufheben",
   "tableSortAscending": "A–Z",

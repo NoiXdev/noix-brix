@@ -1,0 +1,547 @@
+import { DEFAULT_UI_LABELS, type DataTableColumn } from '@noix-dev/brix-core';
+import de from '@noix-dev/brix-core/catalogues/de.json';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { useLayoutEffect, useState } from 'react';
+import type { ComponentProps } from 'react';
+import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { UiLabelsProvider } from '../../labels';
+import { installDomShims } from '../../test/dom';
+import { ColumnMenu } from './ColumnMenu';
+import { DataTable } from './DataTable';
+
+installDomShims();
+
+const COLUMNS: DataTableColumn[] = [
+    { key: 'job', label: 'Job', alwaysVisible: true },
+    { key: 'customer', label: 'Customer' },
+    { key: 'bike', label: 'Bike' },
+    { key: 'due', label: 'Due' },
+    { key: 'note', label: 'Work notes', defaultVisible: false },
+    { key: 'mechanic', label: 'Mechanic' },
+];
+
+let layout: MockInstance | null = null;
+afterEach(() => {
+    cleanup();
+    layout?.mockRestore();
+    layout = null;
+    document.body.replaceChildren();
+});
+
+const byId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+const settle = (ms = 20) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+describe('ColumnMenu without reorder', () => {
+    it('draws the panel byte for byte as before the option existed', async () => {
+        render(<ColumnMenu columns={COLUMNS} visibleKeys={['job', 'due', 'customer']} />);
+        fireEvent.click(byId('column-menu-trigger')!);
+        await settle();
+        expect(byId('column-menu-panel')!.outerHTML).toMatchInlineSnapshot(
+            `"<div data-testid="column-menu-panel" class="w-64 max-w-full"><div class="border-border focus-within:ring-ring -mx-2 -mt-2 flex items-center gap-2 border-b px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-inset"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="text-muted-foreground size-3.5 shrink-0"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input data-testid="column-menu-search" placeholder="Search…" aria-label="Search Columns" class="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none" type="text" value=""></div><ul class="max-h-64 overflow-auto pt-1"><li><label class="hover:bg-muted flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm"><button type="button" role="checkbox" aria-checked="true" data-state="checked" value="on" data-testid="column-menu-option-customer" data-slot="checkbox" class="flex shrink-0 items-center justify-center border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 size-4 rounded"><span data-state="checked" data-slot="checkbox-indicator" class="text-primary-foreground" style="pointer-events: none;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 h-3.5 w-3.5"><path d="m5 12 5 5 9-10"></path></svg></span></button><span class="min-w-0 flex-1 truncate">Customer</span></label></li><li><label class="hover:bg-muted flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm"><button type="button" role="checkbox" aria-checked="false" data-state="unchecked" value="on" data-testid="column-menu-option-bike" data-slot="checkbox" class="flex shrink-0 items-center justify-center border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 size-4 rounded"></button><span class="min-w-0 flex-1 truncate">Bike</span></label></li><li><label class="hover:bg-muted flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm"><button type="button" role="checkbox" aria-checked="true" data-state="checked" value="on" data-testid="column-menu-option-due" data-slot="checkbox" class="flex shrink-0 items-center justify-center border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 size-4 rounded"><span data-state="checked" data-slot="checkbox-indicator" class="text-primary-foreground" style="pointer-events: none;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 h-3.5 w-3.5"><path d="m5 12 5 5 9-10"></path></svg></span></button><span class="min-w-0 flex-1 truncate">Due</span></label></li><li><label class="hover:bg-muted flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm"><button type="button" role="checkbox" aria-checked="false" data-state="unchecked" value="on" data-testid="column-menu-option-note" data-slot="checkbox" class="flex shrink-0 items-center justify-center border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 size-4 rounded"></button><span class="min-w-0 flex-1 truncate">Work notes</span><span data-testid="column-menu-tag-off-note" title="Hidden by default" class="bg-muted text-muted-foreground shrink-0 rounded px-1 text-[10px] leading-4 font-medium uppercase">off</span></label></li><li><label class="hover:bg-muted flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm"><button type="button" role="checkbox" aria-checked="false" data-state="unchecked" value="on" data-testid="column-menu-option-mechanic" data-slot="checkbox" class="flex shrink-0 items-center justify-center border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 size-4 rounded"></button><span class="min-w-0 flex-1 truncate">Mechanic</span></label></li></ul><div class="border-border -mx-2 -mb-2 mt-1 flex items-center justify-between gap-2 border-t px-2.5 py-1.5 text-xs"><button type="button" data-testid="column-menu-show-all" class="text-primary-on-wash focus-visible:ring-ring focus-visible:ring-offset-background rounded font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2">Show all</button><button type="button" data-testid="column-menu-reset" class="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2">Reset</button></div></div>"`,
+        );
+    });
+});
+
+function rect(left: number, top: number, width: number, height: number): DOMRect {
+    const box = { left, top, width, height, right: left + width, bottom: top + height };
+    return { ...box, x: left, y: top, toJSON: () => box } as DOMRect;
+}
+
+/** jsdom lays nothing out: each visible row is 28px tall from y = 100, in the order it is drawn. */
+function layOut() {
+    layout = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+    ) {
+        const rows = [...document.querySelectorAll('[data-slot="column-menu-row"]')];
+        const at = rows.indexOf(this);
+        if (at >= 0) return rect(0, 100 + at * 28, 240, 28);
+        if (this.getAttribute('data-slot') === 'column-menu-list') {
+            return rect(0, 100, 240, rows.length * 28);
+        }
+        return rect(0, 0, 0, 0);
+    });
+}
+
+function pointer(type: string, x: number, y: number) {
+    return new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        pointerType: 'mouse',
+        isPrimary: true,
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX: x,
+        clientY: y,
+    });
+}
+const pressAt = (target: Element, x: number, y: number) =>
+    act(() => {
+        target.dispatchEvent(pointer('pointerdown', x, y));
+    });
+const moveTo = (x: number, y: number) =>
+    act(() => {
+        window.dispatchEvent(pointer('pointermove', x, y));
+    });
+const releaseAt = (x: number, y: number) =>
+    act(() => {
+        window.dispatchEvent(pointer('pointerup', x, y));
+    });
+
+const emitted: string[][] = [];
+const seen: { setKeys: (keys: string[]) => void } = { setKeys: () => undefined };
+
+/** A caller that owns the visible keys and takes every new set, as the menu expects. */
+function Host({ start = ['job', 'due', 'customer'] }: { start?: string[] }) {
+    const [keys, setKeys] = useState(start);
+    useLayoutEffect(() => {
+        seen.setKeys = setKeys;
+    }, []);
+    return (
+        <ColumnMenu
+            columns={COLUMNS}
+            visibleKeys={keys}
+            reorder
+            onVisibleKeysChange={(next) => {
+                emitted.push(next);
+                setKeys(next);
+            }}
+        />
+    );
+}
+
+async function openMenu(start?: string[]) {
+    emitted.length = 0;
+    layOut();
+    render(<Host start={start} />);
+    fireEvent.click(byId('column-menu-trigger')!);
+    await settle();
+}
+
+const panelOpen = () => byId('column-menu-panel') !== null;
+const handle = (label: string) => {
+    const found = [
+        ...document.querySelectorAll<HTMLElement>('[data-slot="column-menu-handle"]'),
+    ].find((el) => el.getAttribute('aria-label')?.startsWith(`Reorder ${label},`));
+    if (!found) throw new Error(`no handle for ${label}`);
+    return found;
+};
+const handles = () =>
+    [...document.querySelectorAll<HTMLElement>('[data-slot="column-menu-handle"]')].map(
+        (el) => el.closest<HTMLElement>('[data-item]')!.dataset.item,
+    );
+const row = (key: string) => document.querySelector<HTMLElement>(`[data-item="${key}"]`)!;
+const order = () =>
+    [...document.querySelectorAll<HTMLElement>('[data-slot="column-menu-row"]')].map(
+        (each) => each.dataset.item,
+    );
+const listed = () =>
+    [...document.querySelectorAll('[data-testid^="column-menu-option-"]')].map((el) =>
+        el.getAttribute('data-testid')!.replace('column-menu-option-', ''),
+    );
+const option = (key: string) => byId(`column-menu-option-${key}`)!;
+const liveText = () =>
+    document
+        .querySelector('[data-slot="column-menu-live"]')!
+        .textContent!.replaceAll(String.fromCharCode(0xa0), '')
+        .trim();
+const hint = () => document.querySelector('[data-slot="column-menu-hint"]');
+const line = () => document.querySelector<HTMLElement>('[data-slot="column-menu-drop"]');
+const copy = () => document.querySelector<HTMLElement>('[data-slot="column-menu-copy"]');
+async function key(target: Element, name: string, init: KeyboardEventInit = {}) {
+    const event = new KeyboardEvent('keydown', {
+        key: name,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+    });
+    act(() => {
+        target.dispatchEvent(event);
+    });
+    await settle(5);
+    return event;
+}
+const focus = (element: HTMLElement) =>
+    act(() => {
+        element.focus();
+    });
+async function setQuery(value: string) {
+    fireEvent.change(byId('column-menu-search')!, { target: { value } });
+    await settle();
+}
+
+describe('ColumnMenu with reorder', () => {
+    it('lists the visible columns in the order of the keys, the fixed ones first, then the hidden ones', async () => {
+        await openMenu(['due', 'job', 'customer']);
+        expect(listed()).toEqual(['job', 'due', 'customer', 'bike', 'note', 'mechanic']);
+        expect(order()).toEqual(['job', 'due', 'customer']);
+    });
+
+    it('draws a handle on every visible movable row, a lock on a fixed one and a blank on a hidden one', async () => {
+        await openMenu();
+        expect(handles()).toEqual(['due', 'customer']);
+        const fixed = row('job').querySelector('[data-slot="column-menu-fixed"]')!;
+        expect(fixed.getAttribute('aria-hidden')).toBe('true');
+        expect(row('job').querySelector('[data-slot="column-menu-handle"]')).toBeNull();
+        expect(option('job').getAttribute('aria-checked')).toBe('true');
+        expect(option('job').hasAttribute('disabled')).toBe(true);
+        const described = option('job').getAttribute('aria-describedby')!;
+        expect(document.getElementById(described)!.textContent).toBe('Job, fixed in place');
+        const hidden = document.querySelector('[data-slot="column-menu-hidden"]')!;
+        const blanks = hidden.querySelectorAll('li > span[aria-hidden="true"]');
+        expect(blanks).toHaveLength(3);
+        expect(blanks[0]!.className).toBe('h-7 w-6 shrink-0');
+        expect(hidden.querySelector('[data-slot="column-menu-handle"]')).toBeNull();
+        // The sortable list's handle look, and the inset ring of a control in a popover panel.
+        const classes = [...handle('Due').classList];
+        expect(classes).toEqual(expect.arrayContaining(['h-7', 'w-6', 'text-muted-foreground']));
+        expect(classes).toEqual(
+            expect.arrayContaining([
+                'focus-visible:ring-2',
+                'focus-visible:ring-inset',
+                'focus-visible:ring-ring',
+            ]),
+        );
+        expect(classes).not.toContain('focus-visible:ring-offset-2');
+        expect(handle('Due').getAttribute('aria-label')).toBe('Reorder Due, position 2 of 3');
+    });
+
+    it('appends a column turned on and drops a column turned off to the hidden ones', async () => {
+        await openMenu();
+        fireEvent.click(option('bike'));
+        await settle();
+        expect(emitted).toEqual([['job', 'due', 'customer', 'bike']]);
+        expect(order()).toEqual(['job', 'due', 'customer', 'bike']);
+        fireEvent.click(option('due'));
+        await settle();
+        expect(emitted[1]).toEqual(['job', 'customer', 'bike']);
+        expect(listed()).toEqual(['job', 'customer', 'bike', 'due', 'note', 'mechanic']);
+        // A fixed column is not toggled.
+        fireEvent.click(option('job'));
+        await settle();
+        expect(emitted).toHaveLength(2);
+    });
+
+    it('carries by the keys: lifts, moves, clamps below the fixed row and drops once', async () => {
+        await openMenu(['job', 'due', 'customer', 'mechanic']);
+        await focus(handle('Customer'));
+        await key(handle('Customer'), ' ');
+        expect(liveText()).toBe('Customer picked up, position 3 of 4.');
+        expect(hint()!.textContent).toContain('move');
+        expect(row('customer').className).toContain('ring-primary');
+        await key(handle('Customer'), 'ArrowUp');
+        expect(order()).toEqual(['job', 'customer', 'due', 'mechanic']);
+        expect(liveText()).toBe('Position 2 of 4.');
+        expect(document.activeElement).toBe(handle('Customer'));
+        // Nothing is placed before the fixed row.
+        await key(handle('Customer'), 'ArrowUp');
+        expect(order()).toEqual(['job', 'customer', 'due', 'mechanic']);
+        expect(liveText()).toBe('Position 2 of 4.');
+        await key(handle('Customer'), 'Home');
+        expect(order()[0]).toBe('job');
+        await key(handle('Customer'), 'End');
+        expect(order()).toEqual(['job', 'due', 'mechanic', 'customer']);
+        expect(emitted).toEqual([]);
+        await key(handle('Customer'), 'Enter');
+        expect(emitted).toEqual([['job', 'due', 'mechanic', 'customer']]);
+        expect(liveText()).toBe('Customer dropped at position 4 of 4.');
+        expect(hint()).toBeNull();
+        expect(document.activeElement).toBe(handle('Customer'));
+    });
+
+    it('acts once on a held Space or Enter, and a drop in place emits nothing', async () => {
+        await openMenu();
+        await focus(handle('Due'));
+        await key(handle('Due'), 'Enter');
+        await key(handle('Due'), 'Enter', { repeat: true });
+        expect(handle('Due').getAttribute('aria-pressed')).toBe('true');
+        await key(handle('Due'), ' ');
+        expect(handle('Due').getAttribute('aria-pressed')).toBe('false');
+        expect(emitted).toEqual([]);
+    });
+
+    it('drops on Tab, and Tab then closes the panel as it always does', async () => {
+        await openMenu();
+        await focus(handle('Due'));
+        await key(handle('Due'), ' ');
+        await key(handle('Due'), 'ArrowDown');
+        await key(handle('Due'), 'Tab');
+        expect(emitted).toEqual([['job', 'customer', 'due']]);
+        expect(panelOpen()).toBe(false);
+    });
+
+    it('puts back on the first Escape with the panel left open, and the next Escape closes it', async () => {
+        await openMenu();
+        await focus(handle('Due'));
+        await key(handle('Due'), ' ');
+        await key(handle('Due'), 'ArrowDown');
+        const first = await key(document.activeElement!, 'Escape');
+        expect(first.defaultPrevented).toBe(true);
+        expect(panelOpen()).toBe(true);
+        expect(order()).toEqual(['job', 'due', 'customer']);
+        expect(liveText()).toBe('Cancelled. Due is back at position 2 of 3.');
+        expect(emitted).toEqual([]);
+        act(() => {
+            window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+        });
+        await key(document.activeElement!, 'Escape');
+        await settle();
+        expect(panelOpen()).toBe(false);
+        expect(emitted).toEqual([]);
+    });
+
+    it('puts back when the focus leaves the handle any other way', async () => {
+        await openMenu();
+        await focus(handle('Due'));
+        await key(handle('Due'), ' ');
+        await key(handle('Due'), 'ArrowDown');
+        await focus(byId('column-menu-search')!);
+        await settle();
+        expect(order()).toEqual(['job', 'due', 'customer']);
+        expect(liveText()).toBe('Cancelled. Due is back at position 2 of 3.');
+        expect(emitted).toEqual([]);
+    });
+
+    it('keeps the panel arrows: they walk every control, a handle before its checkbox', async () => {
+        await openMenu();
+        await focus(byId('column-menu-search')!);
+        const walk: string[] = [];
+        for (let step = 0; step < 10; step += 1) {
+            await key(document.activeElement!, 'ArrowDown');
+            const at = document.activeElement as HTMLElement;
+            walk.push(
+                at.dataset.testid ??
+                    `${at.dataset.slot}:${at.closest<HTMLElement>('[data-item]')?.dataset.item}`,
+            );
+        }
+        expect(walk).toEqual([
+            'column-menu-handle:due',
+            'column-menu-option-due',
+            'column-menu-handle:customer',
+            'column-menu-option-customer',
+            'column-menu-option-bike',
+            'column-menu-option-note',
+            'column-menu-option-mechanic',
+            'column-menu-show-all',
+            'column-menu-reset-order',
+            'column-menu-reset',
+        ]);
+        // An arrow on a carried handle moves the row, not the focus.
+        await focus(handle('Due'));
+        await key(handle('Due'), ' ');
+        await key(handle('Due'), 'ArrowDown');
+        expect(document.activeElement).toBe(handle('Due'));
+        expect(order()).toEqual(['job', 'customer', 'due']);
+    });
+
+    it('drags by a pointer: a ghost, a copy and a line, and the drop emits once', async () => {
+        await openMenu(['job', 'due', 'customer', 'mechanic']);
+        // Rows: job 100-128, due 128-156, customer 156-184, mechanic 184-212.
+        await pressAt(handle('Due'), 10, 140);
+        await moveTo(10, 143);
+        expect(copy()).toBeNull();
+        await moveTo(10, 200);
+        expect(row('due').className).toContain('opacity-40');
+        expect(copy()!.className).toContain('ring-2 ring-primary');
+        expect(copy()!.getAttribute('aria-hidden')).toBe('true');
+        expect(copy()!.textContent).toContain('Due');
+        expect(line()!.className).toContain('bg-primary');
+        expect(line()!.closest<HTMLElement>('[data-item]')!.dataset.item).toBe('mechanic');
+        expect(order()).toEqual(['job', 'due', 'customer', 'mechanic']);
+        expect(liveText()).toBe('Due picked up, position 2 of 4.');
+        expect(emitted).toEqual([]);
+        await releaseAt(10, 200);
+        expect(emitted).toEqual([['job', 'customer', 'mechanic', 'due']]);
+        expect(copy()).toBeNull();
+        expect(line()).toBeNull();
+        expect(liveText()).toBe('Due dropped at position 4 of 4.');
+    });
+
+    it('never lands a dragged row before the fixed one', async () => {
+        await openMenu(['job', 'due', 'customer']);
+        await pressAt(handle('Customer'), 10, 170);
+        await moveTo(10, 101);
+        await releaseAt(10, 101);
+        expect(emitted).toEqual([['job', 'customer', 'due']]);
+    });
+
+    it('puts a dragged row back on Escape and keeps the panel open', async () => {
+        await openMenu();
+        await pressAt(handle('Due'), 10, 140);
+        await moveTo(10, 175);
+        await key(document.activeElement!, 'Escape');
+        expect(panelOpen()).toBe(true);
+        expect(copy()).toBeNull();
+        expect(liveText()).toBe('Cancelled. Due is back at position 2 of 3.');
+        act(() => {
+            window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+        });
+        await releaseAt(10, 175);
+        expect(emitted).toEqual([]);
+        await key(document.activeElement!, 'Escape');
+        await settle();
+        expect(panelOpen()).toBe(false);
+    });
+
+    it('draws no handle while the search field holds text, and typing puts a carry back', async () => {
+        await openMenu();
+        await focus(handle('Due'));
+        await key(handle('Due'), ' ');
+        await key(handle('Due'), 'ArrowDown');
+        await setQuery('u');
+        expect(document.querySelector('[data-slot="column-menu-handle"]')).toBeNull();
+        expect(listed()).toEqual(['due', 'customer']);
+        expect(liveText()).toBe('Cancelled. Due is back at position 2 of 3.');
+        expect(emitted).toEqual([]);
+        await setQuery('zzz');
+        expect(byId('column-menu-empty')!.textContent).toContain('No matches');
+        await setQuery('');
+        expect(order()).toEqual(['job', 'due', 'customer']);
+        expect(handles()).toEqual(['due', 'customer']);
+    });
+
+    it('offers "Reset order" only while the order differs, and it emits the definition order', async () => {
+        await openMenu(['job', 'customer', 'due']);
+        expect(byId('column-menu-reset-order')).toBeNull();
+        act(() => seen.setKeys(['job', 'due', 'customer']));
+        await settle();
+        expect(byId('column-menu-reset-order')!.textContent!.trim()).toBe('Reset order');
+        fireEvent.click(byId('column-menu-reset-order')!);
+        await settle();
+        expect(emitted).toEqual([['job', 'customer', 'due']]);
+        expect(byId('column-menu-reset-order')).toBeNull();
+    });
+
+    it('keeps the carry on its column while the caller hands over a new array', async () => {
+        await openMenu();
+        await focus(handle('Due'));
+        await key(handle('Due'), ' ');
+        await key(handle('Due'), 'ArrowDown');
+        act(() => seen.setKeys(['job', 'due', 'customer', 'bike']));
+        await settle();
+        expect(order()).toEqual(['job', 'customer', 'due', 'bike']);
+        await key(handle('Due'), ' ');
+        expect(emitted).toEqual([['job', 'customer', 'due', 'bike']]);
+    });
+
+    it('takes every word from the contract, and the catalogue carries the German ones', async () => {
+        layOut();
+        render(
+            <UiLabelsProvider
+                labels={{
+                    tableColumnsResetOrder: 'Order as defined',
+                    sortableListHandle: 'Move {label} ({position}/{count})',
+                    sortableListPickedUp: 'Took {label}',
+                }}
+            >
+                <ColumnMenu columns={COLUMNS} visibleKeys={['job', 'due', 'customer']} reorder />
+            </UiLabelsProvider>,
+        );
+        fireEvent.click(byId('column-menu-trigger')!);
+        await settle();
+        expect(byId('column-menu-reset-order')!.textContent!.trim()).toBe('Order as defined');
+        const grip = document.querySelector<HTMLElement>('[data-slot="column-menu-handle"]')!;
+        expect(grip.getAttribute('aria-label')).toBe('Move Due (2/3)');
+        await focus(grip);
+        await key(grip, ' ');
+        expect(liveText()).toBe('Took Due');
+        expect(DEFAULT_UI_LABELS.tableColumnsResetOrder).toBe('Reset order');
+        expect(de.tableColumnsResetOrder).toBe('Reihenfolge zurücksetzen');
+    });
+});
+
+describe('DataTable with columnReorder', () => {
+    const tableColumns: DataTableColumn[] = [
+        { key: 'customer', label: 'Customer' },
+        { key: 'bike', label: 'Bike' },
+        { key: 'due', label: 'Due' },
+    ];
+    type Job = { id: number; customer: string; bike: string; due: string };
+    const rows: Job[] = [{ id: 1042, customer: 'Ada', bike: 'Gravel', due: 'Friday' }];
+    type TableProps = Partial<ComponentProps<typeof DataTable<Job>>>;
+
+    function mountTable(props: TableProps) {
+        layOut();
+        return render(
+            <DataTable<Job>
+                columns={tableColumns}
+                rows={rows}
+                rowKey={(r) => r.id}
+                sort={null}
+                {...props}
+            />,
+        );
+    }
+    const heads = () =>
+        [...document.querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+    async function openTableMenu() {
+        fireEvent.click(byId('column-menu-trigger')!);
+        await settle();
+    }
+
+    it('passes the option on to its column menu, and the bound table draws the order it is given', async () => {
+        const onVisibleKeysChange = vi.fn();
+        mountTable({
+            columnReorder: true,
+            columnOrder: 'visibleKeys',
+            visibleKeys: ['due', 'customer'],
+            onVisibleKeysChange,
+        });
+        await openTableMenu();
+        expect(handles()).toEqual(['due', 'customer']);
+        await focus(handle('Due'));
+        await key(handle('Due'), ' ');
+        await key(handle('Due'), 'ArrowDown');
+        await key(handle('Due'), ' ');
+        expect(onVisibleKeysChange.mock.calls).toEqual([[['customer', 'due']]]);
+    });
+
+    it('holds the order itself while its visible keys are unbound', async () => {
+        mountTable({ columnReorder: true, columnOrder: 'visibleKeys' });
+        expect(heads()).toEqual(['Customer', 'Bike', 'Due']);
+        await openTableMenu();
+        await focus(handle('Due'));
+        await key(handle('Due'), ' ');
+        await key(handle('Due'), 'Home');
+        await key(handle('Due'), ' ');
+        expect(heads()).toEqual(['Due', 'Customer', 'Bike']);
+        fireEvent.click(byId('column-menu-reset')!);
+        await settle();
+        expect(heads()).toEqual(['Customer', 'Bike', 'Due']);
+    });
+
+    it('warns once in development when the table draws the definition order', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        try {
+            const view = mountTable({ columnReorder: true });
+            view.rerender(
+                <DataTable<Job>
+                    columns={tableColumns}
+                    rows={[...rows]}
+                    rowKey={(r) => r.id}
+                    sort={null}
+                    columnReorder
+                />,
+            );
+            const calls = warn.mock.calls.filter((call) =>
+                String(call[0]).includes('columnReorder'),
+            );
+            expect(calls).toHaveLength(1);
+            expect(String(calls[0]![0])).toContain("columnOrder: 'visibleKeys'");
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
+    it('draws no handle and does not warn without the option', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        try {
+            mountTable({ columnOrder: 'visibleKeys', visibleKeys: ['due', 'customer'] });
+            await openTableMenu();
+            expect(document.querySelector('[data-slot="column-menu-handle"]')).toBeNull();
+            expect(warn).not.toHaveBeenCalled();
+        } finally {
+            warn.mockRestore();
+        }
+    });
+});

@@ -8,6 +8,7 @@ import { buttonVariants } from '../button';
 import { Checkbox } from '../checkbox';
 import { ChevronDownIcon, Columns3Icon, SearchIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
+import { ColumnMenuOrder } from './ColumnMenuOrder';
 
 export type ColumnMenuProps = Omit<
     ComponentProps<typeof PopoverPanel>,
@@ -19,7 +20,8 @@ export type ColumnMenuProps = Omit<
     visibleKeys: string[];
     /**
      * Called with the new keys after a toggle or a show-all: in column-definition order, or with
-     * `keepOrder` in the order `visibleKeys` gives.
+     * `keepOrder` in the order `visibleKeys` gives; with `reorder` also after a drop or a press on
+     * "Reset order".
      */
     onVisibleKeysChange?: (keys: string[]) => void;
     /**
@@ -28,6 +30,11 @@ export type ColumnMenuProps = Omit<
      * the keys are emitted in definition order, as always.
      */
     keepOrder?: boolean;
+    /**
+     * Lets the visible columns be put in order, by a handle on each row; implies `keepOrder`.
+     * The table draws that order only with `columnOrder="visibleKeys"`.
+     */
+    reorder?: boolean;
     /** Called with nothing when the reset button is pressed. */
     onReset?: () => void;
     /** The trigger's leading glyph. Defaults to three columns in a box. */
@@ -81,6 +88,37 @@ export type ColumnMenuProps = Omit<
  * THE GLYPHS are node props (ADR 0013): `columnsIcon` and `chevronIcon` on the trigger, and
  * `searchIcon` in the panel. Anything that draws nothing falls back to the package's own glyph.
  *
+ * REORDER (`reorder`, off by default; off, the panel is drawn and behaves exactly as it did before
+ * the option existed). It implies `keepOrder`. The rows are listed in the order of `visibleKeys`
+ * (the visible columns, every `alwaysVisible` one first), then the hidden columns in definition
+ * order. Only a visible column moves: its row has a grip handle before its checkbox, an
+ * `alwaysVisible` column is listed as a checked row that cannot be toggled, with a lock in the
+ * handle's place, nothing is placed before it, and a hidden column's row draws a blank of the
+ * handle's width. The carry is the sortable list's (`SortableList`): on a handle Space or Enter
+ * picks the column up, ArrowUp and ArrowDown (Home and End too) move it and clamp, Space or Enter
+ * drops it, Tab drops it and then closes the panel as Tab always does here, and Escape from
+ * anywhere in the lists puts it back and leaves the panel open, so the next Escape closes it; the
+ * focus leaving the handle any other way puts it back, and a held key acts once. A pointer drags
+ * by the handle (core's engine): the row stays as a ghost at 40%, a copy follows the pointer, a
+ * 2px `--primary` line marks where it lands, and Escape puts it back. A hint under the lists names
+ * the keys while a column is carried, and every step is said in a polite live region, in the
+ * sortable list's words. Each drop that changes the order calls `onVisibleKeysChange` once, with
+ * the `alwaysVisible` keys that were present first; nothing is called while carrying, and a put
+ * back calls nothing. While the search field holds text no handle is drawn and nothing can be
+ * carried, and typing puts a carry back. "Reset order" (`tableColumnsResetOrder`) beside "Show
+ * all" calls it with the visible keys in definition order, the `alwaysVisible` ones first, and is
+ * drawn only while the order differs from it.
+ *
+ * THE FOCUS with `reorder` is the panel's arrows, unchanged: ArrowDown and ArrowUp walk every
+ * control in the panel in DOM order, a row's handle before its checkbox, so a handle is a stop of
+ * the arrows and of nothing else (Tab still closes the panel). Only while a column is carried do
+ * the arrows on its handle move the column instead; the handle cancels them, and the panel leaves
+ * a cancelled arrow alone.
+ *
+ * THE TABLE draws that order only with `columnOrder="visibleKeys"` (`DataTable`'s
+ * `columnReorder` passes `reorder` on, and warns once in development when the table's
+ * `columnOrder` is `'columns'`). A hand-built table orders by core's `orderedColumns`.
+ *
  * Other attributes (`data-*`, `className`, `style`, handlers) land on the panel, where the Vue
  * family's fallthrough attributes land, and the shell's rules for them apply.
  */
@@ -90,6 +128,7 @@ export function ColumnMenu({
     onVisibleKeysChange,
     onReset,
     keepOrder = false,
+    reorder = false,
     columnsIcon,
     chevronIcon,
     searchIcon,
@@ -108,14 +147,36 @@ export function ColumnMenu({
     const visibleSet = new Set(visibleKeys);
     const visibleToggleableCount = toggleable.filter((c) => visibleSet.has(c.key)).length;
 
+    // With `reorder`: the always-visible columns, the visible ones in the order of the keys, and
+    // the hidden ones in definition order.
+    const fixedColumns = columns.filter((c) => c.alwaysVisible === true);
+    const byKey = new Map(toggleable.map((c) => [c.key, c] as const));
+    const seenKeys = new Set<string>();
+    const movableVisible: DataTableColumn[] = [];
+    for (const key of visibleKeys) {
+        const column = byKey.get(key);
+        if (column !== undefined && !seenKeys.has(key)) {
+            seenKeys.add(key);
+            movableVisible.push(column);
+        }
+    }
+    const orderRows = [...fixedColumns, ...movableVisible];
+    const hiddenColumns = toggleable.filter((c) => !visibleSet.has(c.key));
+    const listedColumns = reorder ? [...orderRows, ...hiddenColumns] : toggleable;
+
     const needle = term.trim().toLowerCase();
     const filtered =
         needle === ''
-            ? toggleable
-            : toggleable.filter((c) => c.label.toLowerCase().includes(needle));
+            ? listedColumns
+            : listedColumns.filter((c) => c.label.toLowerCase().includes(needle));
+    const matches = needle === '' ? null : filtered;
 
+    // An always-visible column is listed only with `reorder`, checked and not to be toggled.
     function isChecked(column: DataTableColumn): boolean {
-        return visibleSet.has(column.key);
+        return column.alwaysVisible === true || visibleSet.has(column.key);
+    }
+    function isFixed(column: DataTableColumn): boolean {
+        return column.alwaysVisible === true;
     }
 
     // The last visible toggleable column stays checked so the table never ends up empty.
@@ -137,10 +198,10 @@ export function ColumnMenu({
     }
 
     function toggle(column: DataTableColumn, checked: boolean): void {
-        if (!checked && isLocked(column)) {
+        if (isFixed(column) || (!checked && isLocked(column))) {
             return;
         }
-        if (keepOrder) {
+        if (keepOrder || reorder) {
             if (checked) {
                 appendKeys([column]);
             } else {
@@ -152,11 +213,33 @@ export function ColumnMenu({
     }
 
     function showAll(): void {
-        if (keepOrder) {
+        if (keepOrder || reorder) {
             appendKeys(toggleable);
             return;
         }
         emitKeys((c) => (c.alwaysVisible ? visibleSet.has(c.key) : true));
+    }
+
+    // A drop carries the keys of the visible rows in their new order; the always-visible keys
+    // that were present go first, as the rows list them.
+    const fixedPresent = fixedColumns.filter((c) => visibleSet.has(c.key)).map((c) => c.key);
+    function onReorder(keys: string[]): void {
+        const fixedKeys = new Set(fixedColumns.map((c) => c.key));
+        onVisibleKeysChange?.([...fixedPresent, ...keys.filter((key) => !fixedKeys.has(key))]);
+    }
+
+    const definitionOrder = toggleable.filter((c) => visibleSet.has(c.key)).map((c) => c.key);
+    const orderDiffers = movableVisible.map((c) => c.key).join('\n') !== definitionOrder.join('\n');
+    function resetOrder(): void {
+        onVisibleKeysChange?.([...fixedPresent, ...definitionOrder]);
+    }
+
+    // The live region with `reorder`: the same line twice is still a change, so it is read again.
+    const [announcement, setAnnouncement] = useState('');
+    function announce(text: string): void {
+        setAnnouncement((previous) =>
+            previous === text ? `${text}${String.fromCharCode(0xa0)}` : text,
+        );
     }
 
     // The query belongs to one opening, not to the menu: reopened on a stale query it would show
@@ -168,9 +251,14 @@ export function ColumnMenu({
         setOpen(next);
     }
 
-    // In DOM order, so the arrows walk the panel top to bottom: search, checkboxes, show-all,
-    // reset.
+    // In DOM order, so the arrows walk the panel top to bottom: search, checkboxes (each after its
+    // handle with `reorder`), show-all, reset. An arrow a carried handle cancelled moved the row.
     function onPanelKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+        if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && reorder) {
+            if (event.defaultPrevented) {
+                return;
+            }
+        }
         if (event.key === 'ArrowDown') {
             event.preventDefault();
             movePanelFocus(panelEl.current, 1);
@@ -236,24 +324,84 @@ export function ColumnMenu({
                         />
                     </div>
 
-                    <ul className="max-h-64 overflow-auto pt-1">
-                        {filtered.map((column) => (
-                            <li key={column.key}>
+                    {!reorder ? (
+                        <ul className="max-h-64 overflow-auto pt-1">
+                            {filtered.map((column) => (
+                                <li key={column.key}>
+                                    <label
+                                        title={
+                                            isLocked(column)
+                                                ? labels.tableColumnsKeepOne
+                                                : undefined
+                                        }
+                                        className={cn(
+                                            'hover:bg-muted flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm',
+                                            isLocked(column) && 'cursor-not-allowed',
+                                        )}
+                                    >
+                                        <Checkbox
+                                            className="size-4 rounded"
+                                            data-testid={`column-menu-option-${column.key}`}
+                                            aria-describedby={isLocked(column) ? hintId : undefined}
+                                            value={isChecked(column)}
+                                            disabled={isLocked(column)}
+                                            onValueChange={(checked) => toggle(column, checked)}
+                                        />
+                                        <span className="min-w-0 flex-1 truncate">
+                                            {column.label}
+                                        </span>
+                                        {column.defaultVisible === false ? (
+                                            <span
+                                                data-testid={`column-menu-tag-off-${column.key}`}
+                                                title={labels.tableColumnHiddenByDefault}
+                                                className="bg-muted text-muted-foreground shrink-0 rounded px-1 text-[10px] leading-4 font-medium uppercase"
+                                            >
+                                                {labels.tableColumnOff}
+                                            </span>
+                                        ) : null}
+                                    </label>
+                                </li>
+                            ))}
+                            {filtered.length === 0 ? (
+                                <li
+                                    data-testid="column-menu-empty"
+                                    className="text-muted-foreground px-2 py-1.5 text-xs"
+                                >
+                                    {labels.noMatches}
+                                </li>
+                            ) : null}
+                        </ul>
+                    ) : (
+                        <ColumnMenuOrder
+                            rows={orderRows}
+                            hidden={hiddenColumns}
+                            matches={matches}
+                            instructionsId={`${hintId}-order`}
+                            onReorder={onReorder}
+                            onAnnounce={announce}
+                            renderRow={(column) => (
                                 <label
                                     title={
                                         isLocked(column) ? labels.tableColumnsKeepOne : undefined
                                     }
                                     className={cn(
                                         'hover:bg-muted flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm',
-                                        isLocked(column) && 'cursor-not-allowed',
+                                        (isLocked(column) || isFixed(column)) &&
+                                            'cursor-not-allowed',
                                     )}
                                 >
                                     <Checkbox
                                         className="size-4 rounded"
                                         data-testid={`column-menu-option-${column.key}`}
-                                        aria-describedby={isLocked(column) ? hintId : undefined}
+                                        aria-describedby={
+                                            isFixed(column)
+                                                ? `${hintId}-fixed-${column.key}`
+                                                : isLocked(column)
+                                                  ? hintId
+                                                  : undefined
+                                        }
                                         value={isChecked(column)}
-                                        disabled={isLocked(column)}
+                                        disabled={isLocked(column) || isFixed(column)}
                                         onValueChange={(checked) => toggle(column, checked)}
                                     />
                                     <span className="min-w-0 flex-1 truncate">{column.label}</span>
@@ -266,18 +414,20 @@ export function ColumnMenu({
                                             {labels.tableColumnOff}
                                         </span>
                                     ) : null}
+                                    {isFixed(column) ? (
+                                        <span
+                                            id={`${hintId}-fixed-${column.key}`}
+                                            className="sr-only"
+                                        >
+                                            {formatLabel(labels.sortableListFixed, {
+                                                label: column.label,
+                                            })}
+                                        </span>
+                                    ) : null}
                                 </label>
-                            </li>
-                        ))}
-                        {filtered.length === 0 ? (
-                            <li
-                                data-testid="column-menu-empty"
-                                className="text-muted-foreground px-2 py-1.5 text-xs"
-                            >
-                                {labels.noMatches}
-                            </li>
-                        ) : null}
-                    </ul>
+                            )}
+                        />
+                    )}
                     {/* The reason a locked row cannot be unchecked, for a reader who never hovers. */}
                     {visibleToggleableCount <= 1 ? (
                         <span id={hintId} className="sr-only">
@@ -285,24 +435,67 @@ export function ColumnMenu({
                         </span>
                     ) : null}
 
-                    <div className="border-border -mx-2 -mb-2 mt-1 flex items-center justify-between gap-2 border-t px-2.5 py-1.5 text-xs">
-                        <button
-                            type="button"
-                            data-testid="column-menu-show-all"
-                            className="text-primary-on-wash focus-visible:ring-ring focus-visible:ring-offset-background rounded font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
-                            onClick={showAll}
-                        >
-                            {labels.tableColumnsShowAll}
-                        </button>
-                        <button
-                            type="button"
-                            data-testid="column-menu-reset"
-                            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
-                            onClick={() => onReset?.()}
-                        >
-                            {labels.reset}
-                        </button>
-                    </div>
+                    {!reorder ? (
+                        <div className="border-border -mx-2 -mb-2 mt-1 flex items-center justify-between gap-2 border-t px-2.5 py-1.5 text-xs">
+                            <button
+                                type="button"
+                                data-testid="column-menu-show-all"
+                                className="text-primary-on-wash focus-visible:ring-ring focus-visible:ring-offset-background rounded font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                                onClick={showAll}
+                            >
+                                {labels.tableColumnsShowAll}
+                            </button>
+                            <button
+                                type="button"
+                                data-testid="column-menu-reset"
+                                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                                onClick={() => onReset?.()}
+                            >
+                                {labels.reset}
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="border-border -mx-2 -mb-2 mt-1 flex items-center justify-between gap-2 border-t px-2.5 py-1.5 text-xs">
+                            <button
+                                type="button"
+                                data-testid="column-menu-show-all"
+                                className="text-primary-on-wash focus-visible:ring-ring focus-visible:ring-offset-background rounded font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                                onClick={showAll}
+                            >
+                                {labels.tableColumnsShowAll}
+                            </button>
+                            {orderDiffers ? (
+                                <button
+                                    type="button"
+                                    data-testid="column-menu-reset-order"
+                                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                                    onClick={resetOrder}
+                                >
+                                    {labels.tableColumnsResetOrder}
+                                </button>
+                            ) : null}
+                            <button
+                                type="button"
+                                data-testid="column-menu-reset"
+                                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                                onClick={() => onReset?.()}
+                            >
+                                {labels.reset}
+                            </button>
+                            <span id={`${hintId}-order`} className="sr-only">
+                                {labels.sortableListInstructions}
+                            </span>
+                            <span
+                                data-slot="column-menu-live"
+                                role="status"
+                                aria-live="polite"
+                                aria-atomic="true"
+                                className="sr-only"
+                            >
+                                {announcement}
+                            </span>
+                        </div>
+                    )}
                 </div>
             }
         />

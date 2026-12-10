@@ -7,6 +7,7 @@ import { buttonVariants } from '../button';
 import { Checkbox } from '../checkbox';
 import { ChevronDownIcon, Columns3Icon, SearchIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
+import ColumnMenuOrder from './ColumnMenuOrder.vue';
 
 /**
  * The control that hides and shows a table's columns: a trigger, and a panel of checkboxes
@@ -43,6 +44,37 @@ import { PopoverPanel } from '../popover-panel';
  *
  * THE GLYPHS are slots (ADR 0013): `columns-icon` and `chevron-icon` on the trigger, and
  * `search-icon` in the panel.
+ *
+ * REORDER (`reorder`, off by default; off, the panel is drawn and behaves exactly as it did before
+ * the option existed). It implies `keepOrder`. The rows are listed in the order of `visibleKeys`
+ * (the visible columns, every `alwaysVisible` one first), then the hidden columns in definition
+ * order. Only a visible column moves: its row has a grip handle before its checkbox, an
+ * `alwaysVisible` column is listed as a checked row that cannot be toggled, with a lock in the
+ * handle's place, nothing is placed before it, and a hidden column's row draws a blank of the
+ * handle's width. The carry is the sortable list's (`SortableList`): on a handle Space or Enter
+ * picks the column up, ArrowUp and ArrowDown (Home and End too) move it and clamp, Space or Enter
+ * drops it, Tab drops it and then closes the panel as Tab always does here, and Escape from
+ * anywhere in the lists puts it back and leaves the panel open, so the next Escape closes it; the
+ * focus leaving the handle any other way puts it back, and a held key acts once. A pointer drags
+ * by the handle (core's engine): the row stays as a ghost at 40%, a copy follows the pointer, a
+ * 2px `--primary` line marks where it lands, and Escape puts it back. A hint under the lists names
+ * the keys while a column is carried, and every step is said in a polite live region, in the
+ * sortable list's words. Each drop that changes the order emits `update:visibleKeys` once, with the
+ * `alwaysVisible` keys that were present first; nothing is emitted while carrying, and a put back
+ * emits nothing. While the search field holds text no handle is drawn and nothing can be carried,
+ * and typing puts a carry back. "Reset order" (`tableColumnsResetOrder`) beside "Show all" emits
+ * the visible keys in definition order, the `alwaysVisible` ones first, and is drawn only while the
+ * order differs from it.
+ *
+ * THE FOCUS with `reorder` is the panel's arrows, unchanged: ArrowDown and ArrowUp walk every
+ * control in the panel in DOM order, a row's handle before its checkbox, so a handle is a stop of
+ * the arrows and of nothing else (Tab still closes the panel). Only while a column is carried do
+ * the arrows on its handle move the column instead; the handle cancels them, and the panel leaves
+ * a cancelled arrow alone.
+ *
+ * THE TABLE draws that order only with `columnOrder="visibleKeys"` (`DataTable`'s
+ * `columnReorder` passes `reorder` on, and warns once in development when the table's
+ * `columnOrder` is `'columns'`). A hand-built table orders by core's `orderedColumns`.
  */
 const props = withDefaults(
     defineProps<{
@@ -56,14 +88,20 @@ const props = withDefaults(
          * order). Off, the keys are emitted in definition order, as always.
          */
         keepOrder?: boolean;
+        /**
+         * Lets the visible columns be put in order, by a handle on each row; implies `keepOrder`.
+         * The table draws that order only with `columnOrder="visibleKeys"`.
+         */
+        reorder?: boolean;
     }>(),
-    { keepOrder: false },
+    { keepOrder: false, reorder: false },
 );
 
 const emit = defineEmits<{
     /**
      * Called with the new keys after a toggle or a show-all: in column-definition order, or with
-     * `keepOrder` in the order `visibleKeys` gives.
+     * `keepOrder` in the order `visibleKeys` gives; with `reorder` also after a drop or a press on
+     * "Reset order".
      */
     (e: 'update:visibleKeys', keys: string[]): void;
     /** Called with nothing when the reset button is pressed. */
@@ -94,16 +132,43 @@ const visibleToggleableCount = computed(
     () => toggleable.value.filter((c) => visibleSet.value.has(c.key)).length,
 );
 
+// With `reorder`: the always-visible columns, the visible ones in the order of the keys, and the
+// hidden ones in definition order.
+const fixedColumns = computed(() => props.columns.filter((c) => c.alwaysVisible === true));
+const movableVisible = computed(() => {
+    const byKey = new Map(toggleable.value.map((c) => [c.key, c] as const));
+    const seen = new Set<string>();
+    const listed: DataTableColumn[] = [];
+    for (const key of props.visibleKeys) {
+        const column = byKey.get(key);
+        if (column !== undefined && !seen.has(key)) {
+            seen.add(key);
+            listed.push(column);
+        }
+    }
+    return listed;
+});
+const orderRows = computed(() => [...fixedColumns.value, ...movableVisible.value]);
+const hiddenColumns = computed(() => toggleable.value.filter((c) => !visibleSet.value.has(c.key)));
+const listedColumns = computed(() =>
+    props.reorder ? [...orderRows.value, ...hiddenColumns.value] : toggleable.value,
+);
+
 const filtered = computed(() => {
     const needle = term.value.trim().toLowerCase();
     if (needle === '') {
-        return toggleable.value;
+        return listedColumns.value;
     }
-    return toggleable.value.filter((c) => c.label.toLowerCase().includes(needle));
+    return listedColumns.value.filter((c) => c.label.toLowerCase().includes(needle));
 });
+const matches = computed(() => (term.value.trim() === '' ? null : filtered.value));
 
+// An always-visible column is listed only with `reorder`, checked and not to be toggled.
 function isChecked(column: DataTableColumn): boolean {
-    return visibleSet.value.has(column.key);
+    return column.alwaysVisible === true || visibleSet.value.has(column.key);
+}
+function isFixed(column: DataTableColumn): boolean {
+    return column.alwaysVisible === true;
 }
 
 // The last visible toggleable column stays checked so the table never ends up empty.
@@ -128,10 +193,10 @@ function appendKeys(added: DataTableColumn[]): void {
 }
 
 function toggle(column: DataTableColumn, checked: boolean): void {
-    if (!checked && isLocked(column)) {
+    if (isFixed(column) || (!checked && isLocked(column))) {
         return;
     }
-    if (props.keepOrder) {
+    if (props.keepOrder || props.reorder) {
         if (checked) {
             appendKeys([column]);
         } else {
@@ -146,11 +211,41 @@ function toggle(column: DataTableColumn, checked: boolean): void {
 }
 
 function showAll(): void {
-    if (props.keepOrder) {
+    if (props.keepOrder || props.reorder) {
         appendKeys(toggleable.value);
         return;
     }
     emitKeys((c) => (c.alwaysVisible ? visibleSet.value.has(c.key) : true));
+}
+
+// A drop carries the keys of the visible rows in their new order; the always-visible keys that
+// were present go first, as the rows list them.
+const fixedPresent = computed(() =>
+    fixedColumns.value.filter((c) => visibleSet.value.has(c.key)).map((c) => c.key),
+);
+function onReorder(keys: string[]): void {
+    const fixedKeys = new Set(fixedColumns.value.map((c) => c.key));
+    emit('update:visibleKeys', [
+        ...fixedPresent.value,
+        ...keys.filter((key) => !fixedKeys.has(key)),
+    ]);
+}
+
+const definitionOrder = computed(() =>
+    toggleable.value.filter((c) => visibleSet.value.has(c.key)).map((c) => c.key),
+);
+const orderDiffers = computed(
+    () => movableVisible.value.map((c) => c.key).join('\n') !== definitionOrder.value.join('\n'),
+);
+function resetOrder(): void {
+    emit('update:visibleKeys', [...fixedPresent.value, ...definitionOrder.value]);
+}
+
+// The live region with `reorder`: the same line twice is still a change, so it is read again.
+const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+const announcement = ref('');
+function announce(text: string): void {
+    announcement.value = announcement.value === text ? `${text}${NO_BREAK_SPACE}` : text;
 }
 
 // The query belongs to one opening, not to the menu: reopened on a stale query it would show a
@@ -168,9 +263,18 @@ function onOpenAutoFocus(event: Event): void {
     searchEl.value?.focus();
 }
 
-// In DOM order, so the arrows walk the panel top to bottom: search, checkboxes, show-all, reset.
-function moveFocus(delta: number): void {
-    movePanelFocus(panelEl.value, delta);
+// In DOM order, so the arrows walk the panel top to bottom: search, checkboxes (each after its
+// handle with `reorder`), show-all, reset. An arrow a carried handle cancelled moved the row.
+function onPanelKeydown(event: KeyboardEvent): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (props.reorder && event.defaultPrevented) {
+            return;
+        }
+        event.preventDefault();
+        movePanelFocus(panelEl.value, event.key === 'ArrowDown' ? 1 : -1);
+    } else if (event.key === 'Tab') {
+        open.value = false;
+    }
 }
 </script>
 
@@ -193,9 +297,7 @@ function moveFocus(delta: number): void {
                 ref="panelEl"
                 data-testid="column-menu-panel"
                 class="w-64 max-w-full"
-                @keydown.down.prevent="moveFocus(1)"
-                @keydown.up.prevent="moveFocus(-1)"
-                @keydown.tab="open = false"
+                @keydown="onPanelKeydown"
             >
                 <!-- The field's own focus indication, on the wrapper because the input draws no
                      edge of its own: `focus-within:`, inset, as `IconPicker`'s search field has
@@ -220,7 +322,7 @@ function moveFocus(delta: number): void {
                     />
                 </div>
 
-                <ul class="max-h-64 overflow-auto pt-1">
+                <ul v-if="!props.reorder" class="max-h-64 overflow-auto pt-1">
                     <li v-for="column in filtered" :key="column.key">
                         <label
                             :title="isLocked(column) ? labels.tableColumnsKeepOne : undefined"
@@ -257,12 +359,65 @@ function moveFocus(delta: number): void {
                         {{ labels.noMatches }}
                     </li>
                 </ul>
+                <ColumnMenuOrder
+                    v-else
+                    :rows="orderRows"
+                    :hidden="hiddenColumns"
+                    :matches="matches"
+                    :instructions-id="`${hintId}-order`"
+                    @reorder="onReorder"
+                    @announce="announce"
+                >
+                    <template #row="{ column }">
+                        <label
+                            :title="isLocked(column) ? labels.tableColumnsKeepOne : undefined"
+                            :class="
+                                cn(
+                                    'hover:bg-muted flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm',
+                                    (isLocked(column) || isFixed(column)) && 'cursor-not-allowed',
+                                )
+                            "
+                        >
+                            <Checkbox
+                                class="size-4 rounded"
+                                :data-testid="`column-menu-option-${column.key}`"
+                                :aria-describedby="
+                                    isFixed(column)
+                                        ? `${hintId}-fixed-${column.key}`
+                                        : isLocked(column)
+                                          ? hintId
+                                          : undefined
+                                "
+                                :model-value="isChecked(column)"
+                                :disabled="isLocked(column) || isFixed(column)"
+                                @update:model-value="(checked) => toggle(column, checked)"
+                            />
+                            <span class="min-w-0 flex-1 truncate">{{ column.label }}</span>
+                            <span
+                                v-if="column.defaultVisible === false"
+                                :data-testid="`column-menu-tag-off-${column.key}`"
+                                :title="labels.tableColumnHiddenByDefault"
+                                class="bg-muted text-muted-foreground shrink-0 rounded px-1 text-[10px] leading-4 font-medium uppercase"
+                                >{{ labels.tableColumnOff }}</span
+                            >
+                            <span
+                                v-if="isFixed(column)"
+                                :id="`${hintId}-fixed-${column.key}`"
+                                class="sr-only"
+                                >{{
+                                    formatLabel(labels.sortableListFixed, { label: column.label })
+                                }}</span
+                            >
+                        </label>
+                    </template>
+                </ColumnMenuOrder>
                 <!-- The reason a locked row cannot be unchecked, for a reader who never hovers. -->
                 <span v-if="visibleToggleableCount <= 1" :id="hintId" class="sr-only">{{
                     labels.tableColumnsKeepOne
                 }}</span>
 
                 <div
+                    v-if="!props.reorder"
                     class="border-border -mx-2 -mb-2 mt-1 flex items-center justify-between gap-2 border-t px-2.5 py-1.5 text-xs"
                 >
                     <button
@@ -281,6 +436,47 @@ function moveFocus(delta: number): void {
                     >
                         {{ labels.reset }}
                     </button>
+                </div>
+                <div
+                    v-else
+                    class="border-border -mx-2 -mb-2 mt-1 flex items-center justify-between gap-2 border-t px-2.5 py-1.5 text-xs"
+                >
+                    <button
+                        type="button"
+                        data-testid="column-menu-show-all"
+                        class="text-primary-on-wash focus-visible:ring-ring focus-visible:ring-offset-background rounded font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                        @click="showAll"
+                    >
+                        {{ labels.tableColumnsShowAll }}
+                    </button>
+                    <button
+                        v-if="orderDiffers"
+                        type="button"
+                        data-testid="column-menu-reset-order"
+                        class="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                        @click="resetOrder"
+                    >
+                        {{ labels.tableColumnsResetOrder }}
+                    </button>
+                    <button
+                        type="button"
+                        data-testid="column-menu-reset"
+                        class="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                        @click="emit('reset')"
+                    >
+                        {{ labels.reset }}
+                    </button>
+                    <span :id="`${hintId}-order`" class="sr-only">{{
+                        labels.sortableListInstructions
+                    }}</span>
+                    <span
+                        data-slot="column-menu-live"
+                        role="status"
+                        aria-live="polite"
+                        aria-atomic="true"
+                        class="sr-only"
+                        >{{ announcement }}</span
+                    >
                 </div>
             </div>
         </template>

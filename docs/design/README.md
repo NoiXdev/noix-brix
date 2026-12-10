@@ -4961,3 +4961,45 @@ rules are `--border`, recorded under 3:1 like every resting edge. No contract en
   of its own, so stored tables read differently in the two (`docs/residuals.md`).
 - **A link has no 2px radius** (the mockup's `a`), because the editor's link rule has none.
 - **A caption is not styled**: the mockup draws none.
+
+## Column menu: reordering the visible columns (2026-12-10)
+
+The owner approved the design on 2026-12-10 from a sketch of two states: the menu at rest, with a
+grip before each row, and one row carried, with a 2px `--primary` edge and a drop line.
+`ColumnMenu`'s `reorder` (off by default; `DataTable`'s `columnReorder` passes it on) lists the
+visible columns in the order of `visibleKeys`, then the hidden ones in definition order. A visible
+row has the sortable list's handle before its checkbox (`h-7 w-6`, the grip in
+`--muted-foreground`), an `alwaysVisible` column is listed first as a checked row that cannot be
+toggled with the lock in the handle's place, and a hidden row draws a blank of the handle's width.
+The carry is the sortable list's, by the keys and by a pointer (a ghost at 40%, a copy under the
+pointer, the 2px `--primary` drop line), in its words; "Reset order" (`tableColumnsResetOrder`,
+"Reihenfolge zurücksetzen") is drawn beside "Show all" while the order differs from the definition
+order. The grip and the lock are `--muted-foreground` against `--popover` (4.74 at worst,
+kingfisher light) and the carried row's edge and the drop line `--primary` against `--popover`
+(5.79 at worst, noix light): both enforced indicator entries, whose sites now name the menu. No
+entry was added. Without `reorder` the panel is byte for byte what it was
+(`ColumnMenuOrder.test.*`, the pin taken from the component before the change).
+
+**Where it departs from the sketch, or settles what it left open.**
+
+- **The handle's focus ring is inset**, the recipe's third kind: the panel scrolls, and the list
+  scrolls inside it, so the outset ring and gap the sortable list's handle draws would be clipped.
+- **A row is the menu's 28px row**, not the sortable list's 40px, and takes no rule between rows,
+  as the sortable list draws none in a popover.
+- **The hint sits under the lists inside the panel** (`px-2 pt-1.5`), above the foot, rather than
+  the sortable list's `mt-2` under a free-standing list.
+- **"Reset order" sits between "Show all" and "Reset"**: the foot spreads its buttons, and the
+  sketch drew it beside "Show all". It is the reset's muted ink, not the show-all's.
+- **The always-visible columns go first in what is written, too.** A drop and "Reset order" emit
+  the `alwaysVisible` keys that were present first, then the others, so the table draws what the
+  menu lists even where `visibleKeys` named a fixed column further down.
+- **Tab drops, then closes the panel**: the carried-item rule lets the browser move on after Tab,
+  and in this panel moving on is closing it, as Tab always does there.
+- **The focus model is the panel's arrows**: a handle is reached by ArrowDown and ArrowUp, before
+  its row's checkbox, and is no other kind of stop. While a column is carried the arrows on its
+  handle move the column; the panel leaves an arrow the handle cancelled alone.
+- **While the search field holds text** the matching rows are drawn as the menu draws them without
+  `reorder`, in the menu's order and with no handle and no blank, and typing puts a carry back.
+- **The live region and the instructions are in the foot**, so they outlast the search text.
+- **A table whose visible keys are unbound** holds the order the menu gives beside its visible
+  columns, and its reset forgets it.
