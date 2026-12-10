@@ -81,8 +81,11 @@ only if the target is not inside a lower stacking context: a target inside an el
 rung, whatever their own. In place (`null`), every ancestor with `overflow: hidden` clips the
 overlay, and invariant 10's clipping returns for every overlay, not only the appearance picker's
 panel. A `fixed` overlay drawn in place or in a target inside a transformed or filtered element is
-placed against that element, not the viewport. Nothing here promises a rotated, scaled or otherwise
-transformed container: that is not verified (`docs/residuals.md`).
+placed against that element, not the viewport. Measured in Chromium on the popover panel only
+(`docs/residuals.md`): a translated or uniformly scaled container places the panel correctly, the
+gap scaling with it; a rotated one does not, with a target and in place, in both packages, because
+Floating UI models a transformed ancestor as a translation and an axis-aligned scale. Nothing here
+promises a rotated container, and no other shell has been measured under a transform.
 
 ## Consequence
 

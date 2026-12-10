@@ -154,8 +154,9 @@ nothing names a target. Three sentences replace it for the other cases:
 - **In place, invariant 10's clipping returns**: every ancestor with `overflow: hidden` clips the
   overlay, as it clips the appearance picker's panel without `portal`.
 
-The scale itself does not change, and `stacking.test.ts` is untouched. A rotated or scaled
-container is not promised (`docs/residuals.md`).
+The scale itself does not change, and `stacking.test.ts` is untouched. A rotated container is not
+promised: measured on the popover panel, it misplaces the panel, while a translated or uniformly
+scaled one places it correctly (`docs/residuals.md`).
 
 ## Consequence
 

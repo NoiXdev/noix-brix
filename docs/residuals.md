@@ -4912,12 +4912,37 @@ ADR 0030 records the decision; these are what it leaves open.
   tooltip, toast, flyout, blocking screen or mention list drawn into a target or in place has been
   looked at in any theme. Everything else is jsdom, in both packages
   (`lib/portalTarget.pin.test.*`, `portalTarget.test.*`).
-- **A rotated, scaled or otherwise transformed container is not verified, and nothing promises
-  it.** A `fixed` overlay drawn into or in place under a transformed or filtered element is placed
-  against that element; how the engines' positioning (floating-ui under reka and Radix), the
-  mention list's absolute position and the React row actions' fixed cursor anchor land there has
-  not been measured. **Repair:** a playground page with a transformed frame, measured in each
-  engine, before any sentence promises it.
+- **A transformed container: translation and uniform scale place correctly, rotation does not.**
+  Measured on 2026-12-10 in Chromium only, on the popover panel only, on both playgrounds'
+  popover panel page ("Drawn into a frame, or in place"), with `transform` set on the frame
+  (`#repair-bench-frame`) and on the section that holds both triggers and the frame. Vue and React
+  gave the same picture:
+  - `translate(40px, 20px)` on the frame: the panel 4px under its trigger, aligned.
+  - `scale(0.75)` and `scale(1.5)` on the frame, `scale(0.8)` on the section: the panel under its
+    trigger and aligned; the 4px gap scales with the container (3px at 0.75 and 0.8, 6-7px at 1.5).
+  - `rotate(180deg)` on the frame alone (the trigger not rotated): the panel about 500px to the
+    side of its trigger. On the section (trigger and panel both rotated): 400-590px away from its
+    trigger, for the target's panel and for the in-place (`null`) panel alike.
+  - `rotate(90deg)` on the frame alone: the panel far off screen, about 3700px above. On the
+    section: drawn 26-144px past the trigger along the screen's vertical axis, instead of beside
+    it where the rotated "below" is, for both panels.
+
+  **Why:** both engines place with Floating UI (`@floating-ui/dom` under reka and Radix), which
+  reads `getBoundingClientRect()` and models a transformed offset parent as a translation and an
+  axis-aligned scale only (`getScale` divides the bounding box by the CSS size). Under rotation
+  the bounding box is the rotated element's axis-aligned hull, so the scale and the origin are
+  wrong and the offsets it writes are applied in the rotated frame. **A fix** would be a custom
+  Floating UI `platform` that maps the reference rect into the offset parent's own coordinates
+  through the inverse of the accumulated `DOMMatrix` of its ancestors' transforms. Neither engine's
+  popper (reka-ui 2.12, `@radix-ui/react-popper` 1.4) passes a `platform` through, so it would mean
+  patching the engines or placing the panels without them; nothing in either package does that
+  today, and nothing promises a rotated container. **Not measured:** any other shell (dialog, menus, select list,
+  tooltip, toast, date field's calendar, navigation flyout, blocking screen), the mention list's
+  absolute position, the React row actions' fixed cursor anchor, a skew or a non-uniform scale,
+  and any browser other than Chromium. The playground's popover panel page now carries a section
+  that draws a dialog, a menu, a select list and a tooltip into a framed target and in place
+  (`#portal-bench-target`, `#portal-bench-in-place`), to measure them on.
+
 - **A target inside a lower stacking context ranks every overlay in it by that context**, which
   ADR 0018's amendment states; whether a host's frame is one is the host's to know, and no gate
   can see it.
