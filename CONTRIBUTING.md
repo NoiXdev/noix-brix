@@ -78,7 +78,8 @@ matter more here than the count:
 ## The component reference
 
 A change to a component's public API or to its doc comments regenerates `docs/api/` in the
-same commit (`pnpm api`; `pnpm api:check` fails on a stale file). The same holds for every other
+same commit (`pnpm api`; `pnpm api:check` fails on a stale file, and on a component with no
+docblock directly above its declaration). The same holds for every other
 runtime export of the two component packages, a function, a hook or a constant: `pnpm api` writes
 them to `docs/api/reference/functions.json`, each described by the first paragraph of the docblock
 at its declaration, and `pnpm api:check` also fails on one with no docblock and on an export that

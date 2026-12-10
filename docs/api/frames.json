@@ -208,7 +208,7 @@
         "name": "FrameSidebar",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "The sidebar frame: a top bar over a navigation column beside a scrolling content region.",
         "domTarget": null,
         "props": [
           {

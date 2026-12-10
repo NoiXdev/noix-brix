@@ -1374,6 +1374,9 @@ function createCropSession() {
     };
 }
 
+/** "Use as is"'s hint while the picture is turned or mirrored: a line under the footer's buttons. */
+const ORIGINAL_HINT_SHOWN = 'text-muted-foreground order-last basis-full text-end text-xs';
+
 /**
  * A modal that crops, rotates, flips and zooms an image and hands the result back as a File.
  * Controlled: `open` and `src` in, `onApply` (with the cropped file) and `onCancel` out. Pressing
@@ -1532,9 +1535,6 @@ function createCropSession() {
  * `Dialog` keeps its own `data-testid="dialog-close"` on the X; the other controls carry
  * `crop-*` ids.
  */
-/** "Use as is"'s hint while the picture is turned or mirrored: a line under the footer's buttons. */
-const ORIGINAL_HINT_SHOWN = 'text-muted-foreground order-last basis-full text-end text-xs';
-
 export function ImageCropDialog({
     open,
     src,

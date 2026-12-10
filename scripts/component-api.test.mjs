@@ -21,6 +21,7 @@ import {
     emptyDescriptions,
     exampleGaps,
     MAX_EXAMPLE_LINES,
+    missingComponentDescriptions,
     missingSummaries,
     moduleExports,
     orderProps,
@@ -521,6 +522,51 @@ describe('componentApi, over the fixture tree', () => {
     });
 });
 
+describe('missingComponentDescriptions: a component with nothing under its name', () => {
+    it("passes the fixture's components, each of which has a docblock", () => {
+        assert.deepEqual(missingComponentDescriptions(api), []);
+    });
+
+    it('names an empty or blank description per package, and where to write one', () => {
+        const family = (description) => ({
+            'bell-toggle': {
+                ...bell,
+                react: { ...bell.react, components: [{ ...reactBell, description }] },
+            },
+        });
+        for (const blank of ['', '  \n ']) {
+            assert.deepEqual(
+                missingComponentDescriptions(family(blank)).map((line) =>
+                    line.replace(/\. .*/s, '.'),
+                ),
+                ['bell-toggle: react BellToggle has no description.'],
+            );
+        }
+        assert.deepEqual(missingComponentDescriptions(family('Rings once.')), []);
+    });
+
+    it('fails the check when a docblock is parted from its component by a statement', () => {
+        const root = fixtureCopy();
+        const file = join(root, 'packages/react/src/components/part-list/PartList.tsx');
+        writeFileSync(
+            file,
+            readFileSync(file, 'utf8').replace(
+                'export function PartList',
+                "const SHELF = 'grid';\n\nexport function PartList",
+            ),
+        );
+        const out = scratch('component-api-cli-');
+        const cli = fileURLToPath(new URL('./component-api.mjs', import.meta.url));
+        const run = (...args) =>
+            spawnSync(process.execPath, [cli, '--root', root, ...args], { encoding: 'utf8' });
+        run('--out', out);
+        const checked = run('--check', '--out', out);
+        assert.equal(checked.status, 1);
+        assert.match(checked.stderr, /part-list: react PartList has no description/);
+        assert.doesNotMatch(checked.stderr, /part-list: vue PartList/);
+    });
+});
+
 describe('playgroundTable (Review Focus 1)', () => {
     it('refuses a React path that is not a route of the React playground', () => {
         const copy = fixtureCopy();
@@ -888,6 +934,16 @@ describe('the committed API files', () => {
             ]),
         );
         assert.deepEqual(docsGaps(committed, repoRoot), []);
+    });
+
+    it('describe every component, in both packages', () => {
+        const committed = Object.fromEntries(
+            familyFiles().map((name) => [
+                name.replace(/\.json$/, ''),
+                JSON.parse(readFileSync(resolve(repoRoot, 'docs/api', name), 'utf8')),
+            ]),
+        );
+        assert.deepEqual(missingComponentDescriptions(committed), []);
     });
 
     it('give each subpath door the optional peers its graph reaches, type imports included', () => {

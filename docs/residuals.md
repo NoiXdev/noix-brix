@@ -4667,9 +4667,6 @@ never read as saying anything about the scripts.
   window of the unread, which a narrowing filter chip makes false.
 - **`seeAll` goes with the foot sentence** (owner item): with no unread row listed the sentence is
   not drawn, and the link to every notification with it, in both packages.
-- **An empty component description passes `api:check`**, which only compares the data with the
-  source. A guard would fail today on React `FrameSidebar` as well, whose description is empty, so
-  it was not added in the tabs fix round.
 
 ## SearchSelect: the mark, the unavailable value and the tree additions
 

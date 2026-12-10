@@ -29,6 +29,15 @@ export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
     contentRef?: Ref<HTMLDivElement | null>;
 };
 
+/** Each box's maximum width, as a class: the figure stays readable off the rendered element. */
+const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
+/**
+ * The box `preference` draws: capped only under the reader's `boxed`, and at least the region's
+ * height, so an `h-full` slot root fills the region.
+ */
+const BOX_FOLLOWS =
+    'mx-auto grid min-h-full w-full grid-cols-1 in-data-[brix-content-width=boxed]:max-w-[1152px]';
+
 /**
  * The sidebar frame: a top bar over a navigation column beside a scrolling content region.
  *
@@ -130,15 +139,6 @@ export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
  * than the region grows the box and scrolls in the region as before. Two root nodes in the slot
  * stack as two rows of that column and share the height left over, as in the navigation region.
  */
-/** Each box's maximum width, as a class: the figure stays readable off the rendered element. */
-const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
-/**
- * The box `preference` draws: capped only under the reader's `boxed`, and at least the region's
- * height, so an `h-full` slot root fills the region.
- */
-const BOX_FOLLOWS =
-    'mx-auto grid min-h-full w-full grid-cols-1 in-data-[brix-content-width=boxed]:max-w-[1152px]';
-
 export function FrameSidebar({
     bar,
     nav,

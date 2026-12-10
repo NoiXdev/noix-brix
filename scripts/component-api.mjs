@@ -14,6 +14,8 @@ import { withoutComments } from './source-comments.mjs';
 // Both also fail on a family the docs repository cannot take (`docsGaps`): one with no summary,
 // or with no page in a component group of the Vue playground catalogue. That repository's sync
 // refuses either and then copies nothing at all; a family with no React port is fine.
+// `api:check` also fails on a public component, in either package, whose description is empty
+// (`missingComponentDescriptions`): the reference would print it with nothing under its name.
 //
 // WHAT A FAMILY IS, and which families are ported, is what `family-facts.mjs` and
 // `parity-check.mjs` say: a directory of `packages/<framework>/src/components/` that the
@@ -1773,6 +1775,29 @@ export function docsGaps(api, root) {
     return out;
 }
 
+/**
+ * Every public component whose description is empty, one line each, saying where to write one.
+ * The description is the first paragraph of the docblock directly above the component's
+ * declaration; a docblock with a statement between it and the declaration describes nothing.
+ */
+export function missingComponentDescriptions(api) {
+    const out = [];
+    for (const [family, data] of Object.entries(api)) {
+        for (const pkg of ['vue', 'react']) {
+            for (const component of data[pkg]?.components ?? []) {
+                if (typeof component.description === 'string' && component.description.trim()) {
+                    continue;
+                }
+                out.push(
+                    `${family}: ${pkg} ${component.name} has no description. Write a docblock ` +
+                        `directly above its declaration; its first paragraph is the description.`,
+                );
+            }
+        }
+    }
+    return out;
+}
+
 /** Every public prop, event and slot whose description is empty. */
 export function emptyDescriptions(api) {
     const out = [];
@@ -1887,6 +1912,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         for (const gap of exampleProblems) console.error(gap);
         const undocumented = referenceGaps(reference, root, api);
         for (const gap of undocumented) console.error(gap);
+        const undescribed = missingComponentDescriptions(api);
+        for (const gap of undescribed) console.error(gap);
         if (problems.length > 0) {
             console.error('api:check found a difference. Run `pnpm api` and commit docs/api/.');
         }
@@ -1905,11 +1932,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
                 `api:check: ${exampleProblems.length} examples missing or over ${MAX_EXAMPLE_LINES} lines.`,
             );
         }
+        if (undescribed.length > 0) {
+            console.error(`api:check: ${undescribed.length} components with no description.`);
+        }
         if (
             problems.length > 0 ||
             gaps.length > 0 ||
             undocumented.length > 0 ||
-            exampleProblems.length > 0
+            exampleProblems.length > 0 ||
+            undescribed.length > 0
         ) {
             process.exit(1);
         }

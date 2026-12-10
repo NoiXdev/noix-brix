@@ -2127,9 +2127,10 @@ code:
 - **A change to a component's public API, to what core exports, to the doc comments of either, or
   to an example regenerates the API data in the same commit.** `pnpm api` writes `docs/api/<family>.json` and
   `docs/api/reference/functions.json`, the reference for the exported functions, hooks and
-  constants. `pnpm api:check` fails in four ways: on a data file that is missing, stale or has no
+  constants. `pnpm api:check` fails in five ways: on a data file that is missing, stale or has no
   family in the source; on a family the docs repository refuses (no summary, no catalogue place);
-  on a functions entry with no description or a runtime export of a barrel or a subpath door
+  on a component, in either package, with no description (a docblock parted from its
+  declaration by a statement describes nothing); on a functions entry with no description or a runtime export of a barrel or a subpath door
   that neither data set documents; and on a usage example: a family with no example in a package it
   is ported to, or one longer than 40 lines. A new family gets its "Docs" link on both playgrounds' family pages by
   having a JSON file, with nothing to add by hand. The slice that changes the data also runs
