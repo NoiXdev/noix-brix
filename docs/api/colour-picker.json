@@ -200,7 +200,7 @@
             "name": "required",
             "type": "boolean",
             "required": false,
-            "default": "false",
+            "default": null,
             "description": "Marks the field as required.",
             "kind": "prop",
             "source": "brix"
@@ -209,7 +209,7 @@
             "name": "disabled",
             "type": "boolean",
             "required": false,
-            "default": "false",
+            "default": null,
             "description": "Greys the field out; the panel does not open.",
             "kind": "prop",
             "source": "brix"
@@ -254,7 +254,7 @@
             "name": "hexCase",
             "type": "HexCase",
             "required": false,
-            "default": "'upper'",
+            "default": null,
             "description": "How a picked colour is written: `'upper'` (`#RRGGBB`), `'lower'` (`#rrggbb`) or `'preserve'` (a swatch exactly as the palette spells it, a typed hex as typed). `'upper'` by default.",
             "kind": "prop",
             "source": "brix"

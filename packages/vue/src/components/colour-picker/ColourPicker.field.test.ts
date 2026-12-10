@@ -46,6 +46,20 @@ function mountInField(
     return { wrapper, fieldProps, pickerProps };
 }
 
+/** A picker inside a `FormField` with the field's `attrs` bound on it as well, as its docblock shows. */
+function mountBound(field: Record<string, unknown>, picker: Record<string, unknown> = {}) {
+    return mount(
+        defineComponent({
+            setup: () => () =>
+                h(FormField, field, {
+                    default: ({ attrs }: { attrs: Record<string, unknown> }) =>
+                        h(ColourPicker, { ...attrs, ...picker }),
+                }),
+        }),
+        { attachTo: document.body },
+    );
+}
+
 const box = () => document.querySelector<HTMLElement>('[data-slot="input"]')!;
 const trigger = () => document.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
 const occurrences = (text: string) => document.body.textContent!.split(text).length - 1;
@@ -243,5 +257,25 @@ describe('ColourPicker inside a form field', () => {
         escape();
         await flushPromises();
         expect(open.value).toBe(false);
+    });
+
+    it("wires once when the field's attrs are bound as well", () => {
+        mountBound({
+            label: 'Frame colour',
+            required: true,
+            hint: 'Shown on the job card',
+            error: 'Choose a colour',
+        });
+        const label = document.querySelector('label')!;
+        const id = trigger().id;
+        const tokens = trigger().getAttribute('aria-describedby')!.split(' ');
+        expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
+        expect(label.getAttribute('for')).toBe(id);
+        expect(new Set(tokens).size).toBe(tokens.length);
+        expect(tokens.slice(-2)).toEqual([`${id}-hint`, `${id}-error`]);
+        expect(trigger().getAttribute('aria-labelledby')).toBeNull();
+        expect(trigger().getAttribute('aria-label')).toBe('Choose a colour, Frame colour');
+        expect(trigger().getAttribute('aria-invalid')).toBe('true');
+        expect(trigger().getAttribute('aria-required')).toBe('true');
     });
 });

@@ -39,6 +39,16 @@ function inField(
 ) {
     return render(<FormField {...field}>{() => <ColourPicker {...picker} />}</FormField>);
 }
+
+/** A picker inside a `FormField` with the field's `attrs` spread on it as well, as its docblock shows. */
+function bound(
+    field: Omit<FormFieldProps, 'children'>,
+    picker: ComponentProps<typeof ColourPicker> = {},
+) {
+    return render(
+        <FormField {...field}>{(f) => <ColourPicker {...f.attrs} {...picker} />}</FormField>,
+    );
+}
 const box = () => document.querySelector<HTMLElement>('[data-slot="input"]')!;
 const trigger = () => document.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
 const occurrences = (text: string) => document.body.textContent!.split(text).length - 1;
@@ -231,5 +241,25 @@ describe('ColourPicker inside a form field', () => {
         fireEvent.keyDown(trigger(), { key: 'Escape' });
         await settle();
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it("wires once when the field's attrs are bound as well", () => {
+        bound({
+            label: 'Frame colour',
+            required: true,
+            hint: 'Shown on the job card',
+            error: 'Choose a colour',
+        });
+        const label = document.querySelector('label')!;
+        const id = trigger().id;
+        const tokens = trigger().getAttribute('aria-describedby')!.split(' ');
+        expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
+        expect(label.getAttribute('for')).toBe(id);
+        expect(new Set(tokens).size).toBe(tokens.length);
+        expect(tokens.slice(-2)).toEqual([`${id}-hint`, `${id}-error`]);
+        expect(trigger().getAttribute('aria-labelledby')).toBeNull();
+        expect(trigger().getAttribute('aria-label')).toBe('Choose a colour, Frame colour');
+        expect(trigger().getAttribute('aria-invalid')).toBe('true');
+        expect(trigger().getAttribute('aria-required')).toBe('true');
     });
 });
