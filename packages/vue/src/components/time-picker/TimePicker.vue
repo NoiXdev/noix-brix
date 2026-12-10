@@ -65,9 +65,11 @@ const READ_TYPED_TIMES = true;
  * KEYBOARD. Both columns hold ONE tab stop between them, on the option in force (the hour,
  * or 08 when nothing is chosen: the earliest hour a day usually starts, rather than midnight),
  * and every other option is `tabindex="-1"`, so Tab never walks twenty-four hours and four
- * minutes. There is no second stop to move to and the panel has no trap of its own: the engine's
- * focus loop takes Tab and Shift+Tab on that stop, focus stays on it and the panel stays open
- * (Escape closes it). Up and Down, PageUp and PageDown, Home and End move
+ * minutes. Without `footer` there is no second stop to move to and the panel has no trap of its
+ * own: the engine's focus loop takes Tab and Shift+Tab on that stop, focus stays on it and the
+ * panel stays open (Escape closes it). With `footer` Clear and Done follow it (Done alone on a
+ * required field), so Tab from the column is the browser's own move and the loop takes Tab only
+ * on Done and Shift+Tab only on the column's stop. Up and Down, PageUp and PageDown, Home and End move
  * within a column; Left and Right cross to the other. Moving picks nothing: Enter or Space on
  * the focused option does, through its own click.
  *
@@ -616,12 +618,11 @@ const OPTION =
                         </div>
                     </div>
                     <div
-                        v-for="(on, at) in props.footer ? [true] : []"
-                        :key="at"
+                        v-if="props.footer"
                         class="border-border mt-2 flex items-center justify-between border-t pt-2"
                     >
                         <button
-                            v-if="on && !props.required"
+                            v-if="!props.required"
                             type="button"
                             :class="
                                 cn(FOOTER_BUTTON, 'text-muted-foreground hover:text-foreground')

@@ -697,13 +697,16 @@ describe('TimePicker typed forms on Enter and blur', () => {
             expect(panel()!.querySelectorAll('button:not([role="option"])')).toHaveLength(0);
         });
 
-        it('draws the panel it drew without the prop', async () => {
+        // The panel's markup without `footer` is BASE's but for one `<!--v-if-->`, the comment an
+        // unrendered `v-if` leaves where the footer would be; a comment is not drawn and no
+        // assistive technology reads it.
+        it('draws the panel it drew without the prop, beside the empty footer comment', async () => {
             mountPicker({ modelValue: '14:30' });
             await open();
             const html = panel()!.innerHTML;
             expect(html.length).toBeGreaterThan(0);
             expect(html.replace(/>\s*(\d\d)\s*</g, '>$1<').slice(-600)).toMatchInlineSnapshot(
-                `"olors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">30</button><button type="button" role="option" data-value="45" aria-selected="false" tabindex="-1" class="text-foreground hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:hover:bg-primary block w-full rounded-[calc(var(--radius)-6px)] px-2 py-[5px] text-left text-sm tabular-nums transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">45</button></div></div></div>"`,
+                `"ne-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">30</button><button type="button" role="option" data-value="45" aria-selected="false" tabindex="-1" class="text-foreground hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:hover:bg-primary block w-full rounded-[calc(var(--radius)-6px)] px-2 py-[5px] text-left text-sm tabular-nums transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">45</button></div></div></div><!--v-if-->"`,
             );
         });
 
@@ -715,6 +718,25 @@ describe('TimePicker typed forms on Enter and blur', () => {
             expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual(['']);
             expect(panel()).toBeNull();
             expect(document.activeElement).toBe(input(wrapper).element);
+        });
+
+        it('emits nothing for Clear on a field that is already empty', async () => {
+            const wrapper = mountPicker({ footer: true, modelValue: '' });
+            await open();
+            clear()!.click();
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(panel()).toBeNull();
+        });
+
+        it('wipes a half-typed time with Clear', async () => {
+            const wrapper = mountPicker({ footer: true, modelValue: '14:30' });
+            await input(wrapper).setValue('9:4');
+            await open();
+            clear()!.click();
+            await flushPromises();
+            expect((input(wrapper).element as HTMLInputElement).value).toBe('');
+            expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual(['']);
         });
 
         it('closes with Done, focuses the input and emits nothing', async () => {

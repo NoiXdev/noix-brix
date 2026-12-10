@@ -1177,6 +1177,25 @@ describe('TimePicker typed forms on Enter and blur', () => {
             expect(document.activeElement).toBe(input());
         });
 
+        it('reports nothing for Clear on a field that is already empty', async () => {
+            const { emitted } = mountPicker({ footer: true, value: '' });
+            await open();
+            fireEvent.click(button('Clear')!);
+            await settle();
+            expect(emitted).toEqual([]);
+            expect(panel()).toBeNull();
+        });
+
+        it('wipes a half-typed time with Clear', async () => {
+            const { emitted } = mountPicker({ footer: true, value: '14:30' });
+            fireEvent.change(input(), { target: { value: '9:4' } });
+            await open();
+            fireEvent.click(button('Clear')!);
+            await settle();
+            expect(input().value).toBe('');
+            expect(emitted.at(-1)).toBe('');
+        });
+
         it('closes with Done, focuses the input and reports nothing', async () => {
             const { emitted } = mountPicker({ footer: true, value: '14:30' });
             await open();

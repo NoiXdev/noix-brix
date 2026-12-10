@@ -159,8 +159,10 @@ const HOURS = hourOptions();
  * or 08 when nothing is chosen: the earliest hour a day usually starts, rather than midnight),
  * and every other option is `tabIndex={-1}`, so Tab does not walk twenty-four hours and four
  * minutes. The panel has no focus trap, and what Tab does there is the engine's loop, as in the
- * Vue family (probed): with a single stop, Tab and Shift+Tab are taken, focus stays on it and the
- * panel stays open. Up and Down, PageUp and PageDown, Home and End move within a column; Left and
+ * Vue family (probed): without `footer`, the single stop, Tab and Shift+Tab are taken, focus
+ * stays on it and the panel stays open. With `footer` Clear and Done follow it (Done alone on a
+ * required field), so Tab from the column is the browser's own move and the loop takes Tab only
+ * on Done and Shift+Tab only on the column's stop. Up and Down, PageUp and PageDown, Home and End move within a column; Left and
  * Right cross to the other. Moving picks nothing: Enter or Space on the focused option does,
  * through its own click. Escape closes the panel and nothing behind it, and focus returns to the
  * clock button.

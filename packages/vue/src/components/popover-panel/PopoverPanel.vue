@@ -61,7 +61,9 @@ import EngineChild, { splitForContent } from '../../lib/EngineChild.vue';
  * - No tab stop of its own, and no focus trap. Whatever the family puts in `panel` decides how
  *   many stops there are: a grid keeps one (a roving tabindex, `tabindex="-1"` on all but the
  *   current cell). The engine's focus scope loops Tab inside the panel: on a panel with one
- *   stop, Tab and Shift+Tab are taken and focus stays there (`TimePicker`'s suite pins it), and
+ *   stop, Tab and Shift+Tab are taken and focus stays there (`TimePicker` without `footer`; its
+ *   suite pins it), on a panel with several the loop takes Tab on the last and Shift+Tab on the
+ *   first (`TimePicker` with `footer`), and
  *   a family that wants Tab to close the panel handles the key itself (`FilterCheckMenu`).
  * - Escape closes it and focus returns to the trigger. `disabled` keeps it shut however the
  *   open state is driven.

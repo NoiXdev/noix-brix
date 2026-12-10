@@ -122,7 +122,10 @@ function without(props: object, names: readonly string[]): Record<string, unknow
  *   overlays swallowing each other's clicks; a click outside closes the panel and reaches
  *   whatever it landed on.
  * - No tab stop of its own, and no trap. Whatever the family puts in `panel` decides how many
- *   stops there are.
+ *   stops there are. The engine's focus scope loops Tab inside the panel: on a panel with one
+ *   stop (`TimePicker` without `footer`) Tab and Shift+Tab are taken and focus stays there; on a
+ *   panel with several (`TimePicker` with `footer`) it takes Tab on the last and Shift+Tab on
+ *   the first.
  * - Escape closes it and focus returns to the trigger. `disabled` keeps it shut however the
  *   open state is driven.
  * - Its events stop at the panel. React hands an event along the component tree, and the panel
