@@ -1,5 +1,12 @@
-import { useEffect, useRef } from 'react';
-import type { ComponentPropsWithRef, ElementType, FocusEvent, MouseEvent, ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type {
+    CSSProperties,
+    ComponentPropsWithRef,
+    ElementType,
+    FocusEvent,
+    MouseEvent,
+    ReactNode,
+} from 'react';
 import { Tabs as TabsPrimitive } from 'radix-ui';
 import type { BreakpointName } from '@noix-dev/brix-core';
 import { CaretGlyph } from '../../lib/CaretGlyph';
@@ -10,6 +17,7 @@ import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useControllableState } from '../../lib/useControllableState';
 import { Badge, stateToneClasses } from '../badge';
 import { Button } from '../button';
+import { CheckIcon } from '../icon';
 import {
     MenuContent,
     MenuItem,
@@ -169,9 +177,23 @@ const FOCUS_RING =
  * label and count, named by the label and the count's accessible text. Its rows are radio rows, or
  * link rows with `kind="links"` (handed to `onNavigate` as the bar's links are), each count as the
  * row's hint; choosing one calls `onValueChange` with the source the press had and hands focus
- * back to the button. Below the breakpoint the panels are plain regions, the current one shown.
- * One branch renders. Where `matchMedia` is missing (a server, jsdom) the bar is drawn.
+ * back to the button. A link row closes the menu as it is followed, also when `onNavigate`
+ * cancels the event, and the current one carries a tick. A row's hint is what the bar draws
+ * (`countLabel`, else the count, `<cap>+` above the cap) with the full number read in its place.
+ * The button takes the full width and the menu its width. Only the strip and the menu button swap
+ * at the breakpoint: the root and the panels are one tree in both forms, so crossing it never
+ * remounts a panel (a typed value and the focus inside it stay), and below it each panel is still
+ * a `tabpanel`, named by the menu button. Where `matchMedia` is missing (a server, jsdom) the bar
+ * is drawn.
  */
+/** Counts the menu buttons drawn, for an id that moves no generated id of the library. */
+let menuSeq = 0;
+
+/** The menu's own width alias, set where the library declares the trigger's width. */
+const TRIGGER_WIDTH = {
+    '--reka-dropdown-menu-trigger-width': 'var(--radix-dropdown-menu-trigger-width)',
+} as CSSProperties;
+
 export function Tabs({
     items,
     value,
@@ -227,6 +249,11 @@ export function Tabs({
     }, [links, items]);
 
     const pill = variant === 'pill';
+    // The menu button's id, which names the panels while the bar is a menu. A counter of its own,
+    // not `useId()`: that would move the library's generated ids in every existing bar. The menu
+    // is drawn on the client only (the server draws the bar), so no hydration has to agree.
+    const [menuId] = useState(() => `brix-tabs-menu-${++menuSeq}`);
+    const [menuOpen, setMenuOpen] = useState(false);
     const listClass = pill
         ? 'flex flex-wrap gap-1'
         : overflow === 'wrap'
@@ -278,10 +305,9 @@ export function Tabs({
 
     // One tree for both kinds, so the classes are written once: a link bar swaps the library's
     // parts for a plain root, a `nav` and anchors, and draws no panels.
-    const Root: ElementType = links || menuMode ? 'div' : TabsPrimitive.Root;
+    const Root: ElementType = links ? 'div' : TabsPrimitive.Root;
     const List: ElementType = links ? 'nav' : TabsPrimitive.List;
-    const rootProps =
-        links || menuMode ? {} : { value: current, onValueChange: setCurrent, activationMode };
+    const rootProps = links ? {} : { value: current, onValueChange: setCurrent, activationMode };
     const listProps = links
         ? { 'data-kind': 'links' }
         : {
@@ -324,50 +350,65 @@ export function Tabs({
         : chosenCount > 0
           ? `${chosen.label}, ${countParts(chosen).read ?? countParts(chosen).shown}`
           : chosen.label;
-    const hint = (item: TabItem): ReactNode =>
-        (item.count ?? 0) > 0 ? (
-            <span className={menuItemHintClass}>
-                {countParts(item).read ?? countParts(item).shown}
-            </span>
-        ) : null;
+    /** A menu row's hint: what the bar draws, and the full text read when that differs. */
+    const hintParts = (item: TabItem): { shown: string; read: string | undefined } => {
+        const shown = item.countLabel ?? countParts(item).shown;
+        const read = item.countLabel ?? String(item.count ?? 0);
+        return { shown, read: read === shown ? undefined : read };
+    };
+    /** The visible half of a row's hint; the read half is written beside each use. */
+    const hint = (item: TabItem): ReactNode => (
+        <span
+            aria-hidden={hintParts(item).read !== undefined ? 'true' : undefined}
+            className={menuItemHintClass}
+        >
+            {hintParts(item).shown}
+        </span>
+    );
     const pick = (next: string) => {
         if (next !== current) setCurrent(next);
         else keyed.current = false;
     };
     // Below `menuBelow` the bar is one menu button; drawn only in menu mode.
     const menu = menuMode ? (
-        <MenuRoot modal={false}>
+        <MenuRoot modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
             <MenuTrigger asChild>
                 <Button
+                    id={menuId}
                     type="button"
                     variant="outline"
-                    size="sm"
                     data-testid="tabs-menu"
                     aria-label={menuName}
-                    className="self-start"
+                    className="w-full justify-between"
                 >
-                    <span>{chosen?.label}</span>
-                    {chosen && chosenCount > 0 ? (
-                        chosen.countTone ? (
-                            <span aria-hidden="true" className={TONED_COUNT_GROUND}>
-                                <span
-                                    className={cn(stateToneClasses[chosen.countTone], TONED_COUNT)}
-                                >
+                    <span className="inline-flex items-center gap-1.5">
+                        <span>{chosen?.label}</span>
+                        {chosen && chosenCount > 0 ? (
+                            chosen.countTone ? (
+                                <span aria-hidden="true" className={TONED_COUNT_GROUND}>
+                                    <span
+                                        className={cn(
+                                            stateToneClasses[chosen.countTone],
+                                            TONED_COUNT,
+                                        )}
+                                    >
+                                        {countParts(chosen).shown}
+                                    </span>
+                                </span>
+                            ) : (
+                                <span aria-hidden="true" className={countClass}>
                                     {countParts(chosen).shown}
                                 </span>
-                            </span>
-                        ) : (
-                            <span aria-hidden="true" className={countClass}>
-                                {countParts(chosen).shown}
-                            </span>
-                        )
-                    ) : null}
+                            )
+                        ) : null}
+                    </span>
                     <CaretGlyph direction="down" className="size-3.5" />
                 </Button>
             </MenuTrigger>
             <MenuContent
                 align="start"
-                className="min-w-48"
+                className="min-w-(--reka-dropdown-menu-trigger-width)"
+                style={TRIGGER_WIDTH}
                 onKeyDownCapture={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') keyed.current = true;
                 }}
@@ -375,11 +416,37 @@ export function Tabs({
                 {links ? (
                     items.map((item) => {
                         const Item: ElementType = item.to ? 'a' : 'span';
+                        const props = itemProps(item);
+                        const follow = props.onClick as
+                            ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined;
+                        const isCurrent = item.value === currentValue;
                         return (
                             <MenuItem key={item.value} asChild>
-                                <Item {...itemProps(item)} data-testid={`tabs-menu-${item.value}`}>
+                                <Item
+                                    {...props}
+                                    // The library skips its own close on a cancelled click, so a
+                                    // row `onNavigate` routed closes the menu here.
+                                    onClick={
+                                        follow
+                                            ? (event: MouseEvent<HTMLAnchorElement>) => {
+                                                  follow(event);
+                                                  if (event.defaultPrevented) setMenuOpen(false);
+                                              }
+                                            : undefined
+                                    }
+                                    data-testid={`tabs-menu-${item.value}`}
+                                    className={isCurrent ? 'pr-8' : undefined}
+                                >
+                                    {isCurrent ? (
+                                        <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
+                                            <CheckIcon />
+                                        </span>
+                                    ) : null}
                                     <span>{item.label}</span>
-                                    {hint(item)}
+                                    {(item.count ?? 0) > 0 ? hint(item) : null}
+                                    {(item.count ?? 0) > 0 && hintParts(item).read !== undefined ? (
+                                        <span className="sr-only">{hintParts(item).read}</span>
+                                    ) : null}
                                 </Item>
                             </MenuItem>
                         );
@@ -394,7 +461,10 @@ export function Tabs({
                                 onSelect={() => pick(item.value)}
                             >
                                 <span>{item.label}</span>
-                                {hint(item)}
+                                {(item.count ?? 0) > 0 ? hint(item) : null}
+                                {(item.count ?? 0) > 0 && hintParts(item).read !== undefined ? (
+                                    <span className="sr-only">{hintParts(item).read}</span>
+                                ) : null}
                             </MenuRadioItem>
                         ))}
                     </MenuRadioGroup>
@@ -402,22 +472,6 @@ export function Tabs({
             </MenuContent>
         </MenuRoot>
     ) : null;
-
-    // Below `menuBelow` the panels are plain regions, the current one shown.
-    const plainPanels = menuMode
-        ? items.map((item) => {
-              const selected = item.value === current;
-              return (
-                  <div
-                      key={item.value}
-                      data-testid={`tabpanel-${item.value}`}
-                      hidden={selected ? undefined : true}
-                  >
-                      {selected || forceMount ? panels?.[item.value] : null}
-                  </div>
-              );
-          })
-        : null;
 
     return (
         <Root {...rest} {...rootProps} className={cn('flex flex-col', className)}>
@@ -482,8 +536,7 @@ export function Tabs({
 
             {links
                 ? null
-                : (plainPanels ??
-                  items.map((item) => {
+                : items.map((item) => {
                       const selected = item.value === current;
                       return (
                           <TabsPrimitive.Content
@@ -492,12 +545,14 @@ export function Tabs({
                               data-testid={`tabpanel-${item.value}`}
                               forceMount
                               hidden={selected ? undefined : true}
+                              // No tab exists while the bar is a menu: the button names the panel.
+                              aria-labelledby={menuMode ? menuId : undefined}
                               className={FOCUS_RING}
                           >
                               {selected || forceMount ? panels?.[item.value] : null}
                           </TabsPrimitive.Content>
                       );
-                  }))}
+                  })}
         </Root>
     );
 }

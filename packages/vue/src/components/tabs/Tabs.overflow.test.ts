@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { h } from 'vue';
+import { defineComponent, h, onMounted } from 'vue';
 import Tabs from './Tabs.vue';
 import type { TabItem } from './tabItem';
 
@@ -182,5 +182,153 @@ describe('Tabs, overflow', () => {
         await wrapper.get('[data-testid="tabs-menu"]').trigger('click');
         await flushPromises();
         expect(row('checks')!.textContent).toContain('12');
+    });
+});
+
+/** A matchMedia stand-in whose answer the test flips, firing `change` like a resize. */
+function stubResizableMatchMedia(initial: boolean) {
+    let matches = initial;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal(
+        'matchMedia',
+        vi.fn((media: string) => ({
+            get matches() {
+                return matches;
+            },
+            media,
+            onchange: null,
+            addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+            removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        })),
+    );
+    return (next: boolean) => {
+        matches = next;
+        listeners.forEach((fn) => fn());
+    };
+}
+
+const links: TabItem[] = [
+    { value: 'work', label: 'Work', to: '/jobs/7/work' },
+    { value: 'alerts', label: 'Alerts', to: '/jobs/7/alerts', count: 3 },
+    { value: 'history', label: 'History', to: '/jobs/7/history', count: 120 },
+];
+
+describe('Tabs, the menu across the breakpoint', () => {
+    function mountWithField(props: Record<string, unknown> = {}) {
+        const mountsOf = { work: 0 };
+        const Field = defineComponent({
+            setup() {
+                onMounted(() => {
+                    mountsOf.work += 1;
+                });
+                return () => h('input', { 'data-testid': 'field', 'aria-label': 'Note' });
+            },
+        });
+        const wrapper = mount(Tabs, {
+            props: {
+                items: jobTabs,
+                modelValue: 'work',
+                listLabel: 'Job sections',
+                overflow: 'menu',
+                ...props,
+            },
+            slots: { work: () => h(Field) },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        return { wrapper, mountsOf };
+    }
+
+    it('mounts the active panel once on a phone', async () => {
+        stubMatchMedia(false);
+        const { mountsOf } = mountWithField();
+        await flushPromises();
+        expect(menuButton()).not.toBeNull();
+        expect(mountsOf.work).toBe(1);
+    });
+
+    it('keeps a typed value and its focus when the breakpoint is crossed, both ways', async () => {
+        const resize = stubResizableMatchMedia(true);
+        const { wrapper, mountsOf } = mountWithField();
+        await flushPromises();
+        const field = wrapper.get<HTMLInputElement>('[data-testid="field"]').element;
+        field.value = 'Brake pads';
+        field.focus();
+        resize(false);
+        await flushPromises();
+        expect(menuButton()).not.toBeNull();
+        expect(wrapper.get('[data-testid="field"]').element).toBe(field);
+        expect(field.value).toBe('Brake pads');
+        expect(document.activeElement).toBe(field);
+        resize(true);
+        await flushPromises();
+        expect(menuButton()).toBeNull();
+        expect(wrapper.get('[data-testid="field"]').element).toBe(field);
+        expect(document.activeElement).toBe(field);
+        expect(mountsOf.work).toBe(1);
+    });
+
+    it('keeps the panels tab panels, named by the menu button', async () => {
+        stubMatchMedia(false);
+        const { wrapper } = mountWithField();
+        await flushPromises();
+        const panel = wrapper.get('[data-testid="tabpanel-work"]').element;
+        expect(panel.getAttribute('role')).toBe('tabpanel');
+        const button = menuButton()!;
+        expect(button.id).not.toBe('');
+        expect(panel.getAttribute('aria-labelledby')).toBe(button.id);
+    });
+
+    it('takes the full width, the count beside the label', async () => {
+        stubMatchMedia(false);
+        mountTabs({ overflow: 'menu', modelValue: 'alerts' });
+        await flushPromises();
+        const classes = menuButton()!.className.split(' ');
+        expect(classes).toEqual(expect.arrayContaining(['w-full', 'justify-between']));
+        expect(classes).not.toContain('self-start');
+    });
+
+    it('shows the capped figure in a row, the full number read', async () => {
+        stubMatchMedia(false);
+        const wrapper = mountTabs({ overflow: 'menu', countCap: 99 });
+        await flushPromises();
+        await wrapper.get('[data-testid="tabs-menu"]').trigger('click');
+        await flushPromises();
+        const history = row('history')!;
+        const hint = history.querySelector('[aria-hidden="true"]')!;
+        expect(hint.textContent).toBe('99+');
+        expect(history.querySelector('.sr-only')!.textContent).toBe('120');
+        expect(row('checks')!.querySelector('.sr-only')).toBeNull();
+    });
+
+    it('draws a link menu: anchors, the current one ticked, and a choice closes it', async () => {
+        stubMatchMedia(false);
+        const wrapper = mountTabs({
+            overflow: 'menu',
+            kind: 'links',
+            items: links,
+            modelValue: 'alerts',
+        });
+        await flushPromises();
+        expect(menuButton()!.getAttribute('aria-label')).toBe('Alerts, 3');
+        await wrapper.get('[data-testid="tabs-menu"]').trigger('click');
+        await flushPromises();
+        const current = row('alerts')!;
+        expect(current.tagName).toBe('A');
+        expect(current.getAttribute('href')).toBe('/jobs/7/alerts');
+        expect(current.getAttribute('aria-current')).toBe('page');
+        expect(current.querySelector('svg')).not.toBeNull();
+        expect(row('work')!.querySelector('svg')).toBeNull();
+        expect(row('work')!.hasAttribute('aria-current')).toBe(false);
+        row('history')!.addEventListener('click', (event) => event.preventDefault());
+        row('history')!.click();
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(row('history')).toBeNull();
+        expect(menuButton()!.getAttribute('aria-expanded')).toBe('false');
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     });
 });

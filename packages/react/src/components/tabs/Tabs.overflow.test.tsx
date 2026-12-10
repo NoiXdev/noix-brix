@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -183,5 +183,169 @@ describe('Tabs, overflow', () => {
         expect(button.textContent).toContain('99+');
         await openMenu();
         expect(row('checks')!.textContent).toContain('12');
+    });
+});
+
+/** A matchMedia stand-in whose answer the test flips, firing `change` like a resize. */
+function stubResizableMatchMedia(initial: boolean) {
+    let matches = initial;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal(
+        'matchMedia',
+        vi.fn((media: string) => ({
+            get matches() {
+                return matches;
+            },
+            media,
+            onchange: null,
+            addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+            removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        })),
+    );
+    return (next: boolean) =>
+        act(() => {
+            matches = next;
+            listeners.forEach((fn) => fn());
+        });
+}
+
+const linkTabs: TabItem[] = [
+    { value: 'work', label: 'Work', to: '/jobs/7/work' },
+    { value: 'alerts', label: 'Alerts', to: '/jobs/7/alerts', count: 3 },
+    { value: 'history', label: 'History', to: '/jobs/7/history', count: 120 },
+];
+
+describe('Tabs, the menu across the breakpoint', () => {
+    const mounts = { work: 0 };
+    function Field() {
+        useEffect(() => {
+            mounts.work += 1;
+        }, []);
+        return <input data-testid="field" aria-label="Note" />;
+    }
+    const fieldPanels = { work: <Field /> };
+    afterEach(() => {
+        mounts.work = 0;
+    });
+
+    it('mounts the active panel once on a phone', () => {
+        stubMatchMedia(false);
+        render(
+            <Tabs
+                items={jobTabs}
+                value="work"
+                listLabel="Job sections"
+                overflow="menu"
+                panels={fieldPanels}
+            />,
+        );
+        expect(menuButton()).not.toBeNull();
+        expect(mounts.work).toBe(1);
+    });
+
+    it('keeps a typed value and its focus when the breakpoint is crossed, both ways', () => {
+        const resize = stubResizableMatchMedia(true);
+        const { container } = render(
+            <Tabs
+                items={jobTabs}
+                value="work"
+                listLabel="Job sections"
+                overflow="menu"
+                panels={fieldPanels}
+            />,
+        );
+        const field = container.querySelector<HTMLInputElement>('[data-testid="field"]')!;
+        field.value = 'Brake pads';
+        field.focus();
+        resize(false);
+        expect(menuButton()).not.toBeNull();
+        expect(container.querySelector('[data-testid="field"]')).toBe(field);
+        expect(field.value).toBe('Brake pads');
+        expect(document.activeElement).toBe(field);
+        resize(true);
+        expect(menuButton()).toBeNull();
+        expect(container.querySelector('[data-testid="field"]')).toBe(field);
+        expect(document.activeElement).toBe(field);
+        expect(mounts.work).toBe(1);
+    });
+
+    it('keeps the panels tab panels, named by the menu button', () => {
+        stubMatchMedia(false);
+        const { container } = render(
+            <Tabs
+                items={jobTabs}
+                value="work"
+                listLabel="Job sections"
+                overflow="menu"
+                panels={fieldPanels}
+            />,
+        );
+        const panel = container.querySelector('[data-testid="tabpanel-work"]')!;
+        expect(panel.getAttribute('role')).toBe('tabpanel');
+        const button = menuButton()!;
+        expect(button.id).not.toBe('');
+        expect(panel.getAttribute('aria-labelledby')).toBe(button.id);
+    });
+
+    it('takes the full width, the count beside the label', () => {
+        stubMatchMedia(false);
+        render(<Tabs items={jobTabs} value="alerts" listLabel="Job sections" overflow="menu" />);
+        const classes = menuButton()!.className.split(' ');
+        expect(classes).toEqual(expect.arrayContaining(['w-full', 'justify-between']));
+        expect(classes).not.toContain('self-start');
+    });
+
+    it('shows the capped figure in a row, the full number read', async () => {
+        stubMatchMedia(false);
+        render(
+            <Tabs
+                items={jobTabs}
+                value="work"
+                listLabel="Job sections"
+                overflow="menu"
+                countCap={99}
+            />,
+        );
+        await openMenu();
+        const history = row('history')!;
+        expect(history.querySelector('[aria-hidden="true"]')!.textContent).toBe('99+');
+        expect(history.querySelector('.sr-only')!.textContent).toBe('120');
+        expect(row('checks')!.querySelector('.sr-only')).toBeNull();
+    });
+
+    it('draws a link menu: anchors, the current one ticked, and a choice closes it', async () => {
+        stubMatchMedia(false);
+        const routed: string[] = [];
+        render(
+            <Tabs
+                items={linkTabs}
+                kind="links"
+                value="alerts"
+                listLabel="Job sections"
+                overflow="menu"
+                onNavigate={(to, event) => {
+                    event.preventDefault();
+                    routed.push(to);
+                }}
+            />,
+        );
+        expect(menuButton()!.getAttribute('aria-label')).toBe('Alerts, 3');
+        await openMenu();
+        const current = row('alerts')!;
+        expect(current.tagName).toBe('A');
+        expect(current.getAttribute('href')).toBe('/jobs/7/alerts');
+        expect(current.getAttribute('aria-current')).toBe('page');
+        expect(current.querySelector('svg')).not.toBeNull();
+        expect(row('work')!.querySelector('svg')).toBeNull();
+        expect(row('work')!.hasAttribute('aria-current')).toBe(false);
+        fireEvent.click(row('history')!, { button: 0 });
+        await settle();
+        expect(routed).toEqual(['/jobs/7/history']);
+        expect(row('history')).toBeNull();
+        expect(menuButton()!.getAttribute('aria-expanded')).toBe('false');
+        expect(document.activeElement).toBe(menuButton());
     });
 });
