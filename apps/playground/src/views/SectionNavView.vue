@@ -55,10 +55,16 @@ const form: SectionNavEntry[] = [
         <template #variants>
             <DemoBlock
                 title="A repair job"
-                :note="`The section past the line under the top bar is marked; at the page's end the last one is. Current: ${current ?? 'not computed yet'}.`"
+                :note="`The section whose heading has reached the line under the top bar is marked, and a followed section is always the marked one; at the page's end the last one is. Current: ${current ?? 'not computed yet'}.`"
             >
-                <div class="grid grid-cols-[170px_minmax(0,1fr)] items-start gap-7">
-                    <div class="sticky top-4 self-start">
+                <!-- The playground's own top bar is 48px and sticky, and writes no frame bar height,
+                     so the demo writes it: the nav's line is then 56px, the column sticks there and
+                     the sections' scroll margin is the same 56px. -->
+                <div
+                    class="grid grid-cols-[170px_minmax(0,1fr)] items-start gap-7"
+                    style="--brix-frame-bar-height: 48px"
+                >
+                    <div class="sticky top-14 self-start">
                         <SectionNav v-model:current="current" :sections="sections" />
                     </div>
                     <div class="grid gap-6">
@@ -66,7 +72,7 @@ const form: SectionNavEntry[] = [
                             v-for="section in job"
                             :id="section.id"
                             :key="section.id"
-                            class="min-h-[320px] scroll-mt-4"
+                            class="min-h-[320px] scroll-mt-14"
                         >
                             <h3 class="text-[15px] font-semibold">{{ section.label }}</h3>
                             <p class="text-muted-foreground mt-1 text-[13px]">{{ section.text }}</p>

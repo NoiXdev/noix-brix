@@ -40,10 +40,19 @@
           },
           {
             "name": "offset",
-            "type": "number",
+            "type": "number | string",
             "required": false,
             "default": "undefined",
-            "description": "The observer line, in pixels below the viewport's top. Defaults to the frame bar's height plus 8, else 8.",
+            "description": "The observer line, and where a followed section's top lands: pixels below the top of the viewport (or of `scroller`), or the name of a custom property read on the `nav` as pixels. Defaults to the frame bar's height plus 8 on the window, and 8 in a scroller.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "scroller",
+            "type": "SectionNavScroller",
+            "required": false,
+            "default": "undefined",
+            "description": "The element the sections scroll in, or a function that returns it. Defaults to the window.",
             "kind": "prop",
             "source": "brix"
           },
@@ -79,7 +88,7 @@
         "exposed": []
       }
     ],
-    "types": ["SectionNavEntry"],
+    "types": ["SectionNavEntry", "SectionNavScroller"],
     "example": "<script setup lang=\"ts\">\nimport { SectionNav, type SectionNavEntry } from '@noix-dev/brix-vue';\n\nconst sections: SectionNavEntry[] = [\n    { id: 'overview', label: 'Overview' },\n    { id: 'brakes', label: 'Brakes' },\n    {\n        id: 'drivetrain',\n        label: 'Drivetrain',\n        badge: { text: '2', tone: 'warning', label: '2 open questions' },\n    },\n];\n</script>\n\n<template>\n    <SectionNav :sections=\"sections\" />\n    <section id=\"overview\"><h2>Overview</h2></section>\n    <section id=\"brakes\"><h2>Brakes</h2></section>\n    <section id=\"drivetrain\"><h2>Drivetrain</h2></section>\n</template>\n"
   },
   "react": {
@@ -114,10 +123,19 @@
           },
           {
             "name": "offset",
-            "type": "number",
+            "type": "number | string",
             "required": false,
             "default": null,
-            "description": "The observer line, in pixels below the viewport's top. Defaults to the frame bar's height plus 8, else 8.",
+            "description": "The observer line, and where a followed section's top lands: pixels below the top of the viewport (or of `scroller`), or the name of a custom property read on the `nav` as pixels. Defaults to the frame bar's height plus 8 on the window, and 8 in a scroller.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "scroller",
+            "type": "SectionNavScroller",
+            "required": false,
+            "default": null,
+            "description": "The element the sections scroll in, or a function that returns it. Defaults to the window.",
             "kind": "prop",
             "source": "brix"
           },
@@ -164,7 +182,7 @@
         "exposed": []
       }
     ],
-    "types": ["SectionNavEntry"],
+    "types": ["SectionNavEntry", "SectionNavScroller"],
     "example": "import { SectionNav, type SectionNavEntry } from '@noix-dev/brix-react';\n\nconst sections: SectionNavEntry[] = [\n    { id: 'overview', label: 'Overview' },\n    { id: 'brakes', label: 'Brakes' },\n    {\n        id: 'drivetrain',\n        label: 'Drivetrain',\n        badge: { text: '2', tone: 'warning', label: '2 open questions' },\n    },\n];\n\nexport function Example() {\n    return (\n        <>\n            <SectionNav sections={sections} />\n            <section id=\"overview\">\n                <h2>Overview</h2>\n            </section>\n            <section id=\"brakes\">\n                <h2>Brakes</h2>\n            </section>\n            <section id=\"drivetrain\">\n                <h2>Drivetrain</h2>\n            </section>\n        </>\n    );\n}\n"
   }
 }

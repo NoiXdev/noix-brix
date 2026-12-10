@@ -45,28 +45,31 @@ const bikes = ['City bike, 2019', 'Road bike, 2023', "Two children's bikes"];
                       bikes in the main column. Below `lg` the nav moves above the content and
                       turns into its button, because both take the same breakpoint."
             >
-                <DetailLayout>
+                <!-- The playground's 48px sticky top bar writes no frame bar height, so the demo does:
+                     the column sticks and the nav's line sits 8px under it, the sections' scroll
+                     margin the same 56px. -->
+                <DetailLayout style="--brix-frame-bar-height: 48px">
                     <template #nav>
                         <SectionNav :sections="sections" />
                     </template>
                     <div class="grid gap-6">
-                        <section id="customer-contact" class="min-h-[240px] scroll-mt-4">
+                        <section id="customer-contact" class="min-h-[240px] scroll-mt-14">
                             <h3 class="mb-2 text-[15px] font-semibold">Contact</h3>
                             <DescriptionList :items="contact" :columns="3" />
                         </section>
-                        <section id="customer-bikes" class="min-h-[240px] scroll-mt-4">
+                        <section id="customer-bikes" class="min-h-[240px] scroll-mt-14">
                             <h3 class="mb-2 text-[15px] font-semibold">Bikes</h3>
                             <ul class="text-[13px]">
                                 <li v-for="bike in bikes" :key="bike">{{ bike }}</li>
                             </ul>
                         </section>
-                        <section id="customer-jobs" class="min-h-[240px] scroll-mt-4">
+                        <section id="customer-jobs" class="min-h-[240px] scroll-mt-14">
                             <h3 class="mb-2 text-[15px] font-semibold">Jobs</h3>
                             <p class="text-muted-foreground text-[13px]">
                                 #1042 Brake service, #1047 Wheel truing.
                             </p>
                         </section>
-                        <section id="customer-notes" class="min-h-[240px] scroll-mt-4">
+                        <section id="customer-notes" class="min-h-[240px] scroll-mt-14">
                             <h3 class="mb-2 text-[15px] font-semibold">Notes</h3>
                             <p class="text-muted-foreground text-[13px]">
                                 Collects on Fridays after five.

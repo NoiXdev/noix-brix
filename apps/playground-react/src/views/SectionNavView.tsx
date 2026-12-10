@@ -1,5 +1,5 @@
 import { Input, Label, SectionNav, type SectionNavEntry } from '@noix-dev/brix-react';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -53,10 +53,16 @@ export function SectionNavView() {
             variants={
                 <DemoBlock
                     title="A repair job"
-                    note={`The section past the line under the top bar is marked; at the page's end the last one is. Current: ${current ?? 'not computed yet'}.`}
+                    note={`The section whose heading has reached the line under the top bar is marked, and a followed section is always the marked one; at the page's end the last one is. Current: ${current ?? 'not computed yet'}.`}
                 >
-                    <div className="grid grid-cols-[170px_minmax(0,1fr)] items-start gap-7">
-                        <div className="sticky top-4 self-start">
+                    {/* The playground's own top bar is 48px and sticky, and writes no frame bar
+                        height, so the demo writes it: the nav's line is then 56px, the column sticks
+                        there and the sections' scroll margin is the same 56px. */}
+                    <div
+                        className="grid grid-cols-[170px_minmax(0,1fr)] items-start gap-7"
+                        style={{ '--brix-frame-bar-height': '48px' } as CSSProperties}
+                    >
+                        <div className="sticky top-14 self-start">
                             <SectionNav
                                 sections={sections}
                                 current={current}
@@ -68,7 +74,7 @@ export function SectionNavView() {
                                 <section
                                     key={section.id}
                                     id={section.id}
-                                    className="min-h-[320px] scroll-mt-4"
+                                    className="min-h-[320px] scroll-mt-14"
                                 >
                                     <h3 className="text-[15px] font-semibold">{section.label}</h3>
                                     <p className="text-muted-foreground mt-1 text-[13px]">

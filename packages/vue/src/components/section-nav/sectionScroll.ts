@@ -1,4 +1,4 @@
-import { currentSection, type BreakpointName } from '@noix-dev/brix-core';
+import { customPropertyPixels, frameBarHeight, type BreakpointName } from '@noix-dev/brix-core';
 import type { StateTone } from '../badge';
 
 /** One section an in-page navigation lists. */
@@ -17,67 +17,34 @@ export interface SectionNavEntry {
 /** The default narrow breakpoint, which `DetailLayout`'s `stackBelow` shares. */
 export const SECTION_NAV_NARROW: BreakpointName = 'lg';
 
-/** The space under the frame's bar, or under the viewport's top, the observer line sits at. */
+/**
+ * The space under the frame's bar, or under the top of the viewport or of the scroller, the
+ * observer line sits at by default.
+ */
 export const SECTION_NAV_GAP = 8;
 
-/** The page is at its end when its bottom is this close to the viewport's. */
-const END_SLACK = 2;
+/** What a nav watches its sections in: an element, a function that returns one, or the window. */
+export type SectionNavScroller = HTMLElement | (() => HTMLElement | null | undefined) | null;
 
-/** The frame bar's height, read from the custom property the frame writes, else 0. */
-export function frameBarHeight(element: Element): number {
-    const value = getComputedStyle(element).getPropertyValue('--brix-frame-bar-height');
-    const height = Number.parseFloat(value);
-    return Number.isFinite(height) ? height : 0;
-}
-
-/** Whether the page is scrolled to its end, within two pixels. */
-export function atPageEnd(): boolean {
-    const root = document.documentElement;
-    return window.innerHeight + window.scrollY >= root.scrollHeight - END_SLACK;
+/** The element `scroller` names now, or `null` for the window. */
+export function scrollerElement(scroller: SectionNavScroller | undefined): HTMLElement | null {
+    return (typeof scroller === 'function' ? scroller() : scroller) ?? null;
 }
 
 /**
- * The section in view among `sections`, as core's `currentSection` decides it. An id with no
- * element is skipped; with no element at all the answer is the first listed id (or `null`).
- * Without `IntersectionObserver`, which jsdom and the server lack, the first section that has an
- * element is current.
+ * The observer line, in pixels below the top of the viewport (or of `scroller`): `offset` when it
+ * is a number; the custom property it names, read on `element`, when it is a string; else the
+ * frame bar's height plus `SECTION_NAV_GAP` on the window, and the gap alone inside a scroller.
  */
-export function sectionInView(sections: readonly SectionNavEntry[], line: number): string | null {
-    if (typeof document === 'undefined') return sections[0]?.id ?? null;
-    const found = sections
-        .map((section) => ({ id: section.id, element: document.getElementById(section.id) }))
-        .filter((entry): entry is { id: string; element: HTMLElement } => entry.element !== null);
-    if (found.length === 0) return sections[0]?.id ?? null;
-    if (typeof IntersectionObserver === 'undefined') return found[0]!.id;
-    return currentSection(
-        found.map(({ id, element }) => ({ id, top: element.getBoundingClientRect().top })),
-        line,
-        atPageEnd(),
-    );
-}
-
-const HEADINGS = 'h1, h2, h3, h4, h5, h6';
-
-/**
- * Follows a section: scrolls its element into view (`smooth`, or `auto` under reduced motion),
- * focuses its first heading (else the element), giving it `tabindex="-1"` if it has none, and
- * replaces the hash, so Back leaves the page. Returns the element focused, or `null` when the id
- * names no element.
- */
-export function followSection(id: string): HTMLElement | null {
-    const element = document.getElementById(id);
-    if (!element) return null;
-    const reduced =
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    element.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-    const heading = element.matches(HEADINGS)
-        ? element
-        : (element.querySelector<HTMLElement>(HEADINGS) ?? element);
-    if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
-    heading.focus({ preventScroll: true });
-    history.replaceState(null, '', `#${id}`);
-    return heading;
+export function sectionLine(
+    element: Element | null,
+    offset: number | string | undefined,
+    scroller: HTMLElement | null,
+): number {
+    if (typeof offset === 'number') return offset;
+    if (!element) return SECTION_NAV_GAP;
+    if (typeof offset === 'string') return customPropertyPixels(element, offset);
+    return (scroller ? 0 : frameBarHeight(element)) + SECTION_NAV_GAP;
 }
 
 /** A primary press without modifier keys: the one a link follows in place. */
