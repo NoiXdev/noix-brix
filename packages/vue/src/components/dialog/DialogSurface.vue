@@ -9,6 +9,7 @@ import {
     DIALOG_EDGE_TRANSITION,
     DIALOG_EDGES,
     DIALOG_FULLSCREEN,
+    DIALOG_SURFACE_SAFE_AREA_TOP,
     DIALOG_HANDLE,
     DIALOG_HANDLE_ROW,
     DIALOG_SHEET,
@@ -308,7 +309,7 @@ const handleRows = (): string[] => (props.sheet ? ['handle'] : []);
 // One class set: the sheet, else the full-screen form, else the edge or the centred card.
 const geometry = (): (string | undefined)[] => {
     if (props.sheet) return [DIALOG_SHEET, DIALOG_EDGE_TRANSITION];
-    if (fullscreen.value) return [DIALOG_FULLSCREEN];
+    if (fullscreen.value) return [DIALOG_FULLSCREEN, DIALOG_SURFACE_SAFE_AREA_TOP];
     return [
         known() ? DIALOG_EDGES[props.edge!] : CENTRED,
         known() ? DIALOG_EDGE_TRANSITION : undefined,

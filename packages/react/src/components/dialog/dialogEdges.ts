@@ -84,7 +84,9 @@ export function edgeTakesWidth(edge: DialogEdge): boolean {
  * transition. `sheet` implies the bottom edge, so `edge` is ignored beside it.
  *
  * The footer of a `Dialog` in either form adds the bottom safe area, so its buttons clear a
- * phone's home indicator. The bare surface draws no footer and adds nothing.
+ * phone's home indicator. The bare surface draws no footer and adds no bottom inset; in the
+ * full-screen form it takes the top safe area as its padding (`DIALOG_SURFACE_SAFE_AREA_TOP`),
+ * which a `Dialog`'s own top padding replaces.
  */
 export const DIALOG_FULLSCREEN =
     'inset-0 h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 rounded-none ring-0';
@@ -104,3 +106,6 @@ export const DIALOG_SAFE_AREA_FOOTER = 'pb-[calc(0.75rem+env(safe-area-inset-bot
 
 /** What a `Dialog` adds in its full-screen form: the top safe area, so its header clears a notch. */
 export const DIALOG_SAFE_AREA_TOP = 'pt-[max(1.5rem,env(safe-area-inset-top))]';
+
+/** What a bare surface adds in its full-screen form: the top safe area, as its only padding. */
+export const DIALOG_SURFACE_SAFE_AREA_TOP = 'pt-[env(safe-area-inset-top)]';

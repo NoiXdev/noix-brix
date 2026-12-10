@@ -98,6 +98,7 @@ const FULLSCREEN = [
 ];
 const SAFE_AREA = 'pb-[calc(0.75rem+env(safe-area-inset-bottom))]';
 const SAFE_AREA_TOP = 'pt-[max(1.5rem,env(safe-area-inset-top))]';
+const SURFACE_SAFE_AREA_TOP = 'pt-[env(safe-area-inset-top)]';
 
 const panel = (): HTMLElement => document.querySelector<HTMLElement>('[role="dialog"]')!;
 const tokens = (): string[] => panel().className.split(/\s+/).filter(Boolean);
@@ -181,12 +182,15 @@ describe('Dialog on phones: full screen', () => {
         expect(footer().className.split(/\s+/)).toContain(SAFE_AREA);
         // The header clears the top safe area, as the footer clears the bottom one.
         expect(tokens()).toContain(SAFE_AREA_TOP);
+        // The dialog's own padding replaces the bare surface's inset, it does not add to it.
+        expect(tokens()).not.toContain(SURFACE_SAFE_AREA_TOP);
     });
 
     it('takes no top safe area on the centred card', async () => {
         stubMatchMedia([]);
         await mountJob({ fullscreenBelow: 'sm' });
         expect(tokens()).not.toContain(SAFE_AREA_TOP);
+        expect(tokens()).not.toContain(SURFACE_SAFE_AREA_TOP);
     });
 
     it('keeps the same panel, field, text and focus across the breakpoint', async () => {
@@ -242,6 +246,20 @@ describe('Dialog on phones: full screen', () => {
         mounted.push(wrapper);
         await settle();
         for (const token of FULLSCREEN) expect(tokens()).toContain(token);
+        // A bare surface has no padding of its own, so its content clears a notch by the inset alone.
+        expect(tokens()).toContain(SURFACE_SAFE_AREA_TOP);
+    });
+
+    it('gives the centred surface no top inset', async () => {
+        stubMatchMedia([]);
+        mounted.push(
+            mount(DialogSurface, {
+                props: { open: true, label: 'Move job', fullscreenBelow: 'sm' },
+                attachTo: document.body,
+            }),
+        );
+        await settle();
+        expect(tokens()).not.toContain(SURFACE_SAFE_AREA_TOP);
     });
 });
 

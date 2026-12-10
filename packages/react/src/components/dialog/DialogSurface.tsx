@@ -8,6 +8,7 @@ import {
     DIALOG_EDGE_TRANSITION,
     DIALOG_EDGES,
     DIALOG_FULLSCREEN,
+    DIALOG_SURFACE_SAFE_AREA_TOP,
     DIALOG_HANDLE,
     DIALOG_HANDLE_ROW,
     DIALOG_SHEET,
@@ -108,7 +109,7 @@ function geometry(
     size: DialogSize | undefined,
 ): (string | undefined)[] {
     if (sheet) return [DIALOG_SHEET, DIALOG_EDGE_TRANSITION];
-    if (fullscreen) return [DIALOG_FULLSCREEN];
+    if (fullscreen) return [DIALOG_FULLSCREEN, DIALOG_SURFACE_SAFE_AREA_TOP];
     return [
         known(edge) ? DIALOG_EDGES[edge!] : CENTRED,
         known(edge) ? DIALOG_EDGE_TRANSITION : undefined,

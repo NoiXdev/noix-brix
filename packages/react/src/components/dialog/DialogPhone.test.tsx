@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -102,6 +105,7 @@ const FULLSCREEN = [
 ];
 const SAFE_AREA = 'pb-[calc(0.75rem+env(safe-area-inset-bottom))]';
 const SAFE_AREA_TOP = 'pt-[max(1.5rem,env(safe-area-inset-top))]';
+const SURFACE_SAFE_AREA_TOP = 'pt-[env(safe-area-inset-top)]';
 
 const panel = (): HTMLElement => document.querySelector<HTMLElement>('[role="dialog"]')!;
 const tokens = (): string[] => panel().className.split(/\s+/).filter(Boolean);
@@ -180,12 +184,15 @@ describe('Dialog on phones: full screen', () => {
         expect(footer().className.split(/\s+/)).toContain(SAFE_AREA);
         // The header clears the top safe area, as the footer clears the bottom one.
         expect(tokens()).toContain(SAFE_AREA_TOP);
+        // The dialog's own padding replaces the bare surface's inset, it does not add to it.
+        expect(tokens()).not.toContain(SURFACE_SAFE_AREA_TOP);
     });
 
     it('takes no top safe area on the centred card', async () => {
         stubMatchMedia([]);
         await renderJob({ fullscreenBelow: 'sm' });
         expect(tokens()).not.toContain(SAFE_AREA_TOP);
+        expect(tokens()).not.toContain(SURFACE_SAFE_AREA_TOP);
     });
 
     it('keeps the same panel, field, text and focus across the breakpoint', async () => {
@@ -235,6 +242,15 @@ describe('Dialog on phones: full screen', () => {
         render(<DialogSurface open label="Move job" fullscreenBelow="sm" />);
         await settle();
         for (const token of FULLSCREEN) expect(tokens()).toContain(token);
+        // A bare surface has no padding of its own, so its content clears a notch by the inset alone.
+        expect(tokens()).toContain(SURFACE_SAFE_AREA_TOP);
+    });
+
+    it('gives the centred surface no top inset', async () => {
+        stubMatchMedia([]);
+        render(<DialogSurface open label="Move job" fullscreenBelow="sm" />);
+        await settle();
+        expect(tokens()).not.toContain(SURFACE_SAFE_AREA_TOP);
     });
 });
 
@@ -431,9 +447,12 @@ describe('Dialog: Escape closes one layer per press', () => {
     });
 
     // Red on this branch, by decision: the fix is main's `useEscapeGuard` (`lib/useEscapeGuard.ts`,
-    // which `SearchSelect` takes there), not a second listener here. Kept as a todo with its body,
-    // so that once main is merged this line becomes `it(` again and must pass.
-    it.todo('closes the picker first: SearchSelect (passes with main useEscapeGuard)', async () => {
+    // which `SearchSelect` takes there), not a second listener here. A todo while that file is
+    // absent, and a live case the moment the merge brings it, so it cannot stay a todo after it.
+    const escapeGuardMerged = existsSync(
+        resolve(dirname(fileURLToPath(import.meta.url)), '../../lib/useEscapeGuard.ts'),
+    );
+    (escapeGuardMerged ? it : it.todo)('closes the picker first: SearchSelect', async () => {
         function Host() {
             const [open, setOpen] = useState(true);
             const [value, setValue] = useState<number | null>(null);
