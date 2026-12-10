@@ -93,6 +93,7 @@ import { UserMenuView } from './views/UserMenuView';
 import { SectionNavView } from './views/SectionNavView';
 import { DetailLayoutView } from './views/DetailLayoutView';
 import { PageHeaderView } from './views/PageHeaderView';
+import { SettingsView } from './views/SettingsView';
 
 /**
  * Every family page of the React reference, one entry per family. Each family's commit appends its entry.
@@ -168,6 +169,7 @@ export const routes: FamilyRoute[] = [
     { path: '/board', family: 'board', view: BoardView },
     { path: '/repeatable-rows', family: 'repeatable-rows', view: RepeatableRowsView },
     { path: '/form-field', family: 'form-field', view: FormFieldView },
+    { path: '/settings', family: 'settings', view: SettingsView },
     { path: '/frame-centred', view: FrameCentredView, bleed: true },
     { path: '/frame-sidebar', view: FrameSidebarView, bleed: true },
     { path: '/frames', family: 'frames', view: FramesView },

@@ -1,0 +1,287 @@
+{
+  "schema": 1,
+  "family": "settings",
+  "title": "Settings",
+  "group": "Controls",
+  "summary": "Settings: a row with its label, help and error beside the control, and a card of rows.",
+  "playground": {
+    "vue": "/settings",
+    "react": "/settings"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SettingsCard",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A card of settings: a heading (`h2` by default, `titleAs` for another level), a description line, its `SettingsRow`s, and a footer, which is where a `SaveBar` goes.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The card's heading.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'h2'",
+            "description": "The heading's element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A line under the heading.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The rows."
+          },
+          {
+            "name": "footer",
+            "props": "",
+            "description": "Under the rows: a `SaveBar`."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SettingsRow",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One setting: its label and a line of help on the left, the control on the right, and an error under the control. Below `sm` the two columns stack, the label first. Rows are drawn inside a `SettingsCard`, each under a `--border` rule but the first.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The setting's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "help",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A line under the label that says what the setting does.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "An error under the control. The row is invalid while it is set.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "align",
+            "type": "'fill' | 'end'",
+            "required": false,
+            "default": "'fill'",
+            "description": "`end` puts the control at the row's end.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The control's id. A generated one by default.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "SettingsRowSlotProps",
+            "description": "The control."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["SettingsRowSlotProps"],
+    "example": "<script setup lang=\"ts\">\nimport { Input, SettingsCard, SettingsRow, Switch } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst saturdays = ref(true);\n</script>\n\n<template>\n    <SettingsCard title=\"Opening hours\">\n        <SettingsRow v-slot=\"{ attrs }\" label=\"Workshop name\">\n            <Input v-bind=\"attrs\" model-value=\"Spoke & Chain\" />\n        </SettingsRow>\n        <SettingsRow v-slot=\"{ id, labelId }\" label=\"Open on Saturdays\" align=\"end\">\n            <Switch :id=\"id\" v-model=\"saturdays\" :aria-labelledby=\"labelId\" />\n        </SettingsRow>\n    </SettingsCard>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SettingsCard",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A card of settings: a heading (`h2` by default, `titleAs` for another level), a description line, its `SettingsRow`s, and a `footer`, which is where a `SaveBar` goes.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The rows.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "region",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Makes the card a region named by its title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'default' | 'sm'",
+            "required": false,
+            "default": null,
+            "description": "`sm` tightens the card's spacing and pulls its title down to a smaller size.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The card's heading.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'h2'",
+            "description": "The heading's element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A line under the heading.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "footer",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Under the rows: a `SaveBar`.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SettingsRow",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One setting: its label and a line of help on the left, the control on the right, and an error under the control. Below `sm` the two columns stack, the label first. Rows are drawn inside a `SettingsCard`, each under a `--border` rule but the first.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The setting's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "help",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A line under the label that says what the setting does.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "An error under the control. The row is invalid while it is set.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "align",
+            "type": "'fill' | 'end'",
+            "required": false,
+            "default": "'fill'",
+            "description": "`end` puts the control at the row's end.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The control's id. A generated one by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "(field: SettingsRowSlotProps) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The control, drawn from what the row hands it.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["SettingsRowSlotProps"],
+    "example": "import { Input, SettingsCard, SettingsRow, Switch } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [saturdays, setSaturdays] = useState(true);\n\n    return (\n        <SettingsCard title=\"Opening hours\">\n            <SettingsRow label=\"Workshop name\">\n                {(field) => <Input {...field.attrs} defaultValue=\"Spoke & Chain\" />}\n            </SettingsRow>\n            <SettingsRow label=\"Open on Saturdays\" align=\"end\">\n                {(field) => (\n                    <Switch\n                        id={field.id}\n                        value={saturdays}\n                        onValueChange={setSaturdays}\n                        aria-labelledby={field.labelId}\n                    />\n                )}\n            </SettingsRow>\n        </SettingsCard>\n    );\n}\n"
+  }
+}

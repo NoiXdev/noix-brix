@@ -141,6 +141,8 @@ describe('the root barrel', () => {
             'SelectTrigger',
             'SelectValue',
             'SessionDialogs',
+            'SettingsCard',
+            'SettingsRow',
             'Skeleton',
             'SkeletonGroup',
             'SortableHead',
@@ -856,7 +858,10 @@ describe('the README', () => {
         const section = (read('../README.md').split('## Component families')[1] ?? '').split(
             '\n## ',
         )[0]!;
-        const directoryOf: Record<string, string> = { 'auto-fill-dialog': 'autofill' };
+        const directoryOf: Record<string, string> = {
+            'auto-fill-dialog': 'autofill',
+            'settings-row': 'settings',
+        };
         const listed = [...section.matchAll(/^- `([A-Z][A-Za-z0-9]*)`/gm)]
             .map((match) => match[1]!.replace(/(?<!^)[A-Z]/g, (c) => `-${c}`).toLowerCase())
             .map((family) => directoryOf[family] ?? family)

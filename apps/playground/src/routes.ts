@@ -157,6 +157,18 @@ export const routes = [
         component: () => import('./views/MoneyFieldView.vue'),
     },
     {
+        path: '/settings',
+        name: 'settings',
+        meta: { nav: 'Settings' },
+        component: () => import('./views/SettingsView.vue'),
+    },
+    {
+        path: '/save-bar',
+        name: 'save-bar',
+        meta: { nav: 'Save bar' },
+        component: () => import('./views/SaveBarView.vue'),
+    },
+    {
         path: '/checkbox',
         name: 'checkbox',
         meta: { nav: 'Checkbox' },

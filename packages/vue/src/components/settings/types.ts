@@ -1,0 +1,22 @@
+import type { FormFieldSlotProps } from '../form-field/types';
+
+/**
+ * What a `SettingsRow` hands its control: the default slot's props in Vue, the argument of the
+ * `children` function in React.
+ */
+export interface SettingsRowSlotProps {
+    /** The id the label points at. */
+    id: string;
+    /** The label's own id, for a control no `<label for>` names (a switch, a group). */
+    labelId: string;
+    /** The ids of the help and the error, in that order; `undefined` with neither. */
+    describedBy: string | undefined;
+    /** `true` while an error shows. */
+    invalid: boolean;
+    /**
+     * The attributes a control binds whole (`v-bind="attrs"`, `{...field.attrs}`), in the shape a
+     * `FormField` hands its control: `id`, `aria-labelledby` naming the label, and
+     * `aria-describedby` and `aria-invalid` only while they apply.
+     */
+    attrs: FormFieldSlotProps['attrs'];
+}
