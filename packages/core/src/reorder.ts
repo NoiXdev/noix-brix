@@ -1,7 +1,8 @@
 /**
  * The keyboard arithmetic of a list a person reorders: where an item goes for a key, and what a
  * key means while an item is or is not picked up. Framework-free and pure, so both component
- * packages draw the same moves; there is no pointer code here (a drag waits for its own engine).
+ * packages draw the same moves; there is no pointer code here (the pointer drag is
+ * `createPointerDrag`'s, and `carryPlaceOfTarget` reads its target as a carry's place).
  */
 
 /** The keys that move a picked-up item within one list. */
@@ -128,6 +129,30 @@ export function carryPlaceOf<T>(
     return {
         after: after === undefined ? null : idOf(after),
         before: before === undefined ? null : idOf(before),
+        slot: index,
+    };
+}
+
+/**
+ * The place of a pointer drag's target, as `placeCarried` reads it, so that a pointer drag and the
+ * keyboard carry move one place. `target` is the engine's (`DragTarget` of `createPointerDrag`):
+ * `index` is the insertion index among `others`, the container's items with the carried one left
+ * out, and `before` the id of the item it lands before (`null` at the end); `placeCarried(others,
+ * carried, place)` then puts the item exactly where the drop line or the slot showed it. An index
+ * outside `others` is clamped to it, and one that is not a number reads as the end.
+ */
+export function carryPlaceOfTarget<T>(
+    others: readonly T[],
+    target: { index: number; before: string | null },
+    idOf: (item: T) => string,
+): CarryPlace {
+    const index = Number.isFinite(target.index)
+        ? Math.max(0, Math.min(Math.trunc(target.index), others.length))
+        : others.length;
+    const after = index > 0 ? others[index - 1] : undefined;
+    return {
+        after: after === undefined ? null : idOf(after),
+        before: target.before,
         slot: index,
     };
 }

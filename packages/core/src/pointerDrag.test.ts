@@ -382,6 +382,18 @@ describe('createPointerDrag', () => {
             expect(drag.state.target).toEqual({ container: 'list', index: 3, before: null });
         });
 
+        it('refuses a target in a container it does not know', () => {
+            const { drag, drops, cancels, press, move, up } = setup(fixture, {
+                constrain: () => ({ container: 'nowhere', index: 0 }),
+            });
+            press('b', 50, 150);
+            move(50, 215);
+            expect(drag.state.target).toBeNull();
+            up(50, 215);
+            expect(drops).toEqual([]);
+            expect(cancels[0]?.reason).toBe('refused');
+        });
+
         it('reports a release on a refused target as refused, not as outside', () => {
             const { drops, cancels, press, move, up } = setup(fixture, { constrain: () => null });
             press('b', 50, 150);
@@ -509,6 +521,26 @@ describe('createPointerDrag', () => {
             expect(drag.state.id).toBe('a');
             vi.advanceTimersByTime(250);
             expect(drag.state.phase).toBe('dragging');
+        });
+
+        it('keeps a touch drag on a move that reports no button held', () => {
+            const { drag, cancels, press, move } = setup(fixture);
+            press('b', 50, 160, { pointerType: 'touch' });
+            vi.advanceTimersByTime(250);
+            move(50, 200, { pointerType: 'touch', buttons: 0 });
+            expect(drag.state.phase).toBe('dragging');
+            expect(cancels).toEqual([]);
+        });
+
+        it('begins nothing when the handle has left the document before the press is held', () => {
+            const handle = fixture.handles.get('b')!;
+            const { drag, cancels, press } = setup(fixture);
+            press('b', 50, 160, { pointerType: 'touch' });
+            handle.parentElement!.remove();
+            vi.advanceTimersByTime(250);
+            expect(drag.state.phase).toBe('idle');
+            expect(handle.setPointerCapture).not.toHaveBeenCalled();
+            expect(cancels).toEqual([]);
         });
 
         it('is dropped quietly when it travels 4px first, so the list scrolls', () => {
@@ -728,6 +760,14 @@ describe('createPointerDrag', () => {
             ]);
             expect(drag.state.phase).toBe('idle');
             expect(document.documentElement.style.userSelect).toBe('');
+        });
+
+        it('ends as a lost release on a pen hovering with no button held', () => {
+            const { cancels, press, move } = setup(fixture);
+            press('b', 50, 160, { pointerType: 'pen' });
+            move(50, 200, { pointerType: 'pen' });
+            move(50, 220, { pointerType: 'pen', buttons: 0 });
+            expect(cancels[0]?.reason).toBe('lostrelease');
         });
 
         it('ends as removed when the handle leaves the document, on the next move', () => {
@@ -969,6 +1009,20 @@ describe('createPointerDrag', () => {
                 expect(page).toBe(0);
             });
 
+            it('scrolls a fixed panel that is itself the scroller, and not the page', () => {
+                const panel = scrolling(document.createElement('div'));
+                panel.style.position = 'fixed';
+                document.body.append(panel);
+                panel.append(fixture.root);
+                fixture.rects.set(panel, rect(0, 100, 200, 160));
+                const { press, move } = setup(fixture, { scrollerOf: undefined });
+                press('b', 50, 150);
+                move(50, 255); // 5px from the panel's foot
+                vi.advanceTimersByTime(100);
+                expect(panel.scrollTop).toBeGreaterThan(0);
+                expect(page).toBe(0);
+            });
+
             it('falls back to the page when nothing fixed stands between', () => {
                 const { press, move } = setup(fixture, { scrollerOf: undefined });
                 press('b', 50, 150);
@@ -1176,6 +1230,21 @@ describe('createPointerDrag', () => {
             expect(drag.state.id).toBe('c');
         });
 
+        it('stops watching for the release after a cancel by key when a new press arrives', () => {
+            const { drag } = dragging();
+            document.body.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+            );
+            // The release was missed: the next press tells the engine so.
+            document.body.dispatchEvent(pointer('pointerdown', 10, 10));
+            window.dispatchEvent(pointer('pointerup', 10, 10));
+            const clicked = vi.fn();
+            fixture.handles.get('b')!.addEventListener('click', clicked);
+            fixture.handles.get('b')!.click();
+            expect(clicked).toHaveBeenCalledTimes(1);
+            expect(drag.state.phase).toBe('idle');
+        });
+
         it('suppresses no click before the release after a cancel by key', () => {
             const { drag } = dragging();
             document.body.dispatchEvent(
@@ -1299,6 +1368,33 @@ describe('createPointerDrag', () => {
             press('b', 50, 160);
             expect(thrown(() => move(50, 200))).toEqual([boom]);
             assertEnded(drag);
+        });
+
+        it('ends the press when containers throws as a held touch press begins its drag', () => {
+            vi.useFakeTimers();
+            let calls = 0;
+            const { drag, press } = setup(fixture, {
+                containers: () => {
+                    calls += 1;
+                    if (calls > 1) throw boom;
+                    return fixture.containers;
+                },
+            });
+            press('b', 50, 160, { pointerType: 'touch' });
+            expect(thrown(() => vi.advanceTimersByTime(250))).toEqual([boom]);
+            assertEnded(drag);
+        });
+
+        it('ends the press and rethrows when a subscriber throws as the press begins', () => {
+            const { drag, press } = setup(fixture);
+            drag.subscribe((state) => {
+                if (state.phase === 'pressing') throw boom;
+            });
+            expect(thrown(() => press('b', 50, 160))).toEqual([boom]);
+            assertEnded(drag);
+            // Nothing of the press is left listening: a move begins no drag.
+            window.dispatchEvent(pointer('pointermove', 50, 220));
+            expect(drag.state.phase).toBe('idle');
         });
 
         it('ends the drag when rectOf throws on a re-measure', () => {

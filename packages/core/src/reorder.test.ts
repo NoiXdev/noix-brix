@@ -3,6 +3,7 @@ import {
     boardTarget,
     carryEscapeGuard,
     carryPlaceOf,
+    carryPlaceOfTarget,
     isHeldCarryKey,
     moveItem,
     placeCarried,
@@ -216,6 +217,53 @@ describe('placeCarried', () => {
         const others = ['frame', 'wheels'];
         placeCarried(others, 'lube', at('frame', 'wheels', 1), id);
         expect(others).toEqual(['frame', 'wheels']);
+    });
+});
+
+describe('carryPlaceOfTarget', () => {
+    const id = (item: string) => item;
+
+    it('reads the place a drag target names among the others, and placeCarried lands there', () => {
+        const others = ['frame', 'wheels', 'brakes', 'ride'];
+        const place = carryPlaceOfTarget(others, { index: 2, before: 'brakes' }, id);
+        expect(place).toEqual({ after: 'wheels', before: 'brakes', slot: 2 });
+        expect(placeCarried(others, 'lube', place, id)).toEqual([
+            'frame',
+            'wheels',
+            'lube',
+            'brakes',
+            'ride',
+        ]);
+    });
+
+    it('reads the first place and the end', () => {
+        const others = ['frame', 'wheels'];
+        expect(carryPlaceOfTarget(others, { index: 0, before: 'frame' }, id)).toEqual({
+            after: null,
+            before: 'frame',
+            slot: 0,
+        });
+        expect(carryPlaceOfTarget(others, { index: 2, before: null }, id)).toEqual({
+            after: 'wheels',
+            before: null,
+            slot: 2,
+        });
+        expect(carryPlaceOfTarget([], { index: 0, before: null }, id)).toEqual({
+            after: null,
+            before: null,
+            slot: 0,
+        });
+    });
+
+    it('clamps an index outside the others, and reads one that is not a number as the end', () => {
+        const others = ['frame', 'wheels'];
+        expect(carryPlaceOfTarget(others, { index: 9, before: null }, id).slot).toBe(2);
+        expect(carryPlaceOfTarget(others, { index: -3, before: 'frame' }, id).slot).toBe(0);
+        expect(carryPlaceOfTarget(others, { index: Number.NaN, before: null }, id)).toEqual({
+            after: 'wheels',
+            before: null,
+            slot: 2,
+        });
     });
 });
 

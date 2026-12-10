@@ -2593,6 +2593,13 @@
             "description": "The place of the item at `index` of `shown`, as `placeCarried` reads it."
           },
           {
+            "name": "carryPlaceOfTarget",
+            "kind": "function",
+            "signature": "<T>(others: readonly T[], target: { index: number; before: string | null; }, idOf: (item: T) => string) => CarryPlace",
+            "value": null,
+            "description": "The place of a pointer drag's target, as `placeCarried` reads it, so that a pointer drag and the keyboard carry move one place. `target` is the engine's (`DragTarget` of `createPointerDrag`): `index` is the insertion index among `others`, the container's items with the carried one left out, and `before` the id of the item it lands before (`null` at the end); `placeCarried(others, carried, place)` then puts the item exactly where the drop line or the slot showed it. An index outside `others` is clamped to it, and one that is not a number reads as the end."
+          },
+          {
             "name": "isHeldCarryKey",
             "kind": "function",
             "signature": "(event: Pick<KeyboardEvent, \"key\" | \"repeat\">) => boolean",

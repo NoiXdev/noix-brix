@@ -107,6 +107,7 @@ describe('package exports', () => {
         expect(typeof barrel.boardTarget).toBe('function');
         expect(typeof barrel.placeCarried).toBe('function');
         expect(typeof barrel.carryPlaceOf).toBe('function');
+        expect(typeof barrel.carryPlaceOfTarget).toBe('function');
         expect(typeof barrel.carryEscapeGuard).toBe('function');
         expect(typeof barrel.isHeldCarryKey).toBe('function');
         expect(typeof barrel.reconcileDrafts).toBe('function');
