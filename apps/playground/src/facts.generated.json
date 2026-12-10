@@ -708,7 +708,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 9,
     "fixed": 0,
-    "lines": 2570,
+    "lines": 2593,
     "roles": 12,
     "source": "brix",
     "tests": 3

@@ -384,6 +384,29 @@ describe('RepeatableRows by pointer', () => {
         expect(open.value).toBe(false);
     });
 
+    it('draws the copy’s fields at the touch size, as the row’s own are drawn', async () => {
+        // The control-size rule as the tokens write it: keyed on the field's `data-slot`.
+        const style = document.createElement('style');
+        style.textContent =
+            "[data-brix-control-size='touch'] [data-slot='input'] { min-height: 3rem; }";
+        document.head.append(style);
+        document.documentElement.setAttribute('data-brix-control-size', 'touch');
+        try {
+            await make();
+            await pressAt(handle(0), 10, 120);
+            await moveTo(10, 200);
+            const field = rowAt(0).querySelector('input')!;
+            const twin = copy()!.querySelector('input')!;
+            expect(twin.dataset.slot).toBe(field.dataset.slot);
+            expect(getComputedStyle(field).minHeight).toBe('3rem');
+            expect(getComputedStyle(twin).minHeight).toBe(getComputedStyle(field).minHeight);
+            await releaseAt(10, 200);
+        } finally {
+            document.documentElement.removeAttribute('data-brix-control-size');
+            style.remove();
+        }
+    });
+
     it('draws the copy from the row as drawn, never rendering the row a second time', async () => {
         emitted.length = 0;
         layOut();
