@@ -4903,3 +4903,37 @@ never read as saying anything about the scripts.
 - **The Vue target is found through the slot component's `$el`**, read again after every render,
   so a slot that swaps its element follows it; a child component whose root is a fragment gives no
   target, and nothing opens.
+
+## Portal target: what the work did not see
+
+ADR 0030 records the decision; these are what it leaves open.
+
+- **Not seen in a browser** beyond the playground's popover panel page: no dialog, menu, select,
+  tooltip, toast, flyout, blocking screen or mention list drawn into a target or in place has been
+  looked at in any theme. Everything else is jsdom, in both packages
+  (`lib/portalTarget.pin.test.*`, `portalTarget.test.*`).
+- **A rotated, scaled or otherwise transformed container is not verified, and nothing promises
+  it.** A `fixed` overlay drawn into or in place under a transformed or filtered element is placed
+  against that element; how the engines' positioning (floating-ui under reka and Radix), the
+  mention list's absolute position and the React row actions' fixed cursor anchor land there has
+  not been measured. **Repair:** a playground page with a transformed frame, measured in each
+  engine, before any sentence promises it.
+- **A target inside a lower stacking context ranks every overlay in it by that context**, which
+  ADR 0018's amendment states; whether a host's frame is one is the host's to know, and no gate
+  can see it.
+- **In place, a modal dialog's hiding of the page outside it** (reka's and Radix's
+  `aria-hidden` on everything else) reaches an in-place toast stack or an in-place overlay beside
+  the dialog; whether an error toast drawn in place is still announced over a modal dialog has
+  not been checked with a screen reader.
+- **React: with a target, a React handler above the overlay is not reached even where the target
+  sits inside that handler's element in the page**, since a portalled overlay still ends React's
+  dispatch at itself (ADR 0024); a native listener on the target or above it in the page is
+  reached. A Vue listener there is reached too, so the two packages differ on that one case.
+- **A Vue element target given as a template ref is `null` before mount, and `null` means in
+  place.** The doc comments say to pass `() => frame.value ?? undefined` or a selector; nothing
+  warns when a ref is passed raw. React has the same shape with an element held in state
+  (`frame ?? undefined`).
+- **A selector that matches nothing draws nothing.** Vue warns (its own `Teleport` warning) and
+  React warns in development; neither falls back to the body, so a typo hides every overlay.
+- **The blocking screen in place**: its hold makes every sibling of the screen and of its
+  ancestors `inert` (core's `blockDocument` with a layer), which was checked in jsdom only.

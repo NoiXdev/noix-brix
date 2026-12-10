@@ -1237,10 +1237,19 @@ it — `Card` is one, it carries `overflow-hidden` in its base classes — and t
 broken layout but a dead control: pressing the trigger looks like nothing happening. Pass
 `overflow-visible` on the ancestor (a consumer class wins: both are in `tailwind-merge`'s
 `overflow` group), use `layout="rows"`, which has no panel, or pass `portal`: the panel is then
-drawn through the `PopoverPanel` shell, which teleports it to the body and positions it beside
-the trigger, with the picker's own panel look; Escape, a press outside and the focus return are
+drawn through the `PopoverPanel` shell, which teleports it to the body (or to the application's
+portal target, ADR 0030) and positions it beside the trigger, with the picker's own panel look; Escape, a press outside and the focus return are
 the shell's, and the panel is named by its trigger. `portal` is `false` by default, so a picker
-that does not pass it keeps the clipping described here.
+that does not pass it keeps the clipping described here. And under a provided portal target of
+`null` (in place) the shell does not teleport either, so with `portal` the clipping returns.
+
+**The same clipping returns for every overlay drawn in place.** A portal target of `null`
+(`createPortalTarget(null)`, `providePortalTarget(null)`, `<PortalTargetProvider target={null}>`,
+or a shell's `portalTarget` prop) draws the dialog, the menus, the select list, the tooltip, the
+toast stack and the rest where they are declared, and every `overflow: hidden` ancestor clips
+them as it clips this panel. Inside a target the stacking layers rank the overlays against one
+another, and against the page only if the target is not inside a lower stacking context (ADR
+0018's amendment of 2026-12-10).
 
 ### 11. `--accent-head-ink` is declared, dormant, and unreachable by anything
 
@@ -1904,6 +1913,15 @@ code:
   sub-panel, which stop at the menu panel because the engine's typeahead reset reads them; and it
   works only because React reads `isPropagationStopped()` before each handler (ADR 0024,
   `docs/residuals.md`).
+- **The boundary is a portal's, so an overlay drawn in place spreads none.** Every site above
+  that can be drawn in place takes its boundary from `boundaryFor(place, …)` in
+  `lib/portalTarget.ts`, which gives the
+  handlers while the overlay is portalled (to the body or to a portal target) and nothing in
+  place: there the overlay is inside the component in the page too, and a React handler above it
+  hears it, as a Vue listener above an in-place overlay does (ADR 0030). A new shell that portals
+  draws through `drawPortal` and `usePortalPlace` from the same module, never `document.body`
+  directly, or the portal target passes it by. The menu's sub-panel and the navigation flyout
+  are never drawn in place (ADR 0030) and keep `portalBoundaryProps`.
 - **Focus return and the confirm guard are shared helpers, not per-family code.** A menu row
   holds the menu's trigger with core's `holdFocusReturn` as it is chosen, and `DialogSurface`
   takes it as it opens and returns the focus there when its opener has left the document

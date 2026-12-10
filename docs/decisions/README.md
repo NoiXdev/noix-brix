@@ -38,6 +38,7 @@ The repository's own files are the long version. These say _why_.
 | [0027](0027-touch-size-is-a-root-axis.md)           | The touch size is a third axis on the document root, not a prop                      |
 | [0028](0028-pointer-drag-engine-in-core.md)         | Pointer drag is an engine of our own in core, reporting state and drawing nothing    |
 | [0029](0029-link-door.md)                           | Every link goes through one door, which carries the application's link component     |
+| [0030](0030-portal-target.md)                       | Every overlay is drawn where one portal target says, or in place                     |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

@@ -5,6 +5,9 @@ names as `PINNED` is `PINNED_CELL` now.
 
 Amended on 2026-12-09: the scale gains a rung at 70 ("Amendment (2026-12-09)" below).
 
+Amended by [0030](0030-portal-target.md): what the rungs promise inside a portal target and in
+place ("Amendment (2026-12-10)" below).
+
 ## Context
 
 Brix draws its layers with Tailwind's `z-` utilities, and until now the scale existed only as a
@@ -136,6 +139,23 @@ focus inside itself, because nothing under it may be reached while it is shown.
 
 `stacking.test.ts` in both packages allows 70 and pins the scale as a whole, so any other new
 value still fails.
+
+## Amendment (2026-12-10): inside a portal target, and in place
+
+An application can now name where the overlays are drawn (ADR 0030): a selector, an element, or
+`null` for in place. "Portaled to the body, so no stacking context can trap it" is true only while
+nothing names a target. Three sentences replace it for the other cases:
+
+- **Inside a target the rungs hold relative to each other.** A dialog, a toast and a tooltip drawn
+  into one target still stack by their layers.
+- **Against the rest of the page they hold only if the target is not inside a lower stacking
+  context.** A target inside an element with its own `z-index`, `transform`, `filter` or an
+  `opacity` below 1 ranks every overlay in it by that element's place, whatever their own rung.
+- **In place, invariant 10's clipping returns**: every ancestor with `overflow: hidden` clips the
+  overlay, as it clips the appearance picker's panel without `portal`.
+
+The scale itself does not change, and `stacking.test.ts` is untouched. A rotated or scaled
+container is not promised (`docs/residuals.md`).
 
 ## Consequence
 

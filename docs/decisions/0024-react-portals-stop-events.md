@@ -2,6 +2,11 @@
 
 Follows ADR 0023, whose inherited list recorded the difference this closes.
 
+Amended by [0030](0030-portal-target.md): the boundary belongs to the portal. An overlay
+portalled to the body or to a portal target still ends React's dispatch at itself; one drawn in
+place (`null`) has no portal, spreads no boundary, and a React handler above it hears its events,
+as a Vue listener above an in-place overlay does.
+
 ## Context
 
 React hands an event along the component tree, not the DOM. Six React parts portal what they
