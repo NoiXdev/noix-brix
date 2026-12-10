@@ -19,8 +19,8 @@ describe('NavMenuButton', () => {
             attachTo: document.body,
         });
         const button = waiting.get('button');
-        expect(button.attributes('aria-label')).toBe('Menu');
-        expect(description(button.element)).toBe('3 waiting');
+        expect(button.attributes('aria-label')).toBe('Menu, 3 waiting');
+        expect(button.attributes('aria-describedby')).toBeUndefined();
         expect(button.attributes('type')).toBe('button');
         const dot = button.get('[aria-hidden="true"].rounded-full');
         expect(dot.classes()).toEqual(
@@ -51,7 +51,7 @@ describe('NavMenuButton', () => {
 
     // Fails if: a consumer's name replaces what waits, or the component's name replaces the
     // consumer's; the React button behaves the same.
-    it('keeps a consumer’s name and description beside what waits', () => {
+    it('appends what waits to a consumer’s name and keeps their description', () => {
         const wrapper = mount(NavMenuButton, {
             props: { waiting: 3 },
             attrs: { 'aria-label': 'Workshop menu', 'aria-describedby': 'hint', type: 'submit' },
@@ -62,10 +62,16 @@ describe('NavMenuButton', () => {
         hint.textContent = 'Opens the menu';
         document.body.append(hint);
         const button = wrapper.get('button');
-        expect(button.attributes('aria-label')).toBe('Workshop menu');
+        expect(button.attributes('aria-label')).toBe('Workshop menu, 3 waiting');
         expect(button.attributes('type')).toBe('button');
-        expect(description(button.element)).toBe('Opens the menu 3 waiting');
+        expect(description(button.element)).toBe('Opens the menu');
         wrapper.unmount();
         hint.remove();
+    });
+
+    // Fails if: a consumer's data-slot replaces the button's own; the React button keeps it too.
+    it('keeps the button’s own slot', () => {
+        const button = mount(NavMenuButton, { attrs: { 'data-slot': 'x' } }).get('button');
+        expect(button.attributes('data-slot')).toBe('button');
     });
 });

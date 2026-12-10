@@ -192,10 +192,8 @@ describe('the navigation page', () => {
                 .getAttribute('aria-label'),
         ).toBe('Messages, 3 unread');
         const button = byTestId('menu-button')!;
-        expect(button.getAttribute('aria-label')).toBe('Menu');
-        expect(document.getElementById(button.getAttribute('aria-describedby')!)!.textContent).toBe(
-            '139 waiting',
-        );
+        expect(button.getAttribute('aria-label')).toBe('Menu, 139 waiting');
+        expect(button.hasAttribute('aria-describedby')).toBe(false);
 
         const states = declared.current!;
         await act(async () => {

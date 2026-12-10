@@ -206,10 +206,8 @@ describe('the navigation page', () => {
             page.get('[data-testid="counted-rail"] [title="Messages"]').attributes('aria-label'),
         ).toBe('Messages, 3 unread');
         const button = page.get('[data-testid="menu-button"]');
-        expect(button.attributes('aria-label')).toBe('Menu');
-        expect(document.getElementById(button.attributes('aria-describedby')!)!.textContent).toBe(
-            '139 waiting',
-        );
+        expect(button.attributes('aria-label')).toBe('Menu, 139 waiting');
+        expect(button.attributes('aria-describedby')).toBeUndefined();
 
         const states = await declared();
         await states[1]!.open();
