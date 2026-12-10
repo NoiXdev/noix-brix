@@ -57,6 +57,7 @@ export function DateTimePickerView() {
     const [saved, setSaved] = useState('none yet');
     const [pickupBerlin, setPickupBerlin] = useState<string | null>('2026-12-10T13:30:00.000Z');
     const [pickupNewYork, setPickupNewYork] = useState<string | null>('2026-12-10T13:30:00.000Z');
+    const [collection, setCollection] = useState<string | null>('2026-12-12T12:30:00.000Z');
     const [benchSlot, setBenchSlot] = useState<string | null>('2026-12-10T08:00');
     const [bounds] = useState(() => {
         const now = new Date();
@@ -135,6 +136,44 @@ export function DateTimePickerView() {
                                     {pickupNewYork ?? 'null'}
                                 </p>
                             </div>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="The zone in the box"
+                        note="A zone that is not the reader's is named in the box, and the input is described
+                      with it; `showTimeZone` says `auto` (the default), `always` or `never`. A
+                      narrow box shows the offset alone."
+                    >
+                        <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+                            <DateTimePicker
+                                value={collection}
+                                onValueChange={setCollection}
+                                timeZone="Europe/Helsinki"
+                                aria-label="Collection (Helsinki)"
+                                className="w-72"
+                            />
+                            <DateTimePicker
+                                value={collection}
+                                onValueChange={setCollection}
+                                showTimeZone="always"
+                                aria-label="Collection (this device, always)"
+                                className="w-72"
+                            />
+                            <DateTimePicker
+                                value={collection}
+                                onValueChange={setCollection}
+                                timeZone="Europe/Helsinki"
+                                showTimeZone="never"
+                                aria-label="Collection (Helsinki, never)"
+                                className="w-72"
+                            />
+                            <DateTimePicker
+                                value={collection}
+                                onValueChange={setCollection}
+                                timeZone="Europe/Helsinki"
+                                aria-label="Collection (Helsinki, narrow)"
+                                className="w-56"
+                            />
                         </div>
                     </DemoBlock>
                     <DemoBlock

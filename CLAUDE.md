@@ -419,6 +419,14 @@ the line numbers and times the code editor's gutter entry, and the pill's outset
 code-surface ring; the four tone inks are the syntax entries. Figures are the gate's own, in all
 three themes and both dark preludes.
 
+**Two pairs arrived with the zone a date and time field names**, the sixty-second and
+sixty-third and last of `pairs`: `--muted-foreground` on a 30% `--input` wash over the page and
+over a card, the box's dark ground, both enforced at 4.5:1 and drawn in dark only (`modes`
+gives light `null`, because in light the box is bare and the plain `--muted-foreground` entries
+on the page and on a card hold it, 4.73 at worst). In dark they read 7.04 6.95 7.23 over the
+page and 6.14 6.46 6.65 over a card (kingfisher, graphite, noix). Figures are the gate's own,
+pair path.
+
 **Three indicators arrived with the multi select**, all enforced at 3:1, and two of them are new
 entries, the fifty-third and fifty-fourth of `indicators`: the empty option box of a row,
 `--muted-foreground` against the `--accent` fill of the highlighted row (4.35, kingfisher light),
@@ -670,11 +678,13 @@ incremented.
    marks it, so it is kept at a share that can be seen.
 
 **Two new text-on-tint surfaces did arrive, and an earlier revision of this paragraph said
-none had.** `Tabs` draws `--primary-on-wash` on `--accent-tint` twice — the **selected pill
-tab** (`tabs/Tabs.vue:208`) and the count tag inside a tab (`:217`) — which is the exact
-pairing the second limit below singles out as the one the gate **refuses** rather than
-measures. That paragraph named one site, `SegmentedChoice`; there are three, and
-`grep -rn accent-tint packages/vue/src` is the whole list. The figures do not change, because
+none had.** `Tabs` draws `--primary-on-wash` on `--accent-tint` in three places from two class
+strings — the **selected pill tab** (`tabs/Tabs.vue:304`), and the untoned count tag of the
+underline variant (`:313`), drawn inside a tab and inside the tabs menu button, where it sits on
+the outline button's fill — which is the exact pairing the second limit below singles out as the
+one the gate **refuses** rather than measures. That paragraph named one site, `SegmentedChoice`;
+there are four, and `grep -rn accent-tint packages/vue/src` prints every class string that draws
+them (three, beside comments). The figures do not change, because
 the tokens and the grounds do not: 8.28 / 8.21 / 6.04 / 5.18 / 7.08 in the five theme/mode
 pairs with a flat value, re-derived. What changes is the exposure. The selected tab is the
 most-used control the slice shipped, and in **kingfisher dark** its label sits on a tint
@@ -714,7 +724,7 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
 card, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
-row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card, and a hovered calendar row's time on a 50% wash over a popover, `--foreground` eleven times, on `--muted`, on `--background`, on a card, on `--accent`, the paused
+row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card (the date and time field's zone and the search select trigger's text among them), and a hovered calendar row's time on a 50% wash over a popover, `--foreground` eleven times, on `--muted`, on `--background`, on a card, on `--accent`, the paused
 chip's time and the copy field's value on the same two 40% washes, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, a rich editor's selected table cell on a 10% `--primary` wash over the page, and a hovered calendar row's title on a 50% wash over a card and over a popover, `--code-foreground` seven times, on
 `--code-surface`, on a 10% wash of `--destructive` and of `--success` over it, where a diff
 marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
@@ -816,9 +826,10 @@ a component invents a new text-on-tint surface" — can now be followed for the 
 There is a **second** limit, and it is the one that stopped the obvious seventh entry. A
 pair's `over` has to be an opaque colour the gate can parse: `src/contrast.ts` refuses a
 translucent surface rather than guessing what is behind it, and it reads hex, `oklch()`,
-`oklab()` and `rgb()` and nothing else. **Three sites** draw `--primary-on-wash` on
-`--accent-tint` — `SegmentedChoice.vue:132`, and, new in the overlay slice, the selected pill
-tab and the count tag inside a tab (`Tabs.vue:208` and `:217`) — which clears AA everywhere it
+`oklab()` and `rgb()` and nothing else. **Four sites** draw `--primary-on-wash` on
+`--accent-tint` — `SegmentedChoice.vue:134`, and, new in the overlay slice, the selected pill
+tab and the count tag inside a tab (`Tabs.vue:304` and `:313`), and the same count tag inside the
+tabs menu button, over the outline button's fill — which clears AA everywhere it
 can be measured by hand — 8.28 / 8.21 / 6.04
 / 5.18 / 7.08 in the five theme/mode pairs that have a flat value — but kingfisher's **dark**
 `--accent-tint` is `color-mix(in oklab, var(--brand-light) 10%, transparent)`, a translucent
@@ -1333,16 +1344,18 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Eleven kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **forty-two declarations**, out of
-the **eighty-four** lines that grep prints. One more is a declaration but not of a focus ring: the
+the **ninety-five** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other forty-one are not declarations:
-thirty-nine assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other fifty-two are not declarations:
+fifty assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `DiffView` and `ResultWindow`, two in `JsonViewer`'s, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in `DataTable`'s, seven in its
 tree suite's, `DataTable.tree.test.ts`, where the pinned flat tables' snapshots carry the row ring,
 two in `CalendarView`'s, nine in the navigation counts suite's snapshots, two in the user
-menu's row-trigger suite and one, a snapshot, in the notification list's foot suite)
+menu's row-trigger suite, one, a snapshot, in the notification list's foot suite, and the base
+suites' pinned markup, three each in `ColourPicker.base.test.ts` and `SearchSelect.base.test.ts`
+and five in `DateTimePicker.base.test.ts`)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
@@ -1484,13 +1497,14 @@ row's ring is measured on in invariant 3.
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **eighty-four** lines: **forty-two**
+`grep -rn ring-inset packages/react/src` prints **ninety-five** lines: **forty-two**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's fourteen, one each of the fourth to the eighth, the ninth's
 two, the tenth's six and the eleventh's one), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **thirty-eight** lines in the suites, three of them in
-`DataTable.tree.test.tsx`, two in `CalendarView.test.tsx` and one in `ResultWindow.test.tsx`. The counts above are the
+docblock in `AutoFillDialog.tsx`) and **forty-nine** lines in the suites, three of them in
+`DataTable.tree.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx` and eleven in
+the base suites of the colour picker, the search select and the date-time picker (three, three and five). The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot

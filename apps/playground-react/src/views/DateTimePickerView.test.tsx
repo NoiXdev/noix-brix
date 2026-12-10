@@ -35,6 +35,19 @@ const field = (container: HTMLElement, id: string) =>
     container.querySelector<HTMLInputElement>(`input[data-testid="${id}"]`)!;
 
 describe('the date and time picker page', () => {
+    it('names a foreign zone in the box, and none when asked never to', () => {
+        const { container } = render(<DateTimePickerView />);
+        expect(container.textContent).toContain('The zone in the box');
+        const box = (label: string) =>
+            container.querySelector(`input[aria-label="${label}"]`)!.closest('[data-slot]')!;
+        expect(
+            box('Collection (Helsinki)').querySelector('[data-zone-part="city"]')!.textContent,
+        ).toBe('Helsinki');
+        expect(
+            box('Collection (Helsinki, never)').querySelector('[data-zone-part="city"]'),
+        ).toBeNull();
+    });
+
     it('renders its sections and the two fields the open states look for', () => {
         const { container } = render(<DateTimePickerView />);
         const text = container.textContent ?? '';

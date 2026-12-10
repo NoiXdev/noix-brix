@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, ref, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import {
     BREAKPOINTS,
     dateInvalidFor,
     dateTimePlaceholderFor,
+    deviceTimeZone,
     formatIsoDate,
+    formatLabel,
     formatWallDateTime,
     instantToWall,
     isTimeZone,
@@ -12,6 +14,8 @@ import {
     parseDateTimeInput,
     parseWallDateTime,
     wallToInstant,
+    zoneLabel,
+    zoneOffset,
     type DateFormatPattern,
     type WallDateTime,
     type WeekStart,
@@ -103,6 +107,12 @@ const props = withDefaults(
         format?: 'locale' | DateFormatPattern;
         /** The calendar's first column, or `'locale'` for the language's own; Monday when not given. */
         weekStart?: WeekStart;
+        /**
+         * Whether the box names the zone the time is shown in: `'auto'` when it is not the reader's
+         * own, `'always'` (the reader's own zone when none is given), or `'never'`. A wall time
+         * has no zone and never shows one.
+         */
+        showTimeZone?: 'auto' | 'always' | 'never';
         class?: string;
     }>(),
     {
@@ -116,6 +126,7 @@ const props = withDefaults(
         locale: undefined,
         format: undefined,
         weekStart: undefined,
+        showTimeZone: 'auto',
         class: undefined,
     },
 );
@@ -281,6 +292,47 @@ function seed(): void {
     text.value = written(current.value);
     error.value = false;
 }
+
+// --- The zone in the box: named when it is not the reader's own (or always, when asked to). ---
+
+const attrs = useAttrs();
+const zoneId = `${useId()}-zone`;
+
+/** The zone the box names, or none. */
+const shownZone = computed<string | null>(() => {
+    if (props.model === 'wall' || props.showTimeZone === 'never') {
+        return null;
+    }
+    const device = deviceTimeZone();
+    const own = zone.value ?? device;
+    if (own === null) {
+        return null;
+    }
+    return props.showTimeZone === 'always' || own !== device ? own : null;
+});
+
+/** The zone's city, its offset at the value (now when there is none), and that offset short. */
+const zoneParts = computed(() => {
+    const shown = shownZone.value;
+    if (shown === null) {
+        return null;
+    }
+    const model = current.value === null ? null : toModel(current.value);
+    const at = model ? new Date(model) : new Date();
+    const offset = zoneOffset(shown, Number.isNaN(at.getTime()) ? new Date() : at);
+    return {
+        city: zoneLabel(shown),
+        offset,
+        short: offset.replace(/([+\u2212])0?(\d+):00$/, '$1$2'),
+    };
+});
+
+/** The input's description: the caller's, then the zone's (an error's is joined by the field). */
+const describedBy = computed(
+    () =>
+        [attrs['aria-describedby'], zoneParts.value ? zoneId : null].filter(Boolean).join(' ') ||
+        undefined,
+);
 
 // A form that re-seeds or resets replaces what is shown and drops a pending error; so does a new
 // zone, model or typed format, which shows the same model differently.
@@ -450,16 +502,32 @@ function onOpened(): void {
         v-model:text="text"
         slot-name="date-time-picker"
         keyboard="text"
-        :class="props.class"
+        :class="cn(zoneParts && '@container', props.class)"
         :placeholder="placeholder"
         :error-text="errorText"
         :mask="mask"
         :narrow="narrow"
         :error="error"
+        :aria-describedby="describedBy"
         @commit="commit"
         @clear="commitValue(null)"
         @opened="onOpened"
     >
+        <template v-if="zoneParts" #adornment>
+            <span
+                data-slot="date-time-zone"
+                aria-hidden="true"
+                class="text-muted-foreground min-w-0 shrink truncate pr-1 text-[12.5px] whitespace-nowrap"
+            >
+                <span data-zone-part="city" class="hidden @[18rem]:inline">{{
+                    zoneParts.city
+                }}</span>
+                <span data-zone-part="offset" class="@[18rem]:hidden">{{ zoneParts.short }}</span>
+            </span>
+            <span :id="zoneId" class="sr-only">{{
+                formatLabel(labels.dateTimeZone, { city: zoneParts.city, offset: zoneParts.offset })
+            }}</span>
+        </template>
         <div :class="cn('flex', narrow ? 'gap-3' : 'gap-2.5')">
             <CalendarPanel
                 ref="panel"

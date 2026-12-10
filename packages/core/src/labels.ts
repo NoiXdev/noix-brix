@@ -506,6 +506,11 @@ export interface UiLabels {
     dateYear: string;
     dateTime: string;
     /**
+     * The description a date and time field's input takes when it shows its zone; `{city}` is the
+     * zone's city and `{offset}` its offset at the value, as `UTC+02:00`.
+     */
+    dateTimeZone: string;
+    /**
      * `{date}` is filled in. The range field shows this text and reads it back when it is typed:
      * the words before and after `{date}`, as well as the built-in `ab` / `from`.
      */
@@ -1362,6 +1367,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     dateMonth: 'Month',
     dateYear: 'Year',
     dateTime: 'Time',
+    dateTimeZone: 'Times in {city}, {offset}',
     dateRangeFrom: 'from {date}',
     dateRangeTo: 'to {date}',
     dateRangePickEnd: 'Now pick the end date',

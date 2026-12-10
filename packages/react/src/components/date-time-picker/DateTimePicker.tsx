@@ -2,7 +2,9 @@ import {
     BREAKPOINTS,
     dateInvalidFor,
     dateTimePlaceholderFor,
+    deviceTimeZone,
     formatIsoDate,
+    formatLabel,
     formatWallDateTime,
     instantToWall,
     isTimeZone,
@@ -10,6 +12,8 @@ import {
     parseDateTimeInput,
     parseWallDateTime,
     wallToInstant,
+    zoneLabel,
+    zoneOffset,
     type DateFormatPattern,
     type WallDateTime,
     type WeekStart,
@@ -17,6 +21,7 @@ import {
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import {
     useEffect,
+    useId,
     useRef,
     useState,
     type ComponentPropsWithRef,
@@ -86,6 +91,12 @@ export type DateTimePickerProps = Omit<
     format?: 'locale' | DateFormatPattern;
     /** The calendar's first column, or `'locale'` for the language's own; Monday when not given. */
     weekStart?: WeekStart;
+    /**
+     * Whether the box names the zone the time is shown in: `'auto'` when it is not the reader's
+     * own, `'always'` (the reader's own zone when none is given), or `'never'`. A wall time has
+     * no zone and never shows one.
+     */
+    showTimeZone?: 'auto' | 'always' | 'never';
     /** Lands on the outer element. */
     className?: string;
     /** Lands on the outer element. */
@@ -164,6 +175,7 @@ export function DateTimePicker({
     locale,
     format: formatSetting,
     weekStart,
+    showTimeZone = 'auto',
     className,
     style,
     ref,
@@ -291,6 +303,37 @@ export function DateTimePicker({
     const [text, setText] = useState(() => format(fromModel(model)));
     /** A time picked while no day is set yet: it waits for the day (this opening only). */
     const [pendingTime, setPendingTime] = useState<string | null>(null);
+
+    // --- The zone in the box: named when it is not the reader's own (or always, when asked to). ---
+
+    const zoneId = `${useId()}-zone`;
+    const device = deviceTimeZone();
+    const ownZone = zone ?? device;
+    /** The zone the box names, or none. */
+    const shownZone =
+        modelKind === 'wall' || showTimeZone === 'never' || ownZone === null
+            ? null
+            : showTimeZone === 'always' || ownZone !== device
+              ? ownZone
+              : null;
+    /** The zone's city, its offset at the value (now when there is none), and that offset short. */
+    const zoneParts = (() => {
+        if (shownZone === null) {
+            return null;
+        }
+        const committed = current === null ? null : toModel(current);
+        const at = committed ? new Date(committed) : new Date();
+        const offset = zoneOffset(shownZone, Number.isNaN(at.getTime()) ? new Date() : at);
+        return {
+            city: zoneLabel(shownZone),
+            offset,
+            short: offset.replace(/([+\u2212])0?(\d+):00$/, '$1$2'),
+        };
+    })();
+    /** The input's description: the caller's, then the zone's (an error's is joined by the field). */
+    const describedBy =
+        [rest['aria-describedby'], zoneParts ? zoneId : null].filter(Boolean).join(' ') ||
+        undefined;
 
     /** Shows the value and drops a pending error or time. Also a date field guard's `reset()`. */
     function seed(): void {
@@ -488,9 +531,10 @@ export function DateTimePicker({
             onOpenChange={onOpenChange}
             text={text}
             onTextChange={setText}
+            aria-describedby={describedBy}
             slotName="date-time-picker"
             keyboard="text"
-            className={className}
+            className={cn(zoneParts && '@container', className)}
             style={style}
             placeholder={placeholder}
             errorText={errorText}
@@ -500,6 +544,30 @@ export function DateTimePicker({
             onCommit={commit}
             onClear={() => commitValue(null)}
             onOpened={onOpened}
+            adornment={
+                zoneParts && (
+                    <>
+                        <span
+                            data-slot="date-time-zone"
+                            aria-hidden="true"
+                            className="text-muted-foreground min-w-0 shrink truncate pr-1 text-[12.5px] whitespace-nowrap"
+                        >
+                            <span data-zone-part="city" className="hidden @[18rem]:inline">
+                                {zoneParts.city}
+                            </span>
+                            <span data-zone-part="offset" className="@[18rem]:hidden">
+                                {zoneParts.short}
+                            </span>
+                        </span>
+                        <span id={zoneId} className="sr-only">
+                            {formatLabel(labels.dateTimeZone, {
+                                city: zoneParts.city,
+                                offset: zoneParts.offset,
+                            })}
+                        </span>
+                    </>
+                )
+            }
         >
             <div className={cn('flex', narrow ? 'gap-3' : 'gap-2.5')}>
                 <CalendarPanel

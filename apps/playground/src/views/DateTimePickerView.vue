@@ -21,6 +21,7 @@ const saved = ref('none yet');
 
 const pickupBerlin = ref<string | null>('2026-12-10T13:30:00.000Z');
 const pickupNewYork = ref<string | null>('2026-12-10T13:30:00.000Z');
+const collection = ref<string | null>('2026-12-12T12:30:00.000Z');
 const benchSlot = ref<string | null>('2026-12-10T08:00');
 const now = new Date();
 const collectMin = local(now.getFullYear(), now.getMonth() + 1, now.getDate(), 14, 0);
@@ -123,6 +124,40 @@ const openStates: OpenState[] = [
                             {{ pickupNewYork ?? 'null' }}
                         </p>
                     </div>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="The zone in the box"
+                note="A zone that is not the reader's is named in the box, and the input is described
+                      with it; `show-time-zone` says `auto` (the default), `always` or `never`. A
+                      narrow box shows the offset alone."
+            >
+                <div class="grid max-w-xl gap-4 sm:grid-cols-2">
+                    <DateTimePicker
+                        v-model="collection"
+                        time-zone="Europe/Helsinki"
+                        aria-label="Collection (Helsinki)"
+                        class="w-72"
+                    />
+                    <DateTimePicker
+                        v-model="collection"
+                        show-time-zone="always"
+                        aria-label="Collection (this device, always)"
+                        class="w-72"
+                    />
+                    <DateTimePicker
+                        v-model="collection"
+                        time-zone="Europe/Helsinki"
+                        show-time-zone="never"
+                        aria-label="Collection (Helsinki, never)"
+                        class="w-72"
+                    />
+                    <DateTimePicker
+                        v-model="collection"
+                        time-zone="Europe/Helsinki"
+                        aria-label="Collection (Helsinki, narrow)"
+                        class="w-56"
+                    />
                 </div>
             </DemoBlock>
             <DemoBlock

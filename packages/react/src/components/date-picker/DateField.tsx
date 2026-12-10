@@ -66,6 +66,8 @@ export type DateFieldProps = Omit<
     calendarIcon?: ReactNode;
     /** The clear button's glyph; anything that draws nothing draws the package's cross. */
     clearIcon?: ReactNode;
+    /** Drawn in the box after the input, before the buttons: a note the value is read with. */
+    adornment?: ReactNode;
     /** What the layer holds: the picker's calendar. */
     children?: ReactNode;
     ref?: Ref<DateFieldHandle>;
@@ -130,6 +132,7 @@ export function DateField({
     onOpened,
     calendarIcon,
     clearIcon,
+    adornment,
     children,
     ref,
     inputRef,
@@ -308,6 +311,7 @@ export function DateField({
                             onBlur={onBlur}
                             onKeyDown={onKeyDown}
                         />
+                        {adornment}
                         <button
                             type="button"
                             tabIndex={-1}

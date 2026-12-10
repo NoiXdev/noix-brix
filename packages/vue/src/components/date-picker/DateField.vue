@@ -73,6 +73,8 @@ defineSlots<{
     default?: () => unknown;
     'calendar-icon'?: () => unknown;
     'clear-icon'?: () => unknown;
+    /** Drawn in the box after the input, before the buttons: a note the value is read with. */
+    adornment?: () => unknown;
 }>();
 
 const labels = useUiLabels();
@@ -219,6 +221,7 @@ const iconButton =
                         @blur="emit('commit')"
                         @keydown="onKeydown"
                     />
+                    <slot name="adornment" />
                     <button
                         type="button"
                         tabindex="-1"

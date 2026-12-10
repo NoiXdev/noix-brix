@@ -396,7 +396,7 @@
           },
           {
             "name": "sticky",
-            "type": "\"partial\" | \"always\"",
+            "type": "\"always\" | \"partial\"",
             "required": false,
             "default": "'partial'",
             "description": "",

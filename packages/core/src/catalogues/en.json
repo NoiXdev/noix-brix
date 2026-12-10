@@ -63,6 +63,7 @@
   "dateMonth": "Month",
   "dateYear": "Year",
   "dateTime": "Time",
+  "dateTimeZone": "Times in {city}, {offset}",
   "dateRangeFrom": "from {date}",
   "dateRangeTo": "to {date}",
   "dateRangePickEnd": "Now pick the end date",

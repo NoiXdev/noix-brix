@@ -63,6 +63,7 @@
   "dateMonth": "Monat",
   "dateYear": "Jahr",
   "dateTime": "Uhrzeit",
+  "dateTimeZone": "Zeiten in {city}, {offset}",
   "dateRangeFrom": "ab {date}",
   "dateRangeTo": "bis {date}",
   "dateRangePickEnd": "Jetzt das Ende wählen",
