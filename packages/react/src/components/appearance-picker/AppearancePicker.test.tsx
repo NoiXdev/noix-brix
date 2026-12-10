@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { createRef } from 'react';
+import { StrictMode, createRef } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import {
     applyPageDensity,
@@ -1576,6 +1576,51 @@ describe('the picker without a reason', () => {
     });
 });
 
+/**
+ * The same markup made readable: a tag to a line and every id numbered in order of appearance,
+ * so a failure prints a diff that names the place. Taken from the base's sources, as the hashes.
+ */
+const readable = (html: string): string => {
+    const ids = [...new Set([...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]!))];
+    let out = html;
+    // The longest first, so that no id is replaced inside a longer one.
+    const longestFirst = [...ids].sort((a, b) => b.length - a.length);
+    for (const id of longestFirst) out = out.split(id).join(`id-${ids.indexOf(id) + 1}`);
+    return `${out.replace(/></g, '>\n<')}\n`;
+};
+
+const READABLE_CASES: [string, Record<string, unknown>][] = [
+    ['rows', {}],
+    ['popover-shut', { layout: 'popover' }],
+    ['popover-open', { layout: 'popover', open: true }],
+    ['portal-open', { layout: 'popover', portal: true, open: true }],
+];
+
+describe('the picker without a reason, readable', () => {
+    for (const [name, { open, ...props }] of READABLE_CASES) {
+        // Fails if: a picker that gives no reason draws anything but the base's markup here.
+        it(`renders the base's markup: ${name}`, async () => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const { container } = render(
+                <AppearancePicker
+                    themes={['graphite', 'kingfisher']}
+                    storagePrefix="k"
+                    {...props}
+                />,
+            );
+            if (open) {
+                fireEvent.click(container.querySelector('[data-testid="appearance-trigger"]')!);
+            }
+            // The portalled panel is outside the picker, so the portal reads the whole body.
+            const html = props.portal ? document.body.innerHTML : container.innerHTML;
+            await expect(readable(html)).toMatchFileSnapshot(
+                `../../../snapshots/appearance-picker/${name}.txt`,
+            );
+            vi.restoreAllMocks();
+        });
+    }
+});
+
 describe('the visible reason', () => {
     const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
     const REASON = 'The workshop sets the appearance on this shared screen.';
@@ -1624,6 +1669,20 @@ describe('the visible reason', () => {
         const root = picker({ disabled: true, disabledReason: REASON });
         const box = note(root)!;
         expect(root.firstElementChild!.firstElementChild).toBe(box);
+        // Nothing focuses the rows note, so it is not a focus target.
+        expect(box.hasAttribute('tabindex')).toBe(false);
+        expect(readable(box.outerHTML)).toMatchInlineSnapshot(`
+          "<div data-slot="appearance-disabled-note" class="bg-muted text-foreground flex items-start gap-2.5 text-[13px] leading-[1.45] outline-none px-6 py-3">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 mt-px shrink-0">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2">
+          </rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4">
+          </path>
+          </svg>
+          <span id="id-1" data-slot="appearance-disabled-reason">The workshop sets the appearance on this shared screen.</span>
+          </div>
+          "
+        `);
         expect(box.textContent).toBe(REASON);
         expect(box.className).not.toContain('opacity-50');
         for (const title of root.querySelectorAll('h3')) {
@@ -1644,6 +1703,19 @@ describe('the visible reason', () => {
         picker({ disabledReason: REASON });
         picker({ disabled: true, disabledReason: REASON });
         expect(warn).not.toHaveBeenCalled();
+    });
+
+    // Fails if: StrictMode's second run of the mount effect prints the warning again.
+    it('warns once under StrictMode', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        render(
+            <StrictMode>
+                <AppearancePicker themes={['graphite', 'kingfisher']} storagePrefix="k" disabled />
+            </StrictMode>,
+        );
+        expect(warn.mock.calls.map((call) => String(call[0]).split('\n')[0])).toEqual([
+            expect.stringContaining('disabledReason'),
+        ]);
     });
 
     // Fails if: the portalled panel takes its first focus anywhere but the note.

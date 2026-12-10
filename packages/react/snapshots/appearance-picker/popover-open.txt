@@ -1,0 +1,95 @@
+<div data-slot="appearance-picker" data-layout="popover" class="relative inline-block">
+<button type="button" aria-haspopup="dialog" aria-expanded="true" aria-label="Appearance settings: Graphite" data-testid="appearance-trigger" data-slot="button" data-variant="outline" data-size="lg" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 aria-expanded:border-ring aria-expanded:ring-ring aria-expanded:ring-1">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 7h9M17 7h3M4 17h3M11 17h9">
+</path>
+<path d="M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0">
+</path>
+<path d="M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0">
+</path>
+</svg>
+<span>Graphite</span>
+<svg class="text-muted-foreground size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="m6 9 6 6 6-6">
+</path>
+</svg>
+</button>
+<div role="dialog" aria-label="Appearance" data-testid="appearance-panel" data-align="start" class="absolute top-full z-20 mt-2 border-border bg-popover text-popover-foreground grid w-85 max-w-[calc(100vw-2rem)] gap-4 rounded-xl border p-4 text-sm shadow-[0_12px_32px_color-mix(in_oklab,var(--foreground)_16%,transparent)] left-0">
+<div>
+<div class="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">Theme</div>
+<div role="radiogroup" aria-label="Theme" data-testid="appearance-theme" class="border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5">
+<button type="button" role="radio" aria-checked="true" tabindex="0" data-testid="appearance-theme-graphite" data-slot="button" data-variant="default" data-size="sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-7 gap-1 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5 font-semibold min-w-0 flex-1 px-2 text-xs">
+<span data-brix-theme="graphite" aria-hidden="true" class="ring-foreground/25 group-aria-checked/button:ring-primary-foreground size-3.5 shrink-0 rounded-full bg-[var(--primary)] ring-1 group-aria-checked/button:ring-2">
+</span>
+<span class="truncate">Graphite</span>
+</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-theme-kingfisher" data-slot="button" data-variant="ghost" data-size="sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-7 gap-1 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5 text-muted-foreground min-w-0 flex-1 px-2 text-xs">
+<span data-brix-theme="kingfisher" aria-hidden="true" class="ring-foreground/25 group-aria-checked/button:ring-primary-foreground size-3.5 shrink-0 rounded-full bg-[var(--primary)] ring-1 group-aria-checked/button:ring-2">
+</span>
+<span class="truncate">Kingfisher</span>
+</button>
+</div>
+</div>
+<div>
+<div class="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">Mode</div>
+<div role="radiogroup" aria-label="Mode" data-testid="appearance-mode" class="border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5">
+<button type="button" role="radio" aria-checked="true" tabindex="0" data-testid="appearance-mode-light" data-slot="button" data-variant="default" data-size="sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-7 gap-1 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5 font-semibold min-w-0 flex-1 px-2 text-xs">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8">
+</path>
+<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4">
+</path>
+</svg>
+<span class="truncate">Light</span>
+</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-mode-dark" data-slot="button" data-variant="ghost" data-size="sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-7 gap-1 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5 text-muted-foreground min-w-0 flex-1 px-2 text-xs">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z">
+</path>
+</svg>
+<span class="truncate">Dark</span>
+</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-mode-system" data-slot="button" data-variant="ghost" data-size="sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-7 gap-1 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5 text-muted-foreground min-w-0 flex-1 px-2 text-xs">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z">
+</path>
+<path d="M8 20h8M12 16v4">
+</path>
+</svg>
+<span class="truncate">System</span>
+</button>
+</div>
+</div>
+<div>
+<div class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">Density</div>
+<div class="mt-2 grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-2">
+<span class="text-muted-foreground text-xs">Tables</span>
+<div role="radiogroup" aria-label="Table density" data-testid="appearance-density" class="border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5">
+<button type="button" role="radio" aria-checked="true" tabindex="0" data-testid="appearance-density-normal" data-slot="button" data-variant="default" data-size="sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-7 gap-1 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5 font-semibold min-w-0 flex-1 px-2 text-xs">
+<span class="truncate">Normal</span>
+</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-density-compact" data-slot="button" data-variant="ghost" data-size="sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-7 gap-1 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5 text-muted-foreground min-w-0 flex-1 px-2 text-xs">
+<span class="truncate">Compact</span>
+</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-density-dense" data-slot="button" data-variant="ghost" data-size="sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-7 gap-1 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5 text-muted-foreground min-w-0 flex-1 px-2 text-xs">
+<span class="truncate">Dense</span>
+</button>
+</div>
+</div>
+<div class="mt-2 grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-2">
+<span class="text-muted-foreground text-xs">Pages</span>
+<div role="radiogroup" aria-label="Page density" data-testid="appearance-page-density" class="border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5">
+<button type="button" role="radio" aria-checked="true" tabindex="0" data-testid="appearance-page-density-normal" data-slot="button" data-variant="default" data-size="sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-7 gap-1 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5 font-semibold min-w-0 flex-1 px-2 text-xs">
+<span class="truncate">Normal</span>
+</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-page-density-compact" data-slot="button" data-variant="ghost" data-size="sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-7 gap-1 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5 text-muted-foreground min-w-0 flex-1 px-2 text-xs">
+<span class="truncate">Compact</span>
+</button>
+<button type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-page-density-dense" data-slot="button" data-variant="ghost" data-size="sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px group/button inline-flex items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-7 gap-1 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&amp;_svg:not([class*=size-])]:size-3.5 text-muted-foreground min-w-0 flex-1 px-2 text-xs">
+<span class="truncate">Dense</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>

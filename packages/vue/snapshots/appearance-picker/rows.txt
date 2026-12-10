@@ -1,0 +1,188 @@
+<div data-slot="appearance-picker" data-layout="rows" class="bg-card text-card-foreground ring-foreground/10 divide-border divide-y overflow-hidden rounded-xl text-sm ring-1">
+<!-- The settings-page shape: one card, one row per setting, hairlines between. The
+             reason is the first child so that the row rules (`divide-y`) stay on the rows. -->
+<!--v-if-->
+<div class="grid gap-3 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+<div>
+<h3 class="font-semibold">Theme</h3>
+<p class="text-muted-foreground mt-0.5 text-xs">The colour palette used across the whole application.</p>
+</div>
+<div role="radiogroup" aria-label="Theme" data-testid="appearance-theme" class="border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5 w-fit">
+<button data-slot="button" data-variant="default" data-size="default" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 font-semibold" type="button" role="radio" aria-checked="true" tabindex="0" data-testid="appearance-theme-graphite">
+<!-- The swatch carries the theme it offers, so `var(--primary)` resolves to
+                 that theme's own hue, in whatever mode is current. Nothing here knows a
+                 palette. -->
+<span data-brix-theme="graphite" aria-hidden="true" class="ring-foreground/25 group-aria-checked/button:ring-primary-foreground size-3.5 shrink-0 rounded-full bg-[var(--primary)] ring-1 group-aria-checked/button:ring-2">
+</span>
+<span class="truncate">Graphite</span>
+<svg class="hidden size-3.5 group-aria-checked/button:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="m5 12 5 5 9-10">
+</path>
+</svg>
+</button>
+<button data-slot="button" data-variant="ghost" data-size="default" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 text-muted-foreground" type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-theme-kingfisher">
+<!-- The swatch carries the theme it offers, so `var(--primary)` resolves to
+                 that theme's own hue, in whatever mode is current. Nothing here knows a
+                 palette. -->
+<span data-brix-theme="kingfisher" aria-hidden="true" class="ring-foreground/25 group-aria-checked/button:ring-primary-foreground size-3.5 shrink-0 rounded-full bg-[var(--primary)] ring-1 group-aria-checked/button:ring-2">
+</span>
+<span class="truncate">Kingfisher</span>
+<svg class="hidden size-3.5 group-aria-checked/button:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="m5 12 5 5 9-10">
+</path>
+</svg>
+</button>
+</div>
+</div>
+<div class="grid gap-3 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+<div>
+<h3 class="font-semibold">Mode</h3>
+<p class="text-muted-foreground mt-0.5 text-xs">Follow the system setting, or pin light or dark.</p>
+</div>
+<div role="radiogroup" aria-label="Mode" data-testid="appearance-mode" class="border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5 w-fit">
+<button data-slot="button" data-variant="default" data-size="default" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 font-semibold" type="button" role="radio" aria-checked="true" tabindex="0" data-testid="appearance-mode-light">
+<!-- The swatch carries the theme it offers, so `var(--primary)` resolves to
+                 that theme's own hue, in whatever mode is current. Nothing here knows a
+                 palette. -->
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8">
+</path>
+<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4">
+</path>
+</svg>
+<span class="truncate">Light</span>
+<!--v-if-->
+</button>
+<button data-slot="button" data-variant="ghost" data-size="default" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 text-muted-foreground" type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-mode-dark">
+<!-- The swatch carries the theme it offers, so `var(--primary)` resolves to
+                 that theme's own hue, in whatever mode is current. Nothing here knows a
+                 palette. -->
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z">
+</path>
+</svg>
+<span class="truncate">Dark</span>
+<!--v-if-->
+</button>
+<button data-slot="button" data-variant="ghost" data-size="default" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 text-muted-foreground" type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-mode-system">
+<!-- The swatch carries the theme it offers, so `var(--primary)` resolves to
+                 that theme's own hue, in whatever mode is current. Nothing here knows a
+                 palette. -->
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z">
+</path>
+<path d="M8 20h8M12 16v4">
+</path>
+</svg>
+<span class="truncate">System</span>
+<!--v-if-->
+</button>
+</div>
+</div>
+<div class="grid gap-3 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+<div>
+<h3 class="font-semibold">Table density</h3>
+<p class="text-muted-foreground mt-0.5 text-xs">How much room each table row takes.</p>
+</div>
+<div role="radiogroup" aria-label="Table density" data-testid="appearance-density" class="border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5 w-fit">
+<button data-slot="button" data-variant="default" data-size="default" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 font-semibold" type="button" role="radio" aria-checked="true" tabindex="0" data-testid="appearance-density-normal">
+<!-- The swatch carries the theme it offers, so `var(--primary)` resolves to
+                 that theme's own hue, in whatever mode is current. Nothing here knows a
+                 palette. -->
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M5 7h14">
+</path>
+<path d="M5 12h14">
+</path>
+<path d="M5 17h14">
+</path>
+</svg>
+<span class="truncate">Normal</span>
+<!--v-if-->
+</button>
+<button data-slot="button" data-variant="ghost" data-size="default" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 text-muted-foreground" type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-density-compact">
+<!-- The swatch carries the theme it offers, so `var(--primary)` resolves to
+                 that theme's own hue, in whatever mode is current. Nothing here knows a
+                 palette. -->
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M5 8.5h14">
+</path>
+<path d="M5 12h14">
+</path>
+<path d="M5 15.5h14">
+</path>
+</svg>
+<span class="truncate">Compact</span>
+<!--v-if-->
+</button>
+<button data-slot="button" data-variant="ghost" data-size="default" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 text-muted-foreground" type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-density-dense">
+<!-- The swatch carries the theme it offers, so `var(--primary)` resolves to
+                 that theme's own hue, in whatever mode is current. Nothing here knows a
+                 palette. -->
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M5 9.5h14">
+</path>
+<path d="M5 12h14">
+</path>
+<path d="M5 14.5h14">
+</path>
+</svg>
+<span class="truncate">Dense</span>
+<!--v-if-->
+</button>
+</div>
+</div>
+<div class="grid gap-3 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+<div>
+<h3 class="font-semibold">Page density</h3>
+<p class="text-muted-foreground mt-0.5 text-xs">How tightly record and form pages are packed.</p>
+</div>
+<div role="radiogroup" aria-label="Page density" data-testid="appearance-page-density" class="border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5 w-fit">
+<button data-slot="button" data-variant="default" data-size="default" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 font-semibold" type="button" role="radio" aria-checked="true" tabindex="0" data-testid="appearance-page-density-normal">
+<!-- The swatch carries the theme it offers, so `var(--primary)` resolves to
+                 that theme's own hue, in whatever mode is current. Nothing here knows a
+                 palette. -->
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M5 7h14">
+</path>
+<path d="M5 12h14">
+</path>
+<path d="M5 17h14">
+</path>
+</svg>
+<span class="truncate">Normal</span>
+<!--v-if-->
+</button>
+<button data-slot="button" data-variant="ghost" data-size="default" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 text-muted-foreground" type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-page-density-compact">
+<!-- The swatch carries the theme it offers, so `var(--primary)` resolves to
+                 that theme's own hue, in whatever mode is current. Nothing here knows a
+                 palette. -->
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M5 8.5h14">
+</path>
+<path d="M5 12h14">
+</path>
+<path d="M5 15.5h14">
+</path>
+</svg>
+<span class="truncate">Compact</span>
+<!--v-if-->
+</button>
+<button data-slot="button" data-variant="ghost" data-size="default" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 text-muted-foreground" type="button" role="radio" aria-checked="false" tabindex="-1" data-testid="appearance-page-density-dense">
+<!-- The swatch carries the theme it offers, so `var(--primary)` resolves to
+                 that theme's own hue, in whatever mode is current. Nothing here knows a
+                 palette. -->
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M5 9.5h14">
+</path>
+<path d="M5 12h14">
+</path>
+<path d="M5 14.5h14">
+</path>
+</svg>
+<span class="truncate">Dense</span>
+<!--v-if-->
+</button>
+</div>
+</div>
+</div>

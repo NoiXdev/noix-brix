@@ -1,0 +1,17 @@
+<div data-slot="appearance-picker" data-layout="popover" class="relative inline-block">
+<button type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Appearance settings: Graphite" data-testid="appearance-trigger" data-slot="button" data-variant="outline" data-size="lg" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 aria-expanded:border-ring aria-expanded:ring-ring aria-expanded:ring-1">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 7h9M17 7h3M4 17h3M11 17h9">
+</path>
+<path d="M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0">
+</path>
+<path d="M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0">
+</path>
+</svg>
+<span>Graphite</span>
+<svg class="text-muted-foreground size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="m6 9 6 6 6-6">
+</path>
+</svg>
+</button>
+</div>

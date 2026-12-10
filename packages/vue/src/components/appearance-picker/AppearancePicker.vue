@@ -634,12 +634,7 @@ onUnmounted(() => {
     >
         <!-- The settings-page shape: one card, one row per setting, hairlines between. The
              reason is the first child so that the row rules (`divide-y`) stay on the rows. -->
-        <div
-            v-if="reasonId"
-            data-slot="appearance-disabled-note"
-            tabindex="-1"
-            :class="cn(NOTE, NOTE_ROW)"
-        >
+        <div v-if="reasonId" data-slot="appearance-disabled-note" :class="cn(NOTE, NOTE_ROW)">
             <LockIcon :class="NOTE_ICON" /><span
                 :id="reasonId"
                 data-slot="appearance-disabled-reason"

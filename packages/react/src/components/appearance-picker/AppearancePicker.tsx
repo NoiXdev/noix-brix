@@ -445,7 +445,7 @@ export function AppearancePicker({
     // where it always was: an `sr-only` element beside the trigger, under the same id.
     // The two are written out apiece, as the Vue template writes them.
     const rowNote = reasonId ? (
-        <div data-slot="appearance-disabled-note" tabIndex={-1} className={cn(NOTE, NOTE_ROW)}>
+        <div data-slot="appearance-disabled-note" className={cn(NOTE, NOTE_ROW)}>
             <LockIcon className={NOTE_ICON} />
             <span id={reasonId} data-slot="appearance-disabled-reason">
                 {disabledReason}
@@ -461,8 +461,11 @@ export function AppearancePicker({
         </div>
     ) : null;
 
+    // StrictMode runs a mount effect twice on one instance; the ref keeps it to one warning.
+    const warned = useRef(false);
     useEffect(() => {
-        if (process.env.NODE_ENV === 'production') return;
+        if (process.env.NODE_ENV === 'production' || warned.current) return;
+        warned.current = true;
         if (!disabled || disabledReason) return;
         console.warn(
             'Warning: `AppearancePicker` is `disabled` without a `disabledReason`.\n\n' +
