@@ -4096,6 +4096,18 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   the 50% `--muted` dropzone), which an indicator's bare-role ground cannot spell; its hand figures
   (7.59 9.67 7.87 5.35 4.83 6.27 against 3:1) are in `docs/design/README.md`. Beside the
   calendar's today ring: both close when an indicator's ground can carry a share and a backdrop.
+- **The local preview of a picked image (issue 60) is matched by name only.** The field keeps
+  the image files of the last pick and hands each to the thumbnail of the stored row of the same
+  name, whose `FilePreview` makes and revokes the object URL; a caller that stores the file under
+  another name gets the pending frame, and a stored file that keeps a picked file's name while
+  being another file shows the pick until its `previewUrl` arrives. The revoke on a new pick, on
+  a removal, on the row leaving and on unmount is pinned on stubs of `URL.createObjectURL` and
+  `URL.revokeObjectURL`, not watched in a browser. Nothing is drawn for a pick with no stored row:
+  a caller that hands the row only after the upload sees the picture from then, because a pending
+  row handed while `uploading` is set is announced as uploaded (the "Uploaded" item above).
+- **The readout's thumbnail has one size.** Issue 60 asks for `sm`, `md` and `lg` in the readout;
+  `FilePreview` draws all three, but a 120 by 160 or 180 by 240 frame in the card row is a row
+  shape the approved readout (variant A, `sm` only) does not have, so the size waits for a mockup.
 - **One removal at a time.** With `multiple`, Remove on one file and then on another before the
   caller drops the first forgets the first: only the last press is announced and moves focus.
 - **Two arrivals in one upload say "Uploaded" once.** With `multiple`, a second stored file that

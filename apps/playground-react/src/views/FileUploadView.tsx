@@ -116,13 +116,20 @@ export function FileUploadView() {
         setReplacing(true);
         replaceTimer.current = setTimeout(() => {
             setReplacing(false);
-            setStoredPhoto({
+            // Stored, with its thumbnail still being written: the row shows the picked image.
+            const written: StoredFile = {
                 name: file.name,
                 size: file.size,
                 type: file.type,
                 url: portrait,
-                previewUrl: portrait,
-            });
+                previewUrl: null,
+            };
+            setStoredPhoto(written);
+            replaceTimer.current = setTimeout(() => {
+                setStoredPhoto((now) =>
+                    now === written ? { ...written, previewUrl: portrait } : now,
+                );
+            }, UPLOAD_MS);
         }, UPLOAD_MS);
     }
     function pretendUpload(file: File): void {
@@ -239,8 +246,10 @@ export function FileUploadView() {
                       size, Open in a new tab and Download, `actions` and Remove. Remove calls
                       `onRemove` and deletes nothing; once the caller drops the file, focus moves to
                       the dropzone and the status says so. Pick a file: the upload is pretended for
-                      two seconds and the status says Uploaded. With `multiple`, `files` is a row
-                      each and the dropzone keeps its words."
+                      two seconds and the status says Uploaded; for two more the stored thumbnail
+                      is still being written, and the row shows the picked image itself from a
+                      local object URL until it arrives. With `multiple`, `files` is a row each and
+                      the dropzone keeps its words."
                     >
                         <div className="grid max-w-xl gap-6">
                             <FileUpload

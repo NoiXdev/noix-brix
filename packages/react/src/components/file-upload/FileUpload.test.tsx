@@ -1186,4 +1186,108 @@ describe('FileUpload', () => {
             expect(onRemove).toHaveBeenCalledTimes(1);
         });
     });
+    describe('the local preview of a picked image', () => {
+        const pending = { name: 'front-wheel.png', type: 'image/png', previewUrl: null };
+
+        const { createObjectURL, revokeObjectURL } = URL;
+        afterEach(() => {
+            URL.createObjectURL = createObjectURL;
+            URL.revokeObjectURL = revokeObjectURL;
+        });
+
+        function stubUrls() {
+            let next = 0;
+            const created: string[] = [];
+            const create = vi.fn(() => {
+                const url = `blob:local/${(next += 1)}`;
+                created.push(url);
+                return url;
+            });
+            const revoke = vi.fn();
+            URL.createObjectURL = create;
+            URL.revokeObjectURL = revoke;
+            return { created, create, revoke };
+        }
+
+        const thumb = (container: HTMLElement) => container.querySelector('li img');
+
+        // Pinned before the local preview: a stored file whose picture is on its way, with no
+        // pick, draws exactly this.
+        it('draws a pending row with no pick as it did', () => {
+            const { container } = render(<FileUpload file={pending} />);
+            expect(container.querySelector('li')!.outerHTML).toMatchInlineSnapshot(
+                `"<li class="ring-foreground/10 bg-card text-card-foreground flex items-center gap-3 rounded-xl px-3 py-2.5 ring-1"><div aria-hidden="true" class="bg-muted relative shrink-0 overflow-hidden size-10 rounded-[6px]"><div role="img" aria-label="Creating preview…" class="flex h-full w-full items-center justify-center"><span class="border-border border-t-primary h-4 w-4 animate-spin rounded-full border-2 motion-reduce:animate-none"></span></div></div><div class="grid min-w-0 flex-1 gap-0.5"><span class="truncate text-sm font-semibold" title="front-wheel.png"><bdi>front-wheel.png</bdi></span><span class="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"><span>Creating preview…</span><span>PNG</span></span></div><div class="flex shrink-0 items-center gap-1"><button type="button" aria-label="Remove front-wheel.png" data-slot="button" data-variant="ghost" data-size="icon-sm" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg></button></div></li>"`,
+            );
+        });
+
+        // Fails if: a picked image is not shown at once in its stored row's thumbnail.
+        it('shows a picked image at once in the row of its stored file', () => {
+            const urls = stubUrls();
+            const { container, rerender } = render(<FileUpload />);
+            pick(container, [makeFile('front-wheel.png')]);
+            rerender(<FileUpload file={pending} />);
+            expect(thumb(container)?.getAttribute('src')).toBe(urls.created[0]);
+            expect(container.querySelector('li')!.textContent).not.toContain('Creating preview…');
+        });
+
+        // Fails if: the caller's own picture stops winning over the local one.
+        it("lets the caller's previewUrl win", () => {
+            stubUrls();
+            const { container, rerender } = render(<FileUpload />);
+            pick(container, [makeFile('front-wheel.png')]);
+            rerender(<FileUpload file={{ ...pending, previewUrl: '/thumbs/8' }} />);
+            expect(thumb(container)?.getAttribute('src')).toBe('/thumbs/8');
+        });
+
+        // Fails if: a file that is no image, or a row of another name, gets a local picture.
+        it('makes no object URL for a file that is no image or a row it does not belong to', () => {
+            const urls = stubUrls();
+            const { container, rerender } = render(<FileUpload />);
+            pick(container, [makeFile('quote.pdf', 'application/pdf')]);
+            rerender(<FileUpload file={{ name: 'quote.pdf', type: 'application/pdf' }} />);
+            pick(container, [makeFile('front-wheel.png')]);
+            rerender(<FileUpload file={{ ...pending, name: 'rear-wheel.png' }} />);
+            expect(urls.create).not.toHaveBeenCalled();
+            expect(thumb(container)).toBeNull();
+        });
+
+        // Fails if: the object URL outlives the file it shows: replaced, removed, unmounted.
+        it('revokes the object URL when the file is replaced, removed and on unmount', () => {
+            const urls = stubUrls();
+            const { container, rerender, unmount } = render(<FileUpload />);
+            pick(container, [makeFile('front-wheel.png')]);
+            rerender(<FileUpload file={pending} />);
+            const first = urls.created[0];
+            pick(container, [makeFile('front-wheel.png')]);
+            expect(urls.revoke).toHaveBeenCalledWith(first);
+            expect(thumb(container)?.getAttribute('src')).toBe(urls.created[1]);
+            rerender(<FileUpload file={null} />);
+            expect(urls.revoke).toHaveBeenCalledWith(urls.created[1]);
+            rerender(<FileUpload file={pending} />);
+            expect(urls.create).toHaveBeenCalledTimes(2);
+            pick(container, [makeFile('front-wheel.png')]);
+            const third = urls.created[2];
+            unmount();
+            expect(urls.revoke).toHaveBeenCalledWith(third);
+            expect(urls.revoke).toHaveBeenCalledTimes(3);
+        });
+
+        // Fails if: StrictMode's double effects leave a second object URL alive.
+        it('keeps one live object URL under StrictMode', () => {
+            const urls = stubUrls();
+            const { container, rerender, unmount } = render(
+                <StrictMode>
+                    <FileUpload />
+                </StrictMode>,
+            );
+            pick(container, [makeFile('front-wheel.png')]);
+            rerender(
+                <StrictMode>
+                    <FileUpload file={pending} />
+                </StrictMode>,
+            );
+            unmount();
+            expect(urls.revoke).toHaveBeenCalledTimes(urls.create.mock.calls.length);
+        });
+    });
 });

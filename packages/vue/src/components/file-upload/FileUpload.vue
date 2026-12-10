@@ -78,6 +78,16 @@ import type { StoredFile } from './readout';
  * `multiple`, its headline is `replaceLabel` (the contract's `uploadReplace`) and its glyph the
  * upload arrow.
  *
+ * THE LOCAL PREVIEW. An image file just picked or dropped is shown at once in the thumbnail of the
+ * stored row of the same name, from an object URL, so a caller that hands the file back with
+ * `previewUrl: null` while the stored picture is written shows the picture rather than the
+ * pending frame, and the second line drops its "creating" words. A `previewUrl` the caller gives
+ * still wins, and the local picture comes back only if that one fails to load. The thumbnail
+ * is `FilePreview`'s, which makes the object URL and revokes it when a new pick replaces the file,
+ * when the row is removed or leaves, and on unmount. A file that is no image, and a pick with no
+ * row of its name, make no object URL. Nothing is drawn for a pick that has no stored row: the
+ * row is the caller's to give.
+ *
  * ADDRESSES. `url`, `downloadUrl` and `previewUrl` come from a record, so each is drawn only when
  * core's `safeHref` lets it through: http, https or a relative path, a download also `blob:`, a
  * picture also `blob:` and `data:image/`. Anything else draws no link (the name stays as text) or
@@ -220,6 +230,7 @@ function rowOf(file: StoredFile) {
         pending: file.previewUrl === null && fileIsImage(file.name, file.type) !== false,
         shownName: displayFileName(file.name, labels.value.uploadUnnamed),
         spokenName: spokenName(file.name),
+        local: localFile(file),
     };
 }
 const rows = computed(() => {
@@ -251,6 +262,25 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 /**
+ * The image files of the last pick, for THE LOCAL PREVIEW: each is handed to the thumbnail of the
+ * stored row of its name, whose `FilePreview` makes and revokes the object URL. A file leaves this
+ * list when a new pick replaces it, when its row is removed, and when the row it was shown in
+ * leaves; `seen` says it has had a row.
+ */
+const picked = ref<{ file: File; seen: boolean }[]>([]);
+function localFile(file: StoredFile): File | null {
+    return picked.value.find((entry) => entry.file.name === file.name)?.file ?? null;
+}
+watch(
+    () => stored.value.map((file) => file.name),
+    (names) => {
+        const kept = picked.value.filter((entry) => !entry.seen || names.includes(entry.file.name));
+        for (const entry of kept) if (names.includes(entry.file.name)) entry.seen = true;
+        if (kept.length !== picked.value.length) picked.value = kept;
+    },
+);
+
+/**
  * One guard per stored file, so a double press on one Remove is emitted once; a file that leaves
  * takes its guard with it, so the same file stored again can be removed at once.
  */
@@ -263,6 +293,7 @@ function remove(file: StoredFile): void {
         guards.set(key, guard);
     }
     if (!guard.take()) return;
+    picked.value = picked.value.filter((entry) => entry.file.name !== file.name);
     announced.value = null;
     removing.value = file;
     emit('remove', file);
@@ -312,14 +343,21 @@ const shownHint = computed(
 /** Hands on the files that fit and keeps a message for each one that does not. */
 function handOn(files: File[]): void {
     tooLarge.value = [];
+    const images: { file: File; seen: boolean }[] = [];
     for (const file of files) {
         const message = fileTooLarge(file, labels.value.uploadTooLarge, props.maxBytes);
         if (message) {
             tooLarge.value.push(message);
         } else {
+            if (file.type.startsWith('image/')) {
+                // A row of its name may already be there: the file replacing a stored one.
+                const seen = stored.value.some((entry) => entry.name === file.name);
+                images.push({ file, seen });
+            }
             emit('select', file);
         }
     }
+    if (files.length > 0) picked.value = images;
 }
 
 /**
@@ -414,6 +452,7 @@ function onChange(event: Event): void {
             <li v-for="row in rows" :key="row.key" :class="READOUT_ROW">
                 <FilePreview
                     :preview-url="row.pictureUrl"
+                    :file="row.local"
                     has-file
                     :settled="!row.pending"
                     :name="row.file.name"
@@ -428,7 +467,9 @@ function onChange(event: Event): void {
                         ><bdi>{{ row.shownName }}</bdi></span
                     >
                     <span :class="READOUT_SUB">
-                        <span v-if="row.pending">{{ labels.uploadPreviewPending }}</span>
+                        <span v-if="row.pending && row.local === null">{{
+                            labels.uploadPreviewPending
+                        }}</span>
                         <span v-if="details(row.file) !== ''">{{ details(row.file) }}</span>
                         <a
                             v-if="row.openUrl !== null"

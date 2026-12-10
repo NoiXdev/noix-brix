@@ -137,6 +137,16 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
  * `multiple`, its headline is `replaceLabel` (the contract's `uploadReplace`) and its glyph the
  * upload arrow.
  *
+ * THE LOCAL PREVIEW. An image file just picked or dropped is shown at once in the thumbnail of the
+ * stored row of the same name, from an object URL, so a caller that hands the file back with
+ * `previewUrl: null` while the stored picture is written shows the picture rather than the
+ * pending frame, and the second line drops its "creating" words. A `previewUrl` the caller gives
+ * still wins, and the local picture comes back only if that one fails to load. The thumbnail
+ * is `FilePreview`'s, which makes the object URL and revokes it when a new pick replaces the file,
+ * when the row is removed or leaves, and on unmount. A file that is no image, and a pick with no
+ * row of its name, make no object URL. Nothing is drawn for a pick that has no stored row: the
+ * row is the caller's to give.
+ *
  * ADDRESSES. `url`, `downloadUrl` and `previewUrl` come from a record, so each is drawn only when
  * core's `safeHref` lets it through: http, https or a relative path, a download also `blob:`, a
  * picture also `blob:` and `data:image/`. Anything else draws no link (the name stays as text) or
@@ -233,6 +243,32 @@ export function FileUpload({
     const replacing = !multiple && stored.length > 0;
     const keys = stored.map(storedKey);
     const busy = uploading === true;
+
+    /**
+     * The image files of the last pick, for THE LOCAL PREVIEW: each is handed to the thumbnail of
+     * the stored row of its name, whose `FilePreview` makes and revokes the object URL. A file
+     * leaves this list when a new pick replaces it, when its row is removed, and when the row it
+     * was shown in leaves; `seen` says it has had a row. Worked out while rendering, from the names
+     * the last render saw.
+     */
+    const [picked, setPicked] = useState<{ file: File; seen: boolean }[]>([]);
+    const names = stored.map((entry) => entry.name);
+    const namesKey = names.join('\n');
+    const [pickedFor, setPickedFor] = useState(namesKey);
+    if (pickedFor !== namesKey) {
+        setPickedFor(namesKey);
+        setPicked(
+            picked
+                .filter((entry) => !entry.seen || names.includes(entry.file.name))
+                .map((entry) =>
+                    entry.seen || !names.includes(entry.file.name)
+                        ? entry
+                        : { ...entry, seen: true },
+                ),
+        );
+    }
+    const localFile = (entry: StoredFile): File | null =>
+        picked.find((one) => one.file.name === entry.name)?.file ?? null;
 
     const uploadingText = uploadingLabel ?? labels.uploadUploading;
     const shownLabel = uploading
@@ -336,6 +372,7 @@ export function FileUpload({
             guards.current.set(key, guard);
         }
         if (!guard.take()) return;
+        setPicked((list) => list.filter((one) => one.file.name !== entry.name));
         setAnnounced(null);
         setRemoving(entry);
         onRemove?.(entry);
@@ -345,15 +382,21 @@ export function FileUpload({
     /** Hands on the files that fit and keeps a message for each one that does not. */
     function handOn(files: File[]): void {
         const messages: string[] = [];
+        const images: { file: File; seen: boolean }[] = [];
         for (const file of files) {
             const message = fileTooLarge(file, labels.uploadTooLarge, maxBytes);
             if (message) {
                 messages.push(message);
             } else {
+                // A row of its name may already be there: the file replacing a stored one.
+                if (file.type.startsWith('image/')) {
+                    images.push({ file, seen: names.includes(file.name) });
+                }
                 onSelect?.(file);
             }
         }
         setTooLarge(messages);
+        if (files.length > 0) setPicked(images);
     }
 
     /**
@@ -467,12 +510,14 @@ export function FileUpload({
                         const pending =
                             entry.previewUrl === null &&
                             fileIsImage(entry.name, entry.type) !== false;
+                        const local = localFile(entry);
                         const shownName = displayFileName(entry.name, labels.uploadUnnamed);
                         const spoken = spokenName(entry.name);
                         return (
                             <li key={rowKeys(stored)[index]} className={READOUT_ROW}>
                                 <FilePreview
                                     previewUrl={pictureUrl}
+                                    file={local}
                                     hasFile
                                     settled={!pending}
                                     name={entry.name}
@@ -487,7 +532,7 @@ export function FileUpload({
                                         <bdi>{shownName}</bdi>
                                     </span>
                                     <span className={READOUT_SUB}>
-                                        {pending ? (
+                                        {pending && local === null ? (
                                             <span>{labels.uploadPreviewPending}</span>
                                         ) : null}
                                         {details(entry) !== '' ? (

@@ -46,13 +46,19 @@ function pretendReplace(file: File): void {
     replacing.value = true;
     replaceTimer = setTimeout(() => {
         replacing.value = false;
-        storedPhoto.value = {
+        // Stored, with its thumbnail still being written: the row shows the picked image itself.
+        const uploaded: StoredFile = {
             name: file.name,
             size: file.size,
             type: file.type,
             url: portrait,
-            previewUrl: portrait,
+            previewUrl: null,
         };
+        storedPhoto.value = uploaded;
+        replaceTimer = setTimeout(() => {
+            if (storedPhoto.value === uploaded)
+                storedPhoto.value = { ...uploaded, previewUrl: portrait };
+        }, UPLOAD_MS);
     }, UPLOAD_MS);
 }
 onBeforeUnmount(() => clearTimeout(replaceTimer));
@@ -224,7 +230,9 @@ const openStates: OpenState[] = [
                       size, Open in a new tab and Download, the `actions` slot and Remove. Remove
                       emits `remove` and deletes nothing; once the caller drops the file, focus
                       moves to the dropzone and the status says so. Pick a file: the upload is
-                      pretended for two seconds and the status says Uploaded. With `multiple`,
+                      pretended for two seconds and the status says Uploaded; for two more the
+                      stored thumbnail is still being written, and the row shows the picked image
+                      itself from a local object URL until it arrives. With `multiple`,
                       `files` is a row each and the dropzone keeps its words."
             >
                 <div class="grid max-w-xl gap-6">
