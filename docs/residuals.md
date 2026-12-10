@@ -3902,3 +3902,57 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   with `allowOriginal` offers the whole picture.
 - **The shown hint was not seen in a browser.** Where the muted line falls in a narrow dialog's
   wrapping footer was read from the classes only.
+
+## MoneyField: what the fix wave left open
+
+- **Not seen in a browser.** The focus ring over an invalid box, the hidden input and the custom
+  validity are read in jsdom and in the compiled cascade, not in Chrome, Safari or Firefox; neither
+  field was looked at in light, dark or at phone width.
+- **`Intl` outside Node was not run.** The ISO 4217 table makes the digits the same everywhere;
+  the locale tie-break reads the runtime's own marks, so two engines with different CLDR data may
+  read one `1,234` differently, and the round trip was run over Node 24's 4653 locales only.
+- **The prefix mark at the start edge** and **the read-only look** (dashed) are not built
+  (`docs/design/README.md`, "MoneyField").
+- **Three locales refuse their own text from 1,000 up**: `nqo` (U+060C), `ff-Adlm` (U+2E41) and
+  `tok` (`1 23 45,67`) group with a mark or a shape the parser does not read; refused, not misread.
+  The suite's round trip pools two-letter languages and ten longer tags, so it never meets them.
+- **Mixed grouping marks read**: `1.234 567` and `1,234 567` are 1234567; no magnitude changes.
+- **An unknown tag** (`lang="zz"`) formats in the runtime's default locale; the tie-break refuses
+  in it, since the runtime has no data for it.
+- **The two messages in the formal address** (`moneyFieldUnreadable`, `durationFieldUnreadable`,
+  "Geben Sie … ein") are the spec's wording, left for the owner.
+- **A fund or metal code** (XAU, XDR) has no minor unit in ISO 4217 and is read with 2, as every
+  code outside the table; such a field takes `fractionDigits`.
+
+## DurationField: what the fix wave left open
+
+- **The live region was not heard.** Its text and timing are pinned in jsdom; no screen reader
+  was run, so whether a polite region inside the field's box is announced while the input holds
+  focus is unverified, and the 700 ms pause is a choice, not a measurement.
+- **German unit words are not read**: the field shows `Std.` and refuses `1,5 Std.`, `1std` and
+  `90 mins`; refused, never misread. Left for the owner with the forms the field teaches.
+- **A rounding line outlives a parent's new value** until the next edit.
+- Not seen in a browser, in light, dark or at phone width.
+
+## SwitchField and FormField: what the stream left open
+
+- **Neither family was seen in a browser**, in light, dark or at phone width; the faded switch's
+  thumb over a half track and the bare row in a card header are read from the classes only.
+- **A faded thumb is not the page's group fade**: the thumb at half over a track at half is
+  slightly tinted by the track, where `opacity: .5` on the whole switch fades both to the page.
+  Not measured.
+- **The accessible name "Frame number (optional)"** was read in jsdom only, not by a screen
+  reader.
+- **The leading row's cursor** stays the label's only (`side="start"` renders its base row byte
+  for byte); the page draws a pointer on the whole row there too.
+- **The split button's arrow while loading** fades the whole button and so its focus ring, the
+  shape this stream fixed on the switch (CLAUDE.md, "Disabled").
+- **The caps label's marker is `font-semibold`** inside a `font-extrabold` label, the lightest
+  glyph in it; the page draws no caps variant. For the owner's eye.
+- **The hint is `text-xs` (12px)** where the page's `.hn` is 12.5px, now beside a 14px error.
+- **The React form field's context value is a new object every render**, so a reader re-renders
+  with the field; no reader exists yet.
+- **The form field's context reaches every descendant**, so a group of self-labelled controls
+  inside one field would share its `id`; for the stream that adds the readers.
+- **The spec's FF.5 and OD2 and the plan's "no case sets both"** still say the hint is replaced
+  by an error; both files are outside this branch and are the controller's to correct.

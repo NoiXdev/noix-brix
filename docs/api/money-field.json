@@ -17,7 +17,7 @@
         "name": "MoneyField",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A text field for an amount of money. Its value is an integer of the currency's minor units (cents for euros, yen for yen), or `null` while it is empty (never 0); how many minor digits a currency has comes from `Intl`, never from an assumed 100. It reads either decimal separator and drops grouping, as core's `parseMoney` says, and never rounds: an amount with more minor digits than the currency has is refused.",
+        "description": "A text field for an amount of money. Its value is a whole number of the currency's minor units (cents for euros, yen for yen), or `null` while it is empty (never 0); how many minor digits a currency has comes from ISO 4217 (core's `moneyFractionDigits`), or from `fractionDigits`, never from an assumed 100. It reads either decimal separator and drops grouping, as core's `parseMoney` says, with the locale breaking the one tie the text cannot (`1,234`), and never rounds: an amount with more minor digits than the currency has is refused.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "number | null",
             "required": false,
             "default": "undefined",
-            "description": "The amount in minor units, `null` when empty. Leave it out and the field keeps its own.",
+            "description": "The amount in whole minor units, `null` when empty. Leave it out and the field keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -35,6 +35,15 @@
             "required": true,
             "default": null,
             "description": "The currency, an ISO 4217 code such as `EUR`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fractionDigits",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "How many minor digits the value carries: what your backend stores. Else ISO 4217's.",
             "kind": "prop",
             "source": "brix"
           },
@@ -124,7 +133,7 @@
         "name": "MoneyField",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A text field for an amount of money. Its value is an integer of the currency's minor units (cents for euros, yen for yen), or `null` while it is empty (never 0); how many minor digits a currency has comes from `Intl`, never from an assumed 100. It reads either decimal separator and drops grouping, as core's `parseMoney` says, and never rounds: an amount with more minor digits than the currency has is refused.",
+        "description": "A text field for an amount of money. Its value is a whole number of the currency's minor units (cents for euros, yen for yen), or `null` while it is empty (never 0); how many minor digits a currency has comes from ISO 4217 (core's `moneyFractionDigits`), or from `fractionDigits`, never from an assumed 100. It reads either decimal separator and drops grouping, as core's `parseMoney` says, with the locale breaking the one tie the text cannot (`1,234`), and never rounds: an amount with more minor digits than the currency has is refused.",
         "domTarget": null,
         "props": [
           {
@@ -132,7 +141,7 @@
             "type": "number | null",
             "required": false,
             "default": null,
-            "description": "The amount in minor units, `null` when empty. Give it and the caller owns it.",
+            "description": "The amount in whole minor units, `null` when empty. Give it and the caller owns it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -169,6 +178,15 @@
             "required": true,
             "default": null,
             "description": "The currency, an ISO 4217 code such as `EUR`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fractionDigits",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How many minor digits the value carries: what your backend stores. Else ISO 4217's.",
             "kind": "prop",
             "source": "brix"
           },

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { StrictMode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { StrictMode, useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as barrel from '../../index';
 import { FormField } from '../form-field';
 import { MoneyField } from './MoneyField';
@@ -29,8 +29,22 @@ function mountField(props: Partial<MoneyFieldProps> = {}) {
             />
         </StrictMode>,
     );
-    const input = view.container.querySelector('input') as HTMLInputElement;
-    return { view, heard, input };
+    const input = view.container.querySelector('input:not([type="hidden"])') as HTMLInputElement;
+    /** Renders the field again with other props, as a parent's new value. */
+    const rerender = (next: Partial<MoneyFieldProps>) =>
+        view.rerender(
+            <StrictMode>
+                <MoneyField
+                    currency="EUR"
+                    locale="de-DE"
+                    onValueChange={(value) => heard.values.push(value)}
+                    onRefusalChange={(message) => heard.refusals.push(message)}
+                    {...props}
+                    {...next}
+                />
+            </StrictMode>,
+        );
+    return { view, heard, input, rerender };
 }
 
 function type(input: HTMLInputElement, text: string) {
@@ -223,8 +237,166 @@ describe('MoneyField', () => {
         const root = view.container.firstElementChild as HTMLElement;
         expect(root.getAttribute('data-slot')).toBe('money-field');
         expect(root.className).toContain('max-w-40');
-        expect(input.name).toBe('price');
+        expect(input.name).toBe('');
+        const hidden = view.container.querySelector('input[type="hidden"]') as HTMLInputElement;
+        expect(hidden.name).toBe('price');
         expect(input.disabled).toBe(true);
+    });
+
+    it('never commits on a blur or an Enter with nothing typed', () => {
+        const { input, heard, rerender } = mountField({ value: 100000, max: 50000 });
+        act(() => {
+            fireEvent.focus(input);
+            fireEvent.keyDown(input, { key: 'Enter' });
+            fireEvent.blur(input);
+        });
+        expect(heard.values).toEqual([]);
+        expect(heard.refusals).toEqual([]);
+        expect(input.getAttribute('aria-invalid')).toBeNull();
+        expect(input.value).toBe('1.000,00');
+        rerender({ readOnly: true });
+        act(() => {
+            fireEvent.focus(input);
+            fireEvent.blur(input);
+        });
+        expect(heard.values).toEqual([]);
+        expect(heard.refusals).toEqual([]);
+    });
+
+    it('shows a new value from the parent while focused and not typed in', () => {
+        const { input, heard, rerender } = mountField({ value: 100000 });
+        act(() => {
+            fireEvent.focus(input);
+        });
+        rerender({ value: 250000 });
+        expect(input.value).toBe('2.500,00');
+        blur(input);
+        expect(heard.values).toEqual([]);
+    });
+
+    it('keeps typed text over a new value from the parent until blur, and writes it', () => {
+        const { input, heard, rerender } = mountField({ value: 100000 });
+        type(input, '12');
+        rerender({ value: 250000 });
+        expect(input.value).toBe('12');
+        blur(input);
+        expect(heard.values).toEqual([1200]);
+    });
+
+    it('clears a refusal when the parent gives a new value, and on unmount', () => {
+        const { view, input, heard, rerender } = mountField({ value: 500 });
+        type(input, 'abc');
+        blur(input);
+        expect(heard.refusals).toEqual(['Type an amount such as 12,50.']);
+        rerender({ value: 7700 });
+        expect(input.value).toBe('77,00');
+        expect(input.getAttribute('aria-invalid')).toBeNull();
+        expect(box(view.container).getAttribute('aria-invalid')).toBeNull();
+        expect(heard.refusals).toEqual(['Type an amount such as 12,50.', null]);
+        type(input, 'abc');
+        blur(input);
+        view.unmount();
+        expect(heard.refusals).toEqual([
+            'Type an amount such as 12,50.',
+            null,
+            'Type an amount such as 12,50.',
+            null,
+        ]);
+    });
+
+    it('posts the minor units and blocks a submit while it refuses', () => {
+        const submitted: (string | null)[] = [];
+        function Host() {
+            const [value, setValue] = useState<number | null>(2990);
+            return (
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        submitted.push(new FormData(event.currentTarget).get('price') as string);
+                    }}
+                >
+                    <MoneyField
+                        currency="EUR"
+                        locale="de-DE"
+                        name="price"
+                        value={value}
+                        onValueChange={setValue}
+                    />
+                </form>
+            );
+        }
+        const { container } = render(<Host />);
+        const form = container.querySelector('form')!;
+        const input = container.querySelector('input:not([type="hidden"])') as HTMLInputElement;
+        expect(input.name).toBe('');
+        act(() => form.requestSubmit());
+        expect(submitted).toEqual(['2990']);
+        type(input, '35,0O');
+        act(() => {
+            fireEvent.keyDown(input, { key: 'Enter' });
+        });
+        expect(input.validity.valid).toBe(false);
+        expect(input.validationMessage).toBe('Type an amount such as 12,50.');
+        expect(form.checkValidity()).toBe(false);
+        act(() => form.requestSubmit());
+        expect(submitted).toEqual(['2990']);
+        type(input, '35');
+        act(() => {
+            fireEvent.keyDown(input, { key: 'Enter' });
+        });
+        expect(input.validity.valid).toBe(true);
+        act(() => form.requestSubmit());
+        expect(submitted).toEqual(['2990', '3500']);
+        type(input, '');
+        blur(input);
+        act(() => form.requestSubmit());
+        expect(submitted.at(-1)).toBe('');
+    });
+
+    it('draws an unusable value as empty and warns, never throws', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            expect(mountField({ value: 19.99 * 100 }).input.value).toBe('');
+            expect(warn.mock.calls.flat().join(' ')).toContain('value');
+            expect(mountField({ value: 1250, currency: '' }).input.value).toBe('');
+            expect(warn.mock.calls.flat().join(' ')).toContain('currency');
+            expect(mountField({ value: 1250, currency: 'EURO' }).input.value).toBe('');
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
+    it('carries the minor digits the standard gives, or the backend stores', () => {
+        expect(mountField({ value: 1500000, currency: 'HUF' }).input.value).toBe('15.000,00');
+        const stored = mountField({ defaultValue: 15000, currency: 'HUF', fractionDigits: 0 });
+        expect(stored.input.value).toBe('15.000');
+        type(stored.input, '20000');
+        blur(stored.input);
+        expect(stored.heard.values).toEqual([20000]);
+    });
+
+    it('reads its own text in a locale with digits of its own', () => {
+        for (const locale of ['ar-EG', 'fa', 'bn', 'my']) {
+            const { input, heard } = mountField({ value: 123450, locale });
+            const shown = input.value;
+            type(input, shown);
+            blur(input);
+            expect(heard.refusals, locale).toEqual([]);
+            expect(input.value, locale).toBe(shown);
+            cleanup();
+        }
+    });
+
+    it('takes a disabled state and fades the box', () => {
+        const { view, input } = mountField({ value: 1250, disabled: true });
+        expect(input.disabled).toBe(true);
+        expect(box(view.container).className).toContain('has-[input:disabled]:opacity-50');
+    });
+
+    it('follows a new value from the parent while not focused', () => {
+        const { input, rerender } = mountField({ value: 1250 });
+        rerender({ value: 9900 });
+        expect(input.value).toBe('99,00');
     });
 
     it('runs a consumer handler before its own', () => {

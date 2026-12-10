@@ -21,6 +21,7 @@ export function MoneyFieldView() {
     const [cappedRefusal, setCappedRefusal] = useState<string | null>(null);
 
     const [part, setPart] = useState<number | null>(2990);
+    const [partRefusal, setPartRefusal] = useState<string | null>(null);
     const [saved, setSaved] = useState('none yet');
 
     return (
@@ -162,7 +163,8 @@ export function MoneyFieldView() {
             form={
                 <DemoBlock
                     title="A price in a form"
-                    note="Enter writes the amount, as a blur does."
+                    note="Enter writes the amount, as a blur does. While the amount is refused, Save is
+                      blocked: the field never posts the amount it showed before."
                 >
                     <form
                         className="grid max-w-xl gap-3"
@@ -171,7 +173,11 @@ export function MoneyFieldView() {
                             setSaved(minor(part));
                         }}
                     >
-                        <FormField label="Brake pads, per pair" required>
+                        <FormField
+                            label="Brake pads, per pair"
+                            required
+                            error={partRefusal ?? undefined}
+                        >
                             {(field) => (
                                 <MoneyField
                                     {...field.attrs}
@@ -179,6 +185,8 @@ export function MoneyFieldView() {
                                     onValueChange={setPart}
                                     currency="EUR"
                                     locale="de-DE"
+                                    name="brakePads"
+                                    onRefusalChange={setPartRefusal}
                                 />
                             )}
                         </FormField>

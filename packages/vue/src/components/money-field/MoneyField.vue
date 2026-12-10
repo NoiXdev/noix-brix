@@ -7,7 +7,16 @@ import {
     parseMoney,
     resolveDateLocale,
 } from '@noix-dev/brix-core';
-import { computed, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    ref,
+    useAttrs,
+    useId,
+    watch,
+    watchEffect,
+    type HTMLAttributes,
+} from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
@@ -17,14 +26,22 @@ import { FIELD_ADORNMENT, FIELD_BOX, FIELD_BOX_INPUT } from './fieldBoxClasses';
 defineOptions({ inheritAttrs: false });
 
 /**
- * A text field for an amount of money. Its value is an integer of the currency's minor units
+ * A text field for an amount of money. Its value is a whole number of the currency's minor units
  * (cents for euros, yen for yen), or `null` while it is empty (never 0); how many minor digits a
- * currency has comes from `Intl`, never from an assumed 100. It reads either decimal separator and
- * drops grouping, as core's `parseMoney` says, and never rounds: an amount with more minor digits
- * than the currency has is refused.
+ * currency has comes from ISO 4217 (core's `moneyFractionDigits`), or from `fractionDigits`, never
+ * from an assumed 100. It reads either decimal separator and drops grouping, as core's
+ * `parseMoney` says, with the locale breaking the one tie the text cannot (`1,234`), and never
+ * rounds: an amount with more minor digits than the currency has is refused.
  *
- * While the field has focus the text is left as typed. On blur and on Enter it is the locale's
- * form (`1.234,50` in de-DE, `1,234.50` in en-GB), with the currency's mark as an adornment on the
+ * A value that is not a whole number (`19.99 * 100` is not 1999), and a currency `Intl` refuses
+ * (an empty code while a record loads), are drawn as an empty field with a development warning
+ * naming the prop; the field never throws while it renders.
+ *
+ * Only an edit writes: a blur or an Enter after the text was typed in reads it, while tabbing
+ * through, or a blur of a read-only field, writes, rounds and refuses nothing. A new value from
+ * the parent is shown at once while the text is not typed in; while it is, the typed text wins
+ * and is read on blur. While the field has focus the text is left as typed. On a commit it is
+ * the locale's form (`1.234,50` in de-DE, `1,234.50` in en-GB), with the currency's mark as an adornment on the
  * side the locale puts it, and a negative with a true minus sign and no colour of its own. The
  * name carries the currency: its name from `Intl.DisplayNames` ("Euro"), else its code, hidden,
  * appended to an `aria-labelledby` (a `FormField`'s `attrs` carries one) or else joined to the
@@ -32,8 +49,12 @@ defineOptions({ inheritAttrs: false });
  *
  * Text it cannot read, a negative without `allowNegative`, and an amount past `max` or under `min`
  * are a refusal: the text stays as typed, the value does not change, the box draws the invalid
- * edge and `refusal-change` carries the message, then `null` on the next keystroke. The field
- * never draws the message: hand it to a `FormField`'s `error`.
+ * edge and `refusal-change` carries the message, then `null` on the next keystroke, on a new value
+ * from the parent (which is shown) and on unmount. The field never draws the message: hand it to
+ * a `FormField`'s `error`. While it refuses, the input carries the message as its custom
+ * validity, so a native submit (Enter, or a press of Save) is blocked rather than posting the old
+ * amount. `name` posts the parsed value through a hidden input, the minor units as a decimal
+ * string (`2990`) or the empty string, never the text; the visible input carries no `name`.
  *
  * The locale is `locale`, else the document's `lang` when the field is set up, resolved as the date fields
  * resolve theirs (`de` when neither names one). A text input with `inputmode="decimal"`, not
@@ -43,10 +64,15 @@ defineOptions({ inheritAttrs: false });
  */
 const props = withDefaults(
     defineProps<{
-        /** The amount in minor units, `null` when empty. Leave it out and the field keeps its own. */
+        /**
+         * The amount in whole minor units, `null` when empty. Leave it out and the field keeps
+         * its own.
+         */
         modelValue?: number | null;
         /** The currency, an ISO 4217 code such as `EUR`. */
         currency: string;
+        /** How many minor digits the value carries: what your backend stores. Else ISO 4217's. */
+        fractionDigits?: number;
         /** A BCP 47 tag, such as `de-DE`; else the document's `lang`. */
         locale?: string;
         /** Takes a negative amount (a credit); refused otherwise. */
@@ -63,6 +89,7 @@ const props = withDefaults(
     }>(),
     {
         modelValue: undefined,
+        fractionDigits: undefined,
         locale: undefined,
         allowNegative: false,
         min: undefined,
@@ -88,32 +115,104 @@ const documentLang = typeof document !== 'undefined' ? document.documentElement.
 const format = computed(() => ({
     locale: resolveDateLocale(props.locale || documentLang),
     currency: props.currency,
+    fractionDigits: props.fractionDigits,
 }));
+/** Whether `Intl` takes the currency and the digits; an unusable format draws an empty field. */
+const usable = computed(() => {
+    try {
+        formatMoney(0, format.value);
+        return true;
+    } catch {
+        return false;
+    }
+});
 
 const model = latchedModel<number | null>(() => props.modelValue, null);
+const holdable = (value: number | null | undefined): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value);
 const written = (value: number | null | undefined) =>
-    value === null || value === undefined ? '' : formatMoney(value, format.value).text;
+    holdable(value) && usable.value ? formatMoney(value, format.value).text : '';
 const text = ref(written(model.current.value));
-const focused = ref(false);
+/** Whether the text was typed in since it was last written; only then does a blur read it. */
+const dirty = ref(false);
 const refusal = ref<string | null>(null);
+const inputEl = ref<HTMLInputElement | null>(null);
+const hiddenEl = ref<HTMLInputElement | null>(null);
 
-watch([() => model.current.value, format], () => {
-    if (!focused.value && !refusal.value) text.value = written(model.current.value);
+const warned = new Set<string>();
+watchEffect(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    const value = model.current.value;
+    const problems: string[] = [];
+    if (value !== null && value !== undefined && !holdable(value)) {
+        problems.push(
+            `\`modelValue\` is ${value}, not a whole number of minor units; the field shows it empty.`,
+        );
+    }
+    if (!usable.value) {
+        problems.push(
+            `\`currency\` "${props.currency}"` +
+                (props.fractionDigits === undefined
+                    ? ''
+                    : ` with \`fractionDigits\` ${props.fractionDigits}`) +
+                ' is not one the field can write; it shows the amount empty.',
+        );
+    }
+    for (const problem of problems) {
+        if (warned.has(problem)) continue;
+        warned.add(problem);
+        console.warn(`Warning: a \`MoneyField\`'s ${problem}`);
+    }
+});
+
+watch(
+    () => model.current.value,
+    (value) => {
+        // A new value from the parent clears a refusal: the field wrote nothing while it refused.
+        if (refusal.value) {
+            dirty.value = false;
+            refuse(null);
+        } else if (dirty.value) {
+            return;
+        }
+        text.value = written(value);
+        post(value);
+    },
+);
+watch(format, () => {
+    if (!dirty.value && !refusal.value) text.value = written(model.current.value);
+});
+
+onBeforeUnmount(() => {
+    if (refusal.value) emit('refusal-change', null);
 });
 
 function refuse(message: string | null): void {
+    // Set at once, not after a render: the submit an Enter starts reads it in the same task.
+    inputEl.value?.setCustomValidity(message ?? '');
     if (refusal.value === message) return;
     refusal.value = message;
     emit('refusal-change', message);
 }
 
-/** Reads the text and writes it, or refuses it; on blur and on Enter. */
+/** What the hidden input posts: the minor units as a decimal string, else nothing. */
+const posted = (value: number | null | undefined) => (holdable(value) ? String(value) : '');
+/** Written into the hidden input at once, so a submit in the same task posts the new value. */
+function post(value: number | null | undefined): void {
+    if (hiddenEl.value) hiddenEl.value.value = posted(value);
+}
+
+const readOnly = computed(() => attrs.readonly !== undefined && attrs.readonly !== false);
+
+/** Reads the typed text and writes it, or refuses it; on blur and on Enter after an edit. */
 function commit(): void {
+    if (!dirty.value || readOnly.value || !usable.value) return;
     const reading = parseMoney(text.value, {
         ...format.value,
         allowNegative: props.allowNegative,
     });
     if (reading.kind === 'empty') {
+        dirty.value = false;
         text.value = '';
         refuse(null);
         setValue(null);
@@ -138,6 +237,7 @@ function commit(): void {
         refuse(formatLabel(labels.value.moneyFieldAtLeast, { amount }));
         return;
     }
+    dirty.value = false;
     refuse(null);
     text.value = written(reading.minor);
     setValue(reading.minor);
@@ -146,19 +246,17 @@ function commit(): void {
 function setValue(value: number | null): void {
     if (model.current.value === value) return;
     model.set(value);
+    post(value);
     emit('update:modelValue', value);
 }
 
 const own: Record<string, Listener> = {
     onInput(event) {
         text.value = (event.target as HTMLInputElement).value;
+        dirty.value = true;
         refuse(null);
     },
-    onFocus() {
-        focused.value = true;
-    },
     onBlur() {
-        focused.value = false;
         commit();
     },
     onKeydown(event) {
@@ -166,7 +264,9 @@ const own: Record<string, Listener> = {
     },
 };
 
-const mark = computed(() => formatMoney(0, format.value));
+const mark = computed(() =>
+    usable.value ? formatMoney(0, format.value) : { symbol: '', symbolAt: 'end' as const },
+);
 const currencyName = computed(() => moneyCurrencyName(format.value));
 
 const invalid = computed(
@@ -178,7 +278,7 @@ const invalid = computed(
 
 const inputAttrs = computed(() => {
     const rest = Object.fromEntries(
-        Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style'),
+        Object.entries(attrs).filter(([key]) => !['class', 'style', 'name'].includes(key)),
     );
     const labelledBy = rest['aria-labelledby'] as string | undefined;
     const describedBy =
@@ -214,6 +314,7 @@ const inputAttrs = computed(() => {
             >
             <input
                 v-bind="inputAttrs"
+                ref="inputEl"
                 data-slot="money-field-input"
                 type="text"
                 inputmode="decimal"
@@ -231,5 +332,13 @@ const inputAttrs = computed(() => {
             >
             <span :id="nameId" class="sr-only">{{ currencyName }}</span>
         </div>
+        <input
+            v-if="attrs.name !== undefined"
+            ref="hiddenEl"
+            type="hidden"
+            :name="attrs.name as string"
+            :value="posted(model.current.value)"
+            :disabled="props.disabled || inputAttrs.disabled ? true : undefined"
+        />
     </div>
 </template>

@@ -24,10 +24,11 @@ describe('parseMoney', () => {
         expect(parseMoney(',50', de)).toEqual(amount(50));
     });
 
-    it('reads three digits after the last separator as grouping', () => {
+    it('reads one mark and three digits by the locale: its grouping mark, else its decimal mark', () => {
         expect(parseMoney('1.234', de)).toEqual(amount(123400));
         expect(parseMoney('1,234', gb)).toEqual(amount(123400));
-        expect(parseMoney('12,345', de)).toEqual(amount(1234500));
+        expect(parseMoney('12,345', de)).toEqual(unreadable);
+        expect(parseMoney('1.234', gb)).toEqual(unreadable);
         expect(parseMoney('1.234.567', de)).toEqual(amount(123456700));
     });
 
@@ -62,6 +63,13 @@ describe('parseMoney', () => {
 
     it('ignores a trailing separator', () => {
         expect(parseMoney('12,', de)).toEqual(amount(1200));
+        expect(parseMoney('1.234,', de)).toEqual(amount(123400));
+    });
+
+    it('refuses a trailing separator after a decimal one', () => {
+        expect(parseMoney('.5.', de)).toEqual(unreadable);
+        expect(parseMoney('1,5,', de)).toEqual(unreadable);
+        expect(parseMoney('1.234.', de)).toEqual(unreadable);
     });
 
     it('takes the minor digits from the currency, never 100', () => {
@@ -69,7 +77,8 @@ describe('parseMoney', () => {
         expect(moneyFractionDigits(yen)).toBe(0);
         expect(moneyFractionDigits(dinar)).toBe(3);
         expect(parseMoney('1500', yen)).toEqual(amount(1500));
-        expect(parseMoney('1.500', yen)).toEqual(amount(1500));
+        expect(parseMoney('1,500', yen)).toEqual(amount(1500));
+        expect(parseMoney('1.500', yen)).toEqual(unreadable);
         expect(parseMoney('1.5', yen)).toEqual(unreadable);
         expect(parseMoney('1.234', dinar)).toEqual(amount(1234));
         expect(parseMoney('1,5', dinar)).toEqual(amount(1500));
@@ -77,7 +86,7 @@ describe('parseMoney', () => {
 
     it('never rounds', () => {
         expect(parseMoney('0,005', de)).toEqual(unreadable);
-        expect(parseMoney('12,999', de)).toEqual(amount(1299900));
+        expect(parseMoney('12,999', de)).toEqual(unreadable);
     });
 
     it('refuses a negative unless allowed', () => {
@@ -88,6 +97,10 @@ describe('parseMoney', () => {
         expect(parseMoney('-', de)).toEqual(unreadable);
         expect(parseMoney('--5', { ...de, allowNegative: true })).toEqual(unreadable);
         expect(parseMoney('-x', de)).toEqual(unreadable);
+        expect(parseMoney('5-', de)).toEqual(unreadable);
+        const fy = { locale: 'fy', currency: 'EUR', allowNegative: true };
+        expect(parseMoney('12,00−', fy)).toEqual(amount(-1200));
+        expect(formatMoney(-1200, fy).text).toBe('−12,00');
     });
 
     it('takes the currency mark or code off either end', () => {
@@ -153,6 +166,16 @@ describe('formatMoney', () => {
             );
     });
 
+    it('reads what it writes in locales with digits of their own', () => {
+        for (const locale of ['ar-EG', 'ar-SA', 'fa', 'bn', 'mr', 'ne', 'my', 'ps', 'dz', 'ckb']) {
+            const o = { locale, currency: 'EUR', allowNegative: true };
+            for (const value of [123450, -1200, 5]) {
+                expect(parseMoney(formatMoney(value, o).text, o), locale).toEqual(amount(value));
+                expect(parseMoney(formatMoneyAmount(value, o), o), locale).toEqual(amount(value));
+            }
+        }
+    });
+
     it('refuses anything but whole minor units', () => {
         expect(() => formatMoney(1.5, de)).toThrow(RangeError);
         expect(() => formatMoney(Number.NaN, de)).toThrow(RangeError);
@@ -164,6 +187,80 @@ describe('formatMoneyAmount', () => {
         expect(formatMoneyAmount(50000, de)).toBe('500,00 €');
         expect(formatMoneyAmount(50000, gb)).toBe('£500.00');
         expect(formatMoneyAmount(-1200, gb)).toBe('−£12.00');
+    });
+});
+
+describe('moneyFractionDigits', () => {
+    it('follows ISO 4217, not the runtime', () => {
+        for (const [currency, digits] of [
+            ['EUR', 2],
+            ['USD', 2],
+            ['HUF', 2],
+            ['IDR', 2],
+            ['COP', 2],
+            ['IQD', 3],
+            ['KWD', 3],
+            ['TND', 3],
+            ['JPY', 0],
+            ['ISK', 0],
+            ['KRW', 0],
+            ['CLF', 4],
+            ['UYW', 4],
+            ['huf', 2],
+        ] as const)
+            expect(moneyFractionDigits({ locale: 'en', currency }), currency).toBe(digits);
+    });
+
+    it('takes what the backend stores over the standard', () => {
+        expect(moneyFractionDigits({ locale: 'en', currency: 'HUF', fractionDigits: 0 })).toBe(0);
+        expect(moneyFractionDigits({ locale: 'en', currency: 'EUR', fractionDigits: 3 })).toBe(3);
+        expect(() => moneyFractionDigits({ ...de, fractionDigits: 1.5 })).toThrow(RangeError);
+        expect(() => moneyFractionDigits({ ...de, fractionDigits: -1 })).toThrow(RangeError);
+    });
+
+    it('names every code where this runtime disagrees with the standard', () => {
+        // Each of these is a currency CLDR, and so `Intl` here, writes with other minor digits
+        // than ISO 4217: a minor-unit integer read by `Intl` would be off by a power of ten.
+        const known = [
+            'AFN',
+            'ALL',
+            'COP',
+            'HUF',
+            'IDR',
+            'IQD',
+            'IRR',
+            'KPW',
+            'LAK',
+            'LBP',
+            'MGA',
+            'MMK',
+            'SLL',
+            'SOS',
+            'SYP',
+            'YER',
+        ];
+        const disagree = Intl.supportedValuesOf('currency').filter(
+            (currency) =>
+                new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+                    .maximumFractionDigits !== moneyFractionDigits({ locale: 'en', currency }),
+        );
+        expect(disagree.filter((code) => !known.includes(code))).toEqual([]);
+        for (const code of known) {
+            expect(moneyFractionDigits({ locale: 'en', currency: code }), code).toBe(
+                code === 'IQD' ? 3 : 2,
+            );
+        }
+    });
+
+    it('writes and reads with the standard’s digits', () => {
+        const huf = { locale: 'hu-HU', currency: 'HUF' };
+        expect(formatMoney(1500000, huf).text).toBe('15\u00a0000,00');
+        expect(parseMoney('15000', huf)).toEqual(amount(1500000));
+        expect(formatMoney(1500000, { ...huf, fractionDigits: 0 }).text).toBe(
+            '1\u00a0500\u00a0000',
+        );
+        expect(parseMoney('15000', { ...huf, fractionDigits: 0 })).toEqual(amount(15000));
+        expect(formatMoneyAmount(15000, { locale: 'en', currency: 'IQD' })).toBe('IQD\u00a015.000');
     });
 });
 

@@ -19,6 +19,7 @@ const capped = ref<number | null>(45000);
 const cappedRefusal = ref<string | null>(null);
 
 const part = ref<number | null>(2990);
+const partRefusal = ref<string | null>(null);
 const saved = ref('none yet');
 
 const minor = (value: number | null) => (value === null ? 'empty' : `${value} minor units`);
@@ -154,10 +155,26 @@ const minor = (value: number | null) => (value === null ? 'empty' : `${value} mi
         </template>
 
         <template #form>
-            <DemoBlock title="A price in a form" note="Enter writes the amount, as a blur does.">
+            <DemoBlock
+                title="A price in a form"
+                note="Enter writes the amount, as a blur does. While the amount is refused, Save is
+                      blocked: the field never posts the amount it showed before."
+            >
                 <form class="grid max-w-xl gap-3" @submit.prevent="saved = minor(part)">
-                    <FormField v-slot="{ attrs }" label="Brake pads, per pair" required>
-                        <MoneyField v-bind="attrs" v-model="part" currency="EUR" locale="de-DE" />
+                    <FormField
+                        v-slot="{ attrs }"
+                        label="Brake pads, per pair"
+                        required
+                        :error="partRefusal ?? undefined"
+                    >
+                        <MoneyField
+                            v-bind="attrs"
+                            v-model="part"
+                            currency="EUR"
+                            locale="de-DE"
+                            name="brakePads"
+                            @refusal-change="partRefusal = $event"
+                        />
                     </FormField>
                     <div class="flex items-center gap-2">
                         <Button type="submit">Save</Button>

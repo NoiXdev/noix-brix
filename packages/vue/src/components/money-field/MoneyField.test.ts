@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, ref } from 'vue';
 import * as barrel from '../../index';
 import { FormField } from '../form-field';
 import MoneyField from './MoneyField.vue';
@@ -35,7 +35,11 @@ async function mountField(props: Record<string, unknown> = {}) {
     });
     mounted.push(wrapper);
     await settle();
-    return { wrapper, heard, input: wrapper.get<HTMLInputElement>('input') };
+    return {
+        wrapper,
+        heard,
+        input: wrapper.get<HTMLInputElement>('input:not([type="hidden"])'),
+    };
 }
 
 async function type(input: ReturnType<VueWrapper['get']>, text: string) {
@@ -242,7 +246,176 @@ describe('MoneyField', () => {
         });
         expect(wrapper.attributes('data-slot')).toBe('money-field');
         expect(wrapper.classes()).toContain('max-w-40');
-        expect(input.attributes('name')).toBe('price');
+        expect(input.attributes('name')).toBeUndefined();
+        expect(wrapper.get('input[type="hidden"]').attributes('name')).toBe('price');
         expect(input.attributes('disabled')).toBeDefined();
+    });
+
+    it('never commits on a blur or an Enter with nothing typed', async () => {
+        const { wrapper, input, heard } = await mountField({ modelValue: 100000, max: 50000 });
+        await input.trigger('focus');
+        await input.trigger('keydown', { key: 'Enter' });
+        await blur(input);
+        expect(heard.values).toEqual([]);
+        expect(heard.refusals).toEqual([]);
+        expect(input.attributes('aria-invalid')).toBeUndefined();
+        expect(input.element.value).toBe('1.000,00');
+        await wrapper.setProps({ readonly: true } as Record<string, unknown>);
+        await input.trigger('focus');
+        await blur(input);
+        expect(heard.values).toEqual([]);
+        expect(heard.refusals).toEqual([]);
+    });
+
+    it('shows a new value from the parent while focused and not typed in', async () => {
+        const { wrapper, input, heard } = await mountField({ modelValue: 100000 });
+        await input.trigger('focus');
+        await wrapper.setProps({ modelValue: 250000 });
+        expect(input.element.value).toBe('2.500,00');
+        await blur(input);
+        expect(heard.values).toEqual([]);
+    });
+
+    it('keeps typed text over a new value from the parent until blur, and writes it', async () => {
+        const { wrapper, input, heard } = await mountField({ modelValue: 100000 });
+        await type(input, '12');
+        await wrapper.setProps({ modelValue: 250000 });
+        expect(input.element.value).toBe('12');
+        await blur(input);
+        expect(heard.values).toEqual([1200]);
+        expect(input.element.value).toBe('12,00');
+    });
+
+    it('clears a refusal when the parent gives a new value, and on unmount', async () => {
+        const { wrapper, input, heard } = await mountField({ modelValue: 500 });
+        await type(input, 'abc');
+        await blur(input);
+        expect(heard.refusals).toEqual(['Type an amount such as 12,50.']);
+        await wrapper.setProps({ modelValue: 7700 });
+        expect(input.element.value).toBe('77,00');
+        expect(input.attributes('aria-invalid')).toBeUndefined();
+        expect(box(wrapper).attributes('aria-invalid')).toBeUndefined();
+        expect(heard.refusals).toEqual(['Type an amount such as 12,50.', null]);
+        await type(input, 'abc');
+        await blur(input);
+        wrapper.unmount();
+        mounted.splice(mounted.indexOf(wrapper), 1);
+        expect(heard.refusals).toEqual([
+            'Type an amount such as 12,50.',
+            null,
+            'Type an amount such as 12,50.',
+            null,
+        ]);
+    });
+
+    it('posts the minor units and blocks a submit while it refuses', async () => {
+        const submitted: (string | null)[] = [];
+        const Host = defineComponent({
+            setup: () => {
+                const value = ref<number | null>(2990);
+                return () =>
+                    h(
+                        'form',
+                        {
+                            onSubmit: (event: Event) => {
+                                event.preventDefault();
+                                const data = new FormData(event.target as HTMLFormElement);
+                                submitted.push(data.get('price') as string | null);
+                            },
+                        },
+                        [
+                            h(MoneyField, {
+                                currency: 'EUR',
+                                locale: 'de-DE',
+                                name: 'price',
+                                modelValue: value.value,
+                                'onUpdate:modelValue': (next: number | null) =>
+                                    (value.value = next),
+                            }),
+                        ],
+                    );
+            },
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        await settle();
+        const form = wrapper.get('form').element as HTMLFormElement;
+        const input = wrapper.get<HTMLInputElement>('input:not([type="hidden"])');
+        expect(input.attributes('name')).toBeUndefined();
+        form.requestSubmit();
+        expect(submitted).toEqual(['2990']);
+        await type(input, '35,0O');
+        await input.trigger('keydown', { key: 'Enter' });
+        expect(input.element.validity.valid).toBe(false);
+        expect(input.element.validationMessage).toBe('Type an amount such as 12,50.');
+        expect(form.checkValidity()).toBe(false);
+        form.requestSubmit();
+        expect(submitted).toEqual(['2990']);
+        await type(input, '35');
+        await input.trigger('keydown', { key: 'Enter' });
+        expect(input.element.validity.valid).toBe(true);
+        form.requestSubmit();
+        expect(submitted).toEqual(['2990', '3500']);
+        await type(input, '');
+        await blur(input);
+        form.requestSubmit();
+        expect(submitted.at(-1)).toBe('');
+    });
+
+    it('draws an unusable value as empty and warns, never throws', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            const float = await mountField({ modelValue: 19.99 * 100 });
+            expect(float.input.element.value).toBe('');
+            expect(warn.mock.calls.flat().join(' ')).toContain('modelValue');
+            const none = await mountField({ modelValue: 1250, currency: '' });
+            expect(none.input.element.value).toBe('');
+            expect(warn.mock.calls.flat().join(' ')).toContain('currency');
+            const unknown = await mountField({ modelValue: 1250, currency: 'EURO' });
+            expect(unknown.input.element.value).toBe('');
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
+    it('carries the minor digits the standard gives, or the backend stores', async () => {
+        const huf = await mountField({ modelValue: 1500000, currency: 'HUF' });
+        expect(huf.input.element.value).toBe('15.000,00');
+        const stored = await mountField({ modelValue: 15000, currency: 'HUF', fractionDigits: 0 });
+        expect(stored.input.element.value).toBe('15.000');
+        await type(stored.input, '20000');
+        await blur(stored.input);
+        expect(stored.heard.values).toEqual([20000]);
+    });
+
+    it('reads its own text in a locale with digits of its own', async () => {
+        for (const locale of ['ar-EG', 'fa', 'bn', 'my']) {
+            const { input, heard } = await mountField({ modelValue: 123450, locale });
+            const shown = input.element.value;
+            await type(input, shown);
+            await blur(input);
+            expect(heard.refusals, locale).toEqual([]);
+            expect(input.element.value, locale).toBe(shown);
+        }
+    });
+
+    it('takes a disabled state and fades the box', async () => {
+        const { wrapper, input } = await mountField({ modelValue: 1250, disabled: true });
+        expect(input.attributes('disabled')).toBeDefined();
+        expect(box(wrapper).classes()).toContain('has-[input:disabled]:opacity-50');
+    });
+
+    it('keeps its own value when uncontrolled', async () => {
+        const { input, heard } = await mountField();
+        await type(input, '7');
+        await blur(input);
+        expect(heard.values).toEqual([700]);
+        expect(input.element.value).toBe('7,00');
+    });
+
+    it('follows a new value from the parent while not focused', async () => {
+        const { wrapper, input } = await mountField({ modelValue: 1250 });
+        await wrapper.setProps({ modelValue: 9900 });
+        expect(input.element.value).toBe('99,00');
     });
 });
