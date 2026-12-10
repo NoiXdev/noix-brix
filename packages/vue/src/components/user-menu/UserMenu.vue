@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { safeHref } from '@noix-dev/brix-core';
 import { computed, useAttrs, useId } from 'vue';
 import { useUiLabels } from '../../labels';
 import EngineChild from '../../lib/EngineChild.vue';
@@ -74,7 +75,8 @@ import type { UserMenuItem } from './userMenuItem';
  *
  * LINK AND RADIO ROWS (`UserMenuItem`). A `link` row is the menu row drawn as-child over an
  * anchor: `to` through the door the navigation row uses (`lib/routerLink.ts`), `href` always a
- * plain anchor. A `radio` row is a heading over a set of options, drawn with `MenuRadioGroup`,
+ * plain anchor whose address passes core's `safeHref` (http, https or a relative path; anything
+ * else, `javascript:`, `mailto:` and `tel:` included, draws the row with no `href`). A `radio` row is a heading over a set of options, drawn with `MenuRadioGroup`,
  * `MenuLabel` and `MenuRadioItem`, and reports through `choose`. A row with no `kind` is today's
  * action row. `side` and `align` place the panel; they default to below the trigger, aligned to
  * its end, as before.
@@ -189,7 +191,9 @@ function linkOf(item: LinkRow): LinkDoor & { rel?: string } {
             : undefined;
     if (item.disabled === true) return { is: 'a', bind: {}, rel };
     if (item.to !== undefined) return { ...linkDoor(item.to), rel };
-    return { is: 'a', bind: item.href === undefined ? {} : { href: item.href }, rel };
+    // An `href` from a record goes through core's rule: a refused address draws no destination.
+    const href = safeHref(item.href);
+    return { is: 'a', bind: href === null ? {} : { href }, rel };
 }
 
 const labels = useUiLabels();
@@ -206,7 +210,8 @@ const AVATAR_TRIGGER_CLASS =
  */
 function linkMarks(item: LinkRow): ('outside' | 'new-tab')[] {
     const marks: ('outside' | 'new-tab')[] = [];
-    if (item.to === undefined && leavesSite(item.href)) marks.push('outside');
+    if (item.to === undefined && leavesSite(safeHref(item.href) ?? undefined))
+        marks.push('outside');
     if (opensNewTab(item.target)) marks.push('new-tab');
     return marks;
 }

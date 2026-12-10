@@ -743,6 +743,20 @@ describe('side and align, link rows and radio rows', () => {
         expect(onNavigate).not.toHaveBeenCalled();
     });
 
+    it('draws an address core refuses as a row with no destination', async () => {
+        await mountMenu({
+            items: [
+                { kind: 'link', id: 'script', label: 'Script', href: 'javascript:alert(1)' },
+                { kind: 'link', id: 'page', label: 'Page', href: 'data:text/html,<p>x</p>' },
+                { kind: 'link', id: 'parts', label: 'Parts', href: '/parts' },
+            ],
+        });
+        await open();
+        expect(row('script').getAttribute('href')).toBeNull();
+        expect(row('page').getAttribute('href')).toBeNull();
+        expect(row('parts').getAttribute('href')).toBe('/parts');
+    });
+
     const radioItems: UserMenuItem[] = [
         { id: 'profile', label: 'Profile' },
         {

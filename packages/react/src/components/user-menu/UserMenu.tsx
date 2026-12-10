@@ -1,3 +1,4 @@
+import { safeHref } from '@noix-dev/brix-core';
 import { useId, useState, type ComponentPropsWithRef, type MouseEvent } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -88,10 +89,13 @@ function relOf(target: string | undefined): string | undefined {
         : undefined;
 }
 
-/** A disabled link row draws no destination at all, so nothing can follow it. */
+/**
+ * A disabled link row draws no destination at all, so nothing can follow it. An `href` goes
+ * through core's `safeHref`: a refused address (`javascript:`, `mailto:`, `tel:`) draws none.
+ */
 function hrefOf(item: LinkRow): string | undefined {
     if (item.disabled === true) return undefined;
-    return item.to ?? item.href;
+    return item.to ?? safeHref(item.href) ?? undefined;
 }
 
 function initialsOf(name: string): string {
@@ -212,7 +216,7 @@ export function UserMenu({
                     type="button"
                     data-slot="user-menu-trigger"
                     aria-label={name}
-                    // A consumer's own description wins, as on the Vue trigger.
+                    // The consumer's description, then the secondary line, as on the Vue trigger.
                     aria-describedby={
                         [
                             rest['aria-describedby']?.trim() ?? '',
@@ -326,7 +330,8 @@ export function UserMenu({
                                     }}
                                 >
                                     <span>{item.label}</span>
-                                    {item.to === undefined && leavesSite(item.href) ? (
+                                    {item.to === undefined &&
+                                    leavesSite(safeHref(item.href) ?? undefined) ? (
                                         <ExternalLinkIcon
                                             aria-hidden="true"
                                             className="size-3.5 opacity-80"

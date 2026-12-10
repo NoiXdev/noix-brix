@@ -601,7 +601,7 @@
   },
   "nav": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2226, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 22,
@@ -964,7 +964,7 @@
   },
   "tabs": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2226, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 6,
@@ -1066,12 +1066,12 @@
   },
   "user-menu": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2226, "roles": 0, "tests": 1 }
     },
-    "deps": [],
+    "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 1375,
+    "lines": 1394,
     "roles": 13,
     "source": "brix",
     "tests": 2

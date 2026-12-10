@@ -595,7 +595,7 @@
   },
   "nav": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2068, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "@vueuse/core", "reka-ui"],
     "files": 22,
@@ -958,7 +958,7 @@
   },
   "tabs": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2068, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "reka-ui"],
     "files": 5,
@@ -1060,12 +1060,12 @@
   },
   "user-menu": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2068, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }
     },
-    "deps": [],
+    "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 1243,
+    "lines": 1262,
     "roles": 13,
     "source": "brix",
     "tests": 2

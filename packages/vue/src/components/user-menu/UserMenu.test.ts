@@ -638,6 +638,20 @@ describe('UserMenu', () => {
             expect(wrapper.emitted('select')).toBeUndefined();
         });
 
+        it('draws an address core refuses as a row with no destination', async () => {
+            const wrapper = mountMenu({
+                items: [
+                    { kind: 'link', id: 'script', label: 'Script', href: 'javascript:alert(1)' },
+                    { kind: 'link', id: 'page', label: 'Page', href: 'data:text/html,<p>x</p>' },
+                    { kind: 'link', id: 'parts', label: 'Parts', href: '/parts' },
+                ],
+            });
+            await open(wrapper);
+            expect(row('script').getAttribute('href')).toBeNull();
+            expect(row('page').getAttribute('href')).toBeNull();
+            expect(row('parts').getAttribute('href')).toBe('/parts');
+        });
+
         const radioItems: UserMenuItem[] = [
             { id: 'profile', label: 'Profile' },
             {
