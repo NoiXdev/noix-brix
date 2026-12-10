@@ -603,7 +603,9 @@ describe('Board', () => {
         await act(async () => caller.remove());
         await settle();
         expect(document.querySelector('[data-card="1046"]')).toBeNull();
-        expect(live()).toBe('Cancelled. #1046 is back in Waiting.');
+        expect(live()).toBe('#1046 was removed.');
+        // The focus is not left on the page's body: the tab stop of the column it was in takes it.
+        expect(document.activeElement).toBe(card('1043'));
     });
 
     it('ignores a held Space and a held Enter, and keeps a dialog open under a held Escape', async () => {
@@ -678,6 +680,118 @@ describe('Board', () => {
         expect(inColumn('bench')).toEqual(['1042', '1043']);
         expect(live()).toBe('Cancelled. #1043 is back in On the bench.');
         expect(document.activeElement).toBe(card('1043'));
+    });
+
+    function InDialog({ children }: { children: ReactNode }) {
+        const [open, setOpen] = useState(true);
+        return (
+            <Dialog open={open} onOpenChange={setOpen} title="Bench" description="Move the jobs.">
+                {children}
+                <span data-test="open">{String(open)}</span>
+            </Dialog>
+        );
+    }
+    const isOpen = () => document.querySelector('[data-test="open"]') !== null;
+
+    it('ends a carry on an Escape from a control inside the card, and the next is the dialog’s', async () => {
+        await make(
+            <InDialog>
+                <Host
+                    renderCard={(c) => (
+                        <button type="button" data-test={`inner-${c.id}`}>
+                            {c.label}
+                        </button>
+                    )}
+                />
+            </InDialog>,
+        );
+        await settle();
+        await focus(card('1046'));
+        await keys(' ', 'ArrowDown');
+        const inner = document.querySelector<HTMLElement>('[data-test="inner-1046"]')!;
+        // The focus has not moved (a press that focuses nothing): the Escape still ends the carry.
+        const escape = await press(inner, 'Escape');
+        expect(escape.defaultPrevented).toBe(true);
+        expect(card('1046').className).not.toContain('-rotate-[1.2deg]');
+        expect(inColumn('waiting')).toEqual(['1046', '1047', '1044']);
+        expect(live()).toBe('Cancelled. #1046 is back in Waiting.');
+        expect(isOpen()).toBe(true);
+        await press(document.querySelector('[data-test="inner-1046"]')!, 'Escape');
+        expect(isOpen()).toBe(false);
+    });
+
+    it('cancels, and says so, when the focus moves into a control inside the carried card', async () => {
+        await make(
+            <Host
+                renderCard={(c) => (
+                    <input aria-label={`Note ${c.id}`} data-test={`inner-${c.id}`} />
+                )}
+            />,
+        );
+        await focus(card('1044'));
+        await keys(' ', 'ArrowRight');
+        await focus(document.querySelector<HTMLInputElement>('[data-test="inner-1044"]')!);
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 10)));
+        await settle();
+        expect(inColumn('waiting')).toEqual(['1046', '1047', '1044']);
+        expect(live()).toBe('Cancelled. #1044 is back in Waiting.');
+        const field = document.querySelector<HTMLInputElement>('[data-test="inner-1044"]')!;
+        expect(document.activeElement).toBe(field);
+        // The control keeps its own keys.
+        const arrow = await press(field, 'ArrowLeft');
+        expect(arrow.defaultPrevented).toBe(false);
+    });
+
+    it('does not swallow the next Escape when the keyup of the one that cancelled is lost', async () => {
+        await make(
+            <InDialog>
+                <Host />
+            </InDialog>,
+        );
+        await settle();
+        await focus(card('1046'));
+        await keys(' ');
+        const down = () =>
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        await act(async () => card('1046').dispatchEvent(down()));
+        await settle();
+        expect(isOpen()).toBe(true);
+        // No keyup: the window lost the focus while the key was down. A fresh Escape is the dialog's.
+        const fresh = down();
+        await act(async () => document.activeElement!.dispatchEvent(fresh));
+        await settle();
+        // The dialog's own layer takes it (and cancels it once it has closed).
+        expect(isOpen()).toBe(false);
+    });
+
+    it('puts the focus on the strip when its column is folded from outside mid-carry', async () => {
+        const caller = { fold: () => {} };
+        function Folding() {
+            const [collapsed, setCollapsed] = useState<string[]>([]);
+            useEffect(() => {
+                caller.fold = () => setCollapsed(['waiting']);
+            }, []);
+            return (
+                <Board
+                    columns={COLUMNS}
+                    cards={CARDS}
+                    collapsible
+                    collapsed={collapsed}
+                    onCollapsedChange={setCollapsed}
+                />
+            );
+        }
+        await make(<Folding />);
+        await focus(card('1044'));
+        await keys(' ');
+        await act(async () => caller.fold());
+        await settle();
+        const strip = document.querySelector(
+            '[data-slot="board-collapsed"][data-column="waiting"]',
+        );
+        expect(strip).not.toBeNull();
+        expect(document.activeElement).toBe(strip);
+        expect(live()).toBe('Cancelled. #1044 is back in Waiting.');
     });
 
     it('takes its window listeners away when it unmounts mid-carry', async () => {

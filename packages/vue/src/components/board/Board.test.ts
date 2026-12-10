@@ -627,7 +627,9 @@ describe('Board', () => {
         cards.value = cards.value.filter((c) => c.id !== '1046');
         await flushPromises();
         expect(document.querySelector('[data-card="1046"]')).toBeNull();
-        expect(live()).toBe('Cancelled. #1046 is back in Waiting.');
+        expect(live()).toBe('#1046 was removed.');
+        // The focus is not left on the page's body: the tab stop of the column it was in takes it.
+        expect(document.activeElement).toBe(card('1043'));
     });
 
     it('ignores a held Space and a held Enter, and keeps a dialog open under a held Escape', async () => {
@@ -701,6 +703,143 @@ describe('Board', () => {
         expect(inColumn('bench')).toEqual(['1042', '1043']);
         expect(live()).toBe('Cancelled. #1043 is back in On the bench.');
         expect(document.activeElement).toBe(card('1043'));
+    });
+
+    it('ends a carry on an Escape from a control inside the card, and the next is the dialog’s', async () => {
+        const open = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        Dialog,
+                        {
+                            open: open.value,
+                            title: 'Bench',
+                            description: 'Move the jobs.',
+                            'onUpdate:open': (value: boolean) => (open.value = value),
+                        },
+                        () =>
+                            h(Host, null, {
+                                card: ({ card: c }: { card: BoardCard }) =>
+                                    h(
+                                        'button',
+                                        { type: 'button', 'data-test': `inner-${c.id}` },
+                                        c.label,
+                                    ),
+                            }),
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await flushPromises();
+        await wait(20);
+        card('1046').focus();
+        await keys(' ', 'ArrowDown');
+        const inner = document.querySelector<HTMLElement>('[data-test="inner-1046"]')!;
+        // The focus has not moved (a press that focuses nothing): the Escape still ends the carry.
+        const escape = await press(inner, 'Escape');
+        expect(escape.defaultPrevented).toBe(true);
+        expect(card('1046').getAttribute('class')).not.toContain('-rotate-[1.2deg]');
+        expect(inColumn('waiting')).toEqual(['1046', '1047', '1044']);
+        expect(live()).toBe('Cancelled. #1046 is back in Waiting.');
+        expect(open.value).toBe(true);
+        const next = await press(inner, 'Escape');
+        expect(next.defaultPrevented).toBe(false);
+        expect(open.value).toBe(false);
+    });
+
+    it('cancels, and says so, when the focus moves into a control inside the carried card', async () => {
+        const wrapper = mount(Host, {
+            slots: {
+                card: ({ card: c }: { card: BoardCard }) =>
+                    h('input', { 'aria-label': `Note ${c.id}`, 'data-test': `inner-${c.id}` }),
+            },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        await wait();
+        card('1044').focus();
+        await keys(' ', 'ArrowRight');
+        const inner = document.querySelector<HTMLInputElement>('[data-test="inner-1044"]')!;
+        inner.focus();
+        await wait(10);
+        await flushPromises();
+        expect(inColumn('waiting')).toEqual(['1046', '1047', '1044']);
+        expect(live()).toBe('Cancelled. #1044 is back in Waiting.');
+        const field = document.querySelector<HTMLInputElement>('[data-test="inner-1044"]')!;
+        expect(document.activeElement).toBe(field);
+        // The control keeps its own keys.
+        const arrow = await press(field, 'ArrowLeft');
+        expect(arrow.defaultPrevented).toBe(false);
+    });
+
+    it('does not swallow the next Escape when the keyup of the one that cancelled is lost', async () => {
+        const open = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        Dialog,
+                        {
+                            open: open.value,
+                            title: 'Bench',
+                            description: 'Move the jobs.',
+                            'onUpdate:open': (value: boolean) => (open.value = value),
+                        },
+                        () => h(Host),
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await flushPromises();
+        await wait(20);
+        card('1046').focus();
+        await keys(' ');
+        const down = () =>
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        card('1046').dispatchEvent(down());
+        await flushPromises();
+        await wait();
+        expect(open.value).toBe(true);
+        // No keyup: the window lost the focus while the key was down. A fresh Escape is the dialog's.
+        const fresh = down();
+        document.activeElement!.dispatchEvent(fresh);
+        await flushPromises();
+        await wait();
+        expect(fresh.defaultPrevented).toBe(false);
+        expect(open.value).toBe(false);
+    });
+
+    it('puts the focus on the strip when its column is folded from outside mid-carry', async () => {
+        const collapsed = ref<string[]>([]);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(Board, {
+                        columns: COLUMNS,
+                        cards: CARDS,
+                        collapsible: true,
+                        collapsed: collapsed.value,
+                        'onUpdate:collapsed': (next: string[]) => (collapsed.value = next),
+                    }),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        card('1044').focus();
+        await keys(' ');
+        collapsed.value = ['waiting'];
+        await flushPromises();
+        await wait();
+        const strip = document.querySelector(
+            '[data-slot="board-collapsed"][data-column="waiting"]',
+        );
+        expect(strip).not.toBeNull();
+        expect(document.activeElement).toBe(strip);
+        expect(live()).toBe('Cancelled. #1044 is back in Waiting.');
     });
 
     it('takes its window listeners away when it unmounts mid-carry', async () => {

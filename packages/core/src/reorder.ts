@@ -162,42 +162,66 @@ export function placeCarried<T>(
 
 /** The window listener a carry holds, from `carryEscapeGuard`. */
 export interface CarryEscapeGuard {
-    /** Cancels every Escape aimed inside the root, from now until `disarm`. */
+    /** From now until `disarm`, an Escape aimed inside the root ends the carry and is hidden. */
     arm(): void;
-    /** Ends what `arm` began; an Escape still held after `holdEscape` stays cancelled. */
+    /** Ends what `arm` began; the repeats of an Escape still held stay cancelled. */
     disarm(): void;
-    /** The Escape that ended a carry is held down: its repeats stay cancelled until its keyup. */
+    /** The Escape that ended a carry is held down: its repeats stay cancelled while it is. */
     holdEscape(): void;
     /** Removes the listeners, whatever state the guard is in. */
     dispose(): void;
 }
 
 /**
- * The Escape guard of a carried item. While armed, an Escape aimed inside `root()` is cancelled in
- * the window's capture phase, before any listener of the page sees it: a dialog's or a panel's
- * layer dismisses only an Escape nobody cancelled, and a capture listener on `window` runs before
- * every one on the document. After `holdEscape` the repeats of a held Escape are cancelled as well
- * until its keyup, so holding the key that put an item back does not close the dialog around the
- * list. The listeners are on `window` only while the guard is armed or an Escape is held.
+ * The Escape guard of a carried item, which never cancels an Escape that ends nothing. While armed,
+ * an Escape aimed anywhere inside `root()`, a control the caller put in an item included, is
+ * cancelled in the window's capture phase, before any listener of the page sees it: a dialog's or
+ * a panel's layer dismisses only an Escape nobody cancelled, and a capture listener on `window`
+ * runs before every one on the document. `onEscape` is then called with it, which is where the
+ * family ends the carry, and its propagation is stopped, so no other listener hears it. Without
+ * `onEscape` the Escape goes on to the family's own key handler, which has to end the carry.
+ *
+ * The guard then holds that Escape and cancels only its repeats, so holding the key that put an
+ * item back does not close the dialog around the list. A hold ends on the key's keyup, on the
+ * keydown of any other key or of a fresh Escape, and when the window loses the focus, so a lost
+ * keyup never swallows the next Escape. The listeners are on `window` only while the guard is
+ * armed or holding.
  */
-export function carryEscapeGuard(root: () => Element | null): CarryEscapeGuard {
+export function carryEscapeGuard(
+    root: () => Element | null,
+    onEscape?: (event: KeyboardEvent) => void,
+): CarryEscapeGuard {
     let armed = false;
     let held = false;
     let listening = false;
+    const inside = (event: Event) =>
+        event.target instanceof Node && root()?.contains(event.target) === true;
     const onKeydown = (event: KeyboardEvent) => {
-        if (
-            event.key === 'Escape' &&
-            event.target instanceof Node &&
-            root()?.contains(event.target) === true
-        ) {
-            event.preventDefault();
+        if (event.key !== 'Escape') {
+            if (held) release();
+            return;
         }
+        if (held && event.repeat && inside(event)) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+        if (held) release();
+        if (!armed || !inside(event)) return;
+        event.preventDefault();
+        held = true;
+        sync();
+        if (onEscape === undefined) return;
+        event.stopPropagation();
+        onEscape(event);
     };
     const onKeyup = (event: KeyboardEvent) => {
-        if (event.key !== 'Escape') return;
+        if (event.key === 'Escape') release();
+    };
+    function release(): void {
         held = false;
         sync();
-    };
+    }
     function sync(): void {
         const wanted = armed || held;
         if (wanted === listening) return;
@@ -205,9 +229,11 @@ export function carryEscapeGuard(root: () => Element | null): CarryEscapeGuard {
         if (wanted) {
             window.addEventListener('keydown', onKeydown, true);
             window.addEventListener('keyup', onKeyup, true);
+            window.addEventListener('blur', release);
         } else {
             window.removeEventListener('keydown', onKeydown, true);
             window.removeEventListener('keyup', onKeyup, true);
+            window.removeEventListener('blur', release);
         }
     }
     return {
@@ -232,9 +258,10 @@ export function carryEscapeGuard(root: () => Element | null): CarryEscapeGuard {
 }
 
 /**
- * Whether a key is a repeat the families ignore: a held Space, Enter or Escape picks up, drops or
- * puts back once, on its first keydown; the arrows may repeat.
+ * Whether a key is a repeat the families ignore: a held Space or Enter picks up or drops once, on
+ * its first keydown; the arrows may repeat. A held Escape is `carryEscapeGuard`'s, which cancels
+ * the repeats of the one that ended a carry and no other.
  */
 export function isHeldCarryKey(event: Pick<KeyboardEvent, 'key' | 'repeat'>): boolean {
-    return event.repeat && (event.key === ' ' || event.key === 'Enter' || event.key === 'Escape');
+    return event.repeat && (event.key === ' ' || event.key === 'Enter');
 }

@@ -261,6 +261,48 @@ describe('carryEscapeGuard', () => {
         guard.dispose();
     });
 
+    it('ends the carry itself on an Escape from anywhere inside, and hides it from the page', () => {
+        const { root, button } = inside();
+        const ended: KeyboardEvent[] = [];
+        const heard: Event[] = [];
+        root.addEventListener('keydown', (event) => heard.push(event));
+        const guard = carryEscapeGuard(
+            () => root,
+            (event) => ended.push(event),
+        );
+        guard.arm();
+        const pressed = escape(button);
+        expect(pressed.defaultPrevented).toBe(true);
+        expect(ended).toEqual([pressed]);
+        expect(heard).toHaveLength(0);
+        expect(escape(document.body).defaultPrevented).toBe(false);
+        expect(ended).toHaveLength(1);
+        guard.dispose();
+    });
+
+    it('never cancels an Escape that ends nothing: a lost keyup does not swallow the next one', () => {
+        const { root, button } = inside();
+        const guard = carryEscapeGuard(() => root);
+        guard.arm();
+        guard.holdEscape();
+        guard.disarm();
+        // The keyup never arrives (the window lost the focus while the key was down).
+        expect(escape(button).defaultPrevented).toBe(false);
+        guard.dispose();
+    });
+
+    it('ends a hold on the keydown of another key, and on a blur of the window', () => {
+        const { root, button } = inside();
+        const guard = carryEscapeGuard(() => root);
+        guard.holdEscape();
+        button.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+        expect(escape(button, true).defaultPrevented).toBe(false);
+        guard.holdEscape();
+        window.dispatchEvent(new Event('blur'));
+        expect(escape(button, true).defaultPrevented).toBe(false);
+        guard.dispose();
+    });
+
     it('leaves no listener behind once disposed', () => {
         const { root, button } = inside();
         const guard = carryEscapeGuard(() => root);
@@ -272,10 +314,11 @@ describe('carryEscapeGuard', () => {
 });
 
 describe('isHeldCarryKey', () => {
-    it('names a repeated Space, Enter or Escape, and no arrow', () => {
+    it('names a repeated Space or Enter, and no arrow and no Escape', () => {
         expect(isHeldCarryKey({ key: ' ', repeat: true })).toBe(true);
         expect(isHeldCarryKey({ key: 'Enter', repeat: true })).toBe(true);
-        expect(isHeldCarryKey({ key: 'Escape', repeat: true })).toBe(true);
+        // A held Escape is the guard's: at rest it ends nothing and is not the families' to cancel.
+        expect(isHeldCarryKey({ key: 'Escape', repeat: true })).toBe(false);
         expect(isHeldCarryKey({ key: ' ', repeat: false })).toBe(false);
         expect(isHeldCarryKey({ key: 'ArrowDown', repeat: true })).toBe(false);
     });

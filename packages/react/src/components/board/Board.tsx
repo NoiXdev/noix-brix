@@ -134,15 +134,19 @@ const countText = (count: number, limit: number | undefined) =>
  * button. The arrow keys move between cards, sideways to the nearest card of the next column;
  * Space picks a card up, the arrows carry it within and across columns, Space or Enter drops it,
  * Escape puts it back and is consumed, and Enter at rest is the card's own action
- * (`onCardOpen`, also on a press). Pointer dragging is not part of this version. *
+ * (`onCardOpen`, also on a press). Pointer dragging is not part of this version.
+ *
  * Every card also draws a handle, a button named "Move <card>" that is not a tab stop: a press or
  * Space or Enter on it picks the card up and drops it, so a screen reader in browse mode or on a
  * touch screen can move a card. The keys and presses of a control the caller puts in a card are
- * that control's. ArrowLeft and ArrowRight follow the reading direction, and the carried card is
- * scrolled into view after every move. A carry belongs to the card's id, not to the array: a
- * parent may re-render, hand over a new array or change its own, and the carry goes on over the
- * cards as they are now; it ends, announced as cancelled, when the card leaves `cards` or its
- * column goes or folds. A held Space, Enter or Escape acts once. An answer that rejects is not a
+ * that control's, but while a card is carried an Escape from anywhere in the board ends the carry
+ * (the next Escape is a surrounding dialog's), and the focus moving into such a control cancels
+ * it. ArrowLeft and ArrowRight follow the reading direction, and the carried card is scrolled into
+ * view after every move. A carry belongs to the card's id, not to the array: a parent may
+ * re-render, hand over a new array or change its own, and the carry goes on over the cards as they
+ * are now; it ends when the card leaves `cards` (announced as removed) or its column goes or folds
+ * (announced as cancelled), and a focus that went with the card goes to that column's strip, tab
+ * stop or collapse button. A held Space or Enter acts once. An answer that rejects is not a
  * refusal with a reason: the card goes back as on Escape.
  */
 export function Board<C extends BoardCard>({
@@ -252,11 +256,16 @@ export function Board<C extends BoardCard>({
             if (scroll) cardOf(id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
         });
 
-    // While a card is carried, an Escape aimed inside the board is cancelled before a dialog or a
-    // panel around it sees it (core's `carryEscapeGuard`).
+    // While a card is carried, an Escape from anywhere inside the board, a control in a card
+    // included, ends the carry and is hidden from a dialog or a panel around it (core's
+    // `carryEscapeGuard`); the next Escape is theirs.
     const guard = useRef<CarryEscapeGuard | null>(null);
+    const onGuardEscape = useRef<(event: globalThis.KeyboardEvent) => void>(() => {});
     useEffect(() => {
-        const made = carryEscapeGuard(() => root.current);
+        const made = carryEscapeGuard(
+            () => root.current,
+            (event) => onGuardEscape.current(event),
+        );
         guard.current = made;
         return () => {
             made.dispose();
@@ -410,6 +419,15 @@ export function Board<C extends BoardCard>({
         say(cancelledLine(current));
         if (focus) refocus(current.id, current.via);
     }
+    useLayoutEffect(() => {
+        onGuardEscape.current = (event) => {
+            const current = carryRef.current;
+            if (current === null) return;
+            const own =
+                event.target === cardOf(current.id) || event.target === handleOf(current.id);
+            cancel(current, own);
+        };
+    });
 
     /** ArrowLeft and ArrowRight in the reading direction: in a right-to-left board, left is next. */
     function readingKey(key: BoardKey): BoardKey {
@@ -501,18 +519,35 @@ export function Board<C extends BoardCard>({
         else onCardOpen?.(card);
     }
 
-    /** The focus leaving a carried card and its handle by anything but Tab puts it back. */
+    /**
+     * The focus leaving a carried card and its handle by anything but Tab puts it back, and that
+     * includes the focus moving into a control the caller put in the card: the carry is cancelled
+     * and said so, and the focus stays in the control, whose keys are its own.
+     */
     function onCardBlur(card: C): void {
         const current = carryRef.current;
         if (current?.id !== card.id) return;
         // Later than the refocus after a move, which happens as the move renders.
         setTimeout(() => {
+            const focused = document.activeElement;
+            const element = cardOf(current.id);
             if (
-                carryRef.current === current &&
-                cardOf(current.id)?.contains(document.activeElement) !== true
+                carryRef.current !== current ||
+                focused === element ||
+                focused === handleOf(current.id)
             ) {
-                cancel(current, false);
+                return;
             }
+            // A control in the card: the card going back to its place draws it anew, and the
+            // focus follows it to the same control there.
+            const controls = [...(element?.querySelectorAll<HTMLElement>(CONTROLS) ?? [])];
+            const at = focused instanceof HTMLElement ? controls.indexOf(focused) : -1;
+            cancel(current, false);
+            if (at < 0) return;
+            later(() => {
+                if (document.activeElement !== document.body) return;
+                cardOf(current.id)?.querySelectorAll<HTMLElement>(CONTROLS)[at]?.focus();
+            });
         }, 0);
     }
 
@@ -534,11 +569,30 @@ export function Board<C extends BoardCard>({
     }
 
     // The carried card leaving the caller's cards, or its column going or folding, ends the
-    // carry, and says so.
+    // carry, and says so. The focus, if it was on the card and so went with it, goes to the
+    // nearest stop of the column it was carried in.
+    const [lostIn, setLostIn] = useState<{ column: string } | null>(null);
     if (carryState !== null && carry === null) {
         setCarry(null);
-        say(cancelledLine(carryState));
+        setLostIn({ column: carryState.column });
+        say(
+            carriedCard === undefined
+                ? formatLabel(labels.boardRemoved, { card: carryState.label })
+                : cancelledLine(carryState),
+        );
     }
+    useLayoutEffect(() => {
+        if (lostIn === null) return;
+        const lost = document.activeElement;
+        if (lost !== null && lost !== document.body && lost.isConnected) return;
+        const section = columnElement('board-column', lostIn.column);
+        (
+            columnElement('board-collapsed', lostIn.column) ??
+            section?.querySelector<HTMLElement>('[data-slot="board-card"][tabindex="0"]') ??
+            section?.querySelector<HTMLElement>('[data-slot="board-collapse"] button') ??
+            root.current?.querySelector<HTMLElement>('[data-slot="board-card"][tabindex="0"]')
+        )?.focus();
+    }, [lostIn]);
 
     return (
         <div
