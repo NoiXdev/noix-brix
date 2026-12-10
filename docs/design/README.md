@@ -5003,3 +5003,72 @@ entry was added. Without `reorder` the panel is byte for byte what it was
 - **The live region and the instructions are in the foot**, so they outlast the search text.
 - **A table whose visible keys are unbound** holds the order the menu gives beside its visible
   columns, and its reset forgets it.
+
+## JsonViewer: toolbar with fold all, search and filter (2026-12-10)
+
+The owner approved the arrangement on 2026-12-10 from a sketch of two states: a search, with its
+hits marked and the path to the current one unfolded, and a filter, where only the expression's
+result is drawn. The toolbar is drawn on the code surface, above the region and inside the
+viewer's own box, in one row that wraps: the Search | Filter switch (only when both are on), the
+field with its glyph, the count, the previous and next buttons (search only), then Expand all and
+Collapse all. Three switches, all off by default: `foldAll`, `searchable`, `filterable`. With all
+three off the markup is byte for byte what it was (`JsonViewer.test.*`, the pin taken from the
+component before the change).
+
+Every ink the toolbar draws is an entry on the code surface already, so no entry was added; the
+sites of those entries now name the viewer. The typed text and a control under the pointer are
+the code ink on the surface (the snippet's pair); the placeholder, the glyph, the field's 1px
+edge, the switch's edge and its resting side, the count, the notice and the buttons at rest are
+the 55% code ink (the gutter's text entry, held to 4.5:1); the pressed side of the switch is the
+code ink on a 10% wash of itself (the Tab hint's pair); a hit is the log viewer's, the code ink
+on a 20% `--syntax-attribute` wash (30% for the current one) with a 2px underline in that role
+(its indicator entry), and a hit never takes a token's syntax ink. The filter's error line, and
+the field's edge while the expression does not read, are `--syntax-invalid`, the syntax entry
+held to 4.5:1 off the surface. The toolbar's controls are outside the region's clip and take the
+code surface's outset ring over a gap of the surface (the log viewer's Jump to latest recipe),
+measured by the code-surface ring indicator.
+
+The filter reads a subset of jq, in core (`parseJsonFilter`, `evaluateJsonFilter`), with no
+library: identity, fields (bare, quoted, bracketed), indices (negative from the end), `[]`, `..`,
+`|`, parentheses, `select()` with `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or`, `| not` and a
+bare path, `keys` and `length`; literals are numbers, double-quoted strings, `true`, `false` and
+`null`. Anything else of jq is reported as unsupported, with its position. One result is drawn
+as that value; several are drawn as a list, the results as the items of one array (a filtered
+view's root line is that list's bracket), and none as an empty region with "No results". The
+search runs over what the filter shows.
+
+**Where it departs from the sketch, or settles what it left open.**
+
+- **Expand all and Collapse all are words, not glyphs.** The sketch drew two icon buttons; the
+  icon family has no pair of glyphs for them, and a new pair would add two icons to both
+  packages for one family. The buttons carry their names as text, in the 55% code ink.
+- **No rule under the toolbar.** The sketch drew a faint 1px line between the toolbar and the
+  document; no entry measures a faint rule on the code surface, so the two are parted by space
+  (`pb-1` and the region's own `py-2`) instead.
+- **The switch's resting side has no fill.** The sketch drew both sides inside one bordered box
+  with a lighter pressed side; the pressed side here is the Tab hint's 10% wash, and the
+  resting side is the bare surface, so neither side's ink is read on an unmeasured ground.
+- **The error line is `--syntax-invalid`, not `--destructive`.** The form field's error ink is
+  not measured on the code surface; the surface's own error role is, and the wording is the
+  label contract's. The invalid field takes that role's edge and no halo, since the halo's wash
+  is not measured on this surface either.
+- **The field does not grow a clear button.** Escape clears a non-empty field (and is stopped
+  there, so a dialog around the viewer stays open); in an empty field it is left alone. The
+  search field is `type="search"`, so a browser may draw its own clear control.
+- **ArrowDown and ArrowUp in the search field step the hits**, as Enter and Shift+Enter do.
+- **The count counts what it can reach**: the search stops at 1 000 hits ("1000+"), and the
+  filter's output at 1 000 results ("1000+ results", with a notice under the toolbar). The cap is
+  on the output only: every step before it may produce up to 100 000 items
+  (`JSON_FILTER_WORK_LIMIT`), so a `select()` over a 2 000-item list sees all of them and counts
+  every match; past either cap the view says it was cut. `..` descends at most 100 levels.
+- **A new filter result scrolls the region back to its top**, since the old place means nothing
+  in the new value.
+- **The folds of a filtered view start open**, and a new result (or Collapse all, or Expand all)
+  replaces them; clearing the expression returns the unfiltered value with `initiallyCollapsed`.
+- **Copy path writes the path in the document**: a line of a filtered view that is part of the
+  value copies its path there (`customer.name`, not `name`), and the copy buttons' names say
+  that path. A value the filter made (`keys`, `length`) copies its path in the drawn list.
+- **Masks follow the path in the document.** A filtered value that is masked, or holds one, is
+  drawn exactly as the unfiltered view draws it; a masked value is never searched (its key is),
+  nothing is read out of it by a filter, and a `select()` that reads it is false whatever the
+  operator, `not` included.

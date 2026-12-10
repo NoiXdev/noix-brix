@@ -2039,7 +2039,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'form-field': "A div around the field: no listener of its own; the field is the consumer's.",
     frames: 'The three frames are bare divs: no listener of their own.',
     'json-viewer':
-        'The root is a bare div: no listener of its own. The fold buttons inside the region are private, and the copy buttons are the copy family, which is measured there.',
+        "The root is a bare div: no listener of its own. The fold buttons inside the region and the toolbar's field and buttons are private, and the copy buttons are the copy family, which is measured there.",
     icon: "Thirty svg wrappers that bind the caller's attributes last and own no listener.",
     keycap: 'A span of kbd elements: no listener of its own.',
     'page-header':

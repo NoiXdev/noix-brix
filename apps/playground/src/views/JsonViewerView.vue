@@ -9,6 +9,8 @@ const stock = largeStock();
 const pin = (path: JsonPath) => String(path.at(-1)).endsWith('_pin');
 const status = ref('ready');
 const edited = computed(() => ({ ...jobPayload, status: status.value }));
+const term = ref('brake');
+const expression = ref('.parts[] | select(.quantity > 1) | .name');
 </script>
 
 <template>
@@ -49,6 +51,55 @@ const edited = computed(() => ({ ...jobPayload, status: status.value }));
                 note="isMasked hides every key that ends in _pin, wherever it sits."
             >
                 <JsonViewer :value="jobPayload" :is-masked="pin" label="Job payload, PINs hidden" />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Fold all"
+                note="foldAll draws Expand all and Collapse all; Collapse all folds every node below the root."
+            >
+                <JsonViewer :value="jobPayload" fold-all label="Job payload, fold all" />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Search"
+                note="searchable marks keys and values. Enter or ArrowDown goes to the next hit, Shift+Enter or ArrowUp to the previous, and the path to the current hit unfolds. The phone number is masked, so it is never searched."
+            >
+                <JsonViewer
+                    v-model:search="term"
+                    :value="jobPayload"
+                    :masked-paths="['customer.phone', 'customer.pickup_pin']"
+                    :initially-collapsed="1"
+                    searchable
+                    label="Job payload, searchable"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Filter"
+                note="filterable reads a subset of jq: fields, indices, [], .., |, select() with comparisons, keys and length. An expression that does not read draws an error line and keeps the last result."
+            >
+                <JsonViewer
+                    v-model:filter="expression"
+                    :value="jobPayload"
+                    :masked-paths="['customer.phone', 'customer.pickup_pin']"
+                    filterable
+                    label="Job payload, filterable"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Search, filter and fold all"
+                note="With both fields on, one field and a Search | Filter switch: the search runs over what the filter shows."
+            >
+                <JsonViewer
+                    :value="stock"
+                    :initially-collapsed="1"
+                    class="max-h-96"
+                    fold-all
+                    searchable
+                    filterable
+                    label="Stock list, with every tool"
+                />
             </DemoBlock>
 
             <DemoBlock

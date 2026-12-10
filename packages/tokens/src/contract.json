@@ -307,7 +307,7 @@
     "minAgainst": 4.5,
     "minDistance": 0.08,
     "visions": ["normal", "deuteranopia", "protanopia", "tritanopia"],
-    "site": "code-editor/CodeEditor.vue — the eight token colours on the code surface; three of them also draw the diagnostics: --syntax-invalid, --syntax-attribute and --syntax-meta mark an error, a warning and a hint in the lint column, underline its span and draw the mark in the problem list"
+    "site": "code-editor/CodeEditor.vue — the eight token colours on the code surface; three of them also draw the diagnostics: --syntax-invalid, --syntax-attribute and --syntax-meta mark an error, a warning and a hint in the lint column, underline its span and draw the mark in the problem list; json-viewer/JsonViewer.vue draws its filter's error line and the filter field's invalid edge in --syntax-invalid on the same surface"
   },
   "pairs": [
     {
@@ -618,7 +618,7 @@
       "on": "--code-surface",
       "over": "--code-surface",
       "min": 4.5,
-      "site": "copy/CodeSnippet.vue — the snippet's text, in full strength on the code surface; 14.11 at worst, graphite"
+      "site": "copy/CodeSnippet.vue — the snippet's text, in full strength on the code surface; 14.11 at worst, graphite; also json-viewer/JsonViewer.vue — the toolbar's typed text and its controls under the pointer"
     },
     {
       "text": "--primary-on-wash",
@@ -753,7 +753,7 @@
       "over": "--code-surface",
       "mix": 0.2,
       "min": 4.5,
-      "site": "log-viewer/LogViewer.vue — a search hit's text, in the code ink on a 20% wash of --syntax-attribute over the code surface; 9.05 at worst, graphite"
+      "site": "log-viewer/LogViewer.vue — a search hit's text, in the code ink on a 20% wash of --syntax-attribute over the code surface; 9.05 at worst, graphite; also json-viewer/JsonViewer.vue — a search hit in a key or a value"
     },
     {
       "text": "--code-foreground",
@@ -761,7 +761,7 @@
       "over": "--code-surface",
       "mix": 0.3,
       "min": 4.5,
-      "site": "log-viewer/LogViewer.vue — the current search hit's text on a 30% wash of --syntax-attribute over the code surface; 7.02 at worst, graphite"
+      "site": "log-viewer/LogViewer.vue — the current search hit's text on a 30% wash of --syntax-attribute over the code surface; 7.02 at worst, graphite; also json-viewer/JsonViewer.vue — the current search hit"
     },
     {
       "text": "--code-surface",
@@ -864,7 +864,7 @@
       "over": "--code-surface",
       "mix": 0.1,
       "min": 4.5,
-      "site": "code-editor/CodeEditor.vue — a key chip of the Tab hint (Tab, Esc): the code ink at full strength on a 10% wash of itself over the code surface"
+      "site": "code-editor/CodeEditor.vue — a key chip of the Tab hint (Tab, Esc): the code ink at full strength on a 10% wash of itself over the code surface; also json-viewer/JsonViewer.vue — the pressed side of the toolbar's Search | Filter switch"
     },
     {
       "text": "--warning-on-wash",
@@ -1081,7 +1081,7 @@
       "over": "--code-surface",
       "against": "--code-surface",
       "min": 4.5,
-      "site": "code-editor/CodeEditor.vue — the gutter's line numbers, and the placeholder of an empty document in the same ink, 55% of it over the code surface. These are TEXT, so this entry's floor is 4.5 rather than the 3 of the others: it is here because it is the one shape that expresses an ink at a share over a ground, which a pair (a text colour over a washed ground) cannot; also log-viewer/LogViewer.vue — the line numbers and times; and json-viewer/JsonViewer.vue — the line numbers and the fold caret at rest; also the code editor's fallback text area's placeholder, the Tab hint's line, the problem list's line:column positions and its last line naming the problems it does not draw, in the same 55% ink on the bare surface (a problem row takes no wash under the pointer)"
+      "site": "code-editor/CodeEditor.vue — the gutter's line numbers, and the placeholder of an empty document in the same ink, 55% of it over the code surface. These are TEXT, so this entry's floor is 4.5 rather than the 3 of the others: it is here because it is the one shape that expresses an ink at a share over a ground, which a pair (a text colour over a washed ground) cannot; also log-viewer/LogViewer.vue — the line numbers and times; and json-viewer/JsonViewer.vue — the line numbers and the fold caret at rest, and in its toolbar the field's placeholder, its search glyph and its 1px edge, the switch's edge and its resting side, the count, the result-limit notice and the buttons at rest; also the code editor's fallback text area's placeholder, the Tab hint's line, the problem list's line:column positions and its last line naming the problems it does not draw, in the same 55% ink on the bare surface (a problem row takes no wash under the pointer)"
     },
     {
       "ink": "--code-selection",
@@ -1198,7 +1198,7 @@
       "ink": "--code-foreground",
       "against": "--code-surface",
       "min": 3,
-      "site": "copy/CodeSnippet.vue — the focus ring of a control drawn on the code surface, read against the surface it sits on; also diff-view/DiffView.vue — the inset ring of a fold row; and log-viewer/LogViewer.vue — the Jump to latest pill's outset ring over a gap of the surface; and json-viewer/JsonViewer.vue — the inset ring of a fold button and of a copy button"
+      "site": "copy/CodeSnippet.vue — the focus ring of a control drawn on the code surface, read against the surface it sits on; also diff-view/DiffView.vue — the inset ring of a fold row; and log-viewer/LogViewer.vue — the Jump to latest pill's outset ring over a gap of the surface; and json-viewer/JsonViewer.vue — the inset ring of a fold button and of a copy button, and the outset ring over a gap of the surface of every control in its toolbar"
     },
     {
       "ink": "--muted",
@@ -1346,7 +1346,7 @@
       "ink": "--syntax-attribute",
       "against": "--code-surface",
       "min": 3,
-      "site": "log-viewer/LogViewer.vue — a search hit's 2px underline, read against the code surface; 9.39 at worst, graphite"
+      "site": "log-viewer/LogViewer.vue — a search hit's 2px underline, read against the code surface; 9.39 at worst, graphite; also json-viewer/JsonViewer.vue — a search hit's underline"
     },
     {
       "ink": "--muted-foreground",

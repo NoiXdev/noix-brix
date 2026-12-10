@@ -391,6 +391,46 @@ export interface UiLabels {
     jsonViewerCircular: string;
     /** The words beside a JSON node nested past the depth the viewer draws. */
     jsonViewerTooDeep: string;
+    /** The JSON viewer toolbar's button that unfolds every node. */
+    jsonViewerExpandAll: string;
+    /** The JSON viewer toolbar's button that folds every node below the root. */
+    jsonViewerCollapseAll: string;
+    /** The name of the JSON viewer's switch between its search and its filter. */
+    jsonViewerMode: string;
+    /** The search side of that switch. */
+    jsonViewerModeSearch: string;
+    /** The filter side of that switch. */
+    jsonViewerModeFilter: string;
+    /** The JSON viewer's search field: its name and its placeholder. */
+    jsonViewerSearch: string;
+    /** The JSON viewer's search count; `{current}` is the current hit, `{total}` how many there are. */
+    jsonViewerMatches: string;
+    /** The JSON viewer's search count when nothing matches. */
+    jsonViewerNoMatches: string;
+    /** The JSON viewer's button that goes to the previous hit. */
+    jsonViewerPrevious: string;
+    /** The JSON viewer's button that goes to the next hit. */
+    jsonViewerNext: string;
+    /** The JSON viewer's filter field: its name and its placeholder. */
+    jsonViewerFilter: string;
+    /** How many results a JSON viewer's filter gave; `{count}` is the number. */
+    jsonViewerResults: string;
+    /** A JSON viewer's filter count when it gave one result. */
+    jsonViewerResult: string;
+    /** A JSON viewer's filter count when it gave none. */
+    jsonViewerNoResults: string;
+    /** Under a JSON viewer's filter that stopped at its limit; `{count}` is the limit. */
+    jsonViewerTooManyResults: string;
+    /** A filter expression with text no expression has there; `{position}` counts characters from 1. */
+    jsonViewerFilterUnexpected: string;
+    /** A filter expression that stops where more is needed. */
+    jsonViewerFilterEnd: string;
+    /** A filter expression that uses a part of the language this filter does not read; `{position}` counts from 1. */
+    jsonViewerFilterUnsupported: string;
+    /** A filter expression with a string that is not closed; `{position}` is where it opens, from 1. */
+    jsonViewerFilterString: string;
+    /** A filter expression with parentheses nested too deeply; `{position}` counts from 1. */
+    jsonViewerFilterDepth: string;
     /** The copy button's name. */
     copy: string;
     /** The name of a code snippet's copy button. */
@@ -1305,6 +1345,26 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     jsonViewerCopyDocument: 'Copy the document',
     jsonViewerCircular: 'circular reference',
     jsonViewerTooDeep: 'nested too deep to show',
+    jsonViewerExpandAll: 'Expand all',
+    jsonViewerCollapseAll: 'Collapse all',
+    jsonViewerMode: 'Search or filter',
+    jsonViewerModeSearch: 'Search',
+    jsonViewerModeFilter: 'Filter',
+    jsonViewerSearch: 'Search the document',
+    jsonViewerMatches: '{current} of {total}',
+    jsonViewerNoMatches: 'No matches',
+    jsonViewerPrevious: 'Previous match',
+    jsonViewerNext: 'Next match',
+    jsonViewerFilter: 'Filter expression',
+    jsonViewerResults: '{count} results',
+    jsonViewerResult: '1 result',
+    jsonViewerNoResults: 'No results',
+    jsonViewerTooManyResults: 'Only the first {count} results are shown.',
+    jsonViewerFilterUnexpected: 'Unexpected text at position {position}.',
+    jsonViewerFilterEnd: 'The expression is not finished.',
+    jsonViewerFilterUnsupported: 'Not supported in this filter, at position {position}.',
+    jsonViewerFilterString: 'A string is not closed, from position {position}.',
+    jsonViewerFilterDepth: 'Too many nested parentheses, at position {position}.',
     copy: 'Copy',
     copyCode: 'Copy the code',
     copied: 'Copied',

@@ -53,3 +53,62 @@ export const JSON_TOKENS: Record<JsonToken['kind'], string | undefined> = {
     circular: 'text-(--syntax-comment) italic',
     deep: 'text-(--syntax-comment) italic',
 };
+
+/*
+ * The toolbar (`foldAll`, `searchable`, `filterable`), drawn on the code surface above the region.
+ * Every ink here is a measured entry on that surface: the code ink (a pair), the 55% code ink (the
+ * gutter's text entry, 4.5:1), the code ink on a 10% wash of itself (the Tab hint's pair) and
+ * `--syntax-invalid` (a syntax entry, 4.5:1). Its controls are outside the region's clip, so they
+ * take the code surface's outset ring, the log viewer's Jump to latest recipe.
+ */
+
+/** The root and the region, only while the toolbar is drawn: the region takes the height left. */
+export const JSON_ROOT_TOOLBAR = 'flex flex-col';
+
+export const JSON_REGION_FILL = 'min-h-0 flex-1';
+
+export const JSON_TOOLBAR =
+    'flex flex-wrap items-center gap-2 px-2.5 pt-2.5 pb-1 font-sans text-xs';
+
+export const JSON_MODES =
+    'inline-flex rounded-[6px] border border-(color:--code-foreground)/55 p-px';
+
+export const JSON_MODE =
+    'rounded-[5px] px-2 py-0.5 text-(color:--code-foreground)/55 hover:text-(--code-foreground) outline-none focus-visible:ring-2 focus-visible:ring-(color:--code-foreground) focus-visible:ring-offset-2 focus-visible:ring-offset-(--code-surface)';
+
+export const JSON_MODE_ON = 'bg-(color:--code-foreground)/10 text-(--code-foreground)';
+
+export const JSON_FIELD = 'relative min-w-40 flex-1';
+
+export const JSON_FIELD_ICON =
+    'pointer-events-none absolute start-2 top-1/2 size-3.5 -translate-y-1/2 text-(color:--code-foreground)/55';
+
+export const JSON_INPUT =
+    'h-7 w-full rounded-[6px] border border-(color:--code-foreground)/55 bg-transparent ps-7 pe-2 text-(--code-foreground) placeholder:text-(color:--code-foreground)/55 outline-none focus-visible:ring-2 focus-visible:ring-(color:--code-foreground) focus-visible:ring-offset-2 focus-visible:ring-offset-(--code-surface) aria-invalid:border-(--syntax-invalid)';
+
+/** The filter's expression is code: it is written in the surface's monospace. */
+export const JSON_INPUT_CODE = 'font-mono';
+
+export const JSON_SUMMARY = 'min-w-16 tabular-nums text-(color:--code-foreground)/55';
+
+export const JSON_TOOL =
+    'grid size-7 place-items-center rounded-[6px] text-(color:--code-foreground)/55 hover:text-(--code-foreground) outline-none focus-visible:ring-2 focus-visible:ring-(color:--code-foreground) focus-visible:ring-offset-2 focus-visible:ring-offset-(--code-surface) disabled:pointer-events-none disabled:opacity-50';
+
+export const JSON_TOOL_TEXT =
+    'h-7 rounded-[6px] px-2 text-(color:--code-foreground)/55 hover:text-(--code-foreground) outline-none focus-visible:ring-2 focus-visible:ring-(color:--code-foreground) focus-visible:ring-offset-2 focus-visible:ring-offset-(--code-surface)';
+
+export const JSON_TOOL_ICON = 'size-4';
+
+/** The filter's error line: the code surface's own error ink, a gated syntax role. */
+export const JSON_FILTER_ERROR = 'px-2.5 pt-1 font-sans text-xs text-(--syntax-invalid)';
+
+export const JSON_NOTICE = 'px-2.5 pt-1 font-sans text-xs text-(color:--code-foreground)/55';
+
+/** A search hit: the log viewer's, restated. A hit draws the code ink, never a tone. */
+export const JSON_HIT =
+    'rounded-[2px] bg-(color:--syntax-attribute)/20 text-(--code-foreground) shadow-[inset_0_-2px_0_var(--syntax-attribute)]';
+
+export const JSON_HIT_CURRENT =
+    'bg-(color:--syntax-attribute)/30 outline outline-1 outline-(--code-foreground)';
+
+export const JSON_SR_ONLY = 'sr-only';

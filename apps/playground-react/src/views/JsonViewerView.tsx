@@ -10,6 +10,8 @@ const MASKED = ['customer.phone', 'customer.pickup_pin'];
 
 export function JsonViewerView() {
     const [status, setStatus] = useState('ready');
+    const [term, setTerm] = useState('brake');
+    const [expression, setExpression] = useState('.parts[] | select(.quantity > 1) | .name');
     return (
         <FamilyPage
             family="json-viewer"
@@ -47,6 +49,53 @@ export function JsonViewerView() {
                             value={jobPayload}
                             isMasked={pin}
                             label="Job payload, PINs hidden"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Fold all"
+                        note="foldAll draws Expand all and Collapse all; Collapse all folds every node below the root."
+                    >
+                        <JsonViewer value={jobPayload} foldAll label="Job payload, fold all" />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Search"
+                        note="searchable marks keys and values. Enter or ArrowDown goes to the next hit, Shift+Enter or ArrowUp to the previous, and the path to the current hit unfolds. The phone number is masked, so it is never searched."
+                    >
+                        <JsonViewer
+                            value={jobPayload}
+                            maskedPaths={MASKED}
+                            initiallyCollapsed={1}
+                            searchable
+                            search={term}
+                            onSearchChange={setTerm}
+                            label="Job payload, searchable"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Filter"
+                        note="filterable reads a subset of jq: fields, indices, [], .., |, select() with comparisons, keys and length. An expression that does not read draws an error line and keeps the last result."
+                    >
+                        <JsonViewer
+                            value={jobPayload}
+                            maskedPaths={MASKED}
+                            filterable
+                            filter={expression}
+                            onFilterChange={setExpression}
+                            label="Job payload, filterable"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Search, filter and fold all"
+                        note="With both fields on, one field and a Search | Filter switch: the search runs over what the filter shows."
+                    >
+                        <JsonViewer
+                            value={stock}
+                            initiallyCollapsed={1}
+                            className="max-h-96"
+                            foldAll
+                            searchable
+                            filterable
+                            label="Stock list, with every tool"
                         />
                     </DemoBlock>
                     <DemoBlock

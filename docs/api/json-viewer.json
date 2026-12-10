@@ -82,10 +82,80 @@
             "description": "Draws the copy buttons.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "foldAll",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws Expand all and Collapse all in the toolbar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the search field, its count and its two buttons in the toolbar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "filterable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the filter field, for an expression in a subset of jq, in the toolbar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "search",
+            "type": "string",
+            "required": false,
+            "default": "\"\"",
+            "description": "The search term, as `v-model:search`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "filter",
+            "type": "string",
+            "required": false,
+            "default": "\"\"",
+            "description": "The filter expression, as `v-model:filter`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
-        "models": [],
-        "events": [],
+        "models": ["v-model:search", "v-model:filter"],
+        "events": [
+          {
+            "name": "update:search",
+            "payload": "value: string",
+            "description": "Emitted with the new value when `search` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "update:filter",
+            "payload": "value: string",
+            "description": "Emitted with the new value when `filter` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "hit-change",
+            "payload": "hit: JsonViewerHit | null",
+            "description": "The current search hit, or `null` when there is none.",
+            "source": "brix"
+          },
+          {
+            "name": "filter-state",
+            "payload": "state: JsonViewerFilterState",
+            "description": "Whether the filter expression reads, and what the drawn view holds.",
+            "source": "brix"
+          }
+        ],
         "slots": [],
         "exposed": []
       }
@@ -166,6 +236,105 @@
             "default": "true",
             "description": "Draws the copy buttons.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "foldAll",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws Expand all and Collapse all in the toolbar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the search field, its count and its two buttons in the toolbar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "filterable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the filter field, for an expression in a subset of jq, in the toolbar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "search",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The search term, owned by the parent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultSearch",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The search term the viewer starts with while the parent owns none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSearchChange",
+            "type": "(search: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with every change of the search term.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "filter",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The filter expression, owned by the parent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultFilter",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The filter expression the viewer starts with while the parent owns none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onFilterChange",
+            "type": "(filter: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with every change of the filter expression.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onHitChange",
+            "type": "(hit: JsonViewerHit | null) => void",
+            "required": false,
+            "default": null,
+            "description": "The current search hit, or `null` when there is none.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onFilterState",
+            "type": "(state: JsonViewerFilterState) => void",
+            "required": false,
+            "default": null,
+            "description": "Whether the filter expression reads, and what the drawn view holds.",
+            "kind": "callback",
             "source": "brix"
           }
         ],

@@ -13,6 +13,7 @@ const english: Record<string, string> = en;
  */
 const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     idleTimerMinutes: 'The unit abbreviation "min" is the same in German and English.',
+    jsonViewerModeFilter: 'The switch\'s side "Filter" is the same word in German and English.',
     proseCode: 'A scrolling code block is named "Code", the same word in German and English.',
     idleTimerSeconds: 'The unit symbol "s" is the same in German and English.',
     appearanceModeSystem: 'The option "System" is the same word in German and in English.',

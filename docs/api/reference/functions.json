@@ -2059,6 +2059,69 @@
         "types": ["IconEntry", "IconGroup"]
       },
       {
+        "id": "json-filter",
+        "title": "Json filter",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "evaluateJsonFilter",
+            "kind": "function",
+            "signature": "(program: JsonFilterProgram, value: unknown, options?: JsonFilterOptions) => JsonFilterOutput",
+            "value": null,
+            "description": "Runs a program over `value`, synchronously and bounded: at most `limit` results in the output, at most `JSON_FILTER_WORK_LIMIT` items from any one step before it (`truncated` says either cut something), `..` no deeper than `JSON_FILTER_DEPTH_LIMIT` levels and never round a cycle. A runtime miss gives no result for its branch, as jq does with `?`: a field of anything but an object or `null`, an index of anything but an array or `null`, iteration of anything but an array or an object, `keys` of anything but those two, `length` of a boolean; a condition that misses is false. As in jq, an absent key, and an index past the end, give `null`, and `null` gives `null` for a field or an index and `0` for its length. Masks: see `JsonFilterOptions.isMasked`."
+          },
+          {
+            "name": "JSON_FILTER_DEPTH_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "100",
+            "description": "How many levels `..` descends below the value it is given, as deep as the viewer draws."
+          },
+          {
+            "name": "JSON_FILTER_NESTING_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "32",
+            "description": "How deeply parentheses may nest in an expression."
+          },
+          {
+            "name": "JSON_FILTER_RESULT_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "1000",
+            "description": "The most results a filter gives by default; past it the output is cut and says so."
+          },
+          {
+            "name": "JSON_FILTER_WORK_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "100_000",
+            "description": "The most items any one step of a filter produces; past it the evaluation stops and says so."
+          },
+          {
+            "name": "parseJsonFilter",
+            "kind": "function",
+            "signature": "(text: string) => JsonFilterProgram | { error: JsonFilterError; }",
+            "value": null,
+            "description": "Reads `text` as an expression of the subset the module's header describes: a program, or `{ error }` with the 0-based offset where reading stopped and a stable reason. An empty or blank text is unfinished (`end`): a viewer treats it as no filter before it gets here. Never throws."
+          }
+        ],
+        "types": [
+          "JsonFilterCondition",
+          "JsonFilterError",
+          "JsonFilterErrorReason",
+          "JsonFilterLiteral",
+          "JsonFilterOperator",
+          "JsonFilterOptions",
+          "JsonFilterOutput",
+          "JsonFilterProgram",
+          "JsonFilterResult",
+          "JsonFilterStep",
+          "JsonViewerFilterState"
+        ]
+      },
+      {
         "id": "json-lines",
         "title": "Json lines",
         "family": null,
@@ -2115,6 +2178,29 @@
           "JsonToken",
           "JsonViewerMask"
         ]
+      },
+      {
+        "id": "json-search",
+        "title": "Json search",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "JSON_SEARCH_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "1000",
+            "description": "The most hits `jsonSearch` returns by default; a list this long may have been cut there."
+          },
+          {
+            "name": "jsonSearch",
+            "kind": "function",
+            "signature": "(value: unknown, query: string, options?: JsonSearchOptions) => JsonSearchHit[]",
+            "value": null,
+            "description": "Every place `query` occurs in the keys and primitive values of `value`, case-insensitively and as plain text (the log viewer's fold, so the same on every machine), in the order the viewer draws them: a key before its value, a node before its children. Text is read as the viewer draws it: a key or a string inside its quotes and with its JSON escapes (a quote is `\\\"`), a number, `true`, `false` and `null` as written; the quotes themselves never hit. A masked value is not searched and nothing below it is, though its key is; a cycle and a container 100 levels down, which the viewer draws as one line of words, are not searched either. Folds play no part: a hit inside a folded node is found, and the viewer unfolds its path when it becomes the current one. An empty query hits nothing; hits in one token do not overlap; at most `limit` hits are returned. Iterative, so a deep nesting costs no call per level."
+          }
+        ],
+        "types": ["JsonSearchHit", "JsonSearchOptions", "JsonViewerHit"]
       },
       {
         "id": "labels",

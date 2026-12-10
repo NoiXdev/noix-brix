@@ -248,8 +248,16 @@ describe('package exports', () => {
             'matchJsonPath',
             'initialCollapsed',
             'jsonText',
+            'jsonSearch',
+            'parseJsonFilter',
+            'evaluateJsonFilter',
         ])
             expect(typeof (barrel as Record<string, unknown>)[name]).toBe('function');
+        expect(barrel.JSON_SEARCH_LIMIT).toBe(1000);
+        expect(barrel.JSON_FILTER_RESULT_LIMIT).toBe(1000);
+        expect(barrel.JSON_FILTER_WORK_LIMIT).toBe(100_000);
+        // The shape helpers the three share stay private to core.
+        expect((barrel as Record<string, unknown>).shapeOf).toBeUndefined();
     });
 
     it('offers the log helpers from the barrel', async () => {
