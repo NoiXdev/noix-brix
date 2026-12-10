@@ -1,3 +1,5 @@
+import type { StateTone } from '../badge';
+
 export interface TabItem {
     /** Stable identity: the active value, the key of its panel and part of the panel id. */
     value: string;
@@ -19,6 +21,11 @@ export interface TabItem {
      * technology and this is read in its place.
      */
     countLabel?: string;
+    /**
+     * The count's tone. Given, the count is drawn in that tone on an opaque `--background` ground,
+     * in both variants; absent, it keeps the bar's own count look.
+     */
+    countTone?: StateTone;
 }
 
 /** How a tab change came: after a key press on the list, or otherwise (a press). */

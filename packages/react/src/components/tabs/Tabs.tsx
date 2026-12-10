@@ -1,11 +1,24 @@
 import { useEffect, useRef } from 'react';
 import type { ComponentPropsWithRef, ElementType, FocusEvent, MouseEvent, ReactNode } from 'react';
 import { Tabs as TabsPrimitive } from 'radix-ui';
+import type { BreakpointName } from '@noix-dev/brix-core';
+import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { followsInPlace } from '../../lib/linkPress';
 import type { LinkNavigate } from '../../lib/linkPress';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useControllableState } from '../../lib/useControllableState';
-import { Badge } from '../badge';
+import { Badge, stateToneClasses } from '../badge';
+import { Button } from '../button';
+import {
+    MenuContent,
+    MenuItem,
+    MenuRadioGroup,
+    MenuRadioItem,
+    MenuRoot,
+    MenuTrigger,
+    menuItemHintClass,
+} from '../menu';
 import type { TabItem, TabsChange } from './tabItem';
 
 export type TabsProps = Omit<
@@ -63,6 +76,10 @@ export type TabsProps = Omit<
      * `RouterLink` instead.
      */
     onNavigate?: LinkNavigate;
+    /** What an underline bar does when its tabs do not fit: scroll (default), wrap, or a menu. */
+    overflow?: 'scroll' | 'wrap' | 'menu';
+    /** With `overflow="menu"`, the breakpoint below which the bar is a menu. `md` when absent. */
+    menuBelow?: BreakpointName;
 };
 
 /**
@@ -70,6 +87,10 @@ export type TabsProps = Omit<
  * `--background`. `--ring` and `--primary` are one colour in five of six theme/mode pairs,
  * so on an active pill (a `--primary` edge) a ring without the gap measures 1.00 against it.
  */
+/** A toned count: the tone's classes over an opaque `--background` pill. */
+const TONED_COUNT_GROUND = 'bg-background rounded-full';
+const TONED_COUNT = 'rounded-full px-1.5 text-[10px] leading-4 font-extrabold tabular-nums';
+
 const FOCUS_RING =
     'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
@@ -136,6 +157,20 @@ const FOCUS_RING =
  * assistive technology, and an `sr-only` span holds what is read: `countLabel`, else the full
  * number. Above the cap the visible number reads `<cap>+`. A `countCap` that is not a positive
  * integer is ignored.
+ *
+ * TONED COUNTS. An item with `countTone` draws its count in that state tone (`stateToneClasses`)
+ * on an opaque `--background` pill, in both variants, so the tone reads as its gated wash over the
+ * page even on the active pill's `--accent-tint`. An item without it keeps the bar's count look
+ * (owner decision O13: the default is not moved to `info`).
+ *
+ * OVERFLOW. `overflow="scroll"` (the default) is the scrolling bar. `wrap` lets the underline bar
+ * wrap into rows instead; the pill variant already wraps. `menu` keeps the scrolling bar from
+ * `menuBelow` (`md` by default) up and, below it, draws one menu button showing the current tab's
+ * label and count, named by the label and the count's accessible text. Its rows are radio rows, or
+ * link rows with `kind="links"` (handed to `onNavigate` as the bar's links are), each count as the
+ * row's hint; choosing one calls `onValueChange` with the source the press had and hands focus
+ * back to the button. Below the breakpoint the panels are plain regions, the current one shown.
+ * One branch renders. Where `matchMedia` is missing (a server, jsdom) the bar is drawn.
  */
 export function Tabs({
     items,
@@ -150,6 +185,8 @@ export function Tabs({
     activationMode = 'automatic',
     countCap,
     onNavigate,
+    overflow,
+    menuBelow,
     className,
     ...consumer
 }: TabsProps) {
@@ -192,7 +229,12 @@ export function Tabs({
     const pill = variant === 'pill';
     const listClass = pill
         ? 'flex flex-wrap gap-1'
-        : 'no-scrollbar flex gap-0.5 -my-1 overflow-x-auto px-2.5 py-1';
+        : overflow === 'wrap'
+          ? 'flex flex-wrap gap-0.5 px-2.5'
+          : 'no-scrollbar flex gap-0.5 -my-1 overflow-x-auto px-2.5 py-1';
+    // Whether the viewport is at `menuBelow` or wider; true where it cannot be asked.
+    const wide = useBreakpoint(menuBelow ?? 'md', { initial: true });
+    const menuMode = overflow === 'menu' && !wide;
     const triggerClass = cn(
         FOCUS_RING,
         'inline-flex items-center gap-1.5 whitespace-nowrap',
@@ -206,6 +248,28 @@ export function Tabs({
         : 'bg-accent-tint text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold';
 
     const cap = Number.isInteger(countCap) && (countCap as number) > 0 ? countCap : undefined;
+    /** The visible count, and the text read in its place when it differs (else `undefined`). */
+    const countParts = (item: TabItem): { shown: string; read: string | undefined } => {
+        const count = item.count ?? 0;
+        const capped = cap !== undefined && count > cap;
+        return {
+            shown: capped ? `${cap}+` : String(count),
+            read: item.countLabel ?? (capped ? String(count) : undefined),
+        };
+    };
+    /** A count's visible part: toned on an opaque ground, or the bar's own look. */
+    const countNode = (item: TabItem, extra: Record<string, unknown>): ReactNode =>
+        item.countTone ? (
+            <span {...extra} className={TONED_COUNT_GROUND}>
+                <span className={cn(stateToneClasses[item.countTone], TONED_COUNT)}>
+                    {countParts(item).shown}
+                </span>
+            </span>
+        ) : (
+            <span {...extra} className={countClass}>
+                {countParts(item).shown}
+            </span>
+        );
     /** Hands a press to the application, as `NavItem` does: after nothing cancelled it. */
     const press = (to: string) => (event: MouseEvent<HTMLAnchorElement>) => {
         if (!onNavigate || event.defaultPrevented || !followsInPlace(event)) return;
@@ -214,9 +278,10 @@ export function Tabs({
 
     // One tree for both kinds, so the classes are written once: a link bar swaps the library's
     // parts for a plain root, a `nav` and anchors, and draws no panels.
-    const Root: ElementType = links ? 'div' : TabsPrimitive.Root;
+    const Root: ElementType = links || menuMode ? 'div' : TabsPrimitive.Root;
     const List: ElementType = links ? 'nav' : TabsPrimitive.List;
-    const rootProps = links ? {} : { value: current, onValueChange: setCurrent, activationMode };
+    const rootProps =
+        links || menuMode ? {} : { value: current, onValueChange: setCurrent, activationMode };
     const listProps = links
         ? { 'data-kind': 'links' }
         : {
@@ -251,68 +316,174 @@ export function Tabs({
         };
     };
 
+    const currentValue = links ? (value ?? defaultValue) : current;
+    const chosen = items.find((item) => item.value === currentValue);
+    const chosenCount = chosen?.count ?? 0;
+    const menuName = !chosen
+        ? listLabel
+        : chosenCount > 0
+          ? `${chosen.label}, ${countParts(chosen).read ?? countParts(chosen).shown}`
+          : chosen.label;
+    const hint = (item: TabItem): ReactNode =>
+        (item.count ?? 0) > 0 ? (
+            <span className={menuItemHintClass}>
+                {countParts(item).read ?? countParts(item).shown}
+            </span>
+        ) : null;
+    const pick = (next: string) => {
+        if (next !== current) setCurrent(next);
+        else keyed.current = false;
+    };
+    // Below `menuBelow` the bar is one menu button; drawn only in menu mode.
+    const menu = menuMode ? (
+        <MenuRoot modal={false}>
+            <MenuTrigger asChild>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="tabs-menu"
+                    aria-label={menuName}
+                    className="self-start"
+                >
+                    <span>{chosen?.label}</span>
+                    {chosen && chosenCount > 0 ? (
+                        chosen.countTone ? (
+                            <span aria-hidden="true" className={TONED_COUNT_GROUND}>
+                                <span
+                                    className={cn(stateToneClasses[chosen.countTone], TONED_COUNT)}
+                                >
+                                    {countParts(chosen).shown}
+                                </span>
+                            </span>
+                        ) : (
+                            <span aria-hidden="true" className={countClass}>
+                                {countParts(chosen).shown}
+                            </span>
+                        )
+                    ) : null}
+                    <CaretGlyph direction="down" className="size-3.5" />
+                </Button>
+            </MenuTrigger>
+            <MenuContent
+                align="start"
+                className="min-w-48"
+                onKeyDownCapture={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') keyed.current = true;
+                }}
+            >
+                {links ? (
+                    items.map((item) => {
+                        const Item: ElementType = item.to ? 'a' : 'span';
+                        return (
+                            <MenuItem key={item.value} asChild>
+                                <Item {...itemProps(item)} data-testid={`tabs-menu-${item.value}`}>
+                                    <span>{item.label}</span>
+                                    {hint(item)}
+                                </Item>
+                            </MenuItem>
+                        );
+                    })
+                ) : (
+                    <MenuRadioGroup value={current}>
+                        {items.map((item) => (
+                            <MenuRadioItem
+                                key={item.value}
+                                value={item.value}
+                                data-testid={`tabs-menu-${item.value}`}
+                                onSelect={() => pick(item.value)}
+                            >
+                                <span>{item.label}</span>
+                                {hint(item)}
+                            </MenuRadioItem>
+                        ))}
+                    </MenuRadioGroup>
+                )}
+            </MenuContent>
+        </MenuRoot>
+    ) : null;
+
+    // Below `menuBelow` the panels are plain regions, the current one shown.
+    const plainPanels = menuMode
+        ? items.map((item) => {
+              const selected = item.value === current;
+              return (
+                  <div
+                      key={item.value}
+                      data-testid={`tabpanel-${item.value}`}
+                      hidden={selected ? undefined : true}
+                  >
+                      {selected || forceMount ? panels?.[item.value] : null}
+                  </div>
+              );
+          })
+        : null;
+
     return (
         <Root {...rest} {...rootProps} className={cn('flex flex-col', className)}>
-            <div className={pill ? undefined : 'border-border border-b'}>
-                <List
-                    {...listProps}
-                    data-slot="tabs-list"
-                    data-variant={pill ? 'pill' : 'underline'}
-                    aria-label={listLabel}
-                    className={listClass}
-                >
-                    {items.map((item) => {
-                        const Item: ElementType = links
-                            ? item.to
-                                ? 'a'
-                                : 'span'
-                            : TabsPrimitive.Trigger;
-                        const count = item.count ?? 0;
-                        const capped = cap !== undefined && count > cap;
-                        const read = item.countLabel ?? (capped ? String(count) : undefined);
-                        return (
-                            <Item
-                                key={item.value}
-                                {...itemProps(item)}
-                                data-slot="tabs-trigger"
-                                data-testid={`tab-${item.value}`}
-                                className={triggerClass}
-                            >
-                                {item.tag ? (
-                                    <Badge
-                                        data-testid={`tab-tag-${item.value}`}
-                                        tone="teal"
-                                        className="rounded px-1 py-0 text-[9px]"
-                                    >
-                                        {item.tag}
-                                    </Badge>
-                                ) : null}
-                                <span>{item.label}</span>
-                                {count > 0 ? (
-                                    <>
-                                        <span
-                                            data-testid={`tab-count-${item.value}`}
-                                            aria-hidden={read !== undefined ? 'true' : undefined}
-                                            className={countClass}
+            {menu ?? (
+                <div className={pill ? undefined : 'border-border border-b'}>
+                    <List
+                        {...listProps}
+                        data-slot="tabs-list"
+                        data-variant={pill ? 'pill' : 'underline'}
+                        aria-label={listLabel}
+                        className={listClass}
+                    >
+                        {items.map((item) => {
+                            const Item: ElementType = links
+                                ? item.to
+                                    ? 'a'
+                                    : 'span'
+                                : TabsPrimitive.Trigger;
+                            const count = item.count ?? 0;
+                            const { read } = countParts(item);
+                            return (
+                                <Item
+                                    key={item.value}
+                                    {...itemProps(item)}
+                                    data-slot="tabs-trigger"
+                                    data-testid={`tab-${item.value}`}
+                                    className={triggerClass}
+                                >
+                                    {item.tag ? (
+                                        <Badge
+                                            data-testid={`tab-tag-${item.value}`}
+                                            tone="teal"
+                                            className="rounded px-1 py-0 text-[9px]"
                                         >
-                                            {capped ? `${cap}+` : count}
-                                        </span>
-                                        {read !== undefined ? (
-                                            <span data-slot="tabs-count-label" className="sr-only">
-                                                {read}
-                                            </span>
-                                        ) : null}
-                                    </>
-                                ) : null}
-                            </Item>
-                        );
-                    })}
-                </List>
-            </div>
+                                            {item.tag}
+                                        </Badge>
+                                    ) : null}
+                                    <span>{item.label}</span>
+                                    {count > 0 ? (
+                                        <>
+                                            {countNode(item, {
+                                                'data-testid': `tab-count-${item.value}`,
+                                                'aria-hidden':
+                                                    read !== undefined ? 'true' : undefined,
+                                            })}
+                                            {read !== undefined ? (
+                                                <span
+                                                    data-slot="tabs-count-label"
+                                                    className="sr-only"
+                                                >
+                                                    {read}
+                                                </span>
+                                            ) : null}
+                                        </>
+                                    ) : null}
+                                </Item>
+                            );
+                        })}
+                    </List>
+                </div>
+            )}
 
             {links
                 ? null
-                : items.map((item) => {
+                : (plainPanels ??
+                  items.map((item) => {
                       const selected = item.value === current;
                       return (
                           <TabsPrimitive.Content
@@ -326,7 +497,7 @@ export function Tabs({
                               {selected || forceMount ? panels?.[item.value] : null}
                           </TabsPrimitive.Content>
                       );
-                  })}
+                  }))}
         </Root>
     );
 }

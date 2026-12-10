@@ -54,6 +54,24 @@ const counted: TabItem[] = [
     { value: 'done', label: 'Done', count: 12 },
 ];
 
+const jobTabs: TabItem[] = [
+    { value: 'work', label: 'Work' },
+    { value: 'checks', label: 'Checks', count: 12, countTone: 'info' },
+    { value: 'alerts', label: 'Alerts', count: 3, countTone: 'danger' },
+    { value: 'waiting', label: 'Waiting', count: 2, countTone: 'warning' },
+    { value: 'history', label: 'History', count: 120, countTone: 'neutral' },
+];
+const strip: TabItem[] = [
+    { value: 'work', label: 'Work' },
+    { value: 'parts', label: 'Parts', count: 4, countTone: 'info' },
+    { value: 'labour', label: 'Labour' },
+    { value: 'checks', label: 'Checks', count: 12, countTone: 'info' },
+    { value: 'alerts', label: 'Alerts', count: 3, countTone: 'danger' },
+    { value: 'photos', label: 'Photos' },
+    { value: 'customer', label: 'Customer' },
+    { value: 'history', label: 'History' },
+];
+
 /** The section the address names, read once as the page mounts. */
 function sectionInAddress(): string {
     const job = new URLSearchParams(window.location.search).get('job');
@@ -73,6 +91,9 @@ export function TabsView() {
     const [changes, setChanges] = useState<string[]>([]);
     const [jobSection, setJobSection] = useState(sectionInAddress);
     const [countedValue, setCountedValue] = useState('open');
+    const [toned, setToned] = useState('alerts');
+    const [wrapped, setWrapped] = useState('work');
+    const [phone, setPhone] = useState('alerts');
 
     function logChange(value: string, change: TabsChange): void {
         setManual(value);
@@ -300,6 +321,64 @@ export function TabsView() {
                             countCap={99}
                             onValueChange={setCountedValue}
                         />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Toned counts"
+                        note="Each count names its state tone, drawn on an opaque page-coloured pill so it reads the same on the active pill's tint. History is capped at 99, and its full number is read."
+                    >
+                        <div data-testid="tabs-toned">
+                            <Tabs
+                                items={jobTabs}
+                                value={toned}
+                                onValueChange={setToned}
+                                listLabel="Job record"
+                                countCap={99}
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A wrapping strip"
+                        note={
+                            '`overflow="wrap"`: eight sections wrap into rows instead of scrolling, the rule stays under the last row.'
+                        }
+                    >
+                        <div data-testid="tabs-wrapped" className="max-w-sm">
+                            <Tabs
+                                items={strip}
+                                value={wrapped}
+                                onValueChange={setWrapped}
+                                listLabel="Job record, all sections"
+                                overflow="wrap"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A menu on phones"
+                        note={
+                            '`overflow="menu"`: below `md` the bar is one menu button naming the current tab and its count; each row carries its count as a hint. Narrow the window to see it.'
+                        }
+                    >
+                        <div data-testid="tabs-phone">
+                            <Tabs
+                                items={jobTabs}
+                                value={phone}
+                                onValueChange={setPhone}
+                                listLabel="Job record on a phone"
+                                overflow="menu"
+                                countCap={99}
+                                panels={Object.fromEntries(
+                                    jobTabs.map((item) => [
+                                        item.value,
+                                        <p
+                                            key={item.value}
+                                            className="text-muted-foreground p-3 text-sm"
+                                        >
+                                            The {item.label} section.
+                                        </p>,
+                                    ]),
+                                )}
+                            />
+                        </div>
                     </DemoBlock>
                 </>
             }

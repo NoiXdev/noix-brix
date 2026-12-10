@@ -1,9 +1,22 @@
 <script setup lang="ts">
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
+import type { BreakpointName } from '@noix-dev/brix-core';
 import { computed, watchEffect } from 'vue';
+import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
 import { useLinkDoor } from '../../lib/routerLink';
-import { Badge } from '../badge';
+import { useBreakpoint } from '../../lib/useBreakpoint';
+import { Badge, stateToneClasses } from '../badge';
+import { Button } from '../button';
+import {
+    MenuContent,
+    MenuItem,
+    MenuRadioGroup,
+    MenuRadioItem,
+    MenuRoot,
+    MenuTrigger,
+    menuItemHintClass,
+} from '../menu';
 import type { TabItem, TabsChange } from './tabItem';
 
 /**
@@ -64,6 +77,22 @@ import type { TabItem, TabsChange } from './tabItem';
  * number. Above the cap the visible number reads `<cap>+`. A `countCap` that is not a positive
  * integer is ignored.
  *
+ * TONED COUNTS. An item with `countTone` draws its count in that state tone (`stateToneClasses`)
+ * on an opaque `--background` pill, in both variants, so the tone reads as its gated wash over the
+ * page even on the active pill's `--accent-tint`. An item without it keeps the count look above
+ * (owner decision O13: the default is not moved to `info`).
+ *
+ * OVERFLOW. `overflow="scroll"` (the default) is the scrolling bar above. `wrap` lets the
+ * underline bar wrap into rows instead: the rule stays under the last row and each active trigger
+ * draws its underline at its own row's foot; the pill variant already wraps. `menu` keeps the
+ * scrolling bar from `menuBelow` (a breakpoint name, `md` by default) up and, below it, draws the
+ * bar as one menu button showing the current tab's label and count, named by the label and the
+ * count's accessible text. Its rows are radio rows (`kind="tabs"`) or link rows (`kind="links"`,
+ * through the same door), each count as the row's hint; choosing one emits the value with the
+ * source the press had and hands focus back to the button. Below the breakpoint the panels are
+ * plain regions, the current one shown. One branch renders. Where `matchMedia` is missing (a
+ * server, a test without a stand-in) the bar is drawn.
+ *
  * @slot <value> - - The panel of the tab whose `value` this is. A tab with no slot has an empty
  * panel.
  */
@@ -110,6 +139,10 @@ const props = defineProps<{
     activationMode?: 'automatic' | 'manual';
     /** A count above it reads `<cap>+`; the full number is read. A positive integer, or ignored. */
     countCap?: number;
+    /** What an underline bar does when its tabs do not fit: scroll (default), wrap, or a menu. */
+    overflow?: 'scroll' | 'wrap' | 'menu';
+    /** With `overflow="menu"`, the breakpoint below which the bar is a menu. `md` when absent. */
+    menuBelow?: BreakpointName;
     class?: string;
 }>();
 
@@ -141,6 +174,14 @@ function onListFocusout(event: FocusEvent): void {
     const next = event.relatedTarget;
     const list = event.currentTarget as HTMLElement;
     if (!(next instanceof Node) || !list.contains(next)) keyed = false;
+}
+/** A press inside the menu, so the change it makes is named `keyboard` or `pointer`. */
+function onMenuKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' || event.key === ' ') keyed = true;
+}
+function pickFromMenu(value: string): void {
+    if (value !== props.modelValue) onChange(value);
+    else keyed = false;
 }
 function onChange(value: unknown): void {
     const source = keyed ? 'keyboard' : 'pointer';
@@ -186,11 +227,32 @@ watchEffect(() => {
     }
 });
 
+/** Whether the viewport is at `menuBelow` or wider; true where it cannot be asked. */
+const wide = useBreakpoint(() => props.menuBelow ?? 'md', { initial: true });
+const menuMode = computed(() => props.overflow === 'menu' && !wide.value);
+const current = computed(() => props.items.find((item) => item.value === props.modelValue));
+/** The menu button's name: the current label and the count's accessible text. */
+const menuName = computed(() => {
+    const item = current.value;
+    if (!item) return props.listLabel;
+    if ((item.count ?? 0) <= 0) return item.label;
+    return `${item.label}, ${countParts(item).read ?? countParts(item).shown}`;
+});
+
 const listClass = computed(() =>
     pill.value
         ? 'flex flex-wrap gap-1'
-        : 'no-scrollbar flex gap-0.5 -my-1 overflow-x-auto px-2.5 py-1',
+        : props.overflow === 'wrap'
+          ? 'flex flex-wrap gap-0.5 px-2.5'
+          : 'no-scrollbar flex gap-0.5 -my-1 overflow-x-auto px-2.5 py-1',
 );
+
+/** A toned count: the tone's classes over an opaque `--background` pill. */
+const TONED_COUNT_GROUND = 'bg-background rounded-full';
+const TONED_COUNT = 'rounded-full px-1.5 text-[10px] leading-4 font-extrabold tabular-nums';
+function tonedCountClass(item: TabItem): string {
+    return cn(stateToneClasses[item.countTone ?? 'info'], TONED_COUNT);
+}
 
 /**
  * The control-state recipe's focus ring, whole: full strength, 2px, and a 2px gap of
@@ -222,9 +284,9 @@ const countClass = computed(() =>
     <!-- One tree for both kinds, so the classes are written once: a link bar swaps the engine's
          parts for a plain root, a `nav` and the link door, and draws no panels. -->
     <component
-        :is="links ? 'div' : TabsRoot"
+        :is="links || menuMode ? 'div' : TabsRoot"
         v-bind="
-            links
+            links || menuMode
                 ? {}
                 : {
                       modelValue: props.modelValue,
@@ -234,7 +296,65 @@ const countClass = computed(() =>
         "
         :class="cn('flex flex-col', props.class)"
     >
-        <div :class="pill ? undefined : 'border-border border-b'">
+        <MenuRoot v-if="menuMode" :modal="false">
+            <MenuTrigger as-child>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="tabs-menu"
+                    :aria-label="menuName"
+                    class="self-start"
+                >
+                    <span>{{ current?.label }}</span>
+                    <template v-if="current && (current.count ?? 0) > 0">
+                        <span
+                            v-if="current.countTone"
+                            aria-hidden="true"
+                            :class="TONED_COUNT_GROUND"
+                            ><span :class="tonedCountClass(current)">{{
+                                countParts(current).shown
+                            }}</span></span
+                        >
+                        <span v-else aria-hidden="true" :class="countClass">{{
+                            countParts(current).shown
+                        }}</span>
+                    </template>
+                    <CaretGlyph direction="down" class="size-3.5" />
+                </Button>
+            </MenuTrigger>
+            <MenuContent align="start" class="min-w-48" @keydown.capture="onMenuKeydown">
+                <template v-if="links">
+                    <MenuItem v-for="item in props.items" :key="item.value" as-child>
+                        <component
+                            :is="item.to ? door(item.to).is : 'span'"
+                            v-bind="itemBind(item)"
+                            :data-testid="`tabs-menu-${item.value}`"
+                        >
+                            <span>{{ item.label }}</span>
+                            <span v-if="(item.count ?? 0) > 0" :class="menuItemHintClass">{{
+                                countParts(item).read ?? countParts(item).shown
+                            }}</span>
+                        </component>
+                    </MenuItem>
+                </template>
+                <MenuRadioGroup v-else :model-value="props.modelValue">
+                    <MenuRadioItem
+                        v-for="item in props.items"
+                        :key="item.value"
+                        :value="item.value"
+                        :data-testid="`tabs-menu-${item.value}`"
+                        @select="pickFromMenu(item.value)"
+                    >
+                        <span>{{ item.label }}</span>
+                        <span v-if="(item.count ?? 0) > 0" :class="menuItemHintClass">{{
+                            countParts(item).read ?? countParts(item).shown
+                        }}</span>
+                    </MenuRadioItem>
+                </MenuRadioGroup>
+            </MenuContent>
+        </MenuRoot>
+        <div v-else :class="pill ? undefined : 'border-border border-b'">
             <component
                 :is="links ? 'nav' : TabsList"
                 data-slot="tabs-list"
@@ -272,6 +392,16 @@ const countClass = computed(() =>
                     <span>{{ item.label }}</span>
                     <template v-if="(item.count ?? 0) > 0">
                         <span
+                            v-if="item.countTone"
+                            :data-testid="`tab-count-${item.value}`"
+                            :aria-hidden="countParts(item).read !== undefined ? 'true' : undefined"
+                            :class="TONED_COUNT_GROUND"
+                            ><span :class="tonedCountClass(item)">{{
+                                countParts(item).shown
+                            }}</span></span
+                        >
+                        <span
+                            v-else
                             :data-testid="`tab-count-${item.value}`"
                             :aria-hidden="countParts(item).read !== undefined ? 'true' : undefined"
                             :class="countClass"
@@ -288,7 +418,20 @@ const countClass = computed(() =>
             </component>
         </div>
 
-        <template v-if="!links">
+        <template v-if="!links && menuMode">
+            <div
+                v-for="item in props.items"
+                v-show="item.value === props.modelValue"
+                :key="item.value"
+                :data-testid="`tabpanel-${item.value}`"
+            >
+                <slot
+                    v-if="item.value === props.modelValue || props.forceMount"
+                    :name="item.value"
+                />
+            </div>
+        </template>
+        <template v-else-if="!links">
             <TabsContent
                 v-for="item in props.items"
                 :key="item.value"

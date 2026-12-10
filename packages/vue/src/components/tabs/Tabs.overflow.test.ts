@@ -1,0 +1,186 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { h } from 'vue';
+import Tabs from './Tabs.vue';
+import type { TabItem } from './tabItem';
+
+const jobTabs: TabItem[] = [
+    { value: 'work', label: 'Work' },
+    { value: 'checks', label: 'Checks', count: 12, countTone: 'info' },
+    { value: 'alerts', label: 'Alerts', count: 3, countTone: 'danger' },
+    { value: 'waiting', label: 'Waiting', count: 2, countTone: 'warning' },
+    { value: 'history', label: 'History', count: 120, countTone: 'neutral' },
+];
+const untoned: TabItem[] = jobTabs.map((item) => ({ ...item, countTone: undefined }));
+
+const mounted: VueWrapper[] = [];
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+    vi.unstubAllGlobals();
+});
+
+/** A stand-in for window.matchMedia that answers every query with `matches`. */
+function stubMatchMedia(matches: boolean) {
+    vi.stubGlobal(
+        'matchMedia',
+        vi.fn((media: string) => ({
+            matches,
+            media,
+            onchange: null,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        })),
+    );
+}
+
+function mountTabs(props: Record<string, unknown> = {}) {
+    const wrapper = mount(Tabs, {
+        props: { items: jobTabs, modelValue: 'work', listLabel: 'Job sections', ...props },
+        slots: {
+            work: () => h('p', { 'data-testid': 'pane-work' }, 'Work'),
+            alerts: () => h('p', { 'data-testid': 'pane-alerts' }, 'Alerts'),
+        },
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+const list = (wrapper: VueWrapper) => wrapper.get('[data-slot="tabs-list"]');
+const menuButton = () => document.body.querySelector<HTMLElement>('[data-testid="tabs-menu"]');
+const row = (value: string) =>
+    document.body.querySelector<HTMLElement>(`[data-testid="tabs-menu-${value}"]`);
+
+describe('Tabs, toned counts', () => {
+    it("keeps today's count without countTone", () => {
+        const wrapper = mountTabs({ items: untoned, countCap: 99 });
+        expect(list(wrapper).html()).toMatchInlineSnapshot(`
+          "<div data-slot="tabs-list" data-variant="underline" aria-label="Job sections" class="no-scrollbar flex gap-0.5 -my-1 overflow-x-auto px-2.5 py-1" tabindex="-1" data-orientation="horizontal" dir="ltr" style="outline: none;" role="tablist" aria-orientation="horizontal"><button data-slot="tabs-trigger" data-testid="tab-work" class="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background inline-flex items-center gap-1.5 whitespace-nowrap text-muted-foreground hover:text-foreground data-[state=active]:text-primary-on-wash data-[state=active]:border-b-primary border-b-2 border-transparent px-2.5 py-2 text-[12.5px] font-semibold data-[state=active]:font-bold" data-reka-collection-item="" tabindex="0" data-orientation="horizontal" data-active="" id="reka-tabs-v-0-trigger-work" role="tab" type="button" aria-selected="true" data-state="active">
+              <!--v-if--><span>Work</span>
+              <!--v-if-->
+            </button><button data-slot="tabs-trigger" data-testid="tab-checks" class="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background inline-flex items-center gap-1.5 whitespace-nowrap text-muted-foreground hover:text-foreground data-[state=active]:text-primary-on-wash data-[state=active]:border-b-primary border-b-2 border-transparent px-2.5 py-2 text-[12.5px] font-semibold data-[state=active]:font-bold" data-reka-collection-item="" tabindex="-1" data-orientation="horizontal" id="reka-tabs-v-0-trigger-checks" role="tab" type="button" aria-selected="false" data-state="inactive">
+              <!--v-if--><span>Checks</span><span data-testid="tab-count-checks" class="bg-accent-tint text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold">12</span>
+              <!--v-if-->
+            </button><button data-slot="tabs-trigger" data-testid="tab-alerts" class="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background inline-flex items-center gap-1.5 whitespace-nowrap text-muted-foreground hover:text-foreground data-[state=active]:text-primary-on-wash data-[state=active]:border-b-primary border-b-2 border-transparent px-2.5 py-2 text-[12.5px] font-semibold data-[state=active]:font-bold" data-reka-collection-item="" tabindex="-1" data-orientation="horizontal" id="reka-tabs-v-0-trigger-alerts" role="tab" type="button" aria-selected="false" data-state="inactive">
+              <!--v-if--><span>Alerts</span><span data-testid="tab-count-alerts" class="bg-accent-tint text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold">3</span>
+              <!--v-if-->
+            </button><button data-slot="tabs-trigger" data-testid="tab-waiting" class="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background inline-flex items-center gap-1.5 whitespace-nowrap text-muted-foreground hover:text-foreground data-[state=active]:text-primary-on-wash data-[state=active]:border-b-primary border-b-2 border-transparent px-2.5 py-2 text-[12.5px] font-semibold data-[state=active]:font-bold" data-reka-collection-item="" tabindex="-1" data-orientation="horizontal" id="reka-tabs-v-0-trigger-waiting" role="tab" type="button" aria-selected="false" data-state="inactive">
+              <!--v-if--><span>Waiting</span><span data-testid="tab-count-waiting" class="bg-accent-tint text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold">2</span>
+              <!--v-if-->
+            </button><button data-slot="tabs-trigger" data-testid="tab-history" class="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background inline-flex items-center gap-1.5 whitespace-nowrap text-muted-foreground hover:text-foreground data-[state=active]:text-primary-on-wash data-[state=active]:border-b-primary border-b-2 border-transparent px-2.5 py-2 text-[12.5px] font-semibold data-[state=active]:font-bold" data-reka-collection-item="" tabindex="-1" data-orientation="horizontal" id="reka-tabs-v-0-trigger-history" role="tab" type="button" aria-selected="false" data-state="inactive">
+              <!--v-if--><span>History</span><span data-testid="tab-count-history" aria-hidden="true" class="bg-accent-tint text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold">99+</span><span data-slot="tabs-count-label" class="sr-only">120</span>
+            </button></div>"
+        `);
+        const pill = mountTabs({ items: untoned, variant: 'pill' });
+        expect(list(pill).html()).toMatchInlineSnapshot(`
+          "<div data-slot="tabs-list" data-variant="pill" aria-label="Job sections" class="flex flex-wrap gap-1" tabindex="-1" data-orientation="horizontal" dir="ltr" style="outline: none;" role="tablist" aria-orientation="horizontal"><button data-slot="tabs-trigger" data-testid="tab-work" class="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background inline-flex items-center gap-1.5 whitespace-nowrap border-border text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-accent-tint data-[state=active]:text-primary-on-wash rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold" data-reka-collection-item="" tabindex="0" data-orientation="horizontal" data-active="" id="reka-tabs-v-0-trigger-work" role="tab" type="button" aria-selected="true" data-state="active">
+              <!--v-if--><span>Work</span>
+              <!--v-if-->
+            </button><button data-slot="tabs-trigger" data-testid="tab-checks" class="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background inline-flex items-center gap-1.5 whitespace-nowrap border-border text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-accent-tint data-[state=active]:text-primary-on-wash rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold" data-reka-collection-item="" tabindex="-1" data-orientation="horizontal" id="reka-tabs-v-0-trigger-checks" role="tab" type="button" aria-selected="false" data-state="inactive">
+              <!--v-if--><span>Checks</span><span data-testid="tab-count-checks" class="bg-background text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold">12</span>
+              <!--v-if-->
+            </button><button data-slot="tabs-trigger" data-testid="tab-alerts" class="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background inline-flex items-center gap-1.5 whitespace-nowrap border-border text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-accent-tint data-[state=active]:text-primary-on-wash rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold" data-reka-collection-item="" tabindex="-1" data-orientation="horizontal" id="reka-tabs-v-0-trigger-alerts" role="tab" type="button" aria-selected="false" data-state="inactive">
+              <!--v-if--><span>Alerts</span><span data-testid="tab-count-alerts" class="bg-background text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold">3</span>
+              <!--v-if-->
+            </button><button data-slot="tabs-trigger" data-testid="tab-waiting" class="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background inline-flex items-center gap-1.5 whitespace-nowrap border-border text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-accent-tint data-[state=active]:text-primary-on-wash rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold" data-reka-collection-item="" tabindex="-1" data-orientation="horizontal" id="reka-tabs-v-0-trigger-waiting" role="tab" type="button" aria-selected="false" data-state="inactive">
+              <!--v-if--><span>Waiting</span><span data-testid="tab-count-waiting" class="bg-background text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold">2</span>
+              <!--v-if-->
+            </button><button data-slot="tabs-trigger" data-testid="tab-history" class="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background inline-flex items-center gap-1.5 whitespace-nowrap border-border text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-accent-tint data-[state=active]:text-primary-on-wash rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold" data-reka-collection-item="" tabindex="-1" data-orientation="horizontal" id="reka-tabs-v-0-trigger-history" role="tab" type="button" aria-selected="false" data-state="inactive">
+              <!--v-if--><span>History</span><span data-testid="tab-count-history" class="bg-background text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold">120</span>
+              <!--v-if-->
+            </button></div>"
+        `);
+    });
+
+    it('draws a toned count on an opaque ground', () => {
+        const wrapper = mountTabs({ countCap: 99 });
+        const count = wrapper.get('[data-testid="tab-count-alerts"]');
+        expect(count.classes()).toEqual(expect.arrayContaining(['bg-background', 'rounded-full']));
+        const inner = count.get('span');
+        expect(inner.classes()).toEqual(
+            expect.arrayContaining([
+                'bg-destructive/10',
+                'text-destructive-on-wash',
+                'tabular-nums',
+            ]),
+        );
+        expect(inner.text()).toBe('3');
+        expect(wrapper.get('[data-testid="tab-count-history"]').text()).toBe('99+');
+        expect(wrapper.get('[data-testid="tab-history"] .sr-only').text()).toBe('120');
+    });
+});
+
+describe('Tabs, overflow', () => {
+    it('wraps instead of scrolling', () => {
+        const wrapper = mountTabs({ overflow: 'wrap' });
+        const classes = list(wrapper).classes();
+        expect(classes).toContain('flex-wrap');
+        for (const gone of ['no-scrollbar', 'overflow-x-auto', '-my-1', 'py-1']) {
+            expect(classes).not.toContain(gone);
+        }
+    });
+
+    it('renders one branch below menuBelow', async () => {
+        stubMatchMedia(false);
+        const narrow = mountTabs({ overflow: 'menu' });
+        await flushPromises();
+        expect(narrow.find('[data-slot="tabs-list"]').exists()).toBe(false);
+        expect(menuButton()!.getAttribute('aria-haspopup')).toBe('menu');
+        expect(narrow.find('[data-testid="pane-work"]').exists()).toBe(true);
+        narrow.unmount();
+        mounted.splice(0);
+
+        stubMatchMedia(true);
+        const wide = mountTabs({ overflow: 'menu' });
+        await flushPromises();
+        expect(wide.find('[data-slot="tabs-list"]').exists()).toBe(true);
+        expect(menuButton()).toBeNull();
+    });
+
+    it('selects from the menu and returns focus to the button', async () => {
+        stubMatchMedia(false);
+        const wrapper = mountTabs({ overflow: 'menu' });
+        await flushPromises();
+        await wrapper.get('[data-testid="tabs-menu"]').trigger('click');
+        await flushPromises();
+        expect(row('work')!.getAttribute('aria-checked')).toBe('true');
+        row('alerts')!.click();
+        await flushPromises();
+        expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([
+            'alerts',
+            { source: 'pointer' },
+        ]);
+        // The engine hands focus back on its close, after the frame the row left on.
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(document.activeElement).toBe(menuButton());
+
+        await wrapper.setProps({ modelValue: 'alerts' });
+        await wrapper.get('[data-testid="tabs-menu"]').trigger('click');
+        await flushPromises();
+        row('waiting')!.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+        );
+        await flushPromises();
+        expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([
+            'waiting',
+            { source: 'keyboard' },
+        ]);
+    });
+
+    it("reads a capped count in full in the menu button's name", async () => {
+        stubMatchMedia(false);
+        const wrapper = mountTabs({ overflow: 'menu', modelValue: 'history', countCap: 99 });
+        await flushPromises();
+        const button = menuButton()!;
+        expect(button.getAttribute('aria-label')).toBe('History, 120');
+        expect(button.textContent).toContain('99+');
+        await wrapper.get('[data-testid="tabs-menu"]').trigger('click');
+        await flushPromises();
+        expect(row('checks')!.textContent).toContain('12');
+    });
+});

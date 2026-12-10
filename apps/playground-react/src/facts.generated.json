@@ -964,13 +964,13 @@
   },
   "tabs": {
     "composes": {},
-    "deps": ["radix-ui"],
-    "files": 4,
+    "deps": ["@noix-dev/brix-core", "radix-ui"],
+    "files": 5,
     "fixed": 0,
-    "lines": 1287,
-    "roles": 16,
+    "lines": 1652,
+    "roles": 17,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "tag-input": {
     "composes": {},

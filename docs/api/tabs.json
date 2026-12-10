@@ -91,6 +91,24 @@
             "description": "A count above it reads `<cap>+`; the full number is read. A positive integer, or ignored.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "overflow",
+            "type": "'scroll' | 'wrap' | 'menu'",
+            "required": false,
+            "default": null,
+            "description": "What an underline bar does when its tabs do not fit: scroll (default), wrap, or a menu.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "menuBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": null,
+            "description": "With `overflow=\"menu\"`, the breakpoint below which the bar is a menu. `md` when absent.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -233,6 +251,24 @@
             "default": null,
             "description": "Called for a primary press without modifier keys on a link of a link bar, and not when the press was already cancelled. Cancel the event and route. Without it the anchor is followed as any anchor is. React-only: the Vue link is handed to the application's registered `RouterLink` instead.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "overflow",
+            "type": "'scroll' | 'wrap' | 'menu'",
+            "required": false,
+            "default": null,
+            "description": "What an underline bar does when its tabs do not fit: scroll (default), wrap, or a menu.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "menuBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": null,
+            "description": "With `overflow=\"menu\"`, the breakpoint below which the bar is a menu. `md` when absent.",
+            "kind": "prop",
             "source": "brix"
           }
         ],

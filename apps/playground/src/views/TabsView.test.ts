@@ -59,4 +59,17 @@ describe('the tabs page', () => {
         expect(waiting.text()).toBe('99+');
         expect(waiting.element.nextElementSibling!.textContent).toBe('140');
     });
+
+    it('draws toned counts, a wrapping strip and a bar that becomes a menu', async () => {
+        // Reddened by: dropping `countTone` from the job tabs, or `overflow` from either bar.
+        const { page } = await mountPage();
+        const alerts = page.get('[data-testid="tabs-toned"] [data-testid="tab-count-alerts"]');
+        expect(alerts.classes()).toContain('bg-background');
+        expect(alerts.get('span').classes()).toContain('text-destructive-on-wash');
+        expect(
+            page.get('[data-testid="tabs-wrapped"] [data-slot="tabs-list"]').classes(),
+        ).toContain('flex-wrap');
+        // jsdom has no matchMedia, so the menu bar draws its scrolling bar.
+        expect(page.find('[data-testid="tabs-phone"] [data-slot="tabs-list"]').exists()).toBe(true);
+    });
 });

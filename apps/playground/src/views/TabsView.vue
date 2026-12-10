@@ -71,6 +71,27 @@ const counted: TabItem[] = [
     { value: 'done', label: 'Done', count: 12 },
 ];
 const countedValue = ref('open');
+
+const jobTabs: TabItem[] = [
+    { value: 'work', label: 'Work' },
+    { value: 'checks', label: 'Checks', count: 12, countTone: 'info' },
+    { value: 'alerts', label: 'Alerts', count: 3, countTone: 'danger' },
+    { value: 'waiting', label: 'Waiting', count: 2, countTone: 'warning' },
+    { value: 'history', label: 'History', count: 120, countTone: 'neutral' },
+];
+const strip: TabItem[] = [
+    { value: 'work', label: 'Work' },
+    { value: 'parts', label: 'Parts', count: 4, countTone: 'info' },
+    { value: 'labour', label: 'Labour' },
+    { value: 'checks', label: 'Checks', count: 12, countTone: 'info' },
+    { value: 'alerts', label: 'Alerts', count: 3, countTone: 'danger' },
+    { value: 'photos', label: 'Photos' },
+    { value: 'customer', label: 'Customer' },
+    { value: 'history', label: 'History' },
+];
+const toned = ref('alerts');
+const wrapped = ref('work');
+const phone = ref('alerts');
 </script>
 
 <template>
@@ -241,6 +262,55 @@ const countedValue = ref('open');
                     list-label="Bench queues"
                     :count-cap="99"
                 />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Toned counts"
+                note="Each count names its state tone, drawn on an opaque page-coloured pill so it reads the same on the active pill's tint. History is capped at 99, and its full number is read."
+            >
+                <div data-testid="tabs-toned">
+                    <Tabs
+                        v-model="toned"
+                        :items="jobTabs"
+                        list-label="Job record"
+                        :count-cap="99"
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A wrapping strip"
+                note='`overflow="wrap"`: eight sections wrap into rows instead of scrolling, the rule stays under the last row.'
+            >
+                <div data-testid="tabs-wrapped" class="max-w-sm">
+                    <Tabs
+                        v-model="wrapped"
+                        :items="strip"
+                        list-label="Job record, all sections"
+                        overflow="wrap"
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A menu on phones"
+                note='`overflow="menu"`: below `md` the bar is one menu button naming the current tab and its count; each row carries its count as a hint. Narrow the window to see it.'
+            >
+                <div data-testid="tabs-phone">
+                    <Tabs
+                        v-model="phone"
+                        :items="jobTabs"
+                        list-label="Job record on a phone"
+                        overflow="menu"
+                        :count-cap="99"
+                    >
+                        <template v-for="item in jobTabs" :key="item.value" #[item.value]>
+                            <p class="text-muted-foreground p-3 text-sm">
+                                The {{ item.label }} section.
+                            </p>
+                        </template>
+                    </Tabs>
+                </div>
             </DemoBlock>
         </template>
 
