@@ -16,6 +16,7 @@ import {
     useLayoutEffect,
     useMemo,
     useState,
+    useSyncExternalStore,
 } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -23,17 +24,13 @@ import { nodeOr } from '../../lib/slotContent';
 import { Button } from '../button';
 import type { RichEditorAction } from './action';
 import { RichEditorLinkDialog } from './RichEditorLinkDialog';
-import { RichEditorMentionList } from './RichEditorMentionList';
-import { RichEditorTableMenu } from './RichEditorTableMenu';
-import {
-    createMentionBridge,
-    loadPresets,
-    type RichEditorMentions,
-    type RichEditorUpload,
-} from './presets';
-import { createUploadController } from './richEditorUpload';
+import { createMentionBridge, type RichEditorMentions, type RichEditorUpload } from './presets';
+import type { UploadController } from './richEditorUpload';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
 import { useEditorInstance } from './useEditorInstance';
+
+/** What the presets' run time module holds; reached by `import()` only. */
+type PresetRuntime = typeof import('./presetRuntime');
 
 /**
  * What the caller reaches through `ref`: the Vue family's `defineExpose({ editor })`. Not
@@ -133,6 +130,17 @@ type RichEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
      * becomes an image, any other file a link named by the file. Read once.
      */
     upload?: RichEditorUpload;
+    /**
+     * With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a
+     * pasted picture is kept only when this editor's upload answered its source, so a paste from
+     * another page fetches nothing. A document set as the value keeps its pictures. Read once.
+     */
+    allowImageSrc?: (src: string) => boolean;
+    /**
+     * A preset's library could not be loaded: the editor is drawn without the presets. Called
+     * with the reason.
+     */
+    onPresetError?: (error: unknown) => void;
     /** The bold button's glyph. */
     boldIcon?: ReactNode;
     /** The italic button's glyph. */
@@ -235,6 +243,19 @@ function holder<T>(initial: T): { get: () => T; set: (next: T) => void } {
     };
 }
 
+/** A store that never changes, for a list that is not there. */
+const noSubscription = () => () => {};
+
+/** The packages each given preset needs, for the console line a failed load writes. */
+function presetPackages(mentions: boolean, tables: boolean, upload: boolean): string[] {
+    return [
+        ...(mentions ? ['@tiptap/extension-mention', '@tiptap/suggestion'] : []),
+        ...(tables ? ['@tiptap/extension-table'] : []),
+        ...(upload ? ['@tiptap/extension-image'] : []),
+        ...(mentions || upload ? ['@tiptap/pm'] : []),
+    ];
+}
+
 /** The editor, or nothing when it is not built or already destroyed. */
 function running(editor: Editor | null): Editor | null {
     return editor === null || editor.isDestroyed ? null : editor;
@@ -317,6 +338,8 @@ export function RichEditor({
     mentions: mentionsProp,
     tables: tablesProp = false,
     upload: uploadProp,
+    allowImageSrc: allowImageSrcProp,
+    onPresetError,
     boldIcon,
     italicIcon,
     underlineIcon,
@@ -359,17 +382,25 @@ export function RichEditor({
     const wraps = features !== undefined || actions.length > 0;
 
     // The three presets, read once as `features` is.
-    const [{ mentions, tables, upload }] = useState(() => ({
+    const [{ mentions, tables, upload, allowImageSrc }] = useState(() => ({
         mentions: mentionsProp,
         tables: tablesProp === true,
         upload: uploadProp,
+        allowImageSrc: allowImageSrcProp,
     }));
     const presets = mentions !== undefined || tables || upload !== undefined;
-    const presetClass = cn(
-        mentions !== undefined && MENTION_CONTENT_CLASS,
-        tables && TABLE_CONTENT_CLASS,
-        upload !== undefined && IMAGE_CONTENT_CLASS,
-    );
+    /** The presets' run time once it and their libraries have arrived; never when they failed. */
+    const [runtime, setRuntime] = useState<PresetRuntime | undefined>();
+    // Set when the presets cannot be loaded: today's editor, without their content styles.
+    const [failed, setFailed] = useState(false);
+    const tablesOn = tables && runtime !== undefined;
+    const presetClass = failed
+        ? ''
+        : cn(
+              mentions !== undefined && MENTION_CONTENT_CLASS,
+              tables && TABLE_CONTENT_CLASS,
+              upload !== undefined && IMAGE_CONTENT_CLASS,
+          );
 
     /** What the polite region says: a mention count, an upload's start, failure and success. */
     const [announcement, setAnnouncement] = useState('');
@@ -397,17 +428,15 @@ export function RichEditor({
                   current?.view.dispatch(current.state.tr.setMeta('brixMentionAria', true));
               }),
     );
-    const [uploads] = useState(() =>
-        upload === undefined
-            ? undefined
-            : createUploadController({
-                  upload,
-                  editor: () => live.get().running() ?? undefined,
-                  labels: () => live.get().labels,
-                  announce,
-              }),
+    // Made from the run time once it has arrived, by the load the editor is built with.
+    const [uploads] = useState(() => holder<UploadController | undefined>(undefined));
+    useEffect(() => () => uploads.get()?.destroy(), [uploads]);
+    // Whether the mention list is open, for the guard that keeps its Escape from a dialog.
+    const mentionOpen = useSyncExternalStore(
+        mentionBridge?.subscribe ?? noSubscription,
+        () => mentionBridge?.state().open ?? false,
+        () => false,
     );
-    useEffect(() => () => uploads?.destroy(), [uploads]);
 
     const { hostRef, editorRef, editor, transactions } = useEditorInstance({
         value,
@@ -418,21 +447,70 @@ export function RichEditor({
         restricted: features !== undefined,
         extensions: extensions ?? [],
         presets: presets
-            ? () =>
-                  loadPresets(
+            ? async () => {
+                  const loaded = await import('./presetRuntime');
+                  const made =
+                      upload === undefined
+                          ? undefined
+                          : loaded.createUploadController({
+                                upload,
+                                editor: () => live.get().running() ?? undefined,
+                                labels: () => live.get().labels,
+                                announce,
+                                ...(allowImageSrc === undefined ? {} : { allowImageSrc }),
+                            });
+                  const extensions = await loaded.loadPresets(
                       {
                           mentions,
                           mentionBridge,
                           tables,
-                          upload: uploads === undefined ? undefined : { plugin: uploads.plugin },
+                          upload: made === undefined ? undefined : { plugin: made.plugin },
                       },
                       Extension,
-                  )
+                  );
+                  return {
+                      extensions,
+                      accept: () => {
+                          uploads.set(made);
+                          setRuntime(loaded);
+                      },
+                      discard: () => made?.destroy(),
+                  };
+              }
             : undefined,
+        onPresetsFailed: (error) => {
+            console.error(
+                '`RichEditor` could not load its presets, and is drawn without them. Install ' +
+                    `${presetPackages(mentions !== undefined, tables, upload !== undefined).join(', ')} ` +
+                    'beside the editor.',
+                error,
+            );
+            setFailed(true);
+            onPresetError?.(error);
+        },
     });
     useLayoutEffect(() => {
         live.set({ running: () => running(editorRef.current), labels });
     });
+    // One Escape in an open list closes the list, and not a dialog around the editor as well.
+    // The dialog answers Escape from a capture-phase listener on the document, which runs before
+    // the editor hears the key; one on `window` runs before it. It cancels the key, so the dialog
+    // stays, and closes the list itself, because the editor skips a key already cancelled. The
+    // cost: while the list is open, a consumer's own handler in the editor sees that Escape
+    // already cancelled.
+    useEffect(() => {
+        if (!mentionOpen || mentionBridge === undefined) return undefined;
+        const bridge = mentionBridge;
+        function closeList(event: KeyboardEvent): void {
+            const host = hostRef.current;
+            if (event.key !== 'Escape' || host === null || !(event.target instanceof Node)) return;
+            if (!host.contains(event.target)) return;
+            event.preventDefault();
+            bridge.dismiss();
+        }
+        window.addEventListener('keydown', closeList, { capture: true });
+        return () => window.removeEventListener('keydown', closeList, { capture: true });
+    }, [mentionOpen, mentionBridge, hostRef]);
 
     // Read at call time, so the handle is stable and never holds a destroyed editor.
     useImperativeHandle(
@@ -447,7 +525,7 @@ export function RichEditor({
                 current.chain().focus().insertContent({ type: 'text', text }).run();
             },
             insertFiles(files: readonly File[]) {
-                uploads?.insertFiles(files);
+                uploads.get()?.insertFiles(files);
             },
         }),
         [editorRef, uploads],
@@ -564,14 +642,14 @@ export function RichEditor({
             {/* The hairline and the separators stay on `--input`, as the mockup draws them: they
                 divide two areas inside one box, which is decoration, while the box's own edge is
                 an indicator and is held to 3:1. A toolbar with nothing to hold is not drawn. */}
-            {groups.length > 0 || actions.length > 0 || tables ? (
+            {groups.length > 0 || actions.length > 0 || tablesOn ? (
                 <div
                     role="group"
                     aria-label={labels.editorToolbar}
                     data-testid="rich-editor-toolbar"
                     className={cn(
                         'border-input bg-muted/50 flex items-center gap-0.5 border-b px-1.5 py-1',
-                        (wraps || tables) && 'flex-wrap',
+                        (wraps || tablesOn) && 'flex-wrap',
                     )}
                 >
                     {groups.map((group, index) => (
@@ -637,19 +715,19 @@ export function RichEditor({
                             })}
                         </Fragment>
                     ))}
-                    {tables ? (
+                    {tablesOn && runtime !== undefined ? (
                         <>
                             {groups.length > 0 ? (
                                 <span aria-hidden="true" className="bg-input mx-1 h-4 w-px" />
                             ) : null}
-                            <RichEditorTableMenu
+                            <runtime.RichEditorTableMenu
                                 editor={editor}
                                 transactions={transactions}
                                 toolClass={TOOL_CLASS}
                             />
                         </>
                     ) : null}
-                    {(groups.length > 0 || tables) && actions.length > 0 ? (
+                    {(groups.length > 0 || tablesOn) && actions.length > 0 ? (
                         <span aria-hidden="true" className="bg-input mx-1 h-4 w-px" />
                     ) : null}
                     {actions.map((action) => {
@@ -678,8 +756,8 @@ export function RichEditor({
             {/* The element the library puts its editable area in, as the Vue family's
                 `EditorContent` draws it. */}
             <div ref={hostRef} data-testid="rich-editor-content" />
-            {mentionBridge === undefined ? null : (
-                <RichEditorMentionList bridge={mentionBridge} announce={announce} />
+            {mentionBridge === undefined || runtime === undefined ? null : (
+                <runtime.RichEditorMentionList bridge={mentionBridge} announce={announce} />
             )}
             {presets ? (
                 <div role="status" aria-live="polite" className="sr-only">

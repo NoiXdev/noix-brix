@@ -1,8 +1,6 @@
 import { formatLabel, type UiLabels } from '@noix-dev/brix-core';
-import type { Plugin, PluginKey } from '@tiptap/pm/state';
-import type { DecorationSet, EditorView } from '@tiptap/pm/view';
 import type { Editor } from '@tiptap/core';
-import type { PmModules, RichEditorUpload } from './presets';
+import type { RichEditorUpload } from './presets';
 
 /**
  * The upload in the text, private to the family and framework-free: a block drawn where a pasted,
@@ -20,6 +18,20 @@ import type { PmModules, RichEditorUpload } from './presets';
  * failed, with the rejection's `message` as the reason. The bar is left out until a fraction has
  * been reported, and a progress report changes the bar and the figure in place, so the cancel
  * button keeps the focus it has.
+ *
+ * **A PASTE THAT CARRIES HTML KEEPS ITS HTML.** A spreadsheet or a word processor puts the copied
+ * text on the clipboard as HTML and a picture of it as a file; the HTML is what was copied, so it
+ * is pasted and nothing is uploaded. Files are uploaded from a paste that carries no HTML, and
+ * from every drop.
+ *
+ * **A PASTED PICTURE IS KEPT ONLY FROM A KNOWN SOURCE.** An `<img>` in pasted or dropped HTML is
+ * kept when its `src` is one this editor's upload answered, or one `allowImageSrc` accepts, and
+ * dropped otherwise, so a paste from another page does not fetch that page's pictures into the
+ * text. A document the consumer sets as the value keeps its pictures.
+ *
+ * **NO PRESET LIBRARY IS NAMED HERE, NOT EVEN FOR A TYPE.** The two `@tiptap/pm` modules arrive
+ * as an argument, typed by the shapes below, so a consumer's type check of the family reads
+ * nothing it may not have installed.
  *
  * **WHAT IS SAID.** The block is a `group` named by its state; the bar a `progressbar` with its
  * value. One announcement through `announce` at the start, at a failure and at a success — never
@@ -103,6 +115,45 @@ interface Upload {
     fraction: number | undefined;
 }
 
+/** A decoration set, as far as the block reads one. */
+export interface PmDecorationSet {
+    map(mapping: unknown, doc: unknown): PmDecorationSet;
+    add(doc: unknown, decorations: unknown[]): PmDecorationSet;
+    remove(decorations: unknown[]): PmDecorationSet;
+    find(
+        start?: number,
+        end?: number,
+        predicate?: (spec: { id?: string }) => boolean,
+    ): { from: number; spec: { id?: string } }[];
+}
+
+/** A plugin key, as far as the block reads one. */
+export interface PmPluginKey {
+    getState(state: unknown): PmDecorationSet | undefined;
+}
+
+/** The two `@tiptap/pm` modules the block is built from, as far as it reads them. */
+export interface PmModules {
+    state: {
+        Plugin: new (spec: object) => unknown;
+        PluginKey: new (name: string) => PmPluginKey;
+    };
+    view: {
+        DecorationSet: { empty: PmDecorationSet };
+        Decoration: { widget(pos: number, dom: HTMLElement, spec: object): unknown };
+    };
+}
+
+/** The editor's view, which the library types. */
+type EditorView = Editor['view'];
+
+/** A transaction, as far as the block's state reads one. */
+interface Transaction {
+    mapping: unknown;
+    doc: unknown;
+    getMeta(key: unknown): unknown;
+}
+
 /** What the controller needs from the family. */
 export interface UploadOptions {
     upload: RichEditorUpload;
@@ -111,11 +162,18 @@ export interface UploadOptions {
     labels: () => UiLabels;
     /** Says a line through the family's polite region. */
     announce: (text: string) => void;
+    /**
+     * Whether a picture in pasted or dropped HTML may keep its `src`, beside those the upload
+     * answered. Without it, none may.
+     */
+    allowImageSrc?: (src: string) => boolean;
 }
 
 export interface UploadController {
     /** The plugin that holds the blocks and takes pasted and dropped files. */
-    plugin: (pm: PmModules, allowed: (src: unknown) => boolean) => Plugin;
+    plugin: (pm: PmModules, allowed: (src: unknown) => boolean) => unknown;
+    /** Whether a pasted picture's `src` is one this editor's upload answered, or one allowed. */
+    keepsPasted: (src: string) => boolean;
     /** Uploads files to the selection, as a paste would. */
     insertFiles: (files: readonly File[]) => void;
     /** Aborts every running upload. */
@@ -124,10 +182,30 @@ export interface UploadController {
 
 let uploads = 0;
 
+/**
+ * Pasted HTML without the pictures `keeps` refuses. Read with an inert template, so a picture it
+ * names is not fetched while it is read.
+ */
+export function withoutForeignPictures(html: string, keeps: (src: string) => boolean): string {
+    if (!/<img\b/i.test(html)) return html;
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    let dropped = false;
+    template.content.querySelectorAll('img').forEach((picture) => {
+        const src = picture.getAttribute('src') ?? '';
+        if (src !== '' && keeps(src)) return;
+        picture.remove();
+        dropped = true;
+    });
+    return dropped ? template.innerHTML : html;
+}
+
 /** A controller for one editor's uploads. */
 export function createUploadController(options: UploadOptions): UploadController {
     const running = new Map<string, Upload>();
-    let key: PluginKey<DecorationSet> | undefined;
+    // Every source an upload answered, so a picture copied inside the editor pastes back.
+    const answered = new Set<string>();
+    let key: PmPluginKey | undefined;
     let modules: PmModules | undefined;
     let isAllowed: (src: unknown) => boolean = () => false;
 
@@ -150,13 +228,33 @@ export function createUploadController(options: UploadOptions): UploadController
     }) => {
         const current = view();
         if (current === undefined || key === undefined) return;
-        current.dispatch(current.state.tr.setMeta(key, meta));
+        current.dispatch(current.state.tr.setMeta(key as never, meta));
     };
 
-    const drop = (id: string) => {
+    /** Takes the block away; from its own button, the focus goes back to the text. */
+    const drop = (id: string, refocus = false) => {
         running.get(id)?.controller.abort();
         running.delete(id);
         dispatch({ remove: id });
+        // The view's own focus, at once: the button that held it has just left the document.
+        if (refocus) view()?.focus();
+    };
+
+    /**
+     * Forgets every running upload whose block has left the text (a selection deleted over it):
+     * its upload is aborted, and the region no longer says it is running.
+     */
+    const forgetGone = (state: unknown) => {
+        if (key === undefined || running.size === 0) return;
+        const present = new Set((key.getState(state)?.find() ?? []).map((found) => found.spec.id));
+        let gone = false;
+        for (const [id, item] of running) {
+            if (present.has(id)) continue;
+            item.controller.abort();
+            running.delete(id);
+            gone = true;
+        }
+        if (gone) options.announce('');
     };
 
     /** Draws the running look into the block, emptied first. */
@@ -186,7 +284,7 @@ export function createUploadController(options: UploadOptions): UploadController
             formatLabel(labels.editorUploadCancel, { name: item.file.name }),
         );
         cancel.append(glyph('size-3.5', ['M18 6 6 18', 'm6 6 12 12']));
-        cancel.addEventListener('click', () => drop(item.id));
+        cancel.addEventListener('click', () => drop(item.id, true));
         dom.append(cancel);
         drawFraction(item);
     };
@@ -231,33 +329,43 @@ export function createUploadController(options: UploadOptions): UploadController
         const actions = element('div', 'flex gap-3');
         const retry = element('button', uploadActionClass, labels.editorUploadRetry);
         retry.type = 'button';
-        retry.addEventListener('click', () => start(item.file, positionOf(item.id), item));
+        retry.addEventListener('click', () => {
+            start(item.file, positionOf(item.id), item);
+            // The block was drawn again, so the focus goes to its new cancel button.
+            item.dom.querySelector<HTMLButtonElement>('button')?.focus();
+        });
         const remove = element('button', uploadActionClass, labels.editorUploadRemove);
         remove.type = 'button';
-        remove.addEventListener('click', () => drop(item.id));
+        remove.addEventListener('click', () => drop(item.id, true));
         actions.append(retry, remove);
         meta.append(actions);
         dom.append(meta);
         options.announce(said);
     };
 
-    /** Puts the answer into the text where the block is, and takes the block away. */
-    const land = (item: Upload, answer: { src: string; alt?: string }) => {
+    /**
+     * Puts the answer into the text where the block is, and takes the block away. An answer whose
+     * source a link could not carry (or no answer at all) fails the block instead, so it does not
+     * vanish without a word.
+     */
+    const land = (item: Upload, answer: { src: string; alt?: string } | undefined) => {
+        if (answer === undefined || answer === null || !isAllowed(answer.src)) {
+            if (process.env.NODE_ENV !== 'production') {
+                console.warn(
+                    'Warning: `RichEditor` refused an upload whose `src` is not an address a link ' +
+                        'could carry. Return an http(s) or relative address.',
+                );
+            }
+            drawFailed(item, '');
+            return;
+        }
         const pos = positionOf(item.id);
         running.delete(item.id);
         dispatch({ remove: item.id });
         const editor = options.editor();
         if (pos === undefined || editor === undefined || editor.isDestroyed) return;
-        if (!isAllowed(answer.src)) {
-            if (process.env.NODE_ENV !== 'production') {
-                console.warn(
-                    'Warning: `RichEditor` dropped an upload whose `src` is not an address a link ' +
-                        'could carry. Return an http(s) or relative address.',
-                );
-            }
-            return;
-        }
         const labels = options.labels();
+        answered.add(answer.src);
         if (item.file.type.startsWith('image/')) {
             editor
                 .chain()
@@ -326,7 +434,7 @@ export function createUploadController(options: UploadOptions): UploadController
             answer = Promise.reject(error);
         }
         Promise.resolve(answer).then(
-            (result) => {
+            (result: { src: string; alt?: string } | undefined) => {
                 if (!signal.aborted && running.has(item.id)) land(item, result);
             },
             (error: unknown) => {
@@ -342,17 +450,21 @@ export function createUploadController(options: UploadOptions): UploadController
         return resolved.depth === 0 ? pos : resolved.after(1);
     };
 
+    const keepsPasted = (src: string) =>
+        answered.has(src) || (options.allowImageSrc?.(src) ?? false);
+
     return {
+        keepsPasted,
         plugin(pm, allowed) {
             modules = pm;
             isAllowed = allowed;
-            const pluginKey = new pm.state.PluginKey<DecorationSet>('brixUpload');
+            const pluginKey = new pm.state.PluginKey('brixUpload');
             key = pluginKey;
-            return new pm.state.Plugin<DecorationSet>({
+            return new pm.state.Plugin({
                 key: pluginKey,
                 state: {
                     init: () => pm.view.DecorationSet.empty,
-                    apply(tr, set) {
+                    apply(tr: Transaction, set: PmDecorationSet) {
                         let next = set.map(tr.mapping, tr.doc);
                         const meta = tr.getMeta(pluginKey) as
                             | {
@@ -381,16 +493,23 @@ export function createUploadController(options: UploadOptions): UploadController
                         return next;
                     },
                 },
+                view: () => ({
+                    update: (editorView: EditorView) => forgetGone(editorView.state),
+                }),
                 props: {
-                    decorations: (state) => pluginKey.getState(state),
-                    handlePaste(editorView, event) {
+                    decorations: (state: unknown) => pluginKey.getState(state),
+                    transformPastedHTML: (html: string) =>
+                        withoutForeignPictures(html, keepsPasted),
+                    handlePaste(editorView: EditorView, event: ClipboardEvent) {
                         const files = [...(event.clipboardData?.files ?? [])];
                         if (files.length === 0) return false;
+                        // The HTML is what was copied; the file beside it is a picture of it.
+                        if ((event.clipboardData?.getData('text/html') ?? '') !== '') return false;
                         const pos = after(editorView, editorView.state.selection.from);
                         files.forEach((file) => start(file, pos));
                         return true;
                     },
-                    handleDrop(editorView, event) {
+                    handleDrop(editorView: EditorView, event: DragEvent) {
                         const files = [...(event.dataTransfer?.files ?? [])];
                         if (files.length === 0) return false;
                         const at = editorView.posAtCoords({

@@ -197,8 +197,80 @@ describe('the upload in the text', () => {
         expect(warn).toHaveBeenCalledTimes(1);
     });
 
+    it('fails the block, rather than dropping it unsaid, for a refused or missing answer', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        for (const answer of [{ src: 'blob:https://x.test/1' }, undefined]) {
+            const wrapper = await mountEditor(async () => answer as unknown as { src: string });
+            await paste(editorOf(wrapper), PHOTO());
+            expect(block()?.className).toContain('bg-destructive/10');
+            expect(wrapper.get('[role="status"]').text()).toBe(
+                'rear-hub-crack.jpg could not be uploaded',
+            );
+            wrapper.unmount();
+            mounted.splice(0);
+            document.body.innerHTML = '';
+        }
+    });
+
+    it('gives the focus back to the text on cancel and remove, and to the new cancel on retry', async () => {
+        let attempt = deferred<{ src: string }>();
+        const wrapper = await mountEditor(() => attempt.promise);
+        const editor = editorOf(wrapper);
+        await paste(editor, PHOTO());
+        const cancel = block()!.querySelector<HTMLButtonElement>('button')!;
+        cancel.focus();
+        cancel.click();
+        await settle();
+        expect(document.activeElement).toBe(editor.view.dom);
+
+        attempt = deferred<{ src: string }>();
+        await paste(editor, PHOTO());
+        attempt.reject(new Error('Too large.'));
+        await flushPromises();
+        await settle();
+        const retry = [...block()!.querySelectorAll('button')].find(
+            (b) => b.textContent === 'Try again',
+        )!;
+        attempt = deferred<{ src: string }>();
+        retry.focus();
+        retry.click();
+        await settle();
+        expect(document.activeElement?.getAttribute('aria-label')).toBe(
+            'Cancel the upload of rear-hub-crack.jpg',
+        );
+
+        attempt.reject(new Error('Still too large.'));
+        await flushPromises();
+        await settle();
+        const remove = [...block()!.querySelectorAll('button')].find(
+            (b) => b.textContent === 'Remove',
+        )!;
+        remove.focus();
+        remove.click();
+        await settle();
+        expect(document.activeElement).toBe(editor.view.dom);
+    });
+
+    it('aborts and stops saying an upload whose block was deleted from the text', async () => {
+        const signals: AbortSignal[] = [];
+        const wrapper = await mountEditor((_file, { signal }) => {
+            signals.push(signal);
+            return new Promise(() => {});
+        });
+        const editor = editorOf(wrapper);
+        await paste(editor, PHOTO());
+        expect(wrapper.get('[role="status"]').text()).toBe('Uploading rear-hub-crack.jpg');
+        editor.commands.selectAll();
+        editor.commands.deleteSelection();
+        await settle();
+        expect(block()).toBeNull();
+        expect(signals[0]?.aborted).toBe(true);
+        expect(wrapper.get('[role="status"]').text()).toBe('');
+    });
+
     it('keeps a pasted picture only with an allowed source, and only its src and alt', async () => {
-        const wrapper = await mountEditor(async () => ({ src: '' }));
+        // Every source is let through the paste, so the schema's own rule is what is read.
+        const wrapper = await mountEditor(async () => ({ src: '' }), { allowImageSrc: () => true });
         const editor = editorOf(wrapper);
         editor.commands.setContent('');
         editor.view.pasteHTML(
@@ -221,5 +293,91 @@ describe('the upload in the text', () => {
         wrapper.unmount();
         mounted.splice(0);
         expect(signals[0]?.aborted).toBe(true);
+    });
+
+    describe('what a paste brings', () => {
+        /** A paste through the library's own path, carrying files and the given clipboard types. */
+        async function pasteWith(editor: Editor, data: Record<string, string>, ...files: File[]) {
+            editor.commands.focus('end');
+            const event = new Event('paste', { bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'clipboardData', {
+                value: {
+                    files,
+                    types: [...Object.keys(data), ...(files.length > 0 ? ['Files'] : [])],
+                    getData: (type: string) => data[type] ?? '',
+                    items: [],
+                },
+            });
+            editor.view.dom.dispatchEvent(event);
+            await flushPromises();
+            await settle();
+        }
+
+        it('keeps the HTML of a paste that carries HTML and a picture of it, and uploads nothing', async () => {
+            const upload = vi.fn(async () => ({ src: 'https://x.test/sheet.png' }));
+            const wrapper = await mountEditor(upload);
+            const editor = editorOf(wrapper);
+            // What a spreadsheet puts on the clipboard: the cells as HTML and text, and a picture.
+            await pasteWith(
+                editor,
+                {
+                    'text/html': '<p>Spoke tension 1150 N</p>',
+                    'text/plain': 'Spoke tension\t1150 N',
+                },
+                new File(['x'], 'image.png', { type: 'image/png' }),
+            );
+            expect(upload).not.toHaveBeenCalled();
+            expect(block()).toBeNull();
+            expect(editor.getHTML()).toContain('Spoke tension 1150 N');
+        });
+
+        it('still uploads the files of a paste that carries no HTML', async () => {
+            const upload = vi.fn(() => new Promise<{ src: string }>(() => {}));
+            const wrapper = await mountEditor(upload);
+            await pasteWith(editorOf(wrapper), { 'text/plain': 'rear-hub-crack.jpg' }, PHOTO());
+            expect(upload).toHaveBeenCalledTimes(1);
+        });
+
+        it('drops a pasted picture from a source the upload never answered', async () => {
+            const wrapper = await mountEditor(async () => ({ src: '' }));
+            const editor = editorOf(wrapper);
+            editor.commands.setContent('');
+            editor.view.pasteHTML(
+                '<p>Hub</p><img src="https://elsewhere.test/hub.jpg" alt="Hub">',
+                new Event('paste') as ClipboardEvent,
+            );
+            await settle();
+            expect(editor.getHTML()).not.toContain('<img');
+            expect(editor.getHTML()).toContain('Hub');
+        });
+
+        it('keeps a pasted picture whose source the upload answered, or that allowImageSrc takes', async () => {
+            const allowImageSrc = vi.fn((src: string) => src.startsWith('https://cdn.test/'));
+            const wrapper = await mountEditor(async () => ({ src: 'https://x.test/crack.jpg' }), {
+                allowImageSrc,
+            });
+            const editor = editorOf(wrapper);
+            await paste(editor, PHOTO());
+            expect(editor.getHTML()).toContain('<img src="https://x.test/crack.jpg"');
+            editor.commands.setContent('');
+            editor.view.pasteHTML(
+                '<img src="https://x.test/crack.jpg" alt="a"><img src="https://cdn.test/b.jpg" alt="b">' +
+                    '<img src="https://elsewhere.test/c.jpg" alt="c">',
+                new Event('paste') as ClipboardEvent,
+            );
+            await settle();
+            const html = editor.getHTML();
+            expect(html).toContain('src="https://x.test/crack.jpg"');
+            expect(html).toContain('src="https://cdn.test/b.jpg"');
+            expect(html).not.toContain('elsewhere.test');
+            expect(allowImageSrc).toHaveBeenCalledWith('https://elsewhere.test/c.jpg');
+        });
+
+        it('keeps the pictures of a document set as the value', async () => {
+            const wrapper = await mountEditor(async () => ({ src: '' }), {
+                modelValue: '<img src="https://elsewhere.test/hub.jpg" alt="Hub">',
+            });
+            expect(editorOf(wrapper).getHTML()).toContain('src="https://elsewhere.test/hub.jpg"');
+        });
     });
 });

@@ -13,16 +13,12 @@ import { Button } from '../button';
 import type { RichEditorAction } from './action';
 import { editorKit } from './kit';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
-import RichEditorMentionList from './RichEditorMentionList.vue';
-import RichEditorTableMenu from './RichEditorTableMenu.vue';
-import {
-    createMentionBridge,
-    loadPresets,
-    type RichEditorMentions,
-    type RichEditorUpload,
-} from './presets';
-import { createUploadController, type UploadController } from './richEditorUpload';
+import { createMentionBridge, type RichEditorMentions, type RichEditorUpload } from './presets';
+import type { UploadController } from './richEditorUpload';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
+
+/** What the presets' run time module holds; reached by `import()` only. */
+type PresetRuntime = typeof import('./presetRuntime');
 
 /**
  * A rich text editor: six actions on a toolbar over an editable area, two-way bound to
@@ -77,11 +73,16 @@ import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
  * drawn in the info tone; `tables` adds a "Table" menu to the toolbar and the table's content
  * styles; `upload` takes pasted and dropped files (and `insertFiles`) through the caller's
  * callback, with a block in the text while it runs and once it has failed. Each loads its
- * libraries with `import()` only when given (`presets.ts`), so the editor is then built once they
- * have arrived rather than on mount, and a consumer who gives none installs none of them. The
- * nodes they add keep only the attributes `presets.ts` names, with or without `features`:
- * `span[data-type="mention"][data-id][data-label]`, `img[src][alt]` with the link's schemes,
- * `table > tbody > tr > (th|td)[colspan][rowspan]`.
+ * libraries with `import()` only when given (`presetRuntime.ts`, which this file reaches by
+ * `import()` too, with the list and the table menu), so the editor is then built once they have
+ * arrived rather than on mount, and a consumer who gives none installs none of them and bundles
+ * none of that code. The nodes they add keep only the attributes `presetRuntime.ts` names, with or
+ * without `features`: `span[data-type="mention"][data-id][data-label]`, `img[src][alt]` with the
+ * link's schemes, `table > tbody > tr > (th|td)[colspan][rowspan]`.
+ *
+ * **A PRESET THAT CANNOT BE LOADED LEAVES TODAY'S EDITOR.** When a preset's library is not
+ * installed (or fails to load), the editor is built without the presets, says on the console
+ * which packages to install, and emits `preset-error` with the reason; it never fails to appear.
  *
  * **`update:modelValue` is the editor's own edits only.** A value arriving from outside re-seeds
  * the document with `emitUpdate: false`, so a parent that resets the field is not told what it
@@ -158,12 +159,23 @@ const props = defineProps<{
      * becomes an image, any other file a link named by the file. Read once.
      */
     upload?: RichEditorUpload;
+    /**
+     * With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a
+     * pasted picture is kept only when this editor's upload answered its source, so a paste from
+     * another page fetches nothing. A document set as the value keeps its pictures. Read once.
+     */
+    allowImageSrc?: (src: string) => boolean;
     class?: HTMLAttributes['class'];
 }>();
 
 const emit = defineEmits<{
     /** Called with the document as HTML after every edit. */
     (e: 'update:modelValue', html: string): void;
+    /**
+     * A preset's library could not be loaded: the editor is drawn without the presets. Called
+     * with the reason.
+     */
+    (e: 'preset-error', error: unknown): void;
 }>();
 
 const labels = useUiLabels();
@@ -270,12 +282,19 @@ const kitOptions = richEditorKitOptions(features);
 const mentions = props.mentions;
 const tables = props.tables === true;
 const upload = props.upload;
+const allowImageSrc = props.allowImageSrc;
 const presets = mentions !== undefined || tables || upload !== undefined;
-const presetClass = cn(
+// Cleared when the presets cannot be loaded, before today's editor is built.
+let presetClass = cn(
     mentions !== undefined && MENTION_CONTENT_CLASS,
     tables && TABLE_CONTENT_CLASS,
     upload !== undefined && IMAGE_CONTENT_CLASS,
 );
+
+/** The presets' run time once it and their libraries have arrived; never when they failed. */
+const runtime = shallowRef<PresetRuntime | undefined>();
+/** Whether the table menu is drawn: given, and its run time has arrived. */
+const tablesOn = computed(() => tables && runtime.value !== undefined);
 
 /** What the polite region says: a mention count, an upload's start, failure and success. */
 const announcement = ref('');
@@ -295,15 +314,8 @@ const mentionBridge =
               const current = running();
               current?.view.dispatch(current.state.tr.setMeta('brixMentionAria', true));
           });
-const uploads: UploadController | undefined =
-    upload === undefined
-        ? undefined
-        : createUploadController({
-              upload,
-              editor: () => running(),
-              labels: () => labels.value,
-              announce,
-          });
+// Made from the run time once it has arrived.
+let uploads: UploadController | undefined;
 
 /** The toolbar's groups, each a list of the built-in buttons it draws. */
 const groups: ToolbarTool[][] = richEditorToolbar(features).map((group) =>
@@ -347,18 +359,64 @@ onMounted(() => {
         build([]);
         return;
     }
-    void loadPresets(
-        {
-            mentions,
-            mentionBridge,
-            tables,
-            upload: uploads === undefined ? undefined : { plugin: uploads.plugin },
-        },
-        Extension,
-    ).then((added) => {
-        if (!unmounted) build(added);
-    });
+    void loadRuntime();
 });
+
+/** The packages each given preset needs, for the console line a failed load writes. */
+function presetPackages(): string[] {
+    return [
+        ...(mentions === undefined ? [] : ['@tiptap/extension-mention', '@tiptap/suggestion']),
+        ...(tables ? ['@tiptap/extension-table'] : []),
+        ...(upload === undefined ? [] : ['@tiptap/extension-image']),
+        ...(mentions !== undefined || upload !== undefined ? ['@tiptap/pm'] : []),
+    ];
+}
+
+/** Loads the presets' run time and their libraries, then builds; builds today's editor on failure. */
+async function loadRuntime(): Promise<void> {
+    let loaded: PresetRuntime;
+    let added: AnyExtension[];
+    try {
+        loaded = await import('./presetRuntime');
+        const made =
+            upload === undefined
+                ? undefined
+                : loaded.createUploadController({
+                      upload,
+                      editor: () => running(),
+                      labels: () => labels.value,
+                      announce,
+                      ...(allowImageSrc === undefined ? {} : { allowImageSrc }),
+                  });
+        added = await loaded.loadPresets(
+            {
+                mentions,
+                mentionBridge,
+                tables,
+                upload: made === undefined ? undefined : { plugin: made.plugin },
+            },
+            Extension,
+        );
+        uploads = made;
+    } catch (error) {
+        if (unmounted) return;
+        console.error(
+            '`RichEditor` could not load its presets, and is drawn without them. Install ' +
+                `${presetPackages().join(', ')} beside the editor.`,
+            error,
+        );
+        presetClass = '';
+        build([]);
+        emit('preset-error', error);
+        return;
+    }
+    if (unmounted) {
+        uploads?.destroy();
+        return;
+    }
+    runtime.value = loaded;
+    build(added);
+}
 
 const active = computed(() => {
     // Read so the computed is invalidated by a transaction, and by the editor arriving.
@@ -552,14 +610,14 @@ defineExpose({ editor, insertText, insertFiles });
              divide two areas inside one box, which is decoration, while the box's own edge is an
              indicator and is held to 3:1. A toolbar with nothing to hold is not drawn. -->
         <div
-            v-if="groups.length > 0 || actions.length > 0 || tables"
+            v-if="groups.length > 0 || actions.length > 0 || tablesOn"
             role="group"
             :aria-label="labels.editorToolbar"
             data-testid="rich-editor-toolbar"
             :class="
                 cn(
                     'border-input bg-muted/50 flex items-center gap-0.5 border-b px-1.5 py-1',
-                    (wraps || tables) && 'flex-wrap',
+                    (wraps || tablesOn) && 'flex-wrap',
                 )
             "
         >
@@ -606,16 +664,17 @@ defineExpose({ editor, insertText, insertFiles });
                     </Button>
                 </template>
             </template>
-            <template v-if="tables">
+            <template v-if="tablesOn && runtime">
                 <span v-if="groups.length > 0" aria-hidden="true" class="bg-input mx-1 h-4 w-px" />
-                <RichEditorTableMenu
+                <component
+                    :is="runtime.RichEditorTableMenu"
                     :editor="editor"
                     :transactions="transactions"
                     :tool-class="TOOL_CLASS"
                 />
             </template>
             <span
-                v-if="(groups.length > 0 || tables) && actions.length > 0"
+                v-if="(groups.length > 0 || tablesOn) && actions.length > 0"
                 aria-hidden="true"
                 class="bg-input mx-1 h-4 w-px"
             />
@@ -638,7 +697,12 @@ defineExpose({ editor, insertText, insertFiles });
             </Button>
         </div>
         <EditorContent data-testid="rich-editor-content" :editor="editor" />
-        <RichEditorMentionList v-if="mentionBridge" :bridge="mentionBridge" :announce="announce" />
+        <component
+            :is="runtime.RichEditorMentionList"
+            v-if="mentionBridge && runtime"
+            :bridge="mentionBridge"
+            :announce="announce"
+        />
         <div v-if="presets" role="status" aria-live="polite" class="sr-only">
             {{ announcement }}
         </div>

@@ -21,9 +21,24 @@ export interface EditorInputs {
     extensions: readonly AnyExtension[];
     /**
      * The presets' extensions, loaded with `import()`: given, the editor is built once they have
-     * arrived, between the kit and the consumer's own. Read at the build.
+     * arrived, between the kit and the consumer's own. `accept` is called when the editor is built
+     * with them, `discard` when the run is cleaned up first. Read at the build.
      */
-    presets?: () => Promise<AnyExtension[]>;
+    presets?: () => Promise<LoadedPresets>;
+    /**
+     * Called when `presets` rejects, after today's editor has been built without them. Read when
+     * it is called.
+     */
+    onPresetsFailed?: (error: unknown) => void;
+}
+
+/** What a load of the presets hands the build. */
+export interface LoadedPresets {
+    extensions: AnyExtension[];
+    /** The editor is built with them. */
+    accept: () => void;
+    /** The run was cleaned up before it built: whatever the load made is dropped. */
+    discard: () => void;
 }
 
 /**
@@ -59,7 +74,8 @@ export interface EditorInputs {
  * the load and builds when it resolves. The flag that stops a cleaned-up run from building
  * belongs to that run: StrictMode's first run is cleaned up before its load resolves and builds
  * nothing, and the second builds the one editor. Without a preset the build is synchronous, as it
- * was before the presets existed.
+ * was before the presets existed. A load that rejects builds today's editor all the same, and
+ * then tells `onPresetsFailed`: the editor never fails to appear for a preset.
  *
  * `kitOptions`, `restricted` and `extensions` are read at the build, as `defaultValue` is: the schema of a
  * running editor cannot change, so a later change does nothing.
@@ -116,9 +132,21 @@ export function useEditorInstance(inputs: EditorInputs): {
         const { presets } = latestRef.current;
         if (presets === undefined) build([]);
         else
-            void presets().then((added) => {
-                if (!cleaned) build(added);
-            });
+            void presets().then(
+                (loaded) => {
+                    if (cleaned) {
+                        loaded.discard();
+                        return;
+                    }
+                    loaded.accept();
+                    build(loaded.extensions);
+                },
+                (error: unknown) => {
+                    if (cleaned) return;
+                    build([]);
+                    latestRef.current.onPresetsFailed?.(error);
+                },
+            );
         return () => {
             cleaned = true;
             const done = built as Editor | null;

@@ -19,7 +19,7 @@ import {
     MenuTrigger,
     menuLabelClass,
 } from '../menu';
-import { TABLE_DEFAULT, TABLE_GRID, headerRowOn } from './tableMenu';
+import { TABLE_DEFAULT, TABLE_GRID, headerRowOn, tableCan, tableChain } from './tableMenu';
 
 /**
  * The rich editor's table menu, private to the family: one toolbar button that opens the shipped
@@ -55,7 +55,7 @@ export function RichEditorTableMenu({
     const [pointed, setPointed] = useState<[number, number] | undefined>();
 
     void transactions;
-    const can = editor?.can();
+    const can = editor === undefined || editor === null ? undefined : tableCan(editor);
     const state = {
         insert: can?.insertTable(TABLE_DEFAULT) ?? false,
         rowAbove: can?.addRowBefore() ?? false,
@@ -76,7 +76,7 @@ export function RichEditorTableMenu({
 
     function insert(columns: number, rows: number): void {
         run((current) =>
-            current.chain().focus().insertTable({ cols: columns, rows, withHeaderRow: true }).run(),
+            tableChain(current).insertTable({ cols: columns, rows, withHeaderRow: true }).run(),
         );
     }
 
@@ -151,23 +151,19 @@ export function RichEditorTableMenu({
                     <MenuLabel className={menuLabelClass}>{labels.editorTableRows}</MenuLabel>
                     <MenuItem
                         disabled={!state.rowAbove}
-                        onSelect={() =>
-                            run((current) => current.chain().focus().addRowBefore().run())
-                        }
+                        onSelect={() => run((current) => tableChain(current).addRowBefore().run())}
                     >
                         {labels.editorTableRowAbove}
                     </MenuItem>
                     <MenuItem
                         disabled={!state.rowBelow}
-                        onSelect={() =>
-                            run((current) => current.chain().focus().addRowAfter().run())
-                        }
+                        onSelect={() => run((current) => tableChain(current).addRowAfter().run())}
                     >
                         {labels.editorTableRowBelow}
                     </MenuItem>
                     <MenuItem
                         disabled={!state.rowDelete}
-                        onSelect={() => run((current) => current.chain().focus().deleteRow().run())}
+                        onSelect={() => run((current) => tableChain(current).deleteRow().run())}
                     >
                         {labels.editorTableRowDelete}
                     </MenuItem>
@@ -178,7 +174,7 @@ export function RichEditorTableMenu({
                     <MenuItem
                         disabled={!state.columnBefore}
                         onSelect={() =>
-                            run((current) => current.chain().focus().addColumnBefore().run())
+                            run((current) => tableChain(current).addColumnBefore().run())
                         }
                     >
                         {labels.editorTableColumnBefore}
@@ -186,16 +182,14 @@ export function RichEditorTableMenu({
                     <MenuItem
                         disabled={!state.columnAfter}
                         onSelect={() =>
-                            run((current) => current.chain().focus().addColumnAfter().run())
+                            run((current) => tableChain(current).addColumnAfter().run())
                         }
                     >
                         {labels.editorTableColumnAfter}
                     </MenuItem>
                     <MenuItem
                         disabled={!state.columnDelete}
-                        onSelect={() =>
-                            run((current) => current.chain().focus().deleteColumn().run())
-                        }
+                        onSelect={() => run((current) => tableChain(current).deleteColumn().run())}
                     >
                         {labels.editorTableColumnDelete}
                     </MenuItem>
@@ -204,15 +198,13 @@ export function RichEditorTableMenu({
                 <MenuCheckboxItem
                     value={state.headerOn}
                     disabled={!state.header}
-                    onSelect={() =>
-                        run((current) => current.chain().focus().toggleHeaderRow().run())
-                    }
+                    onSelect={() => run((current) => tableChain(current).toggleHeaderRow().run())}
                 >
                     {labels.editorTableHeaderRow}
                 </MenuCheckboxItem>
                 <MenuItem
                     disabled={!state.remove}
-                    onSelect={() => run((current) => current.chain().focus().deleteTable().run())}
+                    onSelect={() => run((current) => tableChain(current).deleteTable().run())}
                 >
                     {labels.editorTableDelete}
                 </MenuItem>

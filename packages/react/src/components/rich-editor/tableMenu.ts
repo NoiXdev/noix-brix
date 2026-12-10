@@ -26,3 +26,38 @@ export function headerRowOn(editor: Editor): boolean {
     }
     return false;
 }
+
+/** A table's size, as `insertTable` takes it. */
+interface TableSize {
+    cols: number;
+    rows: number;
+    withHeaderRow: boolean;
+}
+
+/**
+ * The commands the table library adds to the editor, typed here rather than through the library's
+ * own types, so a consumer's type check of the family reads nothing it may not have installed.
+ */
+export interface TableCommands {
+    insertTable(size: TableSize): boolean;
+    addRowBefore(): boolean;
+    addRowAfter(): boolean;
+    deleteRow(): boolean;
+    addColumnBefore(): boolean;
+    addColumnAfter(): boolean;
+    deleteColumn(): boolean;
+    toggleHeaderRow(): boolean;
+    deleteTable(): boolean;
+}
+
+/** The same commands in a chain that ends in `run()`. */
+export type TableChain = {
+    [Name in keyof TableCommands]: (...args: Parameters<TableCommands[Name]>) => TableChain;
+} & { run(): boolean };
+
+/** Whether each table command can run where the caret is. */
+export const tableCan = (editor: Editor): TableCommands => editor.can() as unknown as TableCommands;
+
+/** A chain that takes the focus back to the text first, as every item of the menu does. */
+export const tableChain = (editor: Editor): TableChain =>
+    editor.chain().focus() as unknown as TableChain;

@@ -116,6 +116,15 @@
             "description": "Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`) becomes an image, any other file a link named by the file. Read once.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "allowImageSrc",
+            "type": "(src: string) => boolean",
+            "required": false,
+            "default": null,
+            "description": "With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a pasted picture is kept only when this editor's upload answered its source, so a paste from another page fetches nothing. A document set as the value keeps its pictures. Read once.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -124,6 +133,12 @@
             "name": "update:modelValue",
             "payload": "html: string",
             "description": "Called with the document as HTML after every edit.",
+            "source": "brix"
+          },
+          {
+            "name": "preset-error",
+            "payload": "error: unknown",
+            "description": "A preset's library could not be loaded: the editor is drawn without the presets. Called with the reason.",
             "source": "brix"
           }
         ],
@@ -311,6 +326,24 @@
             "default": null,
             "description": "Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`) becomes an image, any other file a link named by the file. Read once.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowImageSrc",
+            "type": "(src: string) => boolean",
+            "required": false,
+            "default": null,
+            "description": "With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a pasted picture is kept only when this editor's upload answered its source, so a paste from another page fetches nothing. A document set as the value keeps its pictures. Read once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onPresetError",
+            "type": "(error: unknown) => void",
+            "required": false,
+            "default": null,
+            "description": "A preset's library could not be loaded: the editor is drawn without the presets. Called with the reason.",
+            "kind": "callback",
             "source": "brix"
           },
           {

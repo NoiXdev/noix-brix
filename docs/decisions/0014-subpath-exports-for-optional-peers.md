@@ -255,3 +255,44 @@ and named the family's modules and four stand-ins (`@internationalized/date`,
 `DateRangePicker` was caught through `../date-picker`. No such run was made for `DateTimePicker`,
 which reaches the libraries the same way. The record of both runs is the header comment of
 `scripts/tarball-proof.sh`.
+
+## Amendment (2026-12-10): optional peers inside a door, loaded for a prop
+
+The rich editor's three presets (mentions, tables, uploads) brought five more optional peers to its
+door in both packages: `@tiptap/extension-mention`, `@tiptap/suggestion`, `@tiptap/extension-table`,
+`@tiptap/extension-image` and `@tiptap/pm`, each declared in the same three places as the three
+tiptap packages the editor always needs, at the same range. `@tiptap/suggestion` declares
+`@floating-ui/dom` as a peer of its own; brix does not declare it, and the READMEs name it, because
+a package manager that does not install peers leaves a consumer of `mentions` without it.
+
+**A door's optional peers are now of two kinds.** The three the editor always needs are installed by
+anyone who imports the door, as before. The five are installed only by a consumer who gives the
+preset that needs them, and that is held three ways rather than declared:
+
+- **The import shape.** The editor reaches the presets' module (`presetRuntime.ts`, which holds the
+  libraries' loading, the mention list, the table menu and the upload block) only by `import()`,
+  and that module reaches each library by `import()` for its own prop. No module the editor or the
+  comment composer reaches statically imports a preset library, the mention list, the table menu
+  or the upload module.
+- **The type check.** The packages ship source, so a consumer's `tsc` or `vue-tsc` reads every
+  module of the family, and it resolves every `import()` specifier it sees. Each such line of a
+  preset library therefore carries a `@ts-ignore` (an expectation would fail in this repository,
+  where the libraries are installed), and what it returns is read through the family's own
+  structural types. Nothing the family imports names a type of a preset library.
+- **The failure.** A preset whose library cannot be loaded leaves today's editor, writes one
+  `console.error` naming the packages to install, and emits `preset-error` (Vue) or calls
+  `onPresetError` (React). The editor never fails to appear for a preset.
+
+The proof holds the first two: an application per package that installs the doors without the five
+(and without `@codemirror/lint`, the code editor's diagnostics library, which takes the same
+`@ts-ignore` and structural type) type-checks strictly, builds, reaches each preset library and
+stand-in by `import()` only, and has none of the presets' modules, the list, the table menu or the
+menu family in the static closure of its entry chunk. `@tiptap/pm` and `@codemirror/lint` reach the
+store through the tiptap packages and `codemirror` whatever the manifest says, so for those two the
+install proves nothing and the chunk check is what speaks. Three regressions made it fail (a preset
+type imported, a used static import of the run time, one of the list); the section's header in
+`scripts/tarball-proof.sh` records what each one tripped.
+
+**What it costs if it turns out wrong.** The `@ts-ignore` lines silence any other error on the same
+line, so a mistyped specifier would surface only at run time, through the failure path above. The
+specifiers are pinned by the load recorders in both `RichEditor` suites.

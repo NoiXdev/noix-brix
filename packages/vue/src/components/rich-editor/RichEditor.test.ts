@@ -63,6 +63,11 @@ vi.mock('@tiptap/pm/view', async (importOriginal) => {
     loaded.add('@tiptap/pm/view');
     return importOriginal();
 });
+// The presets' run time: the list, the table menu and the upload block, reached by `import()`.
+vi.mock('./presetRuntime', async (importOriginal) => {
+    loaded.add('./presetRuntime');
+    return importOriginal();
+});
 
 const mounted: VueWrapper[] = [];
 
@@ -1383,7 +1388,7 @@ describe('RichEditor', () => {
         it('loads each library only for its own prop', async () => {
             loaded.clear();
             await mountWithPresets({ modelValue: '', tables: true });
-            expect([...loaded].sort()).toEqual(['@tiptap/extension-table']);
+            expect([...loaded].sort()).toEqual(['./presetRuntime', '@tiptap/extension-table']);
             loaded.clear();
             await mountWithPresets({ modelValue: '', mentions: PRESETS.mentions });
             expect([...loaded].sort()).toEqual([
@@ -1391,6 +1396,19 @@ describe('RichEditor', () => {
                 '@tiptap/pm/state',
                 '@tiptap/pm/view',
             ]);
+        });
+
+        it('reaches the list, the table menu and the upload block only by import()', async () => {
+            // The run time is loaded once per suite: what stays out of a plain editor's bundle
+            // is what this file reaches statically, which the tarball proof holds.
+            loaded.clear();
+            const wrapper = mount(RichEditor, {
+                props: { modelValue: '<p>Bench 3</p>' },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            await settle();
+            expect(loaded.has('./presetRuntime')).toBe(false);
         });
 
         it('builds no editor when it is unmounted before the libraries arrive', async () => {
@@ -1454,6 +1472,8 @@ describe('RichEditor', () => {
                 modelValue: '',
                 features: ['bold', 'link'],
                 ...PRESETS,
+                // Every source is let through the paste, so the schema's own rule is read.
+                allowImageSrc: () => true,
             });
             const editor = editorOf(wrapper);
             editor.view.pasteHTML(

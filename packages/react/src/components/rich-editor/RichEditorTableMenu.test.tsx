@@ -177,4 +177,86 @@ describe('RichEditorTableMenu', () => {
         expect(html).toContain('colspan="20"');
         expect(html).not.toMatch(/style=|onclick|colwidth|colgroup/);
     });
+
+    describe('a wide table and the keyboard', () => {
+        const TWO_BY_TWO =
+            '<table><tbody><tr><th><p>Part</p></th><th><p>Qty</p></th></tr>' +
+            '<tr><td><p>Freehub body</p></td><td><p>1</p></td></tr></tbody></table>';
+
+        /** The positions of the text inside each cell, in reading order. */
+        function cellStarts(editor: Editor): number[] {
+            const starts: number[] = [];
+            editor.state.doc.descendants((node, pos) => {
+                if (node.type.name === 'tableCell' || node.type.name === 'tableHeader') {
+                    starts.push(pos + 2);
+                }
+            });
+            return starts;
+        }
+
+        function press(editor: Editor, key: string, shiftKey = false): KeyboardEvent {
+            const event = new KeyboardEvent('keydown', {
+                key,
+                shiftKey,
+                bubbles: true,
+                cancelable: true,
+            });
+            act(() => {
+                editor.view.dom.dispatchEvent(event);
+            });
+            return event;
+        }
+
+        it('scrolls a table sideways in its own box, and saves no box', async () => {
+            const { editor, container } = await mountEditor({ defaultValue: TWO_BY_TWO });
+            const box = editor.view.dom.querySelector<HTMLElement>(
+                '[data-slot="rich-editor-table-scroll"]',
+            );
+            expect(box).not.toBeNull();
+            expect(box!.firstElementChild?.tagName).toBe('TABLE');
+            expect(box!.className.split(' ')).toEqual(
+                expect.arrayContaining(['overflow-x-auto', 'p-1', '-m-1']),
+            );
+            // The editor's own box still clips: the table scrolls inside, never past its edge.
+            expect(
+                container
+                    .querySelector('[data-slot="rich-editor"]')!
+                    .classList.contains('overflow-hidden'),
+            ).toBe(true);
+            expect(editor.getHTML()).toBe(TWO_BY_TWO);
+        });
+
+        it('walks the cells with Tab and Shift+Tab', async () => {
+            const { editor } = await mountEditor({ defaultValue: TWO_BY_TWO });
+            const starts = cellStarts(editor);
+            act(() => {
+                editor.commands.setTextSelection(starts[0]!);
+            });
+            expect(press(editor, 'Tab').defaultPrevented).toBe(true);
+            expect(editor.state.selection.from).toBeGreaterThanOrEqual(starts[1]!);
+            expect(editor.state.selection.from).toBeLessThan(starts[2]!);
+            expect(press(editor, 'Tab', true).defaultPrevented).toBe(true);
+            expect(editor.state.selection.from).toBeLessThan(starts[1]!);
+        });
+
+        it('leaves Tab to the browser in the last cell, and adds no row', async () => {
+            const { editor } = await mountEditor({ defaultValue: TWO_BY_TWO });
+            act(() => {
+                editor.commands.setTextSelection(cellStarts(editor).at(-1)!);
+            });
+            const event = press(editor, 'Tab');
+            await settle();
+            // Not taken, so the browser moves the focus on, out of the editor.
+            expect(event.defaultPrevented).toBe(false);
+            expect(editor.getHTML().match(/<tr>/g)).toHaveLength(2);
+        });
+
+        it('leaves Shift+Tab to the browser in the first cell', async () => {
+            const { editor } = await mountEditor({ defaultValue: TWO_BY_TWO });
+            act(() => {
+                editor.commands.setTextSelection(cellStarts(editor)[0]!);
+            });
+            expect(press(editor, 'Tab', true).defaultPrevented).toBe(false);
+        });
+    });
 });

@@ -1,21 +1,11 @@
-import type { AnyExtension } from '@tiptap/vue-3';
-
 /**
- * The three presets of the rich editor — mentions, tables and uploads — and the one place their
- * libraries are reached. Private to the family: the door exports the types below and nothing else.
+ * What the rich editor's three presets — mentions, tables and uploads — share with the editor
+ * itself: their public types, the pure helpers and the mention bridge. Private to the family: the
+ * door exports the types below and nothing else.
  *
- * **EVERY LIBRARY HERE IS LOADED BY `import()`, AND ONLY FOR ITS PROP.** `@tiptap/extension-mention`
- * and `@tiptap/suggestion` for `mentions`, `@tiptap/extension-table` for `tables`,
- * `@tiptap/extension-image` and `@tiptap/pm` for `upload`. A consumer who gives none of the three
- * reaches none of them, and need not install them: the editor is built synchronously, as it was
- * before the presets existed. A consumer's type check of this file still reads the five modules'
- * types, because it reads the `import()` calls (`docs/residuals.md`).
- *
- * **THE ALLOWLIST HOLDS FOR EVERY NODE ADDED HERE, WITH OR WITHOUT `features`.** A mention keeps
- * its `id` and `label`; a picture its `src` and `alt`, the `src` held to the link's schemes; a
- * table cell its `colspan` and `rowspan`, each clamped to `1`-`MAX_SPAN`; a table and a row keep
- * nothing, and a table is written as `<table><tbody>` with no `style` and no `colgroup`. These
- * nodes are new, so no stored document relies on an attribute the library would have kept.
+ * **NOTHING HERE REACHES A PRESET'S LIBRARY**, not even for a type, because the editor imports
+ * this file statically. The libraries, the list and the table menu are in `presetRuntime.ts`,
+ * which the editor reaches only by `import()`, and only when a preset is given.
  */
 
 /** One person (or anything else) a mention can name. */
@@ -88,6 +78,11 @@ export interface MentionListState {
     items: readonly RichEditorMentionItem[];
     /** The highlighted row. */
     active: number;
+    /**
+     * A newer query is being answered: the rows drawn are the older query's, and neither a key
+     * nor a press inserts one of them until the answer arrives.
+     */
+    busy: boolean;
 }
 
 /**
@@ -106,17 +101,38 @@ export interface MentionBridge {
     choose(index: number): void;
     /** The list's element while it is drawn, `null` once it is gone. */
     setListElement(element: HTMLElement | null): void;
+    /** Closes the list and leaves the query as typed text, as Escape does. */
+    dismiss(): void;
 }
 
 /** The id of one option of the list. */
 export const optionId = (listId: string, index: number) => `${listId}-option-${index}`;
 
+/** Where the suggestion plugin's positioning puts the list. */
+interface Position {
+    x: number;
+    y: number;
+    strategy: string;
+}
+
 /** The suggestion plugin's props, as far as the bridge reads them. */
 interface SuggestionProps {
+    /** The editor, as far as closing the list reads it. */
+    editor: {
+        view: {
+            state: { tr: { setMeta(key: unknown, value: unknown): unknown } };
+            dispatch(transaction: unknown): void;
+        };
+    };
     items: readonly RichEditorMentionItem[];
     command: (item: { id: string; label: string }) => void;
-    mount: (element: HTMLElement) => () => void;
+    mount: (
+        element: HTMLElement,
+        options?: { onPosition?: (position: Position) => void },
+    ) => () => void;
 }
+
+const CLOSED: MentionListState = { open: false, items: [], active: 0, busy: false };
 
 let bridges = 0;
 
@@ -131,18 +147,31 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
     };
     /** The editable's attributes for the combobox pattern. */
     attributes: () => Record<string, string>;
+    /** The suggestion plugin's key, which `dismiss` closes the list through. */
+    setPluginKey: (key: unknown) => void;
 } {
     bridges += 1;
     const listId = `brix-mention-list-${bridges}`;
-    let current: MentionListState = { open: false, items: [], active: 0 };
+    let current: MentionListState = CLOSED;
     let props: SuggestionProps | undefined;
     let element: HTMLElement | null = null;
     let unmount: (() => void) | undefined;
+    let pluginKey: unknown;
     const listeners = new Set<() => void>();
 
     const place = () => {
         if (current.open && element !== null && props !== undefined && unmount === undefined) {
-            unmount = props.mount(element);
+            const panel = element;
+            // The position only: left to itself the plugin also writes `width: max-content` and
+            // hides the panel until it is placed, over the panel's own 256px.
+            unmount = props.mount(panel, {
+                onPosition: ({ x, y, strategy }) =>
+                    Object.assign(panel.style, {
+                        position: strategy,
+                        left: `${x}px`,
+                        top: `${y}px`,
+                    }),
+            });
         }
         if ((!current.open || element === null) && unmount !== undefined) {
             unmount();
@@ -153,7 +182,8 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
         const changed =
             next.open !== current.open ||
             next.active !== current.active ||
-            next.items !== current.items;
+            next.items !== current.items ||
+            next.busy !== current.busy;
         current = next;
         if (!changed) return;
         place();
@@ -162,7 +192,7 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
     };
     const choose = (index: number) => {
         const item = current.items[index];
-        if (props === undefined || item === undefined) return;
+        if (props === undefined || item === undefined || current.busy) return;
         props.command({ id: item.id, label: item.label });
     };
     return {
@@ -181,6 +211,15 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
             element = next;
             place();
         },
+        dismiss() {
+            // The plugin's own way out, which Escape takes too: the query stays as text.
+            if (!current.open || props === undefined || pluginKey === undefined) return;
+            const { view } = props.editor;
+            view.dispatch(view.state.tr.setMeta(pluginKey, { exit: true }));
+        },
+        setPluginKey(key) {
+            pluginKey = key;
+        },
         renderer: () => ({
             onStart(next) {
                 props = next;
@@ -188,14 +227,19 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
             onUpdate(next) {
                 props = next;
                 // While a query is fetched the plugin reports no items: the list keeps what it
-                // drew until the answer arrives, so it does not flicker shut on every keystroke.
-                if ((next as { loading?: boolean }).loading === true) return;
+                // drew until the answer arrives, so it does not flicker shut on every keystroke,
+                // and is busy, so the older answer's rows insert nothing over the newer query.
+                // The plugin drops an answer that arrives after a newer query was asked.
+                if ((next as { loading?: boolean }).loading === true) {
+                    if (current.open) set({ ...current, busy: true });
+                    return;
+                }
                 const items = next.items;
-                set({ open: items.length > 0, items, active: 0 });
+                set({ open: items.length > 0, items, active: 0, busy: false });
             },
             onExit() {
                 props = undefined;
-                set({ open: false, items: [], active: 0 });
+                set(CLOSED);
             },
             onKeyDown({ event }) {
                 if (!current.open) return false;
@@ -209,6 +253,8 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
                         return true;
                     case 'Enter':
                     case 'Tab':
+                        // Taken while busy as well, so it neither inserts an older row nor
+                        // breaks the line under the query.
                         choose(current.active);
                         return true;
                     default:
@@ -227,195 +273,4 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
                   }
                 : { 'aria-autocomplete': 'list', 'aria-expanded': 'false' },
     };
-}
-
-/** What `loadPresets` builds from. */
-export interface PresetInputs {
-    mentions?: RichEditorMentions;
-    mentionBridge?: ReturnType<typeof createMentionBridge>;
-    tables: boolean;
-    upload?: {
-        /** The upload plugin, given the loaded `@tiptap/pm` modules and the source check. */
-        plugin: (pm: PmModules, allowed: (src: unknown) => boolean) => unknown;
-    };
-}
-
-/** The two `@tiptap/pm` modules the upload block is built from. */
-export interface PmModules {
-    state: typeof import('@tiptap/pm/state');
-    view: typeof import('@tiptap/pm/view');
-}
-
-/** The utilities a dotted query wears while the list is open, on the plugin's own decoration. */
-export const mentionQueryClass =
-    'decoration-muted-foreground underline decoration-dotted underline-offset-3';
-
-/** Only the named attributes of a node's parent's, so a library release adds none. */
-function keep(all: object, names: readonly string[]): Record<string, object> {
-    return Object.fromEntries(
-        Object.entries(all).filter(([name]) => names.includes(name)),
-    ) as Record<string, object>;
-}
-
-type Parent = { parent: (() => object) | null | undefined };
-
-/**
- * The extensions the three presets add, in a fixed order, each library loaded only for its prop.
- * `Extension` is the editor library's own, handed in so this file reaches it through the family's
- * import rather than a second one.
- */
-export async function loadPresets(
-    inputs: PresetInputs,
-    Extension: { create: (config: Record<string, unknown>) => AnyExtension },
-): Promise<AnyExtension[]> {
-    const added: AnyExtension[] = [];
-    const [{ isAllowedUri }] = await Promise.all([import('@tiptap/extension-link')]);
-    const pm: PmModules | undefined =
-        inputs.upload !== undefined || inputs.mentions !== undefined
-            ? {
-                  state: await import('@tiptap/pm/state'),
-                  view: await import('@tiptap/pm/view'),
-              }
-            : undefined;
-
-    if (inputs.mentions !== undefined && inputs.mentionBridge !== undefined && pm !== undefined) {
-        const bridge = inputs.mentionBridge;
-        const { items } = inputs.mentions;
-        const trigger = inputs.mentions.trigger ?? '@';
-        const mentionModule = await import('@tiptap/extension-mention');
-        const Mention = mentionModule.Mention;
-        added.push(
-            Mention.extend({
-                addAttributes(this: Parent) {
-                    return keep(this.parent?.() ?? {}, ['id', 'label']);
-                },
-                renderHTML({ node }: { node: { attrs: Record<string, unknown> } }) {
-                    const label = String(node.attrs.label ?? node.attrs.id ?? '');
-                    return [
-                        'span',
-                        {
-                            'data-type': 'mention',
-                            ...(node.attrs.id ? { 'data-id': String(node.attrs.id) } : {}),
-                            ...(node.attrs.label ? { 'data-label': label } : {}),
-                        },
-                        `${trigger}${label}`,
-                    ];
-                },
-                renderText({ node }: { node: { attrs: Record<string, unknown> } }) {
-                    return `${trigger}${String(node.attrs.label ?? node.attrs.id ?? '')}`;
-                },
-            }).configure({
-                deleteTriggerWithBackspace: true,
-                suggestion: {
-                    char: trigger,
-                    decorationClass: mentionQueryClass,
-                    items: async ({ query, signal }: { query: string; signal: AbortSignal }) => [
-                        ...(await items(query, { signal })),
-                    ],
-                    render: bridge.renderer,
-                    // The list is drawn by the family and placed by `mount`; a press outside the
-                    // text and the list closes it, as the plugin does by default.
-                },
-            }),
-            Extension.create({
-                name: 'brixMentionAria',
-                addProseMirrorPlugins() {
-                    return [
-                        new pm.state.Plugin({
-                            props: { attributes: () => bridge.attributes() },
-                        }),
-                    ];
-                },
-            }),
-        );
-    }
-
-    if (inputs.tables) {
-        const tableModule = await import('@tiptap/extension-table');
-        const cell = (base: typeof tableModule.TableCell) =>
-            base.extend({
-                addAttributes(this: Parent) {
-                    const parent = keep(this.parent?.() ?? {}, ['colspan', 'rowspan']);
-                    return {
-                        ...parent,
-                        colspan: {
-                            ...parent.colspan,
-                            parseHTML: (element: HTMLElement) =>
-                                clampSpan(element.getAttribute('colspan')),
-                        },
-                        rowspan: {
-                            ...parent.rowspan,
-                            parseHTML: (element: HTMLElement) =>
-                                clampSpan(element.getAttribute('rowspan')),
-                        },
-                    };
-                },
-            });
-        added.push(
-            tableModule.Table.extend({
-                addAttributes() {
-                    return {};
-                },
-                // No `colgroup` and no `style`: no column has a width to write.
-                renderHTML() {
-                    return ['table', {}, ['tbody', 0]];
-                },
-            }).configure({ resizable: false }),
-            tableModule.TableRow.extend({
-                addAttributes() {
-                    return {};
-                },
-            }),
-            cell(tableModule.TableHeader as typeof tableModule.TableCell),
-            cell(tableModule.TableCell),
-        );
-    }
-
-    if (inputs.upload !== undefined && pm !== undefined) {
-        const imageModule = await import('@tiptap/extension-image');
-        const allowed = (src: unknown) => isAllowedSource(src, (uri) => isAllowedUri(uri));
-        const plugin = inputs.upload.plugin(pm, allowed);
-        added.push(
-            imageModule.Image.extend({
-                addAttributes(this: Parent) {
-                    const parent = keep(this.parent?.() ?? {}, ['src', 'alt']);
-                    return {
-                        ...parent,
-                        src: {
-                            ...parent.src,
-                            parseHTML: (element: HTMLElement) => {
-                                const src = element.getAttribute('src');
-                                return allowed(src) ? src : null;
-                            },
-                            renderHTML: (attributes: Record<string, unknown>) =>
-                                allowed(attributes.src) ? { src: attributes.src } : {},
-                        },
-                    };
-                },
-                // A picture without an allowed source is not a picture: the rule refuses it.
-                parseHTML() {
-                    return [
-                        {
-                            tag: 'img[src]',
-                            getAttrs: (element: HTMLElement) =>
-                                allowed(element.getAttribute('src')) ? null : false,
-                        },
-                    ];
-                },
-                // The library turns `![alt](src)` typed in the text into a picture; this editor
-                // takes pictures from its upload only.
-                addInputRules() {
-                    return [];
-                },
-            }).configure({ inline: false, allowBase64: false, resize: false }),
-            Extension.create({
-                name: 'brixUpload',
-                addProseMirrorPlugins() {
-                    return [plugin];
-                },
-            }),
-        );
-    }
-
-    return added;
 }

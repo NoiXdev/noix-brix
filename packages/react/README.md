@@ -87,6 +87,14 @@ import { RichEditor } from '@noix-dev/brix-react/rich-editor';
 
 An application that never imports the path installs and builds without the library.
 
+Its three presets are opt-in and each needs packages of its own, which are optional peers too.
+Install only those of the presets you give: `mentions` needs `@tiptap/extension-mention`,
+`@tiptap/suggestion` and `@tiptap/pm`, with `@floating-ui/dom`, which `@tiptap/suggestion`
+declares as a peer of its own; `tables` needs `@tiptap/extension-table`; `upload` needs
+`@tiptap/extension-image` and `@tiptap/pm`. An editor given none of them loads none, and its
+bundle carries none of the presets' code. A preset whose packages are missing leaves the editor
+without the presets, reports it with `console.error` and calls `onPresetError`.
+
 The comment composer is built on the rich editor, so it has a path of its own for the same
 reason and needs the same three packages. It brings no library of its own:
 

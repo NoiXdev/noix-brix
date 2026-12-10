@@ -63,6 +63,11 @@ vi.mock('@tiptap/pm/view', async (importOriginal) => {
     loaded.add('@tiptap/pm/view');
     return importOriginal();
 });
+// The presets' run time: the list, the table menu and the upload block, reached by `import()`.
+vi.mock('./presetRuntime', async (importOriginal) => {
+    loaded.add('./presetRuntime');
+    return importOriginal();
+});
 
 installDomShims();
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -1581,7 +1586,7 @@ describe('RichEditor', () => {
         it('loads each library only for its own prop', async () => {
             loaded.clear();
             const first = await mountWithPresets({ value: '', tables: true });
-            expect([...loaded].sort()).toEqual(['@tiptap/extension-table']);
+            expect([...loaded].sort()).toEqual(['./presetRuntime', '@tiptap/extension-table']);
             first.unmount();
             loaded.clear();
             await mountWithPresets({ value: '', mentions: PRESETS.mentions });
@@ -1659,6 +1664,8 @@ describe('RichEditor', () => {
                 value: '',
                 features: ['bold', 'link'],
                 ...PRESETS,
+                // Every source is let through the paste, so the schema's own rule is read.
+                allowImageSrc: () => true,
             });
             const editor = editorOf(handle);
             act(() => {

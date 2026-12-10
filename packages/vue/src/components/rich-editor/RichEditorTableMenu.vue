@@ -20,7 +20,7 @@ import {
     MenuTrigger,
     menuLabelClass,
 } from '../menu';
-import { TABLE_GRID, TABLE_DEFAULT, headerRowOn } from './tableMenu';
+import { TABLE_GRID, TABLE_DEFAULT, headerRowOn, tableCan, tableChain } from './tableMenu';
 
 /**
  * The rich editor's table menu, private to the family: one toolbar button that opens the shipped
@@ -55,7 +55,7 @@ const pointed = ref<[number, number] | undefined>();
 const state = computed(() => {
     void props.transactions;
     const editor = props.editor;
-    const can = editor?.can();
+    const can = editor === undefined ? undefined : tableCan(editor);
     return {
         insert: can?.insertTable(TABLE_DEFAULT) ?? false,
         rowAbove: can?.addRowBefore() ?? false,
@@ -78,7 +78,7 @@ function run(command: (editor: Editor) => void): void {
 
 function insert(columns: number, rows: number): void {
     run((editor) =>
-        editor.chain().focus().insertTable({ cols: columns, rows, withHeaderRow: true }).run(),
+        tableChain(editor).insertTable({ cols: columns, rows, withHeaderRow: true }).run(),
     );
 }
 
@@ -107,9 +107,9 @@ const isOn = (columns: number, rows: number) =>
                 <TableIcon />
             </Button>
         </MenuTrigger>
+        <!-- Named by its trigger, as the React twin's is: a label of its own would say it twice. -->
         <MenuContent
             align="start"
-            :aria-label="labels.editorTable"
             data-testid="rich-editor-table-menu"
             @close-auto-focus="returnFocus"
         >
@@ -157,17 +157,17 @@ const isOn = (columns: number, rows: number) =>
                 <MenuLabel :class="menuLabelClass">{{ labels.editorTableRows }}</MenuLabel>
                 <MenuItem
                     :disabled="!state.rowAbove"
-                    @select="run((editor) => editor.chain().focus().addRowBefore().run())"
+                    @select="run((editor) => tableChain(editor).addRowBefore().run())"
                     >{{ labels.editorTableRowAbove }}</MenuItem
                 >
                 <MenuItem
                     :disabled="!state.rowBelow"
-                    @select="run((editor) => editor.chain().focus().addRowAfter().run())"
+                    @select="run((editor) => tableChain(editor).addRowAfter().run())"
                     >{{ labels.editorTableRowBelow }}</MenuItem
                 >
                 <MenuItem
                     :disabled="!state.rowDelete"
-                    @select="run((editor) => editor.chain().focus().deleteRow().run())"
+                    @select="run((editor) => tableChain(editor).deleteRow().run())"
                     >{{ labels.editorTableRowDelete }}</MenuItem
                 >
             </MenuGroup>
@@ -176,17 +176,17 @@ const isOn = (columns: number, rows: number) =>
                 <MenuLabel :class="menuLabelClass">{{ labels.editorTableColumns }}</MenuLabel>
                 <MenuItem
                     :disabled="!state.columnBefore"
-                    @select="run((editor) => editor.chain().focus().addColumnBefore().run())"
+                    @select="run((editor) => tableChain(editor).addColumnBefore().run())"
                     >{{ labels.editorTableColumnBefore }}</MenuItem
                 >
                 <MenuItem
                     :disabled="!state.columnAfter"
-                    @select="run((editor) => editor.chain().focus().addColumnAfter().run())"
+                    @select="run((editor) => tableChain(editor).addColumnAfter().run())"
                     >{{ labels.editorTableColumnAfter }}</MenuItem
                 >
                 <MenuItem
                     :disabled="!state.columnDelete"
-                    @select="run((editor) => editor.chain().focus().deleteColumn().run())"
+                    @select="run((editor) => tableChain(editor).deleteColumn().run())"
                     >{{ labels.editorTableColumnDelete }}</MenuItem
                 >
             </MenuGroup>
@@ -194,12 +194,12 @@ const isOn = (columns: number, rows: number) =>
             <MenuCheckboxItem
                 :model-value="state.headerOn"
                 :disabled="!state.header"
-                @select="run((editor) => editor.chain().focus().toggleHeaderRow().run())"
+                @select="run((editor) => tableChain(editor).toggleHeaderRow().run())"
                 >{{ labels.editorTableHeaderRow }}</MenuCheckboxItem
             >
             <MenuItem
                 :disabled="!state.remove"
-                @select="run((editor) => editor.chain().focus().deleteTable().run())"
+                @select="run((editor) => tableChain(editor).deleteTable().run())"
                 >{{ labels.editorTableDelete }}</MenuItem
             >
         </MenuContent>

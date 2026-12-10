@@ -1,6 +1,8 @@
 import type { Editor } from '@tiptap/vue-3';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, ref, shallowRef } from 'vue';
+import { Dialog } from '../dialog';
 import RichEditor from './RichEditor.vue';
 import RichEditorMentionList from './RichEditorMentionList.vue';
 import type { RichEditorMentionItem } from './presets';
@@ -219,5 +221,192 @@ describe('RichEditorMentionList', () => {
         await key(editor, 'Backspace');
         expect(editor.getHTML()).not.toContain('mention');
         expect(editor.getText()).not.toContain('@');
+    });
+
+    describe('its size and its place', () => {
+        it('is 256px wide, placed without being hidden, and scrolls its rows', async () => {
+            const wrapper = await mountEditor(async () => PEOPLE);
+            await type(editorOf(wrapper), '@m');
+            const panel = document.body.querySelector<HTMLElement>(
+                '[data-slot="rich-editor-mention-list"]',
+            )!;
+            // The plugin's own placing writes `width: max-content` and hides the panel until it
+            // is measured; the list places itself and keeps its 256px.
+            expect(panel.style.width).not.toBe('max-content');
+            expect(panel.style.visibility).not.toBe('hidden');
+            expect(panel.className.split(' ')).toEqual(expect.arrayContaining(['w-64', 'min-w-0']));
+            expect(list()!.className.split(' ')).toEqual(
+                expect.arrayContaining(['max-h-64', 'overflow-y-auto']),
+            );
+        });
+
+        it('keeps the active row in view', async () => {
+            const seen: string[] = [];
+            const proto = Element.prototype as { scrollIntoView?: unknown };
+            const before = proto.scrollIntoView;
+            proto.scrollIntoView = function (this: Element) {
+                seen.push(this.id);
+            };
+            try {
+                const wrapper = await mountEditor(async () => PEOPLE);
+                const editor = editorOf(wrapper);
+                await type(editor, '@ma');
+                await key(editor, 'ArrowDown');
+                await key(editor, 'ArrowDown');
+                expect(seen.at(-1)).toBe(options()[2]?.id);
+            } finally {
+                proto.scrollIntoView = before;
+            }
+        });
+    });
+
+    describe('a newer query', () => {
+        function deferred<T>() {
+            let resolve!: (value: T) => void;
+            const promise = new Promise<T>((yes) => {
+                resolve = yes;
+            });
+            return { promise, resolve };
+        }
+
+        it('inserts nothing from the older answer while the newer one is awaited', async () => {
+            const answers = new Map<
+                string,
+                ReturnType<typeof deferred<readonly RichEditorMentionItem[]>>
+            >();
+            const wrapper = await mountEditor((query) => {
+                const answer = deferred<readonly RichEditorMentionItem[]>();
+                answers.set(query, answer);
+                return answer.promise;
+            });
+            const editor = editorOf(wrapper);
+            await type(editor, '@j');
+            answers.get('j')!.resolve(PEOPLE);
+            await settle();
+            expect(options()).toHaveLength(3);
+            await type(editor, 'o');
+            // The rows are still the older query's, and the list says it is busy.
+            expect(list()?.getAttribute('aria-busy')).toBe('true');
+            await key(editor, 'Enter');
+            options()[0]?.click();
+            await settle();
+            expect(editor.getHTML()).not.toContain('data-type="mention"');
+            answers.get('jo')!.resolve(PEOPLE.slice(0, 1));
+            await settle();
+            expect(list()?.hasAttribute('aria-busy')).toBe(false);
+            await key(editor, 'Enter');
+            expect(editor.getHTML()).toContain('data-id="jb"');
+        });
+
+        it('draws the newer answer when the older one arrives after it', async () => {
+            const answers = new Map<
+                string,
+                ReturnType<typeof deferred<readonly RichEditorMentionItem[]>>
+            >();
+            const wrapper = await mountEditor((query) => {
+                const answer = deferred<readonly RichEditorMentionItem[]>();
+                answers.set(query, answer);
+                return answer.promise;
+            });
+            const editor = editorOf(wrapper);
+            await type(editor, '@m');
+            await type(editor, 'v');
+            answers.get('mv')!.resolve([PEOPLE[2]!]);
+            await settle();
+            answers.get('m')!.resolve(PEOPLE);
+            await settle();
+            expect(options().map((row) => row.textContent?.trim())).toEqual(['MVMarek Vogel']);
+        });
+
+        it('draws the newer answer when the older one arrives first', async () => {
+            const answers = new Map<
+                string,
+                ReturnType<typeof deferred<readonly RichEditorMentionItem[]>>
+            >();
+            const wrapper = await mountEditor((query) => {
+                const answer = deferred<readonly RichEditorMentionItem[]>();
+                answers.set(query, answer);
+                return answer.promise;
+            });
+            const editor = editorOf(wrapper);
+            await type(editor, '@m');
+            await type(editor, 'v');
+            answers.get('m')!.resolve(PEOPLE);
+            await settle();
+            answers.get('mv')!.resolve([PEOPLE[2]!]);
+            await settle();
+            expect(options().map((row) => row.textContent?.trim())).toEqual(['MVMarek Vogel']);
+        });
+    });
+
+    describe('inside a modal Dialog', () => {
+        async function mountInDialog() {
+            const open = ref(true);
+            const inner = shallowRef<{ editor: Editor | undefined } | null>(null);
+            const Host = defineComponent({
+                setup() {
+                    return () =>
+                        h(
+                            Dialog,
+                            {
+                                open: open.value,
+                                title: 'Job 1042',
+                                'onUpdate:open': (next: boolean) => (open.value = next),
+                            },
+                            () =>
+                                h(RichEditor, {
+                                    ref: inner,
+                                    modelValue: '<p></p>',
+                                    mentions: { items: async () => PEOPLE },
+                                }),
+                        );
+                },
+            });
+            const wrapper = mount(Host, { attachTo: document.body });
+            mounted.push(wrapper);
+            for (let tries = 0; tries < 40 && inner.value?.editor === undefined; tries += 1) {
+                await settle();
+            }
+            return { open, editor: inner.value!.editor! };
+        }
+
+        function escapeOn(target: Element): void {
+            target.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+            );
+        }
+
+        it('closes the list and keeps the dialog on one Escape, and closes it on the next', async () => {
+            const { open, editor } = await mountInDialog();
+            await type(editor, '@jo');
+            expect(list()).not.toBeNull();
+            escapeOn(editor.view.dom);
+            await flushPromises();
+            await settle();
+            expect(list()).toBeNull();
+            expect(open.value).toBe(true);
+            escapeOn(editor.view.dom);
+            await flushPromises();
+            await settle();
+            expect(open.value).toBe(false);
+        });
+
+        it('takes a press on a row, which inserts it and keeps the dialog', async () => {
+            const { open, editor } = await mountInDialog();
+            await type(editor, '@m');
+            const panel = document.body.querySelector<HTMLElement>(
+                '[data-slot="rich-editor-mention-list"]',
+            )!;
+            // The modal dialog takes the pointer off the body; the list takes it back.
+            expect(panel.classList.contains('pointer-events-auto')).toBe(true);
+            const row = options()[1]!;
+            row.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+            row.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+            row.click();
+            await flushPromises();
+            await settle();
+            expect(editor.getHTML()).toContain('data-id="ml"');
+            expect(open.value).toBe(true);
+        });
     });
 });

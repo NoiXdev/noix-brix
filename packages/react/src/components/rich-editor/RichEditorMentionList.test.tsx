@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import { act, cleanup, render } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
+import { Dialog } from '../dialog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 import { RichEditor } from './RichEditor';
@@ -224,5 +225,179 @@ describe('RichEditorMentionList', () => {
         expect(document.body.querySelectorAll('[role="listbox"]')).toHaveLength(1);
         await key(editor, 'Enter');
         expect(editor.getHTML()).toContain('data-id="jb"');
+    });
+
+    describe('its size and its place', () => {
+        it('is 256px wide, placed without being hidden, and scrolls its rows', async () => {
+            const { editor } = await mountEditor(async () => PEOPLE);
+            await type(editor, '@m');
+            const panel = document.body.querySelector<HTMLElement>(
+                '[data-slot="rich-editor-mention-list"]',
+            )!;
+            // The plugin's own placing writes `width: max-content` and hides the panel until it
+            // is measured; the list places itself and keeps its 256px.
+            expect(panel.style.width).not.toBe('max-content');
+            expect(panel.style.visibility).not.toBe('hidden');
+            expect(panel.className.split(' ')).toEqual(expect.arrayContaining(['w-64', 'min-w-0']));
+            expect(list()!.className.split(' ')).toEqual(
+                expect.arrayContaining(['max-h-64', 'overflow-y-auto']),
+            );
+        });
+
+        it('keeps the active row in view', async () => {
+            const seen: string[] = [];
+            const proto = Element.prototype as { scrollIntoView?: unknown };
+            const before = proto.scrollIntoView;
+            proto.scrollIntoView = function (this: Element) {
+                seen.push(this.id);
+            };
+            try {
+                const { editor } = await mountEditor(async () => PEOPLE);
+                await type(editor, '@ma');
+                await key(editor, 'ArrowDown');
+                await key(editor, 'ArrowDown');
+                expect(seen.at(-1)).toBe(options()[2]?.id);
+            } finally {
+                proto.scrollIntoView = before;
+            }
+        });
+    });
+
+    describe('a newer query', () => {
+        type Answer = {
+            promise: Promise<readonly RichEditorMentionItem[]>;
+            resolve: (items: readonly RichEditorMentionItem[]) => void;
+        };
+        function answering() {
+            const answers = new Map<string, Answer>();
+            const items: Items = (query) => {
+                let resolve!: Answer['resolve'];
+                const promise = new Promise<readonly RichEditorMentionItem[]>((yes) => {
+                    resolve = yes;
+                });
+                answers.set(query, { promise, resolve });
+                return promise;
+            };
+            const answer = async (query: string, rows: readonly RichEditorMentionItem[]) => {
+                await act(async () => answers.get(query)!.resolve(rows));
+                await settle();
+            };
+            return { items, answer };
+        }
+
+        it('inserts nothing from the older answer while the newer one is awaited', async () => {
+            const { items, answer } = answering();
+            const { editor } = await mountEditor(items);
+            await type(editor, '@j');
+            await answer('j', PEOPLE);
+            expect(options()).toHaveLength(3);
+            await type(editor, 'o');
+            // The rows are still the older query's, and the list says it is busy.
+            expect(list()?.getAttribute('aria-busy')).toBe('true');
+            await key(editor, 'Enter');
+            act(() => options()[0]?.click());
+            await settle();
+            expect(editor.getHTML()).not.toContain('data-type="mention"');
+            await answer('jo', PEOPLE.slice(0, 1));
+            expect(list()?.hasAttribute('aria-busy')).toBe(false);
+            await key(editor, 'Enter');
+            expect(editor.getHTML()).toContain('data-id="jb"');
+        });
+
+        it('draws the newer answer when the older one arrives after it', async () => {
+            const { items, answer } = answering();
+            const { editor } = await mountEditor(items);
+            await type(editor, '@m');
+            await type(editor, 'v');
+            await answer('mv', [PEOPLE[2]!]);
+            await answer('m', PEOPLE);
+            expect(options().map((row) => row.textContent?.trim())).toEqual(['MVMarek Vogel']);
+        });
+
+        it('draws the newer answer when the older one arrives first', async () => {
+            const { items, answer } = answering();
+            const { editor } = await mountEditor(items);
+            await type(editor, '@m');
+            await type(editor, 'v');
+            await answer('m', PEOPLE);
+            await answer('mv', [PEOPLE[2]!]);
+            expect(options().map((row) => row.textContent?.trim())).toEqual(['MVMarek Vogel']);
+        });
+    });
+
+    describe('inside a modal Dialog', () => {
+        async function mountInDialog() {
+            const asked: boolean[] = [];
+            const handle: { current: Handle | null } = { current: null };
+            function Host() {
+                const [open, setOpen] = useState(true);
+                return (
+                    <Dialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            asked.push(next);
+                            setOpen(next);
+                        }}
+                        title="Job 1042"
+                    >
+                        <RichEditor
+                            ref={handle as never}
+                            defaultValue="<p></p>"
+                            mentions={{ items: async () => PEOPLE }}
+                        />
+                    </Dialog>
+                );
+            }
+            render(<Host />);
+            for (let tries = 0; tries < 40 && handle.current?.editor == null; tries += 1) {
+                await settle();
+            }
+            return { asked, editor: handle.current!.editor! };
+        }
+
+        async function escapeOn(target: Element) {
+            await act(async () => {
+                target.dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key: 'Escape',
+                        bubbles: true,
+                        cancelable: true,
+                    }),
+                );
+            });
+            await settle();
+        }
+
+        it('closes the list and keeps the dialog on one Escape, and closes it on the next', async () => {
+            const { asked, editor } = await mountInDialog();
+            await type(editor, '@jo');
+            expect(list()).not.toBeNull();
+            await escapeOn(editor.view.dom);
+            expect(list()).toBeNull();
+            expect(asked).toEqual([]);
+            await escapeOn(editor.view.dom);
+            expect(asked).toEqual([false]);
+        });
+
+        it('takes a press on a row, which inserts it and keeps the dialog', async () => {
+            const { asked, editor } = await mountInDialog();
+            await type(editor, '@m');
+            const panel = document.body.querySelector<HTMLElement>(
+                '[data-slot="rich-editor-mention-list"]',
+            )!;
+            // The modal dialog takes the pointer off the body; the list takes it back.
+            expect(panel.classList.contains('pointer-events-auto')).toBe(true);
+            const row = options()[1]!;
+            await act(async () => {
+                row.dispatchEvent(
+                    new PointerEvent('pointerdown', { bubbles: true, cancelable: true }),
+                );
+                row.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+                row.click();
+            });
+            await settle();
+            expect(editor.getHTML()).toContain('data-id="ml"');
+            expect(asked).toEqual([]);
+        });
     });
 });

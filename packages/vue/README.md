@@ -74,6 +74,29 @@ Its panel is positioned inside the component rather than teleported, so an
 ancestor with `overflow: hidden` clips it — `Card` is one. Pass
 `overflow-visible` on the ancestor, or use `layout="rows"`, which has no panel.
 
+## Families behind their own path
+
+A family that carries a third-party library is not in the root barrel, and its library is an
+optional peer dependency you install only if you import that path. The rich editor is one:
+
+```bash
+pnpm add @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-link
+```
+
+```vue
+<script setup lang="ts">
+import { RichEditor } from '@noix-dev/brix-vue/rich-editor';
+</script>
+```
+
+Its three presets are opt-in and each needs packages of its own, which are optional peers too.
+Install only those of the presets you give: `mentions` needs `@tiptap/extension-mention`,
+`@tiptap/suggestion` and `@tiptap/pm`, with `@floating-ui/dom`, which `@tiptap/suggestion`
+declares as a peer of its own; `tables` needs `@tiptap/extension-table`; `upload` needs
+`@tiptap/extension-image` and `@tiptap/pm`. An editor given none of them loads none, and its
+bundle carries none of the presets' code. A preset whose packages are missing leaves the editor
+without the presets, reports it with `console.error` and emits `preset-error`.
+
 ## Repository
 
 <https://github.com/NoiXdev/noix-brix> — MIT.

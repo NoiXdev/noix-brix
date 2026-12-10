@@ -1,0 +1,303 @@
+import { isAllowedUri } from '@tiptap/extension-link';
+import type { AnyExtension, Editor } from '@tiptap/core';
+import {
+    clampSpan,
+    createMentionBridge,
+    isAllowedSource,
+    type RichEditorMentions,
+} from './presets';
+import type { PmModules } from './richEditorUpload';
+
+/**
+ * The rich editor's three presets at run time, private to the family: the one place their
+ * libraries are reached, with the upload block, the mention list and the table menu.
+ *
+ * **THE EDITOR REACHES THIS FILE ONLY BY `import()`, AND ONLY WHEN A PRESET IS GIVEN.** So an
+ * editor given none of them carries none of what is here in its bundle, the list, the table menu
+ * and the menu family it draws included. Inside, each library is loaded by `import()` for its own
+ * prop: `@tiptap/extension-mention` and `@tiptap/suggestion` for `mentions`,
+ * `@tiptap/extension-table` for `tables`, `@tiptap/extension-image` and `@tiptap/pm` for `upload`
+ * (and `@tiptap/pm` for `mentions`, whose combobox state is a plugin).
+ *
+ * **NO TYPE IS READ FROM THOSE LIBRARIES.** A consumer's type check reads this file whether or not
+ * a preset is given, and it resolves every `import()` it sees; a library the consumer did not
+ * install would be a type error in their own check. So each of those `import()` lines carries a
+ * `@ts-ignore` (an expectation would fail where the library IS installed, as it is here), and what
+ * it returns is read through the shapes below.
+ *
+ * **THE ALLOWLIST HOLDS FOR EVERY NODE ADDED HERE, WITH OR WITHOUT `features`.** A mention keeps
+ * its `id` and `label`; a picture its `src` and `alt`, the `src` held to the link's schemes; a
+ * table cell its `colspan` and `rowspan`, each clamped to `1`-`MAX_SPAN`; a table and a row keep
+ * nothing, and a table is written as `<table><tbody>` with no `style` and no `colgroup`. These
+ * nodes are new, so no stored document relies on an attribute the library would have kept.
+ *
+ * **A TABLE SCROLLS SIDEWAYS IN ITS OWN BOX**, drawn in the editing view only (a node view), so a
+ * wide table does not run under the editor's clipped edge and a saved text carries no wrapper.
+ * The box is `p-1 -m-1`, the 4px a focus ring and its gap need inside anything that scrolls.
+ *
+ * **TAB WALKS THE CELLS AND LEAVES AT THE END.** Tab and Shift+Tab move to the next and previous
+ * cell; in the last cell (or the first, going back) they do nothing here, so the browser moves
+ * the focus out of the editor. The library adds a row instead, which traps a keyboard user in a
+ * table that grows with every press.
+ */
+
+export { createUploadController } from './richEditorUpload';
+export { RichEditorMentionList } from './RichEditorMentionList';
+export { RichEditorTableMenu } from './RichEditorTableMenu';
+
+/** What `loadPresets` builds from. */
+export interface PresetInputs {
+    mentions?: RichEditorMentions;
+    mentionBridge?: ReturnType<typeof createMentionBridge>;
+    tables: boolean;
+    upload?: {
+        /** The upload plugin, given the loaded `@tiptap/pm` modules and the source check. */
+        plugin: (pm: PmModules, allowed: (src: unknown) => boolean) => unknown;
+    };
+}
+
+/** The utilities a dotted query wears while the list is open, on the plugin's own decoration. */
+export const mentionQueryClass =
+    'decoration-muted-foreground underline decoration-dotted underline-offset-3';
+
+/** The box a table scrolls in: the 4px a focus ring needs, given back by the negative margin. */
+export const tableScrollClass = '-m-1 overflow-x-auto p-1';
+
+/** A library node, as far as this file reads it: extended, and the result configured. */
+interface Extendable {
+    extend(config: object): Extended;
+}
+type Extended = AnyExtension & { configure(options: object): AnyExtension };
+
+/** A node as a view draws it. */
+interface ViewNode {
+    type: unknown;
+}
+
+type Parent = { parent: (() => object) | null | undefined };
+
+/** Only the named attributes of a node's parent's, so a library release adds none. */
+function keep(all: object, names: readonly string[]): Record<string, object> {
+    return Object.fromEntries(
+        Object.entries(all).filter(([name]) => names.includes(name)),
+    ) as Record<string, object>;
+}
+
+/** The table's view: the table in a box of its own that scrolls sideways. */
+function tableView({ node }: { node: ViewNode }) {
+    const dom = document.createElement('div');
+    dom.dataset.slot = 'rich-editor-table-scroll';
+    dom.className = tableScrollClass;
+    const table = document.createElement('table');
+    const body = document.createElement('tbody');
+    table.append(body);
+    dom.append(table);
+    return {
+        dom,
+        contentDOM: body,
+        update: (next: ViewNode) => next.type === node.type,
+    };
+}
+
+/** The `@tiptap/pm` modules, loaded once per build that needs them. */
+async function loadPm(): Promise<PmModules> {
+    const [state, view] = await Promise.all([
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- see the file's docblock
+        // @ts-ignore: an optional peer, which a consumer's type check may not resolve
+        import('@tiptap/pm/state'),
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- see the file's docblock
+        // @ts-ignore: an optional peer, which a consumer's type check may not resolve
+        import('@tiptap/pm/view'),
+    ]);
+    return { state, view } as unknown as PmModules;
+}
+
+/**
+ * The extensions the three presets add, in a fixed order, each library loaded only for its prop.
+ * `Extension` is the editor library's own, handed in so this file reaches it through the family's
+ * import rather than a second one. Rejects when a library cannot be loaded.
+ */
+export async function loadPresets(
+    inputs: PresetInputs,
+    Extension: { create: (config: Record<string, unknown>) => AnyExtension },
+): Promise<AnyExtension[]> {
+    const added: AnyExtension[] = [];
+    const pm =
+        inputs.upload !== undefined || inputs.mentions !== undefined ? await loadPm() : undefined;
+
+    if (inputs.mentions !== undefined && inputs.mentionBridge !== undefined && pm !== undefined) {
+        const bridge = inputs.mentionBridge;
+        const { items } = inputs.mentions;
+        const trigger = inputs.mentions.trigger ?? '@';
+        // A key of the family's own, so the bridge can close the list as Escape does.
+        const pluginKey = new pm.state.PluginKey('brixMention');
+        bridge.setPluginKey(pluginKey);
+        const { Mention } = (await import(
+            // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- see the file's docblock
+            // @ts-ignore: an optional peer, which a consumer's type check may not resolve
+            '@tiptap/extension-mention'
+        )) as unknown as { Mention: Extendable };
+        added.push(
+            Mention.extend({
+                addAttributes(this: Parent) {
+                    return keep(this.parent?.() ?? {}, ['id', 'label']);
+                },
+                renderHTML({ node }: { node: { attrs: Record<string, unknown> } }) {
+                    const label = String(node.attrs.label ?? node.attrs.id ?? '');
+                    return [
+                        'span',
+                        {
+                            'data-type': 'mention',
+                            ...(node.attrs.id ? { 'data-id': String(node.attrs.id) } : {}),
+                            ...(node.attrs.label ? { 'data-label': label } : {}),
+                        },
+                        `${trigger}${label}`,
+                    ];
+                },
+                renderText({ node }: { node: { attrs: Record<string, unknown> } }) {
+                    return `${trigger}${String(node.attrs.label ?? node.attrs.id ?? '')}`;
+                },
+            }).configure({
+                deleteTriggerWithBackspace: true,
+                suggestion: {
+                    char: trigger,
+                    pluginKey,
+                    decorationClass: mentionQueryClass,
+                    items: async ({ query, signal }: { query: string; signal: AbortSignal }) => [
+                        ...(await items(query, { signal })),
+                    ],
+                    render: bridge.renderer,
+                    // The list is drawn by the family and placed by `mount`; a press outside the
+                    // text and the list closes it, as the plugin does by default.
+                },
+            }),
+            Extension.create({
+                name: 'brixMentionAria',
+                addProseMirrorPlugins() {
+                    return [
+                        new pm.state.Plugin({
+                            props: { attributes: () => bridge.attributes() },
+                        }),
+                    ];
+                },
+            }),
+        );
+    }
+
+    if (inputs.tables) {
+        const tableModule = (await import(
+            // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- see the file's docblock
+            // @ts-ignore: an optional peer, which a consumer's type check may not resolve
+            '@tiptap/extension-table'
+        )) as unknown as Record<'Table' | 'TableRow' | 'TableHeader' | 'TableCell', Extendable>;
+        const cell = (base: Extendable) =>
+            base.extend({
+                addAttributes(this: Parent) {
+                    const parent = keep(this.parent?.() ?? {}, ['colspan', 'rowspan']);
+                    return {
+                        ...parent,
+                        colspan: {
+                            ...parent.colspan,
+                            parseHTML: (element: HTMLElement) =>
+                                clampSpan(element.getAttribute('colspan')),
+                        },
+                        rowspan: {
+                            ...parent.rowspan,
+                            parseHTML: (element: HTMLElement) =>
+                                clampSpan(element.getAttribute('rowspan')),
+                        },
+                    };
+                },
+            });
+        added.push(
+            tableModule.Table.extend({
+                addAttributes() {
+                    return {};
+                },
+                // No `colgroup` and no `style`: no column has a width to write.
+                renderHTML() {
+                    return ['table', {}, ['tbody', 0]];
+                },
+                addNodeView() {
+                    return tableView;
+                },
+                addKeyboardShortcuts(this: {
+                    parent?: () => Record<string, () => boolean>;
+                    editor: Editor;
+                }) {
+                    // Read when the key is pressed: the commands are bound to the state of the
+                    // moment they are read.
+                    const commands = () =>
+                        this.editor.commands as unknown as Record<
+                            'goToNextCell' | 'goToPreviousCell',
+                            () => boolean
+                        >;
+                    return {
+                        ...this.parent?.(),
+                        Tab: () => commands().goToNextCell(),
+                        'Shift-Tab': () => commands().goToPreviousCell(),
+                    };
+                },
+            }).configure({ resizable: false }),
+            tableModule.TableRow.extend({
+                addAttributes() {
+                    return {};
+                },
+            }),
+            cell(tableModule.TableHeader),
+            cell(tableModule.TableCell),
+        );
+    }
+
+    if (inputs.upload !== undefined && pm !== undefined) {
+        const { Image } = (await import(
+            // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- see the file's docblock
+            // @ts-ignore: an optional peer, which a consumer's type check may not resolve
+            '@tiptap/extension-image'
+        )) as unknown as { Image: Extendable };
+        const allowed = (src: unknown) => isAllowedSource(src, (uri) => isAllowedUri(uri));
+        const plugin = inputs.upload.plugin(pm, allowed);
+        added.push(
+            Image.extend({
+                addAttributes(this: Parent) {
+                    const parent = keep(this.parent?.() ?? {}, ['src', 'alt']);
+                    return {
+                        ...parent,
+                        src: {
+                            ...parent.src,
+                            parseHTML: (element: HTMLElement) => {
+                                const src = element.getAttribute('src');
+                                return allowed(src) ? src : null;
+                            },
+                            renderHTML: (attributes: Record<string, unknown>) =>
+                                allowed(attributes.src) ? { src: attributes.src } : {},
+                        },
+                    };
+                },
+                // A picture without an allowed source is not a picture: the rule refuses it.
+                parseHTML() {
+                    return [
+                        {
+                            tag: 'img[src]',
+                            getAttrs: (element: HTMLElement) =>
+                                allowed(element.getAttribute('src')) ? null : false,
+                        },
+                    ];
+                },
+                // The library turns `![alt](src)` typed in the text into a picture; this editor
+                // takes pictures from its upload only.
+                addInputRules() {
+                    return [];
+                },
+            }).configure({ inline: false, allowBase64: false, resize: false }),
+            Extension.create({
+                name: 'brixUpload',
+                addProseMirrorPlugins() {
+                    return [plugin];
+                },
+            }),
+        );
+    }
+
+    return added;
+}

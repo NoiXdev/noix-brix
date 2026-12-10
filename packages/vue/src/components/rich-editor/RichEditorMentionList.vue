@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatLabel } from '@noix-dev/brix-core';
-import { computed, onBeforeUnmount, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, shallowRef, watch } from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { menuItemHintClass, menuPanelClass, menuRowClass } from '../menu/menuClasses';
@@ -19,7 +19,15 @@ import { initialsOf, type MentionBridge, type MentionListState, optionId } from 
  * in the text (`mousedown` is cancelled) and inserts the row; moving the pointer highlights it.
  *
  * The suggestion plugin places the panel at the caret's rectangle (Floating UI), so the panel is
- * teleported to the body and handed to it once drawn.
+ * teleported to the body and handed to it once drawn. It is 256px wide whatever its rows hold, and
+ * its rows scroll inside 16rem, keeping the active one in view. Over a modal `Dialog` it takes the
+ * pointer back (`pointer-events-auto`: the dialog takes it off the body), at the menu's layer, and
+ * marks itself as a layer of the overlay engine's (`data-dismissable-layer`): one drawn after the
+ * dialog's own counts as inside it, so a press on a row does not dismiss the dialog around the
+ * editor. The engine reads the attribute only; the list joins none of its stacks.
+ *
+ * While a newer query is answered the rows are the older one's: the list says it is busy
+ * (`aria-busy`), and neither a key nor a press inserts one of them.
  *
  * The count is announced through `announce`, once when the list opens and again when its count
  * changes, never per row.
@@ -42,6 +50,18 @@ onBeforeUnmount(() => {
 });
 
 const count = computed(() => (state.value.open ? state.value.items.length : 0));
+
+// The active row stays in view as the arrows walk past the scrolled edge.
+watch(
+    () => [state.value.open, state.value.active] as const,
+    async ([open, active]) => {
+        if (!open) return;
+        await nextTick();
+        document
+            .getElementById(optionId(props.bridge.listId, active))
+            ?.scrollIntoView?.({ block: 'nearest' });
+    },
+);
 watch(count, (next) => {
     if (next > 0) props.announce(formatLabel(labels.value.editorMentionCount, { count: next }));
 });
@@ -58,9 +78,16 @@ function place(element: unknown): void {
             v-if="state.open"
             :ref="place"
             data-slot="rich-editor-mention-list"
-            :class="cn(menuPanelClass, 'absolute top-0 left-0 w-64 min-w-0')"
+            data-dismissable-layer
+            :class="cn(menuPanelClass, 'pointer-events-auto absolute top-0 left-0 w-64 min-w-0')"
         >
-            <div :id="props.bridge.listId" role="listbox" :aria-label="labels.editorMentionList">
+            <div
+                :id="props.bridge.listId"
+                role="listbox"
+                :aria-label="labels.editorMentionList"
+                :aria-busy="state.busy ? 'true' : undefined"
+                class="max-h-64 overflow-y-auto"
+            >
                 <div
                     v-for="(item, index) in state.items"
                     :id="optionId(props.bridge.listId, index)"
