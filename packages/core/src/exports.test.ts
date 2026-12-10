@@ -41,6 +41,7 @@ describe('package exports', () => {
     it('offers the stored text container’s enhancement from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.enhanceProse).toBe('function');
+        expect(typeof barrel.enhanceProseTable).toBe('function');
     });
 
     it('offers the panel arrow-key helpers from the barrel', async () => {

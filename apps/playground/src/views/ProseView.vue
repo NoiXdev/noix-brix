@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Card, CardContent, FormField, Input, Prose } from '@noix-dev/brix-vue';
+import { Button, Card, CardContent, FormField, Input, Prose, ProseTable } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -58,7 +58,7 @@ const narrow = [
             </DemoBlock>
             <DemoBlock
                 title="On the page"
-                note="The same container with no card, its content as the default slot. The link is the editor's --primary, underlined, and keeps the browser's behaviour."
+                note="The same container with no card, its content as the default slot. The link is the editor's --primary, underlined, and keeps the browser's behaviour. A table written in the slot goes in a ProseTable, its scroll box; Prose moves no node Vue placed, so a bare child table is drawn as a plain table."
             >
                 <Prose>
                     <h3>Customer note</h3>
@@ -70,6 +70,29 @@ const narrow = [
                         <li>Keep the old chain, she wants it back.</li>
                         <li>Quote before replacing the cassette.</li>
                     </ul>
+                    <ProseTable>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Part</th>
+                                    <th>Shelf</th>
+                                    <th>Price</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Chain, 11-speed</td>
+                                    <td>B2</td>
+                                    <td>£34.00</td>
+                                </tr>
+                                <tr>
+                                    <td>Cassette, 11–32</td>
+                                    <td>B4</td>
+                                    <td>£62.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </ProseTable>
                 </Prose>
             </DemoBlock>
         </template>

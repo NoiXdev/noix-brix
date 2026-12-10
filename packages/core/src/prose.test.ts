@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { enhanceProse, type ProseEnhancement } from './prose';
+import { enhanceProse, enhanceProseTable, type ProseEnhancement } from './prose';
 
-// The module's promises, from its docblock: a table not yet in a scroll box is put in one, and
-// nothing else in the content is moved or replaced; a heading offset writes `aria-level` and
+// The module's promises, from its docblock: with `wrapTables` (content that arrived as an HTML
+// string), a table not yet in a scroll box is put in one, and nothing else in the content is moved
+// or replaced; without it no node is moved at all; a heading offset writes `aria-level` and
 // `data-level` and takes back only what it wrote; a scroll box or a code block that overflows
 // inline is a named focus stop and one that fits is not; without a `ResizeObserver` nothing is
 // made a stop; every content change is read again.
 
 const LABELS = { tableLabel: 'Table', codeLabel: 'Code' };
+/** The options of content that arrived as an HTML string, which no framework tracks node by node. */
+const HTML = { ...LABELS, wrapTables: true };
 
 /** jsdom lays nothing out: each block's widths are set by hand. */
 function widths(element: Element, scroll: number, client: number): void {
@@ -18,9 +21,11 @@ function widths(element: Element, scroll: number, client: number): void {
 /** A `ResizeObserver` that records what it watches and reports when told to. */
 class FakeResizeObserver {
     static last: FakeResizeObserver | undefined;
+    static all: FakeResizeObserver[] = [];
     readonly watched = new Set<Element>();
     constructor(private readonly callback: ResizeObserverCallback) {
         FakeResizeObserver.last = this;
+        FakeResizeObserver.all.push(this);
     }
     observe(target: Element) {
         this.watched.add(target);
@@ -46,6 +51,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    FakeResizeObserver.all = [];
     enhancement?.destroy();
     enhancement = undefined;
     vi.unstubAllGlobals();
@@ -63,7 +69,7 @@ describe('enhanceProse', () => {
             root.innerHTML =
                 '<p>Spoke tension</p><table><tr><td>700c</td></tr></table><table><tr><td>29in</td></tr></table>';
             const [first, second] = root.querySelectorAll('table');
-            enhancement = enhanceProse(root, LABELS);
+            enhancement = enhanceProse(root, HTML);
 
             expect(wrappers()).toHaveLength(2);
             expect(wrappers()[0]?.firstElementChild).toBe(first);
@@ -79,15 +85,56 @@ describe('enhanceProse', () => {
             root.innerHTML =
                 '<div data-slot="prose-table"><table><tr><td>Hub</td></tr></table></div>';
             const before = root.innerHTML;
-            enhancement = enhanceProse(root, LABELS);
+            enhancement = enhanceProse(root, HTML);
             expect(root.innerHTML).toBe(before);
         });
 
         it('wraps a table the content gains later', async () => {
-            enhancement = enhanceProse(root, LABELS);
+            enhancement = enhanceProse(root, HTML);
             root.innerHTML = '<table><tr><td>Rim</td></tr></table>';
             await mutationsRead();
             expect(wrappers()).toHaveLength(1);
+        });
+
+        it('moves no node at all without wrapTables: a table stays where it is, unboxed', async () => {
+            root.innerHTML = '<p>Spoke tension</p><table><tr><td>700c</td></tr></table>';
+            const before = root.innerHTML;
+            enhancement = enhanceProse(root, LABELS);
+            expect(root.innerHTML).toBe(before);
+
+            root.append(root.ownerDocument.createElement('table'));
+            await mutationsRead();
+            expect(wrappers()).toHaveLength(0);
+            enhancement.update({ ...LABELS, wrapTables: false });
+            expect(wrappers()).toHaveLength(0);
+        });
+
+        it('leaves a box it did not make to that box, without wrapTables', () => {
+            root.innerHTML =
+                '<div data-slot="prose-table"><table><tr><td>Hub</td></tr></table></div>';
+            enhancement = enhanceProse(root, LABELS);
+            const box = wrappers()[0]!;
+            widths(box, 900, 320);
+            FakeResizeObserver.last?.report(box);
+            expect(box.hasAttribute('tabindex')).toBe(false);
+            expect(FakeResizeObserver.last?.watched.has(box)).toBe(false);
+        });
+
+        it('wraps a table once, whatever the number of passes', () => {
+            root.innerHTML = '<table><tr><td>Rim</td></tr></table>';
+            enhancement = enhanceProse(root, HTML);
+            enhancement.update(HTML);
+            enhancement.update(HTML);
+            // Read before any observer callback can run, and stop it: a pass that wrapped a boxed
+            // table again would wake itself for ever, so the count is taken with a hard stop.
+            const count = wrappers().length;
+            const nested = root.querySelectorAll(
+                '[data-slot="prose-table"] [data-slot="prose-table"]',
+            );
+            enhancement.destroy();
+            enhancement = undefined;
+            expect(count).toBe(1);
+            expect(nested).toHaveLength(0);
         });
     });
 
@@ -155,7 +202,7 @@ describe('enhanceProse', () => {
             root.innerHTML =
                 '<table><caption>Spoke tension</caption><tr><td>700c</td></tr></table><table><tr><td>29in</td></tr></table>';
             // The boxes exist once the enhancement has run; their widths are set, then reported.
-            enhancement = enhanceProse(root, LABELS);
+            enhancement = enhanceProse(root, HTML);
             const [captioned, plain] = wrappers();
             for (const box of [captioned, plain]) widths(box!, 900, 320);
             for (const box of [captioned, plain]) FakeResizeObserver.last?.report(box!);
@@ -203,13 +250,27 @@ describe('enhanceProse', () => {
 
         it('watches every block, and lets go of one that left the content', async () => {
             root.innerHTML = '<pre>a</pre><table><tr><td>b</td></tr></table>';
-            enhancement = enhanceProse(root, LABELS);
+            enhancement = enhanceProse(root, HTML);
             const watched = FakeResizeObserver.last!.watched;
-            expect([...watched].map((element) => element.tagName)).toEqual(['PRE', 'DIV']);
+            // Each block, and what is in it: a table can grow with no change to its box.
+            expect([...watched].map((element) => element.tagName)).toEqual(['PRE', 'DIV', 'TABLE']);
 
             root.innerHTML = '<p>Nothing to scroll</p>';
             await mutationsRead();
             expect(watched.size).toBe(0);
+        });
+
+        it('reads a box again when its table grows, with no change to the box', () => {
+            root.innerHTML = '<table><tr><td><img alt="Rim profile"></td></tr></table>';
+            enhancement = enhanceProse(root, HTML);
+            const box = wrappers()[0]!;
+            const table = box.querySelector('table')!;
+            expect(box.hasAttribute('tabindex')).toBe(false);
+            // The picture loads: the table is wider, the box keeps its size and reports nothing.
+            widths(box, 900, 320);
+            FakeResizeObserver.last?.report(table);
+            expect(box.getAttribute('tabindex')).toBe('0');
+            expect(box.getAttribute('aria-label')).toBe('Table');
         });
 
         it('renames a stop when the labels change', () => {
@@ -232,7 +293,7 @@ describe('enhanceProse', () => {
     });
 
     it('stops reading the content once destroyed', async () => {
-        enhancement = enhanceProse(root, { ...LABELS, headingOffset: 1 });
+        enhancement = enhanceProse(root, { ...HTML, headingOffset: 1 });
         enhancement.destroy();
         root.innerHTML = '<h1>Stand</h1><table><tr><td>Rim</td></tr></table>';
         await mutationsRead();
@@ -242,7 +303,87 @@ describe('enhanceProse', () => {
 
     it('adds no role and no attribute to the container itself', () => {
         root.innerHTML = '<h1>Stand</h1><pre>a</pre><table><tr><td>b</td></tr></table>';
-        enhancement = enhanceProse(root, { ...LABELS, headingOffset: 2 });
+        enhancement = enhanceProse(root, { ...HTML, headingOffset: 2 });
         expect([...root.attributes]).toEqual([]);
+    });
+});
+
+describe('enhanceProseTable', () => {
+    let box: HTMLElement;
+    let table: HTMLTableElement;
+    let stop: ReturnType<typeof enhanceProseTable> | undefined;
+
+    beforeEach(() => {
+        box = document.createElement('div');
+        box.innerHTML = '<table><tr><td>700c</td></tr></table>';
+        table = box.querySelector('table')!;
+        document.body.append(box);
+    });
+    afterEach(() => {
+        stop?.destroy();
+        stop = undefined;
+    });
+
+    it('makes the box a named stop only while its table overflows', () => {
+        stop = enhanceProseTable(box, { tableLabel: 'Table' });
+        expect(box.hasAttribute('tabindex')).toBe(false);
+        widths(box, 900, 320);
+        FakeResizeObserver.last?.report(box);
+        expect(box.getAttribute('tabindex')).toBe('0');
+        expect(box.getAttribute('role')).toBe('region');
+        expect(box.getAttribute('aria-label')).toBe('Table');
+        widths(box, 320, 320);
+        FakeResizeObserver.last?.report(box);
+        expect(box.hasAttribute('tabindex')).toBe(false);
+        expect(box.hasAttribute('role')).toBe(false);
+        expect(box.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('takes the caption for a name, and the label when there is none', () => {
+        widths(box, 900, 320);
+        stop = enhanceProseTable(box, { tableLabel: 'Table' });
+        expect(box.getAttribute('aria-label')).toBe('Table');
+        stop.update({ tableLabel: 'Tabelle' });
+        expect(box.getAttribute('aria-label')).toBe('Tabelle');
+        table.createCaption().textContent = 'Spoke tension';
+        stop.update({ tableLabel: 'Tabelle' });
+        expect(box.getAttribute('aria-label')).toBe('Spoke tension');
+    });
+
+    it('watches the table as well as the box, and a table that replaces it', async () => {
+        stop = enhanceProseTable(box, { tableLabel: 'Table' });
+        const watched = FakeResizeObserver.last!.watched;
+        expect(watched.has(box)).toBe(true);
+        expect(watched.has(table)).toBe(true);
+        widths(box, 900, 320);
+        FakeResizeObserver.last?.report(table);
+        expect(box.getAttribute('tabindex')).toBe('0');
+
+        const next = document.createElement('table');
+        table.replaceWith(next);
+        await mutationsRead();
+        expect(watched.has(table)).toBe(false);
+        expect(watched.has(next)).toBe(true);
+    });
+
+    it('moves nothing and adds nothing but the stop', () => {
+        const before = box.innerHTML;
+        widths(box, 900, 320);
+        stop = enhanceProseTable(box, { tableLabel: 'Table' });
+        expect(box.innerHTML).toBe(before);
+        expect(box.firstElementChild).toBe(table);
+    });
+
+    it('stops reading once destroyed, and makes nothing a stop without a ResizeObserver', () => {
+        stop = enhanceProseTable(box, { tableLabel: 'Table' });
+        const observer = FakeResizeObserver.last!;
+        stop.destroy();
+        expect(observer.watched.size).toBe(0);
+        stop = undefined;
+
+        vi.stubGlobal('ResizeObserver', undefined);
+        widths(box, 900, 320);
+        stop = enhanceProseTable(box, { tableLabel: 'Table' });
+        expect(box.hasAttribute('tabindex')).toBe(false);
     });
 });

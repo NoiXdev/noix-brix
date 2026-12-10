@@ -17,6 +17,10 @@ describe('the prose page', () => {
         expect(h1.getAttribute('aria-level')).toBe('2');
         expect(blocks[0]!.querySelectorAll('[data-slot="prose-table"] table')).toHaveLength(1);
         expect(blocks[1]!.querySelector('a')!.getAttribute('href')).toBe('tel:+442079460181');
+        // A child table in its ProseTable, which Prose left where React put it.
+        const box = blocks[1]!.querySelector('[data-slot="prose-table"]')!;
+        expect(box.parentElement).toBe(blocks[1]);
+        expect(box.querySelector('table th')!.textContent).toBe('Part');
         expect(blocks[2]!.textContent).toContain('stand set --gauge 1.0 --rim 700c');
     });
 });

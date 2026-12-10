@@ -108,6 +108,7 @@ describe('the root barrel', () => {
             'PinField',
             'PopoverPanel',
             'Prose',
+            'ProseTable',
             'RadioGroup',
             'Rating',
             'RecordAvatar',

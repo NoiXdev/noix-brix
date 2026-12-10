@@ -152,7 +152,7 @@ export {
 export { Pagination } from './components/pagination';
 export { PageHeader } from './components/page-header';
 export { PinField } from './components/pin-field';
-export { Prose } from './components/prose';
+export { Prose, ProseTable } from './components/prose';
 export { DurationField } from './components/duration-field';
 export { MoneyField } from './components/money-field';
 export { PopoverPanel } from './components/popover-panel';

@@ -1,17 +1,18 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue';
+import { createSSRApp, defineComponent, h, nextTick, ref, type VNode } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { provideUiLabels } from '../../labels';
 import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from './contentRules';
 import Prose from './Prose.vue';
+import ProseTable from './ProseTable.vue';
 
 /** A `ResizeObserver` that records what it watches and reports when told to. */
 class FakeResizeObserver {
-    static last: FakeResizeObserver | undefined;
+    static all: FakeResizeObserver[] = [];
     readonly watched = new Set<Element>();
     constructor(private readonly callback: ResizeObserverCallback) {
-        FakeResizeObserver.last = this;
+        FakeResizeObserver.all.push(this);
     }
     observe(target: Element) {
         this.watched.add(target);
@@ -27,6 +28,13 @@ class FakeResizeObserver {
     }
 }
 
+/** Reports a resize of `target` to whichever observer watches it, as the browser would. */
+function report(target: Element): void {
+    for (const observer of FakeResizeObserver.all) {
+        if (observer.watched.has(target)) observer.report(target);
+    }
+}
+
 /** jsdom lays nothing out: a block's widths are set by hand. */
 function widths(element: Element, scroll: number, client: number): void {
     Object.defineProperty(element, 'scrollWidth', { configurable: true, value: scroll });
@@ -37,6 +45,7 @@ const mounted: VueWrapper[] = [];
 beforeEach(() => vi.stubGlobal('ResizeObserver', FakeResizeObserver));
 afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    FakeResizeObserver.all = [];
     vi.unstubAllGlobals();
     document.body.innerHTML = '';
 });
@@ -143,15 +152,32 @@ describe('Prose', () => {
         expect(wrapper.get('h3').attributes('data-level')).toBeUndefined();
     });
 
-    it('puts a table in a scroll box and makes it a named stop when it overflows', async () => {
+    it('draws a child table as a plain table, and moves no node of it', async () => {
+        const wrapper = draw({}, () => [
+            h('p', 'Spokes'),
+            h('table', [h('tbody', [h('tr', [h('td', '700c')])])]),
+        ]);
+        await flushPromises();
+        const table = wrapper.get('table').element;
+        expect(table.parentElement).toBe(wrapper.element);
+        expect(wrapper.find('[data-slot="prose-table"]').exists()).toBe(false);
+    });
+
+    it('makes a child table in a ProseTable a named stop when it overflows', async () => {
         const wrapper = draw({}, () =>
-            h('table', [h('caption', 'Spoke tension'), h('tbody', [h('tr', [h('td', '700c')])])]),
+            h(ProseTable, null, () =>
+                h('table', [
+                    h('caption', 'Spoke tension'),
+                    h('tbody', [h('tr', [h('td', '700c')])]),
+                ]),
+            ),
         );
         await flushPromises();
         const box = wrapper.get('[data-slot="prose-table"]').element;
+        expect(box.parentElement).toBe(wrapper.element);
         expect(box.firstElementChild?.tagName).toBe('TABLE');
         widths(box, 900, 320);
-        FakeResizeObserver.last?.report(box);
+        report(box);
         expect(box.getAttribute('tabindex')).toBe('0');
         expect(box.getAttribute('role')).toBe('region');
         expect(box.getAttribute('aria-label')).toBe('Spoke tension');
@@ -162,23 +188,24 @@ describe('Prose', () => {
         await flushPromises();
         const pre = wrapper.get('pre').element;
         widths(pre, 600, 300);
-        FakeResizeObserver.last?.report(pre);
+        report(pre);
         expect(pre.getAttribute('aria-label')).toBe('Code');
         widths(pre, 300, 300);
-        FakeResizeObserver.last?.report(pre);
+        report(pre);
         expect(pre.hasAttribute('tabindex')).toBe(false);
         expect(pre.hasAttribute('role')).toBe(false);
     });
 
-    it('takes the names from the label contract', async () => {
+    it('takes the names from the label contract, and follows a change of them', async () => {
+        const names = ref({ proseTable: 'Tabelle', proseCode: 'Quelltext' });
         const Host = defineComponent({
             setup() {
-                provideUiLabels({ proseTable: 'Tabelle', proseCode: 'Quelltext' });
+                provideUiLabels(names);
                 return () =>
                     h(Prose, null, {
                         default: () => [
                             h('pre', 'stand zero'),
-                            h('table', [h('tr', [h('td', 'Rim')])]),
+                            h(ProseTable, null, () => h('table', [h('tr', [h('td', 'Rim')])])),
                         ],
                     });
             },
@@ -190,10 +217,15 @@ describe('Prose', () => {
         const box = wrapper.get('[data-slot="prose-table"]').element;
         for (const block of [pre, box]) {
             widths(block, 600, 300);
-            FakeResizeObserver.last?.report(block);
+            report(block);
         }
         expect(pre.getAttribute('aria-label')).toBe('Quelltext');
         expect(box.getAttribute('aria-label')).toBe('Tabelle');
+
+        names.value = { proseTable: 'Übersicht', proseCode: 'Befehl' };
+        await nextTick();
+        expect(pre.getAttribute('aria-label')).toBe('Befehl');
+        expect(box.getAttribute('aria-label')).toBe('Übersicht');
     });
 
     it('takes stored HTML through v-html, and reads it again when it changes', async () => {
@@ -229,6 +261,97 @@ describe('Prose', () => {
         root.innerHTML = '<h1>Stand</h1>';
         await mutationsRead();
         expect(root.querySelector('h1')?.hasAttribute('aria-level')).toBe(false);
+    });
+
+    describe('a change of the children after mount', () => {
+        // The sequences that once broke a framework's own update: a node before a child table, a
+        // removed table, one inserted before another, a keyed swap. Prose moves no node, so every
+        // one of them is Vue's own update, with no error and no empty box left behind.
+        const errors: unknown[] = [];
+        const lead = ref(false);
+        const tail = ref(false);
+        const tables = ref(['rim', 'hub']);
+        const boxed = ref(false);
+
+        const tableOf = (key: string): VNode => {
+            const rows = () => [h('tbody', [h('tr', [h('td', key)])])];
+            return boxed.value
+                ? h(ProseTable, { key }, () => h('table', { 'data-key': key }, rows()))
+                : h('table', { key, 'data-key': key }, rows());
+        };
+        const Host = defineComponent({
+            setup: () => () =>
+                h(Prose, null, () => [
+                    lead.value ? h('p', { key: 'lead' }, 'Lead') : null,
+                    h('table', { key: 'fixed', 'data-key': 'fixed' }, [
+                        h('tbody', [h('tr', [h('td', 'fixed')])]),
+                    ]),
+                    h('p', { key: 'body' }, 'Body'),
+                    ...tables.value.map(tableOf),
+                    tail.value ? h('p', { key: 'tail' }, 'Tail') : null,
+                ]),
+        });
+
+        const order = (wrapper: VueWrapper) =>
+            wrapper.findAll('table').map((table) => table.attributes('data-key'));
+        const emptyBoxes = (wrapper: VueWrapper) =>
+            wrapper
+                .findAll('[data-slot="prose-table"]')
+                .filter((box) => !box.find('table').exists());
+
+        async function host(withBoxes: boolean) {
+            lead.value = false;
+            tail.value = false;
+            tables.value = ['rim', 'hub'];
+            boxed.value = withBoxes;
+            errors.length = 0;
+            const wrapper = mount(Host, {
+                attachTo: document.body,
+                global: { config: { errorHandler: (error) => void errors.push(error) } },
+            });
+            mounted.push(wrapper);
+            await flushPromises();
+            return wrapper;
+        }
+
+        for (const withBoxes of [false, true]) {
+            const shape = withBoxes ? 'in ProseTable' : 'bare';
+            it(`takes a node before a child table (${shape})`, async () => {
+                const wrapper = await host(withBoxes);
+                lead.value = true;
+                await flushPromises();
+                tail.value = true;
+                await flushPromises();
+                expect(errors).toEqual([]);
+                expect(wrapper.text()).toMatch(/^Lead/);
+                expect(order(wrapper)).toEqual(['fixed', 'rim', 'hub']);
+                expect(emptyBoxes(wrapper)).toEqual([]);
+            });
+
+            it(`removes a table, and inserts one before another (${shape})`, async () => {
+                const wrapper = await host(withBoxes);
+                tables.value = ['hub'];
+                await flushPromises();
+                expect(order(wrapper)).toEqual(['fixed', 'hub']);
+                tables.value = ['rim', 'hub'];
+                await flushPromises();
+                expect(errors).toEqual([]);
+                expect(order(wrapper)).toEqual(['fixed', 'rim', 'hub']);
+                expect(emptyBoxes(wrapper)).toEqual([]);
+            });
+
+            it(`swaps two keyed tables (${shape})`, async () => {
+                const wrapper = await host(withBoxes);
+                tables.value = ['hub', 'rim'];
+                await flushPromises();
+                expect(errors).toEqual([]);
+                expect(order(wrapper)).toEqual(['fixed', 'hub', 'rim']);
+                expect(emptyBoxes(wrapper)).toEqual([]);
+                wrapper.unmount();
+                mounted.splice(mounted.indexOf(wrapper), 1);
+                expect(errors).toEqual([]);
+            });
+        }
     });
 
     it('renders its content on a server, where there is no document, and writes nothing', async () => {

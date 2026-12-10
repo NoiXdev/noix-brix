@@ -1,20 +1,21 @@
 import { act, cleanup, render } from '@testing-library/react';
-import { createRef, StrictMode } from 'react';
+import { Component, createRef, type ReactNode, StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from './contentRules';
 import { Prose } from './Prose';
+import { ProseTable } from './ProseTable';
 
 installDomShims();
 
 /** A `ResizeObserver` that records what it watches and reports when told to. */
 class FakeResizeObserver {
-    static last: FakeResizeObserver | undefined;
+    static all: FakeResizeObserver[] = [];
     readonly watched = new Set<Element>();
     constructor(private readonly callback: ResizeObserverCallback) {
-        FakeResizeObserver.last = this;
+        FakeResizeObserver.all.push(this);
     }
     observe(target: Element) {
         this.watched.add(target);
@@ -30,6 +31,13 @@ class FakeResizeObserver {
     }
 }
 
+/** Reports a resize of `target` to whichever observer watches it, as the browser would. */
+function report(target: Element): void {
+    for (const observer of FakeResizeObserver.all) {
+        if (observer.watched.has(target)) observer.report(target);
+    }
+}
+
 /** jsdom lays nothing out: a block's widths are set by hand. */
 function widths(element: Element, scroll: number, client: number): void {
     Object.defineProperty(element, 'scrollWidth', { configurable: true, value: scroll });
@@ -39,6 +47,7 @@ function widths(element: Element, scroll: number, client: number): void {
 beforeEach(() => vi.stubGlobal('ResizeObserver', FakeResizeObserver));
 afterEach(() => {
     cleanup();
+    FakeResizeObserver.all = [];
     vi.unstubAllGlobals();
 });
 
@@ -156,7 +165,49 @@ describe('Prose', () => {
         const box = container.querySelector('[data-slot="prose-table"]')!;
         expect(box.firstElementChild?.tagName).toBe('TABLE');
         widths(box, 900, 320);
-        FakeResizeObserver.last?.report(box);
+        report(box);
+        expect(box.getAttribute('tabindex')).toBe('0');
+        expect(box.getAttribute('role')).toBe('region');
+        expect(box.getAttribute('aria-label')).toBe('Spoke tension');
+    });
+
+    it('draws a child table as a plain table, and moves no node of it', () => {
+        const { container } = render(
+            <Prose>
+                <p>Spokes</p>
+                <table>
+                    <tbody>
+                        <tr>
+                            <td>700c</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </Prose>,
+        );
+        const root = rootOf(container);
+        expect(container.querySelector('table')!.parentElement).toBe(root);
+        expect(container.querySelector('[data-slot="prose-table"]')).toBeNull();
+    });
+
+    it('makes a child table in a ProseTable a named stop when it overflows', () => {
+        const { container } = render(
+            <Prose>
+                <ProseTable>
+                    <table>
+                        <caption>Spoke tension</caption>
+                        <tbody>
+                            <tr>
+                                <td>700c</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </ProseTable>
+            </Prose>,
+        );
+        const box = container.querySelector('[data-slot="prose-table"]')!;
+        expect(box.parentElement).toBe(rootOf(container));
+        widths(box, 900, 320);
+        report(box);
         expect(box.getAttribute('tabindex')).toBe('0');
         expect(box.getAttribute('role')).toBe('region');
         expect(box.getAttribute('aria-label')).toBe('Spoke tension');
@@ -172,10 +223,10 @@ describe('Prose', () => {
         );
         const pre = container.querySelector('pre')!;
         widths(pre, 600, 300);
-        FakeResizeObserver.last?.report(pre);
+        report(pre);
         expect(pre.getAttribute('aria-label')).toBe('Code');
         widths(pre, 300, 300);
-        FakeResizeObserver.last?.report(pre);
+        report(pre);
         expect(pre.hasAttribute('tabindex')).toBe(false);
         expect(pre.hasAttribute('role')).toBe(false);
     });
@@ -194,7 +245,7 @@ describe('Prose', () => {
         const box = container.querySelector('[data-slot="prose-table"]')!;
         for (const block of [pre, box]) {
             widths(block, 600, 300);
-            FakeResizeObserver.last?.report(block);
+            report(block);
         }
         expect(pre.getAttribute('aria-label')).toBe('Quelltext');
         expect(box.getAttribute('aria-label')).toBe('Tabelle');
@@ -229,12 +280,141 @@ describe('Prose', () => {
         const root = rootOf(view.container);
         expect(root.querySelectorAll('[data-slot="prose-table"]')).toHaveLength(0);
         expect(root.querySelector('h1')!.getAttribute('aria-level')).toBe('2');
+
+        // The enhancement the second mount builds is the one that reads later changes.
+        view.rerender(
+            <StrictMode>
+                <Prose
+                    headingOffset={1}
+                    dangerouslySetInnerHTML={{ __html: '<h2>Tension</h2><pre>a</pre>' }}
+                />
+            </StrictMode>,
+        );
+        await mutationsRead();
+        expect(root.querySelector('h2')!.getAttribute('aria-level')).toBe('3');
         view.unmount();
         document.body.append(root);
         root.innerHTML = '<h1>Stand</h1>';
         await mutationsRead();
         expect(root.querySelector('h1')!.hasAttribute('aria-level')).toBe(false);
         root.remove();
+    });
+
+    describe('a change of the children after mount', () => {
+        // The sequences that once broke React's own commit: a node before a child table, a removed
+        // table, one inserted before another, a keyed swap. Prose moves no node, so every one of
+        // them is React's own update, with nothing caught by the boundary and no empty box left.
+        class Boundary extends Component<{ children: ReactNode }, { error: unknown }> {
+            state = { error: undefined as unknown };
+            static getDerivedStateFromError(error: unknown) {
+                return { error };
+            }
+            render() {
+                return this.state.error === undefined ? this.props.children : <p>Broken</p>;
+            }
+        }
+
+        function Host({
+            lead = false,
+            tail = false,
+            tables = ['rim', 'hub'],
+            boxed,
+        }: {
+            lead?: boolean;
+            tail?: boolean;
+            tables?: string[];
+            boxed: boolean;
+        }) {
+            const tableOf = (key: string) => {
+                const body = (
+                    <tbody>
+                        <tr>
+                            <td>{key}</td>
+                        </tr>
+                    </tbody>
+                );
+                return boxed ? (
+                    <ProseTable key={key}>
+                        <table data-key={key}>{body}</table>
+                    </ProseTable>
+                ) : (
+                    <table key={key} data-key={key}>
+                        {body}
+                    </table>
+                );
+            };
+            return (
+                <Boundary>
+                    <Prose>
+                        {lead ? <p>Lead</p> : null}
+                        <table data-key="fixed">
+                            <tbody>
+                                <tr>
+                                    <td>fixed</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p>Body</p>
+                        {tables.map(tableOf)}
+                        {tail ? <p>Tail</p> : null}
+                    </Prose>
+                </Boundary>
+            );
+        }
+
+        const order = (container: HTMLElement) =>
+            [...container.querySelectorAll('table')].map((table) => table.dataset.key);
+        const emptyBoxes = (container: HTMLElement) =>
+            [...container.querySelectorAll('[data-slot="prose-table"]')].filter(
+                (box) => box.querySelector('table') === null,
+            );
+        const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        for (const boxed of [false, true]) {
+            const shape = boxed ? 'in ProseTable' : 'bare';
+            it(`takes a node before a child table (${shape})`, async () => {
+                const errors = quiet();
+                const view = render(<Host boxed={boxed} />);
+                await mutationsRead();
+                view.rerender(<Host boxed={boxed} lead />);
+                await mutationsRead();
+                view.rerender(<Host boxed={boxed} lead tail />);
+                await mutationsRead();
+                expect(view.container.textContent).not.toContain('Broken');
+                expect(view.container.textContent).toMatch(/^Lead/);
+                expect(order(view.container)).toEqual(['fixed', 'rim', 'hub']);
+                expect(emptyBoxes(view.container)).toEqual([]);
+                expect(errors).not.toHaveBeenCalled();
+            });
+
+            it(`removes a table, and inserts one before another (${shape})`, async () => {
+                const errors = quiet();
+                const view = render(<Host boxed={boxed} />);
+                await mutationsRead();
+                view.rerender(<Host boxed={boxed} tables={['hub']} />);
+                await mutationsRead();
+                expect(order(view.container)).toEqual(['fixed', 'hub']);
+                view.rerender(<Host boxed={boxed} tables={['rim', 'hub']} />);
+                await mutationsRead();
+                expect(view.container.textContent).not.toContain('Broken');
+                expect(order(view.container)).toEqual(['fixed', 'rim', 'hub']);
+                expect(emptyBoxes(view.container)).toEqual([]);
+                expect(errors).not.toHaveBeenCalled();
+            });
+
+            it(`swaps two keyed tables (${shape})`, async () => {
+                const errors = quiet();
+                const view = render(<Host boxed={boxed} />);
+                await mutationsRead();
+                view.rerender(<Host boxed={boxed} tables={['hub', 'rim']} />);
+                await mutationsRead();
+                expect(view.container.textContent).not.toContain('Broken');
+                expect(order(view.container)).toEqual(['fixed', 'hub', 'rim']);
+                expect(emptyBoxes(view.container)).toEqual([]);
+                expect(() => view.unmount()).not.toThrow();
+                expect(errors).not.toHaveBeenCalled();
+            });
+        }
     });
 
     it('renders its content on a server and writes nothing', () => {

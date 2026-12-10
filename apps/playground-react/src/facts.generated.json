@@ -668,12 +668,12 @@
   "prose": {
     "composes": {},
     "deps": ["@noix-dev/brix-core"],
-    "files": 5,
+    "files": 7,
     "fixed": 0,
-    "lines": 455,
+    "lines": 835,
     "roles": 15,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "radio-group": {
     "composes": {},

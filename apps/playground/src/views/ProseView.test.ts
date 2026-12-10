@@ -29,6 +29,10 @@ describe('the prose page', () => {
         expect(h1.attributes('aria-level')).toBe('2');
         expect(blocks[0]!.findAll('[data-slot="prose-table"] table')).toHaveLength(1);
         expect(blocks[1]!.get('a').attributes('href')).toBe('tel:+442079460181');
+        // A child table in its ProseTable, which Prose left where Vue put it.
+        const box = blocks[1]!.get('[data-slot="prose-table"]');
+        expect(box.element.parentElement).toBe(blocks[1]!.element);
+        expect(box.get('table th').text()).toBe('Part');
         expect(blocks[2]!.text()).toContain('stand set --gauge 1.0 --rim 700c');
     });
 });

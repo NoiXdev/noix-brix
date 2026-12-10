@@ -17,7 +17,7 @@
         "name": "Prose",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A container that draws content the application did not write as components (rendered Markdown, a changelog, a description stored as HTML) the way the rich editor draws it. **It does not sanitise.** The content is drawn as given: HTML from anywhere a person can write to must be cleaned by the application before it reaches `v-html`.",
+        "description": "A container that draws content the application did not write as components (rendered Markdown, a changelog, a description stored as HTML) the way the rich editor draws it. **It does not sanitise.** Stored HTML goes in through `v-html` on `Prose` itself, never on an element inside it, and is drawn as given: HTML from anywhere a person can write to must be cleaned by the application before it reaches `v-html`. Vue's `essential` lint preset flags `v-html` on a component (`vue/no-v-text-v-html-on-component`): allow `Prose` in that rule. A table written as a child goes in a `ProseTable`, which is its scroll box; a bare child table is drawn as a plain table.",
         "domTarget": null,
         "props": [
           {
@@ -40,10 +40,28 @@
           }
         ],
         "exposed": []
+      },
+      {
+        "name": "ProseTable",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The scroll box for a table written as a child of `Prose`, so that a wide table scrolls inside its own box rather than widening the page. `Prose` draws the box (a 1px `--border` ring, 8px radius) and its table; this part is only the box, and it moves nothing: the table is the slot, where Vue put it.",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The table."
+          }
+        ],
+        "exposed": []
       }
     ],
     "types": [],
-    "example": "<script setup lang=\"ts\">\nimport { Prose } from '@noix-dev/brix-vue';\n\n// Stored HTML, cleaned by the application before it gets here: Prose does not sanitise.\nconst note = '<h1>Wheel truing stand</h1><p>Keep the gauge arms <b>clean and dry</b>.</p>';\n</script>\n\n<template>\n    <Prose :heading-offset=\"1\" v-html=\"note\" />\n    <Prose>\n        <h2>Customer note</h2>\n        <p>Collects on Friday after 16:00.</p>\n    </Prose>\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { Prose, ProseTable } from '@noix-dev/brix-vue';\n\n// Stored HTML, cleaned by the application before it gets here: Prose does not sanitise. It goes\n// in through v-html on Prose itself; allow Prose in vue/no-v-text-v-html-on-component.\nconst note = '<h1>Wheel truing stand</h1><p>Keep the gauge arms <b>clean and dry</b>.</p>';\n</script>\n\n<template>\n    <Prose :heading-offset=\"1\" v-html=\"note\" />\n    <Prose>\n        <h2>Customer note</h2>\n        <p>Collects on Friday after 16:00.</p>\n        <!-- A table written here goes in its scroll box. -->\n        <ProseTable>\n            <table>\n                <tbody>\n                    <tr>\n                        <th>Chain, 11-speed</th>\n                        <td>£34.00</td>\n                    </tr>\n                </tbody>\n            </table>\n        </ProseTable>\n    </Prose>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -54,7 +72,7 @@
         "name": "Prose",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A container that draws content the application did not write as components (rendered Markdown, a changelog, a description stored as HTML) the way the rich editor draws it. **It does not sanitise.** The content is drawn as given: HTML from anywhere a person can write to must be cleaned by the application before it reaches `dangerouslySetInnerHTML`.",
+        "description": "A container that draws content the application did not write as components (rendered Markdown, a changelog, a description stored as HTML) the way the rich editor draws it. **It does not sanitise.** Stored HTML goes in through `dangerouslySetInnerHTML` on `Prose` itself, never on an element inside it, and is drawn as given: HTML from anywhere a person can write to must be cleaned by the application before it reaches `dangerouslySetInnerHTML`. A table written as a child goes in a `ProseTable`, which is its scroll box; a bare child table is drawn as a plain table.",
         "domTarget": null,
         "props": [
           {
@@ -71,9 +89,21 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "ProseTable",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The scroll box for a table written as a child of `Prose`, so that a wide table scrolls inside its own box rather than widening the page. `Prose` draws the box (a 1px `--border` ring, 8px radius) and its table; this part is only the box, and it moves nothing: the table is `children`, where React put it.",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
       }
     ],
     "types": [],
-    "example": "import { Prose } from '@noix-dev/brix-react';\n\n// Stored HTML, cleaned by the application before it gets here: Prose does not sanitise.\nconst note = '<h1>Wheel truing stand</h1><p>Keep the gauge arms <b>clean and dry</b>.</p>';\n\nexport function Example() {\n    return (\n        <>\n            <Prose headingOffset={1} dangerouslySetInnerHTML={{ __html: note }} />\n            <Prose>\n                <h2>Customer note</h2>\n                <p>Collects on Friday after 16:00.</p>\n            </Prose>\n        </>\n    );\n}\n"
+    "example": "import { Prose, ProseTable } from '@noix-dev/brix-react';\n\n// Stored HTML, cleaned by the application before it gets here: Prose does not sanitise. It goes\n// in through dangerouslySetInnerHTML on Prose itself.\nconst note = '<h1>Wheel truing stand</h1><p>Keep the gauge arms <b>clean and dry</b>.</p>';\n\nexport function Example() {\n    return (\n        <>\n            <Prose headingOffset={1} dangerouslySetInnerHTML={{ __html: note }} />\n            <Prose>\n                <h2>Customer note</h2>\n                <p>Collects on Friday after 16:00.</p>\n                {/* A table written here goes in its scroll box. */}\n                <ProseTable>\n                    <table>\n                        <tbody>\n                            <tr>\n                                <th>Chain, 11-speed</th>\n                                <td>£34.00</td>\n                            </tr>\n                        </tbody>\n                    </table>\n                </ProseTable>\n            </Prose>\n        </>\n    );\n}\n"
   }
 }

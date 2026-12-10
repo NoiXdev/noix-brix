@@ -2530,10 +2530,17 @@
             "kind": "function",
             "signature": "(root: HTMLElement, options: ProseOptions) => ProseEnhancement",
             "value": null,
-            "description": "Puts each table in `root` in a scroll box, writes a heading offset's `aria-level` and `data-level`, and makes a scroll box or code block that overflows a named focus stop: now, and after every change of the content until `destroy`. Call it in the browser, once the container is in the document; `Prose` calls it for you."
+            "description": "Writes a heading offset's `aria-level` and `data-level`, makes a code block that overflows a named focus stop and, with `wrapTables`, puts each table in `root` in a scroll box and makes an overflowing box a stop too: now, and after every change of the content until `destroy`. Call it in the browser, once the container is in the document; `Prose` calls it for you, with `wrapTables` only for stored HTML."
+          },
+          {
+            "name": "enhanceProseTable",
+            "kind": "function",
+            "signature": "(box: HTMLElement, options: ProseTableOptions) => ProseTableEnhancement",
+            "value": null,
+            "description": "Makes `box`, a scroll box around a table that a framework drew, a named focus stop while its table overflows it (named by the table's caption, else `tableLabel`), and takes the stop off when it fits: now, and after every change of its content until `destroy`. It moves nothing and writes nothing but the stop's three attributes on `box`. `ProseTable` calls it for you."
           }
         ],
-        "types": ["ProseEnhancement", "ProseOptions"]
+        "types": ["ProseEnhancement", "ProseOptions", "ProseTableEnhancement", "ProseTableOptions"]
       },
       {
         "id": "reachability",
