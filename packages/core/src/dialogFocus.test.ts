@@ -145,6 +145,60 @@ describe('dialogFocusTarget', () => {
         );
     });
 
+    // Consumer markup the shipped families do not draw (the stage-3c re-review, items 1 and 4).
+    it('takes the field inside a wrapper with a field role that cannot take the focus', () => {
+        const parts = panel(
+            '<div role="combobox" aria-expanded="false"><input aria-label="Bike"></div>' +
+                '<input aria-label="Customer">',
+        );
+        expect(dialogFocusTarget('first-field', parts)).toBe(
+            parts.body.querySelector('[aria-label="Bike"]'),
+        );
+    });
+
+    it('takes the field inside such a wrapper when it is the only one', () => {
+        const parts = panel('<div role="combobox"><input aria-label="Bike"></div>');
+        expect(dialogFocusTarget('first-field', parts)).toBe(parts.body.querySelector('input'));
+    });
+
+    it('takes a file input inside a label drawn as a button without a tab stop', () => {
+        const parts = panel('<label role="button"><input type="file" aria-label="Photo"></label>');
+        expect(dialogFocusTarget('first-field', parts)).toBe(parts.body.querySelector('input'));
+    });
+
+    it('does not take an input drawn as a button for a field', () => {
+        const parts = panel(
+            '<input type="submit" value="Save"><input type="button" value="Pick">' +
+                '<input type="reset"><input type="image" alt="Go"><input aria-label="Customer">',
+        );
+        expect(dialogFocusTarget('first-field', parts)).toBe(
+            parts.body.querySelector('[aria-label="Customer"]'),
+        );
+    });
+
+    it('falls back to the panel when the only inputs are buttons', () => {
+        const parts = panel('<input type="submit" value="Save"><input type="button" value="Pick">');
+        expect(dialogFocusTarget('first-field', parts)).toBe(parts.panel);
+    });
+
+    it('enters a native radio group at its checked radio', () => {
+        const parts = panel(
+            '<input type="radio" name="bench" value="1" aria-label="Bench 1">' +
+                '<input type="radio" name="bench" value="2" aria-label="Bench 2" checked>' +
+                '<input aria-label="Customer">',
+        );
+        expect(dialogFocusTarget('first-field', parts).getAttribute('aria-label')).toBe('Bench 2');
+    });
+
+    it('enters a native radio group with nothing checked at its first enabled radio', () => {
+        const parts = panel(
+            '<input type="radio" name="bench" value="1" disabled aria-label="Bench 1">' +
+                '<input type="radio" name="bench" value="2" aria-label="Bench 2">' +
+                '<input type="radio" name="bench" value="3" aria-label="Bench 3">',
+        );
+        expect(dialogFocusTarget('first-field', parts).getAttribute('aria-label')).toBe('Bench 2');
+    });
+
     it('skips a field that is not rendered, where the page has a layout', () => {
         const parts = panel('<input aria-label="Gone"><input aria-label="Customer">');
         const gone = parts.body.querySelector<HTMLElement>('[aria-label="Gone"]')!;
@@ -185,6 +239,69 @@ describe('focusDialogTarget', () => {
         const bike = parts.body.querySelector<HTMLElement>('[aria-label="Bike"]')!;
         expect(focusDialogTarget('first-field', parts)).toBe(bike);
         expect(document.activeElement).toBe(bike);
+    });
+
+    it('fires exactly one focus event in the ordinary case', () => {
+        const parts = panel('<input aria-label="Customer"><input aria-label="Bike">');
+        parts.panel.tabIndex = -1;
+        let events = 0;
+        document.addEventListener('focusin', () => (events += 1));
+        focusDialogTarget('first-field', parts);
+        expect(events).toBe(1);
+    });
+
+    it('counts a target that hands the focus to a control inside it as arrived', () => {
+        const parts = panel(
+            '<div role="combobox" tabindex="0" data-wrapper><input aria-label="Bike"></div>' +
+                '<input aria-label="Customer">',
+        );
+        parts.panel.tabIndex = -1;
+        const wrapper = parts.body.querySelector<HTMLElement>('[data-wrapper]')!;
+        const bike = parts.body.querySelector<HTMLElement>('[aria-label="Bike"]')!;
+        wrapper.addEventListener('focus', () => bike.focus());
+        const seen: string[] = [];
+        // Capture-phase `focus`: in the order the elements took it (a `focusin` for the wrapper is
+        // dispatched after the one its own listener caused).
+        document.addEventListener(
+            'focus',
+            (event) =>
+                seen.push((event.target as HTMLElement).getAttribute('aria-label') ?? 'wrapper'),
+            true,
+        );
+        expect(focusDialogTarget('first-field', parts)).toBe(wrapper);
+        expect(document.activeElement).toBe(bike);
+        expect(seen).toEqual(['wrapper', 'Bike']);
+    });
+
+    it("reads the focus from the panel's own root inside a shadow root", () => {
+        const host = document.createElement('div');
+        document.body.append(host);
+        const shadow = host.attachShadow({ mode: 'open' });
+        shadow.innerHTML =
+            '<div tabindex="-1" data-panel><input aria-label="Bike"><input aria-label="Customer"></div>';
+        const root = shadow.querySelector<HTMLElement>('[data-panel]')!;
+        const bike = shadow.querySelector<HTMLElement>('[aria-label="Bike"]')!;
+        let events = 0;
+        shadow.addEventListener('focusin', () => (events += 1));
+        expect(focusDialogTarget('first-field', { panel: root })).toBe(bike);
+        expect(shadow.activeElement).toBe(bike);
+        expect(events).toBe(1);
+    });
+
+    it('tries at most five places, then gives the focus to the panel', () => {
+        const parts = panel(
+            Array.from({ length: 12 }, (_, i) => `<input aria-label="Field ${i}">`).join(''),
+        );
+        parts.panel.tabIndex = -1;
+        let calls = 0;
+        for (const field of parts.body.querySelectorAll<HTMLElement>('input')) {
+            field.focus = () => {
+                calls += 1;
+            };
+        }
+        expect(focusDialogTarget('first-field', parts)).toBe(parts.panel);
+        expect(calls).toBe(5);
+        expect(document.activeElement).toBe(parts.panel);
     });
 
     it('ends at the panel when the close button refuses the focus', () => {
