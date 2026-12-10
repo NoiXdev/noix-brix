@@ -73,6 +73,7 @@ import { RelativeTimeView } from './views/RelativeTimeView';
 import { ResultWindowView } from './views/ResultWindowView';
 import { RichEditorView } from './views/RichEditorView';
 import { RowActionsView } from './views/RowActionsView';
+import { ContextMenuView } from './views/ContextMenuView';
 import { SearchSelectView } from './views/SearchSelectView';
 import { TimeZoneSelectView } from './views/TimeZoneSelectView';
 import { MultiSelectView } from './views/MultiSelectView';
@@ -206,6 +207,7 @@ export const routes: FamilyRoute[] = [
     { path: '/result-window', family: 'result-window', view: ResultWindowView },
     { path: '/rich-editor', family: 'rich-editor', view: RichEditorView },
     { path: '/row-actions', family: 'row-actions', view: RowActionsView },
+    { path: '/context-menu', family: 'context-menu', view: ContextMenuView },
     { path: '/search-select', family: 'search-select', view: SearchSelectView },
     { path: '/time-zone-select', family: 'time-zone-select', view: TimeZoneSelectView },
     { path: '/multi-select', family: 'multi-select', view: MultiSelectView },

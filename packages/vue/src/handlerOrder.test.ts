@@ -44,6 +44,7 @@ import CopyField from './components/copy/CopyField.vue';
 import CodeSnippet from './components/copy/CodeSnippet.vue';
 import DataTable from './components/data-table/DataTable.vue';
 import RowActions from './components/row-actions/RowActions.vue';
+import ContextMenu from './components/context-menu/ContextMenu.vue';
 import AppearancePicker from './components/appearance-picker/AppearancePicker.vue';
 import Select from './components/select/Select.vue';
 import SelectContent from './components/select/SelectContent.vue';
@@ -1434,6 +1435,21 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'context-menu',
+        part: 'the target',
+        mount: () =>
+            h(
+                ContextMenu,
+                { actions: [{ label: 'Rename', handler: () => undefined }], ...on('contextmenu') },
+                () => h('div', { 'data-testid': 'context-target' }, 'Front wheel'),
+            ),
+        target: (root) => $(root, '[data-testid="context-target"]'),
+        event: 'contextmenu',
+        effect: (event) => event.defaultPrevented,
+        applied: () => document.querySelector('[data-slot="menu-content"]') !== null,
+        veto: 'none',
+    },
+    {
         family: 'row-actions',
         part: 'the root',
         mount: () =>
@@ -2440,6 +2456,7 @@ describe('the families', () => {
             'chip: the toggle, click',
             'copy: the button, click',
             'data-table: the root, keydown',
+            'context-menu: the target, contextmenu',
             'row-actions: the root, contextmenu',
             'appearance-picker: the popover layout, keydown',
             'menu: a menu item, click',

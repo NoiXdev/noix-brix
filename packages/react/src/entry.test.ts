@@ -42,6 +42,7 @@ describe('the root barrel', () => {
             'CommentMessage',
             'CommentThread',
             'ConfirmDialog',
+            'ContextMenu',
             'CopyButton',
             'CopyField',
             'DEFAULT_DIALOG_EDGE',

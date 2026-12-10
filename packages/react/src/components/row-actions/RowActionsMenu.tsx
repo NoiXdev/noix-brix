@@ -51,6 +51,11 @@ export type RowActionsMenuProps = {
     onNavigate?: LinkNavigate;
     /** The character on the kebab. Defaults to `⋮`; an empty node falls back to it. */
     kebabIcon?: ReactNode;
+    /**
+     * Whether the kebab is drawn. Without it the menu opens only at a `point`; `ContextMenu`
+     * composes it so, with `returnFocus` always given.
+     */
+    kebab?: boolean;
 };
 
 /**
@@ -137,6 +142,7 @@ export function RowActionsMenu({
     returnFocus,
     onNavigate,
     kebabIcon,
+    kebab = true,
 }: RowActionsMenuProps) {
     const labels = useUiLabels();
     const cursorOpen = open && point !== null;
@@ -431,27 +437,31 @@ export function RowActionsMenu({
 
     return (
         <>
-            <MenuRoot open={open && point === null} onOpenChange={onKebabOpenChange}>
-                <MenuTrigger asChild>
-                    <button
-                        ref={kebabRef}
-                        type="button"
-                        data-testid={kebabTestid}
-                        aria-label={label}
-                        className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            {kebab && (
+                <MenuRoot open={open && point === null} onOpenChange={onKebabOpenChange}>
+                    <MenuTrigger asChild>
+                        <button
+                            ref={kebabRef}
+                            type="button"
+                            data-testid={kebabTestid}
+                            aria-label={label}
+                            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                        >
+                            {nodeOr(kebabIcon, '⋮')}
+                        </button>
+                    </MenuTrigger>
+                    <RowActionsPanel
+                        align="end"
+                        onOpenAutoFocus={focusFirstAction}
+                        onCloseAutoFocus={returnFocus === undefined ? undefined : returnFromKebab}
+                        onInteractOutside={
+                            returnFocus === undefined ? holdForSwitch : onPressOutside
+                        }
                     >
-                        {nodeOr(kebabIcon, '⋮')}
-                    </button>
-                </MenuTrigger>
-                <RowActionsPanel
-                    align="end"
-                    onOpenAutoFocus={focusFirstAction}
-                    onCloseAutoFocus={returnFocus === undefined ? undefined : returnFromKebab}
-                    onInteractOutside={returnFocus === undefined ? holdForSwitch : onPressOutside}
-                >
-                    {rows}
-                </RowActionsPanel>
-            </MenuRoot>
+                        {rows}
+                    </RowActionsPanel>
+                </MenuRoot>
+            )}
             {point !== null && (
                 <MenuRoot open={cursorOpen} onOpenChange={onOpenChange}>
                     {createPortal(

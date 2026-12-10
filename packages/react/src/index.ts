@@ -127,6 +127,7 @@ export type { SplitButtonItem } from './components/split-button';
 export { RowActions } from './components/row-actions';
 export type { RowAction, RowLinkAction, RowMenuAction } from './components/row-actions';
 export { SaveBar } from './components/save-bar';
+export { ContextMenu } from './components/context-menu';
 export { UserMenu } from './components/user-menu';
 export type { UserMenuItem } from './components/user-menu';
 export { Pagination } from './components/pagination';

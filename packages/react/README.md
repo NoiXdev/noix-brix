@@ -591,6 +591,14 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   opens an empty panel. `children` is the row's content, `kebabIcon` replaces the `⋮`, and the
   kebab is named by `menuLabel` (default: the contract's `moreActions`) and opens on the press of
   the pointer. Opening one row's menu closes any other's, and a scroll outside the panel closes it.
+- `ContextMenu`: the row actions' menu on any element. Its one child is the target, kept as
+  written (handlers, `ref`, `className`); a right-click on it opens the `actions` at the pointer,
+  and the ContextMenu key or Shift+F10 on the focused target opens them at its start corner. The
+  browser's own menu stays on links, images, fields and selected text inside it. While open the
+  target carries `data-menu-open`; `label` names the panel (default: the contract's
+  `tableActions`), `onSelect` is called with a chosen command's `testid` or label, and
+  `onNavigate` routes a link row. Focus returns to the target if it is focusable, else to where it
+  was.
 - `UserMenu`: the person's account at the edge of the shell. A round avatar opens a panel with the
   identity (`name`, a quiet `secondary` line, an `image`, or initials drawn from the name), the
   `items` (an `id`, a `label`, an optional `hint` and `disabled`) and, set apart behind a

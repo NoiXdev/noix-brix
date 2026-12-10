@@ -168,6 +168,7 @@ export {
     type RowMenuAction,
 } from './components/row-actions';
 export { SaveBar } from './components/save-bar';
+export { ContextMenu } from './components/context-menu';
 export { SearchSelect, type SearchSelectOption } from './components/search-select';
 export { TimeZoneSelect } from './components/time-zone-select';
 export { MultiSelect, type MultiSelectOption } from './components/multi-select';

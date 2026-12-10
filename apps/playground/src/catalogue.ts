@@ -98,6 +98,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Menu', 'menu'),
             shipped('Dropdown', 'dropdown'),
             shipped('Row actions', 'row-actions'),
+            shipped('Context menu', 'context-menu'),
             shipped('Frames', 'frames'),
             shipped('Containers', 'containers'),
             shipped('Navigation', 'nav'),

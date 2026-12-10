@@ -93,6 +93,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/result-window', family: 'result-window' },
     { path: '/rich-editor', family: 'rich-editor' },
     { path: '/row-actions', family: 'row-actions' },
+    { path: '/context-menu', family: 'context-menu' },
     { path: '/search-select', family: 'search-select' },
     { path: '/time-zone-select', family: 'time-zone-select' },
     { path: '/multi-select', family: 'multi-select' },

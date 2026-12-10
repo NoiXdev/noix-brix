@@ -487,6 +487,12 @@ export const routes = [
         component: () => import('./views/SplitButtonView.vue'),
     },
     {
+        path: '/context-menu',
+        name: 'context-menu',
+        meta: { nav: 'Context menu' },
+        component: () => import('./views/ContextMenuView.vue'),
+    },
+    {
         path: '/row-actions',
         name: 'row-actions',
         meta: { nav: 'Row actions' },

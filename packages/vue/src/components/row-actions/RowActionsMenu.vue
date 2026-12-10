@@ -62,8 +62,13 @@ const props = withDefaults(
         menuLabel?: string;
         /** Where focus goes when the menu closes, in place of the kebab; see FOCUS BACK. */
         returnFocus?: () => HTMLElement | null;
+        /**
+         * Whether the kebab is drawn. Without it the menu opens only at a `point` and is named by
+         * `menuLabel` itself; `ContextMenu` composes it so, with `returnFocus` always given.
+         */
+        kebab?: boolean;
     }>(),
-    { kebabTestid: 'kebab', menuLabel: undefined, returnFocus: undefined },
+    { kebabTestid: 'kebab', menuLabel: undefined, returnFocus: undefined, kebab: true },
 );
 
 /** Whether the menu is open. */
@@ -273,7 +278,7 @@ function hintId(index: number): string {
 
 <template>
     <MenuRoot :open="open" @update:open="onUpdateOpen">
-        <MenuTrigger as-child>
+        <MenuTrigger v-if="props.kebab" as-child>
             <button
                 type="button"
                 :data-testid="props.kebabTestid"
@@ -286,6 +291,14 @@ function hintId(index: number): string {
         <MenuContent
             :reference="reference"
             :align="reference === undefined ? 'end' : 'start'"
+            v-bind="
+                props.kebab
+                    ? {}
+                    : {
+                          'aria-label': props.menuLabel ?? labels.moreActions,
+                          'aria-labelledby': undefined,
+                      }
+            "
             class="min-w-36"
             @open-auto-focus="focusFirstAction"
             @close-auto-focus="onCloseAutoFocus"

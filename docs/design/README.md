@@ -1425,6 +1425,25 @@ directory, because any component that shows a shortcut wants it, and
   pairs. A role such as `--primary-foreground` would fix the button and break the same separator
   on a card, which is why no role is named.
 
+## Context menu: the row menu on any element (stage 3c)
+
+Approved in `stage-3c-page-and-shell.html`, section "Context menu", panel "On any element". The
+family draws no element: its one child is the target, and the panel is the row actions' cursor
+panel, with its rows, icons, flip, shift and close on scroll, and no kebab
+(`RowActionsMenu`'s new `kebab` prop, `false` here). The held wash is the caller's class, as the
+docblock gives it: on a card `color-mix(in oklab, var(--muted) 50%, var(--card))`, the
+interactive stat tile's hover, read by the contract's `--muted-foreground` on a 50% `--muted` wash
+over a card entry, whose site names the family. Deviations from the drawing:
+
+- **The first row is focused on a pointer open too**, as row actions' panel does; the mockup draws
+  nothing highlighted until the pointer moves. Changing it would change the shipped row actions.
+- **No separator.** The drawing's menu has none either; the model has no separator kind.
+- **The keyboard opens at the target's start corner**, the right edge in a right-to-left page, so
+  the panel opens along the reading direction.
+- **The Vue panel names itself** with `aria-label` when there is no kebab, because the kebab was
+  the trigger its `aria-labelledby` pointed at; the React cursor path keeps its anchor as the
+  trigger and is named through it. Both read `label`, default `tableActions`.
+
 ## The user menu: no record file, one named exception to the square avatar
 
 Not an approved design, so no record file: the user menu is the shell's account control, filed

@@ -102,15 +102,15 @@
             "source": "brix"
           },
           {
-            "name": "choose",
-            "payload": "id: string, value: string",
-            "description": "Called with a `radio` row's id and the value of the option chosen in it.",
-            "source": "brix"
-          },
-          {
             "name": "select",
             "payload": "id: string",
             "description": "Called with the id of the row chosen, the leaving row's included.",
+            "source": "brix"
+          },
+          {
+            "name": "choose",
+            "payload": "id: string, value: string",
+            "description": "Called with a `radio` row's id and the value of the option chosen in it.",
             "source": "brix"
           }
         ],

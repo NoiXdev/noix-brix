@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "family": "context-menu",
+  "title": "Context menu",
+  "group": "Structure & overlays",
+  "summary": "The row menu, on any element: a card in a grid, an item in a list.",
+  "playground": {
+    "vue": "/context-menu",
+    "react": "/context-menu"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "ContextMenu",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The row menu, on any element: a card in a grid, an item in a list. It draws no element of its own. The one element of its default slot is the target, and the caller's attributes and listeners land on it (`Primitive` as-child). A right-click on the target opens the row actions' menu at the pointer, with that family's panel, rows, flip and shift, close on scroll and one menu at a time; there is no kebab.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "actions",
+            "type": "RowMenuAction[]",
+            "required": true,
+            "default": null,
+            "description": "The menu's actions, in order: commands and links, as on row actions.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The menu's accessible name. Defaults to the contract's `tableActions`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "select",
+            "payload": "id: string",
+            "description": "A command row was chosen, after its handler: its `testid`, or its label without one.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The target: ONE element."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { ContextMenu } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst name = ref('Front wheel');\nconst actions = [\n    { label: 'Rename', handler: () => (name.value = 'Front wheel, trued') },\n    { label: 'Duplicate', handler: () => (name.value = 'Front wheel (copy)') },\n    { label: 'Remove', danger: true, handler: () => (name.value = 'Removed') },\n];\n</script>\n\n<template>\n    <ContextMenu :actions=\"actions\" label=\"Part actions\">\n        <div tabindex=\"0\">{{ name }}</div>\n    </ContextMenu>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "ContextMenu",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The row menu, on any element: a card in a grid, an item in a list. It draws no element of its own. Its one child is the target, cloned with the part's handlers and state (`lib/Slot.tsx`): the child's own handlers run first, its `ref` is kept (an object, a function, or one that returns a cleanup), and its `className` and `style` stay. A right-click on the target opens the row actions' menu at the pointer, with that family's panel, rows, flip and shift, close on scroll and one menu at a time; there is no kebab. It imports no `radix-ui` of its own.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "actions",
+            "type": "RowMenuAction[]",
+            "required": true,
+            "default": null,
+            "description": "The menu's actions, in order: commands and links, as on row actions.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The menu's accessible name. Defaults to the contract's `tableActions`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelect",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when a command row was chosen, after its handler: its `testid`, or its label without one.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called with the destination and the press for a plain primary press on a link row whose `href` is an in-app path; cancel the event and route. Unset, every link row is the browser's.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactElement",
+            "required": true,
+            "default": null,
+            "description": "The target: ONE element.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { ContextMenu } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [name, setName] = useState('Front wheel');\n    const actions = [\n        { label: 'Rename', handler: () => setName('Front wheel, trued') },\n        { label: 'Duplicate', handler: () => setName('Front wheel (copy)') },\n        { label: 'Remove', danger: true, handler: () => setName('Removed') },\n    ];\n    return (\n        <ContextMenu actions={actions} label=\"Part actions\">\n            <div tabIndex={0}>{name}</div>\n        </ContextMenu>\n    );\n}\n"
+  }
+}

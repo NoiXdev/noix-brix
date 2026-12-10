@@ -65,6 +65,7 @@ describe('familyFacts, over the real tree', () => {
             'comments',
             'confirm-dialog',
             'containers',
+            'context-menu',
             'copy',
             'data-table',
             'date-picker',
