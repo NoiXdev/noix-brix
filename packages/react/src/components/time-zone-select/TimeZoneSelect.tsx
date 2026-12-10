@@ -4,6 +4,7 @@ import {
     formatLabel,
     listedTimeZone,
     matchTimeZone,
+    resolveDateLocale,
     sameTimeZone,
     timeZoneOptions,
 } from '@noix-dev/brix-core';
@@ -11,7 +12,6 @@ import type { TimeZoneOption, UiLabels } from '@noix-dev/brix-core';
 import { useMemo, useState } from 'react';
 import { useUiLabels } from '../../labels';
 import { useControllableState } from '../../lib/useControllableState';
-import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
 import { SearchSelect, type SearchSelectProps } from '../search-select/SearchSelect';
 import type { SearchSelectOption } from '../search-select/types';
 
@@ -110,7 +110,6 @@ export function TimeZoneSelect({
     ...rest
 }: TimeZoneSelectProps) {
     const labels = useUiLabels();
-    const defaults = useDateDefaults();
     const [model, setModel] = useControllableState<string | null>({
         value,
         defaultValue: defaultValue ?? null,
@@ -125,7 +124,11 @@ export function TimeZoneSelect({
     const [wanted, setWanted] = useState(false);
     const [term, setTerm] = useState('');
 
-    const lang = resolveDateSettings({ locale }, defaults).locale;
+    // The date families' rule, written out: this family is in the barrel and the date-picker
+    // directory is behind a door, so nothing of that directory may be imported here.
+    const lang = resolveDateLocale(
+        locale ?? (typeof document !== 'undefined' ? document.documentElement.lang : ''),
+    );
     const list = zones ?? allTimeZones();
     const at = now !== undefined && !Number.isNaN(now.getTime()) ? now : opened;
     // The stored zone, `''` read as none, and as the list spells it.

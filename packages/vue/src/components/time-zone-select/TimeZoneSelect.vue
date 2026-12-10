@@ -5,13 +5,13 @@ import {
     formatLabel,
     listedTimeZone,
     matchTimeZone,
+    resolveDateLocale,
     sameTimeZone,
     timeZoneOptions,
 } from '@noix-dev/brix-core';
 import type { TimeZoneOption, UiLabels } from '@noix-dev/brix-core';
 import { computed, ref } from 'vue';
 import { useUiLabels } from '../../labels';
-import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
 import SearchSelect from '../search-select/SearchSelect.vue';
 import type { SearchSelectOption } from '../search-select/types';
 
@@ -90,7 +90,6 @@ const slots = defineSlots<{
 }>();
 
 const labels = useUiLabels();
-const defaults = useDateDefaults();
 
 /** The heading key of each group. */
 const HEADINGS: Record<TimeZoneOption['region'], keyof UiLabels> = {
@@ -110,7 +109,13 @@ const HEADINGS: Record<TimeZoneOption['region'], keyof UiLabels> = {
 
 /** The zone the device runs in, read once. */
 const device = deviceTimeZone();
-const locale = computed(() => resolveDateSettings({ locale: props.locale }, defaults.value).locale);
+// The date families' rule, written out: this family is in the barrel and the date-picker
+// directory is behind a door, so nothing of that directory may be imported here.
+const locale = computed(() =>
+    resolveDateLocale(
+        props.locale ?? (typeof document !== 'undefined' ? document.documentElement.lang : ''),
+    ),
+);
 const zones = computed(() => props.zones ?? allTimeZones());
 
 /** The stored zone, `''` read as none. */
