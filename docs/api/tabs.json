@@ -142,7 +142,7 @@
         "name": "Tabs",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "A tab bar with one panel per item, found in `panels` by the item's `value`.",
         "domTarget": null,
         "props": [
           {

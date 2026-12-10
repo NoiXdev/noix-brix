@@ -102,6 +102,14 @@ const TONED_COUNT = 'rounded-full px-1.5 text-[10px] leading-4 font-extrabold ta
 const FOCUS_RING =
     'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
+/** Counts the menu buttons drawn, for an id that moves no generated id of the library. */
+let menuSeq = 0;
+
+/** The menu's own width alias, set where the library declares the trigger's width. */
+const TRIGGER_WIDTH = {
+    '--reka-dropdown-menu-trigger-width': 'var(--radix-dropdown-menu-trigger-width)',
+} as CSSProperties;
+
 /**
  * A tab bar with one panel per item, found in `panels` by the item's `value`.
  *
@@ -186,14 +194,6 @@ const FOCUS_RING =
  * a `tabpanel`, named by the menu button. Where `matchMedia` is missing (a server, jsdom) the bar
  * is drawn.
  */
-/** Counts the menu buttons drawn, for an id that moves no generated id of the library. */
-let menuSeq = 0;
-
-/** The menu's own width alias, set where the library declares the trigger's width. */
-const TRIGGER_WIDTH = {
-    '--reka-dropdown-menu-trigger-width': 'var(--radix-dropdown-menu-trigger-width)',
-} as CSSProperties;
-
 export function Tabs({
     items,
     value,
@@ -546,7 +546,8 @@ export function Tabs({
                               forceMount
                               hidden={selected ? undefined : true}
                               // No tab exists while the bar is a menu: the button names the panel.
-                              aria-labelledby={menuMode ? menuId : undefined}
+                              // Otherwise the key is left out, so the library's tab id stands.
+                              {...(menuMode ? { 'aria-labelledby': menuId } : {})}
                               className={FOCUS_RING}
                           >
                               {selected || forceMount ? panels?.[item.value] : null}

@@ -967,12 +967,12 @@
       "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "radix-ui"],
-    "files": 5,
+    "files": 6,
     "fixed": 0,
-    "lines": 1871,
+    "lines": 1947,
     "roles": 17,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "tag-input": {
     "composes": {},

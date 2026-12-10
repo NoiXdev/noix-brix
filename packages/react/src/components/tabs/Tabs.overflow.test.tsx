@@ -290,6 +290,24 @@ describe('Tabs, the menu across the breakpoint', () => {
         expect(panel.getAttribute('aria-labelledby')).toBe(button.id);
     });
 
+    it('leaves the panel named by its tab while the bar is drawn', () => {
+        stubMatchMedia(true);
+        const { container } = render(
+            <Tabs
+                items={jobTabs}
+                value="work"
+                listLabel="Job sections"
+                overflow="menu"
+                panels={fieldPanels}
+            />,
+        );
+        const panel = container.querySelector('[data-testid="tabpanel-work"]')!;
+        const tab = container.querySelector('[data-testid="tab-work"]')!;
+        expect(menuButton()).toBeNull();
+        expect(tab.id).not.toBe('');
+        expect(panel.getAttribute('aria-labelledby')).toBe(tab.id);
+    });
+
     it('takes the full width, the count beside the label', () => {
         stubMatchMedia(false);
         render(<Tabs items={jobTabs} value="alerts" listLabel="Job sections" overflow="menu" />);
