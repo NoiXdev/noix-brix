@@ -9,6 +9,7 @@ import * as barrel from './index';
 describe('the root barrel', () => {
     it('exports exactly the helpers, the labels, the toasts and the ported families at this point', () => {
         expect(Object.keys(barrel).sort()).toEqual([
+            'ActiveFilters',
             'AddressField',
             'AppearancePicker',
             'AutoFillDialog',
@@ -59,6 +60,7 @@ describe('the root barrel', () => {
             'ExpandCaret',
             'FilePreview',
             'FileUpload',
+            'FilterBar',
             'FilterCheckMenu',
             'FormField',
             'FrameCentred',
@@ -107,6 +109,7 @@ describe('the root barrel', () => {
             'RecordAvatar',
             'RelativeTime',
             'RepeatableRows',
+            'ResultCount',
             'ResultWindow',
             'RowActions',
             'SESSION_KEEPALIVE_MS',

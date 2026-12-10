@@ -187,6 +187,7 @@ export { Sparkline } from './components/sparkline';
 export { SegmentedBar, type BarSegment } from './components/segmented-bar';
 export { Spinner } from './components/spinner';
 export { SearchField } from './components/search-field';
+export { ActiveFilters, FilterBar, ResultCount, type ActiveFilter } from './components/filter-bar';
 export {
     StatTile,
     StatSummary,

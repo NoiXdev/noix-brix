@@ -212,6 +212,14 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.searchFieldClear).toBe('Clear search');
     });
 
+    it('ships the filter bar wording, with its counts and labels as templates', () => {
+        expect(DEFAULT_UI_LABELS.filterBarFold).toBe('Filter');
+        expect(DEFAULT_UI_LABELS.filterBarFoldCount).toBe('Filter, {count} active');
+        expect(DEFAULT_UI_LABELS.filterRemove).toBe('Remove filter {label}');
+        expect(DEFAULT_UI_LABELS.filterReset).toBe('Reset filters');
+        expect(DEFAULT_UI_LABELS.resultCount).toBe('{shown} of {total} {noun}');
+    });
+
     it('ships the description list wording, with the label as a template in the copy name', () => {
         expect(DEFAULT_UI_LABELS.descriptionEmpty).toBe('Not set');
         expect(DEFAULT_UI_LABELS.descriptionCopy).toBe('Copy {label}');

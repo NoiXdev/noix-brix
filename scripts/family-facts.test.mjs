@@ -78,6 +78,7 @@ describe('familyFacts, over the real tree', () => {
             'empty-state',
             'file-preview',
             'file-upload',
+            'filter-bar',
             'filter-check-menu',
             'form-field',
             'frames',

@@ -1,0 +1,339 @@
+{
+  "schema": 1,
+  "family": "filter-bar",
+  "title": "Filter bar",
+  "group": "Data",
+  "summary": "A row of filter parts above a table or a list, the filters that are on as removable pills, and how many results they leave.",
+  "playground": {
+    "vue": "/filter-bar",
+    "react": "/filter-bar"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "ActiveFilters",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The filters that are on, one removable pill each, and a \"Reset filters\" button after them.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "filters",
+            "type": "ActiveFilter[]",
+            "required": true,
+            "default": null,
+            "description": "The filters that are on, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "remove",
+            "payload": "id: string",
+            "description": "A pill's remove button was pressed: the filter's id.",
+            "source": "brix"
+          },
+          {
+            "name": "reset",
+            "payload": "",
+            "description": "\"Reset filters\" was pressed.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "FilterBar",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A row of filter parts above a table or a list: a search field, quick filters and menus, actions at the end, and, only while anything is filtered, a second row of active filters and a count.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The landmark's name, \"Filter jobs\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "foldBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "'md'",
+            "description": "Below this breakpoint the bar folds behind a \"Filter\" button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "activeCount",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "How many filters are on, drawn on the folded bar's button.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "search",
+            "props": "",
+            "description": "The search field, first in the first row."
+          },
+          {
+            "name": "default",
+            "props": "",
+            "description": "The quick filters and the filter menus."
+          },
+          {
+            "name": "actions",
+            "props": "",
+            "description": "The page's own buttons, at the end of the first row."
+          },
+          {
+            "name": "active",
+            "props": "",
+            "description": "The second row, drawn only while it renders something."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "ResultCount",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "How many results a filter leaves, \"12 of 137 jobs\", as a polite status.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "shown",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "How many results are shown.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "How many there are without the filters.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "noun",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What is counted, \"jobs\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The whole text in place of \"{shown} of {total} {noun}\".",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["ActiveFilter"],
+    "example": "<script setup lang=\"ts\">\nimport {\n    ActiveFilters,\n    FilterBar,\n    ResultCount,\n    SearchField,\n    type ActiveFilter,\n} from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst query = ref('brake');\nconst filters = ref<ActiveFilter[]>([{ id: 'mechanic', label: 'Mechanic: Pavel Idris' }]);\n\nfunction remove(id: string) {\n    filters.value = filters.value.filter((filter) => filter.id !== id);\n}\n</script>\n\n<template>\n    <FilterBar label=\"Filter jobs\" :active-count=\"filters.length\">\n        <template #search>\n            <SearchField v-model=\"query\" label=\"Search jobs\" />\n        </template>\n        <template v-if=\"filters.length > 0\" #active>\n            <ActiveFilters :filters=\"filters\" @remove=\"remove\" @reset=\"filters = []\" />\n            <ResultCount :shown=\"12\" :total=\"137\" noun=\"jobs\" />\n        </template>\n    </FilterBar>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "ActiveFilters",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The filters that are on, one removable pill each, and a \"Reset filters\" button after them.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "onReset",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "\"Reset filters\" was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "filters",
+            "type": "ActiveFilter[]",
+            "required": true,
+            "default": null,
+            "description": "The filters that are on, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRemove",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A pill's remove button was pressed: the filter's id.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "FilterBar",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A row of filter parts above a table or a list: a search field, quick filters and menus, actions at the end, and, only while anything is filtered, a second row of active filters and a count.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The quick filters and the filter menus.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The landmark's name, \"Filter jobs\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "foldBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "'md'",
+            "description": "Below this breakpoint the bar folds behind a \"Filter\" button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "activeCount",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How many filters are on, drawn on the folded bar's button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "search",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The search field, first in the first row.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The page's own buttons, at the end of the first row.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "active",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The second row, drawn only while it holds something.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "ResultCount",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "How many results a filter leaves, \"12 of 137 jobs\", as a polite status.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "shown",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "How many results are shown.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "How many there are without the filters.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "noun",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What is counted, \"jobs\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The whole text in place of \"{shown} of {total} {noun}\".",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["ActiveFilter"],
+    "example": "import {\n    ActiveFilters,\n    FilterBar,\n    ResultCount,\n    SearchField,\n    type ActiveFilter,\n} from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [query, setQuery] = useState('brake');\n    const [filters, setFilters] = useState<ActiveFilter[]>([\n        { id: 'mechanic', label: 'Mechanic: Pavel Idris' },\n    ]);\n\n    return (\n        <FilterBar\n            label=\"Filter jobs\"\n            activeCount={filters.length}\n            search={<SearchField value={query} onValueChange={setQuery} label=\"Search jobs\" />}\n            active={\n                filters.length > 0 ? (\n                    <>\n                        <ActiveFilters\n                            filters={filters}\n                            onRemove={(id) => setFilters(filters.filter((f) => f.id !== id))}\n                            onReset={() => setFilters([])}\n                        />\n                        <ResultCount shown={12} total={137} noun=\"jobs\" />\n                    </>\n                ) : null\n            }\n        />\n    );\n}\n"
+  }
+}

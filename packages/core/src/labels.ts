@@ -217,6 +217,16 @@ export interface UiLabels {
     chipLocked: string;
     /** The name of a search field's clear button. */
     searchFieldClear: string;
+    /** The folded filter bar's disclosure button. */
+    filterBarFold: string;
+    /** The folded filter bar's button while filters are on; `{count}` is how many. */
+    filterBarFoldCount: string;
+    /** An active filter's remove button name; `{label}` is the filter's whole text. */
+    filterRemove: string;
+    /** The button that turns every filter off. */
+    filterReset: string;
+    /** How many results a filter leaves; `{shown}`, `{total}` and `{noun}` ("jobs"). */
+    resultCount: string;
     /** What assistive technology reads for an empty value of a description list. */
     descriptionEmpty: string;
     /** The name of a description list's copy button; `{label}` is the item's label as written. */
@@ -1068,6 +1078,11 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     chipRemove: 'Remove {label}',
     chipLocked: 'Locked',
     searchFieldClear: 'Clear search',
+    filterBarFold: 'Filter',
+    filterBarFoldCount: 'Filter, {count} active',
+    filterRemove: 'Remove filter {label}',
+    filterReset: 'Reset filters',
+    resultCount: '{shown} of {total} {noun}',
     descriptionEmpty: 'Not set',
     descriptionCopy: 'Copy {label}',
     changeFrom: 'from',

@@ -271,6 +271,12 @@ export const routes = [
         component: () => import('./views/KeycapView.vue'),
     },
     {
+        path: '/filter-bar',
+        name: 'filter-bar',
+        meta: { nav: 'Filter bar' },
+        component: () => import('./views/FilterBarView.vue'),
+    },
+    {
         path: '/search-field',
         name: 'search-field',
         meta: { nav: 'Search field' },

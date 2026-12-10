@@ -2445,6 +2445,21 @@ Listed only so this file is not read as the whole picture.
 - **React takes no `aria-label` on the svg**: the type leaves it out and the name comes from `label`
   and the summary. The Vue twin lets a fallthrough `aria-label` win, as its attributes do.
 
+## Filter bar: what the work did not see
+
+- **Seen in no browser.** The fold at `md`, the region in the flow, the pill's cut at 24ch and the
+  second row's wrapping are read from the class strings and the suites (with `matchMedia` stubbed),
+  not looked at; nor was a screen reader heard announcing the count.
+- **The count shows only when the folded bar is opened.** The page draws it under the folded first
+  row; here the second row, which holds it, is inside the region (the design record says why).
+- **Focus to Reset is decided differently in the two packages.** Vue reads, before each update,
+  whether focus is in the row; React records it as a pill asks to go and acts when the filters
+  change. Both hand focus on only when it fell to the body. A React page that drops the pill later
+  than the press, after another filter change, can move a lost focus to Reset at that later change.
+- **The numbers are not localised**: "1370 of 1370", not "1,370"; a caller that wants grouping
+  passes `label`.
+- **A held key on a pill's remove button** is the chip's: it is not filtered here.
+
 ## Search field: what the work did not see
 
 - **Seen in no browser.** The work was done without one: the focus ring behind `focus-within:`, the

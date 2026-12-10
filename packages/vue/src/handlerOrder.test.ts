@@ -73,6 +73,7 @@ import DateTimePicker from './components/date-time-picker/DateTimePicker.vue';
 import FileUpload from './components/file-upload/FileUpload.vue';
 import Input from './components/input/Input.vue';
 import SearchField from './components/search-field/SearchField.vue';
+import FilterBar from './components/filter-bar/FilterBar.vue';
 import Textarea from './components/textarea/Textarea.vue';
 import LimitedTextarea from './components/textarea/LimitedTextarea.vue';
 import AddressField from './components/address-field/AddressField.vue';
@@ -1484,6 +1485,26 @@ const line = { id: 'bench', label: 'On the bench', values: [1, 2] };
 
 const ANCESTOR_ROWS: AncestorRow[] = [
     {
+        // jsdom has no matchMedia, so the bar is in its folded form and draws the Filter button.
+        family: 'filter-bar',
+        part: 'the Filter button',
+        mount: () => h(FilterBar, { label: 'Filter jobs', ...on('click') }),
+        acting: (root) => $(root, '[data-slot="filter-bar-fold"]'),
+        event: 'click',
+    },
+    {
+        family: 'filter-bar',
+        part: 'Reset',
+        mount: () =>
+            h(
+                FilterBar,
+                { label: 'Filter jobs', ...on('click') },
+                { active: () => h('span', 'pill') },
+            ),
+        acting: (root) => $(root, '[data-slot="filter-bar-reset"]'),
+        event: 'click',
+    },
+    {
         family: 'address-field',
         part: 'the edit button',
         mount: () => h(AddressField, { modelValue: null, ...on('click') }),
@@ -1867,6 +1888,8 @@ const ANCESTOR: Record<string, string> = {
     disclosure: 'The summary button acts; a consumer listener lands on the root around it.',
     'empty-state':
         'The built-in reset and retry buttons act; a consumer listener lands on the block around them.',
+    'filter-bar':
+        "The folded bar's Filter button, Reset and the pills' remove buttons act; a consumer listener lands on the bar's root or on the active filters' root around them. The count has no listener of its own.",
     chart: "The canvas takes the chart library's listeners, and the line chart's plot and legend buttons their own; a consumer listener lands on the wrapping div.",
     'code-editor':
         "The editing surface takes the editor library's listeners; a consumer listener lands on the root.",
@@ -2398,6 +2421,7 @@ describe('the families', () => {
             'diff-view',
             'disclosure',
             'empty-state',
+            'filter-bar',
             'image-upload',
             'log-viewer',
             'nav',
