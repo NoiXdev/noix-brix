@@ -952,10 +952,13 @@ describe('ResultWindow as the command palette', () => {
 
     // A key as a browser delivers it: the keydown first, and the browser's own default action
     // (Tab moves the focus on, Enter on a button presses it) only when nothing prevented it.
-    async function key(on: HTMLElement, name: 'Tab' | 'Enter', next?: HTMLElement) {
+    async function key(on: HTMLElement, name: 'Tab' | 'Enter' | ' ', next?: HTMLElement) {
         const down = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
         on.dispatchEvent(down);
-        if (!down.defaultPrevented) {
+        // A button acts on Space at the key's release, and only if neither half was cancelled.
+        const up = new KeyboardEvent('keyup', { key: name, bubbles: true, cancelable: true });
+        if (name === ' ' && !down.defaultPrevented) on.dispatchEvent(up);
+        if (!down.defaultPrevented && !up.defaultPrevented) {
             if (name === 'Tab') next?.focus();
             else on.click();
         }
@@ -1007,6 +1010,19 @@ describe('ResultWindow as the command palette', () => {
             expect(document.activeElement).toBe(field());
         });
 
+        it(`retries on Space and keeps the focus in the field${where}`, async () => {
+            const wrapper = mount(Retrying(withDialog), { attachTo: document.body });
+            mounted.push(wrapper as unknown as VueWrapper);
+            await flushPromises();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            field().focus();
+            const retry = q<HTMLButtonElement>('[data-slot="result-retry"]')!;
+            await key(field(), 'Tab', retry);
+            await key(retry, ' ');
+            expect(q('[data-slot="result-retry"]')).toBeNull();
+            expect(document.activeElement).toBe(field());
+        });
+
         it(`keeps the focus in the field after a pointer retry${where}`, async () => {
             const wrapper = mount(Retrying(withDialog), { attachTo: document.body });
             mounted.push(wrapper as unknown as VueWrapper);
@@ -1049,6 +1065,41 @@ describe('ResultWindow as the command palette', () => {
         const failure = status()!.textContent!.trim();
         expect(failure).not.toBe('');
         await wrapper.setProps({ failed: false, pending: true });
+        await flushPromises();
+        expect(status()!.textContent!.trim()).toBe('');
+        await wrapper.setProps({ failed: true, pending: false });
+        await flushPromises();
+        expect(status()!.textContent!.trim()).toBe(failure);
+    });
+
+    /** Every text the status takes, in order, from now on. */
+    function said(): string[] {
+        const texts: string[] = [];
+        const observer = new MutationObserver(() => texts.push(status()!.textContent!.trim()));
+        observer.observe(status()!, { childList: true, characterData: true, subtree: true });
+        return texts;
+    }
+
+    it('announces a failure again after a retry the caller answers without pending', async () => {
+        // The caller retries and fails again with `failed` held true throughout.
+        await mountWindow({ failed: true, query: 'brake', onRetry: vi.fn() });
+        const failure = status()!.textContent!.trim();
+        const texts = said();
+        q<HTMLButtonElement>('[data-slot="result-retry"]')!.click();
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        // Cleared for longer than a task, so a screen reader sees the sentence come back.
+        expect(status()!.textContent!.trim()).toBe('');
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        await flushPromises();
+        expect(texts).toEqual(['', failure]);
+        expect(status()!.textContent!.trim()).toBe(failure);
+    });
+
+    it('clears the failure while a search is in flight with failed still set', async () => {
+        const wrapper = await mountWindow({ failed: true, query: 'brake' });
+        const failure = status()!.textContent!.trim();
+        await wrapper.setProps({ failed: true, pending: true });
         await flushPromises();
         expect(status()!.textContent!.trim()).toBe('');
         await wrapper.setProps({ failed: true, pending: false });

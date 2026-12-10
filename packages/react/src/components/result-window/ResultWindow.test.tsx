@@ -1140,8 +1140,10 @@ describe('ResultWindow as the command palette', () => {
 
     // A key as a browser delivers it: the keydown first, and the browser's own default action
     // (Tab moves the focus on, Enter on a button presses it) only when nothing prevented it.
-    async function key(on: HTMLElement, name: 'Tab' | 'Enter', next?: HTMLElement) {
-        const delivered = fireEvent.keyDown(on, { key: name });
+    async function key(on: HTMLElement, name: 'Tab' | 'Enter' | ' ', next?: HTMLElement) {
+        let delivered = fireEvent.keyDown(on, { key: name });
+        // A button acts on Space at the key's release, and only if neither half was cancelled.
+        if (name === ' ' && delivered) delivered = fireEvent.keyUp(on, { key: name });
         if (delivered) {
             if (name === 'Tab') act(() => next?.focus());
             else fireEvent.click(on);
@@ -1192,6 +1194,17 @@ describe('ResultWindow as the command palette', () => {
             expect(document.activeElement).toBe(field());
         });
 
+        it(`retries on Space and keeps the focus in the field${where}`, async () => {
+            render(<Retrying withDialog={withDialog} />);
+            await settle();
+            act(() => field().focus());
+            const retry = q<HTMLButtonElement>('[data-slot="result-retry"]')!;
+            await key(field(), 'Tab', retry);
+            await key(retry, ' ');
+            expect(q('[data-slot="result-retry"]')).toBeNull();
+            expect(document.activeElement).toBe(field());
+        });
+
         it(`keeps the focus in the field after a pointer retry${where}`, async () => {
             render(<Retrying withDialog={withDialog} />);
             await settle();
@@ -1231,6 +1244,37 @@ describe('ResultWindow as the command palette', () => {
         const failure = status()!.textContent!.trim();
         expect(failure).not.toBe('');
         await view.setProps({ failed: false, pending: true });
+        expect(status()!.textContent!.trim()).toBe('');
+        await view.setProps({ failed: true, pending: false });
+        expect(status()!.textContent!.trim()).toBe(failure);
+    });
+
+    /** Every text the status takes, in order, from now on. */
+    function said(): string[] {
+        const texts: string[] = [];
+        const observer = new MutationObserver(() => texts.push(status()!.textContent!.trim()));
+        observer.observe(status()!, { childList: true, characterData: true, subtree: true });
+        return texts;
+    }
+
+    it('announces a failure again after a retry the caller answers without pending', async () => {
+        // The caller retries and fails again with `failed` held true throughout.
+        await mountWindow({ failed: true, query: 'brake', onRetry: vi.fn() });
+        const failure = status()!.textContent!.trim();
+        const texts = said();
+        fireEvent.click(q<HTMLButtonElement>('[data-slot="result-retry"]')!);
+        await settle();
+        // Cleared for longer than a task, so a screen reader sees the sentence come back.
+        expect(status()!.textContent!.trim()).toBe('');
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 150)));
+        expect(texts).toEqual(['', failure]);
+        expect(status()!.textContent!.trim()).toBe(failure);
+    });
+
+    it('clears the failure while a search is in flight with failed still set', async () => {
+        const view = await mountWindow({ failed: true, query: 'brake' });
+        const failure = status()!.textContent!.trim();
+        await view.setProps({ failed: true, pending: true });
         expect(status()!.textContent!.trim()).toBe('');
         await view.setProps({ failed: true, pending: false });
         expect(status()!.textContent!.trim()).toBe(failure);

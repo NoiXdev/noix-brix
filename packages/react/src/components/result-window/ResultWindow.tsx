@@ -22,6 +22,13 @@ import { Spinner } from '../spinner';
 import { splitMatches, type ResultRow, type ResultSection } from './results';
 
 /** A row with a visual lays out in a line; a plain row keeps the shipped column. */
+/**
+ * How long a retry leaves the status empty before it says the failure again, when the caller
+ * answered with neither `pending` nor a change of `failed`. The gap has to outlast one task: a
+ * text cleared and restored in the same task is no change to a screen reader.
+ */
+const RETRY_RESAY_MS = 100;
+
 function hasVisual(row: ResultRow): boolean {
     return row.leading !== undefined || !!row.trailing;
 }
@@ -162,7 +169,9 @@ export type ResultWindowProps = Omit<
  *   mousedown is prevented; a press by any means puts the focus in the field before `onRetry` is
  *   called, so typing goes on there when the button is gone. The failure sentence beside it is
  *   `aria-hidden` (the status carries it) and the button is not; a search that starts after a
- *   failure clears the status, so a second failure is announced.
+ *   failure clears the status (also with `failed` still set), and so does the retry itself,
+ *   which says the failure again after 100ms if the caller answers with neither `pending` nor a
+ *   change of `failed`, so a second failure is announced.
  * - **The chosen row** takes the listbox recipe's inset ring over the `--accent` wash.
  * - **Escape closes the window and only the window**: one opened over a `Dialog` leaves it open.
  * - **The shortcut is the caller's.** The family binds no global key; `ResultWindowTrigger` is
@@ -374,13 +383,14 @@ export function ResultWindow({
         const words = latestLabels.current;
         if (tooShort) {
             setAnnouncement(formatLabel(words.resultWindowMinQuery, { count: minimum ?? 0 }));
-        } else if (failed) {
-            setAnnouncement(words.resultWindowFailed);
         } else if (pending) {
-            // A search after a failure clears it, so the same sentence is announced again if the
-            // search fails too; any other text is kept, so a stale answer is not repeated.
+            // A search after a failure clears it, `failed` still set or not, so the same sentence
+            // is announced again if the search fails too; any other text is kept, so a stale
+            // answer is not repeated.
             setAnnouncement((said) => (said === words.resultWindowFailed ? '' : said));
             return;
+        } else if (failed) {
+            setAnnouncement(words.resultWindowFailed);
         } else if (total === 0) {
             setAnnouncement(words.resultWindowEmpty);
         } else {
@@ -393,6 +403,26 @@ export function ResultWindow({
             lastScope.current = scope;
         }
     }, [tooShort, minimum, failed, pending, total, scope]);
+
+    // A retry clears the status. A caller that answers with neither `pending` nor a change of
+    // `failed` (it failed again at once, or holds `failed` while it asks) has the failure said
+    // again after `RETRY_RESAY_MS`, so a retry is never silent.
+    const [retries, setRetries] = useState(0);
+    const live = useRef({ failed, pending, tooShort });
+    useEffect(() => {
+        live.current = { failed, pending, tooShort };
+    });
+    useEffect(() => {
+        if (retries === 0) return;
+        const timer = setTimeout(() => {
+            const now = live.current;
+            if (now.failed && !now.pending && !now.tooShort) {
+                const words = latestLabels.current;
+                setAnnouncement((said) => (said === '' ? words.resultWindowFailed : said));
+            }
+        }, RETRY_RESAY_MS);
+        return () => clearTimeout(timer);
+    }, [retries]);
 
     return (
         <DialogSurface
@@ -464,6 +494,8 @@ export function ResultWindow({
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => {
                                 // By pointer or by key, the focus goes back to the field first.
+                                setAnnouncement('');
+                                setRetries((count) => count + 1);
                                 fieldRef.current?.focus({ preventScroll: true });
                                 onRetry();
                             }}

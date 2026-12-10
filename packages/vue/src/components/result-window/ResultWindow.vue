@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { computed, h, ref, useId, useTemplateRef, watch, type FunctionalComponent } from 'vue';
+import {
+    computed,
+    h,
+    onBeforeUnmount,
+    ref,
+    useId,
+    useTemplateRef,
+    watch,
+    type FunctionalComponent,
+} from 'vue';
 import { useListened } from '../../lib/listened';
 import { DialogSurface } from '../dialog';
 import { SearchIcon } from '../icon';
@@ -78,7 +87,9 @@ import { splitMatches, type ResultRow, type ResultSection } from './results';
  *   (`resultWindowRetry`). Its mousedown is prevented, and a press by any means puts the focus in
  *   the field before `retry` is emitted, so typing goes on there when the button is gone. The
  *   failure sentence beside it is `aria-hidden` (the status carries it) and the button is not; a
- *   search that starts after a failure clears the status, so a second failure is announced.
+ *   search that starts after a failure clears the status (also with `failed` still set), and so
+ *   does the retry itself, which says the failure again after 100ms if the caller answers with
+ *   neither `pending` nor a change of `failed`, so a second failure is announced.
  * - **The chosen row** takes the listbox recipe's inset `--ring` over
  *   the `--accent` wash, which alone reads 1.09 to 1.27 against the panel.
  * - **Escape closes the window and only the window**: a window opened over a `Dialog` leaves it
@@ -143,10 +154,31 @@ const labels = useUiLabels();
 const listened = useListened();
 const fieldRef = useTemplateRef<{ $el: HTMLElement }>('field');
 
-/** The retry, by pointer or by key: the focus goes back to the field, then the caller retries. */
+/**
+ * How long a retry leaves the status empty before it says the failure again, when the caller
+ * answered with neither `pending` nor a change of `failed`. The gap has to outlast one task: a
+ * text cleared and restored in the same task is no change to a screen reader.
+ */
+const RETRY_RESAY_MS = 100;
+let resay: ReturnType<typeof setTimeout> | undefined;
+onBeforeUnmount(() => clearTimeout(resay));
+
+/**
+ * The retry, by pointer or by key: the status is cleared, the focus goes back to the field, then
+ * the caller retries. A caller that answers with neither `pending` nor a change of `failed` (it
+ * failed again at once, or holds `failed` while it asks) has the failure said again after
+ * `RETRY_RESAY_MS`, so a retry is never silent.
+ */
 function onRetry(): void {
+    announcement.value = '';
     fieldRef.value?.$el.focus({ preventScroll: true });
     emit('retry');
+    clearTimeout(resay);
+    resay = setTimeout(() => {
+        if (props.failed && !props.pending && !tooShort.value && announcement.value === '') {
+            announcement.value = labels.value.resultWindowFailed;
+        }
+    }, RETRY_RESAY_MS);
 }
 const uid = useId();
 
@@ -315,13 +347,14 @@ watch(
     () => {
         if (tooShort.value) {
             announcement.value = hint.value;
-        } else if (props.failed) {
-            announcement.value = labels.value.resultWindowFailed;
         } else if (props.pending) {
-            // A search after a failure clears it, so the same sentence is announced again if the
-            // search fails too; any other text is kept, so a stale answer is not repeated.
+            // A search after a failure clears it, `failed` still set or not, so the same sentence
+            // is announced again if the search fails too; any other text is kept, so a stale
+            // answer is not repeated.
             if (announcement.value === labels.value.resultWindowFailed) announcement.value = '';
             return;
+        } else if (props.failed) {
+            announcement.value = labels.value.resultWindowFailed;
         } else if (total.value === 0) {
             announcement.value = labels.value.resultWindowEmpty;
         } else {
