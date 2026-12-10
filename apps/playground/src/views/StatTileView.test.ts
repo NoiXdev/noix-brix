@@ -68,4 +68,15 @@ describe('the stat tile page', () => {
         expect(stale.find('[data-slot="stat-tile-detail"] time').exists()).toBe(true);
         expect(stale.text()).toContain('Stale');
     });
+
+    it("inks the toned values in their state's ink", async () => {
+        const page = mount(StatTileView, { attachTo: document.body });
+        await flushPromises();
+        const ink = (demo: string) =>
+            page.get(`[data-demo="${demo}"] [data-slot="stat-tile-value"]`).classes();
+        expect(ink('toned-danger')).toContain('text-destructive-on-wash');
+        expect(ink('toned-warning')).toContain('text-warning-on-wash');
+        expect(ink('toned-stale')).toContain('text-muted-foreground');
+        expect(page.find('[data-demo="toned-stale"] time').exists()).toBe(true);
+    });
 });

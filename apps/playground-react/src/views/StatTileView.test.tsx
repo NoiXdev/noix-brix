@@ -70,4 +70,15 @@ describe('the stat tile page', () => {
         expect(stale.querySelector('[data-slot="stat-tile-detail"] time')).not.toBeNull();
         expect(stale.textContent).toContain('Stale');
     });
+
+    it("inks the toned values in their state's ink", () => {
+        const { container } = render(<StatTileView />);
+        const ink = (demo: string) =>
+            container.querySelector(`[data-demo="${demo}"] [data-slot="stat-tile-value"]`)!
+                .className;
+        expect(ink('toned-danger')).toContain('text-destructive-on-wash');
+        expect(ink('toned-warning')).toContain('text-warning-on-wash');
+        expect(ink('toned-stale')).toContain('text-muted-foreground');
+        expect(container.querySelector('[data-demo="toned-stale"] time')).not.toBeNull();
+    });
 });

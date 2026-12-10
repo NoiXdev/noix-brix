@@ -27,6 +27,8 @@ export type StatTileProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'onC
     trend?: StatTileTrend;
     /** A dotted badge at the end of the label line. */
     state?: StatTileState;
+    /** Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's ink. */
+    valueTone?: boolean;
     /** Draws the skeleton and sets `aria-busy`. */
     loading?: boolean;
     /** The text of the error state. Empty means the label contract's own text. */
@@ -66,6 +68,14 @@ const SUMMARY_LABEL =
 const VALUE =
     'font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground';
 const SUMMARY_VALUE = 'text-base font-bold tabular-nums';
+/** The value's ink under `valueTone`, by the state's tone: each a gated pair plain on `--card`. */
+const VALUE_INK = {
+    info: 'text-primary-on-wash',
+    success: 'text-success-on-wash',
+    warning: 'text-warning-on-wash',
+    danger: 'text-destructive-on-wash',
+    neutral: 'text-muted-foreground',
+} as const;
 const UNIT = 'text-[13px] font-semibold tracking-normal text-muted-foreground';
 const SUMMARY_UNIT = 'text-xs font-semibold text-muted-foreground';
 const DETAIL = 'flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground';
@@ -102,6 +112,19 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
  * TREND AND STATE. `trend` is an arrow, a hidden direction word and a label in a badge in the
  * tone the caller names (`neutral` by default): the family never decides that up is good. `state`
  * is a dotted badge at the end of the label line; `neutral` is the unknown or stale case.
+ *
+ * A TONED VALUE. With `valueTone` and a `state`, the 28px value takes the state tone's ink, drawn
+ * plain on the card: `info` `--primary-on-wash`, `success` `--success-on-wash`, `warning`
+ * `--warning-on-wash`, `danger` `--destructive-on-wash`, and `neutral` `--muted-foreground`, so a
+ * stale reading does not look like a fresh one. Without a state the value keeps the card's ink.
+ * The badge stays and carries the word, so the tone is never colour alone. Each ink is a gated
+ * pair on `--card`; on an interactive tile's hover ground they read 4.53 at worst (the muted
+ * value, kingfisher light), and the value is large text besides. The `summary` size takes no
+ * tone: it sits on the page, where none of these inks is measured.
+ *
+ * THE AGE OF A VALUE. A recipe, not a part: in the detail, the application's own 12px clock
+ * glyph (`aria-hidden`) before a `RelativeTime`, both in an `inline-flex items-center gap-1`
+ * span, in the detail line's own ink.
  *
  * LINK, BUTTON OR STATIC. With `to` the tile is a plain anchor handed `href`: this package knows
  * no router, where the Vue tile is handed to the application's registered `RouterLink`. An
@@ -158,6 +181,7 @@ export function StatTile({
     noValueLabel,
     trend,
     state,
+    valueTone = false,
     loading = false,
     error,
     size = 'tile',
@@ -288,7 +312,11 @@ export function StatTile({
                             {error === undefined ? (
                                 <Definition
                                     data-slot="stat-tile-value"
-                                    className={summary ? SUMMARY_VALUE : VALUE}
+                                    className={
+                                        summary
+                                            ? SUMMARY_VALUE
+                                            : cn(VALUE, valueTone && state && VALUE_INK[state.tone])
+                                    }
                                 >
                                     {value !== null && value !== undefined ? (
                                         <>

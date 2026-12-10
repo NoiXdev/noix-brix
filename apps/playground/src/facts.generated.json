@@ -893,8 +893,8 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 860,
-    "roles": 18,
+    "lines": 1010,
+    "roles": 23,
     "source": "brix",
     "tests": 1
   },

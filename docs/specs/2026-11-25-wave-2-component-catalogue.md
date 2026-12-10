@@ -96,7 +96,7 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 94 families, 122,756 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 94 families, 123,667 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `badge`, `blocking-screen`, `board`, `breadcrumbs`, `build-stamp`, `button`, `callout`, `card`, `change-diff`, `chart`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `copy`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `detail-layout`, `dialog`, `diff-view`,
 `disclosure`, `dropdown`, `duration-field`, `empty-state`, `file-preview`, `file-upload`, `filter-bar`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `json-viewer`,

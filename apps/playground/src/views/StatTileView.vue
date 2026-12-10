@@ -235,6 +235,59 @@ const money = (n: number) => n.toFixed(2);
                     </StatTile>
                 </div>
             </DemoBlock>
+
+            <DemoBlock
+                title="A toned value"
+                note="With `value-tone` the value takes the state's ink, plain on the card: the
+                      overdue pick-ups in danger, the jobs waiting for parts in warning. A neutral
+                      state mutes it, so an old reading does not look fresh. The badge stays and
+                      carries the word. The age is the detail slot: a clock glyph of the page's own
+                      before a `RelativeTime`."
+            >
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatTile
+                        data-demo="toned-danger"
+                        label="Overdue pick-ups"
+                        :value="3"
+                        value-tone
+                        :state="{ label: 'Act now', tone: 'danger' }"
+                        detail="Oldest: 6 days"
+                    />
+                    <StatTile
+                        data-demo="toned-warning"
+                        label="Waiting for parts"
+                        :value="9"
+                        value-tone
+                        :state="{ label: 'Over target', tone: 'warning' }"
+                        detail="Target: 5 or fewer"
+                    />
+                    <StatTile
+                        data-demo="toned-stale"
+                        label="Workshop temperature"
+                        value="18.5"
+                        unit="°C"
+                        value-tone
+                        :state="{ label: 'Stale', tone: 'neutral' }"
+                    >
+                        <template #detail
+                            ><span class="inline-flex items-center gap-1"
+                                ><svg
+                                    class="size-3"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <circle cx="12" cy="12" r="10" />
+                                    <path d="M12 6v6l4 2" /></svg
+                                ><RelativeTime :datetime="lastReading" /></span
+                        ></template>
+                    </StatTile>
+                </div>
+            </DemoBlock>
         </template>
 
         <template #form>

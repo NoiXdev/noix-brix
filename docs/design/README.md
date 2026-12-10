@@ -4253,3 +4253,70 @@ close (outline), Save (solid), all `sm`. Every ink and mark is an entry already 
   drawn order, and the tab order, are the page's.
 - **The buttons wrap and end-align** (`flex-wrap justify-end`), so the German labels fit at 375px,
   and the bar pads its foot by `env(safe-area-inset-bottom)`.
+
+## StatTile toned value (`stage-3d-additions.html`, "StatTile", variant A)
+
+`valueTone` (default `false`) inks the 28px value in the state's tone, drawn plain on the card:
+`info` `--primary-on-wash`, `success` `--success-on-wash`, `warning` `--warning-on-wash`, `danger`
+`--destructive-on-wash`, and `neutral` `--muted-foreground`, the mockup's all-neutral stale tile.
+Without a state the value keeps `--card-foreground`. The badge stays and carries the word. The
+three plain on-wash inks on a card are new `pairs` entries; info and neutral reuse the retry
+link's and the label's entries. The age of a value is a docblock recipe, not a part: the page's
+own 12px clock glyph before a `RelativeTime`, in the detail line.
+
+Deviations: the `summary` size takes no tone, because it sits on the page, where none of these
+inks plain is measured (the mockup draws the tile size only); given `valueTone`, it warns once in
+development, and the prop's own comment says it is the tile size's. Without the prop every tile draws
+the markup it drew before; both suites pin that markup verbatim, as taken from the component
+before the change, over twelve cases.
+
+## Callout paragraph gap (`stage-3d-additions.html`, "Callout", a fix)
+
+The body draws `[:where(&>p+p)]:mt-1.5`, 6px between paragraphs, in both variants. A body of one
+paragraph renders as before; the only bytes that change in any callout are the body's class,
+which gains that one utility (the banner's merge writes it before `not-first:mt-0`). Both suites
+pin the base's markup verbatim over seven cases and apply exactly that change to it.
+
+Deviation from the spec's literal utility, `[&_p+p]:mt-1.5` (and `mt-2`, `mt-3` at the larger
+sizes), for the owner to confirm. Compiled, that one is `.x p + p`, specificity (0,1,2), which
+outranks a margin utility on the paragraph itself (0,1,0): a consumer's own `<p class="mt-3">`,
+until then the only way to space a callout's paragraphs, drew 6px. It was also a descendant
+selector and reached a `p + p` inside anything nested in the body. The shipped form compiles to
+`:where(.x > p + p)`, specificity zero: it still beats the reset (the utilities layer is after
+the base layer), loses to any class a consumer writes, and reaches only the body's own
+paragraphs. `calloutCascade.test.*` compiles it with the workspace's Tailwind and resolves the
+margin in both rule orders. Still spaced: only `p + p`; a list beside a paragraph is not.
+
+## Callout sizes (`stage-3d-additions.html`, "Callout", the size scale)
+
+`size` is `md` (default, the callout as it was), `lg` (15px / 1.5, a 20px glyph, 16 × 18 padding,
+8px between paragraphs) or `display` (the body at 22px / 1.4, the title at 28px in the heading
+face, a 32px glyph at stroke 2.2, 24 × 28 padding, a 14px radius, 12px between paragraphs and
+6px above the body). `md` adds no class to any part, so a callout without a size renders exactly
+what it did after the paragraph-gap fix (pinned). `display` draws no actions and no dismiss
+control and warns once in development when either is given; the banner takes no size, is drawn
+at `md` and warns once. The class maps live in a private `sizes.ts` beside each component.
+Deviation: none from the mockup; no `data-size` attribute is written, so the `md` markup stays
+byte for byte.
+
+## AppearancePicker visible reason (`stage-3d-additions.html`, "AppearancePicker", variant A)
+
+With `disabled` and a `disabledReason`, the reason is a neutral note: `--foreground` on `--muted`
+(the gated neutral pair), a lock glyph, 13px / 1.45 and `outline-none`. In the popover it is the
+panel's first child (`rounded-lg px-3 py-2.5`, `tabindex="-1"`, focused on open); in `rows` it is
+the card's first row across its width (`px-6 py-3`), above the `divide-y` rules, and takes no tab
+index, because nothing focuses it there. It does not fade; the
+segments fade as before and the row titles and texts were never faded. The note's text keeps
+the reason's id, so every group's `aria-describedby` names the same words. Opening the panel
+focuses the note, in place and through the portal's shell (its open-auto-focus is taken over
+only while there is a note). `disabled` without a reason draws nothing new and warns once in
+development.
+
+Deviations: while the popover is shut the reason stays as it was, an `sr-only` element beside
+the trigger, under the same id; the panel's note replaces it only while the panel is open. In
+Vue the note travels in the panel groups' own `v-for`, so a picker without a reason renders
+exactly the markup it rendered before (no extra anchor comment). Both suites pin that markup,
+for six cases, by the SHA-256 and length of each case's HTML taken from the base's sources, and
+for four (`rows`, the shut and the open popover, and the open `portal`, read from the whole body)
+by file snapshots generated from those sources, a tag to a line, so a failure prints a diff
+(`packages/*/snapshots/appearance-picker/`, outside the tarball).

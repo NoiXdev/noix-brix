@@ -84,6 +84,15 @@
             "source": "brix"
           },
           {
+            "name": "valueTone",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's ink.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "loading",
             "type": "boolean",
             "required": false,
@@ -261,6 +270,15 @@
             "required": false,
             "default": null,
             "description": "A dotted badge at the end of the label line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueTone",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's ink.",
             "kind": "prop",
             "source": "brix"
           },

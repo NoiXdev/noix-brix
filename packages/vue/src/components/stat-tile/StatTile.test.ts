@@ -456,3 +456,123 @@ describe('StatTile, the no-value words and a node detail', () => {
         expect(wrapper.element.getAttribute('aria-label')).toBe('Bench time, 31.5 h, since Monday');
     });
 });
+
+// Rendered by the component at the commit before valueTone existed, and pinned verbatim.
+const BASE_CASES: Record<string, unknown>[] = [
+    { label: 'Waiting for parts', value: 9, state: { tone: 'warning', label: 'Over target' } },
+    { label: 'Overdue pick-ups', value: 3, state: { tone: 'danger', label: 'Act now' } },
+    { label: 'Bikes ready', value: 6, state: { tone: 'success', label: 'On track' } },
+    { label: 'Open jobs', value: 23, state: { tone: 'info', label: 'New' } },
+    {
+        label: 'Workshop temperature',
+        value: '18.5',
+        unit: '°C',
+        state: { tone: 'neutral', label: 'Stale' },
+    },
+    {
+        label: 'Bench time',
+        value: '31.5',
+        unit: 'h',
+        trend: { direction: 'up', label: '+2', tone: 'success' },
+        detail: 'since Monday',
+        state: { tone: 'warning', label: 'Low' },
+    },
+    {
+        label: 'Waiting for parts',
+        value: 9,
+        to: '/jobs',
+        state: { tone: 'danger', label: 'Act now' },
+    },
+    {
+        label: 'Waiting for parts',
+        value: 9,
+        press: true,
+        state: { tone: 'warning', label: 'Over target' },
+    },
+    {
+        label: 'Waiting for parts',
+        value: 9,
+        size: 'summary',
+        state: { tone: 'danger', label: 'Act now' },
+    },
+    { label: 'Compressor pressure', value: null, state: { tone: 'neutral', label: 'Stale' } },
+    { label: 'Open jobs', error: 'Could not load', state: { tone: 'danger', label: 'Act now' } },
+    { label: 'Open jobs', value: 23 },
+];
+
+const BASE_HTML = [
+    '<div data-slot="stat-tile" data-size="tile" class="grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10"><dl class="m-0 grid gap-1"><div class="grid gap-1"><dt data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>Waiting for parts</span><span data-slot="stat-tile-state" class="inline-flex shrink-0"><span data-slot="badge" data-tone="warning" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-warning/10 text-warning-on-wash"><span data-slot="badge-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-warning"></span>Over target</span></span></dt><dd data-slot="stat-tile-value" class="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground">9<!--v-if--></dd></div></dl><!--v-if--><!--v-if--></div>',
+    '<div data-slot="stat-tile" data-size="tile" class="grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10"><dl class="m-0 grid gap-1"><div class="grid gap-1"><dt data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>Overdue pick-ups</span><span data-slot="stat-tile-state" class="inline-flex shrink-0"><span data-slot="badge" data-tone="danger" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-destructive/10 text-destructive-on-wash"><span data-slot="badge-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-destructive"></span>Act now</span></span></dt><dd data-slot="stat-tile-value" class="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground">3<!--v-if--></dd></div></dl><!--v-if--><!--v-if--></div>',
+    '<div data-slot="stat-tile" data-size="tile" class="grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10"><dl class="m-0 grid gap-1"><div class="grid gap-1"><dt data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>Bikes ready</span><span data-slot="stat-tile-state" class="inline-flex shrink-0"><span data-slot="badge" data-tone="success" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-success/10 text-success-on-wash"><span data-slot="badge-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-success"></span>On track</span></span></dt><dd data-slot="stat-tile-value" class="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground">6<!--v-if--></dd></div></dl><!--v-if--><!--v-if--></div>',
+    '<div data-slot="stat-tile" data-size="tile" class="grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10"><dl class="m-0 grid gap-1"><div class="grid gap-1"><dt data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>Open jobs</span><span data-slot="stat-tile-state" class="inline-flex shrink-0"><span data-slot="badge" data-tone="info" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-primary/10 text-primary-on-wash"><span data-slot="badge-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-primary"></span>New</span></span></dt><dd data-slot="stat-tile-value" class="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground">23<!--v-if--></dd></div></dl><!--v-if--><!--v-if--></div>',
+    '<div data-slot="stat-tile" data-size="tile" class="grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10"><dl class="m-0 grid gap-1"><div class="grid gap-1"><dt data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>Workshop temperature</span><span data-slot="stat-tile-state" class="inline-flex shrink-0"><span data-slot="badge" data-tone="neutral" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-muted text-foreground"><span data-slot="badge-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-muted-foreground"></span>Stale</span></span></dt><dd data-slot="stat-tile-value" class="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground">18.5 <span data-slot="stat-tile-unit" class="text-[13px] font-semibold tracking-normal text-muted-foreground">°C</span></dd></div></dl><!--v-if--><!--v-if--></div>',
+    '<div data-slot="stat-tile" data-size="tile" class="grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10"><dl class="m-0 grid gap-1"><div class="grid gap-1"><dt data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>Bench time</span><span data-slot="stat-tile-state" class="inline-flex shrink-0"><span data-slot="badge" data-tone="warning" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-warning/10 text-warning-on-wash"><span data-slot="badge-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-warning"></span>Low</span></span></dt><dd data-slot="stat-tile-value" class="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground">31.5 <span data-slot="stat-tile-unit" class="text-[13px] font-semibold tracking-normal text-muted-foreground">h</span></dd></div></dl><div data-slot="stat-tile-detail" class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground"><span data-slot="stat-tile-trend" class="inline-flex"><span data-slot="badge" data-tone="success" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-success/10 text-success-on-wash"><!--v-if--><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-[11px]"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg><span class="sr-only">Up </span>+2</span></span><span>since Monday</span></div><!--v-if--></div>',
+    '<a aria-label="Waiting for parts, 9, Act now" href="/jobs" data-slot="stat-tile" data-size="tile" class="grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10 hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"><span class="m-0 grid gap-1"><span class="grid gap-1"><span data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>Waiting for parts</span><span data-slot="stat-tile-state" class="inline-flex shrink-0"><span data-slot="badge" data-tone="danger" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-destructive/10 text-destructive-on-wash"><span data-slot="badge-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-destructive"></span>Act now</span></span></span><span data-slot="stat-tile-value" class="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground">9<!--v-if--></span></span></span><!--v-if--><!--v-if--></a>',
+    '<button type="button" aria-label="Waiting for parts, 9, Over target" data-slot="stat-tile" data-size="tile" class="grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10 hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"><span class="m-0 grid gap-1"><span class="grid gap-1"><span data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>Waiting for parts</span><span data-slot="stat-tile-state" class="inline-flex shrink-0"><span data-slot="badge" data-tone="warning" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-warning/10 text-warning-on-wash"><span data-slot="badge-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-warning"></span>Over target</span></span></span><span data-slot="stat-tile-value" class="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground">9<!--v-if--></span></span></span><!--v-if--><!--v-if--></button>',
+    '<div data-slot="stat-tile" data-size="summary" class="grid min-w-[140px] flex-1 content-start border-s border-border px-3.5 py-2 text-start text-foreground no-underline first:border-s-0"><dl class="m-0 grid gap-1"><div class="grid gap-1"><dt data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-[11.5px] font-semibold text-muted-foreground"><span>Waiting for parts</span><span data-slot="stat-tile-state" class="inline-flex shrink-0"><span data-slot="badge" data-tone="danger" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-destructive/10 text-destructive-on-wash"><span data-slot="badge-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-destructive"></span>Act now</span></span></dt><dd data-slot="stat-tile-value" class="text-base font-bold tabular-nums">9<!--v-if--></dd></div></dl><!--v-if--><!--v-if--></div>',
+    '<div data-slot="stat-tile" data-size="tile" class="grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10"><dl class="m-0 grid gap-1"><div class="grid gap-1"><dt data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>Compressor pressure</span><span data-slot="stat-tile-state" class="inline-flex shrink-0"><span data-slot="badge" data-tone="neutral" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-muted text-foreground"><span data-slot="badge-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-muted-foreground"></span>Stale</span></span></dt><dd data-slot="stat-tile-value" class="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground"><span aria-hidden="true">—</span><span class="sr-only">No data</span></dd></div></dl><!--v-if--><!--v-if--></div>',
+    '<div data-slot="stat-tile" data-size="tile" class="grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10"><span class="m-0 grid gap-1"><span class="grid gap-1"><span data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>Open jobs</span><span data-slot="stat-tile-state" class="inline-flex shrink-0"><span data-slot="badge" data-tone="danger" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-destructive/10 text-destructive-on-wash"><span data-slot="badge-dot" aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-destructive"></span>Act now</span></span></span><!--v-if--></span></span><div data-slot="stat-tile-error" role="alert" class="flex items-center gap-1.5 text-xs text-destructive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-3.5 shrink-0"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>Could not load</div><!--v-if--></div>',
+    '<div data-slot="stat-tile" data-size="tile" class="grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10"><dl class="m-0 grid gap-1"><div class="grid gap-1"><dt data-slot="stat-tile-label" class="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>Open jobs</span><!--v-if--></dt><dd data-slot="stat-tile-value" class="font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground">23<!--v-if--></dd></div></dl><!--v-if--><!--v-if--></div>',
+];
+
+describe('StatTile without valueTone', () => {
+    // Fails if: a tile that does not opt in draws anything other than what it drew before.
+    it('renders the markup it rendered before the prop existed', () => {
+        BASE_CASES.forEach(({ press, ...props }, index) => {
+            const wrapper = mount(StatTile, {
+                props: props as never,
+                attrs: press ? { onPress: () => {} } : {},
+            });
+            expect(wrapper.html({ raw: true })).toBe(BASE_HTML[index]);
+            wrapper.unmount();
+        });
+    });
+});
+
+describe('StatTile valueTone', () => {
+    const INK = {
+        info: 'text-primary-on-wash',
+        success: 'text-success-on-wash',
+        warning: 'text-warning-on-wash',
+        danger: 'text-destructive-on-wash',
+        neutral: 'text-muted-foreground',
+    } as const;
+    const value = (wrapper: VueWrapper) => wrapper.get(slot('value')).element as HTMLElement;
+
+    // Fails if: a tone does not reach the value, or the card's ink is left beside it.
+    it("inks the value in the state tone's ink", () => {
+        for (const [tone, ink] of Object.entries(INK)) {
+            const wrapper = tile({
+                value: 9,
+                valueTone: true,
+                state: { tone, label: 'Over target' },
+            });
+            expect(value(wrapper).className).toContain(ink);
+            expect(value(wrapper).className).not.toContain('text-card-foreground');
+        }
+    });
+
+    // Fails if: the badge goes, so the tone would be carried by colour alone.
+    it('keeps the badge, which carries the word', () => {
+        const wrapper = tile({ valueTone: true, state: { tone: 'danger', label: 'Act now' } });
+        expect(wrapper.get(slot('state')).text()).toBe('Act now');
+    });
+
+    // Fails if: a tile with no state is inked, or a tile that did not opt in is.
+    it("keeps the card's ink without a state or without the prop", () => {
+        expect(value(tile({ valueTone: true })).className).toContain('text-card-foreground');
+        const plain = tile({ state: { tone: 'danger', label: 'Act now' } });
+        expect(value(plain).className).toContain('text-card-foreground');
+        expect(value(plain).className).not.toContain('text-destructive-on-wash');
+    });
+
+    // Fails if: the summary size, which sits on the page, takes an ink no entry measures there.
+    it('leaves the summary size alone', () => {
+        const wrapper = tile({
+            size: 'summary',
+            valueTone: true,
+            state: { tone: 'danger', label: 'Act now' },
+        });
+        expect(value(wrapper).className).toBe('text-base font-bold tabular-nums');
+    });
+});
