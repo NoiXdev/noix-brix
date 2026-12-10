@@ -3256,7 +3256,7 @@
             "kind": "function",
             "signature": "(zone: string, at: Date) => string",
             "value": null,
-            "description": "The zone's offset from UTC at `at`, written `'UTC+01:00'`, with a true minus sign (U+2212) west of Greenwich and `'UTC+00:00'` on it. It is read for that instant, so summer time is in it: the same zone reads differently in January and in July. An offset is read once per zone and hour, so an instant in the hour after a change that falls between whole hours reads the hour's first answer. Throws a `RangeError` for a zone `Intl` refuses and for an instant `Date` cannot read."
+            "description": "The zone's offset from UTC at `at`, written `'UTC+01:00'`, with a true minus sign (U+2212) west of Greenwich and `'UTC+00:00'` on it. It is read for that instant, so summer time is in it: the same zone reads differently in January and in July, and a change at a half or a quarter hour (St John's, Lord Howe) is read on the side of it the instant is on. Throws a `RangeError` for a zone `Intl` refuses and for an instant `Date` cannot read."
           },
           {
             "name": "zoneRegion",

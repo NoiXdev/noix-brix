@@ -111,6 +111,8 @@ const HEADINGS: Record<TimeZoneOption['region'], keyof UiLabels> = {
 const device = deviceTimeZone();
 // The date families' rule, written out: this family is in the barrel and the date-picker
 // directory is behind a door, so nothing of that directory may be imported here.
+// The day a date defaults provider carries a locale, `dateDefaults` has to move out of the door
+// directory so that this family can read it too (spec 9.2); until then the two rules agree.
 const locale = computed(() =>
     resolveDateLocale(
         props.locale ?? (typeof document !== 'undefined' ? document.documentElement.lang : ''),

@@ -10,6 +10,13 @@ import {
     zoneOffset,
     zoneRegion,
 } from './timeZones';
+import {
+    LOCALE_BOUND,
+    LISTS_PER_LOCALE,
+    OFFSET_BOUND,
+    ZONE_BOUND,
+    cacheSizes,
+} from './timeZoneCache';
 
 const jan = new Date('2026-01-15T12:00:00Z');
 const jul = new Date('2026-07-15T12:00:00Z');
@@ -300,5 +307,162 @@ describe('the cost of a list', () => {
         expect(count()).toBe(first);
         timeZoneOptions({ zones, locale: 'fr', at, device: null });
         expect(count() - first).toBe(zones.length);
+    });
+});
+
+describe('an offset at a change between whole hours', () => {
+    // Every case reads the later instant after the earlier one, in the same quarter of an hour's
+    // neighbourhood, so a cache keyed coarser than the change would answer the first reading.
+    const read = (zone: string, ...instants: string[]) =>
+        instants.map((iso) => zoneOffset(zone, new Date(iso)));
+
+    it("reads St John's on both sides of its half-past change, in either order", () => {
+        expect(read('America/St_Johns', '2026-03-08T05:10:00Z', '2026-03-08T05:45:00Z')).toEqual([
+            'UTC−03:30',
+            'UTC−02:30',
+        ]);
+        expect(read('America/St_Johns', '2026-11-01T04:45:00Z', '2026-11-01T04:10:00Z')).toEqual([
+            'UTC−03:30',
+            'UTC−02:30',
+        ]);
+        expect(read('America/St_Johns', '2026-03-08T05:29:59Z', '2026-03-08T05:30:00Z')).toEqual([
+            'UTC−03:30',
+            'UTC−02:30',
+        ]);
+    });
+
+    it('reads Lord Howe across its 30-minute summer step', () => {
+        expect(read('Australia/Lord_Howe', '2026-10-03T15:10:00Z', '2026-10-03T15:45:00Z')).toEqual(
+            ['UTC+10:30', 'UTC+11:00'],
+        );
+        expect(read('Australia/Lord_Howe', '2026-04-04T14:50:00Z', '2026-04-04T15:10:00Z')).toEqual(
+            ['UTC+11:00', 'UTC+10:30'],
+        );
+    });
+
+    it('reads Kathmandu at +05:45, and across its move from +05:30', () => {
+        expect(read('Asia/Kathmandu', '2026-07-01T00:00:00Z')).toEqual(['UTC+05:45']);
+        expect(read('Asia/Kathmandu', '1985-12-31T18:10:00Z', '1985-12-31T18:40:00Z')).toEqual([
+            'UTC+05:30',
+            'UTC+05:45',
+        ]);
+    });
+
+    it("lists St John's with the offset of the instant, not of the hour's first reading", () => {
+        const list = (iso: string) =>
+            timeZoneOptions({
+                zones: ['America/St_Johns'],
+                locale: 'en',
+                at: new Date(iso),
+                device: null,
+            })[0]!.offset;
+        expect([list('2026-03-08T05:10:00Z'), list('2026-03-08T05:45:00Z')]).toEqual([
+            'UTC−03:30',
+            'UTC−02:30',
+        ]);
+    });
+});
+
+describe('the bounds of the caches', () => {
+    function counting(): { count: () => number } {
+        let made = 0;
+        const Real = Intl.DateTimeFormat;
+        const Counting = function (this: unknown, ...args: ConstructorParameters<typeof Real>) {
+            made += 1;
+            return new Real(...args);
+        } as unknown as typeof Intl.DateTimeFormat;
+        vi.stubGlobal('Intl', Object.create(Intl, { DateTimeFormat: { value: Counting } }));
+        return { count: () => made };
+    }
+
+    const languages = [
+        'af',
+        'ar',
+        'bg',
+        'bn',
+        'ca',
+        'cs',
+        'da',
+        'de',
+        'el',
+        'en',
+        'es',
+        'et',
+        'fa',
+        'fi',
+        'fr',
+        'he',
+        'hi',
+        'hr',
+        'hu',
+        'id',
+        'it',
+        'ja',
+        'ko',
+        'lt',
+        'lv',
+        'nl',
+        'nb',
+        'pl',
+        'pt',
+        'ro',
+    ];
+
+    it('states its bounds', () => {
+        expect([LOCALE_BOUND, LISTS_PER_LOCALE, ZONE_BOUND, OFFSET_BOUND]).toEqual([
+            2, 4, 1024, 10_000,
+        ]);
+    });
+
+    it('keeps the formatters and lists of two languages after 30, and builds the rest again', () => {
+        const zones = ['Europe/Berlin', 'America/St_Johns', 'Asia/Kathmandu'];
+        const at = new Date('2026-05-04T08:00:00Z');
+        const { count } = counting();
+        for (const locale of languages) {
+            timeZoneOptions({ zones, locale, at, device: null });
+        }
+        // One offset formatter per zone, one generic-name formatter per zone and language.
+        expect(count()).toBe(zones.length + languages.length * zones.length);
+        expect(cacheSizes()).toEqual({
+            zones: zones.length,
+            locales: LOCALE_BOUND,
+            genericFormats: LOCALE_BOUND * zones.length,
+            lists: LOCALE_BOUND,
+            offsets: zones.length,
+        });
+        const before = count();
+        // The last two languages asked for, 'pt' and 'ro', are kept.
+        timeZoneOptions({ zones, locale: 'pt', at, device: null });
+        timeZoneOptions({ zones, locale: 'ro', at, device: null });
+        expect(count()).toBe(before);
+        // The first language went with its list, and comes back at the cost of its formatters.
+        timeZoneOptions({ zones, locale: 'af', at, device: null });
+        expect(count()).toBe(before + zones.length);
+        expect(cacheSizes().locales).toBe(LOCALE_BOUND);
+    });
+
+    it('keeps at most a bounded number of zones and of offsets', () => {
+        for (let i = 0; i < ZONE_BOUND + 100; i += 1) {
+            sameTimeZone(`Nowhere/Place_${i}`, 'UTC');
+        }
+        expect(cacheSizes().zones).toBeLessThanOrEqual(ZONE_BOUND);
+        const start = Date.UTC(2026, 0, 1);
+        for (let i = 0; i < OFFSET_BOUND + 50; i += 1) {
+            zoneOffset('Europe/Berlin', new Date(start + i * 900_000));
+        }
+        expect(cacheSizes().offsets).toBeLessThanOrEqual(OFFSET_BOUND);
+    });
+
+    it('keeps at most a bounded number of lists per language', () => {
+        const zones = ['Europe/Berlin'];
+        for (let h = 0; h < LISTS_PER_LOCALE + 3; h += 1) {
+            timeZoneOptions({
+                zones,
+                locale: 'de',
+                at: new Date(Date.UTC(2026, 0, 1, h)),
+                device: null,
+            });
+        }
+        expect(cacheSizes().lists).toBeLessThanOrEqual(LISTS_PER_LOCALE);
     });
 });

@@ -1,3 +1,5 @@
+import { cache, localeCache } from './timeZoneCache';
+
 /** The region a zone id's first segment names; `other` for `UTC`, `Etc/…` and anything else. */
 export type TimeZoneRegion =
     | 'africa'
@@ -45,7 +47,7 @@ const REGIONS: readonly TimeZoneRegion[] = [
 ];
 
 const MINUS = '−';
-const HOUR = 3_600_000;
+const QUARTER = 900_000;
 
 /**
  * The pairs of spellings engines disagree on: an engine that canonicalises reads the first and
@@ -75,38 +77,17 @@ function otherSpellings(zone: string): string[] {
     );
 }
 
-/**
- * Everything this module reads from `Intl`, built once: per zone an offset formatter (which also
- * says whether `Intl` accepts the zone and how it spells it), per zone and language a generic-name
- * formatter, the offsets per zone and hour, and the last lists. The caches are dropped when
- * `Intl.DateTimeFormat` is replaced, which only a test does.
+/*
+ * Everything this module reads from `Intl` is kept in `timeZoneCache.ts`, bounded: per zone an
+ * offset formatter (which also says whether `Intl` accepts the zone and how it spells it), the
+ * offsets per zone and quarter hour, and per language (two at most) its generic-name formatters
+ * and its last lists.
  */
-interface Caches {
-    engine: unknown;
-    offsetFormat: Map<string, Intl.DateTimeFormat | null>;
-    genericFormat: Map<string, Intl.DateTimeFormat | null>;
-    offsets: Map<string, string>;
-    lists: Map<string, readonly TimeZoneOption[]>;
-}
-
-let caches: Caches | null = null;
-
-function cache(): Caches {
-    if (caches === null || caches.engine !== Intl.DateTimeFormat) {
-        caches = {
-            engine: Intl.DateTimeFormat,
-            offsetFormat: new Map(),
-            genericFormat: new Map(),
-            offsets: new Map(),
-            lists: new Map(),
-        };
-    }
-    return caches;
-}
+type List = readonly TimeZoneOption[];
 
 /** The zone's offset formatter, or `null` where `Intl` refuses the zone. One per zone. */
 function offsetFormat(zone: string): Intl.DateTimeFormat | null {
-    const { offsetFormat: made } = cache();
+    const { offsetFormat: made } = cache<List>();
     let format = made.get(zone);
     if (format === undefined) {
         try {
@@ -197,9 +178,8 @@ export function zoneRegion(zone: string): TimeZoneRegion {
 /**
  * The zone's offset from UTC at `at`, written `'UTC+01:00'`, with a true minus sign (U+2212) west of
  * Greenwich and `'UTC+00:00'` on it. It is read for that instant, so summer time is in it: the same
- * zone reads differently in January and in July. An offset is read once per zone and hour, so an
- * instant in the hour after a change that falls between whole hours reads the hour's first answer.
- * Throws a `RangeError` for a zone `Intl` refuses and for an instant `Date` cannot read.
+ * zone reads differently in January and in July, and a change at a half or a quarter hour (St
+ * John's, Lord Howe) is read on the side of it the instant is on. Throws a `RangeError` for a zone `Intl` refuses and for an instant `Date` cannot read.
  */
 export function zoneOffset(zone: string, at: Date): string {
     const ms = at.getTime();
@@ -210,23 +190,31 @@ export function zoneOffset(zone: string, at: Date): string {
     if (format === null) {
         throw new RangeError(`Invalid time zone specified: ${zone}`);
     }
-    const { offsets } = cache();
-    const key = `${zone}\u0000${Math.floor(ms / HOUR)}`;
+    const { offsets } = cache<List>();
+    // Offsets are kept per quarter hour, which every change of offset in use today starts on, and
+    // only for a quarter that reads the same at its first and its last millisecond, so an older
+    // change between quarters (a local mean time's) is read at the instant itself, every time.
+    const quarter = Math.floor(ms / QUARTER);
+    const key = `${zone}\u0000${quarter}`;
     const known = offsets.get(key);
     if (known !== undefined) {
         return known;
     }
-    const part = format.formatToParts(at).find((p) => p.type === 'timeZoneName')?.value;
-    const match = /([+\-−])(\d{1,2})(?::?(\d{2}))?/.exec(part ?? '');
-    const offset =
-        match === null
-            ? 'UTC+00:00'
-            : `UTC${match[1] === '+' ? '+' : MINUS}${match[2]!.padStart(2, '0')}:${match[3] ?? '00'}`;
-    if (offsets.size > 10_000) {
-        offsets.clear();
+    const first = readOffset(format, quarter * QUARTER);
+    if (first === readOffset(format, quarter * QUARTER + QUARTER - 1)) {
+        offsets.set(key, first);
+        return first;
     }
-    offsets.set(key, offset);
-    return offset;
+    return readOffset(format, ms);
+}
+
+/** The offset `format` reads at `ms`, written as `zoneOffset` writes it. */
+function readOffset(format: Intl.DateTimeFormat, ms: number): string {
+    const part = format.formatToParts(ms).find((p) => p.type === 'timeZoneName')?.value;
+    const match = /([+\-−])(\d{1,2})(?::?(\d{2}))?/.exec(part ?? '');
+    return match === null
+        ? 'UTC+00:00'
+        : `UTC${match[1] === '+' ? '+' : MINUS}${match[2]!.padStart(2, '0')}:${match[3] ?? '00'}`;
 }
 
 /** The zone the runtime runs in, or `null` where it says none (a server's, by its own rules). */
@@ -269,9 +257,8 @@ export function allTimeZones(): readonly string[] {
 
 /** The zone's generic name in `locale` (`'Central European Time'`), or `''`. */
 function genericName(zone: string, locale: string, at: Date): string {
-    const { genericFormat: made } = cache();
-    const key = `${locale}\u0000${zone}`;
-    let format = made.get(key);
+    const { genericFormat: made } = localeCache<List>(locale);
+    let format = made.get(zone);
     if (format === undefined) {
         try {
             format = new Intl.DateTimeFormat(locale, {
@@ -281,7 +268,7 @@ function genericName(zone: string, locale: string, at: Date): string {
         } catch {
             format = null;
         }
-        made.set(key, format);
+        made.set(zone, format);
     }
     return format?.formatToParts(at).find((p) => p.type === 'timeZoneName')?.value ?? '';
 }
@@ -314,8 +301,9 @@ function cityOrder(locale: string): (a: string, b: string) => number {
  * (Europe, America, then the others alphabetically, `other` last); inside a region the rows are
  * ordered by offset, then by city.
  *
- * The list is built once per zones, language, device and hour, and the same array is returned
- * after that, so treat it as read-only. Nothing here throws.
+ * The list is built once per zones, language, device and quarter hour, and the same array is
+ * returned after that, so treat it as read-only. The lists and formatters of the two languages
+ * asked for last are kept, a few lists each. Nothing here throws.
  */
 export function timeZoneOptions(options: {
     zones: readonly string[];
@@ -325,10 +313,8 @@ export function timeZoneOptions(options: {
 }): readonly TimeZoneOption[] {
     const { zones, locale, device } = options;
     const at = Number.isNaN(options.at.getTime()) ? new Date() : options.at;
-    const { lists } = cache();
-    const key = [locale, device ?? '', Math.floor(at.getTime() / HOUR), zones.join('\n')].join(
-        '\u0000',
-    );
+    const { lists } = localeCache<List>(locale);
+    const key = [device ?? '', Math.floor(at.getTime() / QUARTER), zones.join('\n')].join('\u0000');
     const known = lists.get(key);
     if (known !== undefined) {
         return known;
@@ -359,9 +345,6 @@ export function timeZoneOptions(options: {
             minutesOf(a.offset) - minutesOf(b.offset) ||
             byCity(a.city, b.city),
     );
-    if (lists.size >= 8) {
-        lists.delete(lists.keys().next().value!);
-    }
     lists.set(key, built);
     return built;
 }
