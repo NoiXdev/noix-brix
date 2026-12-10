@@ -83,6 +83,7 @@
   "uploadRemoveName": "Remove {name}",
   "uploadRemoved": "{name} removed",
   "uploadDone": "Uploaded",
+  "uploadUnnamed": "File",
   "cancel": "Cancel",
   "close": "Close",
   "confirm": "Confirm",

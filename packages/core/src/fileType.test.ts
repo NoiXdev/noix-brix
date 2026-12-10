@@ -44,14 +44,24 @@ describe('fileIsImage', () => {
 
 describe('displayFileName', () => {
     it('drops the controls that reorder text, so the extension shows where it is', () => {
-        expect(displayFileName('photo\u202Egpj.exe')).toBe('photogpj.exe');
-        expect(displayFileName('a\u202A\u202B\u202C\u202D\u2066\u2067\u2068\u2069b.pdf')).toBe(
-            'ab.pdf',
-        );
+        expect(displayFileName('photo\u202Egpj.exe', 'File')).toBe('photogpj.exe');
+        expect(
+            displayFileName('a\u202A\u202B\u202C\u202D\u2066\u2067\u2068\u2069b.pdf', 'File'),
+        ).toBe('ab.pdf');
+    });
+
+    it('drops the direction marks too: U+200E, U+200F and U+061C', () => {
+        expect(displayFileName('\u200Ea\u200Fb\u061C.pdf', 'File')).toBe('ab.pdf');
     });
 
     it('keeps every other character, a right-to-left name included', () => {
-        expect(displayFileName('rear-hub-crack.jpg')).toBe('rear-hub-crack.jpg');
-        expect(displayFileName('\u05D3\u05D5\u05D7.pdf')).toBe('\u05D3\u05D5\u05D7.pdf');
+        expect(displayFileName('rear-hub-crack.jpg', 'File')).toBe('rear-hub-crack.jpg');
+        expect(displayFileName('\u05D3\u05D5\u05D7.pdf', 'File')).toBe('\u05D3\u05D5\u05D7.pdf');
+    });
+
+    it('falls back to the given word when nothing is left, so no file is nameless', () => {
+        expect(displayFileName('\u202E\u2066\u200F', 'File')).toBe('File');
+        expect(displayFileName('', 'Datei')).toBe('Datei');
+        expect(displayFileName('   ', 'File')).toBe('File');
     });
 });

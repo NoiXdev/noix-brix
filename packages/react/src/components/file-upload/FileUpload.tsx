@@ -464,7 +464,7 @@ export function FileUpload({
                         const pending =
                             entry.previewUrl === null &&
                             fileIsImage(entry.name, entry.type) !== false;
-                        const shownName = displayFileName(entry.name);
+                        const shownName = displayFileName(entry.name, labels.uploadUnnamed);
                         return (
                             <li key={rowKeys(stored)[index]} className={READOUT_ROW}>
                                 <FilePreview

@@ -53,4 +53,12 @@ describe('safeHref', () => {
         expect(safeHref('')).toBeNull();
         expect(safeHref('   ')).toBeNull();
     });
+
+    it('refuses a value that is not a string rather than throwing', () => {
+        for (const value of [new URL('https://files.example/7'), 7, {}, [], true]) {
+            for (const use of ['link', 'download', 'picture'] as const) {
+                expect(safeHref(value as unknown as string, use)).toBeNull();
+            }
+        }
+    });
 });

@@ -5,6 +5,12 @@
  * `data:image/` value, because an image source runs no script. Anything else (`javascript:`,
  * `data:text/html`, a scheme the family does not know) is refused: the family draws the words as
  * plain text, or no picture. The rule is the comment attachment's, read the same way.
+ *
+ * "Relative" means "carries no scheme", so `//host/x` and `\\host\x` (which a browser reads as
+ * `//host/x` too) pass: they resolve against the page's own scheme, http or https, to another
+ * host, which is no wider than the `https:` this rule allows anyway. A value that is not a string
+ * (a `URL` object, a number, from a caller without types) is refused like a bad scheme, never
+ * thrown on: pass `String(url)` to draw a `URL`.
  */
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
@@ -23,7 +29,7 @@ function trimmed(value: string): string {
  * `null` for no address, an empty one or one of spaces alone.
  */
 export function safeHref(url: string | null | undefined, use: SafeHrefUse = 'link'): string | null {
-    if (url === undefined || url === null) return null;
+    if (typeof url !== 'string') return null;
     const value = trimmed(url);
     if (value === '') return null;
     if (!SCHEME.test(value) || /^https?:/i.test(value)) return url;

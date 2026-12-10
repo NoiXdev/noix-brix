@@ -50,14 +50,20 @@ export function fileIsImage(name?: string, type?: string): boolean | null {
     return IMAGE_EXTENSIONS.has(extension);
 }
 
-/** The controls that embed, override or isolate a direction: U+202A to U+202E, U+2066 to U+2069. */
-const DIRECTION_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
+/**
+ * The controls that embed, override or isolate a direction (U+202A to U+202E, U+2066 to U+2069)
+ * and the invisible direction marks (U+200E, U+200F, U+061C).
+ */
+const DIRECTION_CONTROLS = /[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/g;
 
 /**
  * A file's name as it is shown: the name without the characters that reorder text around them, so
  * a right-to-left override in `photo` + U+202E + `gpj.exe` cannot make it read `photoexe.jpg`.
- * Every other character is kept, a name in a right-to-left script included.
+ * Every other character is kept, a name in a right-to-left script included. A name with nothing
+ * left to see (empty, spaces, or those controls alone) is shown as `fallback`, the label
+ * contract's `uploadUnnamed` in the families, so no row is nameless and no download is named `""`.
  */
-export function displayFileName(name: string): string {
-    return name.replace(DIRECTION_CONTROLS, '');
+export function displayFileName(name: string, fallback: string): string {
+    const shown = name.replace(DIRECTION_CONTROLS, '');
+    return shown.trim() === '' ? fallback : shown;
 }

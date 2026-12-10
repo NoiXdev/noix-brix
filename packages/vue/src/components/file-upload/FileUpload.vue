@@ -213,7 +213,7 @@ function rowOf(file: StoredFile) {
         // A picture is on its way only while `previewUrl` is `null` and the file may be one; the
         // frame spins then, and the second line says so.
         pending: file.previewUrl === null && fileIsImage(file.name, file.type) !== false,
-        shownName: displayFileName(file.name),
+        shownName: displayFileName(file.name, labels.value.uploadUnnamed),
     };
 }
 const rows = computed(() => {

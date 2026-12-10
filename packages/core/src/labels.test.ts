@@ -155,8 +155,10 @@ describe('ui labels', () => {
             uploadRemoveName: 'Remove {name}',
             uploadRemoved: '{name} removed',
             uploadDone: 'Uploaded',
+            uploadUnnamed: 'File',
         });
         const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.uploadUnnamed).toBe('Datei');
         expect(de.uploadReplace).toBe('Datei ersetzen');
         expect(de.uploadOpenName).toBe('{name} in einem neuen Tab öffnen');
         expect(de.uploadRemoved).toBe('{name} entfernt');

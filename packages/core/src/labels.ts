@@ -479,6 +479,8 @@ export interface UiLabels {
     uploadRemoved: string;
     /** Announced when a stored file arrives after an upload. */
     uploadDone: string;
+    /** A stored file's name when its own name is empty once the reordering controls are dropped. */
+    uploadUnnamed: string;
     cancel: string;
     close: string;
     confirm: string;
@@ -1119,6 +1121,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     uploadRemoveName: 'Remove {name}',
     uploadRemoved: '{name} removed',
     uploadDone: 'Uploaded',
+    uploadUnnamed: 'File',
     cancel: 'Cancel',
     close: 'Close',
     confirm: 'Confirm',
