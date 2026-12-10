@@ -17,9 +17,10 @@ export type ReachabilityStatus = 'online' | 'offline' | 'checking';
 export interface ReachabilityOptions {
     /**
      * Asks the server whether it can be reached. Resolving `true` is recovery; `false`, a
-     * rejection or a throw are a failed probe. Never called twice at once. It is handed a signal
-     * that aborts when the probe runs out of time (`probeTimeoutMs`) or the store stops: pass it
-     * to `fetch`, so a request that will never be read is cancelled.
+     * rejection or a throw are a failed probe. The store waits for one probe at a time. It is
+     * handed a signal that aborts when the probe runs out of time (`probeTimeoutMs`) or the store
+     * stops: pass it to `fetch`, so a request that will never be read is cancelled. A probe that
+     * ignores the signal may still be running when the store calls the next one.
      */
     probe: (signal: AbortSignal) => Promise<boolean>;
     /** The first wait after `lost()`, and the wait again after a recovery; 3000 ms, at least 100. */
@@ -29,7 +30,8 @@ export interface ReachabilityOptions {
     /**
      * How long a probe may take before it counts as failed; 10000 ms. A request on a half-open
      * connection or behind a captive portal can hang for minutes, and a store that waited for it
-     * would stay `checking` with nothing scheduled. An answer after the limit is ignored.
+     * would stay `checking` with nothing scheduled. An answer after the limit is ignored. A
+     * figure that is not a finite number above 0 takes the default, with a development warning.
      */
     probeTimeoutMs?: number;
     /** Called once when a probe answers `true` after the connection was lost. */
@@ -45,17 +47,21 @@ export interface Reachability {
     readonly retryAt: number | null;
     /** The connection was lost: from `online`, go `offline` and probe after `minDelayMs`. */
     lost(): void;
-    /** Probe now, cancelling the scheduled one. Nothing while online or while a probe runs. */
+    /**
+     * Probe now, cancelling the scheduled one. Nothing while online, while a probe runs or while
+     * stopped.
+     */
     retry(): void;
     /**
-     * Pause: cancel the scheduled probe and abort one in flight, whose answer is then ignored. A
-     * check that was running settles to `offline`. Nothing is ended for good: `lost()` and
-     * `retry()` still act, and `start()` schedules the probe again.
+     * Pause: cancel the scheduled probe and abort one in flight, whose answer is then ignored, and
+     * leave no timer running. A check that was running settles to `offline`. Nothing is ended for
+     * good: while stopped, `lost()` still records the loss (`offline`, nothing scheduled), and
+     * `start()` resumes the probing.
      */
     stop(): void;
     /**
      * Resume after `stop()`: while `offline` with nothing scheduled, schedule the probe after the
-     * wait the store had reached. Nothing in any other state, so calling it on mount is safe.
+     * wait the store had reached. Nothing else in any other state, so calling it on mount is safe.
      */
     start(): void;
     /** Be told after every change of `status` or `retryAt`. Returns the unsubscribe. */
@@ -68,9 +74,24 @@ const PROBE_TIMEOUT_MS = 10_000;
 /** The shortest wait the store keeps, so a probe that fails at once cannot spin. */
 const DELAY_FLOOR_MS = 100;
 
-/** A finite, positive figure, or the default. */
+/** A finite figure, or the default. */
 const figure = (value: number | undefined, fallback: number) =>
     value !== undefined && Number.isFinite(value) ? value : fallback;
+
+/** A finite figure above 0, or the default with a development warning when one was given. */
+function probeLimit(value: number | undefined): number {
+    if (value === undefined) return PROBE_TIMEOUT_MS;
+    if (Number.isFinite(value) && value > 0) return value;
+    // The guard is `process.env.NODE_ENV`, as the components' development warnings are; it is
+    // read only on this path, where a value was given that the store cannot use.
+    if (process.env.NODE_ENV !== 'production') {
+        console.warn(
+            `[brix] createReachability: probeTimeoutMs must be a finite number above 0, ` +
+                `got ${String(value)}; the default of ${PROBE_TIMEOUT_MS} ms is used.`,
+        );
+    }
+    return PROBE_TIMEOUT_MS;
+}
 
 /**
  * A reachability store. `lost()` from `online` moves to `offline` and schedules a probe after
@@ -92,7 +113,7 @@ export function createReachability(options: ReachabilityOptions): Reachability {
     const now = options.now ?? Date.now;
     const minDelay = Math.max(DELAY_FLOOR_MS, figure(options.minDelayMs, MIN_DELAY_MS));
     const maxDelay = Math.max(minDelay, figure(options.maxDelayMs, MAX_DELAY_MS));
-    const probeTimeout = Math.max(0, figure(options.probeTimeoutMs, PROBE_TIMEOUT_MS));
+    const probeTimeout = probeLimit(options.probeTimeoutMs);
 
     let status: ReachabilityStatus = 'online';
     let retryAt: number | null = null;
@@ -100,7 +121,10 @@ export function createReachability(options: ReachabilityOptions): Reachability {
     let timer: ReturnType<typeof setTimeout> | null = null;
     /** The probe in flight: its controller, and the run it belongs to. */
     let running: AbortController | null = null;
+    /** Ends the probe in flight's time limit at once: its timer cleared, the race settled. */
+    let endLimit: (() => void) | null = null;
     let runs = 0;
+    let stopped = false;
     const listeners = new Set<() => void>();
 
     function notify(): void {
@@ -142,6 +166,10 @@ export function createReachability(options: ReachabilityOptions): Reachability {
                 controller.abort();
                 resolve(false);
             }, probeTimeout);
+            endLimit = () => {
+                clearTimeout(limit);
+                resolve(false);
+            };
         });
         let reached = false;
         try {
@@ -153,6 +181,7 @@ export function createReachability(options: ReachabilityOptions): Reachability {
         // Stopped, or a later run took over: this answer is no longer the store's.
         if (mine !== runs) return;
         running = null;
+        endLimit = null;
 
         if (reached) {
             status = 'online';
@@ -180,24 +209,35 @@ export function createReachability(options: ReachabilityOptions): Reachability {
         lost() {
             if (status !== 'online') return;
             delay = minDelay;
-            schedule();
+            if (!stopped) {
+                schedule();
+                return;
+            }
+            // Stopped: the loss is kept, and `start()` schedules the probe.
+            status = 'offline';
+            notify();
         },
         retry() {
-            if (status !== 'offline') return;
+            if (status !== 'offline' || stopped) return;
             void run();
         },
         stop() {
+            stopped = true;
             const busy = running !== null || timer !== null;
             clearTimer();
             runs++;
             running?.abort();
             running = null;
+            // A probe that ignores the abort keeps no limit timer of the store's alive.
+            endLimit?.();
+            endLimit = null;
             if (status === 'checking') status = 'offline';
             if (!busy && retryAt === null) return;
             retryAt = null;
             notify();
         },
         start() {
+            stopped = false;
             if (status !== 'offline' || timer !== null || running !== null) return;
             schedule();
         },

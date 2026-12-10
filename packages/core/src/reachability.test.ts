@@ -232,18 +232,52 @@ describe('createReachability', () => {
         expect(onRecover).toHaveBeenCalledTimes(1);
     });
 
-    it('answers lost and retry after a stop', async () => {
+    it('records lost after a stop and probes once started again', async () => {
         const probe = queuedProbe(false);
         const store = createReachability({ probe });
         store.stop();
         store.lost();
+        // Stopped: the state is kept, nothing is scheduled and nothing probes.
         expect(store.status).toBe('offline');
-        expect(store.retryAt! - Date.now()).toBe(3000);
-        store.stop();
+        expect(store.retryAt).toBeNull();
+        expect(vi.getTimerCount()).toBe(0);
         store.retry();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(probe).not.toHaveBeenCalled();
+
+        store.start();
+        expect(store.retryAt! - Date.now()).toBe(3000);
+        await vi.advanceTimersByTimeAsync(3000);
         expect(probe).toHaveBeenCalledTimes(1);
+    });
+
+    it('records lost after a stop taken while offline, and resumes on start', async () => {
+        const probe = queuedProbe(false, false);
+        const store = createReachability({ probe });
+        store.lost();
+        await vi.advanceTimersByTimeAsync(3000);
         await settle();
+        expect(store.retryAt! - Date.now()).toBe(6000);
+        store.stop();
+        store.lost();
         expect(store.status).toBe('offline');
+        expect(store.retryAt).toBeNull();
+        expect(vi.getTimerCount()).toBe(0);
+        store.start();
+        expect(store.retryAt! - Date.now()).toBe(6000);
+    });
+
+    it('leaves no timer behind a stop, a probe that ignores the abort included', async () => {
+        const probe = vi.fn(() => new Promise<boolean>(() => {}));
+        const store = createReachability({ probe });
+        store.lost();
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(store.status).toBe('checking');
+        store.stop();
+        expect(vi.getTimerCount()).toBe(0);
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(store.status).toBe('offline');
+        expect(probe).toHaveBeenCalledTimes(1);
     });
 
     it('counts a probe that never answers as failed, and hands it a signal that aborts', async () => {
@@ -301,6 +335,50 @@ describe('createReachability', () => {
         expect(unhandled).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ['0', 0],
+        ['a negative figure', -500],
+        ['NaN', Number.NaN],
+        ['Infinity', Number.POSITIVE_INFINITY],
+    ])('takes the default probe limit for %s, with a warning', async (_, probeTimeoutMs) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        let signal: AbortSignal | undefined;
+        const probe = vi.fn((given: AbortSignal) => {
+            signal = given;
+            return new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 50));
+        });
+        const store = createReachability({ probe, probeTimeoutMs });
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('probeTimeoutMs');
+        warn.mockRestore();
+
+        // A probe that answers in 50 ms recovers: the limit is not 0.
+        store.lost();
+        await vi.advanceTimersByTimeAsync(3050);
+        expect(store.status).toBe('online');
+        expect(signal?.aborted).toBe(false);
+
+        // And it is 10 s, not "no limit".
+        probe.mockImplementation((given: AbortSignal) => {
+            signal = given;
+            return new Promise<boolean>(() => {});
+        });
+        store.lost();
+        await vi.advanceTimersByTimeAsync(3000 + 9999);
+        expect(store.status).toBe('checking');
+        await vi.advanceTimersByTimeAsync(1);
+        expect(signal?.aborted).toBe(true);
+        expect(store.status).toBe('offline');
+    });
+
+    it('warns about no probe limit it was not given', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        createReachability({ probe: queuedProbe() });
+        createReachability({ probe: queuedProbe(), probeTimeoutMs: 500 });
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
+
     it('never waits less than a floor, and takes the defaults for a delay that is no number', async () => {
         const zero = createReachability({ probe: queuedProbe(false, false), minDelayMs: 0 });
         zero.lost();
@@ -313,7 +391,6 @@ describe('createReachability', () => {
             probe: queuedProbe(),
             minDelayMs: Number.NaN,
             maxDelayMs: Number.POSITIVE_INFINITY,
-            probeTimeoutMs: Number.NaN,
         });
         odd.lost();
         expect(odd.retryAt! - Date.now()).toBe(3000);

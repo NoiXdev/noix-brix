@@ -210,4 +210,82 @@ describe('blockDocument', () => {
         blocked.release();
         blocked.release();
     });
+
+    describe('two holds lifted in either order', () => {
+        /** Counts every write of `inert` on `element`: on and off. */
+        function inertWrites(element: Element) {
+            const records: MutationRecord[] = [];
+            const observer = new MutationObserver((found) => records.push(...found));
+            observer.observe(element, { attributes: true, attributeFilter: ['inert'] });
+            return () => {
+                records.push(...observer.takeRecords());
+                observer.disconnect();
+                return records.length;
+            };
+        }
+
+        it.each([
+            ['first in, first out', 'fifo'],
+            ['last in, first out', 'lifo'],
+        ] as const)('ends where the focus was before the first hold: %s', async (_, order) => {
+            const writes = inertWrites(app);
+            const first = layer('<button>Try now</button>');
+            const a = blockDocument(first.panel);
+            const second = layer('<button>Sign in</button>');
+            const b = blockDocument(second.panel);
+            await Promise.resolve();
+            expect(document.activeElement?.textContent).toBe('Sign in');
+
+            if (order === 'fifo') {
+                a.release();
+                // The later hold is still up and keeps the focus in its own panel.
+                expect(document.activeElement?.textContent).toBe('Sign in');
+                first.top.remove();
+                b.release();
+            } else {
+                b.release();
+                expect(document.activeElement?.textContent).toBe('Try now');
+                a.release();
+            }
+            await Promise.resolve();
+            expect(document.activeElement).toBe(opener);
+            expect(app.hasAttribute('inert')).toBe(false);
+            // Put on once by the first hold, taken off once by the last.
+            expect(writes()).toBe(2);
+        });
+
+        it('ends where the focus was even when the earlier layer stays in the document', () => {
+            const first = layer('<button>Try now</button>');
+            const a = blockDocument(first.panel);
+            const second = layer('<button>Sign in</button>');
+            const b = blockDocument(second.panel);
+            a.release();
+            b.release();
+            expect(document.activeElement).toBe(opener);
+        });
+
+        it('leaves the focus alone when that element has gone or cannot take it', () => {
+            const first = layer('<button>Try now</button>');
+            const a = blockDocument(first.panel);
+            const second = layer('<button>Sign in</button>');
+            const b = blockDocument(second.panel);
+            a.release();
+            opener.disabled = true;
+            const signIn = second.panel.querySelector('button')!;
+            b.release();
+            expect(document.activeElement).not.toBe(opener);
+            expect(document.activeElement).not.toBe(first.panel.querySelector('button'));
+            expect(signIn.isConnected).toBe(true);
+
+            opener.disabled = false;
+            opener.focus();
+            const c = blockDocument(layer('<button>Retry</button>').panel);
+            opener.remove();
+            const d = blockDocument(layer('<button>Sign in</button>').panel);
+            c.release();
+            const focused = document.activeElement;
+            d.release();
+            expect(document.activeElement).toBe(focused);
+        });
+    });
 });

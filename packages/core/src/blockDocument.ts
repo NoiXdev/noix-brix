@@ -15,13 +15,15 @@
  *   hears them, while a listener on that child or inside it still does.
  *
  * On `release` the attributes it wrote are taken off, the listeners go, and focus returns to the
- * element that had it when the hold began, if that element is still in the document (without
- * scrolling it into view).
+ * element that had it when the hold began, if that element is still in the document and can take
+ * the focus (without scrolling it into view); otherwise the focus is left where it is.
  *
  * **Holds stack.** A second hold over the first (a sign-in screen over a lost connection) is the
  * one on top: the first hold's layer is inert under it, and only the top hold takes the keyboard
  * and the focus. The page stays inert until the last hold is released, in whichever order they
- * are; releasing the top one gives the one under it its layer back.
+ * are; releasing the top one gives the one under it its layer back. Lifted in either order, two
+ * holds end with the focus where it was before the first: a hold lifted from under a later one
+ * hands the later one its own return point, when the later one's came from its layer.
  */
 
 export interface BlockedDocument {
@@ -54,6 +56,8 @@ const CONTAINED = [
 interface Hold {
     top: HTMLElement;
     keep: readonly Element[];
+    /** Where the focus goes back to when this hold lifts on top. */
+    previous: HTMLElement | null;
 }
 
 /** One document's holds, the last on top, and the `inert` attributes the holds wrote there. */
@@ -88,6 +92,16 @@ function settle(document: Document, state: Held): void {
     }
 }
 
+/** Still in the document, not the body, not disabled and not under an `inert` ancestor. */
+function canTakeFocus(element: HTMLElement, body: HTMLElement): boolean {
+    return (
+        element.isConnected &&
+        element !== body &&
+        !(element as HTMLElement & { disabled?: boolean }).disabled &&
+        element.closest('[inert]') === null
+    );
+}
+
 /**
  * Hold the document under `panel`, which must already be in it, inside a direct child of `body`
  * (a portal's container or the layer itself). `keep` names further children of `body` that stay
@@ -98,10 +112,9 @@ export function blockDocument(panel: HTMLElement, keep: readonly Element[] = [])
     const document = panel.ownerDocument;
     const body = document.body;
     const view = document.defaultView ?? window;
-    const previous = document.activeElement as HTMLElement | null;
     let top: HTMLElement = panel;
     while (top.parentElement && top.parentElement !== body) top = top.parentElement;
-    const hold: Hold = { top, keep };
+    const hold: Hold = { top, keep, previous: document.activeElement as HTMLElement | null };
     let holding = true;
 
     let state = held.get(document);
@@ -173,14 +186,22 @@ export function blockDocument(panel: HTMLElement, keep: readonly Element[] = [])
             view.removeEventListener('keydown', onKeydown, true);
             view.removeEventListener('focusin', onFocusin, true);
             for (const type of CONTAINED) top.removeEventListener(type, contain);
-            mine.holds.splice(mine.holds.indexOf(hold), 1);
+            const index = mine.holds.indexOf(hold);
+            // Lifted from under a later hold whose focus came from this one's layer: the later
+            // hold returns the focus to where this one would have, so two holds lifted in either
+            // order end where the focus was before the first.
+            const above = mine.holds[index + 1];
+            if (above?.previous && top.contains(above.previous)) above.previous = hold.previous;
+            mine.holds.splice(index, 1);
             settle(document, mine);
             if (mine.holds.length === 0) {
                 mine.arrivals.disconnect();
                 held.delete(document);
             }
-            // Under a hold that is still on top, the focus is that hold's, not this one's.
-            if (wasOnTop && previous?.isConnected && previous !== body) {
+            // Under a hold that is still on top, the focus is that hold's, not this one's. An
+            // element that left the document or cannot take the focus is left alone.
+            const previous = hold.previous;
+            if (wasOnTop && previous && canTakeFocus(previous, body)) {
                 previous.focus({ preventScroll: true });
             }
         },
