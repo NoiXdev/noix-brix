@@ -1589,6 +1589,121 @@
         "types": ["ColourSwatch", "HexCase"]
       },
       {
+        "id": "cron",
+        "title": "Cron",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "checkCronField",
+            "kind": "function",
+            "signature": "(index: number, text: string) => CronError | null",
+            "value": null,
+            "description": "Checks one field on its own, as the builder's custom rows do: `null` when it reads, else the refusal, with `position` inside `text`. An empty field is refused as `empty`."
+          },
+          {
+            "name": "CRON_FIELD_RANGES",
+            "kind": "constant",
+            "signature": "readonly CronFieldRange[]",
+            "value": null,
+            "description": "Minute, hour, day of the month, month and day of the week, in that order."
+          },
+          {
+            "name": "CRON_PRESET_KINDS",
+            "kind": "constant",
+            "signature": "readonly [\"minutely\", \"hourly\", \"daily\", \"weekly\", \"monthly\", \"custom\"]",
+            "value": null,
+            "description": "The preset kinds in the order the builder offers them."
+          },
+          {
+            "name": "CRON_PREVIEW_MAX",
+            "kind": "constant",
+            "signature": "number",
+            "value": "20",
+            "description": "The most runs a cron field's preview lists, whatever `previewCount` asks for."
+          },
+          {
+            "name": "CRON_SEARCH_YEARS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "8",
+            "description": "How many years `nextCronRuns` looks ahead before it gives up on finding a run."
+          },
+          {
+            "name": "cronFieldName",
+            "kind": "function",
+            "signature": "(index: number, labels?: UiLabels) => string",
+            "value": null,
+            "description": "The label contract's name of a field, by its index in a five-field expression."
+          },
+          {
+            "name": "cronFromPreset",
+            "kind": "function",
+            "signature": "(preset: CronPreset) => string",
+            "value": null,
+            "description": "A preset as an expression: `{ kind: 'weekly', weekdays: [1, 2, 3, 4, 5], hour: 7, minute: 30 }` is `'30 7 * * 1-5'`. A custom preset joins its fields with single spaces (stars for missing ones). The result is not checked: a weekly preset with no day writes an empty field."
+          },
+          {
+            "name": "cronPresetOf",
+            "kind": "function",
+            "signature": "(schedule: CronSchedule) => CronPreset",
+            "value": null,
+            "description": "The preset a schedule is, read from its sets: every minute; every hour at one minute; every day at one time; on some days of the week at one time; or on one day of every month at one time. Anything else, months restricted included, is `{ kind: 'custom' }`."
+          },
+          {
+            "name": "cronValidity",
+            "kind": "function",
+            "signature": "(text: string) => CronValidity",
+            "value": null,
+            "description": "`parseCron` as the field reports it: `{ valid: true, normalized }` or `{ valid: false, error }`."
+          },
+          {
+            "name": "describeCron",
+            "kind": "function",
+            "signature": "(schedule: CronSchedule, options?: { locale?: string; labels?: UiLabels; }) => string",
+            "value": null,
+            "description": "The schedule in plain words, built only from the label contract's wording (`labels`, the English defaults when not given) and `Intl`'s names and times in `locale` (the document's language when not given). It knows every minute, every n minutes, every hour at a minute, and one or a few times of day on every day, on days of the week, on days of the month, or on either, with the months added when they are restricted. Anything else is read field by field."
+          },
+          {
+            "name": "describeCronError",
+            "kind": "function",
+            "signature": "(error: CronError, options?: { labels?: UiLabels; }) => string",
+            "value": null,
+            "description": "A refusal in plain words, from the label contract (`labels`, the English defaults when not given): the field's name and the reason, with the token and the field's range where they say something. `Hour: 25 is outside 0 to 23.`"
+          },
+          {
+            "name": "formatCronRun",
+            "kind": "function",
+            "signature": "(date: Date, options?: { locale?: string; timeZone?: string; from?: Date; }) => string",
+            "value": null,
+            "description": "A run as the preview lists it: the short weekday, the day and the month, and the time, in `timeZone` (the environment's when not given) and `locale` (the document's language when not given), through `Intl`. A locale or a zone `Intl` refuses falls back to the environment's."
+          },
+          {
+            "name": "nextCronRuns",
+            "kind": "function",
+            "signature": "(schedule: CronSchedule, options?: { from?: Date; count?: number; timeZone?: string; }) => Date[]",
+            "value": null,
+            "description": "The next runs of a schedule after `from` (now when not given), at most `count` of them (5 when not given), as instants. `timeZone` is the zone whose wall clock the schedule reads, the environment's own when not given or not one `Intl` knows. A wall time the clocks skip in spring does not run that day; one they repeat in autumn runs once, the first time. The search looks `CRON_SEARCH_YEARS` ahead and returns what it found by then, so a schedule that cannot run in that time returns an empty list."
+          },
+          {
+            "name": "parseCron",
+            "kind": "function",
+            "signature": "(text: string) => CronParse",
+            "value": null,
+            "description": "Reads a cron expression: five fields, or one of the shorthands. Surrounding and repeated space is ignored; the normalised form is the five fields with single spaces and names in capitals, or the shorthand's five fields. A schedule whose day of the month no month it names has (31 February) is refused as `never-runs`, unless the day of the week is restricted too, which can run it on its own."
+          }
+        ],
+        "types": [
+          "CronError",
+          "CronErrorReason",
+          "CronFieldRange",
+          "CronParse",
+          "CronPreset",
+          "CronSchedule",
+          "CronValidity"
+        ]
+      },
+      {
         "id": "crop-variant",
         "title": "Crop variant",
         "family": null,

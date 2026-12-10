@@ -58,6 +58,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Repeatable rows', 'repeatable-rows'),
             shipped('Duration field', 'duration-field'),
             shipped('Money field', 'money-field'),
+            shipped('Cron field', 'cron-field'),
             shipped('Settings', 'settings'),
             shipped('Save bar', 'save-bar'),
         ],

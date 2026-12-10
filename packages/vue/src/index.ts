@@ -154,6 +154,7 @@ export { PageHeader } from './components/page-header';
 export { PinField } from './components/pin-field';
 export { Prose, ProseTable } from './components/prose';
 export { DurationField } from './components/duration-field';
+export { CronField } from './components/cron-field';
 export { MoneyField } from './components/money-field';
 export { PopoverPanel } from './components/popover-panel';
 export { Rating } from './components/rating';

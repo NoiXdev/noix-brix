@@ -1,0 +1,272 @@
+{
+  "schema": 1,
+  "family": "cron-field",
+  "title": "Cron field",
+  "group": "Controls",
+  "summary": "A text field for a cron expression, with a builder, a description and a preview.",
+  "playground": {
+    "vue": "/cron-field",
+    "react": "/cron-field"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "CronField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A text field for a cron expression: the classic five fields (minute, hour, day of the month, month, day of the week) or a shorthand such as `@daily`, read by core's `parseCron`. Its value is the text as typed: the field never rewrites it, except that applying the builder writes the normalised expression.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The expression as typed. Leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "builder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the builder button and its dialog.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "describe",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the schedule in plain words under the box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "preview",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lists the next runs under the box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "previewCount",
+            "type": "number",
+            "required": false,
+            "default": "5",
+            "description": "How many runs the preview lists: 5, at most `CRON_PREVIEW_MAX`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The zone the schedule runs in and the preview is drawn in; the environment's when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The language of names and times; the document's when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date",
+            "required": false,
+            "default": "undefined",
+            "description": "The moment the preview counts from; the moment of the render when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Shown while the field is empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field and its button out.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": "Called with the text on every edit, and with the normalised expression the builder applies.",
+            "source": "brix"
+          },
+          {
+            "name": "validity",
+            "payload": "value: CronValidity",
+            "description": "Called with `{ valid, error?, normalized? }` for every text the field validates.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "builder-icon",
+            "props": "",
+            "description": "The glyph on the builder button, in place of the package's clock."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { CronField, FormField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst schedule = ref('30 7 * * 1-5');\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Send pick-up reminders\">\n        <CronField v-bind=\"attrs\" v-model=\"schedule\" />\n    </FormField>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "CronField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A text field for a cron expression: the classic five fields (minute, hour, day of the month, month, day of the week) or a shorthand such as `@daily`, read by core's `parseCron`. Its value is the text as typed: the field never rewrites it, except that applying the builder writes the normalised expression.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The expression as typed. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The expression the field starts with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the text on every edit, and with the normalised expression the builder applies.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onValidity",
+            "type": "(validity: CronValidity) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with `{ valid, error?, normalized? }` for every text the field validates.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "builder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the builder button and its dialog.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "describe",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the schedule in plain words under the box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "preview",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lists the next runs under the box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "previewCount",
+            "type": "number",
+            "required": false,
+            "default": "5",
+            "description": "How many runs the preview lists: 5, at most `CRON_PREVIEW_MAX`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The zone the schedule runs in and the preview is drawn in; the environment's when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The language of names and times; the document's when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date",
+            "required": false,
+            "default": null,
+            "description": "The moment the preview counts from; the moment of the render when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "builderIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the builder button, in place of the package's clock.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { CronField, FormField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [schedule, setSchedule] = useState('30 7 * * 1-5');\n    return (\n        <FormField label=\"Send pick-up reminders\">\n            {(field) => <CronField {...field.attrs} value={schedule} onValueChange={setSchedule} />}\n        </FormField>\n    );\n}\n"
+  }
+}

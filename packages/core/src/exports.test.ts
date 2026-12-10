@@ -50,6 +50,28 @@ describe('package exports', () => {
         expect(typeof barrel.movePanelFocus).toBe('function');
     });
 
+    it('offers the cron helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'parseCron',
+            'checkCronField',
+            'nextCronRuns',
+            'describeCron',
+            'describeCronError',
+            'cronFieldName',
+            'formatCronRun',
+            'cronPresetOf',
+            'cronFromPreset',
+            'cronValidity',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.CRON_FIELD_RANGES).toHaveLength(5);
+        expect(barrel.CRON_PRESET_KINDS).toHaveLength(6);
+        expect(barrel.CRON_SEARCH_YEARS).toBe(8);
+        expect(barrel.CRON_PREVIEW_MAX).toBe(20);
+    });
+
     it('offers the time zone helpers from the barrel', async () => {
         const barrel = await import('./index');
         for (const name of [

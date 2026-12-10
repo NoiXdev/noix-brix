@@ -302,6 +302,17 @@ describe('ui labels', () => {
         );
     });
 
+    it('ships the cron field wording, with its figures as templates', () => {
+        expect(DEFAULT_UI_LABELS.cronFieldHour).toBe('Hour');
+        expect(DEFAULT_UI_LABELS.cronErrorOutOfRange).toBe(
+            '{field}: {value} is outside {min} to {max}.',
+        );
+        expect(DEFAULT_UI_LABELS.cronEveryMinutes).toBe('every {count} minutes');
+        expect(DEFAULT_UI_LABELS.cronFieldBuilderTitle).toBe('Set the schedule');
+        expect(DEFAULT_UI_LABELS.cronFieldApply).toBe('Apply');
+        expect(DEFAULT_UI_LABELS.cronFieldNextRuns).toBe('Next runs ({zone})');
+    });
+
     it('ships the money field wording, with the amount and the example as templates', () => {
         expect(DEFAULT_UI_LABELS.moneyFieldNegative).toBe('The amount cannot be negative.');
         expect(DEFAULT_UI_LABELS.moneyFieldAtMost).toBe('At most {amount}.');

@@ -23,7 +23,7 @@ describe('the catalogue sidebar', () => {
         const router = await makeRouter();
         const nav = mount(CatalogueNav, { global: { plugins: [router] } });
 
-        expect(nav.findAllComponents(RouterLink)).toHaveLength(103); // 98 families + 5 pages
+        expect(nav.findAllComponents(RouterLink)).toHaveLength(104); // 99 families + 5 pages
         // Nothing is left to port or build. The disabled rendering is tested against a fixture
         // catalogue in CatalogueNav.status.test.ts, since this one has no such entry.
         expect(nav.findAll('[aria-disabled="true"]')).toHaveLength(0);
@@ -36,8 +36,8 @@ describe('the catalogue sidebar', () => {
 
         // A row that is not shipped is drawn as a span; the fixture-driven file
         // CatalogueNav.status.test.ts holds that rendering. Here the whole list is anchors.
-        expect(nav.findAll('li')).toHaveLength(103);
-        expect(nav.findAll('a')).toHaveLength(103);
+        expect(nav.findAll('li')).toHaveLength(104);
+        expect(nav.findAll('a')).toHaveLength(104);
         nav.unmount();
     });
 
@@ -58,7 +58,7 @@ describe('the catalogue sidebar', () => {
         const nav = mount(CatalogueNav, { global: { plugins: [router] } });
         const controls = nav.findAll('h2').find((heading) => heading.text().includes('Controls'));
 
-        expect(controls?.text()).toContain('23');
+        expect(controls?.text()).toContain('24');
         const foundations = nav
             .findAll('h2')
             .find((heading) => heading.text().includes('Foundations'));
@@ -136,7 +136,7 @@ describe('the header', () => {
     /**
      * The wave counter is behind the dev view (`lib/devView.ts`): it measures how far through a
      * build wave we are, which is the one thing on this masthead that says nothing about the
-     * design system — and at 98 of 98 it no longer says even that.
+     * design system — and at 99 of 99 it no longer says even that.
      *
      * Both halves are asserted, in this order. The first on its own would pass on a masthead
      * that rendered nothing at all, and the second is where the counter's own text is pinned,
@@ -148,12 +148,12 @@ describe('the header', () => {
         devView.value = false;
         const plain = mount(App, { global: { plugins: [router] } });
         expect(plain.find('[data-testid="progress"]').exists()).toBe(false);
-        expect(plain.text()).not.toContain('98 of 98');
+        expect(plain.text()).not.toContain('99 of 99');
         plain.unmount();
 
         devView.value = true;
         const armed = mount(App, { global: { plugins: [router] } });
-        expect(armed.find('[data-testid="progress"]').text()).toContain('98 of 98 families');
+        expect(armed.find('[data-testid="progress"]').text()).toContain('99 of 99 families');
         armed.unmount();
 
         devView.value = false;

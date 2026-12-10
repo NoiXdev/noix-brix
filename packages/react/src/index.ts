@@ -203,6 +203,7 @@ export {
 export { PinField } from './components/pin-field';
 export { Prose, ProseTable } from './components/prose';
 export { DurationField } from './components/duration-field';
+export { CronField } from './components/cron-field';
 export { MoneyField } from './components/money-field';
 export { Combobox } from './components/combobox';
 export { CodeSnippet, CopyButton, CopyField } from './components/copy';

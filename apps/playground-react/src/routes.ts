@@ -61,6 +61,7 @@ import { NavView } from './views/NavView';
 import { NotificationListView } from './views/NotificationListView';
 import { PaginationView } from './views/PaginationView';
 import { PinFieldView } from './views/PinFieldView';
+import { CronFieldView } from './views/CronFieldView';
 import { DurationFieldView } from './views/DurationFieldView';
 import { MoneyFieldView } from './views/MoneyFieldView';
 import { PopoverPanelView } from './views/PopoverPanelView';
@@ -197,6 +198,7 @@ export const routes: FamilyRoute[] = [
     { path: '/pagination', family: 'pagination', view: PaginationView },
     { path: '/pin-field', family: 'pin-field', view: PinFieldView },
     { path: '/duration-field', family: 'duration-field', view: DurationFieldView },
+    { path: '/cron-field', family: 'cron-field', view: CronFieldView },
     { path: '/money-field', family: 'money-field', view: MoneyFieldView },
     { path: '/popover-panel', family: 'popover-panel', view: PopoverPanelView },
     { path: '/rating', family: 'rating', view: RatingView },

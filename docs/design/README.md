@@ -5195,3 +5195,71 @@ the parts desk's group loaded on first open, actions on the status group and its
 its compact twin, and declare one open state: the status group open at both densities. Not seen in
 a real browser: the arrangement, the focus ring, the chevron and the focus return were checked in
 jsdom only.
+
+## CronField: expression field, builder, description and preview (2026-12-10)
+
+Approved from a mockup of the field box, its plain-language line and next runs, an invalid case
+and a "Set the schedule" dialog. The parser, the checks, the description, the next runs and the
+presets are core's (`packages/core/src/cron.ts`), with no library; both component packages draw
+the same markup from restated class strings.
+
+**The arrangement.** The field box is the duration field's (`CRON_FIELD_BOX`, without
+`tabular-nums`), its text in the monospace face. With `builder`, a 32px button sits flush on the
+box's end. Under the box, in this order: the error line (`text-destructive text-sm`), the
+description (`describe`) and the next runs (`preview`, heading "Next runs (zone)", the runs
+wrapped on one line, `text-muted-foreground text-xs`). The dialog (`size="md"`, the bottom sheet
+below `md`) holds the preset choice, only the inputs of the chosen preset, then, under a rule,
+the live expression in a bordered box, its description or its refusal, and its next runs with
+`preview`; its footer is Cancel and Apply.
+
+**The three rulings.**
+
+- **Seconds, a year field, `L`, `W`, `#`, `?` and `@reboot` are refused**, each with a reason of
+  its own (`unsupported-seconds`, `unsupported-year`, `unsupported-last`, `unsupported-weekday`,
+  `unsupported-nth`, `unsupported-any`, `unsupported-reboot`), the field index as typed and the
+  position. Six fields are read as seconds first and seven as a trailing year.
+- **The shorthands are accepted and normalised**: `@yearly` and `@annually`, `@monthly`,
+  `@weekly`, `@daily` and `@midnight`, `@hourly`.
+- **Day of the month and day of the week together are "or"**, as classic cron reads them, when
+  both are restricted. A field counts as restricted when it does not start with `*`, as the
+  manual says, so `*/2` in the day of the month is "and" with a weekday.
+
+**Where it departs from the mockup and the brief.**
+
+- **The glyph is the package's `ClockIcon`**, not the mockup's adjustments glyph; no new icon was
+  added. `#builder-icon` (Vue) and `builderIcon` (React) replace it.
+- **No divider between the box and the button**: a `--border` rule there would be an edge no
+  entry measures. The button is cued by its glyph and its inset ring, as the time picker's clock
+  button is, and takes that button's inset ring for that button's reason (CLAUDE.md, the
+  twelfth kind).
+- **The preset choice is a `SegmentedChoice` of six**, which wraps on a narrow panel; its docblock
+  suggests three or four.
+- **The time and the day of the month are `SelectField`s** ("at 07 : 30"), the custom rows
+  `Input`s with the field's range as the hint and the field's own error.
+- **The field draws its own error line** rather than handing it to `FormField`'s `error`, because
+  the line is the field's verdict on every keystroke and `validity` carries it for a form.
+- **An empty field after an edit is refused** (`empty`, "Enter a schedule."); an empty field
+  nobody touched says nothing.
+- **A valid schedule can show no runs**: the search is bounded to 8 years (`CRON_SEARCH_YEARS`),
+  so 29 February on a Sunday says "No run in the next 8 years." A schedule no month allows at all
+  (`0 0 31 2 *`) is refused as `never-runs`.
+- **Weekday names are `Intl`'s short names** in the field's language ("Mo." in German, where the
+  mockup writes "Mo").
+- **A run in another year names its year.** The mockup's runs all fall in one year. A run whose
+  year, in the preview's zone, differs from the year of `now` there reads with its year, placed
+  where `Intl` places it (`Sat, 27/03/2027, 02:30` in en-GB, `Sa., 27.03.2027, 02:30` in de-DE);
+  a run in that year reads as before (`Fr., 11.12., 07:30`). Without it, `30 2 27-29 3 *` from
+  December listed two runs of 2027 and three of 2028 that read as out of order. The same holds
+  in the builder. Core's `formatCronRun` takes the reference as `from` and never names the year
+  without one.
+- **The live expression is an `<output>`** in a bordered box (`--popover-foreground` on the panel,
+  a `--muted-foreground` edge).
+- **Locale and zone default to the document's `lang` and the environment's zone**; the preview
+  names the zone in its heading.
+- **The error is spoken 700 ms after typing pauses**, through a polite live region, so a person
+  typing an expression is not interrupted at every character.
+
+Every reading the field draws is an existing contract entry, whose site now names the family; no
+entry was added. Not seen in a real browser: the arrangement, the focus ring, the sheet and the
+focus return were checked in jsdom only, and the builder button's ring over the dark field wash is
+not measured.

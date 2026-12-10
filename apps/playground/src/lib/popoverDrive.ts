@@ -92,3 +92,30 @@ export async function closeAddress(): Promise<void> {
     need('dialog-close').click();
     await goes('dialog-footer', "the address dialog's cross");
 }
+
+/** The cron field's builder button whose name ends with the field's `label`. */
+function cronBuilderOf(label: string): HTMLElement {
+    const hits = [
+        ...document.querySelectorAll<HTMLElement>('[data-slot="cron-field-builder"]'),
+    ].filter((el) => {
+        const ids = (el.getAttribute('aria-labelledby') ?? '').split(' ');
+        return document.getElementById(ids.at(-1) ?? '')?.textContent?.trim() === label;
+    });
+    if (hits.length !== 1) {
+        throw new Error(`${hits.length} cron builder buttons named "…, ${label}" on the page`);
+    }
+
+    return hits[0]!;
+}
+
+/** Opens the builder of the cron field labelled `label`, and waits for its dialog's footer. */
+export async function openCronBuilder(label: string): Promise<void> {
+    cronBuilderOf(label).click();
+    await appears('dialog-footer', `a click on the builder button of "${label}"`);
+}
+
+/** Closes the open builder with the dialog's own cross, and waits until its footer is gone. */
+export async function closeCronBuilder(): Promise<void> {
+    need('dialog-close').click();
+    await goes('dialog-footer', "the cron builder's cross");
+}

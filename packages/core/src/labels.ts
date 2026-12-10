@@ -1153,6 +1153,114 @@ export interface UiLabels {
     saveBarDiscard: string;
     /** A save bar's save button after saving failed. */
     saveBarRetry: string;
+    /** The name of a cron expression's first field, in its error line and the builder's custom row. */
+    cronFieldMinute: string;
+    /** The name of a cron expression's second field. */
+    cronFieldHour: string;
+    /** The name of a cron expression's third field. */
+    cronFieldDayOfMonth: string;
+    /** The name of a cron expression's fourth field. */
+    cronFieldMonth: string;
+    /** The name of a cron expression's fifth field. */
+    cronFieldDayOfWeek: string;
+    /** A schedule that runs every minute, as a clause of its description. */
+    cronEveryMinute: string;
+    /** A schedule that runs every `{count}` minutes, as a clause of its description. */
+    cronEveryMinutes: string;
+    /** A schedule that runs every hour at one minute; `{minute}` has two digits. */
+    cronHourlyAt: string;
+    /** The time clause of a description; `{time}` is one or a few times of day, as a list. */
+    cronAt: string;
+    /** The day clause of a description that runs every day. */
+    cronEveryDay: string;
+    /** The day clause for days of the month; `{days}` is a list of `cronDayOfMonth`. */
+    cronMonthDays: string;
+    /** One day of the month in a description; `{day}` is its number. */
+    cronDayOfMonth: string;
+    /** Days of the month or days of the week, when a schedule restricts both and runs on either. */
+    cronDaysOr: string;
+    /** Three or more days or months in a row in a description: `{from}` to `{to}`. */
+    cronDayRange: string;
+    /** A description with times of day: the day clause, then the time clause. */
+    cronSentenceAt: string;
+    /** A description with a frequency on some days: the day clause, then the frequency. */
+    cronSentenceEvery: string;
+    /** A description restricted to some months; `{schedule}` is the rest of it. */
+    cronInMonths: string;
+    /** A description with no pattern, read field by field; a field written as a star reads `cronAny`. */
+    cronFieldByField: string;
+    /** A field written as a star, in a field-by-field description. */
+    cronAny: string;
+    /** A cron field left empty. */
+    cronErrorEmpty: string;
+    /** An expression without five fields; `{count}` is how many it has. */
+    cronErrorFieldCount: string;
+    /** A part of a field that cannot be read; `{field}` is its name, `{value}` the part. */
+    cronErrorInvalid: string;
+    /** A value outside its field; `{min}` and `{max}` are the field's range. */
+    cronErrorOutOfRange: string;
+    /** A step that is not a whole number from 1 to the field's `{max}`. */
+    cronErrorBadStep: string;
+    /** A range whose start is after its end. */
+    cronErrorBadRange: string;
+    /** A name a field does not know. */
+    cronErrorUnknownName: string;
+    /** A shorthand starting with @ that is not one of the five. */
+    cronErrorUnknownMacro: string;
+    /** An expression with six fields, the first of them seconds. */
+    cronErrorSeconds: string;
+    /** An expression with seven fields, the last of them a year. */
+    cronErrorYear: string;
+    /** The `L` of other cron dialects. */
+    cronErrorLast: string;
+    /** The `W` of other cron dialects. */
+    cronErrorWeekday: string;
+    /** The `#` of other cron dialects. */
+    cronErrorNth: string;
+    /** The `?` of other cron dialects. */
+    cronErrorAny: string;
+    /** The `@reboot` shorthand, which names no time. */
+    cronErrorReboot: string;
+    /** A day of the month that none of the schedule's months has. */
+    cronErrorNeverRuns: string;
+    /** The name of a `CronField`'s button that opens the builder; the field's label follows it. */
+    cronFieldBuilder: string;
+    /** The title of a `CronField`'s builder dialog. */
+    cronFieldBuilderTitle: string;
+    /** The name of the builder's choice of preset. */
+    cronPresetGroup: string;
+    /** The builder preset that runs every minute. */
+    cronPresetMinutely: string;
+    /** The builder preset that runs every hour. */
+    cronPresetHourly: string;
+    /** The builder preset that runs every day. */
+    cronPresetDaily: string;
+    /** The builder preset that runs on days of the week. */
+    cronPresetWeekly: string;
+    /** The builder preset that runs on a day of the month. */
+    cronPresetMonthly: string;
+    /** The builder preset that edits the five fields one by one. */
+    cronPresetCustom: string;
+    /** The label before the builder's minute of the hour. */
+    cronBuilderAtMinute: string;
+    /** The word before the builder's time of day. */
+    cronBuilderAt: string;
+    /** The word before the builder's days of the week. */
+    cronBuilderOn: string;
+    /** The label before the builder's day of the month. */
+    cronBuilderOnDay: string;
+    /** A custom row's hint: the values its field takes. */
+    cronBuilderRange: string;
+    /** The name of the builder's live expression. */
+    cronBuilderExpression: string;
+    /** The builder's weekly preset with no day chosen. */
+    cronBuilderNoDay: string;
+    /** The builder's button that writes the expression into the field. */
+    cronFieldApply: string;
+    /** The heading of a `CronField`'s preview; `{zone}` is the time zone. */
+    cronFieldNextRuns: string;
+    /** A `CronField`'s preview when no run was found; `{years}` is how far it looked. */
+    cronFieldNoRuns: string;
 }
 
 /**
@@ -1757,6 +1865,62 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     saveBarSaveClose: 'Save and close',
     saveBarDiscard: 'Discard',
     saveBarRetry: 'Try again',
+    cronFieldMinute: 'Minute',
+    cronFieldHour: 'Hour',
+    cronFieldDayOfMonth: 'Day of the month',
+    cronFieldMonth: 'Month',
+    cronFieldDayOfWeek: 'Day of the week',
+    cronEveryMinute: 'every minute',
+    cronEveryMinutes: 'every {count} minutes',
+    cronHourlyAt: 'every hour at :{minute}',
+    cronAt: 'at {time}',
+    cronEveryDay: 'every day',
+    cronMonthDays: 'on day {days} of the month',
+    cronDayOfMonth: '{day}',
+    cronDaysOr: '{days} or {weekdays}',
+    cronDayRange: '{from} to {to}',
+    cronSentenceAt: '{days} {time}',
+    cronSentenceEvery: '{days}, {time}',
+    cronInMonths: '{schedule}, in {months}',
+    cronFieldByField:
+        'minute {minute}, hour {hour}, day of the month {day}, month {month}, day of the week {weekday}',
+    cronAny: 'any',
+    cronErrorEmpty: 'Enter a schedule.',
+    cronErrorFieldCount:
+        'A schedule has five fields: minute, hour, day of the month, month and day of the week. This one has {count}.',
+    cronErrorInvalid: '{field}: {value} cannot be read.',
+    cronErrorOutOfRange: '{field}: {value} is outside {min} to {max}.',
+    cronErrorBadStep: '{field}: the step {value} must be from 1 to {max}.',
+    cronErrorBadRange: '{field}: the range {value} runs backwards.',
+    cronErrorUnknownName: '{field}: {value} is not a name this field knows.',
+    cronErrorUnknownMacro: '{value} is not a known shorthand.',
+    cronErrorSeconds: 'Seconds are not supported: use five fields.',
+    cronErrorYear: 'A year field is not supported: use five fields.',
+    cronErrorLast: '{field}: L (the last day) is not supported.',
+    cronErrorWeekday: '{field}: W (the nearest weekday) is not supported.',
+    cronErrorNth: '{field}: # (the nth weekday) is not supported.',
+    cronErrorAny: '{field}: ? is not supported; use *.',
+    cronErrorReboot: '@reboot is not supported: it names no time.',
+    cronErrorNeverRuns: 'This schedule never runs: none of its months has day {value}.',
+    cronFieldBuilder: 'Open the schedule builder',
+    cronFieldBuilderTitle: 'Set the schedule',
+    cronPresetGroup: 'Kind of schedule',
+    cronPresetMinutely: 'Every minute',
+    cronPresetHourly: 'Hourly',
+    cronPresetDaily: 'Daily',
+    cronPresetWeekly: 'Weekly',
+    cronPresetMonthly: 'Monthly',
+    cronPresetCustom: 'Custom',
+    cronBuilderAtMinute: 'At minute',
+    cronBuilderAt: 'at',
+    cronBuilderOn: 'On',
+    cronBuilderOnDay: 'On day',
+    cronBuilderRange: '{min} to {max}',
+    cronBuilderExpression: 'Expression',
+    cronBuilderNoDay: 'Choose at least one day.',
+    cronFieldApply: 'Apply',
+    cronFieldNextRuns: 'Next runs ({zone})',
+    cronFieldNoRuns: 'No run in the next {years} years.',
 });
 
 /** Fills `{name}` placeholders in a label template; an unknown placeholder stays as written. */

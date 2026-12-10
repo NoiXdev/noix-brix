@@ -663,6 +663,13 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   said under the box. Text it cannot read, and a value out of range, stays as typed and is reported
   through `onRefusalChange`, for a `FormField`'s `error`. Core's `parseDuration` and
   `formatDuration` read and write the same forms.
+- `CronField`: a text field for a cron expression, five fields or a shorthand such as `@daily`.
+  `value` is the text as typed, with `defaultValue` and `onValueChange`; it is never rewritten,
+  except by the builder's Apply. It validates while typing, draws an error line naming the field
+  and the reason, and reports `{ valid, error?, normalized? }` through `onValidity`. `describe`
+  adds the schedule in plain words, `preview` the next runs in `timeZone` (from `now`), and
+  `builder` a dialog of presets and per-field rows. Core's `parseCron`, `describeCron` and
+  `nextCronRuns` do the same work outside the field.
 - `MoneyField`: a text field for an amount of money. `value` is an integer of the currency's minor
   units or `null`, with `defaultValue` and `onValueChange`; `currency` (ISO 4217) is required, and
   `locale` falls back to the document's `lang`. It takes either decimal separator, drops grouping

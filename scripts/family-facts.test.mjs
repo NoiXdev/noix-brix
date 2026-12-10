@@ -67,6 +67,7 @@ describe('familyFacts, over the real tree', () => {
             'containers',
             'context-menu',
             'copy',
+            'cron-field',
             'data-table',
             'date-picker',
             'date-range-picker',

@@ -1357,9 +1357,9 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Eleven kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **forty-three declarations**, out of
-the **one hundred and five** lines that grep prints. One more is a declaration but not of a focus ring: the
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twelve kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **forty-four declarations**, out of
+the **one hundred and six** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
 edge and not this exception. The other sixty-one are not declarations:
 fifty-nine assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
@@ -1514,13 +1514,22 @@ ring and its gap clip at the column's edge. Its ground is `--sidebar` at rest an
 `--sidebar-accent` under the pointer and while the menu is open, the two grounds the navigation
 row's ring is measured on in invariant 3.
 
+**The twelfth kind is one declaration in one family**: the cron field's builder button
+(`CRON_FIELD_BUILDER_BUTTON`, `cron-field/cronFieldClasses.ts`), which sits flush on the end of the
+field box for the reason the time picker's clock button gives: the box draws its own outset ring
+the moment the input or the button holds focus, so the button's outset ring would land on those
+same 4px, and the inset ring says which of the two holds focus. Its ink is `--ring` over the
+field's ground, which is the page or a card in light and a 30% `--input` wash in dark; the figures
+against the page and a card are in "Focus" above (3.28 at worst, noix light), and the dark wash is
+not measured.
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and five** lines: **forty-three**
+`grep -rn ring-inset packages/react/src` prints **one hundred and six** lines: **forty-four**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's fifteen, one each of the fourth to the eighth, the ninth's
-two, the tenth's six and the eleventh's one), the board tray's over-limit edge, which is not a focus ring, **three**
+two, the tenth's six, the eleventh's one and the twelfth's one), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
 docblock in `AutoFillDialog.tsx`) and **fifty-eight** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), three in

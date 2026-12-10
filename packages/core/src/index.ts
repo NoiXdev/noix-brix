@@ -7,6 +7,7 @@ export * from './buildStamp';
 export * from './calendarView';
 export * from './clipboard';
 export * from './colourPalette';
+export * from './cron';
 export * from './cropVariant';
 export * from './dataTable';
 export * from './dateInput';

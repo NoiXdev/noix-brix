@@ -24,6 +24,7 @@ import Switch from './components/switch/Switch.vue';
 import SwitchField from './components/switch/SwitchField.vue';
 import PinField from './components/pin-field/PinField.vue';
 import DurationField from './components/duration-field/DurationField.vue';
+import CronField from './components/cron-field/CronField.vue';
 import MoneyField from './components/money-field/MoneyField.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
@@ -926,6 +927,19 @@ const ROWS: Row[] = [
         prepare: (root) => void typeInto(root, '1:30'),
         target: (root) => $(root, 'input'),
         event: 'blur',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'cron-field',
+        part: 'the input',
+        mount: () => h(CronField, { 'onUpdate:modelValue': note('model'), ...on('input') }),
+        prepare: (root) => {
+            ($(root, 'input') as HTMLInputElement).value = '30 7 * * 1-5';
+        },
+        target: (root) => $(root, 'input'),
+        event: 'input',
         effect: emittedAny,
         applied: emittedAny,
         veto: 'none',
@@ -2476,6 +2490,7 @@ describe('the families', () => {
         expect(ROWS.map((row) => `${row.family}: ${row.part}, ${row.event}`)).toEqual([
             'checkbox: the box, click',
             'duration-field: the input, blur',
+            'cron-field: the input, input',
             'money-field: the input, blur',
             'pin-field: the single input, input',
             'switch: the track, click',

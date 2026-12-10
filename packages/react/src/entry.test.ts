@@ -45,6 +45,7 @@ describe('the root barrel', () => {
             'ContextMenu',
             'CopyButton',
             'CopyField',
+            'CronField',
             'DEFAULT_DIALOG_EDGE',
             'DEFAULT_DIALOG_SIZE',
             'DIALOG_EDGES',

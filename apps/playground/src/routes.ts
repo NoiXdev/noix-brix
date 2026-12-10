@@ -157,6 +157,12 @@ export const routes = [
         component: () => import('./views/DurationFieldView.vue'),
     },
     {
+        path: '/cron-field',
+        name: 'cron-field',
+        meta: { nav: 'Cron field' },
+        component: () => import('./views/CronFieldView.vue'),
+    },
+    {
         path: '/money-field',
         name: 'money-field',
         meta: { nav: 'Money field' },

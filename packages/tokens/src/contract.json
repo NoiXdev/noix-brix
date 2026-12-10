@@ -517,14 +517,14 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line"
+      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page"
     },
     {
       "text": "--muted-foreground",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row"
+      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row; cron-field/CronField.vue — the description and the next runs under the box, on a card"
     },
     {
       "text": "--background",
@@ -552,14 +552,14 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue; pin-field/ — an error step's message and the compact error line, a stat tile's error line, and the PIN field's mismatch message under its second row, on the page"
+      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue; pin-field/ — an error step's message and the compact error line, a stat tile's error line, and the PIN field's mismatch message under its second row, on the page; cron-field/CronField.vue — the error line under the box, on the page"
     },
     {
       "text": "--destructive",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue; pin-field/ — an error step's message and the compact error line, a stat tile's error line, and the PIN field's mismatch message under its second row, on a card"
+      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue; pin-field/ — an error step's message and the compact error line, a stat tile's error line, and the PIN field's mismatch message under its second row, on a card; cron-field/CronField.vue — the error line under the box, on a card"
     },
     {
       "text": "--card-foreground",
@@ -633,7 +633,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line; menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel"
+      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line; menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel"
     },
     {
       "text": "--accent-foreground",
@@ -684,7 +684,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — a failure line; pin-field/ — the mismatch message under the second row: plain --destructive ink on a --popover panel"
+      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — a failure line; pin-field/ — the mismatch message under the second row: plain --destructive ink on a --popover panel; cron-field/CronField.vue — the builder's draft error line, on the dialog's panel"
     },
     {
       "text": "--primary-on-wash",
@@ -829,7 +829,7 @@
         }
       },
       "min": 4.5,
-      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over the page on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground"
+      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over the page on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground; cron-field/CronField.vue — the placeholder and the builder button's glyph on the field's ground, over the page"
     },
     {
       "text": "--muted-foreground",
@@ -842,14 +842,14 @@
         }
       },
       "min": 4.5,
-      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over a card on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground"
+      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over a card on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground; cron-field/CronField.vue — the same on a card"
     },
     {
       "text": "--popover-foreground",
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground"
+      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground; cron-field/CronField.vue — the builder's live expression, the panel's own ink on the panel"
     },
     {
       "text": "--foreground",
@@ -1250,13 +1250,13 @@
       "ink": "--muted-foreground",
       "against": "--card",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card"
+      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card; cron-field/CronField.vue — the field box's resting edge, on a card"
     },
     {
       "ink": "--muted-foreground",
       "against": "--background",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size"
+      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; cron-field/CronField.vue — the field box's resting edge, on the page"
     },
     {
       "ink": "--destructive",
@@ -1292,7 +1292,7 @@
       "ink": "--muted-foreground",
       "against": "--popover",
       "min": 3,
-      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`); data-table/ColumnMenu.vue — with `reorder`, a row's grip and an always-visible column's lock in the menu's panel"
+      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`); data-table/ColumnMenu.vue — with `reorder`, a row's grip and an always-visible column's lock in the menu's panel; cron-field/CronField.vue — the edge of the builder's live expression box, on the dialog's panel"
     },
     {
       "ink": "--border",
