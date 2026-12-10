@@ -56,7 +56,11 @@ describe('DetailLayout', () => {
 
         stubMedia(false);
         const narrow = layout();
-        expect([...root(narrow.container).classList]).toEqual(['grid', 'gap-4']);
+        expect([...root(narrow.container).classList]).toEqual([
+            'grid',
+            'grid-cols-[minmax(0,1fr)]',
+            'gap-4',
+        ]);
         expect(narrow.container.querySelectorAll('[data-slot="detail-layout-nav"]')).toHaveLength(
             1,
         );
@@ -101,6 +105,26 @@ describe('DetailLayout', () => {
         expect(root(container).classList.contains('px-4')).toBe(true);
         expect([...container.querySelector('[data-slot="detail-layout-main"]')!.classList]).toEqual(
             ['min-w-0'],
+        );
+    });
+    it('draws no nav column for a nav that renders nothing', () => {
+        stubMedia(true);
+        for (const nav of ['', '  ', [], <></>]) {
+            const { container, unmount } = render(
+                <DetailLayout nav={nav}>Mara Linden</DetailLayout>,
+            );
+            expect(container.querySelector('[data-slot="detail-layout-nav"]')).toBeNull();
+            unmount();
+        }
+    });
+
+    it('keeps the stacked column from growing past the page', () => {
+        stubMedia(false);
+        const { container } = render(<DetailLayout nav={<nav />}>Mara Linden</DetailLayout>);
+        const root = container.querySelector('[data-slot="detail-layout"]')!;
+        expect(root.classList).toContain('grid-cols-[minmax(0,1fr)]');
+        expect(root.querySelector('[data-slot="detail-layout-nav"]')!.classList).toContain(
+            'min-w-0',
         );
     });
 });

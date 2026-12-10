@@ -36,7 +36,7 @@
           {
             "name": "nav",
             "props": "",
-            "description": "The narrow column: a section nav, or facts. Without it no column is drawn."
+            "description": "The narrow column: a section nav, or facts. Without it, or when it renders nothing, no column is drawn."
           },
           {
             "name": "default",
@@ -76,7 +76,7 @@
             "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "The narrow column: a section nav, or facts. Without it no column is drawn.",
+            "description": "The narrow column: a section nav, or facts. Without it, or when it holds nothing, no column is drawn.",
             "kind": "render",
             "source": "brix"
           },

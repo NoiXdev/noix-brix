@@ -52,7 +52,7 @@ describe('DetailLayout', () => {
 
         stubMedia(false);
         const narrow = mount(DetailLayout, { slots });
-        expect(narrow.classes()).toEqual(['grid', 'gap-4']);
+        expect(narrow.classes()).toEqual(['grid', 'grid-cols-[minmax(0,1fr)]', 'gap-4']);
         expect(narrow.findAll('[data-slot="detail-layout-nav"]')).toHaveLength(1);
     });
 
@@ -92,5 +92,19 @@ describe('DetailLayout', () => {
         expect(wrapper.attributes('data-slot')).toBe('detail-layout');
         expect(wrapper.classes()).toContain('px-4');
         expect(wrapper.get('[data-slot="detail-layout-main"]').classes()).toEqual(['min-w-0']);
+    });
+    it('draws no nav column for a slot that renders nothing', () => {
+        stubMedia(true);
+        const wrapper = mount(DetailLayout, {
+            slots: { nav: () => [], default: () => h('section', 'Mara Linden') },
+        });
+        expect(wrapper.find('[data-slot="detail-layout-nav"]').exists()).toBe(false);
+    });
+
+    it('keeps the stacked column from growing past the page', () => {
+        stubMedia(false);
+        const wrapper = mount(DetailLayout, { slots });
+        expect(wrapper.classes()).toContain('grid-cols-[minmax(0,1fr)]');
+        expect(wrapper.get('[data-slot="detail-layout-nav"]').classes()).toContain('min-w-0');
     });
 });
