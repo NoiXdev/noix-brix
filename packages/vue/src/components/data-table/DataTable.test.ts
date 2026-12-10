@@ -2499,6 +2499,10 @@ describe('DataTable stage 3', () => {
             const range = document.createRange();
             range.selectNodeContents(bodyRow(wrapper).querySelectorAll('td')[2]!);
             document.getSelection()!.addRange(range);
+            // The selection counts when the right press went down in it (core's keepsBrowserMenu).
+            bodyRow(wrapper)
+                .querySelectorAll('td')[2]!
+                .dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
             const onSelection = contextOn(bodyRow(wrapper).querySelectorAll('td')[2]!);
             await settle();
             expect([onLink, onField, onSelection].map((e) => e.defaultPrevented)).toEqual([

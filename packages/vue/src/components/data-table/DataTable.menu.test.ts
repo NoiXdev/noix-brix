@@ -10,6 +10,7 @@ afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
     document.dispatchEvent(new Event('pointerdown'));
     document.body.innerHTML = '';
+    vi.restoreAllMocks();
 });
 
 interface Job {
@@ -110,6 +111,20 @@ describe("DataTable's target row, with a row menu", () => {
         await new Promise((resolve) => setTimeout(resolve, 20));
         await flushPromises();
     };
+    /** A row's box, where jsdom lays nothing out: a 60px band from `top`. */
+    const boxAt = (el: Element, top: number): void => {
+        vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
+            x: 0,
+            y: top,
+            left: 0,
+            top,
+            right: 600,
+            bottom: top + 60,
+            width: 600,
+            height: 60,
+            toJSON: () => ({}),
+        } as DOMRect);
+    };
 
     for (const mode of ['flat', 'tree'] as const) {
         const extra = mode === 'tree' ? { parentKey: (row: unknown) => (row as Job).parent } : {};
@@ -147,28 +162,121 @@ describe("DataTable's target row, with a row menu", () => {
             await settle();
             contextOn(rowOf(1).querySelector('td')!);
             await settle();
-            const other = rowOf(3).querySelector('td span')!;
-            Object.defineProperty(document, 'elementFromPoint', {
-                configurable: true,
-                value: () => other,
-            });
-            try {
-                document.documentElement.dispatchEvent(
-                    new MouseEvent('pointerdown', { bubbles: true, button: 2 }),
-                );
-                await flushPromises();
-                const event = contextOn(document.documentElement, 150, 90);
-                await settle();
-                expect(event.defaultPrevented).toBe(true);
-                expect(panels()).toHaveLength(1);
-                expect(document.querySelector('[data-testid="open-3"]')).not.toBeNull();
-                expect(rowOf(3).getAttribute('data-menu-open')).toBe('');
-                expect(rowOf(1).hasAttribute('data-menu-open')).toBe(false);
-            } finally {
-                delete (document as unknown as Record<string, unknown>).elementFromPoint;
-            }
+            // The modal menu made the page inert: the press reaches the root element, and the row
+            // is found by its box.
+            boxAt(rowOf(1), 0);
+            boxAt(rowOf(3), 80);
+            document.documentElement.dispatchEvent(
+                new MouseEvent('pointerdown', {
+                    bubbles: true,
+                    button: 2,
+                    clientX: 150,
+                    clientY: 90,
+                }),
+            );
+            await flushPromises();
+            const event = contextOn(document.documentElement, 150, 90);
+            await settle();
+            expect(event.defaultPrevented).toBe(true);
+            expect(panels()).toHaveLength(1);
+            expect(document.querySelector('[data-testid="open-3"]')).not.toBeNull();
+            expect(rowOf(3).getAttribute('data-menu-open')).toBe('');
+            expect(rowOf(1).hasAttribute('data-menu-open')).toBe(false);
         });
     }
+
+    const escape = (): void => {
+        document.activeElement!.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+    };
+
+    /** A second right-click on an inert page, at a point a row's box holds. */
+    const secondRightClick = async (y: number): Promise<void> => {
+        document.documentElement.dispatchEvent(
+            new MouseEvent('pointerdown', { bubbles: true, button: 2, clientX: 150, clientY: y }),
+        );
+        await flushPromises();
+        contextOn(document.documentElement, 150, y);
+        await settle();
+    };
+
+    // Fails if: the move leaves the held press marked, so Escape drops focus to the body.
+    it('returns focus to the row after its menu was moved on it', async () => {
+        mountJobs({ ...menu, rowActivatable: true });
+        await settle();
+        boxAt(rowOf(1), 0);
+        rowOf(1).focus();
+        contextOn(rowOf(1).querySelector('td')!, 40, 10);
+        await settle();
+        await secondRightClick(20);
+        expect(panels()).toHaveLength(1);
+        escape();
+        await settle();
+        expect(document.activeElement).toBe(rowOf(1));
+    });
+
+    // Fails if: after a switch, a row that leaves while its menu is open drops focus to the body.
+    it('returns focus to what held it before the first open when the switched row leaves', async () => {
+        const wrapper = mountJobs({ ...menu, rowActivatable: true });
+        await settle();
+        boxAt(rowOf(1), 0);
+        boxAt(rowOf(3), 80);
+        rowOf(1).focus();
+        contextOn(rowOf(1).querySelector('td')!, 40, 10);
+        await settle();
+        await secondRightClick(90);
+        expect(rowOf(3).getAttribute('data-menu-open')).toBe('');
+        await wrapper.setProps({ rows: jobs.filter((job) => job.id !== 3) } as never);
+        await settle();
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        if (panels().length > 0) {
+            escape();
+            await settle();
+        }
+        expect(document.activeElement).toBe(rowOf(1));
+    });
+
+    // Fails if: `rowActions` is called more often than at the base, two calls per row per render.
+    it('asks rowActions once per row per render, for 50 rows', async () => {
+        let calls = 0;
+        const many = Array.from({ length: 50 }, (_, index) => ({
+            id: index + 1,
+            parent: null,
+            customer: `Customer ${index + 1}`,
+            bike: 'Tourer',
+        }));
+        const wrapper = mountJobs({
+            rows: many,
+            rowActivatable: true,
+            rowActions: (row: unknown) => {
+                calls += 1;
+                return [{ label: 'Open', handler, testid: `open-${(row as Job).id}` }];
+            },
+        });
+        await settle();
+        calls = 0;
+        await wrapper.setProps({ visibleKeys: ['customer'] } as never);
+        await flushPromises();
+        expect(calls).toBe(50);
+    });
+
+    // Fails if: a flush table's pinned actions cell keeps its card fill beside the held wash.
+    it("gives a flush table's pinned actions cell the held wash, only while open", async () => {
+        mountJobs({ ...menu, flush: true, rowActivatable: true });
+        await settle();
+        const cell = (): HTMLElement => rowOf(1).querySelector<HTMLElement>('[data-actions-cell]')!;
+        const resting = cell().className;
+        expect(resting).not.toContain('menu-open');
+        contextOn(rowOf(1).querySelector('td')!);
+        await settle();
+        expect(cell().className).toContain(
+            '[tr[data-menu-open]>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]',
+        );
+        escape();
+        await settle();
+        expect(cell().className).toBe(resting);
+    });
 
     it('marks the row whose menu the kebab opened', async () => {
         mountJobs(menu);

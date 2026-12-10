@@ -7,6 +7,7 @@ import {
     type VNode,
     nextTick,
     onBeforeUnmount,
+    onBeforeUpdate,
     onMounted,
     onUpdated,
     reactive,
@@ -829,6 +830,12 @@ const SELECTED_ROW_WASH = 'data-[state=selected]:bg-muted/50';
 // the one it always had.
 const MENU_OPEN_ROW_WASH = 'data-[menu-open]:bg-muted/50';
 
+// The same held wash on a flush table's pinned actions cell, whose opaque card fill would
+// otherwise leave a seam at the row's end: the mix `pinned.ts` gives the hover and chosen washes,
+// selected by the row's own `data-menu-open`. Written only while the menu is open, like the row's.
+const PINNED_CELL_MENU_OPEN_WASH =
+    '[tr[data-menu-open]>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
+
 // The focus ring of an activatable row is the control-state recipe's inset form, for the reason
 // `SortableHead` gives: the table's box scrolls sideways and clips the inline axis, so an outset
 // ring and its gap would be cut off at the first and the last column. Its ink is `--ring`, drawn
@@ -1012,6 +1019,25 @@ function menuActions(row: T): RowMenuAction[] {
     return props.rowActions?.(row) ?? [];
 }
 
+/**
+ * A row's actions as the template draws them: asked of `rowActions` once per row per render and
+ * read from there by every place the row needs them (its mark, its kebab, its registration as a
+ * menu target). Emptied before each render, so a render always asks afresh; the event handlers
+ * keep asking `menuActions`, which reads what the caller's function says at that moment.
+ */
+const drawnActions = new Map<string | number, RowMenuAction[]>();
+onBeforeUpdate(() => drawnActions.clear());
+
+function rowMenuItems(row: T): RowMenuAction[] {
+    const key = props.rowKey(row);
+    let items = drawnActions.get(key);
+    if (items === undefined) {
+        items = menuActions(row);
+        drawnActions.set(key, items);
+    }
+    return items;
+}
+
 function isMenuOf(row: T): boolean {
     return rowMenu.value !== null && rowMenu.value.key === props.rowKey(row);
 }
@@ -1063,7 +1089,7 @@ function menuTarget(ref: unknown, row: T): void {
             : ref !== null && typeof ref === 'object' && '$el' in ref
               ? ((ref as { $el: unknown }).$el as Element)
               : null;
-    const wanted = element instanceof Element && menuActions(row).length > 0 ? element : null;
+    const wanted = element instanceof Element && rowMenuItems(row).length > 0 ? element : null;
     const held = menuTargets.get(key);
     if (held?.element === wanted) {
         return;
@@ -1551,7 +1577,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     v-bind="treeRowAttrs(row)"
                                     :data-menu-open="menuOpen(row) ? '' : undefined"
                                     :aria-haspopup="
-                                        rowsFocusable && menuActions(row).length > 0
+                                        rowsFocusable && rowMenuItems(row).length > 0
                                             ? 'menu'
                                             : undefined
                                     "
@@ -1696,18 +1722,21 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                 'text-right',
                                                 flush && [PINNED_CELL, PINNED_CELL_HOVER_WASH],
                                                 flush && hasSelection && PINNED_CELL_SELECTED_WASH,
+                                                flush &&
+                                                    menuOpen(row) &&
+                                                    PINNED_CELL_MENU_OPEN_WASH,
                                             )
                                         "
                                         data-actions-cell
                                     >
                                         <slot name="actions" :row="row" />
                                         <span
-                                            v-if="menuActions(row).length > 0"
+                                            v-if="rowMenuItems(row).length > 0"
                                             data-slot="row-actions"
                                             class="inline-flex"
                                         >
                                             <RowActionsMenu
-                                                :actions="menuActions(row)"
+                                                :actions="rowMenuItems(row)"
                                                 :kebab-testid="`data-table-row-menu-${rowKey(row)}`"
                                                 :menu-label="menuName(row)"
                                                 :open="menuOpen(row)"
