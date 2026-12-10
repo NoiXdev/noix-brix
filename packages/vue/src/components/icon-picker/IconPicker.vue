@@ -6,7 +6,11 @@ import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch, watchE
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { ChevronDownIcon, SearchIcon, XIcon } from '../icon';
-import { injectFormField, provideNoFormField } from '../form-field/formFieldContext';
+import {
+    injectFormField,
+    provideNoFormField,
+    withoutFieldWiring,
+} from '../form-field/formFieldContext';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
 
@@ -135,7 +139,8 @@ import { PopoverPanel } from '../popover-panel';
  * the action from the panel's name.
  * The field box carries `aria-invalid` too and draws the focus ring over the error's halo, a
  * field's `disabled` disables the picker, and nothing inside the picker reads the field. A
- * consumer `id` gives way to the field's. Alone, the picker is exactly what it was, and a focused
+ * consumer `id` gives way to the field's, and the field's own attributes bound on the picker
+ * as well are taken once. Alone, the picker is exactly what it was, and a focused
  * invalid box still draws the halo over the ring (`docs/residuals.md`).
  *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`) land on the trigger, except that an
@@ -475,9 +480,13 @@ function onSearchKeydown(event: KeyboardEvent): void {
 // A plain function, not a `computed`: enumerating `useAttrs()` depends on the values of the
 // attributes present when it runs and not on the key set, so a computed would never see a consumer
 // add one later. Measured on Vue 3.5.46, identical in the development and the production build.
+// Inside a field, what the field supplies is taken out, so a consumer who binds it gets it once.
 function triggerAttrs(): Record<string, unknown> {
-    return Object.fromEntries(
-        Object.entries(attrs).filter(([key]) => key !== 'style' && key !== 'class'),
+    return withoutFieldWiring(
+        Object.fromEntries(
+            Object.entries(attrs).filter(([key]) => key !== 'style' && key !== 'class'),
+        ),
+        fieldWiring.value,
     );
 }
 // Also a function, for the same reason: it reads the attributes.

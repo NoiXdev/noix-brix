@@ -7,7 +7,11 @@ import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { ChevronDownIcon, SearchIcon, XIcon } from '../icon';
-import { FormFieldContext, useFormFieldContext } from '../form-field/formFieldContext';
+import {
+    FormFieldContext,
+    useFormFieldContext,
+    withoutFieldWiring,
+} from '../form-field/formFieldContext';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
 
@@ -270,7 +274,8 @@ const FIELD_FOCUS_OVER_HALO =
  * the action from the panel's name.
  * The field box carries `aria-invalid` too and draws the focus ring over the error's halo, a
  * field's `disabled` disables the picker, and nothing inside the picker reads the field. A
- * consumer `id` gives way to the field's. Alone, the picker is exactly what it was, and a focused
+ * consumer `id` gives way to the field's, and the field's own attributes bound on the picker
+ * as well are taken once. Alone, the picker is exactly what it was, and a focused
  * invalid box still draws the halo over the ring (`docs/residuals.md`).
  *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`, handlers, the ref) land on the trigger;
@@ -284,34 +289,36 @@ const FIELD_FOCUS_OVER_HALO =
  * The outer element, its label and the field box carry the `form-field`, `label` and `input`
  * slots, so a page's density settings reach this field as they reach every other.
  */
-export function IconPicker({
-    value,
-    defaultValue,
-    onValueChange,
-    label: ownLabel,
-    required: ownRequired = false,
-    disabled: ownDisabled = false,
-    error,
-    hint,
-    labels,
-    searchNames,
-    icons,
-    groupOrder,
-    groupNames,
-    foldDigraphs = FOLD_DIGRAPHS_BY_DEFAULT,
-    className,
-    style,
-    chevronIcon,
-    searchIcon,
-    clearIcon,
-    id,
-    'aria-describedby': consumerDescribedBy,
-    'aria-invalid': consumerInvalid,
-    ...rest
-}: IconPickerProps) {
-    const contract = useUiLabels();
-    // The surrounding `FormField`; the picker renders its own parts outside it (below).
+export function IconPicker(props: IconPickerProps) {
+    // The surrounding `FormField`; the picker renders its own parts outside it (below). Inside it,
+    // what the field supplies is taken out of the consumer's props, so spreading it too is harmless.
     const field = useFormFieldContext();
+    const {
+        value,
+        defaultValue,
+        onValueChange,
+        label: ownLabel,
+        required: ownRequired = false,
+        disabled: ownDisabled = false,
+        error,
+        hint,
+        labels,
+        searchNames,
+        icons,
+        groupOrder,
+        groupNames,
+        foldDigraphs = FOLD_DIGRAPHS_BY_DEFAULT,
+        className,
+        style,
+        chevronIcon,
+        searchIcon,
+        clearIcon,
+        id,
+        'aria-describedby': consumerDescribedBy,
+        'aria-invalid': consumerInvalid,
+        ...rest
+    } = withoutFieldWiring(props, field);
+    const contract = useUiLabels();
     // Inside a field its label, required and disabled hold; the picker's own label and required
     // do not.
     const label = field ? field.label : ownLabel;

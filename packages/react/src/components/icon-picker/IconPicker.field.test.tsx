@@ -39,6 +39,16 @@ function inField(
 ) {
     return render(<FormField {...field}>{() => <IconPicker {...picker} />}</FormField>);
 }
+
+/** A picker inside a `FormField` with the field's `attrs` spread on it as well, as its docblock shows. */
+function bound(
+    field: Omit<FormFieldProps, 'children'>,
+    picker: ComponentProps<typeof IconPicker> = {},
+) {
+    return render(
+        <FormField {...field}>{(f) => <IconPicker {...f.attrs} {...picker} />}</FormField>,
+    );
+}
 const box = () => document.querySelector<HTMLElement>('[data-slot="input"]')!;
 const trigger = () => document.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
 const occurrences = (text: string) => document.body.textContent!.split(text).length - 1;
@@ -225,5 +235,25 @@ describe('IconPicker inside a form field', () => {
         fireEvent.keyDown(trigger(), { key: 'Escape' });
         await settle();
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it("wires once when the field's attrs are bound as well", () => {
+        bound({
+            label: 'Mechanic symbol',
+            required: true,
+            hint: 'Shown on the board',
+            error: 'Choose a symbol',
+        });
+        const label = document.querySelector('label')!;
+        const id = trigger().id;
+        const tokens = trigger().getAttribute('aria-describedby')!.split(' ');
+        expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
+        expect(label.getAttribute('for')).toBe(id);
+        expect(new Set(tokens).size).toBe(tokens.length);
+        expect(tokens.slice(-2)).toEqual([`${id}-hint`, `${id}-error`]);
+        expect(trigger().getAttribute('aria-labelledby')).toBeNull();
+        expect(trigger().getAttribute('aria-label')).toBe('Choose a symbol, Mechanic symbol');
+        expect(trigger().getAttribute('aria-invalid')).toBe('true');
+        expect(trigger().getAttribute('aria-required')).toBe('true');
     });
 });
