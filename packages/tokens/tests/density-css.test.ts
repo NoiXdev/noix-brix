@@ -57,6 +57,10 @@ function without(prelude: string): string {
     return mediaBlocks(prelude).reduce((rest, block) => rest.replace(block, ''), css);
 }
 
+/** The head's wrapper step: a plain div of actions, or a segmented choice, then its buttons. */
+const HEAD_WRAPPER =
+    "[data-slot='page-head'] > :is(div:not([data-slot]), [data-slot='segmented-choice']) > :is(button, a)";
+
 const shaped = selectors().filter((s) => s.includes('data-brix-page-shape'));
 const density = selectors().filter((s) => s.includes('data-brix-page-density'));
 const table = selectors().filter((s) => !s.includes('data-brix-page-density'));
@@ -178,11 +182,30 @@ describe('density CSS', () => {
                 selectors().some(
                     (s) =>
                         s.startsWith(`[data-brix-page-density='${level}']`) &&
-                        s.endsWith(
-                            "[data-slot='page-head'] > div:not([data-slot]) > :is(button, a)",
-                        ),
+                        s.endsWith(HEAD_WRAPPER),
                 ),
             ).toBe(true);
+        }
+    });
+
+    it('shrinks the options of a segmented choice that sits directly in the head', () => {
+        // The group's root carries a slot of its own, which `div:not([data-slot])` shuts out, so
+        // the wrapper step names it beside the plain div. Without it the touch size's slot took
+        // the options from 5px to 4px of block padding at compact with that axis off. The `:is()`
+        // keeps the step's weight at one class and one element, as `div:not([data-slot])` had.
+        for (const [level, padding] of [
+            ['compact', '0.3125rem'],
+            ['dense', '0.25rem'],
+        ] as const) {
+            const rule = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(([, prelude]) =>
+                splitTopLevel(prelude!.trim()).some(
+                    (s) =>
+                        s.startsWith(`[data-brix-page-density='${level}']`) &&
+                        s.endsWith(HEAD_WRAPPER),
+                ),
+            );
+            expect(rule, level).toBeDefined();
+            expect(rule![2]).toContain(`padding-block: ${padding}`);
         }
     });
 

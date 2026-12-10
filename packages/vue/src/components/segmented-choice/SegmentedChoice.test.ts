@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
+import { h } from 'vue';
+import { normalise, splitTopLevel } from '../../../../tokens/src/css';
 import SegmentedChoice from './SegmentedChoice.vue';
 
 const options = [
@@ -266,5 +270,51 @@ describe('SegmentedChoice', () => {
         expect(wrapper.classes()).toContain('aria-invalid:border-destructive');
         expect(wrapper.classes()).toContain('aria-invalid:ring-3');
         expect(wrapper.classes().filter((c) => c.includes('border-destructive/'))).toEqual([]);
+    });
+
+    it('takes the page head padding of the density axis when it sits directly in a head', () => {
+        // The root's slot must not take the options out of density's head rule: with the touch
+        // size off, compact and dense draw them at 5px and 4px of block padding, as before it.
+        const css = normalise(
+            readFileSync(
+                resolve(import.meta.dirname, '../../../../tokens/src/density.css'),
+                'utf8',
+            ),
+        );
+        // Media preludes are not selectors; the head rule sits outside every media block.
+        const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(
+            ([, prelude]) => !prelude!.trim().startsWith('@'),
+        );
+        for (const [level, padding] of [
+            ['compact', '0.3125rem'],
+            ['dense', '0.25rem'],
+        ] as const) {
+            const host = document.createElement('div');
+            host.setAttribute('data-brix-page-density', level);
+            document.body.append(host);
+            const wrapper = mount(
+                {
+                    render: () =>
+                        h('div', { 'data-brix-page-shape': '' }, [
+                            h('header', { 'data-slot': 'page-head' }, [
+                                h(SegmentedChoice, {
+                                    modelValue: 'shop',
+                                    options,
+                                    groupLabel: 'Who sees it',
+                                }),
+                            ]),
+                        ]),
+                },
+                { attachTo: host },
+            );
+            mounted.push(wrapper);
+            const button = host.querySelector('[data-slot="segmented-choice-option"]')!;
+            const found = rules
+                .filter(([, prelude]) =>
+                    splitTopLevel(prelude!.trim()).some((selector) => button.matches(selector)),
+                )
+                .map(([, , body]) => body!);
+            expect(found.join(';'), level).toContain(`padding-block: ${padding}`);
+        }
     });
 });

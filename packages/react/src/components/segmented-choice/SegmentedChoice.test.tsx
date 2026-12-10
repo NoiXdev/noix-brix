@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { useState } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { normalise, splitTopLevel } from '../../../../tokens/src/css';
 import { SegmentedChoice } from './SegmentedChoice';
 
 afterEach(cleanup);
@@ -383,5 +386,46 @@ describe('SegmentedChoice', () => {
         expect(group.classList.contains('p-0.5')).toBe(false);
         expect(group.classList.contains('inline-block')).toBe(true);
         expect(group.classList.contains('inline-flex')).toBe(false);
+    });
+
+    it('takes the page head padding of the density axis when it sits directly in a head', () => {
+        // The root's slot must not take the options out of density's head rule: with the touch
+        // size off, compact and dense draw them at 5px and 4px of block padding, as before it.
+        const css = normalise(
+            readFileSync(
+                resolve(import.meta.dirname, '../../../../tokens/src/density.css'),
+                'utf8',
+            ),
+        );
+        // Media preludes are not selectors; the head rule sits outside every media block.
+        const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(
+            ([, prelude]) => !prelude!.trim().startsWith('@'),
+        );
+        for (const [level, padding] of [
+            ['compact', '0.3125rem'],
+            ['dense', '0.25rem'],
+        ] as const) {
+            const { container, unmount } = render(
+                <div data-brix-page-density={level}>
+                    <div data-brix-page-shape="">
+                        <header data-slot="page-head">
+                            <SegmentedChoice
+                                value="shop"
+                                options={options}
+                                groupLabel="Who sees it"
+                            />
+                        </header>
+                    </div>
+                </div>,
+            );
+            const button = container.querySelector('[data-slot="segmented-choice-option"]')!;
+            const found = rules
+                .filter(([, prelude]) =>
+                    splitTopLevel(prelude!.trim()).some((selector) => button.matches(selector)),
+                )
+                .map(([, , body]) => body!);
+            expect(found.join(';'), level).toContain(`padding-block: ${padding}`);
+            unmount();
+        }
     });
 });

@@ -108,11 +108,13 @@
     gap: 0.625rem;
     padding: 0.5rem 0.875rem;
 }
+/* A head's actions may sit in a plain div, or be the options of a segmented choice placed
+   straight in the head: that group's root has a slot, so the wrapper step names it. */
 [data-brix-page-density='compact'] [data-brix-page-shape] [data-slot='page-head'] > :is(button, a),
 [data-brix-page-density='compact']
     [data-brix-page-shape]
     [data-slot='page-head']
-    > div:not([data-slot])
+    > :is(div:not([data-slot]), [data-slot='segmented-choice'])
     > :is(button, a),
 [data-brix-page-density='compact']
     [data-brix-page-shape]
@@ -292,7 +294,7 @@
 [data-brix-page-density='dense']
     [data-brix-page-shape]
     [data-slot='page-head']
-    > div:not([data-slot])
+    > :is(div:not([data-slot]), [data-slot='segmented-choice'])
     > :is(button, a),
 [data-brix-page-density='dense']
     [data-brix-page-shape]
