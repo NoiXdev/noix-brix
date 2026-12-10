@@ -92,8 +92,16 @@ Install only those of the presets you give: `mentions` needs `@tiptap/extension-
 `@tiptap/suggestion` and `@tiptap/pm`, with `@floating-ui/dom`, which `@tiptap/suggestion`
 declares as a peer of its own; `tables` needs `@tiptap/extension-table`; `upload` needs
 `@tiptap/extension-image` and `@tiptap/pm`. An editor given none of them loads none, and its
-bundle carries none of the presets' code. A preset whose packages are missing leaves the editor
-without the presets, reports it with `console.error` and calls `onPresetError`.
+bundle carries none of the presets' code beyond a small bridge (the mention bridge, the presets'
+types and helpers); the rest is a chunk reached by `import()` only. That holds under Vite (and
+Rollup), which stands an absent optional peer in. A bundler that resolves every `import()`
+specifier while it builds fails without them, even for an editor given no preset (esbuild's
+bundling was tried: "Could not resolve"): there, install the five or mark them external.
+
+A preset whose packages are missing leaves the editor without the presets, reports it with
+`console.error` and calls `onPresetError`, once. The editor is then editable only when its value loses nothing
+without the presets; a value that holds a mention, a table or a picture is shown read-only and
+never reported back, so the next keystroke cannot save those away.
 
 The comment composer is built on the rich editor, so it has a path of its own for the same
 reason and needs the same three packages. It brings no library of its own:

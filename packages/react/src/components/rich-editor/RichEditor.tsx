@@ -132,13 +132,17 @@ type RichEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
     upload?: RichEditorUpload;
     /**
      * With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a
-     * pasted picture is kept only when this editor's upload answered its source, so a paste from
-     * another page fetches nothing. A document set as the value keeps its pictures. Read once.
+     * pasted picture is kept only when its source is known to this editor (its upload answered
+     * it, or the document has held it, so a cut and paste inside the editor keeps it), so a paste
+     * from another page fetches nothing. `data:` and `blob:` are refused whatever it says. A
+     * document set as the value keeps its pictures. Read once.
      */
     allowImageSrc?: (src: string) => boolean;
     /**
      * A preset's library could not be loaded: the editor is drawn without the presets. Called
-     * with the reason.
+     * once, with the reason. The editor is then editable only when the value loses nothing
+     * without them; a value that holds a mention, a table or a picture is shown read-only, and
+     * nothing is reported for it. Remount (a `key`) to load again.
      */
     onPresetError?: (error: unknown) => void;
     /** The bold button's glyph. */
@@ -309,11 +313,22 @@ function running(editor: Editor | null): Editor | null {
  * drawn in the info tone; `tables` adds a "Table" menu to the toolbar and the table's content
  * styles; `upload` takes pasted and dropped files (and `insertFiles`) through the caller's
  * callback, with a block in the text while it runs and once it has failed. Each loads its
- * libraries with `import()` only when given (`presets.ts`), so the editor is then built once they
- * have arrived rather than in the effect's own run, and a consumer who gives none installs none
- * of them. The nodes they add keep only the attributes `presets.ts` names, with or without
+ * libraries with `import()` only when given (`presetRuntime.ts`, reached by `import()` too), so
+ * the editor is then built once they have arrived rather than in the effect's own run. A consumer
+ * who gives none installs none of them under Vite, and bundles none of that code but the bridge
+ * in `presets.ts`; a bundler that resolves every `import()` specifier needs them installed or
+ * external all the same (ADR 0014). The nodes they add keep only the attributes
+ * `presetRuntime.ts` names, with or without
  * `features`: `span[data-type="mention"][data-id][data-label]`, `img[src][alt]` with the link's
  * schemes, `table > tbody > tr > (th|td)[colspan][rowspan]`.
+ *
+ * **A PRESET THAT CANNOT BE LOADED NEVER FLATTENS THE VALUE.** While the presets load there is no
+ * editable area, and nothing is reported. When a library is not installed (or fails to load), the
+ * editor is built without the presets, says on the console which packages to install and calls
+ * `onPresetError` once. It is editable only when the value loses nothing under the plain schema
+ * (its HTML read back equals the value); otherwise it shows the value read-only, as far as the
+ * plain schema can draw it, its toolbar disabled, and reports nothing, so a stored mention, table
+ * or picture is never saved away by the next keystroke.
  *
  * **`onValueChange` is the editor's own edits only.** A value arriving from outside re-seeds the
  * document without being reported, so a parent that resets the field is not told what it just
@@ -393,6 +408,8 @@ export function RichEditor({
     const [runtime, setRuntime] = useState<PresetRuntime | undefined>();
     // Set when the presets cannot be loaded: today's editor, without their content styles.
     const [failed, setFailed] = useState(false);
+    // Set when they failed over a value the plain schema would flatten: nothing edits it.
+    const [locked, setLocked] = useState(false);
     const tablesOn = tables && runtime !== undefined;
     const presetClass = failed
         ? ''
@@ -478,14 +495,19 @@ export function RichEditor({
                   };
               }
             : undefined,
-        onPresetsFailed: (error) => {
+        onPresetsFailed: (error, editable) => {
             console.error(
-                '`RichEditor` could not load its presets, and is drawn without them. Install ' +
-                    `${presetPackages(mentions !== undefined, tables, upload !== undefined).join(', ')} ` +
+                '`RichEditor` could not load its presets, and is drawn without them' +
+                    (editable
+                        ? '. '
+                        : ', read-only, because its value holds what the editor without them ' +
+                          'would drop. ') +
+                    `Install ${presetPackages(mentions !== undefined, tables, upload !== undefined).join(', ')} ` +
                     'beside the editor.',
                 error,
             );
             setFailed(true);
+            setLocked(!editable);
             onPresetError?.(error);
         },
     });
@@ -512,6 +534,31 @@ export function RichEditor({
         return () => window.removeEventListener('keydown', closeList, { capture: true });
     }, [mentionOpen, mentionBridge, hostRef]);
 
+    // A held Escape repeats, and the repeats after the one that closed the list would close a
+    // dialog around the editor next: they are cancelled until the key is let go.
+    useEffect(() => {
+        if (mentionBridge === undefined) return undefined;
+        const bridge = mentionBridge;
+        let held = false;
+        function down(event: KeyboardEvent): void {
+            const host = hostRef.current;
+            if (event.key !== 'Escape' || host === null || !(event.target instanceof Node)) return;
+            if (!host.contains(event.target)) return;
+            if (bridge.state().open) held = true;
+            else if (held && event.repeat) event.preventDefault();
+            else held = false;
+        }
+        function up(event: KeyboardEvent): void {
+            if (event.key === 'Escape') held = false;
+        }
+        window.addEventListener('keydown', down, { capture: true });
+        window.addEventListener('keyup', up, { capture: true });
+        return () => {
+            window.removeEventListener('keydown', down, { capture: true });
+            window.removeEventListener('keyup', up, { capture: true });
+        };
+    }, [mentionBridge, hostRef]);
+
     // Read at call time, so the handle is stable and never holds a destroyed editor.
     useImperativeHandle(
         ref,
@@ -521,10 +568,11 @@ export function RichEditor({
             },
             insertText(text: string) {
                 const current = running(editorRef.current);
-                if (current === null || text === '') return;
+                if (current === null || !current.isEditable || text === '') return;
                 current.chain().focus().insertContent({ type: 'text', text }).run();
             },
             insertFiles(files: readonly File[]) {
+                if (running(editorRef.current)?.isEditable !== true) return;
                 uploads.get()?.insertFiles(files);
             },
         }),
@@ -573,6 +621,7 @@ export function RichEditor({
 
     /** A built-in button: the link opens its dialog, every other one runs its command. */
     function press(tool: ToolbarTool): void {
+        if (locked) return;
         if (tool.run === undefined) {
             setLinkOpen(true);
             return;
@@ -583,6 +632,7 @@ export function RichEditor({
 
     /** A consumer's button: `run` with the running editor, and nothing without one. */
     function pressAction(action: RichEditorAction): void {
+        if (locked) return;
         const current = running(editorRef.current);
         if (current !== null) action.run(current);
     }
@@ -679,7 +729,7 @@ export function RichEditor({
                                         data-testid={`rich-editor-${tool.testId}`}
                                         aria-haspopup="dialog"
                                         data-active={active.tools[tool.testId]}
-                                        disabled={!active.canLink}
+                                        disabled={locked || !active.canLink}
                                         aria-label={tool.label(labels)}
                                         title={
                                             active.linkUnavailable
@@ -706,6 +756,7 @@ export function RichEditor({
                                         aria-pressed={
                                             tool.toggle ? active.tools[tool.testId] : undefined
                                         }
+                                        disabled={locked || undefined}
                                         aria-label={tool.label(labels)}
                                         onClick={() => press(tool)}
                                     >
@@ -743,7 +794,7 @@ export function RichEditor({
                                 data-action={action.key}
                                 data-active={pressed}
                                 aria-pressed={pressed}
-                                disabled={disabled}
+                                disabled={locked || disabled}
                                 aria-label={action.label}
                                 onClick={() => pressAction(action)}
                             >

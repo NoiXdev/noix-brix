@@ -11,7 +11,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import type { RichEditorAction } from './action';
-import { editorKit } from './kit';
+import { editorKit, roundTrips } from './kit';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
 import { createMentionBridge, type RichEditorMentions, type RichEditorUpload } from './presets';
 import type { UploadController } from './richEditorUpload';
@@ -75,14 +75,19 @@ type PresetRuntime = typeof import('./presetRuntime');
  * callback, with a block in the text while it runs and once it has failed. Each loads its
  * libraries with `import()` only when given (`presetRuntime.ts`, which this file reaches by
  * `import()` too, with the list and the table menu), so the editor is then built once they have
- * arrived rather than on mount, and a consumer who gives none installs none of them and bundles
- * none of that code. The nodes they add keep only the attributes `presetRuntime.ts` names, with or
+ * arrived rather than on mount. A consumer who gives none installs none of them under Vite, and
+ * bundles none of that code but the bridge in `presets.ts`; a bundler that resolves every
+ * `import()` specifier needs them installed or external all the same (ADR 0014). The nodes they add keep only the attributes `presetRuntime.ts` names, with or
  * without `features`: `span[data-type="mention"][data-id][data-label]`, `img[src][alt]` with the
  * link's schemes, `table > tbody > tr > (th|td)[colspan][rowspan]`.
  *
- * **A PRESET THAT CANNOT BE LOADED LEAVES TODAY'S EDITOR.** When a preset's library is not
- * installed (or fails to load), the editor is built without the presets, says on the console
- * which packages to install, and emits `preset-error` with the reason; it never fails to appear.
+ * **A PRESET THAT CANNOT BE LOADED NEVER FLATTENS THE VALUE.** While the presets load there is no
+ * editable area, and nothing is emitted. When a library is not installed (or fails to load), the
+ * editor is built without the presets, says on the console which packages to install and emits
+ * `preset-error` once with the reason; it never fails to appear. It is editable only when the
+ * value loses nothing under the plain schema (its HTML read back equals the value); otherwise it
+ * shows the value read-only, as far as the plain schema can draw it, its toolbar disabled, and
+ * emits nothing, so a stored mention, table or picture is never saved away by the next keystroke.
  *
  * **`update:modelValue` is the editor's own edits only.** A value arriving from outside re-seeds
  * the document with `emitUpdate: false`, so a parent that resets the field is not told what it
@@ -161,8 +166,10 @@ const props = defineProps<{
     upload?: RichEditorUpload;
     /**
      * With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a
-     * pasted picture is kept only when this editor's upload answered its source, so a paste from
-     * another page fetches nothing. A document set as the value keeps its pictures. Read once.
+     * pasted picture is kept only when its source is known to this editor (its upload answered
+     * it, or the document has held it, so a cut and paste inside the editor keeps it), so a paste
+     * from another page fetches nothing. `data:` and `blob:` are refused whatever it says. A
+     * document set as the value keeps its pictures. Read once.
      */
     allowImageSrc?: (src: string) => boolean;
     class?: HTMLAttributes['class'];
@@ -172,8 +179,10 @@ const emit = defineEmits<{
     /** Called with the document as HTML after every edit. */
     (e: 'update:modelValue', html: string): void;
     /**
-     * A preset's library could not be loaded: the editor is drawn without the presets. Called
-     * with the reason.
+     * A preset's library could not be loaded: the editor is drawn without the presets. Emitted
+     * once, with the reason. The editor is then editable only when the value loses nothing
+     * without them; a value that holds a mention, a table or a picture is shown read-only, and
+     * nothing is emitted for it. Remount (a `key`) to load again.
      */
     (e: 'preset-error', error: unknown): void;
 }>();
@@ -247,6 +256,9 @@ const editor = shallowRef<Editor | undefined>();
 const transactions = ref(0);
 
 const linkOpen = ref(false);
+
+// Set when the presets failed over a value the plain schema would flatten: nothing edits it.
+const locked = ref(false);
 
 /**
  * What the editable area carries: the family's content styles, and whatever the consumer needs
@@ -334,7 +346,7 @@ const wraps = computed(() => features !== undefined || actions.value.length > 0)
 let unmounted = false;
 
 /** Builds the editor from the kit, the presets' extensions and the consumer's own. */
-function build(added: readonly AnyExtension[]): void {
+function build(added: readonly AnyExtension[], editable = true): void {
     editor.value = new Editor({
         // Read here rather than at setup, so a value that arrived in between is the one seeded.
         content: props.modelValue,
@@ -344,8 +356,12 @@ function build(added: readonly AnyExtension[]): void {
             // Read once, as the schema is.
             ...(props.extensions ?? []),
         ],
+        editable,
         editorProps: { attributes: editableAttributes() },
-        onUpdate: ({ editor: changed }) => emit('update:modelValue', changed.getHTML()),
+        // An editor held read-only is never reported, whatever ran a command on it.
+        onUpdate: ({ editor: changed }) => {
+            if (changed.isEditable) emit('update:modelValue', changed.getHTML());
+        },
         onTransaction: () => {
             transactions.value += 1;
         },
@@ -400,13 +416,23 @@ async function loadRuntime(): Promise<void> {
         uploads = made;
     } catch (error) {
         if (unmounted) return;
+        // Read-only first, and made editable only over a value the plain schema keeps whole,
+        // without an update: the parent is told nothing it did not do.
+        presetClass = '';
+        build([], false);
+        const plain = editor.value;
+        const editable = plain !== undefined && roundTrips(props.modelValue, plain);
+        if (editable) plain.setEditable(true, false);
+        locked.value = !editable;
         console.error(
-            '`RichEditor` could not load its presets, and is drawn without them. Install ' +
-                `${presetPackages().join(', ')} beside the editor.`,
+            '`RichEditor` could not load its presets, and is drawn without them' +
+                (editable
+                    ? '. '
+                    : ', read-only, because its value holds what the editor without them would ' +
+                      'drop. ') +
+                `Install ${presetPackages().join(', ')} beside the editor.`,
             error,
         );
-        presetClass = '';
-        build([]);
         emit('preset-error', error);
         return;
     }
@@ -508,6 +534,36 @@ watch(
     () => editor.value?.setOptions({ editorProps: { attributes: editableAttributes() } }),
 );
 
+/**
+ * A held Escape repeats, and the repeats after the one that closed the mention list would close a
+ * dialog around the editor next: they are cancelled until the key is let go. The list's own
+ * Escape is the suggestion plugin's, which cancels it before the dialog hears it.
+ */
+let escapeHeld = false;
+function holdEscape(event: KeyboardEvent): void {
+    const host = editor.value?.view.dom.parentElement;
+    if (event.key !== 'Escape' || mentionBridge === undefined || !(event.target instanceof Node)) {
+        return;
+    }
+    if (host == null || !host.contains(event.target)) return;
+    if (mentionBridge.state().open) escapeHeld = true;
+    else if (escapeHeld && event.repeat) event.preventDefault();
+    else escapeHeld = false;
+}
+function releaseEscape(event: KeyboardEvent): void {
+    if (event.key === 'Escape') escapeHeld = false;
+}
+if (mentionBridge !== undefined) {
+    onMounted(() => {
+        window.addEventListener('keydown', holdEscape, { capture: true });
+        window.addEventListener('keyup', releaseEscape, { capture: true });
+    });
+    onBeforeUnmount(() => {
+        window.removeEventListener('keydown', holdEscape, { capture: true });
+        window.removeEventListener('keyup', releaseEscape, { capture: true });
+    });
+}
+
 onBeforeUnmount(() => {
     unmounted = true;
     uploads?.destroy();
@@ -523,6 +579,7 @@ function running(): Editor | undefined {
 
 /** A built-in button: the link opens its dialog, every other one runs its command. */
 function press(tool: ToolbarTool): void {
+    if (locked.value) return;
     if (tool.run === undefined) {
         linkOpen.value = true;
         return;
@@ -533,6 +590,7 @@ function press(tool: ToolbarTool): void {
 
 /** A consumer's button: `run` with the running editor, and nothing without one. */
 function pressAction(action: RichEditorAction): void {
+    if (locked.value) return;
     const current = running();
     if (current !== undefined) action.run(current);
 }
@@ -544,7 +602,7 @@ function pressAction(action: RichEditorAction): void {
  */
 function insertText(text: string): void {
     const current = running();
-    if (current === undefined || text === '') return;
+    if (current === undefined || !current.isEditable || text === '') return;
     current.chain().focus().insertContent({ type: 'text', text }).run();
 }
 
@@ -581,6 +639,7 @@ function returnFocus(event: Event): void {
  * is built and once it is destroyed.
  */
 function insertFiles(files: readonly File[]): void {
+    if (running()?.isEditable !== true) return;
     uploads?.insertFiles(files);
 }
 
@@ -636,7 +695,7 @@ defineExpose({ editor, insertText, insertFiles });
                         :data-testid="`rich-editor-${tool.testId}`"
                         aria-haspopup="dialog"
                         :data-active="active.tools[tool.testId]"
-                        :disabled="!active.canLink"
+                        :disabled="locked || !active.canLink"
                         :aria-label="tool.label(labels)"
                         :title="active.linkUnavailable ? labels.editorLinkUnavailable : undefined"
                         @click="press(tool)"
@@ -654,6 +713,7 @@ defineExpose({ editor, insertText, insertFiles });
                             tool.isActive === undefined ? undefined : active.tools[tool.testId]
                         "
                         :aria-pressed="tool.toggle ? active.tools[tool.testId] : undefined"
+                        :disabled="locked || undefined"
                         :aria-label="tool.label(labels)"
                         @click="press(tool)"
                     >
@@ -689,7 +749,7 @@ defineExpose({ editor, insertText, insertFiles });
                 :data-action="action.key"
                 :data-active="active.actions[action.key]?.[0]"
                 :aria-pressed="active.actions[action.key]?.[0]"
-                :disabled="active.actions[action.key]?.[1] ?? false"
+                :disabled="locked || (active.actions[action.key]?.[1] ?? false)"
                 :aria-label="action.label"
                 @click="pressAction(action)"
             >

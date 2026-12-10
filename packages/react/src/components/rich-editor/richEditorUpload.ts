@@ -24,10 +24,19 @@ import type { RichEditorUpload } from './presets';
  * is pasted and nothing is uploaded. Files are uploaded from a paste that carries no HTML, and
  * from every drop.
  *
+ * **UNLESS THE HTML HOLDS A PICTURE AND THE PASTE A PICTURE FILE: THE FILE WINS.** A browser's
+ * "Copy image" puts the picture on the clipboard twice, as `<img src>` in HTML and as the file.
+ * Then the picture files are uploaded, every `<img>` of that HTML is left out (even one
+ * `allowImageSrc` would take, so one picture is not inserted twice), and the rest of the HTML is
+ * pasted through the schema as any other. A paste with HTML and no file uploads nothing.
+ *
  * **A PASTED PICTURE IS KEPT ONLY FROM A KNOWN SOURCE.** An `<img>` in pasted or dropped HTML is
- * kept when its `src` is one this editor's upload answered, or one `allowImageSrc` accepts, and
- * dropped otherwise, so a paste from another page does not fetch that page's pictures into the
- * text. A document the consumer sets as the value keeps its pictures.
+ * kept when its `src` is known to this editor, or one `allowImageSrc` accepts, and dropped
+ * otherwise, so a paste from another page does not fetch that page's pictures into the text.
+ * Known is every source this mount's document has held (the value as set and as edited, read
+ * after each change, so a picture cut and pasted back inside the editor survives) and every source
+ * its upload answered. It is never `data:` or `blob:`, which the schema refuses whatever the
+ * check says. A document the consumer sets as the value keeps its pictures.
  *
  * **NO PRESET LIBRARY IS NAMED HERE, NOT EVEN FOR A TYPE.** The two `@tiptap/pm` modules arrive
  * as an argument, typed by the shapes below, so a consumer's type check of the family reads
@@ -200,11 +209,50 @@ export function withoutForeignPictures(html: string, keeps: (src: string) => boo
     return dropped ? template.innerHTML : html;
 }
 
+/** A document node, as far as learning its pictures reads one. */
+interface PmNode {
+    type: { name: string };
+    attrs: Record<string, unknown>;
+    isText: boolean;
+    isLeaf: boolean;
+    descendants(visit: (node: PmNode) => boolean | void): void;
+}
+
+/** A pasted slice, as far as the paste reads one. */
+interface PmSlice {
+    content: { descendants(visit: (node: PmNode) => boolean | void): void };
+}
+
+const isPicture = (file: File) => file.type.startsWith('image/');
+
+/**
+ * Whether a paste's picture files stand for its HTML's pictures: it carries at least one picture
+ * file, and HTML that holds an `<img>`.
+ */
+function filesStandForPictures(data: DataTransfer | null): boolean {
+    if (data === null) return false;
+    if (![...(data.files ?? [])].some(isPicture)) return false;
+    return /<img\b/i.test(data.getData('text/html') ?? '');
+}
+
+/** Whether a slice holds anything to paste: text, or a leaf such as a rule. */
+function carriesContent(slice: PmSlice): boolean {
+    let found = false;
+    slice.content.descendants((node) => {
+        if (node.isText || (node.isLeaf && node.type.name !== 'hardBreak')) found = true;
+        return !found;
+    });
+    return found;
+}
+
 /** A controller for one editor's uploads. */
 export function createUploadController(options: UploadOptions): UploadController {
     const running = new Map<string, Upload>();
-    // Every source an upload answered, so a picture copied inside the editor pastes back.
-    const answered = new Set<string>();
+    // Every source an upload answered and every one the document has held, so a picture cut or
+    // copied inside the editor pastes back.
+    const known = new Set<string>();
+    // Set while a paste whose picture files stand for its HTML's pictures is read.
+    let filesForPictures = false;
     let key: PmPluginKey | undefined;
     let modules: PmModules | undefined;
     let isAllowed: (src: unknown) => boolean = () => false;
@@ -365,7 +413,7 @@ export function createUploadController(options: UploadOptions): UploadController
         const editor = options.editor();
         if (pos === undefined || editor === undefined || editor.isDestroyed) return;
         const labels = options.labels();
-        answered.add(answer.src);
+        known.add(answer.src);
         if (item.file.type.startsWith('image/')) {
             editor
                 .chain()
@@ -450,8 +498,15 @@ export function createUploadController(options: UploadOptions): UploadController
         return resolved.depth === 0 ? pos : resolved.after(1);
     };
 
-    const keepsPasted = (src: string) =>
-        answered.has(src) || (options.allowImageSrc?.(src) ?? false);
+    const keepsPasted = (src: string) => known.has(src) || (options.allowImageSrc?.(src) ?? false);
+
+    /** Records every picture source the document holds now. */
+    const learn = (doc: PmNode) => {
+        doc.descendants((node) => {
+            const src = node.attrs.src;
+            if (node.type.name === 'image' && typeof src === 'string' && src !== '') known.add(src);
+        });
+    };
 
     return {
         keepsPasted,
@@ -493,21 +548,44 @@ export function createUploadController(options: UploadOptions): UploadController
                         return next;
                     },
                 },
-                view: () => ({
-                    update: (editorView: EditorView) => forgetGone(editorView.state),
-                }),
+                view: (editorView: EditorView) => {
+                    learn(editorView.state.doc as unknown as PmNode);
+                    return {
+                        update: (next: EditorView, previous: { doc: unknown }) => {
+                            if (next.state.doc !== previous.doc) {
+                                learn(next.state.doc as unknown as PmNode);
+                            }
+                            forgetGone(next.state);
+                        },
+                    };
+                },
                 props: {
                     decorations: (state: unknown) => pluginKey.getState(state),
+                    handleDOMEvents: {
+                        // Before the paste is read, so its HTML is read without its pictures.
+                        paste(_view: EditorView, event: ClipboardEvent) {
+                            filesForPictures = filesStandForPictures(event.clipboardData);
+                            // Read in the same task; never left set for a later paste.
+                            if (filesForPictures) queueMicrotask(() => (filesForPictures = false));
+                            return false;
+                        },
+                    },
                     transformPastedHTML: (html: string) =>
-                        withoutForeignPictures(html, keepsPasted),
-                    handlePaste(editorView: EditorView, event: ClipboardEvent) {
+                        withoutForeignPictures(html, filesForPictures ? () => false : keepsPasted),
+                    handlePaste(editorView: EditorView, event: ClipboardEvent, slice: PmSlice) {
                         const files = [...(event.clipboardData?.files ?? [])];
+                        const forPictures = filesForPictures;
+                        filesForPictures = false;
                         if (files.length === 0) return false;
+                        const html = event.clipboardData?.getData('text/html') ?? '';
                         // The HTML is what was copied; the file beside it is a picture of it.
-                        if ((event.clipboardData?.getData('text/html') ?? '') !== '') return false;
+                        if (html !== '' && !forPictures) return false;
                         const pos = after(editorView, editorView.state.selection.from);
-                        files.forEach((file) => start(file, pos));
-                        return true;
+                        (forPictures ? files.filter(isPicture) : files).forEach((file) =>
+                            start(file, pos),
+                        );
+                        // The rest of the HTML, without its pictures, is pasted as any other.
+                        return !forPictures || !carriesContent(slice);
                     },
                     handleDrop(editorView: EditorView, event: DragEvent) {
                         const files = [...(event.dataTransfer?.files ?? [])];

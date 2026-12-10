@@ -13,8 +13,10 @@ import type { PmModules } from './richEditorUpload';
  * libraries are reached, with the upload block, the mention list and the table menu.
  *
  * **THE EDITOR REACHES THIS FILE ONLY BY `import()`, AND ONLY WHEN A PRESET IS GIVEN.** So an
- * editor given none of them carries none of what is here in its bundle, the list, the table menu
- * and the menu family it draws included. Inside, each library is loaded by `import()` for its own
+ * editor given none of them loads none of what is here, and its entry chunk carries none of it,
+ * the list, the table menu and the menu family it draws included. The `import()` lines are in the
+ * graph all the same: Vite stands an absent library in, while a bundler that resolves every
+ * specifier needs the libraries installed or external (ADR 0014). Inside, each library is loaded by `import()` for its own
  * prop: `@tiptap/extension-mention` and `@tiptap/suggestion` for `mentions`,
  * `@tiptap/extension-table` for `tables`, `@tiptap/extension-image` and `@tiptap/pm` for `upload`
  * (and `@tiptap/pm` for `mentions`, whose combobox state is a plugin).
@@ -62,6 +64,44 @@ export const mentionQueryClass =
 
 /** The box a table scrolls in: the 4px a focus ring needs, given back by the negative margin. */
 export const tableScrollClass = '-m-1 overflow-x-auto p-1';
+
+/** The gap the mention list keeps from the viewport's side edges once it has been shifted. */
+const VIEWPORT_GAP = 8;
+
+/**
+ * The positioning's last step for the mention list, after the suggestion plugin's `flip`: the
+ * panel is moved back along the line so it ends inside the viewport rather than past its side
+ * edge, `VIEWPORT_GAP` in from it. Floating UI's own `shift`, written here because that library
+ * is the suggestion plugin's and not a dependency of this package. A panel wider than the
+ * viewport keeps its start edge in view.
+ */
+export function keepInViewport() {
+    return {
+        name: 'brixKeepInViewport',
+        fn({
+            x,
+            y,
+            strategy,
+            rects,
+        }: {
+            x: number;
+            y: number;
+            strategy: string;
+            rects: { floating: { width: number } };
+        }): { x: number; y: number } {
+            // An absolute panel in the body is placed in page coordinates, a fixed one in the
+            // viewport's own.
+            const scrolled = strategy === 'fixed' ? 0 : window.scrollX;
+            const start = scrolled + VIEWPORT_GAP;
+            const end =
+                scrolled +
+                document.documentElement.clientWidth -
+                rects.floating.width -
+                VIEWPORT_GAP;
+            return { x: Math.max(start, Math.min(x, end)), y };
+        },
+    };
+}
 
 /** A library node, as far as this file reads it: extended, and the result configured. */
 interface Extendable {
@@ -167,6 +207,8 @@ export async function loadPresets(
                         ...(await items(query, { signal })),
                     ],
                     render: bridge.renderer,
+                    // `flip` is the plugin's default; the shift keeps the panel off the side edges.
+                    floatingUi: { middleware: [keepInViewport()] },
                     // The list is drawn by the family and placed by `mount`; a press outside the
                     // text and the list closes it, as the plugin does by default.
                 },

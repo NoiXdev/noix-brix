@@ -1,7 +1,7 @@
 import type { RichEditorKitOptions } from '@noix-dev/brix-core';
 import Link from '@tiptap/extension-link';
 import StarterKit, { type StarterKitOptions } from '@tiptap/starter-kit';
-import type { AnyExtension } from '@tiptap/vue-3';
+import type { AnyExtension, Editor } from '@tiptap/vue-3';
 
 /**
  * The attributes a restricted editor keeps, per node and mark; every other node and mark keeps
@@ -56,4 +56,19 @@ export function editorKit(options: RichEditorKitOptions, restricted: boolean): A
         kit.configure(options.kit as Partial<StarterKitOptions>),
         ...(options.link ? [restricted ? keepOnly(link) : link] : []),
     ];
+}
+
+/**
+ * Whether `html` loses nothing in `editor`'s schema: the editor's own HTML of it equals the value,
+ * both read through the same HTML parser so a difference of spelling (quotes, `<br/>`) is not a
+ * loss. A value that holds an element or an attribute the schema lacks reads differently and is
+ * not. An empty value, or one that holds only whitespace, is the empty document.
+ */
+export function roundTrips(html: string, editor: Editor): boolean {
+    if (html.trim() === '') return editor.isEmpty;
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    const given = template.innerHTML;
+    template.innerHTML = editor.getHTML();
+    return template.innerHTML === given;
 }

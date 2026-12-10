@@ -348,6 +348,98 @@ describe('the upload in the text', () => {
             expect(upload).toHaveBeenCalledTimes(1);
         });
 
+        it('uploads the picture file of a paste that carries HTML of it, and keeps the rest', async () => {
+            const answer = deferred<{ src: string }>();
+            const upload = vi.fn(() => answer.promise);
+            // Every source is let through, so only the rule "the file wins" keeps one picture.
+            const { editor } = await mountEditor(upload, { allowImageSrc: () => true });
+            // What a browser's Copy image puts on the clipboard, with a line of text beside it.
+            await pasteWith(
+                editor,
+                {
+                    'text/html':
+                        '<meta charset="utf-8"><p>Rear hub</p><img src="https://elsewhere.test/hub.jpg" alt="Hub">',
+                },
+                PHOTO(),
+            );
+            expect(upload).toHaveBeenCalledTimes(1);
+            expect(editor.getHTML()).toContain('Rear hub');
+            expect(editor.getHTML()).not.toContain('elsewhere.test');
+            await act(async () => answer.resolve({ src: 'https://x.test/crack.jpg' }));
+            await settle();
+            const html = editor.getHTML();
+            expect(html.match(/<img/g)).toHaveLength(1);
+            expect(html).toContain('src="https://x.test/crack.jpg"');
+        });
+
+        it('uploads the file of a paste whose HTML is the picture alone, and inserts it once', async () => {
+            const upload = vi.fn(async () => ({ src: 'https://x.test/crack.jpg' }));
+            const { editor } = await mountEditor(upload);
+            const before = editor.getHTML();
+            await pasteWith(
+                editor,
+                { 'text/html': '<img src="https://elsewhere.test/hub.jpg" alt="Hub">' },
+                PHOTO(),
+            );
+            await settle();
+            expect(upload).toHaveBeenCalledTimes(1);
+            const html = editor.getHTML();
+            expect(html.match(/<img/g)).toHaveLength(1);
+            expect(html.startsWith(before)).toBe(true);
+        });
+
+        it('uploads nothing for a paste with HTML and no file', async () => {
+            const upload = vi.fn(async () => ({ src: 'https://x.test/crack.jpg' }));
+            const { editor } = await mountEditor(upload);
+            await pasteWith(editor, {
+                'text/html': '<p>Hub</p><img src="https://elsewhere.test/hub.jpg" alt="Hub">',
+            });
+            expect(upload).not.toHaveBeenCalled();
+            expect(editor.getHTML()).toContain('Hub');
+        });
+
+        it('keeps a picture of its own document through a cut and a paste', async () => {
+            const { editor } = await mountEditor(async () => ({ src: '' }), {
+                defaultValue:
+                    '<p>start</p><img src="https://cdn.test/hub.jpg" alt="Hub"><p>end</p>',
+            });
+            const clipboard = new Map<string, string>();
+            const data = {
+                files: [],
+                items: [],
+                get types() {
+                    return [...clipboard.keys()];
+                },
+                clearData: () => clipboard.clear(),
+                setData: (type: string, value: string) => clipboard.set(type, value),
+                getData: (type: string) => clipboard.get(type) ?? '',
+            };
+            const fire = (type: string) => {
+                const event = new Event(type, { bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'clipboardData', { value: data });
+                editor.view.dom.dispatchEvent(event);
+            };
+            act(() => {
+                editor.commands.selectAll();
+                fire('cut');
+            });
+            expect(editor.getHTML()).not.toContain('<img');
+            act(() => {
+                fire('paste');
+            });
+            await settle();
+            expect(editor.getHTML()).toContain('<img src="https://cdn.test/hub.jpg" alt="Hub">');
+            // A picture from outside is still dropped.
+            act(() => {
+                editor.view.pasteHTML(
+                    '<img src="https://elsewhere.test/c.jpg" alt="c">',
+                    new Event('paste') as ClipboardEvent,
+                );
+            });
+            await settle();
+            expect(editor.getHTML()).not.toContain('elsewhere.test');
+        });
+
         it('drops a pasted picture from a source the upload never answered', async () => {
             const { editor } = await mountEditor(async () => ({ src: '' }));
             act(() => {

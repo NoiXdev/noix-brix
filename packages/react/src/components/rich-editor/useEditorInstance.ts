@@ -1,7 +1,7 @@
 import type { RichEditorKitOptions } from '@noix-dev/brix-core';
 import { type AnyExtension, Editor } from '@tiptap/core';
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import { editorKit } from './kit';
+import { editorKit, roundTrips } from './kit';
 
 /** What the editor is built from and held to, as of the latest commit. */
 export interface EditorInputs {
@@ -26,10 +26,11 @@ export interface EditorInputs {
      */
     presets?: () => Promise<LoadedPresets>;
     /**
-     * Called when `presets` rejects, after today's editor has been built without them. Read when
-     * it is called.
+     * Called when `presets` rejects, after today's editor has been built without them: `editable`
+     * says whether it was offered for editing (the value loses nothing under the plain schema) or
+     * held read-only. Read when it is called.
      */
-    onPresetsFailed?: (error: unknown) => void;
+    onPresetsFailed?: (error: unknown, editable: boolean) => void;
 }
 
 /** What a load of the presets hands the build. */
@@ -77,6 +78,12 @@ export interface LoadedPresets {
  * was before the presets existed. A load that rejects builds today's editor all the same, and
  * then tells `onPresetsFailed`: the editor never fails to appear for a preset.
  *
+ * A FAILED LOAD NEVER FLATTENS THE VALUE. Today's editor is built read-only over the value, and
+ * made editable only when the value round-trips through its schema unchanged (`roundTrips`): a
+ * value that holds a mention, a table or a picture would lose them on the first edit, so it stays
+ * read-only and shows what the plain schema can. An editor that is not editable reports nothing,
+ * whatever runs a command on it.
+ *
  * `kitOptions`, `restricted` and `extensions` are read at the build, as `defaultValue` is: the schema of a
  * running editor cannot change, so a later change does nothing.
  *
@@ -111,7 +118,7 @@ export function useEditorInstance(inputs: EditorInputs): {
         if (host === null) return;
         let built: Editor | null = null;
         let cleaned = false;
-        const build = (added: readonly AnyExtension[]) => {
+        const build = (added: readonly AnyExtension[], editable = true) => {
             const { value, defaultValue, attributes, kitOptions, restricted, extensions } =
                 latestRef.current;
             built = new Editor({
@@ -120,8 +127,12 @@ export function useEditorInstance(inputs: EditorInputs): {
                 // is the one seeded.
                 content: value ?? defaultValue ?? '',
                 extensions: [...editorKit(kitOptions, restricted), ...added, ...extensions],
+                editable,
                 editorProps: { attributes: latestRef.current.attributes },
-                onUpdate: ({ editor: changed }) => latestRef.current.onUpdate(changed.getHTML()),
+                // An editor held read-only is never reported, whatever ran a command on it.
+                onUpdate: ({ editor: changed }) => {
+                    if (changed.isEditable) latestRef.current.onUpdate(changed.getHTML());
+                },
                 onTransaction: () => bump(),
             });
             editorRef.current = built;
@@ -143,8 +154,14 @@ export function useEditorInstance(inputs: EditorInputs): {
                 },
                 (error: unknown) => {
                     if (cleaned) return;
-                    build([]);
-                    latestRef.current.onPresetsFailed?.(error);
+                    const { value, defaultValue } = latestRef.current;
+                    build([], false);
+                    const plain = built as Editor | null;
+                    const editable =
+                        plain !== null && roundTrips(value ?? defaultValue ?? '', plain);
+                    // Without an update: the parent is told nothing it did not do.
+                    if (editable) plain.setEditable(true, false);
+                    latestRef.current.onPresetsFailed?.(error, editable);
                 },
             );
         return () => {

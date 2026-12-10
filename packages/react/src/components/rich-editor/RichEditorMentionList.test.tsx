@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 import { RichEditor } from './RichEditor';
 import { RichEditorMentionList } from './RichEditorMentionList';
+import { keepInViewport } from './presetRuntime';
 import type { RichEditorMentionItem } from './presets';
 
 /**
@@ -379,6 +380,34 @@ describe('RichEditorMentionList', () => {
             expect(asked).toEqual([false]);
         });
 
+        it('keeps the dialog while a held Escape repeats after the list has closed', async () => {
+            const { asked, editor } = await mountInDialog();
+            await type(editor, '@jo');
+            await escapeOn(editor.view.dom);
+            expect(list()).toBeNull();
+            // The key auto-repeats while it is held.
+            await act(async () => {
+                editor.view.dom.dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key: 'Escape',
+                        repeat: true,
+                        bubbles: true,
+                        cancelable: true,
+                    }),
+                );
+            });
+            await settle();
+            expect(asked).toEqual([]);
+            // Let go, and the next press is the dialog's.
+            await act(async () => {
+                editor.view.dom.dispatchEvent(
+                    new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }),
+                );
+            });
+            await escapeOn(editor.view.dom);
+            expect(asked).toEqual([false]);
+        });
+
         it('takes a press on a row, which inserts it and keeps the dialog', async () => {
             const { asked, editor } = await mountInDialog();
             await type(editor, '@m');
@@ -399,5 +428,40 @@ describe('RichEditorMentionList', () => {
             expect(editor.getHTML()).toContain('data-id="ml"');
             expect(asked).toEqual([]);
         });
+    });
+});
+
+describe('where the list is placed', () => {
+    it('is shifted back inside the viewport after the flip', async () => {
+        const { editor } = await mountEditor(async () => PEOPLE);
+        const mention = editor.extensionManager.extensions.find((made) => made.name === 'mention');
+        const suggestion = (
+            mention?.options as {
+                suggestion: { flip?: boolean; floatingUi?: { middleware?: unknown[] } };
+            }
+        ).suggestion;
+        expect(suggestion.flip).not.toBe(false);
+        expect(suggestion.floatingUi?.middleware).toHaveLength(1);
+    });
+
+    it('clamps the panel to the viewport, 8px in from either edge', () => {
+        const width = document.documentElement.clientWidth || 1024;
+        Object.defineProperty(document.documentElement, 'clientWidth', {
+            configurable: true,
+            value: 1024,
+        });
+        try {
+            const shift = keepInViewport();
+            const at = (x: number) =>
+                shift.fn({ x, y: 40, strategy: 'absolute', rects: { floating: { width: 256 } } });
+            expect(at(900)).toEqual({ x: 1024 - 256 - 8, y: 40 });
+            expect(at(-20)).toEqual({ x: 8, y: 40 });
+            expect(at(300)).toEqual({ x: 300, y: 40 });
+        } finally {
+            Object.defineProperty(document.documentElement, 'clientWidth', {
+                configurable: true,
+                value: width,
+            });
+        }
     });
 });

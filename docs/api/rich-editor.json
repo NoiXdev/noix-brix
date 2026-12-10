@@ -122,7 +122,7 @@
             "type": "(src: string) => boolean",
             "required": false,
             "default": null,
-            "description": "With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a pasted picture is kept only when this editor's upload answered its source, so a paste from another page fetches nothing. A document set as the value keeps its pictures. Read once.",
+            "description": "With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a pasted picture is kept only when its source is known to this editor (its upload answered it, or the document has held it, so a cut and paste inside the editor keeps it), so a paste from another page fetches nothing. `data:` and `blob:` are refused whatever it says. A document set as the value keeps its pictures. Read once.",
             "kind": "prop",
             "source": "brix"
           }
@@ -138,7 +138,7 @@
           {
             "name": "preset-error",
             "payload": "error: unknown",
-            "description": "A preset's library could not be loaded: the editor is drawn without the presets. Called with the reason.",
+            "description": "A preset's library could not be loaded: the editor is drawn without the presets. Emitted once, with the reason. The editor is then editable only when the value loses nothing without them; a value that holds a mention, a table or a picture is shown read-only, and nothing is emitted for it. Remount (a `key`) to load again.",
             "source": "brix"
           }
         ],
@@ -333,7 +333,7 @@
             "type": "(src: string) => boolean",
             "required": false,
             "default": null,
-            "description": "With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a pasted picture is kept only when this editor's upload answered its source, so a paste from another page fetches nothing. A document set as the value keeps its pictures. Read once.",
+            "description": "With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a pasted picture is kept only when its source is known to this editor (its upload answered it, or the document has held it, so a cut and paste inside the editor keeps it), so a paste from another page fetches nothing. `data:` and `blob:` are refused whatever it says. A document set as the value keeps its pictures. Read once.",
             "kind": "prop",
             "source": "brix"
           },
@@ -342,7 +342,7 @@
             "type": "(error: unknown) => void",
             "required": false,
             "default": null,
-            "description": "A preset's library could not be loaded: the editor is drawn without the presets. Called with the reason.",
+            "description": "A preset's library could not be loaded: the editor is drawn without the presets. Called once, with the reason. The editor is then editable only when the value loses nothing without them; a value that holds a mention, a table or a picture is shown read-only, and nothing is reported for it. Remount (a `key`) to load again.",
             "kind": "callback",
             "source": "brix"
           },
