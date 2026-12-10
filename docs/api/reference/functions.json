@@ -375,7 +375,7 @@
             "kind": "function",
             "signature": "(event: Event, row: Node) => boolean",
             "value": null,
-            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or while the document holds a selection that is not collapsed and reaches into the row, so the browser's menu stays on links, images, fields and selected text. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives."
+            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or when the secondary press of the gesture went down inside a text selection that existed before it and reaches into the row, so the browser's menu stays on links, images, fields and selected text. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` raised from the keyboard. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives. The rule is `keepsBrowserMenu`'s, which watches the press while a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens."
           },
           {
             "name": "orderedColumns",
@@ -925,7 +925,7 @@
             "kind": "function",
             "signature": "(event: Event, row: Node) => boolean",
             "value": null,
-            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or while the document holds a selection that is not collapsed and reaches into the row, so the browser's menu stays on links, images, fields and selected text. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives."
+            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or when the secondary press of the gesture went down inside a text selection that existed before it and reaches into the row, so the browser's menu stays on links, images, fields and selected text. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` raised from the keyboard. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives. The rule is `keepsBrowserMenu`'s, which watches the press while a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens."
           },
           {
             "name": "orderedColumns",
@@ -1709,7 +1709,7 @@
             "kind": "function",
             "signature": "(event: Event, row: Node) => boolean",
             "value": null,
-            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or while the document holds a selection that is not collapsed and reaches into the row, so the browser's menu stays on links, images, fields and selected text. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives."
+            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or when the secondary press of the gesture went down inside a text selection that existed before it and reaches into the row, so the browser's menu stays on links, images, fields and selected text. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` raised from the keyboard. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives. The rule is `keepsBrowserMenu`'s, which watches the press while a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens."
           },
           {
             "name": "orderedColumns",
@@ -2263,6 +2263,22 @@
         "types": ["LogLine", "LogPiece", "LogTime", "LogTone"]
       },
       {
+        "id": "menu-href",
+        "title": "Menu href",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "menuHref",
+            "kind": "function",
+            "signature": "(url: string | null | undefined) => string | null",
+            "value": null,
+            "description": "The address a menu's link row may be drawn with, or `null`: `null` for no address, an empty one or one of spaces alone, and for an address whose scheme can run script (`javascript:`, `vbscript:`, `data:`, read as the browser reads them: whatever the case, after leading spaces and control characters, and with tabs and line breaks dropped). Every other address is the application's own and is drawn as given: `http:`, `https:`, `mailto:`, `tel:`, `blob:` and a relative path. A row given `null` is drawn with no `href`, as a disabled row is."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "money",
         "title": "Money",
         "family": null,
@@ -2719,6 +2735,64 @@
           }
         ],
         "types": ["RowDraft"]
+      },
+      {
+        "id": "row-menu",
+        "title": "Row menu",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "claimRowMenu",
+            "kind": "function",
+            "signature": "(close: () => void, returnTo?: () => HTMLElement | null) => () => void",
+            "value": null,
+            "description": "Claims the one open slot for a row menu, closing whichever menu held it. `returnTo` names the element the menu hands focus back to when it closes, for a menu opened while focus sits in this one (`focusBeforeRowMenu`). Returns the release a menu calls when it has closed itself. While the slot is held, the second right-click (`registerMenuTarget`) is listened for, in the capture phase on the document."
+          },
+          {
+            "name": "focusBeforeRowMenu",
+            "kind": "function",
+            "signature": "(doc: Document) => HTMLElement | null",
+            "value": null,
+            "description": "What held focus before a row menu opens, read as it opens: the document's focused element, or, when focus sits in the panel of a row menu that is closing for this one (a switch), or has fallen to the body while that menu still holds the open slot, the element that menu would have handed it back to. Otherwise `null` for the body or nothing."
+          },
+          {
+            "name": "isMenuPress",
+            "kind": "function",
+            "signature": "(event: MouseEvent) => boolean",
+            "value": null,
+            "description": "Whether a press is the one that raises a `contextmenu`: the secondary button, or ctrl with the primary button on an Apple platform. Elsewhere a ctrl+left press is an ordinary click (the habit of picking several rows), and no `contextmenu` follows it."
+          },
+          {
+            "name": "keepsBrowserMenu",
+            "kind": "function",
+            "signature": "(event: Event, target: Element) => boolean",
+            "value": null,
+            "description": "Whether a right-click on `target` keeps the browser's own menu (\"Open link in new tab\", \"Copy\") rather than opening a row menu: true for an event inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, and for one whose secondary press went down inside a text selection that existed before the press and reaches into `target`. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` that no secondary press preceded (the ContextMenu key, Shift+F10, a long press): those open the row menu. The press is watched while any menu target is registered on the page (`registerMenuTarget`)."
+          },
+          {
+            "name": "pressSwitchesMenu",
+            "kind": "function",
+            "signature": "(event: Event) => boolean",
+            "value": null,
+            "description": "Whether a press outside an open row menu is aimed at a registered target, so the menu stays open for the `contextmenu` that follows and is switched there rather than dismissed by the press. Called from the panel's outside-interaction handler with the engine's event, whose `detail.originalEvent` is the press; the handler prevents the dismissal when it is true."
+          },
+          {
+            "name": "registerMenuTarget",
+            "kind": "function",
+            "signature": "(element: Element, open: (point: MenuTargetPoint) => boolean | void) => () => void",
+            "value": null,
+            "description": "Registers an element whose right-click opens a row menu, so that a right-click on it while a row menu is open switches to its menu in one gesture (or, on the open menu's own target, moves the menu to the new point). `open` is called with the pointer's point and returns `false` when the element has nothing to open there; the right-click then only closes the open menu and the browser's own menu is left alone. Returns the function that takes the element back out. While any target is registered, the secondary press is watched for `keepsBrowserMenu`."
+          },
+          {
+            "name": "rowMenuOpenElsewhere",
+            "kind": "function",
+            "signature": "(close: () => void) => boolean",
+            "value": null,
+            "description": "Whether a row menu other than the one `close` belongs to holds the open slot: true while a menu closes because another took its place (a switch), when focus belongs to the new menu and the closing one must not take it back."
+          }
+        ],
+        "types": ["MenuTargetPoint"]
       },
       {
         "id": "save-text-file",

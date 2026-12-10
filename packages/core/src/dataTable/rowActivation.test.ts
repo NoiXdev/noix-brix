@@ -5,6 +5,7 @@ import {
     opensRowMenu,
     rowMenuPoint,
 } from './rowActivation';
+import { registerMenuTarget } from '../rowMenu';
 
 function clickOn(html: string, selector: string): Event {
     const row = document.createElement('tr');
@@ -151,18 +152,43 @@ describe('opensRowMenu', () => {
         expect(opensRowMenu(event, row)).toBe(false);
     });
 
-    // Fails if: selected text in the row stops keeping the browser's menu.
-    it('is false while text is selected in the row, and true for text in another row', () => {
+    // Fails if: selected text in the row stops keeping the browser's menu, or a selection the
+    // press did not find (the word a right-click selects on macOS) keeps it.
+    it('is false only for a selection in the row that the secondary press went down in', () => {
         const { event, row } = pressOn('<td>Ada</td>', 'td');
-        const range = document.createRange();
-        range.selectNodeContents(row);
-        document.getSelection()!.addRange(range);
-        expect(opensRowMenu(event, row)).toBe(false);
-        document.getSelection()!.removeAllRanges();
-        const other = document.createRange();
-        other.selectNodeContents(document.querySelectorAll('tr')[1]!);
-        document.getSelection()!.addRange(other);
-        expect(opensRowMenu(event, row)).toBe(true);
+        const release = registerMenuTarget(row, () => undefined);
+        try {
+            const range = document.createRange();
+            range.selectNodeContents(row);
+            document.getSelection()!.addRange(range);
+            // No press first: the keyboard's menu key, or a long press.
+            expect(opensRowMenu(event, row)).toBe(true);
+            row.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+            expect(opensRowMenu(event, row)).toBe(false);
+            document.getSelection()!.removeAllRanges();
+            const other = document.createRange();
+            other.selectNodeContents(document.querySelectorAll('tr')[1]!);
+            document.getSelection()!.addRange(other);
+            row.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+            expect(opensRowMenu(event, row)).toBe(true);
+        } finally {
+            release();
+        }
+    });
+
+    // Fails if: the selection is read at contextmenu time, after the browser selected a word.
+    it('is true for a selection made after the press went down', () => {
+        const { event, row } = pressOn('<td>Ada</td>', 'td');
+        const release = registerMenuTarget(row, () => undefined);
+        try {
+            row.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+            const range = document.createRange();
+            range.selectNodeContents(row);
+            document.getSelection()!.addRange(range);
+            expect(opensRowMenu(event, row)).toBe(true);
+        } finally {
+            release();
+        }
     });
 
     // Fails if: an event with no element target opens a menu.

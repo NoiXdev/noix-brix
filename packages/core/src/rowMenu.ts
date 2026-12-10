@@ -1,0 +1,394 @@
+/**
+ * The framework-free half of the row menus (`RowActions`, the data table's row menu and
+ * `ContextMenu`, in both component packages): which right-click keeps the browser's own menu, the
+ * targets a second right-click can switch to, and the one open menu across every instance. The
+ * class strings and the menus themselves stay in the component packages.
+ */
+
+/** A point of the window, where a right-click happened. */
+export type MenuTargetPoint = { x: number; y: number };
+
+/** What keeps the browser's own menu: a link, an image or a field under the pointer. */
+const BROWSER_MENU_SELECTOR = 'a, img, input, textarea, select, [contenteditable]';
+
+/** The panel of an open row menu, which a right-click on it is left to. */
+const MENU_PANEL_SELECTOR = '[data-slot="menu-content"]';
+
+/** Whether the page runs on an Apple platform, where ctrl+left raises a `contextmenu`. */
+function applePlatform(): boolean {
+    const nav = (
+        globalThis as { navigator?: Navigator & { userAgentData?: { platform?: string } } }
+    ).navigator;
+    const platform = nav?.userAgentData?.platform ?? nav?.platform ?? '';
+    return /mac|iphone|ipad|ipod/i.test(platform);
+}
+
+/**
+ * Whether a press is the one that raises a `contextmenu`: the secondary button, or ctrl with the
+ * primary button on an Apple platform. Elsewhere a ctrl+left press is an ordinary click (the
+ * habit of picking several rows), and no `contextmenu` follows it.
+ */
+export function isMenuPress(event: MouseEvent): boolean {
+    return event.button === 2 || (event.button === 0 && event.ctrlKey && applePlatform());
+}
+
+// THE SELECTION AT THE PRESS. Chrome and Safari on macOS select the word under the pointer on a
+// right-click, and Android selects the word under a long press, before the `contextmenu` is
+// dispatched, so the selection read at `contextmenu` is very often one the gesture itself made.
+// The selection that counts is the one the secondary press found as it went down: read in the
+// capture phase of its `pointerdown`, before the browser's own word selection on `mousedown`.
+// Any other press, and any key, forgets it, so a `contextmenu` raised from the keyboard or by a
+// long press finds none.
+
+type Press = { x: number; y: number; ranges: Range[] };
+
+/** The secondary press that went down last, with the selection it found; `null` after any other. */
+let press: Press | null = null;
+
+function onPress(event: Event): void {
+    const mouse = event as MouseEvent;
+    press = null;
+    if (typeof mouse.button !== 'number' || !isMenuPress(mouse)) {
+        return;
+    }
+    const doc = (event.target as Node | null)?.ownerDocument ?? (event.currentTarget as Document);
+    const selection = doc.defaultView?.getSelection() ?? null;
+    const ranges: Range[] = [];
+    if (selection !== null && !selection.isCollapsed) {
+        for (let index = 0; index < selection.rangeCount; index += 1) {
+            ranges.push(selection.getRangeAt(index).cloneRange());
+        }
+    }
+    press = { x: mouse.clientX, y: mouse.clientY, ranges };
+}
+
+function forgetPress(): void {
+    press = null;
+}
+
+/** How many registered targets each document holds, so the press is watched while any does. */
+const watched = new Map<Document, number>();
+
+function watchPresses(doc: Document, by: 1 | -1): void {
+    const count = (watched.get(doc) ?? 0) + by;
+    if (count > 0 && !watched.has(doc)) {
+        doc.addEventListener('pointerdown', onPress, true);
+        doc.addEventListener('keydown', forgetPress, true);
+    }
+    if (count <= 0) {
+        watched.delete(doc);
+        doc.removeEventListener('pointerdown', onPress, true);
+        doc.removeEventListener('keydown', forgetPress, true);
+        press = null;
+        return;
+    }
+    watched.set(doc, count);
+}
+
+type Box = { left: number; right: number; top: number; bottom: number };
+
+function holds(box: Box, point: MenuTargetPoint): boolean {
+    return (
+        point.x >= box.left && point.x <= box.right && point.y >= box.top && point.y <= box.bottom
+    );
+}
+
+/** Whether an element's box holds the point; an element with no box (not laid out) holds none. */
+function boxHolds(element: Element, point: MenuTargetPoint): boolean {
+    const box = element.getBoundingClientRect();
+    return (box.width > 0 || box.height > 0) && holds(box, point);
+}
+
+/**
+ * Whether the secondary press of this gesture went down inside a selection that reaches into
+ * `target`. A range is held by its client rectangles where the platform has them; a DOM without
+ * them (a test DOM) holds a range that reaches into the target, so the logic can be pinned there.
+ */
+function pressInSelection(target: Element): boolean {
+    if (press === null) {
+        return false;
+    }
+    const at = press;
+    return at.ranges.some((range) => {
+        if (!range.intersectsNode(target)) {
+            return false;
+        }
+        if (typeof range.getClientRects !== 'function') {
+            return true;
+        }
+        return Array.from(range.getClientRects()).some((rect) => holds(rect, at));
+    });
+}
+
+function isPageRoot(node: EventTarget | null): boolean {
+    if (!(node instanceof Element)) {
+        return false;
+    }
+    const doc = node.ownerDocument;
+    return node === doc.documentElement || node === doc.body;
+}
+
+/**
+ * Whether the browser's menu belongs at `point` in `target`, for a press whose element under the
+ * pointer is `hit`, or is unknown (`null`, a page made inert by a modal menu): then the target
+ * itself and the links, images and fields inside it are read by their boxes.
+ */
+function keepsAt(hit: Element | null, target: Element, point: MenuTargetPoint | null): boolean {
+    if (hit !== null) {
+        if (hit.closest(BROWSER_MENU_SELECTOR) !== null) {
+            return true;
+        }
+    } else {
+        if (target.closest(BROWSER_MENU_SELECTOR) !== null) {
+            return true;
+        }
+        if (point !== null) {
+            for (const each of target.querySelectorAll(BROWSER_MENU_SELECTOR)) {
+                if (boxHolds(each, point)) {
+                    return true;
+                }
+            }
+        }
+    }
+    return pressInSelection(target);
+}
+
+/**
+ * Whether a right-click on `target` keeps the browser's own menu ("Open link in new tab",
+ * "Copy") rather than opening a row menu: true for an event inside an `a`, `img`, `input`,
+ * `textarea`, `select` or `[contenteditable]`, and for one whose secondary press went down inside
+ * a text selection that existed before the press and reaches into `target`. A selection the
+ * gesture made itself (the word a right-click selects on macOS, a long press on Android) does not
+ * count, nor does any selection for a `contextmenu` that no secondary press preceded (the
+ * ContextMenu key, Shift+F10, a long press): those open the row menu. The press is watched while
+ * any menu target is registered on the page (`registerMenuTarget`).
+ */
+export function keepsBrowserMenu(event: Event, target: Element): boolean {
+    const hit = event.target instanceof Element && !isPageRoot(event.target) ? event.target : null;
+    const mouse = event as MouseEvent;
+    const point = typeof mouse.clientX === 'number' ? { x: mouse.clientX, y: mouse.clientY } : null;
+    return keepsAt(hit, target, point);
+}
+
+type MenuTarget = {
+    element: Element;
+    /** Opens the target's menu at the point; `false` when there is nothing to open there. */
+    open: (point: MenuTargetPoint) => boolean | void;
+};
+
+/** Every element whose right-click opens a row menu, for the second right-click below. */
+const targets = new Set<MenuTarget>();
+
+/**
+ * Registers an element whose right-click opens a row menu, so that a right-click on it while a
+ * row menu is open switches to its menu in one gesture (or, on the open menu's own target, moves
+ * the menu to the new point). `open` is called with the pointer's point and returns `false` when
+ * the element has nothing to open there; the right-click then only closes the open menu and the
+ * browser's own menu is left alone. Returns the function that takes the element back out. While
+ * any target is registered, the secondary press is watched for `keepsBrowserMenu`.
+ */
+export function registerMenuTarget(
+    element: Element,
+    open: (point: MenuTargetPoint) => boolean | void,
+): () => void {
+    const entry: MenuTarget = { element, open };
+    const doc = element.ownerDocument;
+    targets.add(entry);
+    watchPresses(doc, 1);
+    let held = true;
+    return () => {
+        if (!held) return;
+        held = false;
+        targets.delete(entry);
+        watchPresses(doc, -1);
+    };
+}
+
+/**
+ * The layer a target sits in while a modal menu is open: its nearest ancestor that carries an
+ * inline `pointer-events` value, which is what both menu engines write on every dismissable layer
+ * (a dialog's panel, a popover's) while one of them makes the page inert, or the page itself.
+ */
+function layerOf(element: Element): Element {
+    const body = element.ownerDocument.body;
+    for (
+        let node = element.parentElement;
+        node !== null && node !== body;
+        node = node.parentElement
+    ) {
+        if (node instanceof HTMLElement && node.style.pointerEvents !== '') {
+            return node;
+        }
+    }
+    return body;
+}
+
+/** Whether layer `a` lies above layer `b`: later in the document, or inside it. */
+function above(a: Element, b: Element): boolean {
+    if (a === b) return false;
+    if (b.contains(a)) return true;
+    if (a.contains(b)) return false;
+    return (b.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+}
+
+/** The innermost of the entries, by containment. */
+function innermost(entries: Iterable<MenuTarget>): MenuTarget | null {
+    let found: MenuTarget | null = null;
+    for (const entry of entries) {
+        if (found === null || found.element.contains(entry.element)) {
+            found = entry;
+        }
+    }
+    return found;
+}
+
+/**
+ * The registered target a press or a right-click is aimed at, and the element under the pointer
+ * when the event knows it. A modal menu makes the page inert (`pointer-events: none` on the body
+ * and on every layer under the menu), so the event reaches the root element, not the row it was
+ * aimed at, and a hit test (`elementFromPoint`) would skip every inert layer. The target is then
+ * found by geometry: among the targets in the topmost layer under the menu (a dialog's panel when
+ * the menu was opened in one, else the page), the innermost whose box holds the point. A target
+ * outside that layer (a row behind a dialog's scrim) stays inert.
+ */
+function targetAt(event: MouseEvent): { entry: MenuTarget; hit: Element | null } | null {
+    const hit = event.target;
+    if (hit instanceof Element && !isPageRoot(hit)) {
+        const entry = innermost([...targets].filter((each) => each.element.contains(hit)));
+        return entry === null ? null : { entry, hit };
+    }
+    const point = { x: event.clientX, y: event.clientY };
+    const live = [...targets].filter((each) => each.element.isConnected);
+    const layers = new Map<MenuTarget, Element>();
+    let top: Element | null = null;
+    for (const each of live) {
+        const layer = layerOf(each.element);
+        layers.set(each, layer);
+        if (top === null || above(layer, top)) {
+            top = layer;
+        }
+    }
+    const entry = innermost(
+        live.filter((each) => layers.get(each) === top && boxHolds(each.element, point)),
+    );
+    return entry === null ? null : { entry, hit: null };
+}
+
+/**
+ * Whether a press outside an open row menu is aimed at a registered target, so the menu stays
+ * open for the `contextmenu` that follows and is switched there rather than dismissed by the
+ * press. Called from the panel's outside-interaction handler with the engine's event, whose
+ * `detail.originalEvent` is the press; the handler prevents the dismissal when it is true.
+ */
+export function pressSwitchesMenu(event: Event): boolean {
+    const original = (event as CustomEvent<{ originalEvent?: PointerEvent }>).detail?.originalEvent;
+    if (original === undefined || !isMenuPress(original)) {
+        return false;
+    }
+    return targetAt(original) !== null;
+}
+
+// The second right-click. While a row menu is open, a right-click on a registered target is
+// taken here, in the capture phase on the document, because the modal menu has made the page
+// inert and the target never hears it: on another target it closes the open menu and opens that
+// one at the point, on the open menu's own target it moves the menu there, and where the
+// browser's own menu belongs (a link, an image, a field, a selection) or the target has nothing
+// to open, it only closes the open menu and leaves the browser's menu alone. It never stops the
+// event and ignores a consumer's prevented default, which it runs ahead of.
+function onContextmenuWhileOpen(event: MouseEvent): void {
+    const on = event.target;
+    if (on instanceof Element && on.closest(MENU_PANEL_SELECTOR) !== null) {
+        return;
+    }
+    const found = targetAt(event);
+    if (found === null) {
+        return;
+    }
+    const point = { x: event.clientX, y: event.clientY };
+    if (keepsAt(found.hit, found.entry.element, point)) {
+        active?.close();
+        return;
+    }
+    if (found.entry.open(point) === false) {
+        active?.close();
+        return;
+    }
+    event.preventDefault();
+}
+
+/** The document the switch listener is on, while one is. */
+let listening: Document | null = null;
+
+function listen(on: boolean): void {
+    const doc = typeof document === 'undefined' ? null : document;
+    if (on && listening === null && doc !== null) {
+        doc.addEventListener('contextmenu', onContextmenuWhileOpen, true);
+        listening = doc;
+    } else if (!on && listening !== null) {
+        listening.removeEventListener('contextmenu', onContextmenuWhileOpen, true);
+        listening = null;
+    }
+}
+
+type ActiveMenu = { close: () => void; returnTo?: () => HTMLElement | null };
+
+// Only one row menu may be open at a time across ALL instances. The engines' modal menus already
+// dismiss an open one on any pointer press outside it, but an open driven from code (a test, a
+// page) presses nothing; this registry is what closes the first in every case.
+let active: ActiveMenu | null = null;
+/**
+ * The menu that claimed the slot last, open or not: in a switch the menu being replaced may have
+ * released the slot already when the new one reads where focus came from, while focus still sits
+ * in its panel.
+ */
+let latest: ActiveMenu | null = null;
+
+/**
+ * Claims the one open slot for a row menu, closing whichever menu held it. `returnTo` names the
+ * element the menu hands focus back to when it closes, for a menu opened while focus sits in this
+ * one (`focusBeforeRowMenu`). Returns the release a menu calls when it has closed itself. While
+ * the slot is held, the second right-click (`registerMenuTarget`) is listened for, in the capture
+ * phase on the document.
+ */
+export function claimRowMenu(close: () => void, returnTo?: () => HTMLElement | null): () => void {
+    if (active !== null && active.close !== close) {
+        active.close();
+    }
+    active = { close, returnTo };
+    latest = active;
+    listen(true);
+    return () => {
+        if (active?.close === close) {
+            active = null;
+            listen(false);
+        }
+    };
+}
+
+/**
+ * Whether a row menu other than the one `close` belongs to holds the open slot: true while a menu
+ * closes because another took its place (a switch), when focus belongs to the new menu and the
+ * closing one must not take it back.
+ */
+export function rowMenuOpenElsewhere(close: () => void): boolean {
+    return active !== null && active.close !== close;
+}
+
+/**
+ * What held focus before a row menu opens, read as it opens: the document's focused element, or,
+ * when focus sits in the panel of a row menu that is closing for this one (a switch), or has
+ * fallen to the body while that menu still holds the open slot, the element that menu would have
+ * handed it back to. Otherwise `null` for the body or nothing.
+ */
+export function focusBeforeRowMenu(doc: Document): HTMLElement | null {
+    const focused = doc.activeElement;
+    if (focused instanceof Element && focused.closest(MENU_PANEL_SELECTOR) !== null) {
+        return (active ?? latest)?.returnTo?.() ?? null;
+    }
+    if (focused instanceof HTMLElement && focused !== doc.body) {
+        return focused;
+    }
+    // The menu being replaced may have taken its panel, and the focus with it, out of the page
+    // already while it still holds the slot.
+    return active?.returnTo?.() ?? null;
+}

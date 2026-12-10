@@ -1,3 +1,5 @@
+import { keepsBrowserMenu } from '../rowMenu';
+
 /**
  * Whether a click on a body row should activate the row (open it, expand it): true for a click on
  * the plain cells, false for one on a genuine control, in the trailing actions cell or the
@@ -67,23 +69,23 @@ function selectionReaches(target: Element, scope: Node): boolean {
 /**
  * Whether a right-click on a body row should open the row's own menu rather than the browser's:
  * false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or
- * `[contenteditable]`, or while the document holds a selection that is not collapsed and reaches
- * into the row, so the browser's menu stays on links, images, fields and selected text. False for an
- * event whose target is not an element. `row` is the row element, which a React caller passes
- * for the reason `isRowActivationTarget` gives.
+ * `[contenteditable]`, or when the secondary press of the gesture went down inside a text
+ * selection that existed before it and reaches into the row, so the browser's menu stays on
+ * links, images, fields and selected text. A selection the gesture made itself (the word a
+ * right-click selects on macOS, a long press on Android) does not count, nor does any selection
+ * for a `contextmenu` raised from the keyboard. False for an event whose target is not an
+ * element. `row` is the row element, which a React caller passes for the reason
+ * `isRowActivationTarget` gives. The rule is `keepsBrowserMenu`'s, which watches the press while
+ * a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens.
  *
  * Called from the row's own `contextmenu` handler, before it prevents the browser's menu; a row
  * with nothing in its menu should not call it at all, and opens nothing.
  */
 export function opensRowMenu(event: Event, row: Node): boolean {
-    const target = event.target;
-    if (
-        !(target instanceof Element) ||
-        target.closest('a, img, input, textarea, select, [contenteditable]') !== null
-    ) {
+    if (!(event.target instanceof Element) || !(row instanceof Element)) {
         return false;
     }
-    return !selectionReaches(target, row);
+    return !keepsBrowserMenu(event, row);
 }
 
 /**
