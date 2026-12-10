@@ -14,7 +14,7 @@ const closing = ref('25:30');
         family="settings"
         crumb="Controls · Settings"
         title="Settings"
-        lead="A settings row puts a setting's label and a line of help beside its control, with an
+        lead="A settings row puts a setting's label and a hint beside its control, with an
               error under the control; a settings card holds the rows under a heading. Below `sm`
               each row stacks, the label first."
     >
@@ -22,7 +22,7 @@ const closing = ref('25:30');
             <DemoBlock
                 title="Workshop settings"
                 note="An input that fills its column, a switch at the row's end, and a closing time
-                      with an error. The help and the error both describe the control."
+                      with an error. The hint and the error both describe the control."
             >
                 <SettingsCard
                     title="Opening hours"
@@ -32,14 +32,14 @@ const closing = ref('25:30');
                     <SettingsRow
                         v-slot="{ attrs }"
                         label="Workshop name"
-                        help="Printed at the top of every receipt."
+                        hint="Printed at the top of every receipt."
                     >
                         <Input v-bind="attrs" v-model="name" />
                     </SettingsRow>
                     <SettingsRow
                         v-slot="{ id, labelId, describedBy }"
                         label="Open on Saturdays"
-                        help="Bookings can be made for Saturday mornings."
+                        hint="Bookings can be made for Saturday mornings."
                         align="end"
                     >
                         <Switch
@@ -52,7 +52,7 @@ const closing = ref('25:30');
                     <SettingsRow
                         v-slot="{ attrs }"
                         label="Closing time"
-                        help="The last booking slot ends here."
+                        hint="The last booking slot ends here."
                         error="Enter a time between 00:00 and 23:59."
                     >
                         <Input v-bind="attrs" v-model="closing" />
@@ -64,10 +64,10 @@ const closing = ref('25:30');
         <template #states>
             <DemoBlock
                 title="Narrow"
-                note="At 375px each row stacks: the label and its help above the control."
+                note="At 375px each row stacks: the label and its hint above the control."
             >
                 <SettingsCard title="Receipts" class="max-w-[375px]">
-                    <SettingsRow v-slot="{ attrs }" label="Footer line" help="Under the total.">
+                    <SettingsRow v-slot="{ attrs }" label="Footer line" hint="Under the total.">
                         <Input v-bind="attrs" model-value="Thank you for riding with us" />
                     </SettingsRow>
                 </SettingsCard>

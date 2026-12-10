@@ -7,11 +7,11 @@ import { SettingsRow, type SettingsRowSlotProps } from './SettingsRow';
 afterEach(cleanup);
 
 describe('SettingsRow', () => {
-    it('wires the label, the help and the error', () => {
+    it('wires the label, the hint and the error', () => {
         const { container } = render(
             <SettingsRow
                 label="Closing time"
-                help="The last booking slot ends here."
+                hint="The last booking slot ends here."
                 error="Enter a time between 00:00 and 23:59."
                 id="closing"
             >
@@ -22,9 +22,11 @@ describe('SettingsRow', () => {
         const label = container.querySelector('label')!;
         expect(label.getAttribute('for')).toBe(input.id);
         expect(input.id).toBe('closing');
-        const help = container.querySelector('p:not([role])')!;
+        const hint = container.querySelector('p:not([role])')!;
         const error = container.querySelector('[role="alert"]')!;
-        expect(input.getAttribute('aria-describedby')).toBe(`${help.id} ${error.id}`);
+        expect(hint.id).toBe('closing-hint');
+        expect([...hint.classList]).toEqual(['text-muted-foreground', 'mt-0.5', 'text-xs']);
+        expect(input.getAttribute('aria-describedby')).toBe(`${hint.id} ${error.id}`);
         expect(input.getAttribute('aria-invalid')).toBe('true');
         expect(input.getAttribute('aria-labelledby')).toBe(label.id);
         expect(error.textContent).toBe('Enter a time between 00:00 and 23:59.');
@@ -42,6 +44,21 @@ describe('SettingsRow', () => {
         expect(control.parentElement?.className).toContain('justify-end');
     });
 
+    it('names a switch it binds whole', () => {
+        const { container } = render(
+            <SettingsRow
+                label="Open on Saturdays"
+                hint="Bookings on Saturday mornings."
+                align="end"
+            >
+                {(field) => <Switch {...field.attrs} />}
+            </SettingsRow>,
+        );
+        const control = container.querySelector('[role="switch"]')!;
+        expect(control.getAttribute('aria-labelledby')).toBe(container.querySelector('label')!.id);
+        expect(control.getAttribute('aria-describedby')).toBe(container.querySelector('p')!.id);
+    });
+
     it('stacks below sm', () => {
         const { container } = render(
             <SettingsRow label="Workshop name">
@@ -54,7 +71,7 @@ describe('SettingsRow', () => {
         expect([...root.classList].some((name) => name.startsWith('sm:grid-cols-['))).toBe(true);
     });
 
-    it("keeps today's nothing without help or error", () => {
+    it("keeps today's nothing without hint or error", () => {
         let seen: SettingsRowSlotProps | undefined;
         const { container } = render(
             <SettingsRow label="Workshop name">

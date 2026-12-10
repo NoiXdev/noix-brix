@@ -54,7 +54,7 @@ function submit(event: SubmitEvent): void {
                         <SettingsRow
                             v-slot="{ attrs }"
                             label="Workshop name"
-                            help="Printed at the top of every receipt."
+                            hint="Printed at the top of every receipt."
                         >
                             <Input v-bind="attrs" v-model="name" @input="state = 'dirty'" />
                         </SettingsRow>

@@ -12,14 +12,14 @@ export function SettingsView() {
             family="settings"
             crumb="Controls · Settings"
             title="Settings"
-            lead="A settings row puts a setting's label and a line of help beside its control, with an
+            lead="A settings row puts a setting's label and a hint beside its control, with an
               error under the control; a settings card holds the rows under a heading. Below `sm`
               each row stacks, the label first."
             variants={
                 <DemoBlock
                     title="Workshop settings"
                     note="An input that fills its column, a switch at the row's end, and a closing time
-                      with an error. The help and the error both describe the control."
+                      with an error. The hint and the error both describe the control."
                 >
                     <SettingsCard
                         title="Opening hours"
@@ -28,7 +28,7 @@ export function SettingsView() {
                     >
                         <SettingsRow
                             label="Workshop name"
-                            help="Printed at the top of every receipt."
+                            hint="Printed at the top of every receipt."
                         >
                             {(field) => (
                                 <Input
@@ -40,7 +40,7 @@ export function SettingsView() {
                         </SettingsRow>
                         <SettingsRow
                             label="Open on Saturdays"
-                            help="Bookings can be made for Saturday mornings."
+                            hint="Bookings can be made for Saturday mornings."
                             align="end"
                         >
                             {(field) => (
@@ -55,7 +55,7 @@ export function SettingsView() {
                         </SettingsRow>
                         <SettingsRow
                             label="Closing time"
-                            help="The last booking slot ends here."
+                            hint="The last booking slot ends here."
                             error="Enter a time between 00:00 and 23:59."
                         >
                             {(field) => (
@@ -72,10 +72,10 @@ export function SettingsView() {
             states={
                 <DemoBlock
                     title="Narrow"
-                    note="At 375px each row stacks: the label and its help above the control."
+                    note="At 375px each row stacks: the label and its hint above the control."
                 >
                     <SettingsCard title="Receipts" className="max-w-[375px]">
-                        <SettingsRow label="Footer line" help="Under the total.">
+                        <SettingsRow label="Footer line" hint="Under the total.">
                             {(field) => (
                                 <Input
                                     {...field.attrs}

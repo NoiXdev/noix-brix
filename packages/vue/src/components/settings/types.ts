@@ -9,7 +9,7 @@ export interface SettingsRowSlotProps {
     id: string;
     /** The label's own id, for a control no `<label for>` names (a switch, a group). */
     labelId: string;
-    /** The ids of the help and the error, in that order; `undefined` with neither. */
+    /** The ids of the hint and the error, in that order; `undefined` with neither. */
     describedBy: string | undefined;
     /** `true` while an error shows. */
     invalid: boolean;

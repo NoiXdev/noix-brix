@@ -62,7 +62,7 @@ export function SaveBarView() {
                         >
                             <SettingsRow
                                 label="Workshop name"
-                                help="Printed at the top of every receipt."
+                                hint="Printed at the top of every receipt."
                             >
                                 {(field) => (
                                     <Input

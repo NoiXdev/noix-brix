@@ -9,7 +9,7 @@ export interface SettingsRowSlotProps {
     id: string;
     /** The label's own id, for a control no `<label for>` names (a switch, a group). */
     labelId: string;
-    /** The ids of the help and the error, in that order; `undefined` with neither. */
+    /** The ids of the hint and the error, in that order; `undefined` with neither. */
     describedBy: string | undefined;
     /** `true` while an error shows. */
     invalid: boolean;
@@ -25,7 +25,7 @@ export type SettingsRowProps = Omit<ComponentProps<'div'>, 'children' | 'id'> & 
     /** The setting's name. */
     label: string;
     /** A line under the label that says what the setting does. */
-    help?: string;
+    hint?: string;
     /** An error under the control. The row is invalid while it is set. */
     error?: string;
     /** `end` puts the control at the row's end. */
@@ -39,28 +39,30 @@ export type SettingsRowProps = Omit<ComponentProps<'div'>, 'children' | 'id'> & 
 const ROW =
     'border-border grid grid-cols-1 items-start gap-x-8 gap-y-2 border-t px-[18px] py-3.5 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]';
 const LABEL = 'text-[13.5px] font-medium';
-const HELP = 'text-muted-foreground mt-0.5 text-[12.5px]';
+const HINT = 'text-muted-foreground mt-0.5 text-xs';
 const ERROR = 'text-destructive mt-1 text-xs';
 const CONTROL = 'flex min-w-0 items-center gap-2';
 const CONTROL_END = 'justify-end';
 const CONTROL_COLUMN = 'min-w-0';
 
 /**
- * One setting: its label and a line of help on the left, the control on the right, and an error
+ * One setting: its label and a hint on the left, the control on the right, and an error
  * under the control. Below `sm` the two columns stack, the label first. Rows are drawn inside a
  * `SettingsCard`, each under a `--border` rule but the first.
  *
  * `children` is a function of `{ id, labelId, describedBy, invalid, attrs }`. `{...field.attrs}`
  * is the whole wiring for an input: the label's `htmlFor` is `id`, and `attrs` names the label by
- * `aria-labelledby` as well, which is what names a `Switch` or a group no `<label for>` reaches.
- * `describedBy` names the help, then the error; both stay drawn while the error shows.
+ * `aria-labelledby` as well, which is what names a `Switch` or a group no `<label for>` reaches;
+ * it outranks a control's own `aria-label`, so the row's label is the control's name.
+ * `describedBy` names the hint, then the error; both stay drawn while the error shows. The hint is
+ * named, suffixed (`-hint`) and sized (12px) as `FormField`'s hint is, so the two read as one rule.
  *
  * `align="end"` puts the control at the row's end, the place for a switch. The other props and
  * `className` land on the row.
  */
 export function SettingsRow({
     label,
-    help,
+    hint,
     error,
     align = 'fill',
     id,
@@ -71,11 +73,11 @@ export function SettingsRow({
     const generatedId = useId();
     const controlId = id ?? generatedId;
     const labelId = `${controlId}-label`;
-    const helpId = `${controlId}-help`;
+    const hintId = `${controlId}-hint`;
     const errorId = `${controlId}-error`;
     const invalid = Boolean(error);
     const describedBy =
-        [help ? helpId : undefined, invalid ? errorId : undefined].filter(Boolean).join(' ') ||
+        [hint ? hintId : undefined, invalid ? errorId : undefined].filter(Boolean).join(' ') ||
         undefined;
     const attrs: SettingsRowSlotProps['attrs'] = { id: controlId, 'aria-labelledby': labelId };
     if (describedBy) attrs['aria-describedby'] = describedBy;
@@ -87,9 +89,9 @@ export function SettingsRow({
                 <Label id={labelId} htmlFor={controlId} className={LABEL}>
                     {label}
                 </Label>
-                {help ? (
-                    <p id={helpId} className={HELP}>
-                        {help}
+                {hint ? (
+                    <p id={hintId} className={HINT}>
+                        {hint}
                     </p>
                 ) : null}
             </div>

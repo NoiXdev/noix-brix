@@ -6,15 +6,17 @@ import Label from '../label/Label.vue';
 import type { SettingsRowSlotProps } from './types';
 
 /**
- * One setting: its label and a line of help on the left, the control on the right, and an error
+ * One setting: its label and a hint on the left, the control on the right, and an error
  * under the control. Below `sm` the two columns stack, the label first. Rows are drawn inside a
  * `SettingsCard`, each under a `--border` rule but the first.
  *
  * The control goes in the default slot, which receives `{ id, labelId, describedBy, invalid,
  * attrs }`. `v-bind="attrs"` is the whole wiring for an input: the label's `for` is `id`, and
  * `attrs` names the label by `aria-labelledby` as well, which is what names a `Switch` or a group
- * no `<label for>` reaches. `describedBy` names the help, then the error; both stay drawn while
- * the error shows.
+ * no `<label for>` reaches; it outranks a control's own `aria-label`, so the row's label is the
+ * control's name. `describedBy` names the hint, then the error; both stay drawn while the error
+ * shows. The hint is named, suffixed (`-hint`) and sized (12px) as `FormField`'s hint is, so the
+ * two read as one rule.
  *
  * `align="end"` puts the control at the row's end, the place for a switch. The attributes you pass
  * and `class` land on the row.
@@ -26,7 +28,7 @@ const props = withDefaults(
         /** The setting's name. */
         label: string;
         /** A line under the label that says what the setting does. */
-        help?: string;
+        hint?: string;
         /** An error under the control. The row is invalid while it is set. */
         error?: string;
         /** `end` puts the control at the row's end. */
@@ -35,7 +37,7 @@ const props = withDefaults(
         id?: string;
         class?: HTMLAttributes['class'];
     }>(),
-    { help: undefined, error: undefined, align: 'fill', id: undefined },
+    { hint: undefined, error: undefined, align: 'fill', id: undefined },
 );
 
 defineSlots<{ default?: (props: SettingsRowSlotProps) => unknown }>();
@@ -43,12 +45,12 @@ defineSlots<{ default?: (props: SettingsRowSlotProps) => unknown }>();
 const generatedId = useId();
 const controlId = computed(() => props.id ?? generatedId);
 const labelId = computed(() => `${controlId.value}-label`);
-const helpId = computed(() => `${controlId.value}-help`);
+const hintId = computed(() => `${controlId.value}-hint`);
 const errorId = computed(() => `${controlId.value}-error`);
 const invalid = computed(() => Boolean(props.error));
 const describedBy = computed(
     () =>
-        [props.help ? helpId.value : undefined, invalid.value ? errorId.value : undefined]
+        [props.hint ? hintId.value : undefined, invalid.value ? errorId.value : undefined]
             .filter(Boolean)
             .join(' ') || undefined,
 );
@@ -71,7 +73,7 @@ const slotProps = computed<SettingsRowSlotProps>(() => {
 const ROW =
     'border-border grid grid-cols-1 items-start gap-x-8 gap-y-2 border-t px-[18px] py-3.5 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]';
 const LABEL = 'text-[13.5px] font-medium';
-const HELP = 'text-muted-foreground mt-0.5 text-[12.5px]';
+const HINT = 'text-muted-foreground mt-0.5 text-xs';
 const ERROR = 'text-destructive mt-1 text-xs';
 const CONTROL = 'flex min-w-0 items-center gap-2';
 const CONTROL_END = 'justify-end';
@@ -82,7 +84,7 @@ const CONTROL_COLUMN = 'min-w-0';
     <div data-slot="settings-row" :class="cn(ROW, props.class)">
         <div>
             <Label :id="labelId" :for="controlId" :class="LABEL">{{ label }}</Label>
-            <p v-if="help" :id="helpId" :class="HELP">{{ help }}</p>
+            <p v-if="hint" :id="hintId" :class="HINT">{{ hint }}</p>
         </div>
         <div :class="CONTROL_COLUMN">
             <div :class="cn(CONTROL, align === 'end' && CONTROL_END)">

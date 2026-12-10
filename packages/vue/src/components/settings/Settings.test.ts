@@ -16,10 +16,10 @@ function row(
 }
 
 describe('SettingsRow', () => {
-    it('wires the label, the help and the error', () => {
+    it('wires the label, the hint and the error', () => {
         const wrapper = row({
             label: 'Closing time',
-            help: 'The last booking slot ends here.',
+            hint: 'The last booking slot ends here.',
             error: 'Enter a time between 00:00 and 23:59.',
             id: 'closing',
         });
@@ -27,10 +27,12 @@ describe('SettingsRow', () => {
         const label = wrapper.get('label');
         expect(label.attributes('for')).toBe(input.attributes('id'));
         expect(input.attributes('id')).toBe('closing');
-        const help = wrapper.get('p:not([role])');
+        const hint = wrapper.get('p:not([role])');
         const error = wrapper.get('[role="alert"]');
+        expect(hint.attributes('id')).toBe('closing-hint');
+        expect(hint.classes()).toEqual(['text-muted-foreground', 'mt-0.5', 'text-xs']);
         expect(input.attributes('aria-describedby')).toBe(
-            `${help.attributes('id')} ${error.attributes('id')}`,
+            `${hint.attributes('id')} ${error.attributes('id')}`,
         );
         expect(input.attributes('aria-invalid')).toBe('true');
         expect(input.attributes('aria-labelledby')).toBe(label.attributes('id'));
@@ -47,6 +49,16 @@ describe('SettingsRow', () => {
         expect(control.element.parentElement?.className).toContain('justify-end');
     });
 
+    it('names a switch it binds whole', () => {
+        const wrapper = row(
+            { label: 'Open on Saturdays', hint: 'Bookings on Saturday mornings.', align: 'end' },
+            (field) => h(Switch, field.attrs),
+        );
+        const control = wrapper.get('[role="switch"]');
+        expect(control.attributes('aria-labelledby')).toBe(wrapper.get('label').attributes('id'));
+        expect(control.attributes('aria-describedby')).toBe(wrapper.get('p').attributes('id'));
+    });
+
     it('stacks below sm', () => {
         const wrapper = row({ label: 'Workshop name' });
         expect(wrapper.attributes('data-slot')).toBe('settings-row');
@@ -54,7 +66,7 @@ describe('SettingsRow', () => {
         expect(wrapper.classes().some((name) => name.startsWith('sm:grid-cols-['))).toBe(true);
     });
 
-    it("keeps today's nothing without help or error", () => {
+    it("keeps today's nothing without hint or error", () => {
         let seen: SettingsRowSlotProps | undefined;
         const wrapper = row({ label: 'Workshop name' }, (field) => {
             seen = field;

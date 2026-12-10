@@ -3,7 +3,7 @@
   "family": "settings",
   "title": "Settings",
   "group": "Controls",
-  "summary": "Settings: a row with its label, help and error beside the control, and a card of rows.",
+  "summary": "Settings: a row with its label, hint and error beside the control, and a card of rows.",
   "playground": {
     "vue": "/settings",
     "react": "/settings"
@@ -68,7 +68,7 @@
         "name": "SettingsRow",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "One setting: its label and a line of help on the left, the control on the right, and an error under the control. Below `sm` the two columns stack, the label first. Rows are drawn inside a `SettingsCard`, each under a `--border` rule but the first.",
+        "description": "One setting: its label and a hint on the left, the control on the right, and an error under the control. Below `sm` the two columns stack, the label first. Rows are drawn inside a `SettingsCard`, each under a `--border` rule but the first.",
         "domTarget": null,
         "props": [
           {
@@ -81,7 +81,7 @@
             "source": "brix"
           },
           {
-            "name": "help",
+            "name": "hint",
             "type": "string",
             "required": false,
             "default": "undefined",
@@ -217,7 +217,7 @@
         "name": "SettingsRow",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "One setting: its label and a line of help on the left, the control on the right, and an error under the control. Below `sm` the two columns stack, the label first. Rows are drawn inside a `SettingsCard`, each under a `--border` rule but the first.",
+        "description": "One setting: its label and a hint on the left, the control on the right, and an error under the control. Below `sm` the two columns stack, the label first. Rows are drawn inside a `SettingsCard`, each under a `--border` rule but the first.",
         "domTarget": null,
         "props": [
           {
@@ -230,7 +230,7 @@
             "source": "brix"
           },
           {
-            "name": "help",
+            "name": "hint",
             "type": "string",
             "required": false,
             "default": null,
