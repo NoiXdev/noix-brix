@@ -465,8 +465,9 @@ third for the unknown state.
 item's lock in a popover panel are `--muted-foreground` against `--popover`, the dialog's
 field-edge entry, the forty-sixth of `indicators`, enforced at 3:1 and reading 4.74 at worst
 (kingfisher light). On a card the grip is the radio circle's entry, as is every board card's grip,
-and the picked-up row's 2px `--primary` edge is the entry against a card or a popover that already
-holds; those entries name the family as a site.
+and the picked-up row's 2px `--primary` edge and a pointer drag's 2px drop line are the entry
+against a card or a popover that already holds; those entries name the family as a site, and the
+one against a card and the one against the page name the repeatable rows' drop line and copy too.
 
 **Two pairs arrived with the board**, the sixty-second and sixty-third of `pairs`, both
 on a column's tray, a 40% `--muted` wash over the page, and both enforced at 4.5:1: the refusal line,

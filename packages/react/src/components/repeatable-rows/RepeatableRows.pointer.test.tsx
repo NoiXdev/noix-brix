@@ -1,5 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react';
-import { StrictMode, useLayoutEffect, useState } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, useState } from 'react';
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { Dialog } from '../dialog';
 import { Input } from '../input';
@@ -22,10 +22,13 @@ const PARTS: Part[] = [
 ];
 
 let layout: MockInstance | null = null;
+/** Where the rows' root is drawn; a test moves it to stand for a scroll. */
+let rootTop = 60;
 afterEach(() => {
     cleanup();
     layout?.mockRestore();
     layout = null;
+    rootTop = 60;
     document.body.innerHTML = '';
 });
 
@@ -102,7 +105,7 @@ function layOut() {
         const rows = [...document.querySelectorAll('[data-slot="repeatable-rows-row"]')];
         const at = rows.indexOf(this);
         if (at >= 0) return rect(0, 100 + at * 48, 400, 40);
-        if (this.matches('[data-slot="repeatable-rows"]')) return rect(0, 60, 400, 260);
+        if (this.matches('[data-slot="repeatable-rows"]')) return rect(0, rootTop, 400, 260);
         return rect(0, 0, 0, 0);
     });
 }
@@ -229,6 +232,8 @@ describe('RepeatableRows by pointer', () => {
         expect(line()?.closest('[data-slot="repeatable-rows-row"]')).toBe(rowAt(1));
         expect(line()?.className).toContain('-bottom-[5px]');
         expect(names()).toEqual(['Brake pads', 'Chain', 'Inner tube']);
+        // A pointer's place is said once it has rested on it.
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 320)));
         expect(liveText()).toBe('Position 2 of 3.');
         expect(document.activeElement).toBe(handle(0));
         expect(handle(0).getAttribute('aria-pressed')).toBe('true');
@@ -376,5 +381,132 @@ describe('RepeatableRows by pointer', () => {
         await escape();
         await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
         expect(seen.open).toBe(false);
+    });
+
+    it('draws the copy from the row as drawn, never rendering the row a second time', async () => {
+        emitted.length = 0;
+        layOut();
+        let mounts = 0;
+        let unmounts = 0;
+        function Cell({ row }: { row: Part }) {
+            useEffect(() => {
+                mounts += 1;
+                return () => void (unmounts += 1);
+            }, []);
+            return (
+                <span>
+                    <input
+                        type="radio"
+                        name="main"
+                        id={`main-${row.name}`}
+                        defaultChecked={row.name === 'Brake pads'}
+                    />
+                    <label htmlFor={`main-${row.name}`}>Main</label>
+                </span>
+            );
+        }
+        function Radios() {
+            const [value, setValue] = useState(PARTS);
+            return (
+                <RepeatableRows<Part>
+                    value={value}
+                    columns={COLUMNS}
+                    reorder
+                    create={() => ({ name: '', qty: '' })}
+                    rowLabel={(row) => row.name}
+                    onValueChange={(next) => {
+                        emitted.push(next);
+                        setValue(next);
+                    }}
+                    renderRow={(row) => <Cell row={row} />}
+                />
+            );
+        }
+        render(<Radios />);
+        await settle();
+        expect(mounts).toBe(3);
+        await pressAt(handle(0), 10, 120);
+        await moveTo(10, 200);
+        expect(copy()).not.toBeNull();
+        expect(mounts).toBe(3);
+        // The copy holds the row's picture: no id or name twice, its radio in no group.
+        const ids = [...document.querySelectorAll('[id]')].map((element) => element.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(document.querySelectorAll('[name="main"]')).toHaveLength(3);
+        expect(copy()!.querySelector<HTMLInputElement>('input[type="radio"]')?.checked).toBe(true);
+        expect(copy()!.style.height).toBe('40px');
+        expect(document.querySelector<HTMLInputElement>('#main-Brake\\ pads')!.checked).toBe(true);
+        await releaseAt(10, 200);
+        expect(copy()).toBeNull();
+        expect(mounts).toBe(3);
+        expect(unmounts).toBe(0);
+        expect(document.querySelector<HTMLInputElement>('#main-Brake\\ pads')!.checked).toBe(true);
+    });
+
+    it('cancels a pointer drag when the field turns disabled, and emits nothing', async () => {
+        const view = await make();
+        await pressAt(handle(0), 10, 120);
+        await moveTo(10, 200);
+        expect(copy()).not.toBeNull();
+        view.rerender(<Host reorder disabled />);
+        await settle();
+        expect(copy()).toBeNull();
+        expect(line()).toBeNull();
+        expect(rowAt(0).className).not.toContain('opacity-40');
+        expect(liveText()).toBe('Cancelled. Brake pads is back at position 1 of 3.');
+        await releaseAt(10, 200);
+        expect(emitted).toEqual([]);
+        expect(names()).toEqual(['Brake pads', 'Chain', 'Inner tube']);
+    });
+
+    it('cancels a keyboard carry when the field turns disabled', async () => {
+        const view = await make();
+        const key = (name: string) =>
+            act(() => {
+                handle(0).dispatchEvent(
+                    new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+                );
+            });
+        await key(' ');
+        await key('ArrowDown');
+        view.rerender(<Host reorder disabled />);
+        await settle();
+        expect(liveText()).toBe('Cancelled. Brake pads is back at position 1 of 3.');
+        expect(names()).toEqual(['Brake pads', 'Chain', 'Inner tube']);
+        expect(emitted).toEqual([]);
+    });
+
+    it('moves the copy with a scroll under a resting pointer', async () => {
+        await make();
+        await pressAt(handle(0), 10, 120);
+        await moveTo(10, 200);
+        const before = parseFloat(copy()!.style.top);
+        rootTop = 10;
+        await act(() => {
+            window.dispatchEvent(new Event('scroll'));
+        });
+        expect(parseFloat(copy()!.style.top)).toBe(before + 50);
+        await releaseAt(10, 200);
+    });
+
+    it('says a pointer’s place only once it has rested there 300 ms, and the drop at once', async () => {
+        await make();
+        const pause = (ms: number) =>
+            act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+        await pressAt(handle(0), 10, 120);
+        await moveTo(10, 200);
+        expect(liveText()).toBe('Brake pads picked up, position 1 of 3.');
+        await pause(150);
+        await moveTo(10, 250);
+        await pause(200);
+        // The first place was left before it was said, the second not yet rested on.
+        expect(liveText()).toBe('Brake pads picked up, position 1 of 3.');
+        await pause(150);
+        expect(liveText()).toBe('Position 3 of 3.');
+        await moveTo(10, 200);
+        await releaseAt(10, 200);
+        expect(liveText()).toBe('Brake pads dropped at position 2 of 3.');
+        await pause(350);
+        expect(liveText()).toBe('Brake pads dropped at position 2 of 3.');
     });
 });

@@ -2,6 +2,7 @@ import {
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
+    dragCopyOf,
     formatLabel,
     isHeldCarryKey,
     moveItem,
@@ -131,6 +132,8 @@ const sameRows = (a: readonly unknown[], b: readonly unknown[]) =>
     a.length === b.length && a.every((row, index) => sameRow(row, b[index]));
 
 const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+/** How long a pointer rests on one place before that place is said. */
+const POINTER_REST_MS = 300;
 const FOCUSABLE =
     'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const named = (text: string, name: string) => (name ? `${text}: ${name}` : text);
@@ -158,7 +161,10 @@ const named = (text: string, name: string) => (name ? `${text}: ${name}` : text)
  * in the rows, a field included, puts it back. A pointer drags a row by the handle as the sortable
  * list does (core's `createPointerDrag`, ADR 0028): the row stays as a ghost at 40%, an inert copy
  * follows the pointer, a 2px `--primary` line in the gap marks where it lands, and the drop, its
- * words and its focus are the keyboard's; Escape puts it back and is consumed. With both `parse` and `format`, a switch offers a
+ * words and its focus are the keyboard's; Escape puts it back and is consumed. The copy is a
+ * picture of the row's cells (core's `dragCopyOf`), so the row is never drawn a second time; a
+ * pointer's place is said once it rests there 300 ms, and `disabled` ends any carry, emitting
+ * nothing. With both `parse` and `format`, a switch offers a
  * text view, whose text is kept while it does not parse and locks the rows view; without `label`
  * the switch and the text take the field's `aria-labelledby`.
  */
@@ -289,8 +295,15 @@ export function RepeatableRows<T>({
     ].join(' ');
 
     const [announcement, setAnnouncement] = useState('');
+    const restTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const say = (text: string) =>
         setAnnouncement((previous) => (previous === text ? `${text}${NO_BREAK_SPACE}` : text));
+    /** Says a pointer's place once the pointer has rested on it, so a drag is not a queue. */
+    const sayAtRest = (text: string) => {
+        clearTimeout(restTimer.current);
+        restTimer.current = setTimeout(() => say(text), POINTER_REST_MS);
+    };
+
     const nameOf = (row: T, index: number) => rowLabel?.(row, index) ?? '';
 
     const rowId = (draft: Draft<T>) => `${uid}-row-${draft.key}`;
@@ -654,7 +667,7 @@ export function RepeatableRows<T>({
     const followPointer = (current: Carry, target: DragTarget) => {
         const others = drafts.filter((draft) => draft.key !== current.key);
         setCarry({ ...current, place: carryPlaceOfTarget(others, target, keyOf) });
-        say(
+        sayAtRest(
             formatLabel(labels.sortableListMoved, {
                 position: target.index + 1,
                 count: drafts.length,
@@ -717,6 +730,19 @@ export function RepeatableRows<T>({
     useLayoutEffect(() => {
         dragRef.current = drag;
     });
+    // A carry that ended, however it ended, says no pointer place after its last line.
+    const carried = carry !== null;
+    useEffect(() => {
+        if (!carried) clearTimeout(restTimer.current);
+    }, [carried]);
+    useEffect(() => () => clearTimeout(restTimer.current), []);
+    // A field turned disabled ends a carry, by the keys or by a pointer: nothing is emitted.
+    useLayoutEffect(() => {
+        const current = carryRef.current;
+        if (disabled && current !== null) cancel(current, false);
+        // Only the change of `disabled` ends it; `cancel` reads the render it runs in.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [disabled]);
     // The parent removing the dragged row ends the drag as well.
     useLayoutEffect(() => {
         if (dragLost > 0) dragRef.current?.cancel();
@@ -750,22 +776,32 @@ export function RepeatableRows<T>({
                 : null;
     // The copy under the pointer: the row's rect at the press, moved by the pointer's travel.
     const copy = useRef<HTMLDivElement | null>(null);
-    const { origin, translate } = drag.state;
+    // Every state the engine publishes, a scroll's re-measure included, places it again.
+    const dragState = drag.state;
     useLayoutEffect(() => {
         const element = copy.current;
         const anchor = root.current;
+        const { origin, translate } = dragState;
         if (element === null || anchor === null || origin === null) return;
         const box = anchor.getBoundingClientRect();
         element.style.left = `${origin.left - box.left + translate.x}px`;
         element.style.top = `${origin.top - box.top + translate.y}px`;
         element.style.width = `${origin.width}px`;
-    }, [origin, translate, pointerDragging]);
-    const draggedIndex = carriedDraft === undefined ? -1 : drafts.indexOf(carriedDraft);
-    /** The copy's fields: the row's, with ids of their own and nothing to describe them. */
-    const copyField = (draft: Draft<T>, index: number, key: string): RepeatableRowsField => {
-        const { id, 'aria-label': fieldLabel } = field(draft, index, key);
-        return { id: `${id}-copy`, 'aria-label': fieldLabel };
-    };
+        element.style.height = `${origin.height}px`;
+    }, [dragState, pointerDragging]);
+    /**
+     * The copy's cells: a picture of the dragged row's cells (core's `dragCopyOf`), taken once
+     * when the drag begins, so `renderRow` is never called a second time for the row and no id or
+     * name is in the document twice.
+     */
+    const copyCells = useRef<HTMLDivElement | null>(null);
+    const copiedKey = pointerDragging ? (carry?.key ?? null) : null;
+    useLayoutEffect(() => {
+        const host = copyCells.current;
+        if (host === null || copiedKey === null) return;
+        const cells = rowElement(copiedKey)?.querySelector('[data-slot="repeatable-rows-cells"]');
+        if (cells) host.replaceChildren(...dragCopyOf(cells).childNodes);
+    }, [copiedKey]);
 
     return (
         <div
@@ -957,13 +993,7 @@ export function RepeatableRows<T>({
                             <span className={RR_COPY_GRIP}>
                                 <GripVerticalIcon className={RR_ICON} />
                             </span>
-                            <div className={RR_CELLS}>
-                                {renderRow(carriedDraft.value, {
-                                    index: draggedIndex,
-                                    update: () => undefined,
-                                    field: (key) => copyField(carriedDraft, draggedIndex, key),
-                                })}
-                            </div>
+                            <div ref={copyCells} className={RR_CELLS} />
                             <span />
                         </div>
                     ) : null}

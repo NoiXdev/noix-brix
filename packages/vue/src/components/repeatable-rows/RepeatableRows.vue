@@ -3,6 +3,7 @@ import {
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
+    dragCopyOf,
     formatLabel,
     isHeldCarryKey,
     moveItem,
@@ -74,7 +75,10 @@ import type {
  * in the rows, a field included, puts it back. A pointer drags a row by the handle as the sortable
  * list does (core's `createPointerDrag`, ADR 0028): the row stays as a ghost at 40%, an inert copy
  * follows the pointer, a 2px `--primary` line in the gap marks where it lands, and the drop, its
- * words and its focus are the keyboard's; Escape puts it back and is consumed. With both `parse` and `format`, a switch offers a
+ * words and its focus are the keyboard's; Escape puts it back and is consumed. The copy is a
+ * picture of the row's cells (core's `dragCopyOf`), so the row is never drawn a second time; a
+ * pointer's place is said once it rests there 300 ms, and `disabled` ends any carry, emitting
+ * nothing. With both `parse` and `format`, a switch offers a
  * text view, whose text is kept while it does not parse and locks the rows view; without `label`
  * the switch and the text take the field's `aria-labelledby`.
  */
@@ -258,8 +262,18 @@ const template = computed(() =>
 );
 
 const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+/** How long a pointer rests on one place before that place is said. */
+const POINTER_REST_MS = 300;
+let restTimer: ReturnType<typeof setTimeout> | undefined;
+/** Says a pointer's place once the pointer has rested on it, so a drag across rows is not a queue. */
+function sayAtRest(text: string): void {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(() => say(text), POINTER_REST_MS);
+}
 const announcement = ref('');
 function say(text: string): void {
+    // A line said now replaces a pointer's place that has not been said yet.
+    clearTimeout(restTimer);
     announcement.value = announcement.value === text ? `${text}${NO_BREAK_SPACE}` : text;
 }
 const named = (text: string, name: string) => (name ? `${text}: ${name}` : text);
@@ -533,7 +547,18 @@ watch(
     () => carry.value?.by === 'key',
     (carrying) => (carrying ? guard.arm() : guard.disarm()),
 );
-onBeforeUnmount(() => guard.dispose());
+onBeforeUnmount(() => {
+    guard.dispose();
+    clearTimeout(restTimer);
+});
+
+// A field turned disabled ends a carry, by the keys or by a pointer: nothing is emitted.
+watch(
+    () => props.disabled,
+    (disabled) => {
+        if (disabled && carry.value !== null) cancel(false);
+    },
+);
 
 /** Whether two targets name the same place. */
 const sameTarget = (a: DragTarget | null, b: DragTarget | null) =>
@@ -558,7 +583,7 @@ function followPointer(id: string, target: DragTarget): void {
     if (current?.by !== 'pointer' || String(current.key) !== id) return;
     const others = drafts.value.filter((draft) => keyOf(draft) !== id);
     carry.value = { ...current, place: carryPlaceOfTarget(others, target, keyOf) };
-    say(
+    sayAtRest(
         formatLabel(labels.value.sortableListMoved, {
             position: target.index + 1,
             count: drafts.value.length,
@@ -640,17 +665,27 @@ const copyStyle = computed(() => {
         left: `${origin.left - box.left + translate.x}px`,
         top: `${origin.top - box.top + translate.y}px`,
         width: `${origin.width}px`,
+        height: `${origin.height}px`,
         gridTemplateColumns: template.value,
     };
 });
-const draggedIndex = computed(() =>
-    carried.value === null ? -1 : drafts.value.indexOf(carried.value),
+
+/**
+ * The copy's cells: a picture of the dragged row's cells (core's `dragCopyOf`), taken once when
+ * the drag begins, so the `row` slot is never rendered a second time and no id or name is in the
+ * document twice.
+ */
+const copyCells = ref<HTMLElement | null>(null);
+watch(
+    copyCells,
+    (host) => {
+        const current = carry.value;
+        if (host === null || current === null) return;
+        const cells = rowElement(current.key)?.querySelector('[data-slot="repeatable-rows-cells"]');
+        if (cells) host.replaceChildren(...dragCopyOf(cells).childNodes);
+    },
+    { flush: 'post' },
 );
-/** The copy's fields: the row's, with ids of their own and nothing to describe them. */
-function copyField(draft: Draft, index: number, key: string): RepeatableRowsField {
-    const { id, 'aria-label': label } = field(draft, index, key);
-    return { id: `${id}-copy`, 'aria-label': label };
-}
 
 function rowClass(draft: Draft): string {
     const ghost = pointerDragging.value && carry.value?.key === draft.key;
@@ -857,15 +892,7 @@ const countText = computed(() => {
                 :style="copyStyle"
             >
                 <span :class="RR_COPY_GRIP"><GripVerticalIcon :class="RR_ICON" /></span>
-                <div :class="RR_CELLS">
-                    <slot
-                        name="row"
-                        :row="carried.value"
-                        :index="draggedIndex"
-                        :update="() => {}"
-                        :field="(key: string) => copyField(carried!, draggedIndex, key)"
-                    />
-                </div>
+                <div ref="copyCells" :class="RR_CELLS" />
                 <span />
             </div>
             <div :class="RR_FOOT">

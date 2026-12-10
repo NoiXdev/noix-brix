@@ -4021,11 +4021,12 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   against a real scroll, auto-scroll, the copy following the pointer, the line's place in the 8px
   gap against real rows (a row with a field message is taller, and the line is placed by the
   row's edge, not measured), and a right-to-left page.
-- **The copy draws the caller's row a second time**, with the same `row` slot or `renderRow`: its
-  fields take ids of their own (`-copy`) and no description, `update` does nothing, and the whole
-  copy is `inert` and `aria-hidden`. A caller's control that keeps state of its own (a combobox's
-  open list, a field's draft) draws its resting state in the copy. It is placed inside the group,
-  made `relative` for the drag, on `bg-card`, which is not the ground of every field it is put on.
+- **The copy is a picture of the row** (core's `dragCopyOf`), taken once when the drag begins: no
+  second render, every id, name and id reference stripped, typed values and choices carried. A
+  canvas or a video in a row is copied empty. It is placed inside the group, made `relative` for
+  the drag, on `bg-card`, which is not the ground of every field it is put on.
+- **`disabled` turned on during a carry or a drag cancels it**, said as a cancel, with no value
+  change. A place under the pointer is said after a 300 ms rest, as in the sortable list.
 - **A disabled handle starts no drag**; the Button's own `disabled:pointer-events-none` already
   keeps a browser's pointer off it, and the family checks `disabled` as well, for jsdom.
 - **The view switch cannot sit beside the field's label**, so it sits at the top of the family's
