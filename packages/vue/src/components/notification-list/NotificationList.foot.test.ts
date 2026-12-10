@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { h } from 'vue';
+import { PopoverPanel } from '../popover-panel';
 import NotificationList from './NotificationList.vue';
 import type { Notification } from './notifications';
 
@@ -77,5 +78,28 @@ describe('NotificationList, the foot line', () => {
         expect(panel().className).toContain(
             'max-sm:max-h-(--reka-popover-content-available-height)',
         );
+    });
+    it('draws nothing with no unread row listed, or no row at all', async () => {
+        const read = unreadRows.map((item) => ({ ...item, readAt: '2026-12-01T09:00:00Z' }));
+        const wrapper = mountList({ unreadCount: 30, items: read });
+        await open(wrapper);
+        expect(foot()).toBeNull();
+        wrapper.unmount();
+        mounted.splice(0);
+        document.body.innerHTML = '';
+        const empty = mountList({ unreadCount: 30, items: [] });
+        await open(empty);
+        expect(foot()).toBeNull();
+    });
+
+    it('says it in the singular for one row', async () => {
+        const wrapper = mountList({ unreadCount: 30, items: unreadRows.slice(0, 1) });
+        await open(wrapper);
+        expect(foot()!.textContent).toBe('Showing the latest of 30 unread.');
+    });
+
+    it('keeps 8px from each screen edge', () => {
+        const wrapper = mountList();
+        expect(wrapper.findComponent(PopoverPanel).vm.$attrs['collision-padding']).toBe(8);
     });
 });

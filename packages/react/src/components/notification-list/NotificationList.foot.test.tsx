@@ -1,8 +1,15 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
+import { PopoverPanel } from '../popover-panel';
 import { NotificationList } from './NotificationList';
 import type { Notification } from './notifications';
+
+// The shell, passed through unchanged, so a case can read the props it is given.
+vi.mock('../popover-panel', async (load) => {
+    const real = await load<typeof import('../popover-panel')>();
+    return { ...real, PopoverPanel: vi.fn(real.PopoverPanel) };
+});
 
 installDomShims();
 
@@ -95,5 +102,53 @@ describe('NotificationList, the foot line', () => {
         expect(panel().className).toContain(
             'max-sm:max-h-(--reka-popover-content-available-height)',
         );
+    });
+    it('draws nothing with no unread row listed, or no row at all', async () => {
+        const read = unreadRows.map((item) => ({ ...item, readAt: '2026-12-01T09:00:00Z' }));
+        render(
+            <NotificationList
+                filters={[]}
+                activeFilter="all"
+                items={read}
+                row={row}
+                unreadCount={30}
+            />,
+        );
+        await open();
+        expect(foot()).toBeNull();
+        cleanup();
+        render(
+            <NotificationList
+                filters={[]}
+                activeFilter="all"
+                items={[]}
+                row={row}
+                unreadCount={30}
+            />,
+        );
+        await open();
+        expect(foot()).toBeNull();
+    });
+
+    it('says it in the singular for one row', async () => {
+        render(
+            <NotificationList
+                filters={[]}
+                activeFilter="all"
+                items={unreadRows.slice(0, 1)}
+                row={row}
+                unreadCount={30}
+            />,
+        );
+        await open();
+        expect(foot()!.textContent).toBe('Showing the latest of 30 unread.');
+    });
+
+    it('keeps 8px from each screen edge', () => {
+        render(<NotificationList filters={[]} activeFilter="all" items={unreadRows} row={row} />);
+        const props = vi.mocked(PopoverPanel).mock.calls.at(-1)![0] as {
+            collisionPadding?: number;
+        };
+        expect(props.collisionPadding).toBe(8);
     });
 });

@@ -49,11 +49,14 @@ import type { Notification, NotificationFilter } from './notifications';
  * - **`cap` has no default.** The two sources chose different caps, which is why it is a prop;
  *   without it the count reads in full, and with it an unread count above `cap` reads `cap+`.
  * - **The foot line says how many more are unread.** When `unreadCount` is larger than the
- *   unread rows listed, the panel ends with "Showing the latest 8 of 30 unread."
- *   (`notificationsShowing`), not live, and the `see-all` content after it, such as a link to every
- *   notification. Without `unreadCount` there is no foot.
+ *   unread rows listed and at least one is listed, the panel ends with "Showing the latest 8 of 30
+ *   unread." (`notificationsShowing`; `notificationsShowingOne` for one row), not live, and the
+ *   `see-all` content after it, such as a link to every notification. Without `unreadCount`, or
+ *   with no unread row listed, there is no foot. It assumes `items` is the latest-first window of
+ *   the unread: under a filter that narrows the list, "latest" is the page's claim to keep true.
  * - **The panel fits a phone.** Below the `sm` breakpoint it is the viewport less 8px a side and
- *   no taller than the room the engine reports, on every bell (owner decision O15).
+ *   no taller than the room the engine reports, and it keeps 8px from each screen edge
+ *   (`collision-padding`), on every bell (owner decision O15).
  * - **The row slot is how a row gets its content.** `Notification` carries only `id` and
  *   `readAt`, so the family has nothing of its own to show: without the slot a row draws nothing
  *   visible, and development warns.
@@ -235,9 +238,10 @@ const footParts = computed<string[]>(() => {
     const given = props.unreadCount;
     if (given === undefined || given === null || state.value === 'loading') return [];
     const listed = props.items.filter((item) => item.readAt === null).length;
-    return unread.value > listed
-        ? [formatLabel(labels.value.notificationsShowing, { shown: listed, total: unread.value })]
-        : [];
+    if (listed === 0 || unread.value <= listed) return [];
+    const text =
+        listed === 1 ? labels.value.notificationsShowingOne : labels.value.notificationsShowing;
+    return [formatLabel(text, { shown: listed, total: unread.value })];
 });
 
 // By position, never by the consumer's id: an id may hold whitespace, which would split an
@@ -271,6 +275,7 @@ function openRow(item: Notification): void {
     <PopoverPanel
         v-model:open="open"
         align="end"
+        :collision-padding="8"
         class="w-96 p-0 max-sm:w-[calc(100vw-16px)] max-sm:max-h-(--reka-popover-content-available-height)"
     >
         <template #trigger>

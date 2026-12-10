@@ -112,11 +112,14 @@ function defined<T extends object>(props: T): T {
  * - **`cap` has no default**: without it the count reads in full, and with it an unread count
  *   above `cap` reads `cap+`.
  * - **The foot line says how many more are unread.** When `unreadCount` is larger than the
- *   unread rows listed, the panel ends with "Showing the latest 8 of 30 unread."
- *   (`notificationsShowing`), not live, and the `seeAll` content after it, such as a link to every
- *   notification. Without `unreadCount` there is no foot.
+ *   unread rows listed and at least one is listed, the panel ends with "Showing the latest 8 of 30
+ *   unread." (`notificationsShowing`; `notificationsShowingOne` for one row), not live, and the
+ *   `seeAll` content after it, such as a link to every notification. Without `unreadCount`, or
+ *   with no unread row listed, there is no foot. It assumes `items` is the latest-first window of
+ *   the unread: under a filter that narrows the list, "latest" is the page's claim to keep true.
  * - **The panel fits a phone.** Below the `sm` breakpoint it is the viewport less 8px a side and
- *   no taller than the room the engine reports, on every bell (owner decision O15).
+ *   no taller than the room the engine reports, and it keeps 8px from each screen edge
+ *   (`collisionPadding`), on every bell (owner decision O15).
  * - **`row` is how a row gets its content**, as `row({ item })`. `Notification` carries only `id`
  *   and `readAt`; without `row` a row draws nothing visible and development warns, once per
  *   time the list goes from having a `row` (or no items) to lacking one, under `<StrictMode>`
@@ -221,8 +224,15 @@ export function NotificationList({
     // Not live: it is read with the panel.
     const listedUnread = items.filter((item) => item.readAt === null).length;
     const foot =
-        unreadCount !== undefined && unreadCount !== null && !loading && unread > listedUnread
-            ? formatLabel(labels.notificationsShowing, { shown: listedUnread, total: unread })
+        unreadCount !== undefined &&
+        unreadCount !== null &&
+        !loading &&
+        listedUnread > 0 &&
+        unread > listedUnread
+            ? formatLabel(
+                  listedUnread === 1 ? labels.notificationsShowingOne : labels.notificationsShowing,
+                  { shown: listedUnread, total: unread },
+              )
             : undefined;
     const readAllText = readAllLabel ?? labels.notificationsReadAll;
     const readOneText = readOneLabel ?? labels.notificationsReadOne;
@@ -273,6 +283,7 @@ export function NotificationList({
             defaultOpen={defaultOpen}
             onOpenChange={onOpenChange}
             align="end"
+            collisionPadding={8}
             className="w-96 p-0 max-sm:w-[calc(100vw-16px)] max-sm:max-h-(--reka-popover-content-available-height)"
             trigger={
                 <button
