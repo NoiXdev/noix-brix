@@ -13,6 +13,7 @@ import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
+import { FormFieldContext, useFormFieldContext } from '../form-field/formFieldContext';
 import { Label } from '../label';
 
 interface PinFieldLabels {
@@ -161,6 +162,17 @@ export type PinFieldProps = Omit<
  * `labels` overrides member by member and the rest keep the contract's. With a `label`, the
  * group is named after it and `pinFieldGroup` is not used.
  *
+ * INSIDE A `FormField` the field draws the label, and the PIN field draws none of its own: its
+ * `label` is ignored there, and a development build warns once when it is given. With
+ * `variant="single"` the one input takes the field's wiring (its `id`, which the field's label
+ * points at, `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required`). With
+ * boxes the group is named by the field's label, and the first box takes the id, the description
+ * and `aria-required` while every box keeps its own "Digit 1 of 6" name. While the field shows an
+ * error every drawn box carries `aria-invalid` and the control-state recipe's invalid edge, with
+ * the focus ring over the halo. A field's `disabled` disables the boxes, and nothing inside the
+ * PIN field reads the field. A consumer `id` gives way to the field's. Alone it is exactly what it
+ * was.
+ *
  * Props that are not the field's own (`id`, `data-*`, `aria-*`) land on the group of boxes (on
  * the one input with `variant="single"`); `className` and `style` on the outer element.
  */
@@ -173,7 +185,7 @@ export function PinField({
     interactive = true,
     masked = true,
     autofocus = false,
-    disabled = false,
+    disabled: ownDisabled = false,
     label,
     labels,
     autoComplete = 'off',
@@ -184,6 +196,19 @@ export function PinField({
     ...rest
 }: PinFieldProps) {
     const contract = useUiLabels();
+    // The surrounding `FormField`; the PIN field renders its own parts outside it (below).
+    const field = useFormFieldContext();
+    const disabled = ownDisabled || Boolean(field?.disabled);
+    const warnedInField = useRef(false);
+    useEffect(() => {
+        if (warnedInField.current || !field || !label || process.env.NODE_ENV === 'production')
+            return;
+        warnedInField.current = true;
+        console.warn(
+            'Warning: a `PinField` inside a `FormField` was given its own `label`.\n\n' +
+                'The field draws it; the PIN field ignores its own. Give it to the field.',
+        );
+    }, [field, label]);
     const [model, setModel] = useControllableState<string>({
         // `null` is a controlled, empty field: an API sends it for a code not yet set.
         value: value === null ? '' : value,
@@ -329,7 +354,38 @@ export function PinField({
     const { ref: rowRef, ...forwarded } = rest;
     // The consumer's props are typed for the group; on the one input they are the same names.
     const consumer = forwarded as unknown as InputHTMLAttributes<HTMLInputElement>;
-    const singleId = consumer.id ?? fallbackInputId;
+    const singleId = field?.id ?? consumer.id ?? fallbackInputId;
+
+    /**
+     * What the control that carries the field's wiring takes from it: the one input, or the first
+     * box. Empty alone, so the markup is what it was.
+     */
+    function fieldControlProps(single: boolean): Record<string, string | undefined> {
+        if (!field) return {};
+        return {
+            ...(single
+                ? {
+                      'aria-labelledby':
+                          consumer['aria-labelledby'] ?? field.attrs['aria-labelledby'],
+                  }
+                : { id: field.id }),
+            'aria-describedby':
+                [consumer['aria-describedby'], field.describedBy].filter(Boolean).join(' ') ||
+                undefined,
+            'aria-invalid': field.invalid
+                ? 'true'
+                : (consumer['aria-invalid'] as string | undefined),
+            'aria-required':
+                field.attrs['aria-required'] ?? (consumer['aria-required'] as string | undefined),
+        };
+    }
+
+    /** Every box but the first, inside a field: the error's state, which each box draws. */
+    function fieldBoxProps(index: number): Record<string, string | undefined> {
+        if (!field) return {};
+        if (index === 0) return fieldControlProps(false);
+        return { 'aria-invalid': field.invalid ? 'true' : undefined };
+    }
 
     /** The caret stays at the end, where the next digit lands. */
     function caretToEnd(input: HTMLInputElement): void {
@@ -432,7 +488,7 @@ export function PinField({
      */
     const singleAriaLabel = givenName(consumer['aria-label'])
         ? consumer['aria-label']
-        : label || givenName(consumer['aria-labelledby']) || consumer.id !== undefined
+        : field || label || givenName(consumer['aria-labelledby']) || consumer.id !== undefined
           ? undefined
           : text.pinFieldGroup;
 
@@ -470,122 +526,156 @@ export function PinField({
     /** Kept apart from the input's `opacity-0`, which hides it and is not a disabled fade. */
     const BOX_SINGLE_INPUT_DISABLED = 'disabled:cursor-not-allowed';
 
+    /**
+     * Inside a field with an error, each box draws the control-state recipe's invalid edge: the
+     * destructive border at full strength and the halo. Restated one variant deeper under focus,
+     * so the border stays destructive and the focus ring takes the halo's place in either rule
+     * order.
+     */
+    const FIELD_INVALID_BOX =
+        'aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40';
+    const FIELD_INVALID_FOCUS =
+        'aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring aria-invalid:focus-visible:ring-offset-2 aria-invalid:focus-visible:ring-offset-background dark:aria-invalid:focus-visible:ring-ring';
+    /** The same, for the drawn box the one input's focus lights. */
+    const FIELD_INVALID_SINGLE_CURRENT =
+        'aria-invalid:peer-focus-visible:border-destructive aria-invalid:peer-focus-visible:ring-2 aria-invalid:peer-focus-visible:ring-ring aria-invalid:peer-focus-visible:ring-offset-2 aria-invalid:peer-focus-visible:ring-offset-background dark:aria-invalid:peer-focus-visible:ring-ring';
+
     const places = Array.from({ length }, (_, index) => index);
 
     return (
-        <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
-            {label ? (
-                <Label id={labelId} htmlFor={isSingle ? singleId : undefined}>
-                    {label}
-                </Label>
-            ) : null}
-            {isSingle ? (
-                <div ref={rowRef} className="relative flex w-fit gap-2">
-                    <input
-                        {...consumer}
-                        ref={singleInput}
-                        id={singleId}
-                        name={name}
-                        type={masked ? 'password' : 'text'}
-                        inputMode="numeric"
-                        maxLength={length}
-                        autoComplete={autoComplete}
-                        spellCheck={false}
-                        value={digits}
-                        disabled={disabled}
-                        aria-label={singleAriaLabel}
-                        className={cn(BOX_SINGLE_INPUT, BOX_SINGLE_INPUT_DISABLED)}
-                        // `input`, not `change`, as the boxes do: a refused character is put back
-                        // without a render. `onChange` only hands the event to a consumer's own,
-                        // and satisfies React's check that a controlled field can be edited.
-                        onChange={(event) => consumer.onChange?.(event)}
-                        onInput={onSingleInput}
-                        onKeyDown={onSingleKeyDown}
-                        onPaste={onSinglePaste}
-                        onFocus={onSingleFocus}
-                        onClick={onSingleClick}
-                        onKeyUp={onSingleKeyUp}
-                        onSelect={onSingleSelect}
-                    />
-                    {places.map((index) => (
-                        <span
-                            key={index}
-                            data-pin-box
-                            data-slot="input"
-                            aria-hidden="true"
-                            className={cn(
-                                BOX_SINGLE,
-                                index === tabStop && BOX_SINGLE_CURRENT,
-                                disabled && 'opacity-50',
-                            )}
-                        >
-                            {digits[index] !== undefined ? (masked ? '•' : digits[index]) : null}
-                        </span>
-                    ))}
-                </div>
-            ) : (
-                <div
-                    {...rest}
-                    role="group"
-                    aria-labelledby={label ? labelId : undefined}
-                    aria-label={label ? undefined : text.pinFieldGroup}
-                    className="flex gap-2"
-                >
-                    {interactive ? (
-                        places.map((index) => (
-                            <input
+        // The field's wiring stops at this PIN field: nothing inside it reads the field.
+        <FormFieldContext value={null}>
+            <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
+                {!field && label ? (
+                    <Label id={labelId} htmlFor={isSingle ? singleId : undefined}>
+                        {label}
+                    </Label>
+                ) : null}
+                {isSingle ? (
+                    <div ref={rowRef} className="relative flex w-fit gap-2">
+                        <input
+                            {...consumer}
+                            {...fieldControlProps(true)}
+                            ref={singleInput}
+                            id={singleId}
+                            name={name}
+                            type={masked ? 'password' : 'text'}
+                            inputMode="numeric"
+                            maxLength={length}
+                            autoComplete={autoComplete}
+                            spellCheck={false}
+                            value={digits}
+                            disabled={disabled}
+                            aria-label={singleAriaLabel}
+                            className={cn(BOX_SINGLE_INPUT, BOX_SINGLE_INPUT_DISABLED)}
+                            // `input`, not `change`, as the boxes do: a refused character is put back
+                            // without a render. `onChange` only hands the event to a consumer's own,
+                            // and satisfies React's check that a controlled field can be edited.
+                            onChange={(event) => consumer.onChange?.(event)}
+                            onInput={onSingleInput}
+                            onKeyDown={onSingleKeyDown}
+                            onPaste={onSinglePaste}
+                            onFocus={onSingleFocus}
+                            onClick={onSingleClick}
+                            onKeyUp={onSingleKeyUp}
+                            onSelect={onSingleSelect}
+                        />
+                        {places.map((index) => (
+                            <span
                                 key={index}
-                                ref={(el) => {
-                                    inputs.current[index] = el;
-                                }}
+                                data-pin-box
                                 data-slot="input"
-                                type={masked ? 'password' : 'text'}
-                                inputMode="numeric"
-                                autoComplete={index === 0 ? autoComplete : 'off'}
-                                maxLength={index === 0 && autoComplete !== 'off' ? undefined : 1}
-                                value={digits[index] ?? ''}
-                                disabled={disabled}
-                                tabIndex={index === tabStop ? 0 : -1}
-                                aria-label={formatLabel(text.pinFieldDigit, {
-                                    position: index + 1,
-                                    total: length,
-                                })}
-                                className={BOX_INPUT}
-                                // `input`, not `change`: React drops a change whose value equals the
-                                // one it last saw, and typing the digit a box already holds must
-                                // still move on. The no-op `onChange` only satisfies React's check
-                                // that a controlled field can be edited.
-                                onChange={() => undefined}
-                                onInput={(event) => onInput(index, event)}
-                                onPaste={(event) => onPaste(index, event)}
-                                onKeyDown={(event) => onKeyDown(index, event)}
-                                onFocus={(event) => event.currentTarget.select()}
-                            />
-                        ))
-                    ) : (
-                        <>
-                            {places.map((index) => (
-                                <span
-                                    key={index}
-                                    data-pin-box
-                                    data-slot="input"
-                                    aria-hidden="true"
-                                    className={cn(BOX_READOUT, disabled && 'opacity-50')}
-                                >
-                                    {digits[index] !== undefined
-                                        ? masked
-                                            ? '•'
-                                            : digits[index]
-                                        : null}
-                                </span>
-                            ))}
-                            <span data-pin-readout className="sr-only">
-                                {readout}
+                                aria-hidden="true"
+                                aria-invalid={field?.invalid ? 'true' : undefined}
+                                className={cn(
+                                    BOX_SINGLE,
+                                    index === tabStop && BOX_SINGLE_CURRENT,
+                                    disabled && 'opacity-50',
+                                    field && FIELD_INVALID_BOX,
+                                    field && index === tabStop && FIELD_INVALID_SINGLE_CURRENT,
+                                )}
+                            >
+                                {digits[index] !== undefined
+                                    ? masked
+                                        ? '•'
+                                        : digits[index]
+                                    : null}
                             </span>
-                        </>
-                    )}
-                </div>
-            )}
-        </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div
+                        {...rest}
+                        role="group"
+                        aria-labelledby={
+                            field ? field.attrs['aria-labelledby'] : label ? labelId : undefined
+                        }
+                        aria-label={(field ? field.label : label) ? undefined : text.pinFieldGroup}
+                        className="flex gap-2"
+                    >
+                        {interactive ? (
+                            places.map((index) => (
+                                <input
+                                    {...fieldBoxProps(index)}
+                                    key={index}
+                                    ref={(el) => {
+                                        inputs.current[index] = el;
+                                    }}
+                                    data-slot="input"
+                                    type={masked ? 'password' : 'text'}
+                                    inputMode="numeric"
+                                    autoComplete={index === 0 ? autoComplete : 'off'}
+                                    maxLength={
+                                        index === 0 && autoComplete !== 'off' ? undefined : 1
+                                    }
+                                    value={digits[index] ?? ''}
+                                    disabled={disabled}
+                                    tabIndex={index === tabStop ? 0 : -1}
+                                    aria-label={formatLabel(text.pinFieldDigit, {
+                                        position: index + 1,
+                                        total: length,
+                                    })}
+                                    className={cn(
+                                        BOX_INPUT,
+                                        field && FIELD_INVALID_BOX,
+                                        field && FIELD_INVALID_FOCUS,
+                                    )}
+                                    // `input`, not `change`: React drops a change whose value equals the
+                                    // one it last saw, and typing the digit a box already holds must
+                                    // still move on. The no-op `onChange` only satisfies React's check
+                                    // that a controlled field can be edited.
+                                    onChange={() => undefined}
+                                    onInput={(event) => onInput(index, event)}
+                                    onPaste={(event) => onPaste(index, event)}
+                                    onKeyDown={(event) => onKeyDown(index, event)}
+                                    onFocus={(event) => event.currentTarget.select()}
+                                />
+                            ))
+                        ) : (
+                            <>
+                                {places.map((index) => (
+                                    <span
+                                        key={index}
+                                        data-pin-box
+                                        data-slot="input"
+                                        aria-hidden="true"
+                                        className={cn(BOX_READOUT, disabled && 'opacity-50')}
+                                    >
+                                        {digits[index] !== undefined
+                                            ? masked
+                                                ? '•'
+                                                : digits[index]
+                                            : null}
+                                    </span>
+                                ))}
+                                <span data-pin-readout className="sr-only">
+                                    {readout}
+                                </span>
+                            </>
+                        )}
+                    </div>
+                )}
+            </div>
+        </FormFieldContext>
     );
 }

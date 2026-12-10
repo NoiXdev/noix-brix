@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { computed, nextTick, onMounted, useAttrs, useId, useTemplateRef } from 'vue';
+import { computed, nextTick, onMounted, useAttrs, useId, useTemplateRef, watchEffect } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import type { Listener } from '../../lib/consumerFirst';
+import { injectFormField, provideNoFormField } from '../form-field/formFieldContext';
 import { Label } from '../label';
 
 /**
@@ -102,6 +103,17 @@ import { Label } from '../label';
  * `labels` overrides member by member and the rest keep the contract's. With a `label`, the
  * group is named after it and `pinFieldGroup` is not used.
  *
+ * INSIDE A `FormField` the field draws the label, and the PIN field draws none of its own: its
+ * `label` is ignored there, and a development build warns once when it is given. With
+ * `variant="single"` the one input takes the field's wiring (its `id`, which the field's label
+ * points at, `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required`). With
+ * boxes the group is named by the field's label, and the first box takes the id, the description
+ * and `aria-required` while every box keeps its own "Digit 1 of 6" name. While the field shows an
+ * error every drawn box carries `aria-invalid` and the control-state recipe's invalid edge, with
+ * the focus ring over the halo. A field's `disabled` disables the boxes, and nothing inside the
+ * PIN field reads the field. A consumer `id` gives way to the field's. Alone it is exactly what it
+ * was.
+ *
  * Attributes (`id`, `data-*`, `aria-*`) land on the group of boxes (on the one input with
  * `variant="single"`); `class` and `style` on the outer element.
  */
@@ -169,6 +181,23 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
+/** The surrounding `FormField`, read once and hidden from everything inside the PIN field. */
+const field = injectFormField();
+provideNoFormField();
+const fieldWiring = computed(() => field?.value ?? null);
+/** The picker's own `disabled`, or a surrounding field's. */
+const isDisabled = computed(() => props.disabled || Boolean(fieldWiring.value?.disabled));
+
+let warnedInField = false;
+watchEffect(() => {
+    if (warnedInField || !fieldWiring.value || !props.label) return;
+    if (process.env.NODE_ENV === 'production') return;
+    warnedInField = true;
+    console.warn(
+        'Warning: a `PinField` inside a `FormField` was given its own `label`.\n\n' +
+            'The field draws it; the PIN field ignores its own. Give it to the field.',
+    );
+});
 const contract = useUiLabels();
 
 const text = computed<PinFieldLabels>(() => ({
@@ -235,7 +264,7 @@ function spread(pasted: string, index: number): void {
 }
 
 function onInput(index: number, event: Event): void {
-    if (props.disabled) {
+    if (isDisabled.value) {
         return;
     }
     const box = event.target as HTMLInputElement;
@@ -261,7 +290,7 @@ function onInput(index: number, event: Event): void {
 }
 
 function onPaste(index: number, event: ClipboardEvent): void {
-    if (props.disabled) {
+    if (isDisabled.value) {
         return;
     }
     event.preventDefault();
@@ -272,7 +301,7 @@ function onPaste(index: number, event: ClipboardEvent): void {
 }
 
 function onKeydown(index: number, event: KeyboardEvent): void {
-    if (props.disabled) {
+    if (isDisabled.value) {
         return;
     }
     if (event.key === 'Backspace' || event.key === 'Delete') {
@@ -305,7 +334,7 @@ function onFocus(event: FocusEvent): void {
 }
 
 onMounted(() => {
-    if (props.interactive && props.autofocus && !props.disabled) {
+    if (props.interactive && props.autofocus && !isDisabled.value) {
         if (isSingle.value) {
             singleInput.value?.focus();
         } else {
@@ -321,7 +350,35 @@ const groupAttrs = computed(() =>
 // --- One input under the boxes (`variant="single"`). ---
 
 const singleInput = useTemplateRef<HTMLInputElement>('singleInput');
-const singleId = computed(() => (attrs.id as string | undefined) ?? fallbackInputId);
+const singleId = computed(
+    () => fieldWiring.value?.id ?? (attrs.id as string | undefined) ?? fallbackInputId,
+);
+
+/**
+ * What the control that carries the field's wiring takes from it: the one input, or the first
+ * box. Empty alone, so the markup is what it was.
+ */
+function fieldControlAttrs(single: boolean): Record<string, string | undefined> {
+    const wiring = fieldWiring.value;
+    if (!wiring) return {};
+    const own = groupAttrs.value as Record<string, string | undefined>;
+    return {
+        ...(single
+            ? { 'aria-labelledby': own['aria-labelledby'] ?? wiring.attrs['aria-labelledby'] }
+            : { id: wiring.id }),
+        'aria-describedby':
+            [own['aria-describedby'], wiring.describedBy].filter(Boolean).join(' ') || undefined,
+        'aria-invalid': wiring.invalid ? 'true' : own['aria-invalid'],
+        'aria-required': wiring.attrs['aria-required'] ?? own['aria-required'],
+    };
+}
+
+/** Every box but the first, inside a field: the error's state, which each box draws. */
+function fieldBoxAttrs(index: number): Record<string, string | undefined> {
+    if (!fieldWiring.value) return {};
+    if (index === 0) return fieldControlAttrs(false);
+    return { 'aria-invalid': fieldWiring.value.invalid ? 'true' : undefined };
+}
 
 /** The caret stays at the end, where the next digit lands. */
 function caretToEnd(input: HTMLInputElement): void {
@@ -331,7 +388,7 @@ function caretToEnd(input: HTMLInputElement): void {
 
 function onSingleInput(event: Event): void {
     const input = event.target as HTMLInputElement;
-    if (props.disabled) {
+    if (isDisabled.value) {
         return;
     }
     const typed = onlyDigits(input.value).slice(0, props.length);
@@ -350,7 +407,7 @@ function onSingleInput(event: Event): void {
 }
 
 function onSingleKeydown(event: KeyboardEvent): void {
-    if (props.disabled) {
+    if (isDisabled.value) {
         return;
     }
     // In an empty input a Backspace fires no input event, and a stored value that draws as
@@ -371,7 +428,7 @@ function onSingleKeydown(event: KeyboardEvent): void {
  * replaces the value, so a full field can take the right code over a wrong one.
  */
 function onSinglePaste(event: ClipboardEvent): void {
-    if (props.disabled) {
+    if (isDisabled.value) {
         return;
     }
     event.preventDefault();
@@ -414,7 +471,11 @@ const singleAriaLabel = computed(() => {
     if (givenName(given)) {
         return given as string;
     }
-    const named = props.label || givenName(attrs['aria-labelledby']) || attrs.id !== undefined;
+    const named =
+        fieldWiring.value ||
+        props.label ||
+        givenName(attrs['aria-labelledby']) ||
+        attrs.id !== undefined;
     return named ? undefined : text.value.pinFieldGroup;
 });
 
@@ -457,6 +518,19 @@ const BOX_SINGLE = cn(
 /** The box where the next digit lands carries the focus ring of the input lying over it. */
 const BOX_SINGLE_CURRENT =
     'peer-focus-visible:border-ring peer-focus-visible:ring-ring peer-focus-visible:ring-offset-background peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2';
+
+/**
+ * Inside a field with an error, each box draws the control-state recipe's invalid edge: the
+ * destructive border at full strength and the halo. Restated one variant deeper under focus, so
+ * the border stays destructive and the focus ring takes the halo's place in either rule order.
+ */
+const FIELD_INVALID_BOX =
+    'aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40';
+const FIELD_INVALID_FOCUS =
+    'aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring aria-invalid:focus-visible:ring-offset-2 aria-invalid:focus-visible:ring-offset-background dark:aria-invalid:focus-visible:ring-ring';
+/** The same, for the drawn box the one input's focus lights. */
+const FIELD_INVALID_SINGLE_CURRENT =
+    'aria-invalid:peer-focus-visible:border-destructive aria-invalid:peer-focus-visible:ring-2 aria-invalid:peer-focus-visible:ring-ring aria-invalid:peer-focus-visible:ring-offset-2 aria-invalid:peer-focus-visible:ring-offset-background dark:aria-invalid:peer-focus-visible:ring-ring';
 </script>
 
 <template>
@@ -465,12 +539,15 @@ const BOX_SINGLE_CURRENT =
         :class="cn('grid gap-1.5', props.class)"
         :style="attrs.style as never"
     >
-        <Label v-if="props.label" :id="labelId" :for="isSingle ? singleId : undefined">{{
-            props.label
-        }}</Label>
+        <Label
+            v-if="!fieldWiring && props.label"
+            :id="labelId"
+            :for="isSingle ? singleId : undefined"
+            >{{ props.label }}</Label
+        >
         <div v-if="isSingle" class="relative flex w-fit gap-2">
             <input
-                v-bind="singleAttrs()"
+                v-bind="{ ...singleAttrs(), ...fieldControlAttrs(true) }"
                 :id="singleId"
                 ref="singleInput"
                 :type="props.masked ? 'password' : 'text'"
@@ -479,7 +556,7 @@ const BOX_SINGLE_CURRENT =
                 :autocomplete="props.autocomplete"
                 spellcheck="false"
                 :value="digits"
-                :disabled="props.disabled"
+                :disabled="isDisabled"
                 :aria-label="singleAriaLabel"
                 :class="cn(BOX_SINGLE_INPUT, BOX_SINGLE_INPUT_DISABLED)"
             />
@@ -489,11 +566,14 @@ const BOX_SINGLE_CURRENT =
                 data-pin-box
                 data-slot="input"
                 aria-hidden="true"
+                :aria-invalid="fieldWiring?.invalid ? 'true' : undefined"
                 :class="
                     cn(
                         BOX_SINGLE,
                         index === tabStop && BOX_SINGLE_CURRENT,
-                        props.disabled && 'opacity-50',
+                        isDisabled && 'opacity-50',
+                        fieldWiring && FIELD_INVALID_BOX,
+                        fieldWiring && index === tabStop && FIELD_INVALID_SINGLE_CURRENT,
                     )
                 "
             >
@@ -506,13 +586,22 @@ const BOX_SINGLE_CURRENT =
             v-else
             v-bind="groupAttrs"
             role="group"
-            :aria-labelledby="props.label ? labelId : undefined"
-            :aria-label="props.label ? undefined : text.pinFieldGroup"
+            :aria-labelledby="
+                fieldWiring
+                    ? fieldWiring.attrs['aria-labelledby']
+                    : props.label
+                      ? labelId
+                      : undefined
+            "
+            :aria-label="
+                (fieldWiring ? fieldWiring.label : props.label) ? undefined : text.pinFieldGroup
+            "
             class="flex gap-2"
         >
             <template v-if="props.interactive">
                 <input
                     v-for="(_, index) in length"
+                    v-bind="fieldBoxAttrs(index)"
                     :key="index"
                     :ref="(el) => (inputs[index] = el as HTMLInputElement | null)"
                     data-slot="input"
@@ -521,12 +610,18 @@ const BOX_SINGLE_CURRENT =
                     :autocomplete="index === 0 ? props.autocomplete : 'off'"
                     :maxlength="index === 0 && props.autocomplete !== 'off' ? undefined : 1"
                     :value="digits[index] ?? ''"
-                    :disabled="props.disabled"
+                    :disabled="isDisabled"
                     :tabindex="index === tabStop ? 0 : -1"
                     :aria-label="
                         formatLabel(text.pinFieldDigit, { position: index + 1, total: length })
                     "
-                    :class="BOX_INPUT"
+                    :class="
+                        cn(
+                            BOX_INPUT,
+                            fieldWiring && FIELD_INVALID_BOX,
+                            fieldWiring && FIELD_INVALID_FOCUS,
+                        )
+                    "
                     @input="onInput(index, $event)"
                     @paste="onPaste(index, $event)"
                     @keydown="onKeydown(index, $event)"
@@ -540,7 +635,7 @@ const BOX_SINGLE_CURRENT =
                     data-pin-box
                     data-slot="input"
                     aria-hidden="true"
-                    :class="cn(BOX_READOUT, props.disabled && 'opacity-50')"
+                    :class="cn(BOX_READOUT, isDisabled && 'opacity-50')"
                 >
                     <template v-if="digits[index] !== undefined">{{
                         props.masked ? '•' : digits[index]

@@ -48,9 +48,9 @@ import { FORM_FIELD_CONTEXT } from './formFieldContext';
  *
  * The field also provides its slot props to the components inside it, through a private
  * injection key. `TimePicker`, `ColourPicker`, `IconPicker` and `PinField` draw their own label,
- * hint and error; from this release, as each adopts it, one of them inside a `FormField` takes
- * the field's wiring instead and draws none of its own. Until then they are not put in a
- * `FormField`. Every other control in the catalogue expects one.
+ * hint and error when they stand alone; inside a `FormField` each takes the field's wiring instead
+ * and draws none of its own, and hides the field from everything inside it. Every other control in
+ * the catalogue expects one.
  *
  * The `id` prop only fixes the value the slot receives (for an external `<label for>` or a
  * test hook); it does not put the id on anything. Without it one is generated.

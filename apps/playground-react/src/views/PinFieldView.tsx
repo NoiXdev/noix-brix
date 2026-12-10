@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, PinField } from '@noix-dev/brix-react';
+import { Button, FormField, PinField } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -9,6 +9,7 @@ const frozen = '37';
 
 export function PinFieldView() {
     const [partial, setPartial] = useState('48');
+    const [workshopPin, setWorkshopPin] = useState('');
     const [empty, setEmpty] = useState('');
     const [shown, setShown] = useState('1234');
     const [four, setFour] = useState('');
@@ -124,28 +125,55 @@ export function PinFieldView() {
                 </DemoBlock>
             }
             form={
-                <DemoBlock title="A PIN in a form" note="The field carries its own label.">
-                    <form
-                        className="grid max-w-xl gap-3"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            setSaved('Saved');
-                        }}
+                <>
+                    <DemoBlock title="A PIN in a form" note="The field carries its own label.">
+                        <form
+                            className="grid max-w-xl gap-3"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                setSaved('Saved');
+                            }}
+                        >
+                            <PinField
+                                value={code}
+                                onValueChange={setCode}
+                                label="Confirmation code"
+                            />
+                            <div className="flex items-center gap-2">
+                                <Button type="submit">Save</Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setSaved('Cancelled')}
+                                >
+                                    Cancel
+                                </Button>
+                            </div>
+                            <p className="text-muted-foreground text-xs">Last action: {saved}</p>
+                        </form>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Inside a form field"
+                        note="Inside a `FormField` the field draws the label, the hint, the marker and the
+                      error, and the PIN field draws none of its own: the field's label names the
+                      boxes and every box draws the error's edge."
                     >
-                        <PinField value={code} onValueChange={setCode} label="Confirmation code" />
-                        <div className="flex items-center gap-2">
-                            <Button type="submit">Save</Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setSaved('Cancelled')}
-                            >
-                                Cancel
-                            </Button>
-                        </div>
-                        <p className="text-muted-foreground text-xs">Last action: {saved}</p>
-                    </form>
-                </DemoBlock>
+                        <FormField
+                            label="Workshop PIN"
+                            hint="Four digits, for the door to the back store."
+                            required
+                            error={workshopPin.length === 4 ? undefined : 'Enter all four digits.'}
+                        >
+                            {() => (
+                                <PinField
+                                    value={workshopPin}
+                                    onValueChange={setWorkshopPin}
+                                    length={4}
+                                />
+                            )}
+                        </FormField>
+                    </DemoBlock>
+                </>
             }
             usage={
                 <DemoBlock title="Usage">

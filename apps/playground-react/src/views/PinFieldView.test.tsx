@@ -41,4 +41,15 @@ describe('the PIN field page', () => {
         fireEvent.input(first, { target: { value: '730214' } });
         expect(first.value).toBe('7');
     });
+
+    it('draws a PIN field inside a form field with one label, named by the field', () => {
+        const { container } = render(<PinFieldView />);
+        const label = [...container.querySelectorAll('label')].find((el) =>
+            el.textContent?.startsWith('Workshop PIN'),
+        )!;
+        const first = document.getElementById(label.htmlFor)!;
+        expect(first.getAttribute('aria-invalid')).toBe('true');
+        expect(first.closest('[role="group"]')!.getAttribute('aria-labelledby')).toBe(label.id);
+        expect((container.textContent ?? '').split('Workshop PIN').length - 1).toBe(1);
+    });
 });

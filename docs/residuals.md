@@ -366,6 +366,13 @@ their own there; alone each is pinned to the markup it drew before (`<Name>.fiel
   panel is named through the trigger and a name computed through a reference ignores the
   trigger's own `aria-labelledby`. The field's label still points at the trigger by `for`, and
   the field's label text reaches the trigger through the field's private context.
+- **`PinField` hides the field from its descendants, and no test proves it.** It has no slot, so
+  there is nothing to put a probe in; the hiding is the same one line as the pickers' (an empty
+  provide in Vue, a `null` context in React), and the pickers' probes cover that line.
+- **With boxes, only the first box takes the field's id and description.** The field's label
+  points at one control, so it focuses the first box; the group is named by the field's label and
+  each box keeps its own "Digit n of m". Every box carries `aria-invalid` and the invalid edge.
+  Alone the PIN field has no error state, so none of this applies there.
 
 ## Tokens and themes
 

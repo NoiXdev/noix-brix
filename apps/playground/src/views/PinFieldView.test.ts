@@ -30,4 +30,16 @@ describe('the PIN field page', () => {
         await flushPromises();
         expect(first.element.value).toBe('7');
     });
+
+    it('draws a PIN field inside a form field with one label, named by the field', async () => {
+        const page = mount(PinFieldView, { attachTo: document.body });
+        await flushPromises();
+        const label = [...document.querySelectorAll('label')].find((el) =>
+            el.textContent?.startsWith('Workshop PIN'),
+        )!;
+        const first = document.getElementById(label.htmlFor)!;
+        expect(first.getAttribute('aria-invalid')).toBe('true');
+        expect(first.closest('[role="group"]')!.getAttribute('aria-labelledby')).toBe(label.id);
+        expect(page.text().split('Workshop PIN').length - 1).toBe(1);
+    });
 });

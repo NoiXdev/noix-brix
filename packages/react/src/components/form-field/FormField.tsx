@@ -127,10 +127,10 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
  * assistive technology (`sr-only`), still pointing at the control.
  *
  * The field also provides what `children` receives to the components inside it, through a
- * private context. `TimePicker`, `ColourPicker`, `IconPicker` and `PinField` draw their own
- * label, hint and error; from this release, as each adopts it, one of them inside a `FormField`
- * takes the field's wiring instead and draws none of its own. Until then they are not put in a
- * `FormField`. Every other control in the catalogue expects one.
+ * private context. `TimePicker`, `ColourPicker`, `IconPicker` and `PinField` draw their own label,
+ * hint and error when they stand alone; inside a `FormField` each takes the field's wiring instead
+ * and draws none of its own, and hides the field from everything inside it. Every other control in
+ * the catalogue expects one.
  *
  * The `id` prop only fixes the value the control receives (for an external `<label htmlFor>` or
  * a test hook); it does not put the id on anything. Without it one comes from `useId`.

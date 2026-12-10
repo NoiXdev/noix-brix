@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, PinField } from '@noix-dev/brix-vue';
+import { Button, FormField, PinField } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -20,6 +20,7 @@ const oneTime = ref('');
 
 const code = ref('');
 const saved = ref('none yet');
+const workshopPin = ref('');
 </script>
 
 <template>
@@ -113,6 +114,21 @@ const saved = ref('none yet');
                     </div>
                     <p class="text-muted-foreground text-xs">Last action: {{ saved }}</p>
                 </form>
+            </DemoBlock>
+            <DemoBlock
+                title="Inside a form field"
+                note="Inside a `FormField` the field draws the label, the hint, the marker and the
+                      error, and the PIN field draws none of its own: the field's label names the
+                      boxes and every box draws the error's edge."
+            >
+                <FormField
+                    label="Workshop PIN"
+                    hint="Four digits, for the door to the back store."
+                    required
+                    :error="workshopPin.length === 4 ? undefined : 'Enter all four digits.'"
+                >
+                    <PinField v-model="workshopPin" :length="4" />
+                </FormField>
             </DemoBlock>
         </template>
 
