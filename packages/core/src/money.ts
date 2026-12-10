@@ -207,8 +207,9 @@ function withoutCurrency(text: string, o: MoneyFormat): string {
  * neither, or a locale `Intl` has no data for, is `unreadable` (`1.234` in fr). So `1.234,50` and
  * `1234.5` are 1234.50 euros in every locale, and `1,234` is 1234 euros in en and refused in de.
  *
- * - A trailing separator (`12,`) is ignored, unless an earlier one is of the same kind or a
- *   decimal one came before it (`1,5,`, `.5.`).
+ * - A trailing separator (`12,`) decides nothing: the text is read as it would be without it,
+ *   so `1,234.` is read as `1,234` (1234 in en, refused for euros in de). It is refused after
+ *   another mark of its kind or a leading decimal one (`1,5,`, `.5.`).
  * - It never rounds: more minor digits than the currency has is `unreadable` (`0,005` euros).
  * - The digits of every numbering system are read (`١٢٫٥٠`, `１２`), and the Arabic decimal and
  *   thousands marks (U+066B, U+066C), which are never ambiguous; direction marks are dropped.
@@ -274,15 +275,14 @@ function readMinor(body: string, fractionDigits: number, marks: TieBreak): numbe
     const { groups, seps } = split;
     // The decimal-only mark is the last separator or it is nothing.
     if (seps.slice(0, -1).includes(DECIMAL_ONLY)) return null;
-    // A trailing separator (`12,`) carries nothing, and is the decimal mark if anything: no
-    // other mark of its kind and no decimal before it.
+    // A trailing separator (`12,`) carries nothing and decides nothing: the text is read as it
+    // would be without it, the locale's tie-break included (`1,234.` is `1,234`). It is refused
+    // after another mark of its kind and after a leading decimal mark (`1,5,`, `.5.`).
     if (groups.at(-1) === '' && seps.length > 0) {
         const trailing = seps.at(-1)!;
         if (GROUPING_ONLY.includes(trailing)) return null;
-        groups.pop();
-        seps.pop();
-        if (seps.includes(trailing) || groups[0] === '') return null;
-        return toMinor(groups, seps, '', fractionDigits);
+        if (seps.slice(0, -1).includes(trailing) || groups[0] === '') return null;
+        return readMinor(body.slice(0, -1), fractionDigits, marks);
     }
     const last = seps.at(-1);
     const after = groups.at(-1) ?? '';

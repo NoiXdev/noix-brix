@@ -53,6 +53,15 @@ const TABLE: [string, Record<Locale, Row>][] = [
     ['0,005', comma(refused, decimal(5))],
     ['0.125', dot(refused, decimal(125))],
     [',500', comma(refused, decimal(500))],
+    // A trailing mark with nothing after it decides nothing: the text is read as without it.
+    ['1,234.', comma(group(1234), decimal(1234))],
+    ['12,345.', comma(group(12345), decimal(12345))],
+    ['999,999.', comma(group(999999), decimal(999999))],
+    ['1.234,', dot(group(1234), decimal(1234))],
+    ['12.345,', dot(group(12345), decimal(12345))],
+    ['999.999,', dot(group(999999), decimal(999999))],
+    ['1234.567,', dot(refused, decimal(1234567))],
+    ['0,005.', comma(refused, decimal(5))],
     // Everything else is read the same in every locale.
     ['1.234,50', same(123450, 'x', 1234500)],
     ['1,234.50', same(123450, 'x', 1234500)],
@@ -64,6 +73,14 @@ const TABLE: [string, Record<Locale, Row>][] = [
     ['0', same(0, 0, 0)],
     ['12', same(1200, 12, 12000)],
     ['12,', same(1200, 12, 12000)],
+    ['12.', same(1200, 12, 12000)],
+    ['0.', same(0, 0, 0)],
+    ['1.23,', same(123, 'x', 1230)],
+    ['1,5.', same(150, 'x', 1500)],
+    ['1.234.567,', same(123456700, 1234567, 1234567000)],
+    ['1,234,567.', same(123456700, 1234567, 1234567000)],
+    ['1.234,50.', same('x', 'x', 'x')],
+    ['1 234,', same(123400, 1234, 1234000)],
     ['1.234.567', same(123456700, 1234567, 1234567000)],
     ['1,234,567', same(123456700, 1234567, 1234567000)],
     ['1.234,567', same('x', 'x', 1234567)],
@@ -129,7 +146,11 @@ describe('parseMoney, the locale tie-break', () => {
     });
 });
 
-/** Every locale this runtime has number data for, from the two-letter languages and their regions. */
+/**
+ * The locales this pool reaches that the runtime has number data for: every two-letter language,
+ * ten longer tags, and each one's likely form and 31 regional forms. Three-letter languages and
+ * scripts beyond those are not in it (`docs/residuals.md` names three that refuse their own text).
+ */
 function everyLocale(): string[] {
     const letters = 'abcdefghijklmnopqrstuvwxyz';
     const pool = new Set<string>();
@@ -172,7 +193,7 @@ describe('parseMoney reads what formatMoney writes', () => {
     const currencies = ['EUR', 'JPY', 'KWD', 'CLF', 'HUF', 'USD', 'INR'];
     const locales = everyLocale();
 
-    it('in every locale of this runtime', () => {
+    it('in every locale of the pool: two-letter languages, ten longer tags, their regions', () => {
         expect(locales.length).toBeGreaterThan(500);
         const failed: string[] = [];
         let cases = 0;
