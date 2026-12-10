@@ -106,69 +106,6 @@
         "domTarget": null,
         "props": [
           {
-            "name": "deferPointerDownOutside",
-            "type": "boolean",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onEscapeKeyDown",
-            "type": "(event: KeyboardEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onPointerDownOutside",
-            "type": "(event: PointerDownOutsideEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onFocusOutside",
-            "type": "(event: FocusOutsideEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onInteractOutside",
-            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onOpenAutoFocus",
-            "type": "(event: Event) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onCloseAutoFocus",
-            "type": "(event: Event) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
             "name": "alignOffset",
             "type": "number",
             "required": false,
@@ -214,8 +151,8 @@
             "source": "radix-ui"
           },
           {
-            "name": "sticky",
-            "type": "Sticky",
+            "name": "deferPointerDownOutside",
+            "type": "boolean",
             "required": false,
             "default": null,
             "description": "",
@@ -225,6 +162,69 @@
           {
             "name": "hideWhenDetached",
             "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onOpenAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "Sticky",
             "required": false,
             "default": null,
             "description": "",

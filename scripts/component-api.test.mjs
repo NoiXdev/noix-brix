@@ -23,6 +23,7 @@ import {
     MAX_EXAMPLE_LINES,
     missingSummaries,
     moduleExports,
+    orderProps,
     playgroundTable,
     renderFamily,
     runtimeDefaults,
@@ -203,8 +204,30 @@ describe('componentApi, over the fixture tree', () => {
     it('keeps Vue props in declaration order and leaves the class attribute out', () => {
         assert.deepEqual(
             vueBell.props.map((p) => p.name),
-            ['asChild', 'as', 'modelValue', 'tone', 'label', 'muted', 'open', 'weight', 'size'],
+            ['as', 'asChild', 'modelValue', 'tone', 'label', 'muted', 'open', 'weight', 'size'],
         );
+    });
+
+    it("orders an engine's props by name, ahead of the family's own in declaration order", () => {
+        // The checker's order of inherited props moves when a family is added to the program,
+        // so the same source gave two orders; the written order must not depend on it.
+        const of = (name, source) => ({ name, source });
+        const props = [
+            of('tone', 'brix'),
+            of('asChild', 'reka-ui'),
+            of('label', 'brix'),
+            of('as', 'reka-ui'),
+            of('align', 'radix-ui'),
+        ];
+        assert.deepEqual(
+            orderProps(props).map((p) => p.name),
+            ['align', 'as', 'asChild', 'tone', 'label'],
+        );
+        assert.deepEqual(
+            orderProps([...props].reverse()).map((p) => p.name),
+            ['align', 'as', 'asChild', 'label', 'tone'],
+        );
+        assert.equal(props[0].name, 'tone', 'the input is left as it was');
     });
 
     it('takes a docblock that stands alone, not the one heading a helper', () => {
@@ -381,10 +404,10 @@ describe('componentApi, over the fixture tree', () => {
         assert.deepEqual(
             reactBell.props.map((p) => p.name),
             [
-                'sideOffset',
                 'onEscapeKeyDown',
                 'onOpenAutoFocus',
                 'placeholder',
+                'sideOffset',
                 'ref',
                 'value',
                 'onValueChange',

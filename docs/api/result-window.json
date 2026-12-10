@@ -122,8 +122,8 @@
             "source": "radix-ui"
           },
           {
-            "name": "onEscapeKeyDown",
-            "type": "(event: KeyboardEvent) => void",
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
             "required": false,
             "default": null,
             "description": "",
@@ -131,8 +131,8 @@
             "source": "radix-ui"
           },
           {
-            "name": "onPointerDownOutside",
-            "type": "(event: PointerDownOutsideEvent) => void",
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
             "required": false,
             "default": null,
             "description": "",
@@ -167,8 +167,8 @@
             "source": "radix-ui"
           },
           {
-            "name": "onCloseAutoFocus",
-            "type": "(event: Event) => void",
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
             "required": false,
             "default": null,
             "description": "",

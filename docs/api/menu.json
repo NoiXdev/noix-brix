@@ -21,26 +21,8 @@
         "domTarget": null,
         "props": [
           {
-            "name": "modelValue",
-            "type": "CheckedState",
-            "required": false,
-            "default": "false",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "disabled",
-            "type": "boolean",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "textValue",
-            "type": "string",
+            "name": "as",
+            "type": "AsTag | Component",
             "required": false,
             "default": null,
             "description": "",
@@ -57,8 +39,26 @@
             "source": "reka-ui"
           },
           {
-            "name": "as",
-            "type": "AsTag | Component",
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "modelValue",
+            "type": "CheckedState",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
             "required": false,
             "default": null,
             "description": "",
@@ -103,19 +103,37 @@
         "domTarget": null,
         "props": [
           {
-            "name": "forceMount",
-            "type": "boolean",
+            "name": "align",
+            "type": "\"start\" | \"end\" | \"center\"",
             "required": false,
-            "default": null,
+            "default": "'end'",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
           },
           {
-            "name": "align",
-            "type": "\"start\" | \"end\" | \"center\"",
+            "name": "alignFlip",
+            "type": "boolean",
             "required": false,
-            "default": "'end'",
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "alignOffset",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number",
+            "required": false,
+            "default": "0",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -134,69 +152,6 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "side",
-            "type": "\"top\" | \"bottom\" | \"right\" | \"left\"",
-            "required": false,
-            "default": "'bottom'",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "memoDependencies",
-            "type": "unknown[]",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "sideOffset",
-            "type": "number",
-            "required": false,
-            "default": "4",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "sideFlip",
-            "type": "boolean",
-            "required": false,
-            "default": "true",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "fallbackAxisSideDirection",
-            "type": "\"start\" | \"end\" | \"none\"",
-            "required": false,
-            "default": "'none'",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "alignOffset",
-            "type": "number",
-            "required": false,
-            "default": "0",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "alignFlip",
-            "type": "boolean",
-            "required": false,
-            "default": "true",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -229,10 +184,28 @@
             "source": "reka-ui"
           },
           {
-            "name": "arrowPadding",
-            "type": "number",
+            "name": "disableUpdateOnLayoutShift",
+            "type": "boolean",
             "required": false,
-            "default": "0",
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "fallbackAxisSideDirection",
+            "type": "\"start\" | \"end\" | \"none\"",
+            "required": false,
+            "default": "'none'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "forceMount",
+            "type": "boolean",
+            "required": false,
+            "default": null,
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -247,15 +220,6 @@
             "source": "reka-ui"
           },
           {
-            "name": "sticky",
-            "type": "\"partial\" | \"always\"",
-            "required": false,
-            "default": "'partial'",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
             "name": "hideWhenDetached",
             "type": "boolean",
             "required": false,
@@ -265,28 +229,28 @@
             "source": "reka-ui"
           },
           {
+            "name": "loop",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "memoDependencies",
+            "type": "unknown[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
             "name": "positionStrategy",
             "type": "\"fixed\" | \"absolute\"",
             "required": false,
             "default": "'fixed'",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "updatePositionStrategy",
-            "type": "\"always\" | \"optimized\"",
-            "required": false,
-            "default": "'optimized'",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "disableUpdateOnLayoutShift",
-            "type": "boolean",
-            "required": false,
-            "default": null,
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -310,10 +274,28 @@
             "source": "reka-ui"
           },
           {
-            "name": "loop",
+            "name": "side",
+            "type": "\"top\" | \"bottom\" | \"right\" | \"left\"",
+            "required": false,
+            "default": "'bottom'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sideFlip",
             "type": "boolean",
             "required": false,
-            "default": "false",
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": "4",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -323,6 +305,24 @@
             "type": "boolean",
             "required": false,
             "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "\"partial\" | \"always\"",
+            "required": false,
+            "default": "'partial'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "updatePositionStrategy",
+            "type": "\"always\" | \"optimized\"",
+            "required": false,
+            "default": "'optimized'",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -384,8 +384,8 @@
         "domTarget": null,
         "props": [
           {
-            "name": "asChild",
-            "type": "boolean",
+            "name": "as",
+            "type": "AsTag | Component",
             "required": false,
             "default": null,
             "description": "",
@@ -393,8 +393,8 @@
             "source": "reka-ui"
           },
           {
-            "name": "as",
-            "type": "AsTag | Component",
+            "name": "asChild",
+            "type": "boolean",
             "required": false,
             "default": null,
             "description": "",
@@ -421,17 +421,8 @@
         "domTarget": null,
         "props": [
           {
-            "name": "disabled",
-            "type": "boolean",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "textValue",
-            "type": "string",
+            "name": "as",
+            "type": "AsTag | Component",
             "required": false,
             "default": null,
             "description": "",
@@ -448,8 +439,17 @@
             "source": "reka-ui"
           },
           {
-            "name": "as",
-            "type": "AsTag | Component",
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
             "required": false,
             "default": null,
             "description": "",
@@ -483,19 +483,19 @@
         "domTarget": null,
         "props": [
           {
-            "name": "asChild",
-            "type": "boolean",
+            "name": "as",
+            "type": "AsTag | Component",
             "required": false,
-            "default": null,
+            "default": "'div'",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
           },
           {
-            "name": "as",
-            "type": "AsTag | Component",
+            "name": "asChild",
+            "type": "boolean",
             "required": false,
-            "default": "'div'",
+            "default": null,
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -520,10 +520,10 @@
         "domTarget": null,
         "props": [
           {
-            "name": "modelValue",
-            "type": "AcceptableValue",
+            "name": "as",
+            "type": "AsTag | Component",
             "required": false,
-            "default": "''",
+            "default": null,
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -538,10 +538,10 @@
             "source": "reka-ui"
           },
           {
-            "name": "as",
-            "type": "AsTag | Component",
+            "name": "modelValue",
+            "type": "AcceptableValue",
             "required": false,
-            "default": null,
+            "default": "''",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -573,9 +573,18 @@
         "domTarget": null,
         "props": [
           {
-            "name": "value",
-            "type": "AcceptableValue",
-            "required": true,
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
             "default": null,
             "description": "",
             "kind": "prop",
@@ -600,18 +609,9 @@
             "source": "reka-ui"
           },
           {
-            "name": "asChild",
-            "type": "boolean",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "as",
-            "type": "AsTag | Component",
-            "required": false,
+            "name": "value",
+            "type": "AcceptableValue",
+            "required": true,
             "default": null,
             "description": "",
             "kind": "prop",
@@ -658,15 +658,6 @@
             "source": "reka-ui"
           },
           {
-            "name": "open",
-            "type": "boolean",
-            "required": false,
-            "default": "undefined",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
             "name": "dir",
             "type": "Direction$4",
             "required": false,
@@ -680,6 +671,15 @@
             "type": "boolean",
             "required": false,
             "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -720,8 +720,8 @@
         "domTarget": null,
         "props": [
           {
-            "name": "asChild",
-            "type": "boolean",
+            "name": "as",
+            "type": "AsTag | Component",
             "required": false,
             "default": null,
             "description": "",
@@ -729,8 +729,8 @@
             "source": "reka-ui"
           },
           {
-            "name": "as",
-            "type": "AsTag | Component",
+            "name": "asChild",
+            "type": "boolean",
             "required": false,
             "default": null,
             "description": "",
@@ -795,10 +795,28 @@
         "domTarget": null,
         "props": [
           {
-            "name": "forceMount",
+            "name": "alignFlip",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "alignOffset",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number",
+            "required": false,
+            "default": "0",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -817,60 +835,6 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "memoDependencies",
-            "type": "unknown[]",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "sideOffset",
-            "type": "number",
-            "required": false,
-            "default": "0",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "sideFlip",
-            "type": "boolean",
-            "required": false,
-            "default": "true",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "fallbackAxisSideDirection",
-            "type": "\"start\" | \"end\" | \"none\"",
-            "required": false,
-            "default": "'none'",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "alignOffset",
-            "type": "number",
-            "required": false,
-            "default": "0",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "alignFlip",
-            "type": "boolean",
-            "required": false,
-            "default": "true",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -903,10 +867,28 @@
             "source": "reka-ui"
           },
           {
-            "name": "arrowPadding",
-            "type": "number",
+            "name": "disableUpdateOnLayoutShift",
+            "type": "boolean",
             "required": false,
-            "default": "0",
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "fallbackAxisSideDirection",
+            "type": "\"start\" | \"end\" | \"none\"",
+            "required": false,
+            "default": "'none'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "forceMount",
+            "type": "boolean",
+            "required": false,
+            "default": null,
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -921,15 +903,6 @@
             "source": "reka-ui"
           },
           {
-            "name": "sticky",
-            "type": "\"partial\" | \"always\"",
-            "required": false,
-            "default": "'partial'",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
             "name": "hideWhenDetached",
             "type": "boolean",
             "required": false,
@@ -939,28 +912,28 @@
             "source": "reka-ui"
           },
           {
+            "name": "loop",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "memoDependencies",
+            "type": "unknown[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
             "name": "positionStrategy",
             "type": "\"fixed\" | \"absolute\"",
             "required": false,
             "default": "'fixed'",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "updatePositionStrategy",
-            "type": "\"always\" | \"optimized\"",
-            "required": false,
-            "default": "'optimized'",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "disableUpdateOnLayoutShift",
-            "type": "boolean",
-            "required": false,
-            "default": null,
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -984,10 +957,19 @@
             "source": "reka-ui"
           },
           {
-            "name": "loop",
+            "name": "sideFlip",
             "type": "boolean",
             "required": false,
-            "default": "false",
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": "0",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -997,6 +979,24 @@
             "type": "boolean",
             "required": false,
             "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "\"partial\" | \"always\"",
+            "required": false,
+            "default": "'partial'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "updatePositionStrategy",
+            "type": "\"always\" | \"optimized\"",
+            "required": false,
+            "default": "'optimized'",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -1064,26 +1064,8 @@
         "domTarget": null,
         "props": [
           {
-            "name": "graceDuration",
-            "type": "number",
-            "required": false,
-            "default": "300",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "disabled",
-            "type": "boolean",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "textValue",
-            "type": "string",
+            "name": "as",
+            "type": "AsTag | Component",
             "required": false,
             "default": null,
             "description": "",
@@ -1100,8 +1082,26 @@
             "source": "reka-ui"
           },
           {
-            "name": "as",
-            "type": "AsTag | Component",
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "graceDuration",
+            "type": "number",
+            "required": false,
+            "default": "300",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
             "required": false,
             "default": null,
             "description": "",
@@ -1133,10 +1133,10 @@
         "domTarget": null,
         "props": [
           {
-            "name": "disabled",
-            "type": "boolean",
+            "name": "as",
+            "type": "AsTag | Component",
             "required": false,
-            "default": null,
+            "default": "'button'",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -1151,10 +1151,10 @@
             "source": "reka-ui"
           },
           {
-            "name": "as",
-            "type": "AsTag | Component",
+            "name": "disabled",
+            "type": "boolean",
             "required": false,
-            "default": "'button'",
+            "default": null,
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -1188,21 +1188,21 @@
         "domTarget": null,
         "props": [
           {
-            "name": "onSelect",
-            "type": "(event: Event) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
             "default": null,
             "description": "",
             "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onSelect",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
             "source": "radix-ui"
           },
           {
@@ -1273,100 +1273,10 @@
         "domTarget": null,
         "props": [
           {
-            "name": "asChild",
-            "type": "boolean",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "radix-ui"
-          },
-          {
-            "name": "forceMount",
-            "type": "true",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onEscapeKeyDown",
-            "type": "(event: KeyboardEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onPointerDownOutside",
-            "type": "(event: PointerDownOutsideEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onFocusOutside",
-            "type": "(event: FocusOutsideEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onInteractOutside",
-            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onCloseAutoFocus",
-            "type": "(event: Event) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "loop",
-            "type": "boolean",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "radix-ui"
-          },
-          {
-            "name": "side",
-            "type": "Side",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "radix-ui"
-          },
-          {
             "name": "align",
             "type": "Align",
             "required": false,
             "default": "'end'",
-            "description": "",
-            "kind": "prop",
-            "source": "radix-ui"
-          },
-          {
-            "name": "sideOffset",
-            "type": "number",
-            "required": false,
-            "default": "4",
             "description": "",
             "kind": "prop",
             "source": "radix-ui"
@@ -1383,6 +1293,15 @@
           {
             "name": "arrowPadding",
             "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
             "required": false,
             "default": null,
             "description": "",
@@ -1417,8 +1336,8 @@
             "source": "radix-ui"
           },
           {
-            "name": "sticky",
-            "type": "Sticky",
+            "name": "forceMount",
+            "type": "true",
             "required": false,
             "default": null,
             "description": "",
@@ -1428,6 +1347,87 @@
           {
             "name": "hideWhenDetached",
             "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "loop",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "side",
+            "type": "Side",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": "4",
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "Sticky",
             "required": false,
             "default": null,
             "description": "",
@@ -1479,15 +1479,6 @@
         "domTarget": null,
         "props": [
           {
-            "name": "onSelect",
-            "type": "(event: Event) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
             "name": "asChild",
             "type": "boolean",
             "required": false,
@@ -1503,6 +1494,15 @@
             "default": null,
             "description": "",
             "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onSelect",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
             "source": "radix-ui"
           },
           {
@@ -1599,24 +1599,6 @@
         "domTarget": null,
         "props": [
           {
-            "name": "onSelect",
-            "type": "(event: Event) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "value",
-            "type": "string",
-            "required": true,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "radix-ui"
-          },
-          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -1626,9 +1608,27 @@
             "source": "radix-ui"
           },
           {
+            "name": "onSelect",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
             "name": "textValue",
             "type": "string",
             "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "value",
+            "type": "string",
+            "required": true,
             "default": null,
             "description": "",
             "kind": "prop",
@@ -1804,80 +1804,8 @@
         "domTarget": null,
         "props": [
           {
-            "name": "asChild",
-            "type": "boolean",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "radix-ui"
-          },
-          {
-            "name": "forceMount",
-            "type": "true",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onEscapeKeyDown",
-            "type": "(event: KeyboardEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onPointerDownOutside",
-            "type": "(event: PointerDownOutsideEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onFocusOutside",
-            "type": "(event: FocusOutsideEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onInteractOutside",
-            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "loop",
-            "type": "boolean",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "radix-ui"
-          },
-          {
             "name": "align",
             "type": "AlignSubContent",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "radix-ui"
-          },
-          {
-            "name": "sideOffset",
-            "type": "number",
             "required": false,
             "default": null,
             "description": "",
@@ -1896,6 +1824,15 @@
           {
             "name": "arrowPadding",
             "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
             "required": false,
             "default": null,
             "description": "",
@@ -1930,8 +1867,8 @@
             "source": "radix-ui"
           },
           {
-            "name": "sticky",
-            "type": "Sticky",
+            "name": "forceMount",
+            "type": "true",
             "required": false,
             "default": null,
             "description": "",
@@ -1941,6 +1878,69 @@
           {
             "name": "hideWhenDetached",
             "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "loop",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "Sticky",
             "required": false,
             "default": null,
             "description": "",

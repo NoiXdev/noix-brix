@@ -133,8 +133,8 @@
         "domTarget": null,
         "props": [
           {
-            "name": "aria-label",
-            "type": "string",
+            "name": "alignOffset",
+            "type": "number",
             "required": false,
             "default": null,
             "description": "",
@@ -142,26 +142,8 @@
             "source": "radix-ui"
           },
           {
-            "name": "onEscapeKeyDown",
-            "type": "(event: KeyboardEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "onPointerDownOutside",
-            "type": "(event: PointerDownOutsideEvent) => void",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "callback",
-            "source": "radix-ui"
-          },
-          {
-            "name": "alignOffset",
-            "type": "number",
+            "name": "aria-label",
+            "type": "string",
             "required": false,
             "default": null,
             "description": "",
@@ -205,8 +187,8 @@
             "source": "radix-ui"
           },
           {
-            "name": "sticky",
-            "type": "Sticky",
+            "name": "hideWhenDetached",
+            "type": "boolean",
             "required": false,
             "default": null,
             "description": "",
@@ -214,8 +196,26 @@
             "source": "radix-ui"
           },
           {
-            "name": "hideWhenDetached",
-            "type": "boolean",
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "Sticky",
             "required": false,
             "default": null,
             "description": "",

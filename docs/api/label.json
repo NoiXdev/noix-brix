@@ -21,10 +21,10 @@
         "domTarget": null,
         "props": [
           {
-            "name": "for",
-            "type": "string",
+            "name": "as",
+            "type": "AsTag | Component",
             "required": false,
-            "default": null,
+            "default": "'label'",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -39,10 +39,10 @@
             "source": "reka-ui"
           },
           {
-            "name": "as",
-            "type": "AsTag | Component",
+            "name": "for",
+            "type": "string",
             "required": false,
-            "default": "'label'",
+            "default": null,
             "description": "",
             "kind": "prop",
             "source": "reka-ui"

@@ -1169,6 +1169,18 @@ const noUndefined = (value) => {
 /** A checker type with ` | undefined` dropped, for an optional prop it is the fallback for. */
 const withoutUndefined = (type) => type.replace(/ \| undefined$/, '');
 
+/**
+ * A component's props in the order the data is written in: an engine's props first, by name, then
+ * the family's own in the order they were read. The checker hands inherited props over in an
+ * order that moves when another family joins the program, so the same source gave two files;
+ * the family's own follow their declaration, which nothing else moves. A new array.
+ */
+export function orderProps(props) {
+    const engine = props.filter((p) => p.source !== 'brix');
+    engine.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    return [...engine, ...props.filter((p) => p.source === 'brix')];
+}
+
 function vueComponent(meta, file, name, importPath) {
     const script = vueScript(file);
     const props = [];
@@ -1271,7 +1283,7 @@ function vueComponent(meta, file, name, importPath) {
         peers: [],
         description: firstParagraph(script.docComment),
         domTarget: script.docComment?.tags.domTarget || null,
-        props,
+        props: orderProps(props),
         models,
         events,
         slots,
@@ -1476,7 +1488,7 @@ function reactComponent(checker, fn, name, importPath) {
         peers: [],
         description: firstParagraph(doc),
         domTarget: doc?.tags.domTarget || null,
-        props,
+        props: orderProps(props),
         models: [],
         events: [],
         slots: [],

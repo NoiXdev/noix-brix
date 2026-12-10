@@ -21,6 +21,24 @@
         "domTarget": null,
         "props": [
           {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": "'button'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
             "name": "variant",
             "type": "ButtonVariants['variant']",
             "required": false,
@@ -46,24 +64,6 @@
             "description": "A request the button started is running: busy, presses ignored, a leading spinner, full strength and still focusable.",
             "kind": "prop",
             "source": "brix"
-          },
-          {
-            "name": "asChild",
-            "type": "boolean",
-            "required": false,
-            "default": null,
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
-          },
-          {
-            "name": "as",
-            "type": "AsTag | Component",
-            "required": false,
-            "default": "'button'",
-            "description": "",
-            "kind": "prop",
-            "source": "reka-ui"
           }
         ],
         "models": [],
