@@ -100,6 +100,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Breadcrumbs', 'breadcrumbs'),
             shipped('Stepper', 'stepper'),
             shipped('Section nav', 'section-nav'),
+            shipped('Detail layout', 'detail-layout'),
         ],
     },
     {

@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "family": "detail-layout",
+  "title": "Detail layout",
+  "group": "Structure & overlays",
+  "summary": "A record page's layout: a narrow column for a section nav or facts beside the main column.",
+  "playground": {
+    "vue": "/detail-layout",
+    "react": "/detail-layout"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "DetailLayout",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A record page's two columns: a 200px column beside the main one, which sticks under the frame's bar (`top` at `var(--brix-frame-bar-height, 0px) + 8px`, the height the frame writes on its root) while the main column scrolls past it. The column usually holds a `SectionNav`, and takes anything (a block of facts, a summary card). It draws no element of the nav itself and no layer.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "stackBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "'lg'",
+            "description": "Below this breakpoint the two columns stack, the nav above the main column.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "nav",
+            "props": "",
+            "description": "The narrow column: a section nav, or facts. Without it no column is drawn."
+          },
+          {
+            "name": "default",
+            "props": "",
+            "description": "The main column."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { DetailLayout, SectionNav } from '@noix-dev/brix-vue';\n\nconst sections = [\n    { id: 'contact', label: 'Contact' },\n    { id: 'bikes', label: 'Bikes' },\n];\n</script>\n\n<template>\n    <DetailLayout>\n        <template #nav>\n            <SectionNav :sections=\"sections\" />\n        </template>\n        <section id=\"contact\"><h2>Contact</h2></section>\n        <section id=\"bikes\"><h2>Bikes</h2></section>\n    </DetailLayout>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "DetailLayout",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A record page's two columns: a 200px column beside the main one, which sticks under the frame's bar (`top` at `var(--brix-frame-bar-height, 0px) + 8px`, the height the frame writes on its root) while the main column scrolls past it. The column usually holds a `SectionNav`, and takes anything (a block of facts, a summary card). It draws no element of the nav itself and no layer.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The main column.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "nav",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The narrow column: a section nav, or facts. Without it no column is drawn.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "stackBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "'lg'",
+            "description": "Below this breakpoint the two columns stack, the nav above the main column.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { DetailLayout, SectionNav } from '@noix-dev/brix-react';\n\nconst sections = [\n    { id: 'contact', label: 'Contact' },\n    { id: 'bikes', label: 'Bikes' },\n];\n\nexport function Example() {\n    return (\n        <DetailLayout nav={<SectionNav sections={sections} />}>\n            <section id=\"contact\">\n                <h2>Contact</h2>\n            </section>\n            <section id=\"bikes\">\n                <h2>Bikes</h2>\n            </section>\n        </DetailLayout>\n    );\n}\n"
+  }
+}

@@ -91,6 +91,7 @@ import { TooltipView } from './views/TooltipView';
 import { UpdateNoticeView } from './views/UpdateNoticeView';
 import { UserMenuView } from './views/UserMenuView';
 import { SectionNavView } from './views/SectionNavView';
+import { DetailLayoutView } from './views/DetailLayoutView';
 
 /**
  * Every family page of the React reference, one entry per family. Each family's commit appends its entry.
@@ -124,6 +125,7 @@ export const routes: FamilyRoute[] = [
     { path: '/breadcrumbs', family: 'breadcrumbs', view: BreadcrumbsView },
     { path: '/stepper', family: 'stepper', view: StepperView },
     { path: '/section-nav', family: 'section-nav', view: SectionNavView },
+    { path: '/detail-layout', family: 'detail-layout', view: DetailLayoutView },
     { path: '/button', family: 'button', view: ButtonView },
     { path: '/build-stamp', family: 'build-stamp', view: BuildStampView },
     { path: '/status-dot', family: 'status-dot', view: StatusDotView },

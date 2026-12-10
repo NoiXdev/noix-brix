@@ -337,6 +337,12 @@ export const routes = [
         component: () => import('./views/SectionNavView.vue'),
     },
     {
+        path: '/detail-layout',
+        name: 'detail-layout',
+        meta: { nav: 'Detail layout' },
+        component: () => import('./views/DetailLayoutView.vue'),
+    },
+    {
         path: '/dialog',
         name: 'dialog',
         meta: { nav: 'Dialog' },
