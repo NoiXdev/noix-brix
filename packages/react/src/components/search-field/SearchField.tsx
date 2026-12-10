@@ -12,6 +12,7 @@ import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { buttonVariants } from '../button';
 import { SearchIcon, XIcon } from '../icon';
+import { useEscapeGuard } from './useEscapeGuard';
 import {
     SEARCH_FIELD_BOX,
     SEARCH_FIELD_BOX_DISABLED,
@@ -40,6 +41,15 @@ export type SearchFieldProps = Omit<
     label?: string;
     /** The leading glyph in place of the magnifier, drawn at 15px and hidden. */
     icon?: ReactNode;
+    /** The text shown while the field is empty. */
+    placeholder?: string;
+    /** Fades the field and takes it out of use; a search waiting for the debounce is dropped. */
+    disabled?: boolean;
+    /**
+     * The text can be read and searched on Enter but not changed: no clear button, and Escape is
+     * left to whatever holds the field. A search waiting for the debounce is dropped.
+     */
+    readOnly?: boolean;
 };
 
 function setRef<T>(ref: Ref<T> | undefined, value: T | null): void {
@@ -57,15 +67,23 @@ function setRef<T>(ref: Ref<T> | undefined, value: T | null): void {
  *
  * `onSearch` gets the query to run: `debounce` ms (250) after the last key, at once on Enter, and
  * at once with `''` when the text is cleared, by the clear button (which then focuses the field)
- * or by Escape. Escape with text clears it and stops the event; Escape on an empty field is left
- * to whatever holds the field (a dialog, a bar). A key held down, and a key pressed while an input
- * method composes, does nothing; text composed by an input method is searched once it is done.
+ * or by Escape. A search waiting for the debounce is dropped when the text is changed from
+ * outside (a page's "Reset filters"), when the field is disabled or made read-only, and when it
+ * unmounts, so it never runs a query the field no longer shows.
+ *
+ * One Escape does one thing. With text, in the input or on the clear button, it clears the field
+ * and a layer around it (a `Dialog`, a `PopoverPanel`) stays open; on an empty or read-only field
+ * it is left to whatever holds the field. A held Escape is one press. The field takes that Escape
+ * on `window` before the package's layers hear it (`useEscapeGuard.ts`), so a consumer's
+ * `onKeyDown` sees it already cancelled. A key held down, and a key pressed while an input method
+ * composes, does nothing; text composed by an input method is searched once it is done.
  *
  * `className` and `style` land on the box; every other prop lands on the input, so a
  * `FormField`'s `attrs` (`id`, `aria-describedby`, `aria-invalid`, `disabled`) reach the control
  * they describe, and the `ref` is the input's. `aria-invalid` is also put on the box, which draws
- * the edge. `label` is the input's name when no `FormField` names it. A consumer's `onChange`,
- * `onKeyDown` and `onCompositionEnd` run before the field's own.
+ * the edge; under focus an invalid box keeps its destructive edge and draws the focus ring over
+ * the halo. `label` is the input's name when no `FormField` names it. A consumer's `onChange`,
+ * `onKeyDown` (but for the Escape that clears) and `onCompositionEnd` run before the field's own.
  */
 export function SearchField({
     value,
@@ -76,6 +94,7 @@ export function SearchField({
     label,
     icon,
     disabled = false,
+    readOnly = false,
     className,
     style,
     onChange,
@@ -92,7 +111,12 @@ export function SearchField({
         onChange: onValueChange,
     });
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const boxRef = useRef<HTMLDivElement | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    // The text the search waiting for the debounce will run.
+    const pending = useRef<string | undefined>(undefined);
+    // The Escape the guard took to clear the field, so the box stops it there.
+    const took = useRef<Event | null>(null);
     const composing = useRef(false);
     // Read when the timer fires, so a search waiting for the debounce reaches the latest handler.
     const latestSearch = useRef(onSearch);
@@ -104,19 +128,33 @@ export function SearchField({
     const invalid = rest['aria-invalid'];
     const isInvalid = invalid !== undefined && String(invalid) !== 'false';
     const hasText = current !== '';
+    const canClear = hasText && !disabled && !readOnly;
 
     const cancel = () => {
         clearTimeout(timer.current);
         timer.current = undefined;
+        pending.current = undefined;
     };
+    // A search that waits for the debounce runs the text it was scheduled with. Once the field
+    // shows another text (the page reset it) or is out of use, that search is dropped.
+    useEffect(() => {
+        if (timer.current === undefined) return;
+        if (disabled || readOnly || pending.current !== current) {
+            clearTimeout(timer.current);
+            timer.current = undefined;
+            pending.current = undefined;
+        }
+    });
     const searchNow = (query: string) => {
         cancel();
         latestSearch.current?.(query);
     };
     const schedule = (query: string) => {
         cancel();
+        pending.current = query;
         timer.current = setTimeout(() => {
             timer.current = undefined;
+            pending.current = undefined;
             latestSearch.current?.(query);
         }, debounce);
     };
@@ -144,12 +182,21 @@ export function SearchField({
         onKeyDown?.(event);
         const native = event.nativeEvent;
         if (native.isComposing || native.keyCode === 229 || event.repeat) return;
-        if (event.key === 'Enter') {
-            searchNow(event.currentTarget.value);
-        } else if (event.key === 'Escape' && event.currentTarget.value !== '') {
-            event.preventDefault();
+        if (event.key === 'Enter') searchNow(event.currentTarget.value);
+    };
+    // Escape is taken on `window`, ahead of the layers, wherever it lands in the box.
+    useEscapeGuard(boxRef, canClear, (event) => {
+        took.current = event;
+        clear();
+        if (event.target !== inputRef.current) inputRef.current?.focus();
+    });
+    const handleBoxKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        const native = event.nativeEvent;
+        if (
+            native === took.current ||
+            (event.key === 'Escape' && event.repeat && native.defaultPrevented)
+        ) {
             event.stopPropagation();
-            clear();
         }
     };
     const handleClear = () => {
@@ -159,6 +206,7 @@ export function SearchField({
 
     return (
         <div
+            ref={boxRef}
             data-slot="search-field"
             aria-invalid={invalid}
             data-disabled={disabled ? '' : undefined}
@@ -169,6 +217,7 @@ export function SearchField({
                 disabled && SEARCH_FIELD_BOX_DISABLED,
                 className,
             )}
+            onKeyDown={handleBoxKeyDown}
         >
             <span data-slot="search-field-icon" aria-hidden="true" className={SEARCH_FIELD_ICON}>
                 {icon ?? <SearchIcon />}
@@ -184,13 +233,14 @@ export function SearchField({
                 type="search"
                 value={current}
                 disabled={disabled}
+                readOnly={readOnly}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
                 className={SEARCH_FIELD_INPUT}
             />
-            {hasText && !disabled ? (
+            {canClear ? (
                 <button
                     data-slot="search-field-clear"
                     data-variant="ghost"

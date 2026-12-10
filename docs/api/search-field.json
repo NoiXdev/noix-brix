@@ -61,7 +61,16 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Fades the field and takes it out of use.",
+            "description": "Fades the field and takes it out of use; a search waiting for the debounce is dropped.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The text can be read and searched on Enter but not changed: no clear button, and Escape is left to whatever holds the field. A search waiting for the debounce is dropped.",
             "kind": "prop",
             "source": "brix"
           }
@@ -106,6 +115,33 @@
         "description": "A search input in a field box, with a clear button and a debounced search.",
         "domTarget": null,
         "props": [
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the field and takes it out of use; a search waiting for the debounce is dropped.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The text shown while the field is empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readOnly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The text can be read and searched on Enter but not changed: no clear button, and Escape is left to whatever holds the field. A search waiting for the debounce is dropped.",
+            "kind": "prop",
+            "source": "brix"
+          },
           {
             "name": "value",
             "type": "string",

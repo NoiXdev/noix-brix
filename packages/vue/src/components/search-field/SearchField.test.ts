@@ -208,15 +208,114 @@ describe('SearchField', () => {
         expect(box.attributes('id')).toBeUndefined();
     });
 
-    it('keeps the invalid edge under focus', () => {
-        const invalid = mount(SearchField, { attrs: { 'aria-invalid': 'true' } });
-        const box = invalid.get('[data-slot="search-field"]');
-        expect(box.classes()).toContain('aria-invalid:border-destructive');
-        expect(box.classes()).not.toContain('focus-within:border-ring');
-        const valid = mount(SearchField);
-        expect(valid.get('[data-slot="search-field"]').classes()).toContain(
-            'focus-within:border-ring',
+    /** A field whose props the case changes, with every search it emits recorded. */
+    function live(start: Record<string, unknown> = {}) {
+        const searches: string[] = [];
+        const props = ref<Record<string, unknown>>({ modelValue: '', ...start });
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(SearchField, {
+                        label: 'Search parts',
+                        'onUpdate:modelValue': (next: string) =>
+                            (props.value = { ...props.value, modelValue: next }),
+                        onSearch: (query: string) => searches.push(query),
+                        ...props.value,
+                    }),
+            }),
+            { attachTo: document.body },
         );
+        const input = wrapper.get('input').element as HTMLInputElement;
+        const set = async (next: Record<string, unknown>) => {
+            props.value = { ...props.value, ...next };
+            await nextTick();
+        };
+        return { wrapper, input, searches, set };
+    }
+
+    it('drops a pending search when the text is changed from outside', async () => {
+        const { input, searches, set } = live();
+        await type(input, 'brake');
+        await set({ modelValue: '' });
+        vi.advanceTimersByTime(500);
+        expect(searches).toEqual([]);
+    });
+
+    it('drops a pending search when the field is disabled', async () => {
+        const { input, searches, set } = live();
+        await type(input, 'brake');
+        await set({ disabled: true });
+        vi.advanceTimersByTime(500);
+        expect(searches).toEqual([]);
+    });
+
+    it('drops a pending search when the field turns read-only', async () => {
+        const { input, searches, set } = live();
+        await type(input, 'brake');
+        await set({ readonly: true });
+        vi.advanceTimersByTime(500);
+        expect(searches).toEqual([]);
+    });
+
+    it('drops a pending search when it is unmounted', async () => {
+        const { wrapper, input, searches } = live();
+        await type(input, 'brake');
+        expect(vi.getTimerCount()).toBe(1);
+        wrapper.unmount();
+        // Vue drops an emit from an unmounted component, so the timer itself is what is held.
+        expect(vi.getTimerCount()).toBe(0);
+        vi.advanceTimersByTime(500);
+        expect(searches).toEqual([]);
+    });
+
+    it('keeps a pending search while the text is its own', async () => {
+        const { input, searches, set } = live();
+        await type(input, 'brake');
+        await set({ placeholder: 'Search parts' });
+        vi.advanceTimersByTime(250);
+        expect(searches).toEqual(['brake']);
+    });
+
+    it('cannot be cleared while read-only, and still searches on Enter', async () => {
+        const { wrapper, input, searches } = live({ modelValue: 'brake', readonly: true });
+        await nextTick();
+        expect(input.readOnly).toBe(true);
+        expect(wrapper.find('[data-slot="search-field-clear"]').exists()).toBe(false);
+        const escape = key(input, { key: 'Escape' });
+        await nextTick();
+        expect(escape.defaultPrevented).toBe(false);
+        expect(input.value).toBe('brake');
+        key(input, { key: 'Enter' });
+        expect(searches).toEqual(['brake']);
+    });
+
+    it('searches once, later, with no debounce', async () => {
+        const { input, searches } = live({ debounce: 0 });
+        await type(input, 'b');
+        await type(input, 'br');
+        expect(searches).toEqual([]);
+        vi.advanceTimersByTime(0);
+        expect(searches).toEqual(['br']);
+    });
+
+    it('waits for the composition to end before it searches', async () => {
+        const { input, searches } = live();
+        input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+        input.value = 'ké';
+        input.dispatchEvent(
+            new InputEvent('input', {
+                bubbles: true,
+                isComposing: true,
+                inputType: 'insertCompositionText',
+            }),
+        );
+        await nextTick();
+        vi.advanceTimersByTime(500);
+        expect(searches).toEqual([]);
+        input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+        await nextTick();
+        vi.advanceTimersByTime(250);
+        expect(searches).toEqual(['ké']);
     });
 
     it('fades and stops while disabled', async () => {

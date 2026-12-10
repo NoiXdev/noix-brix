@@ -2464,14 +2464,22 @@ Listed only so this file is not read as the whole picture.
 
 - **Seen in no browser.** The work was done without one: the focus ring behind `focus-within:`, the
   dark fill, the hidden native cancel glyph and the clear button's size are read from the class
-  strings and the suites, not looked at. The cascade of `aria-invalid:` over `focus-within:` was
-  not compiled either; the invalid edge survives focus by construction (the focus edge is not
-  drawn on an invalid box), the halo over the focus ring is `Input`'s own order.
+  strings and the suites, not looked at. The cascade of an invalid box under focus is compiled
+  (`searchFieldCascade.test`), not seen: the edge and the ring win in both rule orders. `Input` and
+  `Combobox` still lose their focus ring to the halo there, which is a missing focus indicator, not
+  an ordering detail.
+- **The React field takes the Escape that clears before every handler** (a capture-phase listener
+  on `window`, `search-field/useEscapeGuard.ts`), so a consumer's `onKeyDown` sees it cancelled and
+  after the clear. Its shape is the search-select family's guard on its own branch; a merge folds
+  the two into one.
+- **A field with no `label`, no `FormField` and no placeholder has no name**, and nothing warns.
+- **`debounce={0}` is still asynchronous** (a zero timeout): the search follows the key, not with it.
 - **Enter is not stopped.** In a form, Enter in the field searches at once and the browser still
   submits the form, as it does from any text field; a caller that does not want the submit
   prevents it in its own `keydown` handler, which runs first.
-- **A held Escape** clears the text on its first event and ignores the repeats, so a repeat reaches
-  whatever holds the field: holding Escape in a dialog clears the field and then closes the dialog.
+- **A held Escape is one press**: the field cancels the repeats of the Escape that cleared it until
+  the key goes up, so holding it in a dialog clears the field and leaves the dialog open. A held
+  Escape that starts on an empty field is the layer's.
 - **The React field searches a composed text on `compositionend`**, the Vue one on the `input` its
   text model dispatches after it; both were driven with synthetic events only.
 

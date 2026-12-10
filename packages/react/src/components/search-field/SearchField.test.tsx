@@ -203,15 +203,79 @@ describe('SearchField', () => {
         expect(box.getAttribute('id')).toBeNull();
     });
 
-    it('keeps the invalid edge under focus', () => {
-        const { container, rerender } = render(<SearchField aria-invalid="true" />);
-        const box = slot(container, 'search-field')!;
-        expect(box.classList.contains('aria-invalid:border-destructive')).toBe(true);
-        expect(box.classList.contains('focus-within:border-ring')).toBe(false);
-        rerender(<SearchField />);
-        expect(
-            slot(container, 'search-field')!.classList.contains('focus-within:border-ring'),
-        ).toBe(true);
+    /** A field whose props the case changes, with every search it asks for recorded. */
+    function Live(props: Partial<Parameters<typeof SearchField>[0]> & { refuse?: boolean }) {
+        const { refuse, ...rest } = props;
+        const [text, setText] = useState(String(props.value ?? ''));
+        return (
+            <SearchField
+                label="Search parts"
+                onSearch={(query) => searches.push(query)}
+                {...rest}
+                value={refuse ? String(props.value ?? '') : text}
+                onValueChange={setText}
+            />
+        );
+    }
+
+    it('drops a pending search when the text is changed from outside', () => {
+        const { container, rerender } = render(<Live value="" refuse />);
+        fireEvent.change(input(container), { target: { value: 'brake' } });
+        rerender(<Live value="" refuse />);
+        act(() => void vi.advanceTimersByTime(500));
+        expect(searches).toEqual([]);
+    });
+
+    it('drops a pending search when the field is disabled', () => {
+        const { container, rerender } = render(<Live />);
+        fireEvent.change(input(container), { target: { value: 'brake' } });
+        rerender(<Live disabled />);
+        act(() => void vi.advanceTimersByTime(500));
+        expect(searches).toEqual([]);
+    });
+
+    it('drops a pending search when the field turns read-only', () => {
+        const { container, rerender } = render(<Live />);
+        fireEvent.change(input(container), { target: { value: 'brake' } });
+        rerender(<Live readOnly />);
+        act(() => void vi.advanceTimersByTime(500));
+        expect(searches).toEqual([]);
+    });
+
+    it('drops a pending search when it is unmounted', () => {
+        const { container, unmount } = render(<Live />);
+        fireEvent.change(input(container), { target: { value: 'brake' } });
+        unmount();
+        act(() => void vi.advanceTimersByTime(500));
+        expect(searches).toEqual([]);
+    });
+
+    it('keeps a pending search while the text is its own', () => {
+        const { container, rerender } = render(<Live />);
+        fireEvent.change(input(container), { target: { value: 'brake' } });
+        rerender(<Live placeholder="Search parts" />);
+        act(() => void vi.advanceTimersByTime(250));
+        expect(searches).toEqual(['brake']);
+    });
+
+    it('cannot be cleared while read-only, and still searches on Enter', () => {
+        const { container } = render(<Live value="brake" readOnly />);
+        const field = input(container);
+        expect(field.readOnly).toBe(true);
+        expect(slot(container, 'search-field-clear')).toBeNull();
+        expect(fireEvent.keyDown(field, { key: 'Escape' })).toBe(true);
+        expect(field.value).toBe('brake');
+        fireEvent.keyDown(field, { key: 'Enter' });
+        expect(searches).toEqual(['brake']);
+    });
+
+    it('searches once, later, with no debounce', () => {
+        const { container } = render(<Live debounce={0} />);
+        fireEvent.change(input(container), { target: { value: 'b' } });
+        fireEvent.change(input(container), { target: { value: 'br' } });
+        expect(searches).toEqual([]);
+        act(() => void vi.advanceTimersByTime(0));
+        expect(searches).toEqual(['br']);
     });
 
     it('fades and stops while disabled', () => {
@@ -242,11 +306,24 @@ describe('SearchField', () => {
             <SearchField
                 defaultValue="chain"
                 onKeyDown={(event) => order.push(`consumer ${String(event.defaultPrevented)}`)}
-                onSearch={() => order.push('search')}
+                onSearch={(query) => order.push(`search ${query}`)}
+            />,
+        );
+        fireEvent.keyDown(input(container), { key: 'Enter' });
+        expect(order).toEqual(['consumer false', 'search chain']);
+    });
+
+    it("takes an Escape that clears before every handler, a consumer's included", () => {
+        const order: string[] = [];
+        const { container } = render(
+            <SearchField
+                defaultValue="chain"
+                onKeyDown={(event) => order.push(`consumer ${String(event.defaultPrevented)}`)}
+                onSearch={(query) => order.push(`search '${query}'`)}
             />,
         );
         fireEvent.keyDown(input(container), { key: 'Escape' });
-        expect(order).toEqual(['consumer false', 'search']);
+        expect(order).toEqual(["search ''", 'consumer true']);
     });
 
     it('draws a glyph of the caller in place of the magnifier', () => {
