@@ -3,6 +3,7 @@ import {
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
+    dragCopyOf,
     formatLabel,
     isHeldCarryKey,
     placeCarried,
@@ -13,7 +14,13 @@ import {
     type DragTarget,
 } from '@noix-dev/brix-core';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { ComponentPropsWithRef, KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import type {
+    ComponentPropsWithRef,
+    KeyboardEvent,
+    MouseEvent,
+    PointerEvent as ReactPointerEvent,
+    ReactNode,
+} from 'react';
 import { useUiLabels } from '../../labels';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
@@ -84,6 +91,8 @@ export type BoardProps<C extends BoardCard> = Omit<
 
 /** Appended to a line that is the same as the last one, so the live region still changes. */
 const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+/** How long a pointer rests on one target before its place is said. */
+const POINTER_REST_MS = 300;
 const ARROWS = new Set<string>(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const NO_IDS: string[] = [];
 
@@ -150,15 +159,19 @@ const countText = (count: number, limit: number | undefined) =>
  * Escape puts it back and is consumed, and Enter at rest is the card's own action
  * (`onCardOpen`, also on a press).
  *
- * A pointer drags a card by its handle (core's `createPointerDrag`, ADR 0028), within its column
- * and across the open ones: a mouse or a pen after 4px of travel, a finger after a 250 ms press
- * held still, so the board still scrolls under a finger. The card stays where it was as a ghost at
- * 40%, a copy drawn as the lifted card follows the pointer, and a dashed `--primary` slot opens
- * where it would land; the drop lands there and asks `onMove` as a keyboard drop does, and the
- * board scrolls near its edge. The drag is the same carry as the keyboard's, said in the same
- * words, with the focus on the handle. Escape, a release out of reach and the drag being cut off
- * put the card back; Escape is consumed, so the next one is a surrounding dialog's. A press on the
- * handle that does not move is a press, as it was; the click a drop's release fires is swallowed.
+ * A pointer drags a card by pressing anywhere on it but a control the caller put in it (core's
+ * `createPointerDrag`, ADR 0028), within its column and across the open ones: a mouse or a pen
+ * after 4px of travel, a finger after a 250 ms press held still, so a finger swiping over the cards
+ * still scrolls. No drag starts while a move waits for `onMove`'s answer. The card stays where it
+ * was as a ghost at 40%, a copy of it (a clone: `renderCard` is not called a second time) follows
+ * the pointer, and a dashed `--primary` slot opens where it would land, while the counts, the
+ * over-limit line and the edge read as they would with the card there; the drop lands there and
+ * asks `onMove` as a keyboard drop does, and the board scrolls near its edge. The drag is the same
+ * carry as the keyboard's, said in the same words, with the focus on the grip or the card, where
+ * the press began; a place is said once the pointer has rested on it for 300 ms. Escape, a release
+ * out of reach and the drag being cut off put the card back; Escape is consumed, so the next one is
+ * a surrounding dialog's. A press that does not move is a press, as it was (the card opens, the
+ * grip picks it up); the click a drop's release fires is swallowed.
  *
  * Every card also draws a handle, a button named "Move <card>" that is not a tab stop: a press or
  * Space or Enter on it picks the card up and drops it, so a screen reader in browse mode or on a
@@ -323,11 +336,6 @@ export function Board<C extends BoardCard>({
             ? formatLabel(labels.boardCount, { count })
             : formatLabel(labels.boardCountLimit, { count, limit });
     };
-    const overBy = (columnIndex: number) => {
-        const limit = columns[columnIndex]!.limit;
-        const count = layout[columnIndex]!.length;
-        return limit !== undefined && count > limit ? count - limit : 0;
-    };
 
     const isStop = (columnIndex: number, card: C, index: number) => {
         const inColumn = layout[columnIndex]!;
@@ -382,20 +390,29 @@ export function Board<C extends BoardCard>({
         sayMove(target.column, target.index, next[target.column]!.length);
     }
 
-    /** Says where a carried card is now, and that its column is past its limit if it is. */
-    function sayMove(columnIndex: number, index: number, count: number): void {
+    /** Where a carried card is now, and that its column is past its limit if it is. */
+    function moveLine(columnIndex: number, index: number, count: number): string {
         const column = columns[columnIndex]!;
         const line = formatLabel(labels.boardMovedTo, {
             column: column.title,
             position: index + 1,
             count,
         });
-        say(
-            column.limit !== undefined && count > column.limit
-                ? `${line} ${formatLabel(labels.boardOverLimitMove, { column: column.title, limit: column.limit })}`
-                : line,
-        );
+        return column.limit !== undefined && count > column.limit
+            ? `${line} ${formatLabel(labels.boardOverLimitMove, { column: column.title, limit: column.limit })}`
+            : line;
     }
+    function sayMove(columnIndex: number, index: number, count: number): void {
+        say(moveLine(columnIndex, index, count));
+    }
+
+    /** A pointer's place, said once it has rested on it; a new place, a drop or a cancel drops it. */
+    const restTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const sayAtRest = (text: string) => {
+        clearTimeout(restTimer.current);
+        restTimer.current = setTimeout(() => say(text), POINTER_REST_MS);
+    };
+    useEffect(() => () => clearTimeout(restTimer.current), []);
 
     /** The cancelled line, naming the card's column in the caller's data, or the one it left. */
     const cancelledLine = (current: Carry) => {
@@ -409,6 +426,7 @@ export function Board<C extends BoardCard>({
 
     async function drop(current: Carry, focus: boolean): Promise<void> {
         if (carriedCard === undefined) return;
+        clearTimeout(restTimer.current);
         setCarry(null);
         // The columns the carry drops, from the caller's current cards.
         const shown = placedFor(current);
@@ -459,6 +477,7 @@ export function Board<C extends BoardCard>({
     }
 
     function cancel(current: Carry, focus: boolean): void {
+        clearTimeout(restTimer.current);
         setCarry(null);
         // A pointer drag ends with it; the engine's own outcome then finds no carry to end.
         if (current.by === 'pointer') dragRef.current?.cancel();
@@ -634,7 +653,8 @@ export function Board<C extends BoardCard>({
     }
     useLayoutEffect(() => {
         if (lostIn === null) return;
-        // A pointer drag ends with it.
+        // A pointer drag ends with it, and a place it was about to say is not said.
+        clearTimeout(restTimer.current);
         dragRef.current?.cancel();
         const lost = document.activeElement;
         if (lost !== null && lost !== document.body && lost.isConnected) return;
@@ -660,15 +680,37 @@ export function Board<C extends BoardCard>({
             place: carryPlaceOfTarget(others, target, idOf),
         });
         const columnIndex = columns.findIndex((column) => column.id === target.container);
-        if (columnIndex >= 0) sayMove(columnIndex, target.index, others.length + 1);
+        if (columnIndex >= 0) sayAtRest(moveLine(columnIndex, target.index, others.length + 1));
     };
 
-    /** A pointer drag has begun: it picks the card up, as Space on the handle does. */
+    /** Where the press that may become a drag began: on the grip, or anywhere else on the card. */
+    const pressedVia = useRef<'card' | 'handle'>('card');
+
+    /**
+     * A press anywhere on a card may become a drag (the card is its own handle, as the approved
+     * page draws it), unless a move is waiting for its answer or the press is on a control the
+     * caller put in the card; the grip is the family's own and starts one.
+     */
+    function onCardPointerDown(event: ReactPointerEvent<HTMLLIElement>, card: C): void {
+        if (pending !== null) return;
+        const target = event.target instanceof Element ? event.target : null;
+        const control = target?.closest(CONTROLS) ?? null;
+        const own = control === null || control === event.currentTarget;
+        if (!own && !isHandle(control)) return;
+        pressedVia.current = own ? 'card' : 'handle';
+        drag.press(event, card.id);
+    }
+
+    /**
+     * A pointer drag has begun: it picks the card up, as Space does, and the focus goes where the
+     * press began: the grip, or the card.
+     */
     const pickUpByPointer = (state: DragState) => {
         const card = cards.find((entry) => entry.id === state.id);
         if (card === undefined) return;
         if (carryRef.current !== null) cancel(carryRef.current, false);
-        lift(card, 'handle', 'pointer');
+        const via = pressedVia.current;
+        lift(card, via, 'pointer');
         const current = carryRef.current as Carry | null;
         const target = state.target;
         // The first move may already be past a neighbour, or in another column.
@@ -679,8 +721,8 @@ export function Board<C extends BoardCard>({
         ) {
             followPointer(current, target);
         }
-        const handle = handleOf(card.id);
-        if (handle !== null && document.activeElement !== handle) handle.focus();
+        const element = via === 'handle' ? handleOf(card.id) : cardOf(card.id);
+        if (element !== null && document.activeElement !== element) element.focus();
     };
 
     /** Set when the slot has moved: the engine measures the cards again once it is drawn. */
@@ -741,6 +783,20 @@ export function Board<C extends BoardCard>({
     }, [cards]);
 
     const pointerDragging = carry?.by === 'pointer' && drag.state.phase === 'dragging';
+    /**
+     * The columns the counts read: as the cards are, but while a pointer drags over a column, as
+     * the keyboard's preview reads them (the card counted where it would land), so the count, the
+     * over-limit line and the edge warn before the drop, as they do for a carry.
+     */
+    const counted: C[][] =
+        carry?.by === 'pointer' && carriedCard !== undefined && drag.state.target !== null
+            ? placedFor(carry)
+            : layout;
+    const overBy = (columnIndex: number) => {
+        const limit = columns[columnIndex]!.limit;
+        const count = counted[columnIndex]!.length;
+        return limit !== undefined && count > limit ? count - limit : 0;
+    };
     const draggedCard = pointerDragging ? carriedCard : undefined;
     const target = drag.state.target;
     /** Where the slot opens: a column, and the card it lands before (`null`: the column's end). */
@@ -750,17 +806,31 @@ export function Board<C extends BoardCard>({
     const slotIn = (columnId: string, before: string | null) =>
         slot !== null && slot.container === columnId && slot.before === before;
     // The copy under the pointer: the card's rect at the press, moved by the pointer's travel.
+    // A scroll re-measures and publishes a new state with the same origin and travel, so the
+    // copy is placed again on every state, and follows the scroll as the cards under it move.
     const copy = useRef<HTMLDivElement | null>(null);
-    const { origin, translate } = drag.state;
+    const dragState = drag.state;
     useLayoutEffect(() => {
         const element = copy.current;
         const anchor = root.current;
+        const { origin, translate } = dragState;
         if (element === null || anchor === null || origin === null) return;
         const box = anchor.getBoundingClientRect();
         element.style.left = `${origin.left - box.left + anchor.scrollLeft + translate.x}px`;
         element.style.top = `${origin.top - box.top + anchor.scrollTop + translate.y}px`;
         element.style.width = `${origin.width}px`;
-    }, [origin, translate, pointerDragging]);
+        element.style.height = `${origin.height}px`;
+    }, [dragState, pointerDragging]);
+    // The copy's content: the dragged card's own, cloned once when the drag begins.
+    const copyBody = useRef<HTMLDivElement | null>(null);
+    const draggedId = pointerDragging ? (carry?.id ?? null) : null;
+    useLayoutEffect(() => {
+        const source = draggedId === null ? null : cardOf(draggedId)?.lastElementChild;
+        if (source && copyBody.current !== null) {
+            copyBody.current.replaceChildren(...dragCopyOf(source).childNodes);
+        }
+        // `cardOf` reads the rendered board; only a new drag clones again.
+    }, [draggedId]);
 
     return (
         <div
@@ -775,6 +845,7 @@ export function Board<C extends BoardCard>({
         >
             {columns.map((column, columnIndex) => {
                 const count = layout[columnIndex]!.length;
+                const shownCount = counted[columnIndex]!.length;
                 if (folded[columnIndex]) {
                     return (
                         <button
@@ -785,7 +856,7 @@ export function Board<C extends BoardCard>({
                             aria-expanded="false"
                             aria-label={formatLabel(labels.boardCollapsed, {
                                 column: column.title,
-                                count: countName(count, column.limit),
+                                count: countName(shownCount, column.limit),
                             })}
                             className={BOARD_COLLAPSED}
                             onClick={() => unfold(column)}
@@ -794,7 +865,7 @@ export function Board<C extends BoardCard>({
                                 data-slot="board-count"
                                 className={cn(BOARD_COUNT, stateToneClasses.neutral)}
                             >
-                                {countText(count, column.limit)}
+                                {countText(shownCount, column.limit)}
                             </span>
                             <span className={BOARD_COLLAPSED_TITLE}>{column.title}</span>
                         </button>
@@ -828,8 +899,12 @@ export function Board<C extends BoardCard>({
                                     over > 0 ? stateToneClasses.warning : stateToneClasses.neutral,
                                 )}
                             >
-                                <span aria-hidden="true">{countText(count, column.limit)}</span>
-                                <span className="sr-only">{countName(count, column.limit)}</span>
+                                <span aria-hidden="true">
+                                    {countText(shownCount, column.limit)}
+                                </span>
+                                <span className="sr-only">
+                                    {countName(shownCount, column.limit)}
+                                </span>
                             </span>
                         </header>
                         {over > 0 ? (
@@ -884,6 +959,9 @@ export function Board<C extends BoardCard>({
                                                     )
                                                 }
                                                 onBlur={() => onCardBlur(card)}
+                                                onPointerDown={(event) =>
+                                                    onCardPointerDown(event, card)
+                                                }
                                             >
                                                 <button
                                                     type="button"
@@ -895,9 +973,6 @@ export function Board<C extends BoardCard>({
                                                     aria-describedby={`${uid}-instructions`}
                                                     aria-pressed={lifted ? 'true' : 'false'}
                                                     className={BOARD_HANDLE}
-                                                    onPointerDown={(event) =>
-                                                        drag.press(event, card.id)
-                                                    }
                                                 >
                                                     <GripVerticalIcon />
                                                 </button>
@@ -969,19 +1044,7 @@ export function Board<C extends BoardCard>({
                     <span className={BOARD_HANDLE}>
                         <GripVerticalIcon />
                     </span>
-                    <div className={BOARD_CARD_CONTENT}>
-                        {renderCard
-                            ? renderCard(draggedCard, {
-                                  column: columns.find(
-                                      (column) => column.id === draggedCard.columnId,
-                                  )!,
-                                  index: cards
-                                      .filter((card) => card.columnId === draggedCard.columnId)
-                                      .indexOf(draggedCard),
-                                  lifted: true,
-                              })
-                            : draggedCard.label}
-                    </div>
+                    <div ref={copyBody} className={BOARD_CARD_CONTENT} />
                 </div>
             ) : null}
             <span id={`${uid}-instructions`} className="sr-only">

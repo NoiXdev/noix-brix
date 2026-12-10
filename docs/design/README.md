@@ -3677,17 +3677,19 @@ express are in `docs/residuals.md`.
 
 **Where it departs from the mockup and from the brief.**
 
-- **Pointer dragging is built by the grip** (core's engine, ADR 0028), with the page's picture:
-  the dragged card stays as a 40% ghost, a copy drawn as the lifted card (its 2px edge, turn and
-  shadow) follows the pointer, and the dashed `--primary` slot, at least 66px and as tall as the
-  card, opens where it lands, in place of an empty column's line. The counts do not change until
-  the drop, as the page draws "5 / 4" under a slot. The grip, not the card, takes `cursor-grab`
-  (the page put it on the whole card): the drag is by the grip, and a press on the card opens it.
+- **Pointer dragging takes the whole card, as the page draws it** (core's engine, ADR 0028):
+  `cursor-grab` and `touch-manipulation` on the card, a press anywhere but on a caller's control
+  starts the drag (the grip too), and a still press opens it. The dragged card stays as a 40%
+  ghost, a copy drawn as the lifted card (its 2px edge, turn and shadow) follows the pointer, and
+  the dashed `--primary` slot, at least 66px and as tall as the card, opens where it lands, in
+  place of an empty column's line. While the card is over a column, the count, the over-limit line
+  and the edge read as with the card there (the keyboard's preview), so the source column counts
+  one less, where the page draws "Waiting" at 3.
   A carry by keyboard still moves the card itself, lifted, into its new place, which the page did
   not draw (its "Not shown" line).
 - **A press on a card opens it**, as Enter does (`open` / `onCardOpen`), and a press on the carried
   card drops it. The brief names Enter only; a pointer user opens a card this way and drags it by
-  its grip.
+  the card or its grip.
 - **Enter drops a carried card as Space does**, as in the sortable list.
 - **The collapse button comes after the cards in the DOM**, placed at the header's end
   (`absolute end-2.5 top-2.5`, with `pe-8` kept free in the header), so the tab order is the card

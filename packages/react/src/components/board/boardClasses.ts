@@ -34,9 +34,14 @@ export const BOARD_OVER_LIMIT = '-mt-1 px-1 text-xs font-semibold text-warning-o
 
 export const BOARD_LIST = 'grid gap-2';
 
-/** The family's card shell, its handle and the caller's content, with the recipe's focus ring. */
+/**
+ * The family's card shell, its handle and the caller's content, with the recipe's focus ring. The
+ * card is its own pointer handle, as the approved page draws it: the grab cursor, and
+ * `touch-action: manipulation`, so a finger swiping over cards still scrolls and only a press held
+ * still for 250 ms drags (ADR 0028).
+ */
 export const BOARD_CARD =
-    'flex items-start gap-1 rounded-[10px] bg-card px-3 py-2.5 text-[13px] text-card-foreground ring-1 ring-foreground/10 shadow-[0_1px_2px_color-mix(in_oklab,var(--foreground)_6%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+    'flex items-start gap-1 cursor-grab touch-manipulation rounded-[10px] bg-card px-3 py-2.5 text-[13px] text-card-foreground ring-1 ring-foreground/10 shadow-[0_1px_2px_color-mix(in_oklab,var(--foreground)_6%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 /** The caller's content beside the handle. */
 export const BOARD_CARD_CONTENT = 'grid min-w-0 flex-1 gap-1.5';

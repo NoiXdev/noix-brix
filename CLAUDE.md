@@ -471,10 +471,10 @@ holds; those entries name the family as a site.
 **Two pairs arrived with the board**, the sixty-second and sixty-third of `pairs`, both
 on a column's tray, a 40% `--muted` wash over the page, and both enforced at 4.5:1: the refusal line,
 `--destructive`, which reads 4.74 at worst (kingfisher light), and the over-limit line,
-`--warning-on-wash`, which reads 7.67 at worst (noix light). Three of the board's grounds are not
+`--warning-on-wash`, which reads 7.67 at worst (noix light). Four of the board's grounds are not
 entries, because the gate has no shape for them: the over-limit count is a wash over a wash, and the
-tray's warning edge and a card's ring are read against the tray, which an indicator's bare
-`against` cannot name (`docs/residuals.md`).
+tray's warning edge, a card's ring and a pointer drag's dashed `--primary` slot are read against the
+tray, which an indicator's bare `against` cannot name (`docs/residuals.md`).
 
 **Four pairs arrived with the file and time additions**, the sixty-fourth to the sixty-seventh of
 `pairs`, all enforced at 4.5:1: the dropzone's headline, `--foreground` on a 50% `--muted` wash

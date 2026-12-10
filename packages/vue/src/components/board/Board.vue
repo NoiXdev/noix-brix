@@ -4,6 +4,7 @@ import {
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
+    dragCopyOf,
     formatLabel,
     isHeldCarryKey,
     placeCarried,
@@ -61,15 +62,19 @@ import type { BoardCard, BoardColumn, BoardMove, BoardMoveAnswer } from './types
  * Escape puts it back and is consumed, and Enter at rest is the card's own action (`open`, also
  * on a press).
  *
- * A pointer drags a card by its handle (core's `createPointerDrag`, ADR 0028), within its column
- * and across the open ones: a mouse or a pen after 4px of travel, a finger after a 250 ms press
- * held still, so the board still scrolls under a finger. The card stays where it was as a ghost at
- * 40%, a copy drawn as the lifted card follows the pointer, and a dashed `--primary` slot opens
- * where it would land; the drop lands there and asks `onMove` as a keyboard drop does, and the
- * board scrolls near its edge. The drag is the same carry as the keyboard's, said in the same
- * words, with the focus on the handle. Escape, a release out of reach and the drag being cut off
- * put the card back; Escape is consumed, so the next one is a surrounding dialog's. A press on the
- * handle that does not move is a press, as it was; the click a drop's release fires is swallowed.
+ * A pointer drags a card by pressing anywhere on it but a control the caller put in it (core's
+ * `createPointerDrag`, ADR 0028), within its column and across the open ones: a mouse or a pen
+ * after 4px of travel, a finger after a 250 ms press held still, so a finger swiping over the cards
+ * still scrolls. No drag starts while a move waits for `onMove`'s answer. The card stays where it
+ * was as a ghost at 40%, a copy of it (a clone: the slot is not drawn a second time) follows the
+ * pointer, and a dashed `--primary` slot opens where it would land, while the counts, the
+ * over-limit line and the edge read as they would with the card there; the drop lands there and
+ * asks `onMove` as a keyboard drop does, and the board scrolls near its edge. The drag is the same
+ * carry as the keyboard's, said in the same words, with the focus on the grip or the card, where
+ * the press began; a place is said once the pointer has rested on it for 300 ms. Escape, a release
+ * out of reach and the drag being cut off put the card back; Escape is consumed, so the next one is
+ * a surrounding dialog's. A press that does not move is a press, as it was (the card opens, the
+ * grip picks it up); the click a drop's release fires is swallowed.
  *
  * Every card also draws a handle, a button named "Move <card>" that is not a tab stop: a press or
  * Space or Enter on it picks the card up and drops it, so a screen reader in browse mode or on a
@@ -185,6 +190,17 @@ const layout = computed<Layout>(() =>
     carry.value?.by === 'pointer' ? layoutOf(props.cards) : placed.value,
 );
 
+/**
+ * The columns the counts read: as the cards are, but while a pointer drags over a column, as the
+ * keyboard's preview reads them (the card counted where it would land), so the count, the
+ * over-limit line and the edge warn before the drop, as they do for a carry.
+ */
+const counted = computed<Layout>(() =>
+    carry.value?.by === 'pointer' && drag.state.value.target === null
+        ? layoutOf(props.cards)
+        : placed.value,
+);
+
 function positionOf(shown: Layout, id: string): Position {
     for (let column = 0; column < shown.length; column++) {
         const index = shown[column]!.findIndex((card) => card.id === id);
@@ -229,6 +245,7 @@ watch(
         if (!gone || current === null) return;
         if (!props.cards.some((entry) => entry.id === current.id)) {
             carry.value = null;
+            clearTimeout(restTimer);
             if (current.by === 'pointer') drag.cancel();
             say(formatLabel(labels.value.boardRemoved, { card: current.label }));
         } else {
@@ -286,7 +303,7 @@ function countName(count: number, limit: number | undefined): string {
 
 const overBy = (columnIndex: number) => {
     const limit = props.columns[columnIndex]!.limit;
-    const count = layout.value[columnIndex]!.length;
+    const count = counted.value[columnIndex]!.length;
     return limit !== undefined && count > limit ? count - limit : 0;
 };
 
@@ -333,19 +350,29 @@ function carryBy(key: BoardKey): void {
     sayMove(target.column, target.index, next[target.column]!.length);
 }
 
-/** Says where a carried card is now, and that its column is past its limit if it is. */
-function sayMove(columnIndex: number, index: number, count: number): void {
+/** Where a carried card is now, and that its column is past its limit if it is. */
+function moveLine(columnIndex: number, index: number, count: number): string {
     const column = props.columns[columnIndex]!;
     const line = formatLabel(labels.value.boardMovedTo, {
         column: column.title,
         position: index + 1,
         count,
     });
-    say(
-        column.limit !== undefined && count > column.limit
-            ? `${line} ${formatLabel(labels.value.boardOverLimitMove, { column: column.title, limit: column.limit })}`
-            : line,
-    );
+    return column.limit !== undefined && count > column.limit
+        ? `${line} ${formatLabel(labels.value.boardOverLimitMove, { column: column.title, limit: column.limit })}`
+        : line;
+}
+function sayMove(columnIndex: number, index: number, count: number): void {
+    say(moveLine(columnIndex, index, count));
+}
+
+/** How long a pointer rests on one target before its place is said. */
+const POINTER_REST_MS = 300;
+let restTimer: ReturnType<typeof setTimeout> | undefined;
+/** Says a pointer's place once it has rested on it; a new place, a drop or a cancel drops it. */
+function sayAtRest(text: string): void {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(() => say(text), POINTER_REST_MS);
 }
 
 /** The column a card is in in the caller's data, as the board shows it at rest. */
@@ -355,6 +382,7 @@ async function drop(focus: boolean): Promise<void> {
     const current = carry.value;
     const found = carried.value;
     if (current === null || found === null) return;
+    clearTimeout(restTimer);
     // The columns the carry drops, from the caller's current cards.
     const shown = placed.value;
     carry.value = null;
@@ -420,6 +448,7 @@ function cancelledLine(current: { id: string; label: string; home: string }): st
 function cancel(focus: boolean): void {
     const current = carry.value;
     if (current === null) return;
+    clearTimeout(restTimer);
     carry.value = null;
     // A pointer drag ends with it; the engine's own outcome then finds no carry to end.
     if (current.by === 'pointer') drag.cancel();
@@ -625,6 +654,7 @@ watch(
 onBeforeUnmount(() => {
     guard.dispose();
     clearTimeout(refusalTimer);
+    clearTimeout(restTimer);
 });
 
 /** Whether two targets name the same place. */
@@ -635,14 +665,35 @@ const sameTarget = (a: DragTarget | null, b: DragTarget | null) =>
 const othersIn = (columnId: string, id: string) =>
     props.cards.filter((card) => card.columnId === columnId && card.id !== id);
 
-/** A pointer drag has begun: it picks the card up, as Space on the handle does. */
+/** Where the press that may become a drag began: on the grip, or anywhere else on the card. */
+let pressedVia: 'card' | 'handle' = 'card';
+
+/**
+ * A press anywhere on a card may become a drag (the card is its own handle, as the approved page
+ * draws it), unless a move is waiting for its answer or the press is on a control the caller put
+ * in the card; the grip is the family's own and starts one.
+ */
+function onCardPointerdown(event: PointerEvent, card: C): void {
+    if (pending.value !== null) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const control = target?.closest(CONTROLS) ?? null;
+    const own = control === null || control === event.currentTarget;
+    if (!own && !isHandle(control)) return;
+    pressedVia = own ? 'card' : 'handle';
+    drag.press(event, card.id);
+}
+
+/**
+ * A pointer drag has begun: it picks the card up, as Space does, and the focus goes where the
+ * press began: the grip, or the card.
+ */
 function pickUpByPointer(id: string, target: DragTarget | null): void {
     const card = props.cards.find((entry) => entry.id === id);
     if (card === undefined) return;
     if (carry.value !== null) cancel(false);
-    lift(card, 'handle', 'pointer');
-    const handle = handleOf(id);
-    if (handle !== null && document.activeElement !== handle) handle.focus();
+    lift(card, pressedVia, 'pointer');
+    const element = focusTarget(id, pressedVia);
+    if (element !== null && document.activeElement !== element) element.focus();
     // The first move may already be past a neighbour, or in another column.
     const home = carry.value?.place;
     if (target !== null && (target.container !== card.columnId || target.before !== home?.before)) {
@@ -661,7 +712,7 @@ function followPointer(id: string, target: DragTarget): void {
         place: carryPlaceOfTarget(others, target, idOf),
     };
     const columnIndex = props.columns.findIndex((column) => column.id === target.container);
-    if (columnIndex >= 0) sayMove(columnIndex, target.index, others.length + 1);
+    if (columnIndex >= 0) sayAtRest(moveLine(columnIndex, target.index, others.length + 1));
 }
 
 const drag = usePointerDrag(root, {
@@ -728,6 +779,19 @@ const slotStyle = computed(() => {
     return origin === null ? undefined : { height: `${origin.height}px` };
 });
 
+/** The copy's content: the dragged card's own, cloned once when the drag begins. */
+const copyBody = ref<HTMLElement | null>(null);
+watch(
+    pointerDragging,
+    (on) => {
+        const source = on ? carry.value && cardOf(carry.value.id)?.lastElementChild : null;
+        if (source && copyBody.value !== null) {
+            copyBody.value.replaceChildren(...dragCopyOf(source).childNodes);
+        }
+    },
+    { flush: 'post' },
+);
+
 /** The copy under the pointer: the card's rect at the press, moved by the pointer's travel. */
 const copyStyle = computed(() => {
     const { origin, translate } = drag.state.value;
@@ -738,6 +802,7 @@ const copyStyle = computed(() => {
         left: `${origin.left - box.left + element.scrollLeft + translate.x}px`,
         top: `${origin.top - box.top + element.scrollTop + translate.y}px`,
         width: `${origin.width}px`,
+        height: `${origin.height}px`,
     };
 });
 
@@ -768,14 +833,14 @@ function countText(count: number, limit: number | undefined): string {
                 :aria-label="
                     formatLabel(labels.boardCollapsed, {
                         column: column.title,
-                        count: countName(layout[columnIndex]!.length, column.limit),
+                        count: countName(counted[columnIndex]!.length, column.limit),
                     })
                 "
                 :class="BOARD_COLLAPSED"
                 @click="unfold(column)"
             >
                 <span data-slot="board-count" :class="cn(BOARD_COUNT, stateToneClasses.neutral)">{{
-                    countText(layout[columnIndex]!.length, column.limit)
+                    countText(counted[columnIndex]!.length, column.limit)
                 }}</span>
                 <span :class="BOARD_COLLAPSED_TITLE">{{ column.title }}</span>
             </button>
@@ -808,10 +873,10 @@ function countText(count: number, limit: number | undefined): string {
                             )
                         "
                         ><span aria-hidden="true">{{
-                            countText(layout[columnIndex]!.length, column.limit)
+                            countText(counted[columnIndex]!.length, column.limit)
                         }}</span
                         ><span class="sr-only">{{
-                            countName(layout[columnIndex]!.length, column.limit)
+                            countName(counted[columnIndex]!.length, column.limit)
                         }}</span></span
                     >
                 </header>
@@ -851,6 +916,7 @@ function countText(count: number, limit: number | undefined): string {
                             @focus="onCardFocus(columnIndex, card)"
                             @keyup="onCardKeyup"
                             @focusout="onCardFocusout(card)"
+                            @pointerdown="onCardPointerdown($event, card)"
                         >
                             <button
                                 type="button"
@@ -860,7 +926,6 @@ function countText(count: number, limit: number | undefined): string {
                                 :aria-describedby="`${uid}-instructions`"
                                 :aria-pressed="carry?.id === card.id ? 'true' : 'false'"
                                 :class="BOARD_HANDLE"
-                                @pointerdown="drag.press($event, card.id)"
                             >
                                 <GripVerticalIcon />
                             </button>
@@ -923,20 +988,7 @@ function countText(count: number, limit: number | undefined): string {
             :style="copyStyle"
         >
             <span :class="BOARD_HANDLE"><GripVerticalIcon /></span>
-            <div :class="BOARD_CARD_CONTENT">
-                <slot
-                    name="card"
-                    :card="draggedCard"
-                    :column="props.columns.find((column) => column.id === draggedCard!.columnId)!"
-                    :index="
-                        props.cards
-                            .filter((card) => card.columnId === draggedCard!.columnId)
-                            .indexOf(draggedCard)
-                    "
-                    :lifted="true"
-                    >{{ draggedCard.label }}</slot
-                >
-            </div>
+            <div ref="copyBody" :class="BOARD_CARD_CONTENT" />
         </div>
         <span :id="`${uid}-instructions`" class="sr-only">{{ labels.boardInstructions }}</span>
         <span

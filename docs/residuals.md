@@ -3944,8 +3944,8 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 
 ## Board
 
-- **Three of the board's grounds are not contract entries**, because the gate has no shape for
-  them (OD21). The over-limit count, `--warning-on-wash` on a 10% warning wash laid over the 40%
+- **Four of the board's grounds are not contract entries**, because the gate has no shape for
+  them (OD21); the fourth, the drop slot's edge, is the next item. The over-limit count, `--warning-on-wash` on a 10% warning wash laid over the 40%
   tray, is a wash over a wash: 6.72 9.12 6.72 8.25 6.69 8.65 on the page. The tray's over-limit
   edge, `--warning` against the tray, and a card's 10% ring against the tray need an indicator
   whose `against` is a wash: 4.85 9.80 4.85 8.98 4.84 9.30 and 1.24 1.31 1.23 1.32 1.22 1.30 (the
@@ -3968,9 +3968,18 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   it.** A slot that would shift a card under a resting pointer could pick a new place on the next
   move; with the slot inserted at the pointer this was not seen in jsdom's fixed layout, and no
   real layout was tried.
-- **The drag is by the grip only.** A press on the card itself still opens it, as before, so a
-  pointer user drags by the grip and opens by the card. Every new place is announced, as a key
-  move is, and an Escape while a press is held but not yet a drag is consumed silently.
+- **A card is dragged by any part of it**, as the page draws it (`cursor-grab` and
+  `touch-manipulation` on the card): a press anywhere but on a caller's control starts the drag,
+  the grip included, and a press that does not move still opens the card. Per ADR 0028 a finger
+  that travels before the 250 ms hold scrolls the board and a held one drags; jsdom shows the
+  engine's half only, not a real scroll under a finger, and not the iOS text callout on a held
+  card (the grip takes `[-webkit-touch-callout:none]`, the card does not). A place is said after
+  a 300 ms rest and an Escape on a held press is consumed with its repeats, as in the sortable list.
+- **While a pointer drags a card over a column, its count, line and edge read as with the card
+  there**, as the keyboard's preview does: the source column counts one less, where the page
+  draws "Waiting" at 3 with the ghost in it. Out of every column's reach they read as at rest.
+- **The copy is a picture of the card** (core's `dragCopyOf`), as in the sortable list: no second
+  render of the `card` slot, a canvas or a video in it copied empty.
 - **A control inside a card keeps its own keys and presses**, and the card acts only on a key or
   press aimed at itself or its grip; how a card that holds a link should look and read still needs
   a mockup.
@@ -4000,8 +4009,8 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   card is announced dropped before it snaps back.
 - **A column added, removed or reordered while a drop is pending** is not followed: the pending
   columns are a copy taken at the drop. A carry ends when its column goes or folds.
-- **Whether a press opens a card now that pointer drag exists** (it does: the drag is by the grip),
-  and where the collapse button sits in the DOM (after the cards, or in the header as the page's
+- **A press opens a card and a drag moves it, both from the whole card** (the page's reading), and
+  where the collapse button sits in the DOM (after the cards, or in the header as the page's
   markup has it), are with the owner.
 
 ## RepeatableRows and KeyValueRows

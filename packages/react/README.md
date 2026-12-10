@@ -331,8 +331,8 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `onMove`, which moves the card in the caller's data or returns a reason that refuses it.
   `renderCard` draws a card's content, `onCardOpen` is Enter or a press on a card, `collapsible`
   folds a column to a strip (`collapsed`, `defaultCollapsed`, `onCollapsedChange`). Space picks a
-  card up, the arrow keys carry it, Space or Enter drops it and Escape puts it back. Pointer
-  dragging is not built yet.
+  card up, the arrow keys carry it, Space or Enter drops it and Escape puts it back. A pointer
+  drags a card by any part of it but a control inside it.
 - `RepeatableRows` and `KeyValueRows`, with the types `RepeatableRowsColumn`, `RepeatableRowsField`,
   `RepeatableRowsParse`, `RowErrors` and `KeyValueRow`: rows a person adds and removes.
   `RepeatableRows` draws the caller's controls through `renderRow(row, { index, update, field })`,
