@@ -11,6 +11,7 @@ import {
 import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react';
 import { Popover } from 'radix-ui';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { drawPortal, usePortalPlace, type PortalPlace } from '../../lib/portalTarget';
 import { NAV_CHAIN, navFlyoutRows } from './navChain';
 import type { NavChainApi } from './navChain';
 import { navFlyoutClass, navFlyoutTitleClass } from './navClasses';
@@ -313,6 +314,45 @@ export function NavFlyout({
     // boundary ends React's dispatch, which is what `portalBoundaryProps` does with a handler it
     // is handed; they are written beside it here rather than handed to it.
     const boundary = portalBoundaryProps();
+    // The application's portal target, where one is provided; `body` otherwise, and `body` for a
+    // provided `null` too: the chain's panels are never drawn in place. Each panel is a link of one
+    // chain whose keys must reach that link only, and a panel inside the row or the panel that
+    // opened it would hand ArrowLeft and Escape to them as well, as the Vue chain's would.
+    const placed = usePortalPlace();
+    const place: PortalPlace = placed.kind === 'in-place' ? { kind: 'body' } : placed;
+
+    const chainPanel = (
+        <Popover.Content
+            ref={setPanel}
+            id={id}
+            data-slot="nav-flyout"
+            role="group"
+            aria-labelledby={titleId}
+            side="right"
+            align="start"
+            sideOffset={4}
+            collisionPadding={8}
+            className={navFlyoutClass}
+            tabIndex={undefined}
+            onOpenAutoFocus={cancelDefault}
+            onFocusOutside={cancelDefault}
+            onPointerDownOutside={onPointerDownOutside}
+            {...boundary}
+            onKeyDown={(event) => {
+                onKeyDown(event);
+                boundary.onKeyDown?.(event);
+            }}
+            onClick={(event) => {
+                onClick(event);
+                boundary.onClick?.(event);
+            }}
+        >
+            <div id={titleId} data-slot="nav-flyout-title" className={navFlyoutTitleClass}>
+                {label}
+            </div>
+            {children}
+        </Popover.Content>
+    );
 
     return (
         <NAV_CHAIN value={chain.api}>
@@ -325,42 +365,9 @@ export function NavFlyout({
                         }}
                     >
                         <Popover.Anchor virtualRef={reference} />
-                        <Popover.Portal>
-                            <Popover.Content
-                                ref={setPanel}
-                                id={id}
-                                data-slot="nav-flyout"
-                                role="group"
-                                aria-labelledby={titleId}
-                                side="right"
-                                align="start"
-                                sideOffset={4}
-                                collisionPadding={8}
-                                className={navFlyoutClass}
-                                tabIndex={undefined}
-                                onOpenAutoFocus={cancelDefault}
-                                onFocusOutside={cancelDefault}
-                                onPointerDownOutside={onPointerDownOutside}
-                                {...boundary}
-                                onKeyDown={(event) => {
-                                    onKeyDown(event);
-                                    boundary.onKeyDown?.(event);
-                                }}
-                                onClick={(event) => {
-                                    onClick(event);
-                                    boundary.onClick?.(event);
-                                }}
-                            >
-                                <div
-                                    id={titleId}
-                                    data-slot="nav-flyout-title"
-                                    className={navFlyoutTitleClass}
-                                >
-                                    {label}
-                                </div>
-                                {children}
-                            </Popover.Content>
-                        </Popover.Portal>
+                        {drawPortal(place, chainPanel, (container) => (
+                            <Popover.Portal container={container}>{chainPanel}</Popover.Portal>
+                        ))}
                     </Popover.Root>
                 </NAV_DEPTH>
             </NAV_COLLAPSED>

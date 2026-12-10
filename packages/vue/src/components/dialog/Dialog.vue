@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { focusDialogTarget } from '@noix-dev/brix-core';
+import { focusDialogTarget, type PortalTarget } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { DialogClose, DialogDescription, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
@@ -154,6 +154,12 @@ const props = defineProps<{
      * engine's first focusable, which is the close button when it is drawn.
      */
     initialFocus?: DialogInitialFocus;
+    /**
+     * Where the dialog is drawn: a selector, an element, or `null` for in place, where it is
+     * declared. Forwarded to the surface; unset, the provided target, else `document.body`. See
+     * `DialogSurface`.
+     */
+    portalTarget?: PortalTarget;
 }>();
 const emits = defineEmits<{
     /** Every request to open or close, with the state asked for: a dismissal asks for `false`. */
@@ -279,6 +285,7 @@ onBeforeUnmount(stopNameCheck);
         :edge="edge"
         :fullscreen-below="fullscreenBelow"
         :sheet="sheet"
+        :portal-target="portalTarget"
         :label="hasHeading() ? undefined : (ariaLabel() ?? undefined)"
         :class="
             cn(

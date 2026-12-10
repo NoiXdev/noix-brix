@@ -6,7 +6,10 @@
  * While it holds:
  * - every other child of `body` is `inert` (one that already was is left alone), and so is any
  *   child that arrives later, such as a toast's viewport, so nothing under the panel can be
- *   reached by a press, the keyboard or a screen reader;
+ *   reached by a press, the keyboard or a screen reader. Where the panel's layer is not itself a
+ *   child of `body` (an overlay portalled into a target inside the page, or drawn in place), the
+ *   same holds one level at a time: every sibling of the layer and of each of its ancestors is
+ *   inert, and so is one that arrives beside them later;
  * - Escape is taken in the capture phase on `window`, before a dialog or a menu under the panel
  *   could close on it, and Tab and Shift+Tab wrap inside the panel;
  * - focus that lands outside the panel is moved back into it;
@@ -54,7 +57,10 @@ const CONTAINED = [
 ] as const;
 
 interface Hold {
+    /** The panel's layer: what stays reachable, with its ancestors. */
     top: HTMLElement;
+    /** The layer and its ancestors below `body`, innermost first. */
+    path: readonly HTMLElement[];
     keep: readonly Element[];
     /** Where the focus goes back to when this hold lifts on top. */
     previous: HTMLElement | null;
@@ -68,27 +74,32 @@ interface Held {
 }
 const held = new WeakMap<Document, Held>();
 
-/** Writes and takes off `inert` on the body's children so they match the holds as they are now. */
-function settle(document: Document, state: Held): void {
+/**
+ * Writes and takes off `inert` so the page matches the holds as they are now: under the hold on
+ * top, every sibling of its layer and of each of the layer's ancestors below `body` is inert.
+ */
+function settle(state: Held): void {
     const on = state.holds[state.holds.length - 1];
     const spared = (element: Element) =>
-        element === on?.top ||
         state.holds.some((hold) =>
             hold.keep.some((kept) => kept === element || element.contains(kept)),
         );
-    for (const child of Array.from(document.body.children)) {
-        if (on && !spared(child)) {
-            // One that was inert before any hold is not the holds' to give back.
-            if (child.hasAttribute('inert')) continue;
-            child.setAttribute('inert', '');
-            state.written.add(child);
-        } else if (state.written.has(child)) {
-            child.removeAttribute('inert');
-            state.written.delete(child);
+    const wanted = new Set<Element>();
+    for (const step of on?.path ?? []) {
+        for (const sibling of Array.from(step.parentElement?.children ?? [])) {
+            if (sibling !== step && !spared(sibling)) wanted.add(sibling);
         }
     }
+    for (const element of wanted) {
+        // One that was inert before any hold is not the holds' to give back.
+        if (state.written.has(element) || element.hasAttribute('inert')) continue;
+        element.setAttribute('inert', '');
+        state.written.add(element);
+    }
     for (const element of Array.from(state.written)) {
-        if (!element.isConnected) state.written.delete(element);
+        if (wanted.has(element) && element.isConnected) continue;
+        if (element.isConnected) element.removeAttribute('inert');
+        state.written.delete(element);
     }
 }
 
@@ -103,18 +114,35 @@ function canTakeFocus(element: HTMLElement, body: HTMLElement): boolean {
 }
 
 /**
- * Hold the document under `panel`, which must already be in it, inside a direct child of `body`
- * (a portal's container or the layer itself). `keep` names further children of `body` that stay
- * reachable, such as a live region that has to outlive the panel. The panel should carry
- * `tabindex="-1"`, so it can take the focus when it holds no control.
+ * Hold the document under `panel`, which must already be in it. `layer` is the element the
+ * panel's overlay is drawn in (its scrim and the panel), an ancestor of `panel` or `panel`
+ * itself; left out, it is the direct child of `body` that holds the panel (a portal's container
+ * or the layer itself), which is all it ever was while overlays went to `body`. `keep` names
+ * further elements beside the layer, or beside one of its ancestors, that stay reachable, such as
+ * a live region that has to outlive the panel. The panel should carry `tabindex="-1"`, so it can
+ * take the focus when it holds no control.
  */
-export function blockDocument(panel: HTMLElement, keep: readonly Element[] = []): BlockedDocument {
+export function blockDocument(
+    panel: HTMLElement,
+    keep: readonly Element[] = [],
+    layer?: HTMLElement,
+): BlockedDocument {
     const document = panel.ownerDocument;
     const body = document.body;
     const view = document.defaultView ?? window;
     let top: HTMLElement = panel;
-    while (top.parentElement && top.parentElement !== body) top = top.parentElement;
-    const hold: Hold = { top, keep, previous: document.activeElement as HTMLElement | null };
+    if (layer !== undefined && layer.contains(panel)) top = layer;
+    else while (top.parentElement && top.parentElement !== body) top = top.parentElement;
+    const path: HTMLElement[] = [];
+    for (let step: HTMLElement | null = top; step && step !== body; step = step.parentElement) {
+        path.push(step);
+    }
+    const hold: Hold = {
+        top,
+        path,
+        keep,
+        previous: document.activeElement as HTMLElement | null,
+    };
     let holding = true;
 
     let state = held.get(document);
@@ -122,15 +150,19 @@ export function blockDocument(panel: HTMLElement, keep: readonly Element[] = [])
         const created: Held = {
             holds: [],
             written: new Set(),
-            arrivals: new MutationObserver(() => settle(document, created)),
+            arrivals: new MutationObserver(() => settle(created)),
         };
         created.arrivals.observe(body, { childList: true });
         held.set(document, created);
         state = created;
     }
     const mine = state;
+    // An arrival beside the layer or beside one of its ancestors is held too, not only in `body`.
+    for (const step of path.slice(0, -1)) {
+        if (step.parentElement) mine.arrivals.observe(step.parentElement, { childList: true });
+    }
     mine.holds.push(hold);
-    settle(document, mine);
+    settle(mine);
 
     const onTop = () => holding && mine.holds[mine.holds.length - 1] === hold;
     const focusables = () =>
@@ -193,7 +225,7 @@ export function blockDocument(panel: HTMLElement, keep: readonly Element[] = [])
             const above = mine.holds[index + 1];
             if (above?.previous && top.contains(above.previous)) above.previous = hold.previous;
             mine.holds.splice(index, 1);
-            settle(document, mine);
+            settle(mine);
             if (mine.holds.length === 0) {
                 mine.arrivals.disconnect();
                 held.delete(document);

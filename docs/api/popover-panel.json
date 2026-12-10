@@ -57,6 +57,15 @@
             "source": "brix"
           },
           {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the panel is drawn: a selector, an element, or `null` for in place, where it is declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else `document.body`. Give a selector under server rendering, where no element exists yet. Inside a target the stacking layers rank the overlays against one another, and against the rest of the page only if the target is not inside a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "open",
             "type": "boolean",
             "required": false,
@@ -319,6 +328,15 @@
             "default": null,
             "description": "What the panel holds.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the panel is drawn: a selector, an element, or `null` for in place, where it is declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector is looked up once the tree is on the page; one that matches nothing draws nothing, with a development warning. Inside a target the stacking layers rank the overlays against one another, and against the rest of the page only if the target is not inside a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.",
+            "kind": "prop",
             "source": "brix"
           }
         ],

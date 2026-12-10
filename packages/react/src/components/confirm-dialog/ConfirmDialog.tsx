@@ -8,6 +8,8 @@ import type { DialogProps } from '../dialog/Dialog';
 
 export type ConfirmDialogProps = Omit<
     DialogProps,
+    // A composing family reads the provided portal target only (`PortalTargetProvider`).
+    | 'portalTarget'
     | 'title'
     | 'description'
     | 'footer'

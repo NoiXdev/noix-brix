@@ -1,6 +1,7 @@
 export { cn } from './lib/cn';
 export { UiLabelsProvider, useUiLabels } from './labels';
 export { LinkDoorProvider, type LinkAddressProp, type LinkDoor, type LinkTarget } from './linkDoor';
+export { PortalTargetProvider, type PortalTarget } from './portalTarget';
 export { useBreakpoint } from './lib/useBreakpoint';
 export { useToasts } from './toasts';
 export {

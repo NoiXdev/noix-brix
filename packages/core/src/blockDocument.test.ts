@@ -49,6 +49,40 @@ describe('blockDocument', () => {
         expect(already.hasAttribute('inert')).toBe(true);
     });
 
+    it('holds a layer drawn inside the page one level at a time', async () => {
+        // A frame inside the page holds the layer, beside the bench list; the page has a sidebar.
+        document.body.innerHTML = `<div id="app">
+            <nav id="side"><button>Jobs</button></nav>
+            <main id="main"><ul id="bench"><li><button>Bike</button></li></ul>
+                <div id="frame"><div id="layer"><div data-panel tabindex="-1">
+                    <button id="retry">Try now</button></div></div><span id="live"></span></div>
+            </main></div>`;
+        const at = (id: string) => document.getElementById(id)!;
+        const panel = document.querySelector<HTMLElement>('[data-panel]')!;
+        const blocked = blockDocument(panel, [at('live')], at('layer'));
+        expect(['side', 'bench'].map((id) => at(id).hasAttribute('inert'))).toEqual([true, true]);
+        expect(
+            ['app', 'main', 'frame', 'layer', 'live'].map((id) => at(id).hasAttribute('inert')),
+        ).toEqual([false, false, false, false, false]);
+        expect(document.activeElement).toBe(at('retry'));
+
+        // What arrives beside the layer's ancestors later is held as well.
+        const late = document.createElement('div');
+        at('main').append(late);
+        await Promise.resolve();
+        expect(late.hasAttribute('inert')).toBe(true);
+
+        // Focus that lands outside the layer, though inside the page's root, is pulled back.
+        at('app')
+            .querySelector<HTMLButtonElement>('#bench button')!
+            .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+        expect(document.activeElement).toBe(at('retry'));
+
+        blocked.release();
+        expect(['side', 'bench'].map((id) => at(id).hasAttribute('inert'))).toEqual([false, false]);
+        expect(late.hasAttribute('inert')).toBe(false);
+    });
+
     it('keeps the elements it is told to keep', () => {
         const live = document.createElement('span');
         document.body.append(live);

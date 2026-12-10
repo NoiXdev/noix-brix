@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
-import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { menuItemHintClass, menuPanelClass, menuRowClass } from '../menu/menuClasses';
 import { RecordAvatar } from '../record-avatar';
 import { initialsOf, type MentionBridge, optionId } from './presets';
@@ -67,13 +67,16 @@ export function RichEditorMentionList({
         [bridge],
     );
 
+    // The application's portal target, where one is provided; `body` otherwise.
+    const portal = usePortalPlace();
+
     if (!state.open || typeof document === 'undefined') return null;
-    return createPortal(
+    const list = (
         <div
             ref={place}
             data-slot="rich-editor-mention-list"
             className={cn(menuPanelClass, 'pointer-events-auto absolute top-0 left-0 w-64 min-w-0')}
-            {...portalBoundaryProps()}
+            {...boundaryFor(portal)}
         >
             <div
                 id={bridge.listId}
@@ -117,7 +120,7 @@ export function RichEditorMentionList({
             >
                 {labels.editorMentionHint}
             </div>
-        </div>,
-        document.body,
+        </div>
     );
+    return drawPortal(portal, list, (container) => createPortal(list, container ?? document.body));
 }

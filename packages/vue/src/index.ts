@@ -320,4 +320,5 @@ export {
     type LinkDoor,
     type LinkTarget,
 } from './linkDoor';
+export { createPortalTarget, providePortalTarget, type PortalTarget } from './portalTarget';
 export { useToasts } from './toasts';

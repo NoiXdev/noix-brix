@@ -75,6 +75,7 @@ const MODULES = [
     { id: 'class-names', title: 'Class names', paths: ['lib/cn'] },
     { id: 'breakpoint', title: 'Breakpoint', paths: ['lib/useBreakpoint'] },
     { id: 'link-door', title: 'Link door', paths: ['linkDoor'] },
+    { id: 'portal-target', title: 'Portal target', paths: ['portalTarget'] },
 ];
 
 /** Core: its barrel, its manifest and the tsconfig its program is compiled with. */

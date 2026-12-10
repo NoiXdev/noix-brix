@@ -1,24 +1,38 @@
-import { useContext, type ComponentPropsWithRef } from 'react';
+import type { PortalTarget } from '@noix-dev/brix-core';
+import { useCallback, useContext, useState, type ComponentPropsWithRef, type Ref } from 'react';
 import { DropdownMenu as MenuPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
-import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { menuPanelClass } from './menuClasses';
 import {
     PANEL_ALIASES,
     PANEL_STATE,
     RootTriggerId,
+    SubPanelHost,
     withoutChildState,
     withoutState,
 } from './menuContext';
 
-export type MenuContentProps = ComponentPropsWithRef<typeof MenuPrimitive.Content>;
+export type MenuContentProps = ComponentPropsWithRef<typeof MenuPrimitive.Content> & {
+    /**
+     * Where the panel is drawn: a selector, an element, or `null` for in place, where it is
+     * declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector
+     * is looked up once the tree is on the page; one that matches nothing draws nothing, with a
+     * development warning. Inside a target the stacking layers rank the overlays against one another,
+     * and against the rest of the page only if the target is not inside a lower stacking context; in
+     * place, an ancestor with `overflow: hidden` clips it.
+     */
+    portalTarget?: PortalTarget;
+};
 
 /**
  * The panel of a dropdown menu, with the portal that draws it. Composes inside a `MenuRoot`,
  * after its `MenuTrigger`.
  *
- * The portal has no container, so the panel lands under `document.body`, which is also the only
- * place the playground's contrast walk can see it. It aligns to the end of its trigger and sits
+ * With no portal target (`portalTarget`, or one provided) the panel lands under
+ * `document.body`, which is also the only place the playground's contrast walk can see it; in
+ * place (`null`) it is drawn where it is declared, and its events are not stopped there (no
+ * portal, no boundary). It aligns to the end of its trigger and sits
  * four pixels off it; both are defaults a family can pass over (`align`, `sideOffset`), and
  * everything else the library's panel offers lands on it (`side`, `loop`, `collisionPadding`,
  * `onEscapeKeyDown`, `onCloseAutoFocus` and the rest). `className` reaches the panel, and a
@@ -45,28 +59,60 @@ export function MenuContent({
     forceMount,
     asChild,
     children,
+    portalTarget,
+    ref,
     ...consumer
 }: MenuContentProps) {
     const ids = useContext(RootTriggerId);
     const rest = withoutState(consumer, PANEL_STATE);
     const named = ids?.claimed === undefined ? {} : { 'aria-labelledby': ids.claimed };
+    const place = usePortalPlace(portalTarget);
 
-    return (
-        <MenuPrimitive.Portal forceMount={forceMount}>
-            <MenuPrimitive.Content
-                {...rest}
-                {...portalBoundaryProps(rest)}
-                {...named}
-                forceMount={forceMount}
-                asChild={asChild}
-                align={align}
-                sideOffset={sideOffset}
-                data-slot="menu-content"
-                style={{ ...PANEL_ALIASES, ...style }}
-                className={cn(menuPanelClass, className)}
-            >
-                {withoutChildState(asChild, children, PANEL_STATE)}
-            </MenuPrimitive.Content>
-        </MenuPrimitive.Portal>
+    // The sub-panels inside are drawn where this panel is, beside it (`SubPanelHost`): the element
+    // that holds the engine's positioning wrapper around this panel.
+    const [host, setHost] = useState<HTMLElement | null>(null);
+    const panelRef = useCallback(
+        (element: HTMLDivElement | null) => {
+            const wrapper = element?.closest('[data-radix-popper-content-wrapper]') ?? element;
+            setHost(wrapper?.parentElement ?? null);
+            assignRef(ref, element);
+        },
+        [ref],
     );
+
+    const panel = (
+        <MenuPrimitive.Content
+            {...rest}
+            {...boundaryFor(place, rest)}
+            ref={panelRef}
+            {...named}
+            forceMount={forceMount}
+            asChild={asChild}
+            align={align}
+            sideOffset={sideOffset}
+            data-slot="menu-content"
+            style={{ ...PANEL_ALIASES, ...style }}
+            className={cn(menuPanelClass, className)}
+        >
+            {withoutChildState(asChild, children, PANEL_STATE)}
+        </MenuPrimitive.Content>
+    );
+
+    // The host goes around the portal, not inside it: the engine's portal and an `asChild` panel
+    // each hand their one child a ref, which a context provider cannot take.
+    return (
+        <SubPanelHost value={host}>
+            {drawPortal(place, panel, (container) => (
+                <MenuPrimitive.Portal forceMount={forceMount} container={container}>
+                    {panel}
+                </MenuPrimitive.Portal>
+            ))}
+        </SubPanelHost>
+    );
+}
+
+/** Hands `element` to a consumer's ref, whichever kind it is. */
+function assignRef<T>(ref: Ref<T> | undefined, element: T | null): void {
+    if (typeof ref === 'function') ref(element as T);
+    else if (ref) (ref as { current: T | null }).current = element;
 }

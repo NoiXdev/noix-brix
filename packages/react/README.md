@@ -136,6 +136,8 @@ An application that never imports the paths installs and builds without the libr
 - `useToasts`: the live toasts from the core store.
 - `LinkDoorProvider`, with the types `LinkDoor`, `LinkAddressProp` and `LinkTarget`: the link door,
   see "Links through your router" below.
+- `PortalTargetProvider`, with the type `PortalTarget`: where the overlays are drawn, see "Where
+  overlays are drawn" below.
 - `createUpdateCheck` and `UPDATE_POLL_MS`, with the types `UpdateCheck` and `UpdateCheckOptions`:
   the polling store behind `UpdateNotice`, see "Showing `UpdateNotice`" below.
 
@@ -906,6 +908,27 @@ for a route object; a plain press is then cancelled and handed to `navigate`. `t
 object, which only such a door can draw. An outside address, `mailto:`, `tel:`, a `target` other
 than `_self` and a download are always a plain anchor. A family's own `onNavigate` overrides the
 door for a string `to`. Keep the `door` object stable.
+
+## Where overlays are drawn
+
+Every overlay (the dialog, the menus, the select list, the popover panel and the pickers on it,
+the tooltip, the toast stack, the date field's calendar, the navigation flyout, the blocking
+screen) is drawn at the end of the page's body. Name a portal target to draw them elsewhere:
+
+```tsx
+import { PortalTargetProvider } from '@noix-dev/brix-react';
+
+<PortalTargetProvider target="#app-frame">{app}</PortalTargetProvider>;
+```
+
+A target is a selector, an element, or `null`, which draws each overlay where it is declared. A
+provider further down sets one for a subtree. The shells you place (`Dialog`, `DialogSurface`,
+`PopoverPanel`, `MenuContent`, `MenuSubContent`, `SelectContent`, `Tooltip`, `ToastHost`) take a
+`portalTarget` prop that wins over it. A selector is looked up once the page is drawn; one that
+matches nothing draws nothing. An element held in state is `null` until its ref fires, and `null`
+means in place, so pass `frame ?? undefined`. Inside a target the overlays stack by their layers;
+in place, an ancestor with `overflow: hidden` clips them, and their events reach the handlers
+above them.
 
 ## Showing `UpdateNotice`
 

@@ -118,6 +118,15 @@
             "description": "Where the focus starts as the dialog opens: `close`, `panel` or `first-field`. Absent, the engine's first focusable, which is the close button when it is drawn.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the dialog is drawn: a selector, an element, or `null` for in place, where it is declared. Forwarded to the surface; unset, the provided target, else `document.body`. See `DialogSurface`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:open"],
@@ -255,6 +264,15 @@
             "required": false,
             "default": null,
             "description": "Where the focus starts: the close button (here, the panel), the panel itself, or the first field a person can see and focus, else the panel. Absent, the engine's first focusable.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the dialog, its scrim with it, is drawn: a selector, an element, or `null` for in place, where it is declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else `document.body`. Give a selector under server rendering, where no element exists yet. Inside a target the stacking layers rank the overlays against one another, and against the rest of the page only if the target is not inside a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.",
             "kind": "prop",
             "source": "brix"
           }
@@ -419,6 +437,15 @@
             "required": false,
             "default": null,
             "description": "Where the focus starts: the close button (here, the panel), the panel itself, or the first field a person can see and focus, else the panel. Absent, the engine's first focusable.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the dialog, its scrim with it, is drawn: a selector, an element, or `null` for in place, where it is declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector is looked up once the tree is on the page; one that matches nothing draws nothing, with a development warning. Inside a target the stacking layers rank the overlays against one another, and against the rest of the page only if the target is not inside a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -675,6 +702,15 @@
             "required": false,
             "default": null,
             "description": "Where the focus starts: the close button (here, the panel), the panel itself, or the first field a person can see and focus, else the panel. Absent, the engine's first focusable.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the dialog, its scrim with it, is drawn: a selector, an element, or `null` for in place, where it is declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector is looked up once the tree is on the page; one that matches nothing draws nothing, with a development warning. Inside a target the stacking layers rank the overlays against one another, and against the rest of the page only if the target is not inside a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.",
             "kind": "prop",
             "source": "brix"
           }

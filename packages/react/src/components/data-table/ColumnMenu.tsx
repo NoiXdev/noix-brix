@@ -12,7 +12,14 @@ import { ColumnMenuOrder } from './ColumnMenuOrder';
 
 export type ColumnMenuProps = Omit<
     ComponentProps<typeof PopoverPanel>,
-    'open' | 'defaultOpen' | 'onOpenChange' | 'trigger' | 'panel' | 'onOpenAutoFocus'
+    | 'open'
+    | 'defaultOpen'
+    | 'onOpenChange'
+    | 'trigger'
+    | 'panel'
+    | 'onOpenAutoFocus'
+    // A composing family reads the provided portal target only (`PortalTargetProvider`).
+    | 'portalTarget'
 > & {
     /** Every column of the table; an `alwaysVisible` one is not offered. */
     columns: DataTableColumn[];

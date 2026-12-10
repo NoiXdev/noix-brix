@@ -83,6 +83,8 @@ type OutputType = 'image/jpeg' | 'image/png';
 
 export type ImageCropDialogProps = Omit<
     DialogProps,
+    // A composing family reads the provided portal target only (`PortalTargetProvider`).
+    | 'portalTarget'
     | 'open'
     | 'defaultOpen'
     | 'onOpenChange'

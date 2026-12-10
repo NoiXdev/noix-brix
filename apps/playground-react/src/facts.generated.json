@@ -28,7 +28,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 1386,
+    "lines": 1388,
     "roles": 7,
     "source": "brix",
     "tests": 1
@@ -50,7 +50,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 1,
-    "lines": 714,
+    "lines": 732,
     "roles": 14,
     "source": "brix",
     "tests": 1
@@ -238,7 +238,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 901,
+    "lines": 903,
     "roles": 11,
     "source": "brix",
     "tests": 1
@@ -294,7 +294,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 20,
     "fixed": 0,
-    "lines": 10292,
+    "lines": 10299,
     "roles": 71,
     "source": "brix",
     "tests": 10
@@ -312,7 +312,7 @@
     ],
     "files": 13,
     "fixed": 0,
-    "lines": 4792,
+    "lines": 4799,
     "roles": 58,
     "source": "brix",
     "tests": 5
@@ -364,7 +364,7 @@
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 11,
     "fixed": 1,
-    "lines": 4020,
+    "lines": 4058,
     "roles": 7,
     "source": "brix",
     "tests": 4
@@ -508,7 +508,7 @@
     "deps": ["@noix-dev/brix-core", "cropperjs"],
     "files": 7,
     "fixed": 4,
-    "lines": 5884,
+    "lines": 5886,
     "roles": 32,
     "source": "brix",
     "tests": 3
@@ -584,7 +584,7 @@
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 18,
     "fixed": 0,
-    "lines": 3420,
+    "lines": 3496,
     "roles": 10,
     "source": "brix",
     "tests": 1
@@ -628,7 +628,7 @@
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 22,
     "fixed": 0,
-    "lines": 6334,
+    "lines": 6341,
     "roles": 30,
     "source": "brix",
     "tests": 9
@@ -681,10 +681,10 @@
   },
   "popover-panel": {
     "composes": {},
-    "deps": ["radix-ui"],
+    "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 1000,
+    "lines": 1017,
     "roles": 3,
     "source": "brix",
     "tests": 1
@@ -760,7 +760,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 2159,
+    "lines": 2161,
     "roles": 29,
     "source": "brix",
     "tests": 1
@@ -781,7 +781,7 @@
     ],
     "files": 20,
     "fixed": 0,
-    "lines": 7018,
+    "lines": 7021,
     "roles": 41,
     "source": "brix",
     "tests": 7
@@ -791,7 +791,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 2999,
+    "lines": 3005,
     "roles": 7,
     "source": "brix",
     "tests": 2
@@ -868,10 +868,10 @@
     "composes": {
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2226, "roles": 0, "tests": 1 }
     },
-    "deps": ["radix-ui"],
+    "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 17,
     "fixed": 0,
-    "lines": 2352,
+    "lines": 2368,
     "roles": 21,
     "source": "brix",
     "tests": 3
@@ -1081,17 +1081,17 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 2268,
+    "lines": 2285,
     "roles": 30,
     "source": "brix",
     "tests": 1
   },
   "tooltip": {
     "composes": {},
-    "deps": ["radix-ui"],
+    "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 4,
     "fixed": 0,
-    "lines": 1381,
+    "lines": 1398,
     "roles": 3,
     "source": "brix",
     "tests": 1

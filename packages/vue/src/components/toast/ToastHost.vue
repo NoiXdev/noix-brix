@@ -8,6 +8,7 @@ import {
     type ToastHoldCause,
     type ToastItem,
     type LinkTarget,
+    type PortalTarget,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { useLinkDoor, type DrawnLink } from '../../lib/routerLink';
@@ -16,6 +17,7 @@ import { onBeforeUnmount, onMounted, shallowReactive, useAttrs, useId, watch } f
 import { CheckIcon, LoaderCircleIcon, XIcon } from '../icon';
 import { TOAST_HOST_ATTRIBUTE } from '../dialog/toastHost';
 import { type ClassValue, cn } from '../../lib/cn';
+import { usePortalBinding } from '../../lib/portalTarget';
 
 /**
  * The one toast stack of an app, top-right, newest on top. A toast closes by itself when it has
@@ -112,9 +114,10 @@ import { type ClassValue, cn } from '../../lib/cn';
  * **above** it in the template rather than below, because `mergeProps` lets the later value win
  * for an ordinary attribute, so a consumer's `data-testid` or marker would otherwise displace
  * the two the dialog and the suites read. Class, style and listeners still flow either way:
- * `mergeProps` concatenates those. The viewport is teleported to
- * `body`, a sibling of the app root and of the dialog portals: a modal dialog `aria-hidden`s
- * everything outside itself except live regions, and an error has to be announced even then.
+ * `mergeProps` concatenates those. With no portal target (`portal-target`, or one provided) the
+ * viewport is teleported to `body`, a sibling of the app root and of the dialog portals: a modal
+ * dialog `aria-hidden`s everything outside itself except live regions, and an error has to be
+ * announced even then. A target that holds the dialogs too keeps the stack their sibling.
  *
  * A task's toast is a polite `status`, like a success, and its close control only hides it: the
  * task goes on, and its outcome arrives as a new toast.
@@ -151,6 +154,16 @@ const props = withDefaults(
         progress?: 'edge' | 'inline' | 'none';
         /** Holds every clock while the window has lost focus or the document is hidden. */
         pauseOnWindowBlur?: boolean;
+        /**
+         * Where the stack is drawn: a selector, an element, or `null` for in place, where the
+         * host is declared. Unset, the provided target (`createPortalTarget`,
+         * `providePortalTarget`), else `document.body`. Give a selector under server rendering,
+         * where no element exists yet; a target is looked up once the application has mounted, so
+         * it may come later in the same tree. Inside a target the stacking layers rank the overlays
+         * against one another, and against the rest of the page only if the target is not inside
+         * a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.
+         */
+        portalTarget?: PortalTarget;
     }>(),
     {
         duration: TOAST_SUCCESS_MS,
@@ -158,6 +171,7 @@ const props = withDefaults(
         pauseOnWindowBlur: true,
     },
 );
+const portal = usePortalBinding(() => props.portalTarget);
 
 const toasts = useToasts();
 const labels = useUiLabels();
@@ -426,7 +440,7 @@ function countdownStyle(id: number): Record<string, string> {
 </script>
 
 <template>
-    <Teleport to="body">
+    <Teleport :to="portal.to ?? 'body'" :disabled="portal.disabled" :defer="portal.defer">
         <div
             v-if="toasts.length > 0"
             v-bind="{ ...attrs, class: undefined }"

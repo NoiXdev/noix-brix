@@ -93,6 +93,26 @@ object. `provideLinkDoor(door)` sets one for a subtree. `to` may be a route obje
 address, `mailto:`, `tel:`, a `target` other than `_self` and a download are always a plain
 anchor.
 
+## Where overlays are drawn
+
+Every overlay (the dialog, the menus, the select list, the popover panel and the pickers on it,
+the tooltip, the toast stack, the date field's calendar, the navigation flyout, the blocking
+screen) is drawn at the end of the page's body. Name a portal target to draw them elsewhere:
+
+```ts
+import { createPortalTarget } from '@noix-dev/brix-vue';
+
+app.use(createPortalTarget('#app-frame'));
+```
+
+A target is a selector, an element, or `null`, which draws each overlay where it is declared.
+`providePortalTarget(target)` sets one for a subtree, and takes a ref or a getter too. The shells
+you place (`Dialog`, `DialogSurface`, `PopoverPanel`, `MenuContent`, `MenuSubContent`,
+`SelectContent`, `Tooltip`, `ToastHost`) take a `portal-target` prop that wins over it. Under
+server rendering give a selector. A template ref is `null` before mount, and `null` means in
+place, so pass `() => frame.value ?? undefined`. Inside a target the overlays stack by their
+layers; in place, an ancestor with `overflow: hidden` clips them.
+
 ## Families behind their own path
 
 A family that carries a third-party library is not in the root barrel, and its library is an

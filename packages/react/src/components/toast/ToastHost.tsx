@@ -11,6 +11,7 @@ import {
     type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import type { PortalTarget } from '@noix-dev/brix-core';
 import {
     TOAST_SUCCESS_MS,
     startToastClock,
@@ -25,7 +26,7 @@ import { useUiLabels } from '../../labels';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { cn } from '../../lib/cn';
-import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { nodeOr } from '../../lib/slotContent';
 import { useToasts } from '../../toasts';
 import { TOAST_HOST_ATTRIBUTE } from '../dialog/toastHost';
@@ -56,6 +57,15 @@ export type ToastHostProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
      * and route. It overrides the application's link door. React-only.
      */
     onNavigate?: LinkNavigate;
+    /**
+     * Where the toast stack is drawn: a selector, an element, or `null` for in place, where it is
+     * declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector
+     * is looked up once the tree is on the page; one that matches nothing draws nothing, with a
+     * development warning. Inside a target the stacking layers rank the overlays against one another,
+     * and against the rest of the page only if the target is not inside a lower stacking context; in
+     * place, an ancestor with `overflow: hidden` clips it.
+     */
+    portalTarget?: PortalTarget;
 };
 
 /**
@@ -171,13 +181,15 @@ interface ClockView {
  * attribute is imported from the dialog family, not retyped, and it is written **after** the
  * consumer's attributes, so a consumer's `data-testid` or marker cannot displace the two the
  * dialog and the suites read; an `undefined` value erases neither. The viewport is portalled to
- * `body`, a sibling of the app root and of the dialog portals: a modal dialog `aria-hidden`s
+ * `body` unless a portal target says otherwise (`portalTarget`, or one provided), a sibling of the app root and of the dialog portals: a modal dialog `aria-hidden`s
  * everything outside itself except live regions, and an error has to be announced even then.
  *
  * EVENTS stop at the viewport (`lib/portalBoundary.ts`, ADR 0024). React hands an event along
  * the component tree, so without it a press on a toast's close button or link would reach every
  * React handler above the host. A handler given to the host lands on the viewport and still runs,
- * first; the native event goes on to `document`.
+ * first; the native event goes on to `document`. In place (`null`) the viewport is drawn where
+ * the host is, with no boundary; whether a modal dialog's hiding of the page outside it then
+ * reaches the stack has not been checked (`docs/residuals.md`).
  *
  * A task's toast is a polite `status`, like a success, and its close control only hides it: the
  * task goes on, and its outcome arrives as a new toast.
@@ -203,9 +215,11 @@ export function ToastHost({
     closeIcon,
     onNavigate,
     className,
+    portalTarget,
     ...rest
 }: ToastHostProps) {
     const toasts = useToasts();
+    const place = usePortalPlace(portalTarget);
     const labels = useUiLabels();
     const linkDoor = useLinkDoor();
     /** A toast's link, or `null` where none can be drawn (a route object with no door). */
@@ -480,10 +494,10 @@ export function ToastHost({
         return null;
     }
 
-    return createPortal(
+    const viewport = (
         <div
             {...rest}
-            {...portalBoundaryProps(rest)}
+            {...boundaryFor(place, rest)}
             data-testid="toast-host"
             {...{ [TOAST_HOST_ATTRIBUTE]: '' }}
             className={cn(
@@ -703,7 +717,10 @@ export function ToastHost({
                     </div>
                 );
             })}
-        </div>,
-        document.body,
+        </div>
+    );
+
+    return drawPortal(place, viewport, (container) =>
+        createPortal(viewport, container ?? document.body),
     );
 }

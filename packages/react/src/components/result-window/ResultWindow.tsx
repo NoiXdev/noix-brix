@@ -68,6 +68,8 @@ function leadingOf(row: ResultRow): ReactNode {
 
 export type ResultWindowProps = Omit<
     DialogSurfaceProps,
+    // A composing family reads the provided portal target only (`PortalTargetProvider`).
+    | 'portalTarget'
     | 'open'
     | 'defaultOpen'
     | 'onOpenChange'

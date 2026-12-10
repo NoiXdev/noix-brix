@@ -326,6 +326,15 @@
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the panel is drawn: a selector, an element, or `null` for in place, where it is declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else `document.body`. Give a selector under server rendering, where no element exists yet. Inside a target the stacking layers rank the overlays against one another, and against the rest of the page only if the target is not inside a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -1000,6 +1009,15 @@
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the sub-panel is drawn: a selector or an element moves it there. Unset or `null`, it is drawn where the menu's own panel is, beside it and never inside it (see above), whatever target that panel took. Give a selector under server rendering.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -1442,6 +1460,15 @@
             "description": "",
             "kind": "prop",
             "source": "radix-ui"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the panel is drawn: a selector, an element, or `null` for in place, where it is declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector is looked up once the tree is on the page; one that matches nothing draws nothing, with a development warning. Inside a target the stacking layers rank the overlays against one another, and against the rest of the page only if the target is not inside a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -1955,6 +1982,15 @@
             "description": "",
             "kind": "prop",
             "source": "radix-ui"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the sub-panel is drawn: a selector or an element moves it there. Unset or `null`, it is drawn where the menu's own panel is, beside it and never inside it, whatever target that panel took.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],

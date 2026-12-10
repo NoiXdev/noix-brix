@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../../lib/cn';
-import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { boundaryFor, usePortalPlace } from '../../lib/portalTarget';
 import { hasContent } from '../../lib/slotContent';
 import { stateToneClasses } from '../badge';
 import { InfoIcon, LoaderCircleIcon, WifiOffIcon } from '../icon';
@@ -154,26 +154,43 @@ export function BlockingScreen({
     const messageId = useId();
     const panel = useRef<HTMLDivElement | null>(null);
     const hold = useRef<BlockedDocument | null>(null);
-    // The portal's own container, made once and put into the body only while the overlay form
-    // is drawn; on the server there is none.
+    const liveRegion = useRef<HTMLSpanElement | null>(null);
+    // Where the overlay goes: the body, the application's portal target, or in place.
+    const place = usePortalPlace();
+    const inPlace = place.kind === 'in-place';
+    const container = place.kind === 'target' ? place.container : null;
+    // The portal's own container, made once and put into the body (or the portal target) only
+    // while the overlay form is drawn there; on the server there is none.
     const [host] = useState(() =>
         typeof document === 'undefined' ? null : document.createElement('div'),
     );
+    const into = place.kind === 'body' ? (host ? document.body : null) : container;
     useLayoutEffect(() => {
-        if (!overlay || !host) return;
-        document.body.append(host);
+        if (!overlay || !host || !into) return;
+        into.append(host);
         return () => host.remove();
-    }, [overlay, host]);
+    }, [overlay, host, into]);
 
-    const holding = overlay && open && host !== null;
+    const holding = overlay && open && (inPlace || (host !== null && into !== null));
     useLayoutEffect(() => {
         if (!holding || !panel.current) return;
-        const blocked = blockDocument(panel.current);
+        // On the body the hold is the body's other children, as it always was; inside a target or
+        // in place it is every sibling of the layer and of its ancestors (core's `blockDocument`).
+        const at =
+            place.kind === 'body'
+                ? undefined
+                : inPlace
+                  ? panel.current.closest<HTMLElement>('[data-slot="blocking-screen"]')
+                  : host;
+        const keep = inPlace && liveRegion.current ? [liveRegion.current] : [];
+        const blocked = blockDocument(panel.current, keep, at ?? undefined);
         hold.current = blocked;
         return () => {
             blocked.release();
             hold.current = null;
         };
+        // The hold is taken once per drawing; `place` moves only with `holding`'s inputs.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [holding]);
     // Nothing a probe changes moves the focus; only a focus that left the panel (the caller took
     // its control away) is brought back, and never while the focus is still inside.
@@ -214,6 +231,7 @@ export function BlockingScreen({
     const Glyph = GLYPH[tone];
     const live = (
         <span
+            ref={liveRegion}
             data-slot="blocking-screen-announce"
             role="status"
             aria-live="polite"
@@ -226,7 +244,7 @@ export function BlockingScreen({
     const screen = open ? (
         <Root
             {...rest}
-            {...(overlay ? portalBoundaryProps(rest) : {})}
+            {...(overlay ? boundaryFor(place, rest) : {})}
             data-slot="blocking-screen"
             data-mode={mode}
             className={cn(overlay ? ROOT_OVERLAY : ROOT_PAGE, className)}
@@ -299,7 +317,7 @@ export function BlockingScreen({
         </Root>
     ) : null;
 
-    if (!overlay) {
+    if (!overlay || inPlace) {
         return (
             <>
                 {live}

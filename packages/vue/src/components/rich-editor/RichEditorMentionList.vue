@@ -3,6 +3,7 @@ import { formatLabel } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, shallowRef, watch } from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { usePortalBinding } from '../../lib/portalTarget';
 import { menuItemHintClass, menuPanelClass, menuRowClass } from '../menu/menuClasses';
 import { RecordAvatar } from '../record-avatar';
 import { initialsOf, type MentionBridge, type MentionListState, optionId } from './presets';
@@ -19,7 +20,7 @@ import { initialsOf, type MentionBridge, type MentionListState, optionId } from 
  * in the text (`mousedown` is cancelled) and inserts the row; moving the pointer highlights it.
  *
  * The suggestion plugin places the panel at the caret's rectangle (Floating UI), so the panel is
- * teleported to the body and handed to it once drawn. It is 256px wide whatever its rows hold, and
+ * teleported to the body (or the application's portal target) and handed to it once drawn. It is 256px wide whatever its rows hold, and
  * its rows scroll inside 16rem, keeping the active one in view. Over a modal `Dialog` it takes the
  * pointer back (`pointer-events-auto`: the dialog takes it off the body), at the menu's layer, and
  * marks itself as a layer of the overlay engine's (`data-dismissable-layer`): one drawn after the
@@ -40,6 +41,8 @@ const props = defineProps<{
 }>();
 
 const labels = useUiLabels();
+// The application's portal target, where one is provided; `body` otherwise.
+const portal = usePortalBinding();
 const state = shallowRef<MentionListState>(props.bridge.state());
 const unsubscribe = props.bridge.subscribe(() => {
     state.value = props.bridge.state();
@@ -73,7 +76,7 @@ function place(element: unknown): void {
 </script>
 
 <template>
-    <Teleport to="body">
+    <Teleport :to="portal.to ?? 'body'" :disabled="portal.disabled" :defer="portal.defer">
         <div
             v-if="state.open"
             :ref="place"

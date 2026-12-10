@@ -16,7 +16,7 @@ import {
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
-import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { nodeOr } from '../../lib/slotContent';
 import { DialogSurface } from '../dialog';
 import { CalendarDaysIcon, XIcon } from '../icon';
@@ -278,8 +278,24 @@ export function DateField({
         closedFromOutside.current = true;
     }
 
+    const place = usePortalPlace();
     const describedBy =
         [rest['aria-describedby'], error ? errorId : null].filter(Boolean).join(' ') || undefined;
+
+    const calendar = (
+        <PopoverPrimitive.Content
+            align="start"
+            sideOffset={4}
+            collisionPadding={8}
+            className="border-border bg-popover z-50 rounded-xl border p-2.5 shadow-lg outline-none"
+            onOpenAutoFocus={onOpenAutoFocus}
+            onCloseAutoFocus={onCloseAutoFocus}
+            onInteractOutside={onInteractOutside}
+            {...boundaryFor(place)}
+        >
+            {children}
+        </PopoverPrimitive.Content>
+    );
 
     return (
         <div data-slot={slotName} className={cn('w-full', className)} style={style}>
@@ -336,20 +352,11 @@ export function DateField({
                         </PopoverPrimitive.Trigger>
                     </div>
                 </PopoverPrimitive.Anchor>
-                <PopoverPrimitive.Portal>
-                    <PopoverPrimitive.Content
-                        align="start"
-                        sideOffset={4}
-                        collisionPadding={8}
-                        className="border-border bg-popover z-50 rounded-xl border p-2.5 shadow-lg outline-none"
-                        onOpenAutoFocus={onOpenAutoFocus}
-                        onCloseAutoFocus={onCloseAutoFocus}
-                        onInteractOutside={onInteractOutside}
-                        {...portalBoundaryProps()}
-                    >
-                        {children}
-                    </PopoverPrimitive.Content>
-                </PopoverPrimitive.Portal>
+                {drawPortal(place, calendar, (container) => (
+                    <PopoverPrimitive.Portal container={container}>
+                        {calendar}
+                    </PopoverPrimitive.Portal>
+                ))}
             </PopoverPrimitive.Root>
 
             {/* Phone: the same content on the dialog's shared bottom sheet (its scrim, handle and cap). */}

@@ -21,7 +21,7 @@ import {
 import { useUiLabels } from '../../labels';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
-import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { nodeOr } from '../../lib/slotContent';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
 import { Tooltip } from '../tooltip';
@@ -114,7 +114,8 @@ function focusPlacedElsewhere(): boolean {
  * The menu half of `RowActions`: the kebab and the panel, and no row. Private to the family.
  * `RowActions` composes it inside its own list row, and `DataTable` composes it in a table row's
  * trailing cell, which is why it draws no wrapper element: the kebab is its one element in place,
- * and the panel and the cursor anchor are portalled to the body.
+ * and the panel and the cursor anchor are portalled to the body, or to the portal target an
+ * ancestor provides (`PortalTargetProvider`; in place for `null`).
  *
  * It carries everything the menu of `RowActions` does (see that component's docblock): two menu
  * roots that share one open state, the kebab's and, while `point` is set, a cursor root with a
@@ -175,6 +176,9 @@ export function RowActionsMenu({
     const uid = useId();
     const kebabRef = useRef<HTMLButtonElement>(null);
     const anchorRef = useRef<HTMLSpanElement>(null);
+    // The cursor anchor goes where the menu's panel goes: the application's portal target, where
+    // one is provided, else the body.
+    const anchorPlace = usePortalPlace();
     /** The open state of the latest render, read by a close that finishes after it. */
     const openNow = useRef(false);
     /** What held focus as the menu opened, for when neither `returnFocus` nor the kebab can take it. */
@@ -470,6 +474,17 @@ export function RowActionsMenu({
         height: 0,
         pointerEvents: 'none',
     };
+    const anchor = (
+        <MenuTrigger asChild>
+            <span
+                ref={anchorRef}
+                aria-hidden="true"
+                aria-label={label}
+                style={anchorStyle}
+                {...boundaryFor(anchorPlace)}
+            />
+        </MenuTrigger>
+    );
 
     // The kebab: under its tooltip with `kebabTooltip`, which then names it in place of the label.
     const kebabButton = (
@@ -507,17 +522,8 @@ export function RowActionsMenu({
             )}
             {point !== null && (
                 <MenuRoot open={cursorOpen} onOpenChange={onOpenChange}>
-                    {createPortal(
-                        <MenuTrigger asChild>
-                            <span
-                                ref={anchorRef}
-                                aria-hidden="true"
-                                aria-label={label}
-                                style={anchorStyle}
-                                {...portalBoundaryProps()}
-                            />
-                        </MenuTrigger>,
-                        document.body,
+                    {drawPortal(anchorPlace, anchor, (container) =>
+                        createPortal(anchor, container ?? document.body),
                     )}
                     <RowActionsPanel
                         align="start"

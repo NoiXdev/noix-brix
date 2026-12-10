@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { focusDialogTarget, returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
+import {
+    focusDialogTarget,
+    returnFocusTo,
+    takeFocusReturn,
+    type PortalTarget,
+} from '@noix-dev/brix-core';
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUpdate, shallowRef, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import EngineChild, { splitForContent } from '../../lib/EngineChild.vue';
+import { usePortalBinding } from '../../lib/portalTarget';
 import {
     DIALOG_EDGE_TRANSITION,
     DIALOG_EDGES,
@@ -31,10 +37,13 @@ import { TOAST_HOST_ATTRIBUTE } from './toastHost';
  * this and draws what it wants. Controlled: `open` in, `update:open` out, and no trigger.
  *
  * **This is the overlay composition the rest of the package builds on**: reka's `DialogRoot`
- * around a `DialogPortal` holding a `DialogOverlay` and a `DialogContent`. The portal has no
- * `to`, so the surface lands as a child of `document.body`, which is also the only place the
- * playground's contrast walk can see it (a portal aimed at a container inside the application
- * shell is invisible to it). Reka stacks layers itself: with two dialogs open, Escape and an
+ * around a `DialogPortal` holding a `DialogOverlay` and a `DialogContent`. With no portal target
+ * (`portal-target`, or one provided with `createPortalTarget` or `providePortalTarget`) the
+ * surface lands as a child of `document.body`, which is also the only place the playground's
+ * contrast walk can see it (a portal aimed at a container inside the application shell is
+ * invisible to it). In place (`null`) the scrim and the panel are drawn where the surface is
+ * declared; they are `fixed`, so an ancestor with a transform or a filter becomes what they are
+ * placed against. Reka stacks layers itself: with two dialogs open, Escape and an
  * outside press reach the innermost only, and focus goes back to whatever held it when that
  * dialog opened — `Dialog.test.ts` drives both rather than assuming them.
  *
@@ -159,6 +168,15 @@ const props = withDefaults(
          * first field a person can see and focus, else the panel. Absent, the engine's first focusable.
          */
         initialFocus?: DialogInitialFocus;
+        /**
+         * Where the dialog, its scrim with it, is drawn: a selector, an element, or `null` for in place, where it is
+         * declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else
+         * `document.body`. Give a selector under server rendering, where no element exists yet. Inside a
+         * target the stacking layers rank the overlays against one another, and against the rest of the
+         * page only if the target is not inside a lower stacking context; in place, an ancestor with
+         * `overflow: hidden` clips it.
+         */
+        portalTarget?: PortalTarget;
     }>(),
     { described: true },
 );
@@ -333,11 +351,13 @@ const contentAttrs = (): Record<string, unknown> => ({
 const split = shallowRef(splitForContent(DialogContent, contentAttrs()));
 onBeforeUpdate(() => (split.value = splitForContent(DialogContent, contentAttrs())));
 const content = () => split.value;
+
+const portal = usePortalBinding(() => props.portalTarget);
 </script>
 
 <template>
     <DialogRoot :open="open" @update:open="(v: boolean) => emits('update:open', v)">
-        <DialogPortal>
+        <DialogPortal v-bind="portal">
             <!-- The one fixed-palette colour left in this family; see the note above. -->
             <DialogOverlay
                 data-testid="dialog-overlay"

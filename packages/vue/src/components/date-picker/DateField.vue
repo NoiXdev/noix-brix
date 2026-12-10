@@ -4,6 +4,7 @@ import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigg
 import { computed, nextTick, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import { usePortalBinding } from '../../lib/portalTarget';
 import { DialogSurface } from '../dialog';
 import { CalendarDaysIcon, XIcon } from '../icon';
 
@@ -78,6 +79,9 @@ defineSlots<{
 }>();
 
 const labels = useUiLabels();
+// The application's portal target, where one is provided, for the popover; the sheet is a
+// `DialogSurface` and reads it itself.
+const portal = usePortalBinding();
 const attrs = useAttrs();
 
 /** Everything but `style` goes to the input; `style` and the `class` prop go on the outer element. */
@@ -246,7 +250,7 @@ const iconButton =
                     </PopoverTrigger>
                 </div>
             </PopoverAnchor>
-            <PopoverPortal>
+            <PopoverPortal v-bind="portal">
                 <PopoverContent
                     align="start"
                     :side-offset="4"

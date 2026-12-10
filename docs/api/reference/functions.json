@@ -194,6 +194,29 @@
         "types": ["LinkAddressProp", "LinkDoor", "LinkTarget"]
       },
       {
+        "id": "portal-target",
+        "title": "Portal target",
+        "family": null,
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "createPortalTarget",
+            "kind": "function",
+            "signature": "(target: MaybeRefOrGetter<PortalTarget | undefined>) => Plugin",
+            "value": null,
+            "description": "A Vue plugin that sets where every overlay of the application is drawn: `app.use(createPortalTarget('#workshop-frame'))`. This is the form for a place with no component setup to call `providePortalTarget` in, such as a framework's plugin file. Nothing here touches `window` or `document`, so it installs on a server-rendered application too; give a selector there, because no element exists while the server renders (Vue's `Teleport` resolves an element only in the browser). Unset, every overlay goes to `document.body`, as before the target existed. See `providePortalTarget` for what reads it and for a ref as the target."
+          },
+          {
+            "name": "providePortalTarget",
+            "kind": "function",
+            "signature": "(target: MaybeRefOrGetter<PortalTarget | undefined>) => void",
+            "value": null,
+            "description": "Sets where every overlay below the calling component is drawn, in place of the application's: a selector, an element, or `null` for in place (see `PortalTarget`). The dialog, the popover panel and the pickers on it, the menus, the select list, the tooltip, the toast stack, the date field's calendar, the navigation flyout, the blocking screen's overlay and the rich editor's mention list all read it; the shells a consumer places (`Dialog`, `DialogSurface`, `PopoverPanel`, `MenuContent`, `MenuSubContent`, `SelectContent`, `Tooltip`, `ToastHost`) take a `portal-target` prop of their own that wins over it."
+          }
+        ],
+        "types": ["PortalTarget"]
+      },
+      {
         "id": "badge",
         "title": "Badge",
         "family": "badge",
@@ -758,6 +781,22 @@
           }
         ],
         "types": ["LinkAddressProp", "LinkDoor", "LinkTarget"]
+      },
+      {
+        "id": "portal-target",
+        "title": "Portal target",
+        "family": null,
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "PortalTargetProvider",
+            "kind": "component",
+            "signature": "({ target, children }: { target?: PortalTarget; children: ReactNode; }) => ReactElement",
+            "value": null,
+            "description": "Sets where every overlay below it is drawn, the counterpart of the Vue package's `createPortalTarget` plugin and `providePortalTarget`: `<PortalTargetProvider target=\"#workshop-frame\">`. `target` is a selector, an element, or `null` for in place (see `PortalTarget`); left out, every overlay goes to `document.body`, as before the target existed. Rendered once at the root of the tree it is the install-once form, and a provider further down names a subtree's own. It touches no `window` or `document`, so it renders on a server too."
+          }
+        ],
+        "types": ["PortalTarget"]
       },
       {
         "id": "badge",
@@ -1383,9 +1422,9 @@
           {
             "name": "blockDocument",
             "kind": "function",
-            "signature": "(panel: HTMLElement, keep?: readonly Element[]) => BlockedDocument",
+            "signature": "(panel: HTMLElement, keep?: readonly Element[], layer?: HTMLElement) => BlockedDocument",
             "value": null,
-            "description": "Hold the document under `panel`, which must already be in it, inside a direct child of `body` (a portal's container or the layer itself). `keep` names further children of `body` that stay reachable, such as a live region that has to outlive the panel. The panel should carry `tabindex=\"-1\"`, so it can take the focus when it holds no control."
+            "description": "Hold the document under `panel`, which must already be in it. `layer` is the element the panel's overlay is drawn in (its scrim and the panel), an ancestor of `panel` or `panel` itself; left out, it is the direct child of `body` that holds the panel (a portal's container or the layer itself), which is all it ever was while overlays went to `body`. `keep` names further elements beside the layer, or beside one of its ancestors, that stay reachable, such as a live region that has to outlive the panel. The panel should carry `tabindex=\"-1\"`, so it can take the focus when it holds no control."
           }
         ],
         "types": ["BlockedDocument"]
@@ -2774,6 +2813,22 @@
           "PointerDrag",
           "PointerDragOptions"
         ]
+      },
+      {
+        "id": "portal-target",
+        "title": "Portal target",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "placePortal",
+            "kind": "function",
+            "signature": "(prop: PortalTarget | undefined, provided: PortalTarget | undefined) => PortalChoice",
+            "value": null,
+            "description": "Decides where an overlay goes: its own `prop`, else the value an ancestor `provided`, else `document.body`. Only `undefined` passes a level on, so a `null` prop draws the overlay in place under a provided target, and a prop names a target where the provided value is `null`."
+          }
+        ],
+        "types": ["PortalChoice", "PortalTarget"]
       },
       {
         "id": "postal-address",

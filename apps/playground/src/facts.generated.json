@@ -50,7 +50,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 1,
-    "lines": 713,
+    "lines": 724,
     "roles": 14,
     "source": "brix",
     "tests": 1
@@ -306,7 +306,7 @@
     "deps": ["@internationalized/date", "@noix-dev/brix-core", "reka-ui"],
     "files": 13,
     "fixed": 0,
-    "lines": 3189,
+    "lines": 3193,
     "roles": 58,
     "source": "brix",
     "tests": 5
@@ -358,7 +358,7 @@
     "deps": ["@noix-dev/brix-core", "reka-ui"],
     "files": 11,
     "fixed": 1,
-    "lines": 3857,
+    "lines": 3884,
     "roles": 7,
     "source": "brix",
     "tests": 4
@@ -576,9 +576,9 @@
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "@vueuse/core", "reka-ui"],
-    "files": 17,
+    "files": 18,
     "fixed": 0,
-    "lines": 2295,
+    "lines": 2358,
     "roles": 10,
     "source": "brix",
     "tests": 1
@@ -622,7 +622,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core", "reka-ui"],
     "files": 22,
     "fixed": 0,
-    "lines": 5742,
+    "lines": 5752,
     "roles": 30,
     "source": "brix",
     "tests": 9
@@ -675,10 +675,10 @@
   },
   "popover-panel": {
     "composes": {},
-    "deps": ["reka-ui"],
+    "deps": ["@noix-dev/brix-core", "reka-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 948,
+    "lines": 963,
     "roles": 3,
     "source": "brix",
     "tests": 1
@@ -775,7 +775,7 @@
     ],
     "files": 19,
     "fixed": 0,
-    "lines": 6457,
+    "lines": 6460,
     "roles": 41,
     "source": "brix",
     "tests": 7
@@ -862,10 +862,10 @@
     "composes": {
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }
     },
-    "deps": ["@vueuse/core", "reka-ui"],
+    "deps": ["@noix-dev/brix-core", "@vueuse/core", "reka-ui"],
     "files": 17,
     "fixed": 0,
-    "lines": 1162,
+    "lines": 1179,
     "roles": 21,
     "source": "brix",
     "tests": 3
@@ -1075,17 +1075,17 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 2049,
+    "lines": 2063,
     "roles": 30,
     "source": "brix",
     "tests": 1
   },
   "tooltip": {
     "composes": {},
-    "deps": ["reka-ui"],
+    "deps": ["@noix-dev/brix-core", "reka-ui"],
     "files": 4,
     "fixed": 0,
-    "lines": 1436,
+    "lines": 1449,
     "roles": 3,
     "source": "brix",
     "tests": 1

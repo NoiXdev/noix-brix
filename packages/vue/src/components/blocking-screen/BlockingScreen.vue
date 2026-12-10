@@ -10,13 +10,15 @@
  * with an `h1`. It takes no layer, draws no role and manages no focus: there is nothing behind it
  * to trap. `mode="overlay"` covers a page that is still there, so the reader can see their work
  * is not gone: it is portalled to the body on layer 70 (ADR 0018, the rung for a screen that
- * blocks the whole application), over a 55% black scrim blurred 3px, darker than a dialog's 40%
+ * blocks the whole application), or into the application's portal target where one is provided
+ * (`createPortalTarget`, `providePortalTarget`; in place for `null`), over a 55% black scrim blurred 3px, darker than a dialog's 40%
  * so it reads as a different thing over an open dialog. Its panel is the dialog's panel look on
  * `--popover`, an `alertdialog` named by the title and described by the message, `aria-modal`,
  * with an `h2`.
  *
  * **The overlay takes everything** (`blockDocument` in core): the rest of the page is `inert`,
- * whatever arrives later with it; Escape is taken before a dialog or a menu under it can close;
+ * whatever arrives later with it (inside a target or in place, every sibling of the layer and of
+ * its ancestors); Escape is taken before a dialog or a menu under it can close;
  * Tab wraps inside the panel; there is no close button. It lifts only when the caller lifts it
  * (`open` false, or unmounting it). Focus moves to the first control of the `action` slot, or to
  * the panel when there is none, once, when the overlay is put up, and on lifting returns to the
@@ -61,6 +63,7 @@ import {
     watch,
 } from 'vue';
 import { type ClassValue, cn } from '../../lib/cn';
+import { usePortalBinding } from '../../lib/portalTarget';
 import { hasContent } from '../../lib/slotContent';
 import { stateToneClasses } from '../badge';
 import { InfoIcon, LoaderCircleIcon, WifiOffIcon } from '../icon';
@@ -126,6 +129,9 @@ const titleId = useId();
 const messageId = useId();
 const panel = useTemplateRef<HTMLElement>('panel');
 const live = useTemplateRef<HTMLElement>('live');
+const layer = useTemplateRef<HTMLElement>('layer');
+// The overlay form goes where the application's portal target says; the page form is never moved.
+const portal = usePortalBinding();
 
 const overlay = computed(() => props.mode === 'overlay');
 const heading = computed(() => props.titleAs ?? (overlay.value ? 'h2' : 'h1'));
@@ -177,7 +183,7 @@ watch(
             return;
         }
         if (hold) return;
-        hold = blockDocument(element, live.value ? [live.value] : []);
+        hold = blockDocument(element, live.value ? [live.value] : [], layer.value ?? undefined);
     },
     { immediate: true, flush: 'post' },
 );
@@ -227,7 +233,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <Teleport to="body" :disabled="!overlay">
+    <Teleport
+        :to="portal.to ?? 'body'"
+        :disabled="!overlay || portal.disabled"
+        :defer="portal.defer"
+    >
         <span
             ref="live"
             data-slot="blocking-screen-announce"
@@ -239,6 +249,7 @@ onBeforeUnmount(() => {
         <component
             :is="overlay ? 'div' : props.as"
             v-if="props.open"
+            ref="layer"
             v-bind="{ ...attrs, class: undefined }"
             data-slot="blocking-screen"
             :data-mode="props.mode"

@@ -1,8 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, type ComponentPropsWithRef } from 'react';
-import { focusDialogTarget, returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
+import {
+    focusDialogTarget,
+    returnFocusTo,
+    takeFocusReturn,
+    type PortalTarget,
+} from '@noix-dev/brix-core';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
-import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { useControllableState } from '../../lib/useControllableState';
 import {
     DIALOG_EDGE_TRANSITION,
@@ -83,6 +88,15 @@ export type DialogSurfaceProps = Omit<ContentProps, 'asChild' | 'forceMount'> & 
      * first field a person can see and focus, else the panel. Absent, the engine's first focusable.
      */
     initialFocus?: DialogInitialFocus;
+    /**
+     * Where the dialog, its scrim with it, is drawn: a selector, an element, or `null` for in place, where it is
+     * declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector
+     * is looked up once the tree is on the page; one that matches nothing draws nothing, with a
+     * development warning. Inside a target the stacking layers rank the overlays against one another,
+     * and against the rest of the page only if the target is not inside a lower stacking context; in
+     * place, an ancestor with `overflow: hidden` clips it.
+     */
+    portalTarget?: PortalTarget;
 };
 
 /** What the engine writes on the content element, which a consumer's prop must not replace. */
@@ -126,9 +140,11 @@ function geometry(
  * this and draws what it wants. `open` in, `onOpenChange` out, and no trigger.
  *
  * **This is the overlay composition the rest of the package builds on**: the engine's dialog root
- * around a portal holding an overlay and a content element. The portal has no container, so the
- * surface lands as a child of `document.body`, which is also the only place the playground's
- * contrast walk can see it. The engine stacks layers itself: with two dialogs open, Escape and an
+ * around a portal holding an overlay and a content element. With no portal target
+ * (`portalTarget`, or one provided with `PortalTargetProvider`) the surface lands as a child of
+ * `document.body`, which is also the only place the playground's contrast walk can see it. In
+ * place (`null`) the scrim and the panel are drawn where the surface is declared; they are
+ * `fixed`, so an ancestor with a transform or a filter becomes what they are placed against. The engine stacks layers itself: with two dialogs open, Escape and an
  * outside press reach the innermost only — `Dialog.test.tsx` drives both rather than assuming
  * them.
  *
@@ -184,7 +200,9 @@ function geometry(
  * portal puts neither inside them in the DOM. Both end React's dispatch at themselves
  * (`lib/portalBoundary.ts`, ADR 0024), as the Vue surface's teleported content reaches no
  * listener above it. A handler given to the surface lands on the panel and still runs, first;
- * the native event goes on to `document`.
+ * the native event goes on to `document`. Drawn in place (`portalTarget={null}`, or a provided
+ * `null`) there is no portal and no boundary: the scrim and the panel are inside the component in
+ * the page too, and a handler above hears them, as a Vue listener above an in-place surface does.
  *
  * `className` reaches the panel only; the overlay takes none. It merges after the surface's own
  * classes, so a caller's `max-w-sm` wins over the `size` step's width. `size` names the width
@@ -208,6 +226,7 @@ export function DialogSurface({
     fullscreenBelow,
     sheet,
     initialFocus,
+    portalTarget,
     onOpenAutoFocus,
     onCloseAutoFocus,
     onInteractOutside: consumerInteractOutside,
@@ -303,6 +322,7 @@ export function DialogSurface({
     const sizeIgnored =
         current && size !== undefined && (!!sheet || (!!edge && !edgeTakesWidth(edge)));
     const fullscreen = useDialogFullscreen({ fullscreenBelow, edge, sheet });
+    const place = usePortalPlace(portalTarget);
     useEffect(() => {
         if (sizeIgnored && process.env.NODE_ENV !== 'production') {
             const where = sheet ? 'a sheet' : `a \`${edge}\` edge`;
@@ -315,40 +335,58 @@ export function DialogSurface({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [sizeIgnored]);
 
+    // The scrim and the panel are two children of the portal, which draws each through a portal
+    // of its own; in place they are drawn as they are.
+    const overlay = (
+        // The one fixed-palette colour left in this family; see the note above.
+        <DialogPrimitive.Overlay
+            data-testid="dialog-overlay"
+            {...boundaryFor(place)}
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+        />
+    );
+    const panel = (
+        <DialogPrimitive.Content
+            {...rest}
+            {...boundaryFor(place, rest)}
+            className={cn(
+                'fixed z-50 max-h-[90vh] w-[95vw]',
+                'bg-popover text-popover-foreground ring-foreground/10 rounded-2xl shadow-xl ring-1 focus:outline-none',
+                ...geometry(sheet, fullscreen, edge, size),
+                className,
+            )}
+            onOpenAutoFocus={initialFocus === undefined ? onOpenAutoFocus : onOpen}
+            onCloseAutoFocus={onClose}
+            onInteractOutside={onInteractOutside}
+            onEscapeKeyDown={onEscapeKeyDown}
+        >
+            {sheet ? (
+                <div aria-hidden="true" className={DIALOG_HANDLE_ROW}>
+                    <div className={DIALOG_HANDLE} />
+                </div>
+            ) : null}
+            {label ? (
+                <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
+            ) : null}
+            {children}
+        </DialogPrimitive.Content>
+    );
+
     return (
         <DialogPrimitive.Root open={current} onOpenChange={setCurrent}>
-            <DialogPrimitive.Portal>
-                {/* The one fixed-palette colour left in this family; see the note above. */}
-                <DialogPrimitive.Overlay
-                    data-testid="dialog-overlay"
-                    {...portalBoundaryProps()}
-                    className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
-                />
-                <DialogPrimitive.Content
-                    {...rest}
-                    {...portalBoundaryProps(rest)}
-                    className={cn(
-                        'fixed z-50 max-h-[90vh] w-[95vw]',
-                        'bg-popover text-popover-foreground ring-foreground/10 rounded-2xl shadow-xl ring-1 focus:outline-none',
-                        ...geometry(sheet, fullscreen, edge, size),
-                        className,
-                    )}
-                    onOpenAutoFocus={initialFocus === undefined ? onOpenAutoFocus : onOpen}
-                    onCloseAutoFocus={onClose}
-                    onInteractOutside={onInteractOutside}
-                    onEscapeKeyDown={onEscapeKeyDown}
-                >
-                    {sheet ? (
-                        <div aria-hidden="true" className={DIALOG_HANDLE_ROW}>
-                            <div className={DIALOG_HANDLE} />
-                        </div>
-                    ) : null}
-                    {label ? (
-                        <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
-                    ) : null}
-                    {children}
-                </DialogPrimitive.Content>
-            </DialogPrimitive.Portal>
+            {drawPortal(
+                place,
+                <>
+                    {overlay}
+                    {panel}
+                </>,
+                (container) => (
+                    <DialogPrimitive.Portal container={container}>
+                        {overlay}
+                        {panel}
+                    </DialogPrimitive.Portal>
+                ),
+            )}
         </DialogPrimitive.Root>
     );
 }

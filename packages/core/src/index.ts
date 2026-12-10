@@ -31,6 +31,7 @@ export * from './navCount';
 export * from './pageSize';
 export * from './panelFocus';
 export * from './pointerDrag';
+export * from './portalTarget';
 export * from './postalAddress';
 export * from './prose';
 export * from './reachability';

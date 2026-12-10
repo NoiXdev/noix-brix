@@ -20,6 +20,8 @@ export interface AutoFillDialogHandle {
 
 export type AutoFillDialogProps = Omit<
     DialogProps,
+    // A composing family reads the provided portal target only (`PortalTargetProvider`).
+    | 'portalTarget'
     | 'title'
     | 'description'
     | 'footer'

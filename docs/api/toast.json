@@ -46,6 +46,15 @@
             "description": "Holds every clock while the window has lost focus or the document is hidden.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the stack is drawn: a selector, an element, or `null` for in place, where the host is declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else `document.body`. Give a selector under server rendering, where no element exists yet; a target is looked up once the application has mounted, so it may come later in the same tree. Inside a target the stacking layers rank the overlays against one another, and against the rest of the page only if the target is not inside a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -160,6 +169,15 @@
             "default": null,
             "description": "Called for a primary press without modifier keys on a toast's link with a string `to` and not when the press was already cancelled, before the toast is dismissed. Cancel the event and route. It overrides the application's link door. React-only.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the toast stack is drawn: a selector, an element, or `null` for in place, where it is declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector is looked up once the tree is on the page; one that matches nothing draws nothing, with a development warning. Inside a target the stacking layers rank the overlays against one another, and against the rest of the page only if the target is not inside a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.",
+            "kind": "prop",
             "source": "brix"
           }
         ],

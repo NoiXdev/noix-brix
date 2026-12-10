@@ -1,3 +1,4 @@
+import type { PortalTarget } from '@noix-dev/brix-core';
 import {
     createElement,
     Fragment,
@@ -9,7 +10,7 @@ import {
 } from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
-import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { useControllableState } from '../../lib/useControllableState';
 
 export type PopoverPanelProps = Omit<
@@ -34,6 +35,15 @@ export type PopoverPanelProps = Omit<
     trigger: ReactNode;
     /** What the panel holds. */
     panel?: ReactNode;
+    /**
+     * Where the panel is drawn: a selector, an element, or `null` for in place, where it is
+     * declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector
+     * is looked up once the tree is on the page; one that matches nothing draws nothing, with a
+     * development warning. Inside a target the stacking layers rank the overlays against one another,
+     * and against the rest of the page only if the target is not inside a lower stacking context; in
+     * place, an ancestor with `overflow: hidden` clips it.
+     */
+    portalTarget?: PortalTarget;
 };
 
 /**
@@ -135,7 +145,8 @@ function without(props: object, names: readonly string[]): Record<string, unknow
  *   listener above it. A handler given to the shell lands on the panel and still runs, first.
  *   The native event is not stopped, so a listener on `document` still hears it.
  *
- * The panel is portalled to `document.body`, the one place the playground's contrast walk can
+ * With no portal target (`portalTarget`, or one provided) the panel is portalled to
+ * `document.body` (in place for `null`), the one place the playground's contrast walk can
  * see it, and it lands four pixels off its trigger. `--popover` ground, `--border` edge and
  * `--radius` are role tokens, so every theme and mode restyles it with no rule of its own.
  */
@@ -151,6 +162,7 @@ export function PopoverPanel({
     style,
     trigger,
     panel,
+    portalTarget,
     ...consumer
 }: PopoverPanelProps) {
     // The library spreads a consumer's props over its own state attributes, so these never
@@ -164,6 +176,7 @@ export function PopoverPanel({
     });
 
     const generatedId = useId();
+    const place = usePortalPlace(portalTarget);
     const isTrigger = isValidElement(trigger) && trigger.type !== Fragment;
     let triggerId: string | undefined;
     let triggerChild: ReactNode = trigger;
@@ -182,6 +195,22 @@ export function PopoverPanel({
         triggerChild = createElement(child.type, props);
     }
 
+    const content = (
+        <PopoverPrimitive.Content
+            side={side}
+            align={align}
+            sideOffset={sideOffset}
+            {...rest}
+            {...boundaryFor(place, rest)}
+            aria-labelledby={triggerId}
+            data-slot="popover-panel"
+            className={cn(PANEL, className)}
+            style={{ ...SIZE_ALIASES, ...style }}
+        >
+            {panel}
+        </PopoverPrimitive.Content>
+    );
+
     return (
         <PopoverPrimitive.Root open={current && !disabled} onOpenChange={setCurrent}>
             {isTrigger ? (
@@ -191,21 +220,9 @@ export function PopoverPanel({
             ) : (
                 triggerChild
             )}
-            <PopoverPrimitive.Portal>
-                <PopoverPrimitive.Content
-                    side={side}
-                    align={align}
-                    sideOffset={sideOffset}
-                    {...rest}
-                    {...portalBoundaryProps(rest)}
-                    aria-labelledby={triggerId}
-                    data-slot="popover-panel"
-                    className={cn(PANEL, className)}
-                    style={{ ...SIZE_ALIASES, ...style }}
-                >
-                    {panel}
-                </PopoverPrimitive.Content>
-            </PopoverPrimitive.Portal>
+            {drawPortal(place, content, (container) => (
+                <PopoverPrimitive.Portal container={container}>{content}</PopoverPrimitive.Portal>
+            ))}
         </PopoverPrimitive.Root>
     );
 }

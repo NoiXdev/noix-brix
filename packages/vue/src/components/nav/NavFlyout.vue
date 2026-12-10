@@ -4,6 +4,7 @@ import { HoverCardContent, HoverCardPortal, HoverCardRoot } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { computed, inject, nextTick, onBeforeUnmount, provide, ref, useId, watch } from 'vue';
 import { cn } from '../../lib/cn';
+import { usePortalBinding } from '../../lib/portalTarget';
 import { NAV_CHAIN, navFlyoutRows } from './navChain';
 import type { NavChainApi } from './navChain';
 import { navFlyoutClass, navFlyoutTitleClass } from './navClasses';
@@ -90,6 +91,15 @@ const emit = defineEmits<{
 }>();
 
 const titleId = useId();
+// The application's portal target, where one is provided; `body` otherwise, and `body` for a
+// provided `null` too: the chain's panels are never drawn in place. Each panel is a link of one
+// chain whose keys must reach that link only, and a panel drawn inside the row or the panel that
+// opened it would hand ArrowLeft and Escape to them as well. The others are portalled away from
+// one another for the same reason (`ownsTrigger` below).
+const chosen = usePortalBinding();
+const portal = computed(() =>
+    chosen.value.disabled ? { to: undefined, disabled: false, defer: false } : chosen.value,
+);
 const parent = inject(NAV_CHAIN, null);
 
 /**
@@ -247,7 +257,7 @@ useEventListener(panelEl, 'pointerleave', () => relayIntent(false));
  * pass is not made at arrival.
  *
  * WHAT IT DOES NOT BUY, stated so that nobody reads more into it: the panel is portalled to the
- * end of `body`, so tab order follows DOM order and these rows sit at the end of the document
+ * end of `body` (or of the application's portal target), so tab order follows DOM order and these rows sit at the end of the document
  * rather than after the trigger. Stripping the attribute does not make the panel the NEXT tab
  * stop and is not meant to. `ArrowRight` remains the designed way in; what this restores is that
  * a row which has been reached is in the sequence, and can be left by `Tab` like any link.
@@ -326,7 +336,7 @@ function onPointerDownOutside(event: CustomEvent<{ originalEvent: PointerEvent }
             }
         "
     >
-        <HoverCardPortal>
+        <HoverCardPortal v-bind="portal">
             <HoverCardContent
                 ref="panelRef"
                 v-bind="$attrs"

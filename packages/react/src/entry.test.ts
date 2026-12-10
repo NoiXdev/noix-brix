@@ -110,6 +110,7 @@ describe('the root barrel', () => {
             'Pagination',
             'PinField',
             'PopoverPanel',
+            'PortalTargetProvider',
             'Prose',
             'ProseTable',
             'RadioGroup',

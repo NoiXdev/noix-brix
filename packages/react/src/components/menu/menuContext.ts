@@ -40,6 +40,14 @@ export const SubTriggerId = createContext<IdClaim | null>(null);
 /** A group's label: the generated id the label takes when it has none of its own, and a claim. */
 export const GroupLabelId = createContext<(IdClaim & { generated: string }) | null>(null);
 
+/**
+ * The element the menu's own panel is drawn in (`document.body`, a portal target, or the place
+ * the menu is declared), which `MenuContent` provides to the sub-panels inside it. A sub-panel is
+ * portalled there, beside the menu's panel and never inside it, so ArrowLeft closes one level
+ * only. `null` until the panel is on the page.
+ */
+export const SubPanelHost = createContext<HTMLElement | null>(null);
+
 /** The chosen value of the radio group around a row, which the row's function child is told. */
 export const RadioGroupValue = createContext<string | undefined>(undefined);
 

@@ -1,7 +1,8 @@
 import { toast } from '@noix-dev/brix-core';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, ref, type Component } from 'vue';
+import type { PortalTarget } from '@noix-dev/brix-core';
+import { defineComponent, h, ref, type Component, type Plugin } from 'vue';
 import BlockingScreen from '../components/blocking-screen/BlockingScreen.vue';
 import DateField from '../components/date-picker/DateField.vue';
 import Dialog from '../components/dialog/Dialog.vue';
@@ -30,6 +31,7 @@ import SelectValue from '../components/select/SelectValue.vue';
 import ToastHost from '../components/toast/ToastHost.vue';
 import Tooltip from '../components/tooltip/Tooltip.vue';
 import AppearancePicker from '../components/appearance-picker/AppearancePicker.vue';
+import { createPortalTarget } from '../portalTarget';
 
 // Where every overlay landed with no portal target, recorded before the target existed: each one
 // is a child of `document.body`, outside the element its component was mounted in. The portal
@@ -55,6 +57,7 @@ beforeEach(() => {
     }));
 });
 afterEach(() => {
+    setup = {};
     vi.unstubAllGlobals();
     while (mounted.length > 0) mounted.pop()!.unmount();
     toast.clear();
@@ -68,8 +71,29 @@ async function settle(): Promise<void> {
     await flushPromises();
 }
 
+/** What a matrix case adds to every site it draws: plugins for the application, a shell's prop. */
+interface Setup {
+    plugins?: Plugin[];
+    /** The shell's own `portalTarget`; absent, the prop is not passed at all. */
+    prop?: { portalTarget: PortalTarget };
+}
+let setup: Setup = {};
+/** The shell's own prop for the case being drawn, spread into the shell's props. */
+const shell = (): Record<string, unknown> => setup.prop ?? {};
+
 function draw(component: Component, options: Record<string, unknown> = {}): VueWrapper {
-    const wrapper = mount(component as never, { attachTo: document.body, ...options });
+    // Each tree is mounted into a root of its own under `body`, so "in place" can be told apart.
+    const root = document.createElement('div');
+    root.dataset.mountedRoot = '';
+    document.body.append(root);
+    const wrapper = mount(component as never, {
+        attachTo: root,
+        ...options,
+        global: {
+            ...(options.global as Record<string, unknown> | undefined),
+            plugins: setup.plugins ?? [],
+        },
+    });
     mounted.push(wrapper);
     return wrapper;
 }
@@ -103,23 +127,23 @@ const bridge: MentionBridge = {
  */
 const SITES: Record<string, () => Promise<string>> = {
     async DialogSurface() {
-        draw(DialogSurface, { props: { open: true, label: 'Brake service' } });
+        draw(DialogSurface, { props: { open: true, label: 'Brake service', ...shell() } });
         await settle();
         return '[role="dialog"]';
     },
     async 'DialogSurface scrim'() {
-        draw(DialogSurface, { props: { open: true, label: 'Brake service' } });
+        draw(DialogSurface, { props: { open: true, label: 'Brake service', ...shell() } });
         await settle();
         return '[data-testid="dialog-overlay"]';
     },
     async Dialog() {
-        draw(Dialog, { props: { open: true, title: 'Brake service' } });
+        draw(Dialog, { props: { open: true, title: 'Brake service', ...shell() } });
         await settle();
         return '[role="dialog"]';
     },
     async PopoverPanel() {
         draw(PopoverPanel, {
-            props: { open: true },
+            props: { open: true, ...shell() },
             slots: {
                 trigger: () => h('button', { type: 'button' }, 'Parts'),
                 panel: () => 'Chain, cassette',
@@ -134,7 +158,7 @@ const SITES: Record<string, () => Promise<string>> = {
                 render: () =>
                     h(MenuRoot, { defaultOpen: true, modal: false }, () => [
                         h(MenuTrigger, null, () => 'Job'),
-                        h(MenuContent, null, () => [h(MenuItem, null, () => 'Close job')]),
+                        h(MenuContent, shell(), () => [h(MenuItem, null, () => 'Close job')]),
                     ]),
             }),
         );
@@ -150,7 +174,9 @@ const SITES: Record<string, () => Promise<string>> = {
                         h(MenuContent, null, () => [
                             h(MenuSub, { open: true }, () => [
                                 h(MenuSubTrigger, null, () => 'Move to'),
-                                h(MenuSubContent, null, () => [h(MenuItem, null, () => 'Bench 2')]),
+                                h(MenuSubContent, shell(), () => [
+                                    h(MenuItem, null, () => 'Bench 2'),
+                                ]),
                             ]),
                         ]),
                     ]),
@@ -165,7 +191,7 @@ const SITES: Record<string, () => Promise<string>> = {
                 render: () =>
                     h(Select, { defaultOpen: true }, () => [
                         h(SelectTrigger, null, () => h(SelectValue, { placeholder: 'Bench' })),
-                        h(SelectContent, null, () => [
+                        h(SelectContent, shell(), () => [
                             h(SelectItem, { value: 'one' }, () => 'Bench 1'),
                         ]),
                     ]),
@@ -176,7 +202,7 @@ const SITES: Record<string, () => Promise<string>> = {
     },
     async Tooltip() {
         draw(Tooltip, {
-            props: { open: true },
+            props: { open: true, ...shell() },
             slots: {
                 trigger: () => h('button', { type: 'button' }, 'Del'),
                 content: () => 'Delete job',
@@ -186,7 +212,7 @@ const SITES: Record<string, () => Promise<string>> = {
         return '[data-slot="tooltip"]';
     },
     async ToastHost() {
-        draw(ToastHost);
+        draw(ToastHost, { props: shell() });
         toast.success('Job saved');
         await settle();
         return '[data-testid="toast-host"]';
@@ -293,11 +319,10 @@ const SITES: Record<string, () => Promise<string>> = {
 
 /** Where `element` sits: under `body` directly (outside every mounted root), or in place. */
 function where(element: HTMLElement): string {
-    const roots = mounted.map((wrapper) => wrapper.element.parentElement);
     let node: HTMLElement | null = element;
     while (node !== null && node.parentElement !== document.body) node = node.parentElement;
     if (node === null) return 'detached';
-    return roots.includes(node) ? 'in place' : 'body';
+    return node.dataset.mountedRoot === '' ? 'in place' : 'body';
 }
 
 describe('where every overlay lands with no portal target', () => {
@@ -306,6 +331,116 @@ describe('where every overlay lands with no portal target', () => {
             const selector = await open();
             const element = find(selector);
             expect(where(element)).toBe('body');
+        });
+    }
+});
+
+// The portal target, site by site: a provided target is honoured, `null` draws the overlay where
+// it is declared, and a shell's own prop wins over the provided value in both directions.
+
+/** The shells a consumer places, which take a `portalTarget` prop of their own. */
+const SHELLS = new Set([
+    'DialogSurface',
+    'DialogSurface scrim',
+    'Dialog',
+    'PopoverPanel',
+    'MenuContent',
+    'MenuSubContent',
+    'SelectContent',
+    'Tooltip',
+    'ToastHost',
+]);
+
+/** Where `element` sits once targets exist: in `#frame`, in `#bench`, in place, or `body`. */
+function placed(element: HTMLElement): string {
+    for (const id of ['frame', 'bench']) {
+        if (document.getElementById(id)?.contains(element)) return id;
+    }
+    return where(element);
+}
+
+/** Two containers an overlay can be aimed at, beside the mounted roots. */
+function targets(): { frame: HTMLElement; bench: HTMLElement } {
+    const frame = document.createElement('div');
+    frame.id = 'frame';
+    const bench = document.createElement('div');
+    bench.id = 'bench';
+    document.body.append(frame, bench);
+    return { frame, bench };
+}
+
+describe('the portal target, site by site', () => {
+    for (const [site, open] of Object.entries(SITES)) {
+        describe(site, () => {
+            it('goes into a provided selector', async () => {
+                targets();
+                setup = { plugins: [createPortalTarget('#frame')] };
+                expect(placed(find(await open()))).toBe('frame');
+            });
+
+            it('goes into a provided element', async () => {
+                const { frame } = targets();
+                setup = { plugins: [createPortalTarget(frame)] };
+                expect(placed(find(await open()))).toBe('frame');
+            });
+
+            it('is drawn in place for a provided null', async () => {
+                targets();
+                setup = { plugins: [createPortalTarget(null)] };
+                const element = find(await open());
+                // The navigation chain is never drawn in place: its keys belong to one link.
+                expect(placed(element)).toBe(site === 'NavFlyout' ? 'body' : 'in place');
+                if (site === 'MenuSubContent') {
+                    // In place beside the menu's panel, not inside it.
+                    expect(find('[data-slot="menu-content"]').contains(element)).toBe(false);
+                }
+            });
+
+            if (!SHELLS.has(site)) return;
+
+            it('takes its own selector over the provided one', async () => {
+                targets();
+                setup = {
+                    plugins: [createPortalTarget('#frame')],
+                    prop: { portalTarget: '#bench' },
+                };
+                expect(placed(find(await open()))).toBe('bench');
+            });
+
+            it('is drawn in place for its own null under a provided target', async () => {
+                targets();
+                setup = { plugins: [createPortalTarget('#frame')], prop: { portalTarget: null } };
+                const element = find(await open());
+                if (site === 'MenuSubContent') {
+                    // Never inside the panel that holds its trigger: beside the menu's panel,
+                    // which went into the provided target.
+                    expect(placed(element)).toBe('frame');
+                    expect(find('[data-slot="menu-content"]').contains(element)).toBe(false);
+                } else {
+                    expect(placed(element)).toBe('in place');
+                }
+            });
+
+            it('takes its own target over a provided null', async () => {
+                targets();
+                setup = { plugins: [createPortalTarget(null)], prop: { portalTarget: '#bench' } };
+                expect(placed(find(await open()))).toBe('bench');
+            });
+
+            it('takes its own element with nothing provided', async () => {
+                const { bench } = targets();
+                setup = { prop: { portalTarget: bench } };
+                expect(placed(find(await open()))).toBe('bench');
+            });
+
+            it('reads an undefined prop as unset, not as null', async () => {
+                targets();
+                setup = {
+                    plugins: [createPortalTarget('#frame')],
+                    prop: { portalTarget: undefined as unknown as PortalTarget },
+                };
+                expect(placed(find(await open()))).toBe('frame');
+            });
         });
     }
 });

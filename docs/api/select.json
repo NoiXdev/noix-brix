@@ -157,7 +157,7 @@
         "name": "SelectContent",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "The list a trigger opens, portalled to the body. `position` is `item-aligned` (the default: the list opens over the trigger with the chosen option on it) or `popper` (it opens under it and takes the trigger's width).",
+        "description": "The list a trigger opens, portalled to the body unless a portal target says otherwise (`portal-target`, or one provided). `position` is `item-aligned` (the default: the list opens over the trigger with the chosen option on it) or `popper` (it opens under it and takes the trigger's width).",
         "domTarget": null,
         "props": [
           {
@@ -411,6 +411,15 @@
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the list is drawn: a selector, an element, or `null` for in place, where it is declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else `document.body`. Give a selector under server rendering, where no element exists yet. Inside a target the stacking layers rank the overlays against one another, and against the rest of the page only if the target is not inside a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -1088,7 +1097,7 @@
         "name": "SelectContent",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "The list a trigger opens, portalled to the body on the content layer. `position` is `item-aligned` (the default: the list opens over the trigger with the chosen option on it) or `popper` (it opens under it and takes the trigger's width). Everything else the library's list offers lands on it: `side`, `sideOffset`, `align` (default `center`), `collisionPadding`, `onEscapeKeyDown`, `onCloseAutoFocus` and the rest. `role`, `id`, `data-state`, the root's `dir` and the `tabIndex` (`-1`) the engine's focus scope writes are the library's.",
+        "description": "The list a trigger opens, portalled to the body on the content layer unless a portal target says otherwise (`portalTarget`, or one provided). `position` is `item-aligned` (the default: the list opens over the trigger with the chosen option on it) or `popper` (it opens under it and takes the trigger's width). Everything else the library's list offers lands on it: `side`, `sideOffset`, `align` (default `center`), `collisionPadding`, `onEscapeKeyDown`, `onCloseAutoFocus` and the rest. `role`, `id`, `data-state`, the root's `dir` and the `tabIndex` (`-1`) the engine's focus scope writes are the library's.",
         "domTarget": null,
         "props": [
           {
@@ -1260,6 +1269,15 @@
             "default": null,
             "description": "Replaces the arrow on the scroll-down button. Defaults to the package's own chevron.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the list is drawn: a selector, an element, or `null` for in place, where it is declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector is looked up once the tree is on the page; one that matches nothing draws nothing, with a development warning. Inside a target the stacking layers rank the overlays against one another, and against the rest of the page only if the target is not inside a lower stacking context; in place, an ancestor with `overflow: hidden` clips it.",
+            "kind": "prop",
             "source": "brix"
           }
         ],

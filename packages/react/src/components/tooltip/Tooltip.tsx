@@ -1,3 +1,4 @@
+import type { PortalTarget } from '@noix-dev/brix-core';
 import {
     createElement,
     Fragment,
@@ -15,7 +16,7 @@ import {
 } from 'react';
 import { Tooltip as TooltipPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
-import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { useComposedRef } from '../../lib/Slot';
 import { useControllableState } from '../../lib/useControllableState';
 import { skipWindow } from './skipWindow';
@@ -48,6 +49,15 @@ export type TooltipProps = Omit<
     trigger: ReactNode;
     /** What the tooltip says: text, or text with a `Keycap`. */
     content?: ReactNode;
+    /**
+     * Where the tooltip is drawn: a selector, an element, or `null` for in place, where it is
+     * declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector
+     * is looked up once the tree is on the page; one that matches nothing draws nothing, with a
+     * development warning. Inside a target the stacking layers rank the overlays against one another,
+     * and against the rest of the page only if the target is not inside a lower stacking context; in
+     * place, an ancestor with `overflow: hidden` clips it.
+     */
+    portalTarget?: PortalTarget;
 };
 
 /**
@@ -161,7 +171,8 @@ function without(props: object, names: readonly string[]): Record<string, unknow
  * Its events stop at the tooltip. React hands an event along the component tree, and the
  * tooltip is a child of whatever holds the shell there although it is portalled, so it ends
  * React's dispatch at itself (`lib/portalBoundary.ts`, ADR 0024). A handler given to the shell
- * lands on the tooltip and still runs, first.
+ * lands on the tooltip and still runs, first. Drawn in place (`null`) it has no portal and no
+ * boundary.
  */
 export function Tooltip({
     open,
@@ -177,6 +188,7 @@ export function Tooltip({
     className,
     trigger,
     content,
+    portalTarget,
     ...consumer
 }: TooltipProps) {
     const rest = without(consumer, TIP_STATE);
@@ -191,6 +203,7 @@ export function Tooltip({
     const wait = skipping ? 0 : delay;
 
     const nameId = useId();
+    const place = usePortalPlace(portalTarget);
 
     // Whether the trigger's text is cut, whether it has been measured, and whether a cut trigger
     // needs a tab stop of the shell's (decided once per element, before anything is written).
@@ -343,6 +356,23 @@ export function Tooltip({
         }
     }, [closing, current, setCurrent]);
 
+    const tip = (
+        <TooltipPrimitive.Content
+            side={side}
+            align={align}
+            sideOffset={sideOffset}
+            aria-label={typeof content === 'string' ? content : undefined}
+            {...rest}
+            {...boundaryFor(place, rest)}
+            ref={contentRefs}
+            data-slot="tooltip"
+            className={cn(TIP, className)}
+        >
+            {content}
+            <TooltipPrimitive.Arrow className={POINTER} width={12} height={6} />
+        </TooltipPrimitive.Content>
+    );
+
     return (
         <TooltipPrimitive.Provider delayDuration={wait} skipDelayDuration={0}>
             <TooltipPrimitive.Root
@@ -372,22 +402,9 @@ export function Tooltip({
                         {content}
                     </span>
                 ) : null}
-                <TooltipPrimitive.Portal>
-                    <TooltipPrimitive.Content
-                        side={side}
-                        align={align}
-                        sideOffset={sideOffset}
-                        aria-label={typeof content === 'string' ? content : undefined}
-                        {...rest}
-                        {...portalBoundaryProps(rest)}
-                        ref={contentRefs}
-                        data-slot="tooltip"
-                        className={cn(TIP, className)}
-                    >
-                        {content}
-                        <TooltipPrimitive.Arrow className={POINTER} width={12} height={6} />
-                    </TooltipPrimitive.Content>
-                </TooltipPrimitive.Portal>
+                {drawPortal(place, tip, (container) => (
+                    <TooltipPrimitive.Portal container={container}>{tip}</TooltipPrimitive.Portal>
+                ))}
             </TooltipPrimitive.Root>
         </TooltipPrimitive.Provider>
     );

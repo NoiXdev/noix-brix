@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import type { PortalTarget } from '@noix-dev/brix-core';
 import type { SelectContentEmits, SelectContentProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { useAttrs } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { SelectContent, SelectPortal, SelectViewport, useForwardPropsEmits } from 'reka-ui';
 import { cn } from '../../lib/cn';
+import { usePortalBinding } from '../../lib/portalTarget';
 import SelectScrollDownButton from './SelectScrollDownButton.vue';
 import SelectScrollUpButton from './SelectScrollUpButton.vue';
 
 /**
- * The list a trigger opens, portalled to the body. `position` is `item-aligned` (the default: the
+ * The list a trigger opens, portalled to the body unless a portal target says otherwise
+ * (`portal-target`, or one provided). `position` is `item-aligned` (the default: the
  * list opens over the trigger with the chosen option on it) or `popper` (it opens under it and
  * takes the trigger's width).
  */
@@ -19,7 +22,20 @@ defineOptions({
 });
 
 const props = withDefaults(
-    defineProps<SelectContentProps & { class?: HTMLAttributes['class'] }>(),
+    defineProps<
+        SelectContentProps & {
+            class?: HTMLAttributes['class'];
+            /**
+             * Where the list is drawn: a selector, an element, or `null` for in place, where it is
+             * declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else
+             * `document.body`. Give a selector under server rendering, where no element exists yet. Inside a
+             * target the stacking layers rank the overlays against one another, and against the rest of the
+             * page only if the target is not inside a lower stacking context; in place, an ancestor with
+             * `overflow: hidden` clips it.
+             */
+            portalTarget?: PortalTarget;
+        }
+    >(),
     {
         position: 'item-aligned',
         align: 'center',
@@ -36,9 +52,10 @@ defineSlots<{
     'scroll-down-icon'?: () => unknown;
 }>();
 
-const delegatedProps = reactiveOmit(props, 'class');
+const delegatedProps = reactiveOmit(props, 'class', 'portalTarget');
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
+const portal = usePortalBinding(() => props.portalTarget);
 
 // The engine registers a consumer's listener for an event its own list also handles (keydown,
 // contextmenu) on the list twice, through two of its layers, so each ran twice per event. Every
@@ -84,7 +101,7 @@ const guardedAttrs = () => {
 </script>
 
 <template>
-    <SelectPortal>
+    <SelectPortal v-bind="portal">
         <SelectContent
             data-slot="select-content"
             :data-align-trigger="position === 'item-aligned'"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { PortalTarget } from '@noix-dev/brix-core';
 import type { TooltipContentProps } from 'reka-ui';
 import {
     cloneVNode,
@@ -25,6 +26,7 @@ import {
     TooltipTrigger,
 } from 'reka-ui';
 import { cn } from '../../lib/cn';
+import { usePortalBinding } from '../../lib/portalTarget';
 import EngineChild from '../../lib/EngineChild.vue';
 import { skipWindow } from './skipWindow';
 
@@ -95,9 +97,9 @@ import { skipWindow } from './skipWindow';
  *
  * WHERE IT GOES: `side` (default `top`), `align` (default `center`) and `side-offset` (default
  * 6) are declared props, and the tooltip flips to the opposite side and shifts along the edge
- * when it would leave the viewport. It is portalled to `document.body` on the top layer of the
- * scale in ADR 0018, so no `overflow` on an ancestor clips it and it shows above a dialog or a
- * popover panel that holds its trigger. The pointer is a 12 by 6 triangle on the tooltip's own
+ * when it would leave the viewport. With no portal target (`portal-target`, or one provided) it
+ * is portalled to `document.body` on the top layer of the scale in ADR 0018, so no `overflow` on
+ * an ancestor clips it and it shows above a dialog or a popover panel that holds its trigger. The pointer is a 12 by 6 triangle on the tooltip's own
  * fill.
  *
  * `class` REPLACES what it collides with rather than landing beside it (the string goes
@@ -130,12 +132,23 @@ const props = withDefaults(
         delay?: number;
         /** Lets the tooltip exist only while its trigger's text is cut (its own overflow). */
         onlyWhenTruncated?: boolean;
+        /**
+         * Where the tooltip is drawn: a selector, an element, or `null` for in place, where it is
+         * declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else
+         * `document.body`. Give a selector under server rendering, where no element exists yet. Inside a
+         * target the stacking layers rank the overlays against one another, and against the rest of the
+         * page only if the target is not inside a lower stacking context; in place, an ancestor with
+         * `overflow: hidden` clips it.
+         */
+        portalTarget?: PortalTarget;
     }>(),
     { as: 'description', side: 'top', align: 'center', sideOffset: 6, delay: 500 },
 );
 
 /** Whether the tooltip is open, as `v-model:open`. */
 const open = defineModel<boolean>('open', { default: false });
+
+const portal = usePortalBinding(() => props.portalTarget);
 
 const nameId = useId();
 
@@ -401,7 +414,7 @@ watch(
             <span v-if="as === 'label' && !fits()" :id="nameId" hidden data-slot="tooltip-name"
                 ><slot name="content"
             /></span>
-            <TooltipPortal>
+            <TooltipPortal v-bind="portal">
                 <TooltipContent
                     v-bind="$attrs"
                     data-slot="tooltip"
