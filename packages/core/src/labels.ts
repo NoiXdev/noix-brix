@@ -155,6 +155,8 @@ export interface UiLabels {
     navMenuWaiting: string;
     /** The accessible name of the close button in a navigation drawer's header. */
     navCloseMenu: string;
+    /** The hidden suffix of a menu link row that opens in a new tab. */
+    menuLinkNewTab: string;
     /** The hidden prefix of a done step's label in a stepper. Keep the trailing space. */
     stepperDone: string;
     /** The hidden prefix of the current step's label in a stepper. Keep the trailing space. */
@@ -1119,6 +1121,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     navMenu: 'Menu',
     navMenuWaiting: 'Menu, {count} waiting',
     navCloseMenu: 'Close menu',
+    menuLinkNewTab: 'opens in a new tab',
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',

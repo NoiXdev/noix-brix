@@ -1329,17 +1329,18 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Ten kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **forty-one declarations**, out of
-the **seventy-one** lines that grep prints. One more is a declaration but not of a focus ring: the
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Eleven kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **forty-two declarations**, out of
+the **eighty-four** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other twenty-nine are not declarations:
-twenty-seven assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other forty-one are not declarations:
+thirty-nine assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `DiffView` and `ResultWindow`, two in `JsonViewer`'s, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in `DataTable`'s, seven in its
 tree suite's, `DataTable.tree.test.ts`, where the pinned flat tables' snapshots carry the row ring,
-and two in `CalendarView`'s)
+two in `CalendarView`'s, nine in the navigation counts suite's snapshots, two in the user
+menu's row-trigger suite and one, a snapshot, in the notification list's foot suite)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
@@ -1471,15 +1472,22 @@ tone wash. **Only the tone washes are entries** (four recorded indicators, 2.81 
 noix light, in the owner's ring bundle); the card (3.28) and the hovered row's wash (3.15) are
 measured by hand and no entry names them. The agenda is no grid: its rows take the outset recipe.
 
+**The eleventh kind is one declaration in one family**: the user menu's row trigger
+(`trigger="row"`, `user-menu/UserMenu.vue`), a full-width button flush in a navigation column's
+footer, which takes the navigation row's inset ring for the navigation row's reason: an outset
+ring and its gap clip at the column's edge. Its ground is `--sidebar` at rest and
+`--sidebar-accent` under the pointer and while the menu is open, the two grounds the navigation
+row's ring is measured on in invariant 3.
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **seventy-six** lines: **forty-one**
+`grep -rn ring-inset packages/react/src` prints **eighty-four** lines: **forty-two**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's fourteen, one each of the fourth to the eighth, the ninth's
-two and the tenth's six), the board tray's over-limit edge, which is not a focus ring, **three**
+two, the tenth's six and the eleventh's one), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **thirty-one** lines in the suites, three of them in
+docblock in `AutoFillDialog.tsx`) and **thirty-eight** lines in the suites, three of them in
 `DataTable.tree.test.tsx`, two in `CalendarView.test.tsx` and one in `ResultWindow.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 

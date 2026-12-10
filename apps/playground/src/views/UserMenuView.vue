@@ -65,6 +65,28 @@ function choose(id: string, value: string): void {
     if (id === 'mode') applyTheme(asThemePreference(value), MODE_KEY);
 }
 
+/** The row trigger's menu: the appearance recipe, a link to another site and one to a new tab. */
+const footerItems = computed<UserMenuItem[]>(() => [
+    {
+        kind: 'radio',
+        id: 'mode',
+        label: 'Appearance',
+        value: mode.value,
+        options: [
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+            { value: 'system', label: 'Match the system' },
+        ],
+    },
+    {
+        kind: 'link',
+        id: 'security',
+        label: 'Account and security',
+        href: 'https://accounts.example.org/security',
+    },
+    { kind: 'link', id: 'workshop-hub', label: 'Workshop hub', href: '/hub', target: '_blank' },
+]);
+
 const chosen = ref('nothing yet');
 const name = ref('Noelia Hermann');
 
@@ -196,6 +218,29 @@ const openStates: OpenState[] = [
         </template>
 
         <template #states>
+            <DemoBlock
+                title="The row trigger, in a column's footer"
+                note="`trigger=&quot;row&quot;`: the avatar, the name, the quiet line and an up-down
+                      chevron on the column's ground, named by the name and described by the
+                      line, with the navigation row's inset focus ring. It opens upward. A link
+                      to another site draws the external glyph; a link to a new tab says so to a
+                      screen reader. The appearance switch is a radio row, the documented recipe."
+            >
+                <div
+                    data-testid="footer-trigger"
+                    class="bg-sidebar border-sidebar-border flex h-48 w-54 items-end rounded-xl border p-2"
+                >
+                    <UserMenu
+                        trigger="row"
+                        name="Pavel Idris"
+                        secondary="pavel@example.org"
+                        :items="footerItems"
+                        :leave="leave"
+                        @choose="choose"
+                    />
+                </div>
+            </DemoBlock>
+
             <DemoBlock
                 title="Opening upwards"
                 note="At the foot of a column the panel opens above the avatar and lines up with

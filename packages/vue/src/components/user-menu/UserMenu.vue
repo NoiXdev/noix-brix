@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs, useId } from 'vue';
+import { useUiLabels } from '../../labels';
 import EngineChild from '../../lib/EngineChild.vue';
 import { useLinkDoor } from '../../lib/routerLink';
 import type { LinkDoor } from '../../lib/routerLink';
@@ -15,7 +16,9 @@ import {
     menuItemHintClass,
     menuLabelClass,
 } from '../menu';
+import { ChevronsUpDownIcon, ExternalLinkIcon } from '../icon';
 import { RecordAvatar } from '../record-avatar';
+import { leavesSite, opensNewTab } from './outsideLink';
 import type { UserMenuItem } from './userMenuItem';
 
 /**
@@ -75,6 +78,25 @@ import type { UserMenuItem } from './userMenuItem';
  * `MenuLabel` and `MenuRadioItem`, and reports through `choose`. A row with no `kind` is today's
  * action row. `side` and `align` place the panel; they default to below the trigger, aligned to
  * its end, as before.
+ *
+ * THE ROW TRIGGER (`trigger="row"`) is for a navigation column's footer: a full-width button of a
+ * 28px avatar, the name, the quiet line and an up-down chevron, on `--sidebar` with
+ * `--sidebar-accent` under the pointer and while the menu is open, and the navigation row's inset
+ * focus ring (the button sits flush in the column, where an outset ring would clip). It is named
+ * by `name` alone and described by `secondary`. Without `side` it opens upward, since a footer
+ * sits at the foot of the column. A column that collapses to its rail passes `trigger="avatar"`
+ * while it is collapsed (the footer slot is handed `collapsed`). The default is `avatar`, today's
+ * round trigger.
+ *
+ * OUTSIDE LINKS. A link row whose `href` leaves the page's site (an `http` or `https` address on
+ * another origin) draws the external glyph after its label, hidden from assistive technology; a
+ * link row whose `target` is `_blank` adds ", opens in a new tab" (`menuLinkNewTab`) to its name
+ * in a visually hidden span. A `to` row, a row on the page's own origin and a malformed address
+ * draw neither.
+ *
+ * THE APPEARANCE SWITCH is a recipe, not a prop: a `radio` row "Appearance" of light, dark and
+ * system, whose value the application reads from core (`initTheme`) and applies on `choose`
+ * (`applyTheme`). A radio row keeps the menu open. The menu imports nothing of core's appearance.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -99,6 +121,11 @@ const props = defineProps<{
     side?: 'top' | 'right' | 'bottom' | 'left';
     /** How the panel lines up with the trigger along that side. Its end when absent. */
     align?: 'start' | 'center' | 'end';
+    /**
+     * The trigger's shape: `avatar` (today's round avatar) or `row`, the full-width row of a
+     * navigation column's footer, which opens upward when `side` is absent.
+     */
+    trigger?: 'avatar' | 'row';
 }>();
 
 const emit = defineEmits<{
@@ -153,6 +180,25 @@ function linkOf(item: LinkRow): LinkDoor & { rel?: string } {
     return { is: 'a', bind: item.href === undefined ? {} : { href: item.href }, rel };
 }
 
+const labels = useUiLabels();
+const row = computed(() => props.trigger === 'row');
+/** The quiet line's id, which a row trigger is described by. */
+const secondaryId = `${uid}-secondary`;
+const ROW_TRIGGER_CLASS =
+    'group/user text-sidebar-foreground hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent flex w-full items-center gap-[9px] rounded-lg px-2 py-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+const AVATAR_TRIGGER_CLASS =
+    'focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2';
+/**
+ * What a link row draws after its label: the external glyph and the new-tab words, through a
+ * `v-for` so a row with neither renders no placeholder and keeps the markup it had.
+ */
+function linkMarks(item: LinkRow): ('outside' | 'new-tab')[] {
+    const marks: ('outside' | 'new-tab')[] = [];
+    if (item.to === undefined && leavesSite(item.href)) marks.push('outside');
+    if (opensNewTab(item.target)) marks.push('new-tab');
+    return marks;
+}
+
 const initials = computed(() =>
     props.name
         .split(/\s+/)
@@ -173,12 +219,29 @@ const initials = computed(() =>
                 type="button"
                 data-slot="user-menu-trigger"
                 :aria-label="name"
-                :class="[
-                    attrs.class,
-                    'focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-                ]"
+                :aria-describedby="row && secondary ? secondaryId : undefined"
+                :class="[attrs.class, row ? ROW_TRIGGER_CLASS : AVATAR_TRIGGER_CLASS]"
             >
+                <template v-if="row">
+                    <RecordAvatar
+                        shape="round"
+                        :src="image"
+                        :initials="initials"
+                        class="size-7 text-[11px]"
+                    />
+                    <span class="grid min-w-0 flex-1">
+                        <span class="truncate text-[13px] font-semibold">{{ name }}</span>
+                        <span
+                            v-if="secondary"
+                            :id="secondaryId"
+                            class="text-muted-foreground group-hover/user:text-sidebar-accent-foreground group-data-[state=open]/user:text-sidebar-accent-foreground truncate text-[11px]"
+                            >{{ secondary }}</span
+                        >
+                    </span>
+                    <ChevronsUpDownIcon class="text-muted-foreground size-[15px]" />
+                </template>
                 <RecordAvatar
+                    v-else
                     shape="round"
                     :src="image"
                     :initials="initials"
@@ -186,7 +249,7 @@ const initials = computed(() =>
                 />
             </EngineChild>
         </MenuTrigger>
-        <MenuContent :side="side ?? 'bottom'" :align="align ?? 'end'">
+        <MenuContent :side="side ?? (row ? 'top' : 'bottom')" :align="align ?? 'end'">
             <div data-slot="user-menu-identity" class="flex items-center gap-3 px-2.5 py-2">
                 <RecordAvatar shape="round" :src="image" :initials="initials" class="size-10" />
                 <div class="min-w-0">
@@ -236,6 +299,14 @@ const initials = computed(() =>
                         :rel="linkOf(item).rel"
                     >
                         <span>{{ item.label }}</span>
+                        <template v-for="mark in linkMarks(item)" :key="mark">
+                            <ExternalLinkIcon
+                                v-if="mark === 'outside'"
+                                aria-hidden="true"
+                                class="size-3.5 opacity-80"
+                            />
+                            <span v-else class="sr-only">, {{ labels.menuLinkNewTab }}</span>
+                        </template>
                         <span
                             v-if="item.hint"
                             :id="hintId(index)"

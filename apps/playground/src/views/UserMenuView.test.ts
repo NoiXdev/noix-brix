@@ -48,6 +48,21 @@ describe('the user menu page', () => {
         await states[0]!.close();
     });
 
+    it('draws the row trigger in a footer and marks the outside links', async () => {
+        // Reddened by: dropping `trigger="row"` or the two link rows from the footer's menu.
+        const page = mount(UserMenuView, { attachTo: document.body });
+        await flushPromises();
+        const trigger = page.get('[data-testid="footer-trigger"] [data-slot="user-menu-trigger"]');
+        expect(trigger.classes()).toContain('w-full');
+        expect(trigger.attributes('aria-label')).toBe('Pavel Idris');
+        await trigger.trigger('click');
+        await flushPromises();
+        const security = document.querySelector('[data-testid="user-menu-security"]')!;
+        expect(security.querySelector('svg')).not.toBeNull();
+        const hub = document.querySelector('[data-testid="user-menu-workshop-hub"]')!;
+        expect(hub.querySelector('.sr-only')!.textContent).toBe(', opens in a new tab');
+    });
+
     it('draws a round avatar on every trigger', async () => {
         const page = mount(UserMenuView, { attachTo: document.body });
         await flushPromises();

@@ -65,6 +65,23 @@ describe('the user menu page', () => {
         ]);
     });
 
+    it('draws the row trigger in a footer and marks the outside links', async () => {
+        // Reddened by: dropping `trigger="row"` or the two link rows from the footer's menu.
+        render(<UserMenuView />);
+        await settle();
+        const trigger = document.querySelector<HTMLElement>(
+            '[data-testid="footer-trigger"] [data-slot="user-menu-trigger"]',
+        )!;
+        expect(trigger.className).toContain('w-full');
+        expect(trigger.getAttribute('aria-label')).toBe('Pavel Idris');
+        fireEvent.pointerDown(trigger, { button: 0, pointerType: 'mouse' });
+        await settle();
+        const security = document.querySelector('[data-testid="user-menu-security"]')!;
+        expect(security.querySelector('svg')).not.toBeNull();
+        const hub = document.querySelector('[data-testid="user-menu-workshop-hub"]')!;
+        expect(hub.querySelector('.sr-only')!.textContent).toBe(', opens in a new tab');
+    });
+
     it('draws a round avatar on every trigger', async () => {
         render(<UserMenuView />);
         await settle();

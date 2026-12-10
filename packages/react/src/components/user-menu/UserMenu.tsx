@@ -1,4 +1,5 @@
 import { useId, useState, type ComponentPropsWithRef, type MouseEvent } from 'react';
+import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { followsInPlace, type LinkNavigate } from '../../lib/linkPress';
 import {
@@ -13,7 +14,9 @@ import {
     menuItemHintClass,
     menuLabelClass,
 } from '../menu';
+import { ChevronsUpDownIcon, ExternalLinkIcon } from '../icon';
 import { RecordAvatar } from '../record-avatar';
+import { leavesSite, opensNewTab } from './outsideLink';
 import type { UserMenuItem } from './userMenuItem';
 
 export type UserMenuProps = Omit<
@@ -40,6 +43,11 @@ export type UserMenuProps = Omit<
     side?: 'top' | 'right' | 'bottom' | 'left';
     /** How the panel lines up with the trigger along that side. Its end when absent. */
     align?: 'start' | 'center' | 'end';
+    /**
+     * The trigger's shape: `avatar` (today's round avatar) or `row`, the full-width row of a
+     * navigation column's footer, which opens upward when `side` is absent.
+     */
+    trigger?: 'avatar' | 'row';
     /** Called with the id of the row chosen, the leaving row's included. */
     onSelect?: (id: string) => void;
     /** Called with a `radio` row's id and the value of the option chosen in it. */
@@ -56,6 +64,11 @@ export type UserMenuProps = Omit<
     /** Called with what the menu asks for as it opens and closes. The menu keeps its own state. */
     onOpenChange?: (open: boolean) => void;
 };
+
+const ROW_TRIGGER_CLASS =
+    'group/user text-sidebar-foreground hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent flex w-full items-center gap-[9px] rounded-lg px-2 py-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+const AVATAR_TRIGGER_CLASS =
+    'focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2';
 
 /**
  * The quiet text beside a label. On a disabled row it is the row's own ink at the row's own fade
@@ -141,6 +154,23 @@ function initialsOf(name: string): string {
  * The panel is not reachable from outside, the same call `Dropdown` makes. The rows are plain
  * `MenuItem`s: a consumer's `preventDefault()` has no way in, so `onSelect` runs whenever an
  * enabled row is chosen, and a chosen row closes the menu.
+ *
+ * THE ROW TRIGGER (`trigger="row"`) is for a navigation column's footer: a full-width button of a
+ * 28px avatar, the name, the quiet line and an up-down chevron, on `--sidebar` with
+ * `--sidebar-accent` under the pointer and while the menu is open, and the navigation row's inset
+ * focus ring (the button sits flush in the column, where an outset ring would clip). It is named
+ * by `name` alone and described by `secondary`. Without `side` it opens upward. A column that
+ * collapses to its rail passes `trigger="avatar"` while it is collapsed. The default is `avatar`.
+ *
+ * OUTSIDE LINKS. A link row whose `href` leaves the page's site (an `http` or `https` address on
+ * another origin) draws the external glyph after its label, hidden from assistive technology; a
+ * link row whose `target` is `_blank` adds ", opens in a new tab" (`menuLinkNewTab`) to its name
+ * in a visually hidden span. A `to` row, a row on the page's own origin and a malformed address
+ * draw neither.
+ *
+ * THE APPEARANCE SWITCH is a recipe, not a prop: a `radio` row "Appearance" of light, dark and
+ * system, whose value the application reads from core and applies in `onChoose`. A radio row
+ * keeps the menu open.
  */
 export function UserMenu({
     name,
@@ -150,6 +180,7 @@ export function UserMenu({
     leave,
     side,
     align,
+    trigger,
     onSelect,
     onChoose,
     onNavigate,
@@ -167,6 +198,10 @@ export function UserMenu({
         onOpenChange?.(next);
     };
     const hintId = (index: number): string => `${uid}-hint-i:${index}`;
+    const labels = useUiLabels();
+    const row = trigger === 'row';
+    /** The quiet line's id, which a row trigger is described by. */
+    const secondaryId = `${uid}-secondary`;
 
     return (
         <MenuRoot modal={false} open={open} onOpenChange={change}>
@@ -176,20 +211,44 @@ export function UserMenu({
                     type="button"
                     data-slot="user-menu-trigger"
                     aria-label={name}
-                    className={cn(
-                        'focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-                        className,
-                    )}
+                    // A consumer's own description wins, as on the Vue trigger.
+                    aria-describedby={
+                        rest['aria-describedby'] ?? (row && secondary ? secondaryId : undefined)
+                    }
+                    className={cn(row ? ROW_TRIGGER_CLASS : AVATAR_TRIGGER_CLASS, className)}
                 >
-                    <RecordAvatar
-                        shape="round"
-                        src={image}
-                        initials={initials}
-                        className="size-8 text-xs"
-                    />
+                    {row ? (
+                        <>
+                            <RecordAvatar
+                                shape="round"
+                                src={image}
+                                initials={initials}
+                                className="size-7 text-[11px]"
+                            />
+                            <span className="grid min-w-0 flex-1">
+                                <span className="truncate text-[13px] font-semibold">{name}</span>
+                                {secondary ? (
+                                    <span
+                                        id={secondaryId}
+                                        className="text-muted-foreground group-hover/user:text-sidebar-accent-foreground group-data-[state=open]/user:text-sidebar-accent-foreground truncate text-[11px]"
+                                    >
+                                        {secondary}
+                                    </span>
+                                ) : null}
+                            </span>
+                            <ChevronsUpDownIcon className="text-muted-foreground size-[15px]" />
+                        </>
+                    ) : (
+                        <RecordAvatar
+                            shape="round"
+                            src={image}
+                            initials={initials}
+                            className="size-8 text-xs"
+                        />
+                    )}
                 </button>
             </MenuTrigger>
-            <MenuContent side={side ?? 'bottom'} align={align ?? 'end'}>
+            <MenuContent side={side ?? (row ? 'top' : 'bottom')} align={align ?? 'end'}>
                 <div data-slot="user-menu-identity" className="flex items-center gap-3 px-2.5 py-2">
                     <RecordAvatar
                         shape="round"
@@ -261,6 +320,15 @@ export function UserMenu({
                                     }}
                                 >
                                     <span>{item.label}</span>
+                                    {item.to === undefined && leavesSite(item.href) ? (
+                                        <ExternalLinkIcon
+                                            aria-hidden="true"
+                                            className="size-3.5 opacity-80"
+                                        />
+                                    ) : null}
+                                    {opensNewTab(item.target) ? (
+                                        <span className="sr-only">, {labels.menuLinkNewTab}</span>
+                                    ) : null}
                                     {item.hint ? (
                                         <span
                                             id={hintId(index)}

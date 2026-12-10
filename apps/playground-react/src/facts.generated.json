@@ -1063,13 +1063,15 @@
     "tests": 1
   },
   "user-menu": {
-    "composes": {},
+    "composes": {
+      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+    },
     "deps": [],
-    "files": 4,
+    "files": 6,
     "fixed": 0,
-    "lines": 1133,
-    "roles": 5,
+    "lines": 1360,
+    "roles": 13,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   }
 }

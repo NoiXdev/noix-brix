@@ -311,6 +311,7 @@
   "navMenu": "Menü",
   "navMenuWaiting": "Menü, {count} wartend",
   "navCloseMenu": "Menü schließen",
+  "menuLinkNewTab": "öffnet in einem neuen Tab",
   "stepperDone": "Erledigt: ",
   "stepperCurrent": "Aktuell: ",
   "stepperUpcoming": "Folgt: ",

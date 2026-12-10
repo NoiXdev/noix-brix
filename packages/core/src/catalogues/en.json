@@ -311,6 +311,7 @@
   "navMenu": "Menu",
   "navMenuWaiting": "Menu, {count} waiting",
   "navCloseMenu": "Close menu",
+  "menuLinkNewTab": "opens in a new tab",
   "stepperDone": "Done: ",
   "stepperCurrent": "Current: ",
   "stepperUpcoming": "Upcoming: ",

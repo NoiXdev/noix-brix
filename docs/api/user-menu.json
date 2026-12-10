@@ -82,6 +82,15 @@
             "description": "How the panel lines up with the trigger along that side. Its end when absent.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "trigger",
+            "type": "'avatar' | 'row'",
+            "required": false,
+            "default": null,
+            "description": "The trigger's shape: `avatar` (today's round avatar) or `row`, the full-width row of a navigation column's footer, which opens upward when `side` is absent.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -184,6 +193,15 @@
             "required": false,
             "default": null,
             "description": "How the panel lines up with the trigger along that side. Its end when absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "trigger",
+            "type": "'avatar' | 'row'",
+            "required": false,
+            "default": null,
+            "description": "The trigger's shape: `avatar` (today's round avatar) or `row`, the full-width row of a navigation column's footer, which opens upward when `side` is absent.",
             "kind": "prop",
             "source": "brix"
           },
