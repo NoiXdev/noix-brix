@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
+// The tabs are links (`kind="links"`, as the page draws them): each goes to its own address, and
+// `onNavigate` routes it. Here the route is a state of the page.
 const tabs = [
-    { value: 'work', label: 'Work' },
-    { value: 'parts', label: 'Parts' },
-    { value: 'history', label: 'History' },
+    { value: 'work', label: 'Work', to: '#job-work' },
+    { value: 'parts', label: 'Parts', to: '#job-parts' },
+    { value: 'history', label: 'History', to: '#job-history' },
 ];
 
 export function PageHeaderView() {
@@ -24,11 +26,13 @@ export function PageHeaderView() {
                     title="A job record"
                     note="Job #1042 inside a `data-brix-page-shape` card, so the appearance picker's
                       page density moves its padding and its heading. The badges sit beside the
-                      heading and are not part of it."
+                      heading and are not part of it; the tabs are links to the job's pages. The
+                      heading is an `h2` because this page has its own `h1`."
                 >
                     <Card data-brix-page-shape className="gap-0 py-0">
                         <PageHeader
                             title="#1042 Brake service"
+                            titleAs="h2"
                             description="Mara Linden · city bike · booked in on Monday"
                             backTo="/jobs"
                             backLabel="Jobs"
@@ -46,10 +50,14 @@ export function PageHeaderView() {
                             }
                             tabs={
                                 <Tabs
+                                    kind="links"
                                     value={tab}
-                                    onValueChange={setTab}
                                     items={tabs}
                                     listLabel="Job"
+                                    onNavigate={(to, event) => {
+                                        event.preventDefault();
+                                        setTab(to.replace('#job-', ''));
+                                    }}
                                 />
                             }
                         />

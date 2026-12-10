@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { Badge, Button, Card, PageHeader, Tabs } from '@noix-dev/brix-vue';
-import { ref } from 'vue';
+import { computed, getCurrentInstance } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 
-const tab = ref('work');
+// The tabs are links (`kind="links"`, as the page draws them): each goes to its own address, and
+// the active one is read back from it. Here the address is the hash, on the router where there is
+// one.
+const instance = getCurrentInstance();
+const tab = computed(() => (instance?.proxy?.$route?.hash ?? '').replace('#job-', '') || 'work');
 const tabs = [
-    { value: 'work', label: 'Work' },
-    { value: 'parts', label: 'Parts' },
-    { value: 'history', label: 'History' },
+    { value: 'work', label: 'Work', to: '#job-work' },
+    { value: 'parts', label: 'Parts', to: '#job-parts' },
+    { value: 'history', label: 'History', to: '#job-history' },
 ];
 </script>
 
@@ -26,11 +30,13 @@ const tabs = [
                 title="A job record"
                 note="Job #1042 inside a `data-brix-page-shape` card, so the appearance picker's
                       page density moves its padding and its heading. The badges sit beside the
-                      heading and are not part of it."
+                      heading and are not part of it; the tabs are links to the job's pages. The
+                      heading is an `h2` because this page has its own `h1`."
             >
                 <Card data-brix-page-shape class="gap-0 py-0">
                     <PageHeader
                         title="#1042 Brake service"
+                        title-as="h2"
                         description="Mara Linden · city bike · booked in on Monday"
                         back-to="/jobs"
                         back-label="Jobs"
@@ -44,7 +50,7 @@ const tabs = [
                             <Button>Mark ready</Button>
                         </template>
                         <template #tabs>
-                            <Tabs v-model="tab" :items="tabs" list-label="Job" />
+                            <Tabs kind="links" :model-value="tab" :items="tabs" list-label="Job" />
                         </template>
                     </PageHeader>
                 </Card>

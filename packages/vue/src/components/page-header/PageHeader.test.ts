@@ -14,7 +14,12 @@ describe('PageHeader', () => {
         const heading = wrapper.get('h1');
         expect(heading.text()).toBe('#1042 Brake service');
         expect(heading.classes()).toEqual(
-            expect.arrayContaining(['text-[22px]', 'font-heading', 'font-bold', 'text-foreground']),
+            expect.arrayContaining([
+                'sm:text-[22px]',
+                'font-heading',
+                'font-bold',
+                'text-foreground',
+            ]),
         );
     });
 
@@ -117,12 +122,64 @@ describe('PageHeader', () => {
             'page-head',
             'page-header-tabs',
         ]);
-        expect(root.get('[data-slot="page-header-tabs"]').classes()).toEqual(['px-[18px]']);
+        expect(root.get('[data-slot="page-header-tabs"]').classes()).toEqual(
+            expect.arrayContaining(['px-3.5', 'sm:px-[18px]']),
+        );
     });
 
     it('warns in development about a back link with no words', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         mount(PageHeader, { props: { title: 'Brake service', backTo: '/jobs' } });
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('backLabel'));
+    });
+    it('draws the phone form the page draws: 19px, 14px of padding, actions under the identity', () => {
+        const wrapper = mount(PageHeader, {
+            props: { title: 'Brake service' },
+            slots: { actions: () => h('button', 'Mark ready') },
+        });
+        expect(wrapper.get('h1').classes()).toEqual(
+            expect.arrayContaining(['text-[19px]', 'sm:text-[22px]']),
+        );
+        expect(wrapper.get('[data-slot="page-head"]').classes()).toEqual(
+            expect.arrayContaining(['p-3.5', 'sm:px-[18px]', 'sm:py-4']),
+        );
+        expect(wrapper.get('[data-slot="page-identity"]').classes()).toEqual(
+            expect.arrayContaining(['basis-full', 'sm:basis-[280px]', 'grow', 'shrink']),
+        );
+    });
+
+    it('wraps a long unbroken title and isolates it', () => {
+        const wrapper = mount(PageHeader, { props: { title: 'invoice-2026-12-10-final.pdf' } });
+        const heading = wrapper.get('h1');
+        expect(heading.classes()).toContain('[overflow-wrap:anywhere]');
+        expect(heading.get('bdi').text()).toBe('invoice-2026-12-10-final.pdf');
+    });
+
+    it('takes the page density at any heading level, and its tabs with it', () => {
+        const wrapper = mount(PageHeader, {
+            props: { title: 'Brake service', titleAs: 'h2' },
+            slots: { tabs: () => h('nav', 'Work') },
+        });
+        expect(wrapper.get('h2').classes()).toEqual(
+            expect.arrayContaining([
+                '[[data-brix-page-density=compact]_[data-brix-page-shape]_&]:text-base',
+                '[[data-brix-page-density=dense]_[data-brix-page-shape]_&]:text-[0.9375rem]',
+            ]),
+        );
+        expect(wrapper.get('[data-slot="page-header-tabs"]').classes()).toEqual(
+            expect.arrayContaining([
+                '[[data-brix-page-density=compact]_[data-brix-page-shape]_&]:px-3.5',
+                '[[data-brix-page-density=dense]_[data-brix-page-shape]_&]:px-3',
+            ]),
+        );
+    });
+
+    it('warns in development about a header with no title', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mount(PageHeader);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('title'));
+        warn.mockClear();
+        mount(PageHeader, { slots: { title: () => 'Brake service' } });
+        expect(warn).not.toHaveBeenCalled();
     });
 });

@@ -30,16 +30,18 @@ export type PageHeaderProps = Omit<ComponentProps<'div'>, 'title'> & {
 };
 
 const ROOT = 'flex flex-col';
-const HEAD = 'flex flex-wrap items-start gap-x-4 gap-y-3 px-[18px] py-4';
-const IDENTITY = 'min-w-0 flex-[1_1_280px]';
+const HEAD = 'flex flex-wrap items-start gap-x-4 gap-y-3 p-3.5 sm:px-[18px] sm:py-4';
+const IDENTITY = 'min-w-0 grow shrink basis-full sm:basis-[280px]';
 const BACK =
     'text-muted-foreground hover:text-foreground mb-1.5 inline-flex items-center gap-1 rounded text-[12.5px] no-underline hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 const BACK_CARET = 'size-3.5';
 const HEADING_LINE = 'flex flex-wrap items-center gap-x-2.5 gap-y-1.5';
-const HEADING = 'text-foreground font-heading text-[22px] leading-tight font-bold';
+const HEADING =
+    'text-foreground font-heading text-[19px] leading-tight font-bold [overflow-wrap:anywhere] sm:text-[22px] [[data-brix-page-density=compact]_[data-brix-page-shape]_&]:mt-px [[data-brix-page-density=compact]_[data-brix-page-shape]_&]:text-base [[data-brix-page-density=dense]_[data-brix-page-shape]_&]:mt-0 [[data-brix-page-density=dense]_[data-brix-page-shape]_&]:text-[0.9375rem]';
 const DESCRIPTION = 'text-muted-foreground mt-1 max-w-[70ch] text-[13.5px]';
 const ACTIONS = 'flex flex-wrap items-center gap-2';
-const TABS = 'px-[18px]';
+const TABS =
+    'px-3.5 sm:px-[18px] [[data-brix-page-density=compact]_[data-brix-page-shape]_&]:px-3.5 [[data-brix-page-density=dense]_[data-brix-page-shape]_&]:px-3';
 
 const given = (node: ReactNode) => node !== undefined && node !== null && node !== false;
 
@@ -47,24 +49,31 @@ const given = (node: ReactNode) => node !== undefined && node !== null && node !
  * The head of a record or settings page: a back link, the page's heading with badges beside it, a
  * description line, the page's actions, and its tabs under it.
  *
- * **The heading** is a real `h1` (`titleAs` for another level), 22px in the heading font at weight
- * 700 in `--foreground`: a page's name is not drawn in the brand colour, because it sits beside
- * badges and would compete with the info tone. `badges` are in the heading's line but outside the
+ * **The heading** is a real `h1` (`titleAs` for another level), 19px on a phone and 22px from
+ * `sm`, in the heading font at weight 700 in `--foreground`: a page's name is not drawn in the
+ * brand colour, because it sits beside badges and would compete with the info tone. A long
+ * unbroken title (a file name, a reference) wraps anywhere, and the title is isolated in a `bdi`,
+ * so a name in another direction does not reorder the line. `badges` are in the heading's line but outside the
  * heading element, so the page's name is the title alone.
  *
  * **The back link** goes to `backTo` with the words `backLabel` ("Jobs"), which it needs: a link
  * with no words has no name. It is a plain anchor; `onNavigate(backTo, event)` is called for a
- * primary press without modifier keys, after the anchor's own `onClick` would run and not when the
- * press was already prevented, and the application cancels the event and routes. `back` replaces
+ * primary press without modifier keys, and the application cancels the event and routes. The
+ * anchor takes no props of its own: an `onClick` you pass lands on the outer wrapper and runs
+ * after `onNavigate`. `back` replaces
  * it with a link of your own. Without either there is no back link.
  *
- * **The actions** wrap under the identity on a narrow screen, in DOM order, so put the primary
- * one first. **`tabs`** renders under the head: pass the shipped `Tabs` with the active value.
+ * **The actions** go under the identity on a phone (the identity takes the whole row below
+ * `sm`) and wrap under it on a narrow screen, in DOM order, so put the primary one first.
+ * **`tabs`** renders under the head: pass the shipped `Tabs` with `kind="links"` and the active
+ * value, so each tab is a link to its own page and no tab panel is left inside the header.
  *
  * **Page density.** The root of the head is `data-slot="page-head"`, holding the identity
  * (`data-slot="page-identity"`) and the actions in a `div` with no `data-slot`, so the page rules
- * in `density.css` take the header inside a `data-brix-page-shape` marker unchanged. It draws no
- * layer.
+ * in `density.css` take the header inside a `data-brix-page-shape` marker unchanged. The heading
+ * takes the same sizes at any `titleAs`, and the tabs' inline padding follows the head's. With no
+ * back link the heading's line is the identity's first child and takes the rule meant for the back
+ * link's 11px: a `Badge` sizes itself, plain text in `badges` shrinks. It draws no layer.
  *
  * The other props and `className` land on the outer wrapper, which holds the head and the tabs.
  */
@@ -84,16 +93,22 @@ export function PageHeader({
 }: PageHeaderProps) {
     useEffect(() => {
         if (process.env.NODE_ENV === 'production') return;
+        if (!given(title) || title === '') {
+            console.warn(
+                'Warning: `PageHeader` was given no `title`.\n\n' +
+                    'An empty heading names nothing. Give it `title`.',
+            );
+        }
         if (backTo !== undefined && !given(back) && !backLabel) {
             console.warn(
                 'Warning: `PageHeader` was given `backTo` without `backLabel`.\n\n' +
                     'A back link with no words has no name. Give it `backLabel`.',
             );
         }
-    }, [backTo, back, backLabel]);
+    }, [title, backTo, back, backLabel]);
 
     const onBack = (event: MouseEvent<HTMLAnchorElement>) => {
-        if (!onNavigate || backTo === undefined || event.defaultPrevented) return;
+        if (!onNavigate || backTo === undefined) return;
         if (!followsInPlace(event)) return;
         onNavigate(backTo, event);
     };
@@ -116,7 +131,9 @@ export function PageHeader({
                               </a>
                           )}
                     <div className={HEADING_LINE}>
-                        <Heading className={HEADING}>{title}</Heading>
+                        <Heading className={HEADING}>
+                            <bdi>{title}</bdi>
+                        </Heading>
                         {badges}
                     </div>
                     {description ? <p className={DESCRIPTION}>{description}</p> : null}
