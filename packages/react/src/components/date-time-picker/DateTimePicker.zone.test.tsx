@@ -109,13 +109,37 @@ describe('DateTimePicker shows its zone when it is not the reader’s', () => {
         const { zone, box } = render({ timeZone: 'Europe/Helsinki' });
         expect(zone!.querySelector('[tabindex]')).toBeNull();
         expect(zone!.hasAttribute('tabindex')).toBe(false);
-        expect(box.className).toContain('@container');
+        // The field is no container: a shrink-to-fit field (a table cell, a w-fit panel) would
+        // size to nothing. The zone takes a fixed share of the box and queries that.
+        expect(box.className).not.toContain('@container');
+        expect(zone!.className).toContain('@container');
+        expect(zone!.className).toContain('w-[30%]');
+        expect(zone!.className).toContain('shrink-0');
         expect(zone!.querySelector('[data-zone-part="city"]')!.className).toContain(
-            '@[18rem]:inline',
+            '@[5.4rem]:inline',
         );
         expect(zone!.querySelector('[data-zone-part="offset"]')!.className).toContain(
-            '@[18rem]:hidden',
+            '@[5.4rem]:hidden',
         );
+    });
+
+    it('says nothing for the reader’s own zone under its other spelling', () => {
+        const Real = Intl.DateTimeFormat;
+        const Device = function (locale?: string | string[], options?: Intl.DateTimeFormatOptions) {
+            const made = new Real(locale, options);
+            if (options?.timeZone === undefined) {
+                const resolved = made.resolvedOptions.bind(made);
+                made.resolvedOptions = () => ({ ...resolved(), timeZone: 'Asia/Calcutta' });
+            }
+            return made;
+        } as unknown as typeof Intl.DateTimeFormat;
+        vi.stubGlobal('Intl', Object.create(Intl, { DateTimeFormat: { value: Device } }));
+        try {
+            const { zone } = render({ timeZone: 'Asia/Kolkata' });
+            expect(zone).toBeNull();
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     it('joins a consumer’s description, the zone’s and an error’s, in that order', () => {

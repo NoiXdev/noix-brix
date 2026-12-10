@@ -10,6 +10,7 @@ import {
     formatWallDateTime,
     instantToWall,
     isTimeZone,
+    sameTimeZone,
     maskDateTyping,
     parseDateTimeInput,
     parseWallDateTime,
@@ -109,8 +110,8 @@ const props = withDefaults(
         weekStart?: WeekStart;
         /**
          * Whether the box names the zone the time is shown in: `'auto'` when it is not the reader's
-         * own, `'always'` (the reader's own zone when none is given), or `'never'`. A wall time
-         * has no zone and never shows one.
+         * own (under any spelling of it), `'always'` (the reader's own zone when none is given), or
+         * `'never'`. A wall time has no zone and never shows one.
          */
         showTimeZone?: 'auto' | 'always' | 'never';
         class?: string;
@@ -308,7 +309,7 @@ const shownZone = computed<string | null>(() => {
     if (own === null) {
         return null;
     }
-    return props.showTimeZone === 'always' || own !== device ? own : null;
+    return props.showTimeZone === 'always' || !sameTimeZone(own, device) ? own : null;
 });
 
 /** The zone's city, its offset at the value (now when there is none), and that offset short. */
@@ -502,7 +503,7 @@ function onOpened(): void {
         v-model:text="text"
         slot-name="date-time-picker"
         keyboard="text"
-        :class="cn(zoneParts && '@container', props.class)"
+        :class="props.class"
         :placeholder="placeholder"
         :error-text="errorText"
         :mask="mask"
@@ -517,12 +518,12 @@ function onOpened(): void {
             <span
                 data-slot="date-time-zone"
                 aria-hidden="true"
-                class="text-muted-foreground min-w-0 shrink truncate pr-1 text-[12.5px] whitespace-nowrap"
+                class="text-muted-foreground @container w-[30%] min-w-0 shrink-0 truncate pe-1 text-end text-[12.5px] whitespace-nowrap"
             >
-                <span data-zone-part="city" class="hidden @[18rem]:inline">{{
+                <span data-zone-part="city" class="hidden @[5.4rem]:inline">{{
                     zoneParts.city
                 }}</span>
-                <span data-zone-part="offset" class="@[18rem]:hidden">{{ zoneParts.short }}</span>
+                <span data-zone-part="offset" class="@[5.4rem]:hidden">{{ zoneParts.short }}</span>
             </span>
             <span :id="zoneId" class="sr-only">{{
                 formatLabel(labels.dateTimeZone, { city: zoneParts.city, offset: zoneParts.offset })

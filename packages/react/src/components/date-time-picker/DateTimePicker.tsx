@@ -8,6 +8,7 @@ import {
     formatWallDateTime,
     instantToWall,
     isTimeZone,
+    sameTimeZone,
     maskDateTyping,
     parseDateTimeInput,
     parseWallDateTime,
@@ -93,8 +94,8 @@ export type DateTimePickerProps = Omit<
     weekStart?: WeekStart;
     /**
      * Whether the box names the zone the time is shown in: `'auto'` when it is not the reader's
-     * own, `'always'` (the reader's own zone when none is given), or `'never'`. A wall time has
-     * no zone and never shows one.
+     * own (under any spelling of it), `'always'` (the reader's own zone when none is given), or
+     * `'never'`. A wall time has no zone and never shows one.
      */
     showTimeZone?: 'auto' | 'always' | 'never';
     /** Lands on the outer element. */
@@ -313,7 +314,7 @@ export function DateTimePicker({
     const shownZone =
         modelKind === 'wall' || showTimeZone === 'never' || ownZone === null
             ? null
-            : showTimeZone === 'always' || ownZone !== device
+            : showTimeZone === 'always' || !sameTimeZone(ownZone, device)
               ? ownZone
               : null;
     /** The zone's city, its offset at the value (now when there is none), and that offset short. */
@@ -534,7 +535,7 @@ export function DateTimePicker({
             aria-describedby={describedBy}
             slotName="date-time-picker"
             keyboard="text"
-            className={cn(zoneParts && '@container', className)}
+            className={className}
             style={style}
             placeholder={placeholder}
             errorText={errorText}
@@ -550,12 +551,12 @@ export function DateTimePicker({
                         <span
                             data-slot="date-time-zone"
                             aria-hidden="true"
-                            className="text-muted-foreground min-w-0 shrink truncate pr-1 text-[12.5px] whitespace-nowrap"
+                            className="text-muted-foreground @container w-[30%] min-w-0 shrink-0 truncate pe-1 text-end text-[12.5px] whitespace-nowrap"
                         >
-                            <span data-zone-part="city" className="hidden @[18rem]:inline">
+                            <span data-zone-part="city" className="hidden @[5.4rem]:inline">
                                 {zoneParts.city}
                             </span>
-                            <span data-zone-part="offset" className="@[18rem]:hidden">
+                            <span data-zone-part="offset" className="@[5.4rem]:hidden">
                                 {zoneParts.short}
                             </span>
                         </span>

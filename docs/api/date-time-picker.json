@@ -124,7 +124,7 @@
             "type": "'auto' | 'always' | 'never'",
             "required": false,
             "default": "'auto'",
-            "description": "Whether the box names the zone the time is shown in: `'auto'` when it is not the reader's own, `'always'` (the reader's own zone when none is given), or `'never'`. A wall time has no zone and never shows one.",
+            "description": "Whether the box names the zone the time is shown in: `'auto'` when it is not the reader's own (under any spelling of it), `'always'` (the reader's own zone when none is given), or `'never'`. A wall time has no zone and never shows one.",
             "kind": "prop",
             "source": "brix"
           }
@@ -279,7 +279,7 @@
             "type": "'auto' | 'always' | 'never'",
             "required": false,
             "default": "'auto'",
-            "description": "Whether the box names the zone the time is shown in: `'auto'` when it is not the reader's own, `'always'` (the reader's own zone when none is given), or `'never'`. A wall time has no zone and never shows one.",
+            "description": "Whether the box names the zone the time is shown in: `'auto'` when it is not the reader's own (under any spelling of it), `'always'` (the reader's own zone when none is given), or `'never'`. A wall time has no zone and never shows one.",
             "kind": "prop",
             "source": "brix"
           },
