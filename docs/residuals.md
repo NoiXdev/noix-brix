@@ -361,6 +361,11 @@ their own there; alone each is pinned to the markup it drew before (`<Name>.fiel
   `aria-required` only. Alone, `required` still sets both.
 - **A consumer `id` gives way to the field's inside a field**, because the field's label points at
   the field's id. The id is not warned about.
+- **A trigger-shaped picker binds no `aria-labelledby`.** `ColourPicker` and `IconPicker` name
+  their trigger by its own `aria-label` ("Choose a colour, " and the field's label), because the
+  panel is named through the trigger and a name computed through a reference ignores the
+  trigger's own `aria-labelledby`. The field's label still points at the trigger by `for`, and
+  the field's label text reaches the trigger through the field's private context.
 
 ## Tokens and themes
 

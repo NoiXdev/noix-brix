@@ -102,4 +102,15 @@ describe('the colour picker page', () => {
         fireEvent.submit(container.querySelector('form')!);
         expect(container.textContent).toContain('Last action: Saved');
     });
+
+    it('draws a picker inside a form field with one label, named by the field', () => {
+        const { container } = render(<ColourPickerView />);
+        const label = [...container.querySelectorAll('label')].find((el) =>
+            el.textContent?.startsWith('Frame colour'),
+        )!;
+        const control = document.getElementById(label.htmlFor)!;
+        expect(control.getAttribute('aria-invalid')).toBe('true');
+        expect(control.getAttribute('aria-label')).toBe('Choose a colour, Frame colour');
+        expect((container.textContent ?? '').split('Frame colour').length - 1).toBe(1);
+    });
 });

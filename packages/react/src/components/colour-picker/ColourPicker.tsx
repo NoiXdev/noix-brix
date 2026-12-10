@@ -7,6 +7,11 @@ import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from '../icon';
+import {
+    FormFieldContext,
+    useFormFieldContext,
+    withoutFieldWiring,
+} from '../form-field/formFieldContext';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
 
@@ -90,6 +95,15 @@ const WELL =
  * no one mixes by eye, which leaves black itself a colour the well can report.
  */
 const UNSET_WELL = '#000001';
+
+/**
+ * Inside a field the box carries `aria-invalid` itself, and a focused invalid box draws the focus
+ * ring in place of the error's halo: one variant deeper than the halo's `has-[…]` (and its `dark:`
+ * twin), so it wins in either rule order, with the recipe's gap restated beside it, while the
+ * halo's destructive border stays.
+ */
+const FIELD_FOCUS_OVER_HALO =
+    'aria-invalid:focus-within:ring-2 aria-invalid:focus-within:ring-ring aria-invalid:focus-within:ring-offset-2 aria-invalid:focus-within:ring-offset-background dark:aria-invalid:focus-within:ring-ring';
 
 /**
  * A colour field: a round swatch and the hex beside it, and a panel of fifty swatches, a
@@ -192,6 +206,19 @@ const UNSET_WELL = '#000001';
  * normal form, so picking the swatch a differently spelled stored value already names emits
  * nothing: a stored value is never rewritten by reading it, only by a pick.
  *
+ * INSIDE A `FormField` the field draws the label, the hint, the required marker and the error,
+ * and the picker draws none of its own: its `label`, `hint`, `error` and `required` are ignored
+ * there, and a development build warns once when one of them is given. The trigger takes the
+ * field's wiring (its `id`, which the field's label points at, `aria-describedby`, `aria-invalid`
+ * and `aria-required`) and keeps naming itself by its own `aria-label`, now
+ * "Choose a colour, " and the field's label: an `aria-labelledby` would outrank it and drop
+ * the action from the panel's name.
+ * The field box carries `aria-invalid` too and draws the focus ring over the error's halo, a
+ * field's `disabled` disables the picker, and nothing inside the picker reads the field. A
+ * consumer `id` gives way to the field's, and the field's own attributes bound on the picker
+ * as well are taken once. Alone, the picker is exactly what it was, and a focused
+ * invalid box still draws the halo over the ring (`docs/residuals.md`).
+ *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`, handlers, the ref) land on the trigger;
  * `className` and `style` on the outer element. The trigger's own `type`, `aria-label`,
  * `aria-required`, `aria-describedby` and `aria-invalid` come after the consumer's props (a
@@ -202,31 +229,52 @@ const UNSET_WELL = '#000001';
  * `form-field`, `label` and `input` slots, so a page's density settings reach this field as they
  * reach every other.
  */
-export function ColourPicker({
-    value,
-    defaultValue,
-    onValueChange,
-    label,
-    required = false,
-    disabled = false,
-    error,
-    hint,
-    labels,
-    palette,
-    hexCase = 'upper',
-    mixable = false,
-    className,
-    style,
-    chevronIcon,
-    expandIcon,
-    collapseIcon,
-    clearIcon,
-    id,
-    'aria-describedby': consumerDescribedBy,
-    'aria-invalid': consumerInvalid,
-    ...rest
-}: ColourPickerProps) {
+export function ColourPicker(props: ColourPickerProps) {
+    // The surrounding `FormField`; the picker renders its own parts outside it (below). Inside it,
+    // what the field supplies is taken out of the consumer's props, so spreading it too is harmless.
+    const field = useFormFieldContext();
+    const {
+        value,
+        defaultValue,
+        onValueChange,
+        label: ownLabel,
+        required: ownRequired = false,
+        disabled: ownDisabled = false,
+        error,
+        hint,
+        labels,
+        palette,
+        hexCase = 'upper',
+        mixable = false,
+        className,
+        style,
+        chevronIcon,
+        expandIcon,
+        collapseIcon,
+        clearIcon,
+        id,
+        'aria-describedby': consumerDescribedBy,
+        'aria-invalid': consumerInvalid,
+        ...rest
+    } = withoutFieldWiring(props, field);
     const contract = useUiLabels();
+    // Inside a field its label, required and disabled hold; the picker's own label and required
+    // do not.
+    const label = field ? field.label : ownLabel;
+    const required = field ? field.required : ownRequired;
+    const disabled = ownDisabled || Boolean(field?.disabled);
+    const warnedInField = useRef(false);
+    const ownGiven = Boolean(ownLabel || hint || error || ownRequired);
+    useEffect(() => {
+        if (warnedInField.current || !field || !ownGiven || process.env.NODE_ENV === 'production')
+            return;
+        warnedInField.current = true;
+        console.warn(
+            'Warning: a `ColourPicker` inside a `FormField` was given its own `label`, ' +
+                '`hint`, `error` or `required`.\n\nThe field draws those; the picker ignores ' +
+                'its own. Give them to the field.',
+        );
+    }, [field, ownGiven]);
     const text: ColourPickerLabels = {
         colourPickerChoose: contract.colourPickerChoose,
         colourPickerNone: contract.colourPickerNone,
@@ -255,7 +303,7 @@ export function ColourPicker({
     const triggerName = label ? `${text.colourPickerChoose}, ${label}` : text.colourPickerChoose;
 
     const generated = useId();
-    const fieldId = id ?? generated;
+    const fieldId = field?.id ?? id ?? generated;
     const hintId = `${generated}-hint`;
     const errorId = `${generated}-error`;
     const valueId = `${generated}-value`;
@@ -378,7 +426,10 @@ export function ColourPicker({
     }
 
     const describedBy =
-        [consumerDescribedBy, valueId, hint ? hintId : null, error ? errorId : null]
+        (field
+            ? [consumerDescribedBy, valueId, field.describedBy]
+            : [consumerDescribedBy, valueId, hint ? hintId : null, error ? errorId : null]
+        )
             .filter(Boolean)
             .join(' ') || undefined;
 
@@ -406,198 +457,210 @@ export function ColourPicker({
     }, [wellShown]);
 
     return (
-        <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
-            {label ? (
-                <Label htmlFor={fieldId}>
-                    {label}
-                    {required ? (
-                        <span aria-hidden="true" className="text-destructive">
-                            *
-                        </span>
-                    ) : null}
-                </Label>
-            ) : null}
-            {/* The field box is the `input` slot: it is what a page's density settings size. */}
-            <div
-                data-slot="input"
-                className={cn(
-                    'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
-                    'focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2',
-                    'has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 dark:has-[button[aria-invalid=true]]:ring-destructive/40 has-[button[aria-invalid=true]]:ring-3',
-                    disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
-                )}
-            >
-                <PopoverPanel
-                    open={open}
-                    onOpenChange={changeOpen}
-                    disabled={disabled}
-                    // The grid owns focus while the panel is open: the listbox, not the panel.
-                    onOpenAutoFocus={(event) => {
-                        event.preventDefault();
-                        // With no swatch there is no grid, and the custom row's disclosure is the
-                        // first stop.
-                        (list.current ?? customToggle.current)?.focus();
-                    }}
-                    trigger={
-                        <button
-                            {...rest}
-                            id={fieldId}
-                            type="button"
-                            aria-label={triggerName}
-                            aria-required={required || undefined}
-                            aria-describedby={describedBy}
-                            aria-invalid={error ? 'true' : consumerInvalid}
-                            className="flex h-full w-full min-w-0 items-center gap-2 rounded-lg bg-transparent px-2.5 text-left text-base outline-none disabled:pointer-events-none md:text-sm"
-                        >
-                            <span
-                                data-testid="colour-dot"
-                                className={cn(
-                                    DOT,
-                                    isEmpty && 'border-muted-foreground border-dashed',
-                                )}
-                                style={colour ? { backgroundColor: colour } : undefined}
-                            />
-                            <span
-                                id={valueId}
-                                className={cn(
-                                    'flex-1 truncate tabular-nums',
-                                    isEmpty && 'text-muted-foreground',
-                                )}
-                            >
-                                {isEmpty ? text.colourPickerNone : shown}
+        // The field's wiring stops at this picker: nothing inside it reads the field.
+        <FormFieldContext value={null}>
+            <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
+                {!field && label ? (
+                    <Label htmlFor={fieldId}>
+                        {label}
+                        {required ? (
+                            <span aria-hidden="true" className="text-destructive">
+                                *
                             </span>
-                            {nodeOr(
-                                chevronIcon,
-                                <ChevronDownIcon className="text-muted-foreground" />,
-                            )}
-                        </button>
-                    }
-                    panel={
-                        <div className="w-[262px] max-w-full">
-                            {swatches.length > 0 ? (
-                                <div
-                                    id={listId}
-                                    ref={list}
-                                    role="listbox"
-                                    tabIndex={0}
-                                    aria-label={text.colourPickerChoose}
-                                    aria-activedescendant={`${listId}-${active}`}
-                                    className="grid grid-cols-10 gap-1.5 rounded-sm p-1 outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset"
-                                    onKeyDown={onListKeyDown}
-                                >
-                                    {swatches.map((swatch, index) => (
-                                        <div
-                                            id={`${listId}-${index}`}
-                                            key={swatch.normal}
-                                            role="option"
-                                            aria-label={swatchName(swatch)}
-                                            aria-selected={colour === swatch.normal}
-                                            data-active={index === active ? 'true' : undefined}
-                                            style={{ backgroundColor: swatch.normal }}
-                                            className="border-foreground/15 size-5 cursor-pointer rounded-full border aria-selected:outline-ring aria-selected:outline-2 aria-selected:outline-offset-2 data-active:ring-2 data-active:ring-foreground data-active:ring-offset-2 data-active:ring-offset-popover"
-                                            onClick={() => pick(swatchValue(swatch))}
-                                        />
-                                    ))}
-                                </div>
-                            ) : null}
-                            <button
-                                ref={customToggle}
-                                type="button"
-                                aria-expanded={customOpen}
-                                aria-controls={customId}
-                                className="text-muted-foreground hover:bg-muted hover:text-foreground mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset"
-                                onClick={() => setCustomOpen(!customOpen)}
-                            >
-                                <span className="flex-1">{text.colourPickerCustom}</span>
-                                {customOpen
-                                    ? nodeOr(collapseIcon, <ChevronUpIcon className="size-3" />)
-                                    : nodeOr(expandIcon, <ChevronDownIcon className="size-3" />)}
-                            </button>
-                            {customOpen ? (
-                                <div
-                                    id={customId}
-                                    className="border-muted-foreground bg-background mx-0.5 mt-1 flex items-center gap-2 rounded-[calc(var(--radius)-6px)] border px-2 py-1.5"
-                                >
-                                    {mixable ? (
-                                        <>
-                                            <span className={WELL}>
-                                                <input
-                                                    ref={well}
-                                                    type="color"
-                                                    value={typedColour?.toLowerCase() ?? UNSET_WELL}
-                                                    aria-label={text.colourPickerMix}
-                                                    className="absolute -inset-2 size-9 cursor-pointer border-0 bg-transparent p-0"
-                                                    onChange={(event) => {
-                                                        const next = event.target.value;
-                                                        setTyped(spell(next) ?? next);
-                                                        setTypedInvalid(false);
-                                                    }}
-                                                />
-                                            </span>
-                                            <span
-                                                aria-hidden="true"
-                                                className="bg-border h-4 w-px flex-none"
-                                            />
-                                        </>
-                                    ) : (
-                                        <span
-                                            className={DOT}
-                                            style={
-                                                typedColour
-                                                    ? { backgroundColor: typedColour }
-                                                    : undefined
-                                            }
-                                        />
-                                    )}
-                                    <input
-                                        value={typed}
-                                        type="text"
-                                        spellCheck={false}
-                                        autoComplete="off"
-                                        aria-label={text.colourPickerCustom}
-                                        aria-invalid={typedInvalid ? 'true' : undefined}
-                                        className={cn(
-                                            'min-w-0 flex-1 bg-transparent text-sm tabular-nums outline-none',
-                                            hexCase === 'upper' && 'uppercase',
-                                            typedInvalid && 'text-destructive',
-                                        )}
-                                        onChange={(event) => {
-                                            setTyped(event.target.value);
-                                            setTypedInvalid(false);
-                                        }}
-                                        onKeyDown={onCustomKeyDown}
-                                    />
-                                </div>
-                            ) : null}
-                            <button
-                                type="button"
-                                aria-pressed={isEmpty}
-                                className="text-muted-foreground hover:bg-muted hover:text-foreground mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-pressed:text-foreground aria-pressed:font-semibold"
-                                onClick={() => pick('')}
-                            >
-                                <span className="border-muted-foreground grid size-5 flex-none place-items-center rounded-full border border-dashed">
-                                    {nodeOr(clearIcon, <XIcon className="size-3" />)}
-                                </span>
-                                {text.colourPickerNone}
-                            </button>
-                        </div>
-                    }
-                />
-            </div>
-            {hint ? (
-                <p
-                    id={hintId}
-                    data-testid="colour-picker-hint"
-                    className="text-muted-foreground text-xs"
+                        ) : null}
+                    </Label>
+                ) : null}
+                {/* The field box is the `input` slot: it is what a page's density settings size. */}
+                <div
+                    data-slot="input"
+                    aria-invalid={field?.invalid ? 'true' : undefined}
+                    className={cn(
+                        'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
+                        'focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2',
+                        'has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 dark:has-[button[aria-invalid=true]]:ring-destructive/40 has-[button[aria-invalid=true]]:ring-3',
+                        disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
+                        field && FIELD_FOCUS_OVER_HALO,
+                    )}
                 >
-                    {hint}
-                </p>
-            ) : null}
-            {error ? (
-                <p id={errorId} role="alert" className="text-destructive text-sm">
-                    {error}
-                </p>
-            ) : null}
-        </div>
+                    <PopoverPanel
+                        open={open}
+                        onOpenChange={changeOpen}
+                        disabled={disabled}
+                        // The grid owns focus while the panel is open: the listbox, not the panel.
+                        onOpenAutoFocus={(event) => {
+                            event.preventDefault();
+                            // With no swatch there is no grid, and the custom row's disclosure is the
+                            // first stop.
+                            (list.current ?? customToggle.current)?.focus();
+                        }}
+                        trigger={
+                            <button
+                                {...rest}
+                                id={fieldId}
+                                type="button"
+                                aria-label={triggerName}
+                                aria-required={required || undefined}
+                                aria-describedby={describedBy}
+                                aria-invalid={
+                                    (field ? field.invalid : error) ? 'true' : consumerInvalid
+                                }
+                                className="flex h-full w-full min-w-0 items-center gap-2 rounded-lg bg-transparent px-2.5 text-left text-base outline-none disabled:pointer-events-none md:text-sm"
+                            >
+                                <span
+                                    data-testid="colour-dot"
+                                    className={cn(
+                                        DOT,
+                                        isEmpty && 'border-muted-foreground border-dashed',
+                                    )}
+                                    style={colour ? { backgroundColor: colour } : undefined}
+                                />
+                                <span
+                                    id={valueId}
+                                    className={cn(
+                                        'flex-1 truncate tabular-nums',
+                                        isEmpty && 'text-muted-foreground',
+                                    )}
+                                >
+                                    {isEmpty ? text.colourPickerNone : shown}
+                                </span>
+                                {nodeOr(
+                                    chevronIcon,
+                                    <ChevronDownIcon className="text-muted-foreground" />,
+                                )}
+                            </button>
+                        }
+                        panel={
+                            <div className="w-[262px] max-w-full">
+                                {swatches.length > 0 ? (
+                                    <div
+                                        id={listId}
+                                        ref={list}
+                                        role="listbox"
+                                        tabIndex={0}
+                                        aria-label={text.colourPickerChoose}
+                                        aria-activedescendant={`${listId}-${active}`}
+                                        className="grid grid-cols-10 gap-1.5 rounded-sm p-1 outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset"
+                                        onKeyDown={onListKeyDown}
+                                    >
+                                        {swatches.map((swatch, index) => (
+                                            <div
+                                                id={`${listId}-${index}`}
+                                                key={swatch.normal}
+                                                role="option"
+                                                aria-label={swatchName(swatch)}
+                                                aria-selected={colour === swatch.normal}
+                                                data-active={index === active ? 'true' : undefined}
+                                                style={{ backgroundColor: swatch.normal }}
+                                                className="border-foreground/15 size-5 cursor-pointer rounded-full border aria-selected:outline-ring aria-selected:outline-2 aria-selected:outline-offset-2 data-active:ring-2 data-active:ring-foreground data-active:ring-offset-2 data-active:ring-offset-popover"
+                                                onClick={() => pick(swatchValue(swatch))}
+                                            />
+                                        ))}
+                                    </div>
+                                ) : null}
+                                <button
+                                    ref={customToggle}
+                                    type="button"
+                                    aria-expanded={customOpen}
+                                    aria-controls={customId}
+                                    className="text-muted-foreground hover:bg-muted hover:text-foreground mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset"
+                                    onClick={() => setCustomOpen(!customOpen)}
+                                >
+                                    <span className="flex-1">{text.colourPickerCustom}</span>
+                                    {customOpen
+                                        ? nodeOr(collapseIcon, <ChevronUpIcon className="size-3" />)
+                                        : nodeOr(
+                                              expandIcon,
+                                              <ChevronDownIcon className="size-3" />,
+                                          )}
+                                </button>
+                                {customOpen ? (
+                                    <div
+                                        id={customId}
+                                        className="border-muted-foreground bg-background mx-0.5 mt-1 flex items-center gap-2 rounded-[calc(var(--radius)-6px)] border px-2 py-1.5"
+                                    >
+                                        {mixable ? (
+                                            <>
+                                                <span className={WELL}>
+                                                    <input
+                                                        ref={well}
+                                                        type="color"
+                                                        value={
+                                                            typedColour?.toLowerCase() ?? UNSET_WELL
+                                                        }
+                                                        aria-label={text.colourPickerMix}
+                                                        className="absolute -inset-2 size-9 cursor-pointer border-0 bg-transparent p-0"
+                                                        onChange={(event) => {
+                                                            const next = event.target.value;
+                                                            setTyped(spell(next) ?? next);
+                                                            setTypedInvalid(false);
+                                                        }}
+                                                    />
+                                                </span>
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="bg-border h-4 w-px flex-none"
+                                                />
+                                            </>
+                                        ) : (
+                                            <span
+                                                className={DOT}
+                                                style={
+                                                    typedColour
+                                                        ? { backgroundColor: typedColour }
+                                                        : undefined
+                                                }
+                                            />
+                                        )}
+                                        <input
+                                            value={typed}
+                                            type="text"
+                                            spellCheck={false}
+                                            autoComplete="off"
+                                            aria-label={text.colourPickerCustom}
+                                            aria-invalid={typedInvalid ? 'true' : undefined}
+                                            className={cn(
+                                                'min-w-0 flex-1 bg-transparent text-sm tabular-nums outline-none',
+                                                hexCase === 'upper' && 'uppercase',
+                                                typedInvalid && 'text-destructive',
+                                            )}
+                                            onChange={(event) => {
+                                                setTyped(event.target.value);
+                                                setTypedInvalid(false);
+                                            }}
+                                            onKeyDown={onCustomKeyDown}
+                                        />
+                                    </div>
+                                ) : null}
+                                <button
+                                    type="button"
+                                    aria-pressed={isEmpty}
+                                    className="text-muted-foreground hover:bg-muted hover:text-foreground mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-pressed:text-foreground aria-pressed:font-semibold"
+                                    onClick={() => pick('')}
+                                >
+                                    <span className="border-muted-foreground grid size-5 flex-none place-items-center rounded-full border border-dashed">
+                                        {nodeOr(clearIcon, <XIcon className="size-3" />)}
+                                    </span>
+                                    {text.colourPickerNone}
+                                </button>
+                            </div>
+                        }
+                    />
+                </div>
+                {!field && hint ? (
+                    <p
+                        id={hintId}
+                        data-testid="colour-picker-hint"
+                        className="text-muted-foreground text-xs"
+                    >
+                        {hint}
+                    </p>
+                ) : null}
+                {!field && error ? (
+                    <p id={errorId} role="alert" className="text-destructive text-sm">
+                        {error}
+                    </p>
+                ) : null}
+            </div>
+        </FormFieldContext>
     );
 }

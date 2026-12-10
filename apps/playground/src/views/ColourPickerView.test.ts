@@ -29,4 +29,16 @@ describe('the colour picker page', () => {
         await flushPromises();
         expect(page.get('[data-testid="stored-category"]').text()).toBe('#c0392b');
     });
+
+    it('draws a picker inside a form field with one label, named by the field', async () => {
+        const page = mount(ColourPickerView, { attachTo: document.body });
+        await flushPromises();
+        const label = [...document.querySelectorAll('label')].find((el) =>
+            el.textContent?.startsWith('Frame colour'),
+        )!;
+        const control = document.getElementById(label.htmlFor)!;
+        expect(control.getAttribute('aria-invalid')).toBe('true');
+        expect(control.getAttribute('aria-label')).toBe('Choose a colour, Frame colour');
+        expect(page.text().split('Frame colour').length - 1).toBe(1);
+    });
 });

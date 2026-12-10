@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, ColourPicker } from '@noix-dev/brix-react';
+import { Button, ColourPicker, FormField } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
@@ -62,6 +62,7 @@ const jobColours = [
 ];
 
 export function ColourPickerView() {
+    const [frameColour, setFrameColour] = useState('');
     const [chosen, setChosen] = useState('#0D4F4F');
     const [empty, setEmpty] = useState('');
     // Not one of the palette's fifty, so opening the panel opens the custom row on it.
@@ -178,37 +179,62 @@ export function ColourPickerView() {
                 </DemoBlock>
             }
             form={
-                <DemoBlock
-                    title="Colours in a form"
-                    note="The field carries its own label and hint."
-                >
-                    <form
-                        className="grid max-w-xl gap-3"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            setSaved('Saved');
-                        }}
+                <>
+                    <DemoBlock
+                        title="Colours in a form"
+                        note="The field carries its own label and hint."
                     >
-                        <ColourPicker
-                            value={accent}
-                            onValueChange={setAccent}
-                            label="Accent"
-                            hint="Used for the headline."
-                        />
-                        <ColourPicker value={trim} onValueChange={setTrim} label="Trim" />
-                        <div className="flex items-center gap-2">
-                            <Button type="submit">Save</Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setSaved('Cancelled')}
+                        <form
+                            className="grid max-w-xl gap-3"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                setSaved('Saved');
+                            }}
+                        >
+                            <ColourPicker
+                                value={accent}
+                                onValueChange={setAccent}
+                                label="Accent"
+                                hint="Used for the headline."
+                            />
+                            <ColourPicker value={trim} onValueChange={setTrim} label="Trim" />
+                            <div className="flex items-center gap-2">
+                                <Button type="submit">Save</Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setSaved('Cancelled')}
+                                >
+                                    Cancel
+                                </Button>
+                            </div>
+                            <p className="text-muted-foreground text-xs">Last action: {saved}</p>
+                        </form>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Inside a form field"
+                        note="Inside a `FormField` the field draws the label, the hint, the marker and the
+                      error, and the picker draws none of its own: it takes the field's wiring,
+                      and its trigger is named after the field's label."
+                    >
+                        <div className="grid max-w-xl gap-3">
+                            <FormField
+                                label="Frame colour"
+                                hint="The main tube, as the customer ordered it."
+                                required
+                                error={frameColour ? undefined : 'Choose the frame colour.'}
                             >
-                                Cancel
-                            </Button>
+                                {() => (
+                                    <ColourPicker
+                                        value={frameColour}
+                                        onValueChange={setFrameColour}
+                                        className="w-64"
+                                    />
+                                )}
+                            </FormField>
                         </div>
-                        <p className="text-muted-foreground text-xs">Last action: {saved}</p>
-                    </form>
-                </DemoBlock>
+                    </DemoBlock>
+                </>
             }
             usage={
                 <DemoBlock title="Usage">
