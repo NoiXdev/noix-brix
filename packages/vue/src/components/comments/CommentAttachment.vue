@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { formatBytes, formatLabel } from '@noix-dev/brix-core';
+import { formatBytes, formatLabel, safeHref as coreSafeHref } from '@noix-dev/brix-core';
 import { computed, watchEffect } from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { FileTextIcon } from '../icon';
-import { isAttachmentHref, isAttachmentPreview } from './attachmentUrl';
 
 /**
  * One file a message carries, as a box: a 1px `--border` edge, a 28px picture (`previewUrl`) or a
@@ -42,6 +41,23 @@ const props = defineProps<{
     download?: string;
     class?: string;
 }>();
+
+/**
+ * The address rule is core's `safeHref`, read as a link for `href` (so `blob:` is never a link,
+ * `download` or not) and as a picture for `previewUrl`, with one reading of the family's own: an
+ * empty or blank address, which core refuses, is drawn as it always was here. A value that is not
+ * a string is not drawn.
+ */
+function isBlank(value: unknown): boolean {
+    // eslint-disable-next-line no-control-regex
+    return typeof value === 'string' && /^[\u0000- ]*$/.test(value);
+}
+function isAttachmentHref(href: unknown): boolean {
+    return isBlank(href) || coreSafeHref(href as string, 'link') !== null;
+}
+function isAttachmentPreview(url: unknown): boolean {
+    return isBlank(url) || coreSafeHref(url as string, 'picture') !== null;
+}
 
 const labels = useUiLabels();
 

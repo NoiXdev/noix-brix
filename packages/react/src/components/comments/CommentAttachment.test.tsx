@@ -2,7 +2,6 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CommentAttachment } from './CommentAttachment';
 import { CommentAttachments } from './CommentAttachments';
-import { isAttachmentHref, isAttachmentPreview } from './attachmentUrl';
 
 afterEach(() => {
     cleanup();
@@ -119,6 +118,25 @@ describe('CommentAttachments and CommentAttachment', () => {
 });
 
 describe('the attachment address rule', () => {
+    const drawsLink = (href: unknown, download?: string): boolean => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { container, unmount } = render(
+            <CommentAttachment name="a.pdf" href={href as string} download={download} />,
+        );
+        const drawn = container.querySelector('a') !== null;
+        unmount();
+        return drawn;
+    };
+    const drawsPicture = (previewUrl: unknown): boolean => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { container, unmount } = render(
+            <CommentAttachment name="a.png" href="/a.png" previewUrl={previewUrl as string} />,
+        );
+        const drawn = container.querySelector('img') !== null;
+        unmount();
+        return drawn;
+    };
+
     it.each([
         ['JavaScript:alert(1)', false],
         ['\u0001javascript:alert(1)', false],
@@ -130,12 +148,32 @@ describe('the attachment address rule', () => {
         ['/files/a.pdf', true],
         ['files/a.pdf', true],
     ])('a link to %j is drawn: %s', (written, drawn) => {
-        expect(isAttachmentHref(written)).toBe(drawn);
+        expect(drawsLink(written)).toBe(drawn);
     });
 
     it('takes a picture from blob: and data:image/, never from data:text/html', () => {
-        expect(isAttachmentPreview('BLOB:https://app.test/1')).toBe(true);
-        expect(isAttachmentPreview('data:image/png;base64,AA')).toBe(true);
-        expect(isAttachmentPreview('data:text/html,<b>x</b>')).toBe(false);
+        expect(drawsPicture('BLOB:https://app.test/1')).toBe(true);
+        expect(drawsPicture('data:image/png;base64,AA')).toBe(true);
+        expect(drawsPicture('data:text/html,<b>x</b>')).toBe(false);
+    });
+
+    // The rule is core's `safeHref`; these are the three places where the family reads it its
+    // own way, kept as the family drew them before the rule moved to core.
+    it('draws an empty or blank address as a link and as a picture, as before', () => {
+        expect(drawsLink('')).toBe(true);
+        expect(drawsLink('  ')).toBe(true);
+        expect(drawsPicture('  ')).toBe(true);
+    });
+
+    it('never draws a blob: address as a link, even as a download', () => {
+        expect(drawsLink('blob:https://app.test/1')).toBe(false);
+        expect(drawsLink('blob:https://app.test/1', '')).toBe(false);
+        expect(drawsLink('blob:https://app.test/1', 'hub.jpg')).toBe(false);
+    });
+
+    it('draws no link and no picture for a value that is not a string, and does not throw', () => {
+        expect(drawsLink(42)).toBe(false);
+        expect(drawsLink(new URL('https://cdn.test/a'))).toBe(false);
+        expect(drawsPicture(42)).toBe(false);
     });
 });

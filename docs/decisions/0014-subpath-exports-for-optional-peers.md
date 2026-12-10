@@ -281,7 +281,21 @@ preset that needs them, and that is held three ways rather than declared:
   structural types. Nothing the family imports names a type of a preset library.
 - **The failure.** A preset whose library cannot be loaded leaves today's editor, writes one
   `console.error` naming the packages to install, and emits `preset-error` (Vue) or calls
-  `onPresetError` (React). The editor never fails to appear for a preset.
+  `onPresetError` (React), once. The editor never fails to appear for a preset, and never flattens
+  the value: it is built read-only and made editable only when the value round-trips through the
+  plain schema unchanged; a value holding a mention, a table or a picture stays read-only and
+  nothing is reported for it.
+
+**"Only for the preset they give" is a claim about Vite (and Rollup), not about every bundler.**
+Vite stands an absent optional peer in with a virtual module, so the `import()` lines of
+`presetRuntime.ts` build whether or not the five are installed. A bundler that resolves every
+`import()` specifier while it builds does not: esbuild's bundling of a plain-editor application
+without the five was probed and fails with "Could not resolve" on `@tiptap/pm/state`,
+`@tiptap/pm/view` and the three extension packages, at `presetRuntime.ts`. A consumer on such a
+bundler installs the five, or marks them external, even for an editor given no preset. webpack
+was not tried. Nor does an editor given no preset carry none of their code: `presets.ts` (the
+mention bridge, the public types and the pure helpers) is imported statically and stays in the
+entry chunk; everything else is in the chunk `import()` reaches.
 
 The proof holds the first two: an application per package that installs the doors without the five
 (and without `@codemirror/lint`, the code editor's diagnostics library, which takes the same
