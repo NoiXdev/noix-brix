@@ -296,6 +296,21 @@ describe('MoneyField', () => {
         expect(heard.values).toEqual([1200, 1300]);
     });
 
+    it('drops typed text for a reset to its own earlier write once the parent gave another', () => {
+        const { input, heard, rerender } = mountField({ value: 100000 });
+        type(input, '12');
+        blur(input);
+        expect(heard.values).toEqual([1200]);
+        rerender({ value: 250000 });
+        expect(input.value).toBe('2.500,00');
+        type(input, '13');
+        rerender({ value: 1200 });
+        expect(input.value).toBe('12,00');
+        blur(input);
+        expect(heard.values).toEqual([1200]);
+        expect(input.value).toBe('12,00');
+    });
+
     it('posts through a form named by the form attribute', () => {
         const view = render(
             <>

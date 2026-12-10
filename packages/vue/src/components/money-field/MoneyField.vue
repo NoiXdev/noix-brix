@@ -137,8 +137,12 @@ const written = (value: number | null | undefined) =>
 const text = ref(written(model.current.value));
 /** Whether the text was typed in since it was last written; only then does a blur read it. */
 const dirty = ref(false);
-/** The value the field last wrote; its echo from the parent keeps typed text, nothing else does. */
-let lastWritten: number | null | undefined;
+/**
+ * The value the field last wrote, until the parent's next value arrives. Only that next value,
+ * when it is this one, is the echo that keeps typed text; any value from the parent clears it,
+ * so a later reset to the same number is a reset.
+ */
+let lastWritten: { value: number | null } | null = null;
 const refusal = ref<string | null>(null);
 const inputEl = ref<HTMLInputElement | null>(null);
 const hiddenEl = ref<HTMLInputElement | null>(null);
@@ -173,8 +177,11 @@ watch(
     () => model.current.value,
     (value) => {
         // A new value from the parent wins over typed text and clears a refusal: the field wrote
-        // nothing since. Only an echo of the field's own last write keeps the typed text.
-        if (refusal.value || (dirty.value && value !== lastWritten)) {
+        // nothing since. Only the echo of the field's own last write, as the parent's answer to
+        // it, keeps the typed text.
+        const echo = lastWritten !== null && value === lastWritten.value;
+        lastWritten = null;
+        if (refusal.value || (dirty.value && !echo)) {
             dirty.value = false;
             refuse(null);
         } else if (dirty.value) {
@@ -250,7 +257,7 @@ function commit(): void {
 
 function setValue(value: number | null): void {
     if (model.current.value === value) return;
-    lastWritten = value;
+    lastWritten = { value };
     model.set(value);
     post(value);
     emit('update:modelValue', value);

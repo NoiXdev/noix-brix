@@ -298,6 +298,21 @@ describe('MoneyField', () => {
         expect(heard.values).toEqual([1200, 1300]);
     });
 
+    it('drops typed text for a reset to its own earlier write once the parent gave another', async () => {
+        const { wrapper, input, heard } = await mountField({ modelValue: 100000 });
+        await type(input, '12');
+        await blur(input);
+        expect(heard.values).toEqual([1200]);
+        await wrapper.setProps({ modelValue: 250000 });
+        expect(input.element.value).toBe('2.500,00');
+        await type(input, '13');
+        await wrapper.setProps({ modelValue: 1200 });
+        expect(input.element.value).toBe('12,00');
+        await blur(input);
+        expect(heard.values).toEqual([1200]);
+        expect(input.element.value).toBe('12,00');
+    });
+
     it('posts through a form named by the form attribute', async () => {
         const form = document.createElement('form');
         form.id = 'elsewhere';
