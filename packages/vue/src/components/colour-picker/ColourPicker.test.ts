@@ -702,3 +702,79 @@ describe('ColourPicker', () => {
         });
     });
 });
+
+describe('ColourPicker, mixing a colour', () => {
+    const well = () =>
+        document.querySelector<HTMLInputElement>('[data-slot="popover-panel"] input[type="color"]');
+    const hexField = () =>
+        document.querySelector<HTMLInputElement>('[data-slot="popover-panel"] input[type="text"]')!;
+
+    async function openCustom(props: Record<string, unknown> = {}) {
+        const wrapper = mountPicker({ mixable: true, ...props });
+        await open();
+        if (!hexField()) {
+            disclosure().click();
+            await flushPromises();
+        }
+        return wrapper;
+    }
+
+    it('puts the system picker where the dot sits, named by the contract', async () => {
+        await openCustom();
+        const input = well()!;
+        expect(input.type).toBe('color');
+        expect(input.getAttribute('aria-label')).toBe('Mix your own');
+        const box = input.parentElement!;
+        expect(box.className).toContain('size-5');
+        expect(box.className).toContain('ring-1');
+        expect(box.className).toContain('ring-foreground/15');
+        expect(box.className).toContain('focus-within:ring-offset-2');
+        // The well comes before the hex field, in the same row.
+        expect(box.parentElement).toBe(hexField().parentElement);
+        expect(
+            box.compareDocumentPosition(hexField()) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('writes the hex field while mixing, and emits once when the mix is done', async () => {
+        const wrapper = await openCustom();
+        await type(well()!, '#1f6f78');
+        expect(hexField().value).toBe('#1F6F78');
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        well()!.dispatchEvent(new Event('change', { bubbles: true }));
+        await flushPromises();
+        expect(wrapper.emitted('update:modelValue')).toEqual([['#1F6F78']]);
+    });
+
+    it('sets the well from a typed hex', async () => {
+        await openCustom();
+        await type(hexField(), '#2a2a2a');
+        expect(well()!.value).toBe('#2a2a2a');
+    });
+
+    it('stays open when focus leaves for the system picker', async () => {
+        await openCustom();
+        well()!.focus();
+        well()!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+        await flushPromises();
+        expect(panel()).not.toBeNull();
+    });
+
+    it('draws no well without mixable', async () => {
+        mountPicker({ modelValue: '#123456' });
+        await open();
+        expect(well()).toBeNull();
+        expect(hexField()).not.toBeNull();
+    });
+
+    it('commits nothing on an Enter an input method composes with', async () => {
+        const wrapper = await openCustom();
+        await type(hexField(), '#2a2a2a');
+        hexField().dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }),
+        );
+        await flushPromises();
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        expect(panel()).not.toBeNull();
+    });
+});

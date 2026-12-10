@@ -88,8 +88,16 @@ import { PopoverPanel } from '../popover-panel';
  * normal form, so picking the swatch a differently spelled stored value already names emits
  * nothing: a stored value is never rewritten by reading it, only by a pick.
  *
+ * MIXING YOUR OWN. With `mixable` the custom row's dot is the system's own colour picker (a
+ * native `input type="color"`, 20px, named by `colourPickerMix`), a tab stop before the hex field.
+ * While the system picker is open it writes the hex field (its `input`); when it closes the
+ * component emits once (its `change`), through the same path as a typed hex, in `hexCase`. Typing a
+ * hex sets the well. The native control cannot be styled and differs from one system to the next,
+ * which is why it is opt-in. It holds no alpha, as the family stores none.
+ *
  * WORDING comes from the labels contract (`colourPickerChoose`, `colourPickerNone`,
- * `colourPickerCustom`); `labels` overrides member by member and the rest keep the contract's.
+ * `colourPickerCustom`, `colourPickerMix`); `labels` overrides member by member and the rest keep
+ * the contract's.
  *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`) land on the trigger; `class` and `style` on
  * the outer element. The outer element, its label and the field box carry the `form-field`,
@@ -107,6 +115,7 @@ interface ColourPickerLabels {
     colourPickerChoose: string;
     colourPickerNone: string;
     colourPickerCustom: string;
+    colourPickerMix: string;
 }
 
 const props = withDefaults(
@@ -139,6 +148,11 @@ const props = withDefaults(
          * default.
          */
         hexCase?: HexCase;
+        /**
+         * Puts the system's colour picker in the custom row, where its dot sits, so a colour can be
+         * mixed by eye. `false` by default: the native picker differs by system.
+         */
+        mixable?: boolean;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -151,6 +165,7 @@ const props = withDefaults(
         labels: undefined,
         palette: undefined,
         hexCase: 'upper',
+        mixable: false,
         class: undefined,
     },
 );
@@ -170,6 +185,7 @@ const text = computed<ColourPickerLabels>(() => ({
     colourPickerChoose: contract.value.colourPickerChoose,
     colourPickerNone: contract.value.colourPickerNone,
     colourPickerCustom: contract.value.colourPickerCustom,
+    colourPickerMix: contract.value.colourPickerMix,
     // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
     ...Object.fromEntries(Object.entries(props.labels ?? {}).filter(([, v]) => v !== undefined)),
 }));
@@ -318,6 +334,10 @@ function commitTyped(): boolean {
 }
 
 function onCustomKeydown(event: KeyboardEvent): void {
+    // An Enter an input method composes with ends the composition, not the colour.
+    if (event.isComposing || event.keyCode === 229) {
+        return;
+    }
     if (event.key === 'Enter') {
         event.preventDefault();
         if (commitTyped()) {
@@ -342,6 +362,28 @@ const describedBy = computed(
 );
 
 const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
+/** The well around the system picker: the swatch's edge at 20px, and the recipe's outset ring. */
+const WELL =
+    'relative size-5 flex-none cursor-pointer overflow-hidden rounded-full ring-1 ring-foreground/15 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background';
+
+/** The well's value: the typed colour in the lower case the native input takes, else black. */
+const wellValue = computed(() => normaliseHex(typed.value)?.toLowerCase() ?? '#000000');
+
+/** The system picker reports while it is open: the hex field shows it, nothing is emitted. */
+function onMixInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    typed.value = spell(value) ?? value;
+    typedInvalid.value = false;
+}
+
+/** The system picker closed on a colour: one emit, through the typed hex's path. */
+function onMixChange(event: Event): void {
+    const spelled = spell((event.target as HTMLInputElement).value);
+    if (spelled !== null) {
+        typed.value = spelled;
+        pick(spelled);
+    }
+}
 </script>
 
 <template>
@@ -448,7 +490,21 @@ const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
                             :id="customId"
                             class="border-muted-foreground bg-background mx-0.5 mt-1 flex items-center gap-2 rounded-[calc(var(--radius)-6px)] border px-2 py-1.5"
                         >
+                            <template v-if="props.mixable">
+                                <span :class="WELL">
+                                    <input
+                                        type="color"
+                                        :value="wellValue"
+                                        :aria-label="text.colourPickerMix"
+                                        class="absolute -inset-2 size-9 cursor-pointer border-0 bg-transparent p-0"
+                                        @input="onMixInput"
+                                        @change="onMixChange"
+                                    />
+                                </span>
+                                <span aria-hidden="true" class="bg-border h-4 w-px flex-none" />
+                            </template>
                             <span
+                                v-else
                                 :class="DOT"
                                 :style="
                                     normaliseHex(typed)

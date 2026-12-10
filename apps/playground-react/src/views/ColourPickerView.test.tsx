@@ -33,6 +33,7 @@ describe('the colour picker page', () => {
         expect(text).toContain('Disabled, and refused');
         expect(text).toContain('Colours in a form');
         expect(text).toContain('Usage');
+        expect(text).toContain('Mix your own');
         for (const label of ['Brand', 'Highlight', 'Border']) {
             expect(
                 [...container.querySelectorAll('button[aria-label]')].filter((b) =>

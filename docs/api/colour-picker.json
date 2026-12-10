@@ -100,6 +100,15 @@
             "description": "How a picked colour is written: `'upper'` (`#RRGGBB`), `'lower'` (`#rrggbb`) or `'preserve'` (a swatch exactly as the palette spells it, a typed hex as typed). `'upper'` by default.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "mixable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Puts the system's colour picker in the custom row, where its dot sits, so a colour can be mixed by eye. `false` by default: the native picker differs by system.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -247,6 +256,15 @@
             "required": false,
             "default": "'upper'",
             "description": "How a picked colour is written: `'upper'` (`#RRGGBB`), `'lower'` (`#rrggbb`) or `'preserve'` (a swatch exactly as the palette spells it, a typed hex as typed). `'upper'` by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "mixable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Puts the system's colour picker in the custom row, where its dot sits, so a colour can be mixed by eye. `false` by default: the native picker differs by system.",
             "kind": "prop",
             "source": "brix"
           },

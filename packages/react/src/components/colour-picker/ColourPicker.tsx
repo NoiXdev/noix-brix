@@ -1,6 +1,6 @@
 import { normaliseHex, resolvePalette, spellHex } from '@noix-dev/brix-core';
 import type { ColourSwatch, HexCase } from '@noix-dev/brix-core';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -14,6 +14,7 @@ interface ColourPickerLabels {
     colourPickerChoose: string;
     colourPickerNone: string;
     colourPickerCustom: string;
+    colourPickerMix: string;
 }
 
 export type ColourPickerProps = Omit<
@@ -54,6 +55,11 @@ export type ColourPickerProps = Omit<
      * default.
      */
     hexCase?: HexCase;
+    /**
+     * Puts the system's colour picker in the custom row, where its dot sits, so a colour can be
+     * mixed by eye. `false` by default: the native picker differs by system.
+     */
+    mixable?: boolean;
     /** Lands on the outer element. */
     className?: string;
     /** Lands on the outer element. */
@@ -75,6 +81,9 @@ export type ColourPickerProps = Omit<
 const COLUMNS = 10;
 
 const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
+/** The well around the system picker: the swatch's edge at 20px, and the recipe's outset ring. */
+const WELL =
+    'relative size-5 flex-none cursor-pointer overflow-hidden rounded-full ring-1 ring-foreground/15 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background';
 
 /**
  * A colour field: a round swatch and the hex beside it, and a panel of fifty swatches, a
@@ -151,8 +160,17 @@ const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
  * on a filled swatch, whose colour is what tells swatches apart, and is recorded rather than
  * raised.
  *
+ * MIXING YOUR OWN. With `mixable` the custom row's dot is the system's own colour picker (a
+ * native `input type="color"`, 20px, named by `colourPickerMix`), a tab stop before the hex field.
+ * While the system picker is open it writes the hex field (its `input`); when it closes the
+ * component reports once (its native `change`, which React's `onChange` does not tell apart from
+ * `input`), through the same path as a typed hex, in `hexCase`. Typing a hex sets the well. The
+ * native control cannot be styled and differs from one system to the next, which is why it is
+ * opt-in. It holds no alpha, as the family stores none.
+ *
  * WORDING comes from the labels contract (`colourPickerChoose`, `colourPickerNone`,
- * `colourPickerCustom`); `labels` overrides member by member and the rest keep the contract's.
+ * `colourPickerCustom`, `colourPickerMix`); `labels` overrides member by member and the rest keep
+ * the contract's.
  *
  * YOUR OWN PALETTE. `palette` replaces the built-in fifty with the consumer's swatches, each a hex
  * and an optional `label` it is announced by (without one, by its hex). The grid keeps its ten
@@ -190,6 +208,7 @@ export function ColourPicker({
     labels,
     palette,
     hexCase = 'upper',
+    mixable = false,
     className,
     style,
     chevronIcon,
@@ -206,6 +225,7 @@ export function ColourPicker({
         colourPickerChoose: contract.colourPickerChoose,
         colourPickerNone: contract.colourPickerNone,
         colourPickerCustom: contract.colourPickerCustom,
+        colourPickerMix: contract.colourPickerMix,
         // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
         ...(Object.fromEntries(
             Object.entries(labels ?? {}).filter(([, v]) => v !== undefined),
@@ -337,6 +357,8 @@ export function ColourPicker({
     }
 
     function onCustomKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+        // An Enter an input method composes with ends the composition, not the colour.
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
         if (event.key !== 'Enter') return;
         event.preventDefault();
         const spelled = spell(typed);
@@ -355,6 +377,27 @@ export function ColourPicker({
             .join(' ') || undefined;
 
     const typedColour = normaliseHex(typed);
+
+    // The system picker closing on a colour is the native `change`, which React does not surface
+    // apart from `input`; the listener reads the latest render's `pick` through a ref.
+    const well = useRef<HTMLInputElement | null>(null);
+    const onMixChange = useRef<(value: string) => void>(() => {});
+    useEffect(() => {
+        onMixChange.current = (value: string) => {
+            const spelled = spell(value);
+            if (spelled === null) return;
+            setTyped(spelled);
+            pick(spelled);
+        };
+    });
+    const wellShown = mixable && open && customOpen;
+    useEffect(() => {
+        const input = well.current;
+        if (!wellShown || input === null) return;
+        const listener = () => onMixChange.current(input.value);
+        input.addEventListener('change', listener);
+        return () => input.removeEventListener('change', listener);
+    }, [wellShown]);
 
     return (
         <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
@@ -469,14 +512,37 @@ export function ColourPicker({
                                     id={customId}
                                     className="border-muted-foreground bg-background mx-0.5 mt-1 flex items-center gap-2 rounded-[calc(var(--radius)-6px)] border px-2 py-1.5"
                                 >
-                                    <span
-                                        className={DOT}
-                                        style={
-                                            typedColour
-                                                ? { backgroundColor: typedColour }
-                                                : undefined
-                                        }
-                                    />
+                                    {mixable ? (
+                                        <>
+                                            <span className={WELL}>
+                                                <input
+                                                    ref={well}
+                                                    type="color"
+                                                    value={typedColour?.toLowerCase() ?? '#000000'}
+                                                    aria-label={text.colourPickerMix}
+                                                    className="absolute -inset-2 size-9 cursor-pointer border-0 bg-transparent p-0"
+                                                    onChange={(event) => {
+                                                        const next = event.target.value;
+                                                        setTyped(spell(next) ?? next);
+                                                        setTypedInvalid(false);
+                                                    }}
+                                                />
+                                            </span>
+                                            <span
+                                                aria-hidden="true"
+                                                className="bg-border h-4 w-px flex-none"
+                                            />
+                                        </>
+                                    ) : (
+                                        <span
+                                            className={DOT}
+                                            style={
+                                                typedColour
+                                                    ? { backgroundColor: typedColour }
+                                                    : undefined
+                                            }
+                                        />
+                                    )}
                                     <input
                                         value={typed}
                                         type="text"

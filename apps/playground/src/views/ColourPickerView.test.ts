@@ -11,6 +11,7 @@ describe('the colour picker page', () => {
         await flushPromises();
         expect(page.findComponent(FamilyPage).props('family')).toBe('colour-picker');
         expect(page.text()).toContain('Your own palette');
+        expect(page.text()).toContain('Mix your own');
     });
 
     it("offers the job palette by name and keeps the palette's spelling", async () => {

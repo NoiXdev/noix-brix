@@ -204,8 +204,8 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 1280,
-    "roles": 35,
+    "lines": 1412,
+    "roles": 39,
     "source": "brix",
     "tests": 2
   },
@@ -302,12 +302,12 @@
   "date-time-picker": {
     "composes": {},
     "deps": ["@noix-dev/brix-core"],
-    "files": 3,
+    "files": 4,
     "fixed": 0,
-    "lines": 1530,
+    "lines": 1614,
     "roles": 8,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "description-list": {
     "composes": {},

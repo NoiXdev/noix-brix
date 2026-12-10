@@ -1140,3 +1140,78 @@ describe('ColourPicker', () => {
         });
     });
 });
+
+describe('ColourPicker, mixing a colour', () => {
+    const well = () =>
+        document.querySelector<HTMLInputElement>('[data-slot="popover-panel"] input[type="color"]');
+    const hexField = () =>
+        document.querySelector<HTMLInputElement>('[data-slot="popover-panel"] input[type="text"]')!;
+
+    async function openCustom(props: PickerProps = {}) {
+        const view = mountPicker({ mixable: true, ...props });
+        await open();
+        if (!hexField()) {
+            fireEvent.click(disclosure());
+            await settle();
+        }
+        return view;
+    }
+
+    it('puts the system picker where the dot sits, named by the contract', async () => {
+        await openCustom();
+        const input = well()!;
+        expect(input.type).toBe('color');
+        expect(input.getAttribute('aria-label')).toBe('Mix your own');
+        const box = input.parentElement!;
+        expect(box.className).toContain('size-5');
+        expect(box.className).toContain('ring-1');
+        expect(box.className).toContain('ring-foreground/15');
+        expect(box.className).toContain('focus-within:ring-offset-2');
+        expect(box.parentElement).toBe(hexField().parentElement);
+        expect(
+            box.compareDocumentPosition(hexField()) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('writes the hex field while mixing, and emits once when the mix is done', async () => {
+        const { emitted } = await openCustom();
+        fireEvent.input(well()!, { target: { value: '#1f6f78' } });
+        expect(hexField().value).toBe('#1F6F78');
+        expect(emitted).toEqual([]);
+        act(() => {
+            well()!.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        await settle();
+        expect(emitted).toEqual(['#1F6F78']);
+    });
+
+    it('sets the well from a typed hex', async () => {
+        await openCustom();
+        type(hexField(), '#2a2a2a');
+        expect(well()!.value).toBe('#2a2a2a');
+    });
+
+    it('stays open when focus leaves for the system picker', async () => {
+        await openCustom();
+        act(() => well()!.focus());
+        fireEvent.focusOut(well()!, { relatedTarget: null });
+        await settle();
+        expect(panel()).not.toBeNull();
+    });
+
+    it('draws no well without mixable', async () => {
+        mountPicker({ value: '#123456' });
+        await open();
+        expect(well()).toBeNull();
+        expect(hexField()).not.toBeNull();
+    });
+
+    it('commits nothing on an Enter an input method composes with', async () => {
+        const { emitted } = await openCustom();
+        type(hexField(), '#2a2a2a');
+        fireEvent.keyDown(hexField(), { key: 'Enter', isComposing: true });
+        await settle();
+        expect(emitted).toEqual([]);
+        expect(panel()).not.toBeNull();
+    });
+});

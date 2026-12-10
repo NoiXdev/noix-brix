@@ -70,6 +70,8 @@ export function ColourPickerView() {
     const [invalid, setInvalid] = useState('');
 
     const [category, setCategory] = useState('#2471a3');
+    // A frame colour mixed by eye: the system's own picker sits in the custom row.
+    const [frame, setFrame] = useState('#3B8C5A');
     const [accent, setAccent] = useState('#E8732A');
     const [trim, setTrim] = useState('');
     const [saved, setSaved] = useState('none yet');
@@ -131,6 +133,21 @@ export function ColourPickerView() {
                                 Stored:{' '}
                                 <code data-testid="stored-category">{category || 'nothing'}</code>
                             </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Mix your own"
+                        note="With mixable the custom row's dot is the system's colour picker. Mixing
+                      writes the hex field, and closing the system picker sets the colour once."
+                    >
+                        <div className="grid max-w-xl gap-2">
+                            <ColourPicker
+                                value={frame}
+                                onValueChange={setFrame}
+                                label="Frame colour"
+                                mixable
+                                className="w-64"
+                            />
                         </div>
                     </DemoBlock>
                 </>

@@ -25,6 +25,8 @@ const jobColours = [
     { value: '#a04000', label: 'Rust brown' },
 ];
 const category = ref('#2471a3');
+/** A frame colour mixed by eye: the system's own picker sits in the custom row. */
+const frame = ref('#3B8C5A');
 
 const accent = ref('#E8732A');
 const trim = ref('');
@@ -116,6 +118,15 @@ const openStates: OpenState[] = [
                         Stored:
                         <code data-testid="stored-category">{{ category || 'nothing' }}</code>
                     </p>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Mix your own"
+                note="With mixable the custom row's dot is the system's colour picker. Mixing
+                      writes the hex field, and closing the system picker sets the colour once."
+            >
+                <div class="grid max-w-xl gap-2">
+                    <ColourPicker v-model="frame" label="Frame colour" mixable class="w-64" />
                 </div>
             </DemoBlock>
         </template>

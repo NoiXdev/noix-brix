@@ -701,6 +701,8 @@ export interface UiLabels {
     colourPickerNone: string;
     /** The colour picker's disclosure for typing a hex value, and the name of that field. */
     colourPickerCustom: string;
+    /** The colour picker's well that opens the system's own colour picker, in the custom row. */
+    colourPickerMix: string;
     /** The icon picker's trigger name. It is also the panel's name, which reka-ui takes from the trigger, so it reads as a purpose ("Choose a symbol") and not as an action ("Open"), and it names the list of symbols. */
     iconPickerChoose: string;
     /** The icon picker's search field: its accessible name and its placeholder. */
@@ -1429,6 +1431,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     colourPickerChoose: 'Choose a colour',
     colourPickerNone: 'No colour',
     colourPickerCustom: 'Custom colour',
+    colourPickerMix: 'Mix your own',
     iconPickerChoose: 'Choose a symbol',
     iconPickerSearch: 'Search symbols',
     iconPickerCurrent: 'Currently chosen',
