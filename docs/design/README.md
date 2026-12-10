@@ -5072,3 +5072,33 @@ search runs over what the filter shows.
   drawn exactly as the unfiltered view draws it; a masked value is never searched (its key is),
   nothing is read out of it by a filter, and a `select()` that reads it is false whatever the
   operator, `not` included.
+
+## Combobox and MorphSelect: the quick-create row (2026-12-10)
+
+The owner approved the row on 2026-12-10 as the search select's own: no new look. `Combobox`'s
+`creatable` (off by default) offers a typed term that names no option as the last row of its
+list, drawn from `OPTION_CREATE` and `OPTION_CREATE_ACTIVE`, which the combobox imports from
+`search-select/optionRowClasses.ts` as the multi-select does, so the row is the search select's
+string for string. Choosing it, by Enter on the highlighted row or by a click, reports `create`
+(`onCreate` in React) with the trimmed term and closes the list; the component adds nothing to
+`options` and leaves the value alone. The rule for offering it is the search select's: a
+non-empty trimmed term whose case-folded text equals no option's label, never while `loading`
+(the list then draws only its loading line), and in place of the empty line when nothing
+matches. Its wording is the label contract's `createOption`. The combobox's list is a `--popover`
+panel like the search select's, so the row's ink is on the grounds the ninth pair (the 5% wash)
+and the twentieth (the 10% highlight wash) measure; their sites now name the combobox, and no
+entry was added. Without `creatable` the markup is byte for byte what it was (`Combobox.test.*`,
+the pins taken from the component before the change).
+
+**Where it departs from the search select's row.**
+
+- **The row carries `data-slot="combobox-create"`** beside its `data-testid="combobox-create"`,
+  because every row of the combobox's list carries a `data-slot`; the search select's row has
+  only its test id.
+- **The focus stays in the field.** The search select returns the focus to its trigger, because
+  its search field goes away with the panel; the combobox's field is the input, which keeps it.
+- **The keyboard is the combobox's**: the arrows clamp, ArrowUp with no highlight lands on the
+  row, and Home and End reach both ends, as the search select does; the combobox has no disabled
+  options, so there is nothing to pass over on the way.
+- **After a create the field shows the value it had**, since the component does not change it;
+  the caller that appends the new option and chooses it sees it in the field on the next render.

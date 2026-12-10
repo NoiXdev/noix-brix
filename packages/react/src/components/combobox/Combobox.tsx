@@ -1,3 +1,4 @@
+import { formatLabel } from '@noix-dev/brix-core';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type {
     ChangeEvent,
@@ -13,6 +14,7 @@ import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
 import { XIcon } from '../icon';
+import { OPTION_CREATE, OPTION_CREATE_ACTIVE } from '../search-select/optionRowClasses';
 
 interface Option<T extends string | number> {
     id: T;
@@ -34,6 +36,8 @@ export type ComboboxProps<T extends string | number = number> = Omit<
     onValueChange?: (id: T | null) => void;
     /** The text typed, debounced by a quarter of a second. */
     onSearch?: (term: string) => void;
+    /** The term typed in the quick-create row's offer, trimmed, when that row is chosen. */
+    onCreate?: (term: string) => void;
     /**
      * The options to show for the current search, each an `id` (a number or a string) and a
      * `label`; the caller supplies them.
@@ -56,6 +60,8 @@ export type ComboboxProps<T extends string | number = number> = Omit<
     loading?: boolean;
     /** Greys the field out and ignores input. */
     disabled?: boolean;
+    /** Offers a quick-create row for a typed term that matches no option exactly. */
+    creatable?: boolean;
     /**
      * The glyph on the clear button. Anything that draws nothing (`undefined`, `null`, `false`,
      * `true`, an empty or whitespace-only string, an empty fragment) draws the package's own
@@ -77,6 +83,10 @@ export type ComboboxProps<T extends string | number = number> = Omit<
  * The ids are numbers or strings, and the type follows what `options` holds: a caller who passes
  * numbers gets numbers back. Ids compare with `===`, so `1` and `'1'` are two values.
  *
+ * With `creatable`, a typed term that names no option is offered as a last row, the search
+ * select's quick-create row: choosing it reports `onCreate` with the trimmed term and closes the
+ * list. The component only reports: it adds nothing to `options` and does not change the value.
+ *
  * `id` and `aria-describedby` land on the input — which is what a `FormField` hands its
  * control — and `className` and `style` on the outer box. Every other DOM prop lands on the
  * input too, and a handler a consumer passes (`onFocus`, `onClick`, `onChange`, `onKeyDown`)
@@ -87,12 +97,14 @@ export function Combobox<T extends string | number = number>({
     defaultValue,
     onValueChange,
     onSearch,
+    onCreate,
     options,
     label,
     placeholder,
     emptyText,
     loading = false,
     disabled = false,
+    creatable = false,
     clearIcon,
     className,
     style,
@@ -135,6 +147,19 @@ export function Combobox<T extends string | number = number>({
     const [activeIndex, setActiveIndex] = useState(-1);
     const scrollToActive = useRef(false);
 
+    // The quick-create row: offered for a non-empty trimmed term that names no option, compared as
+    // `SearchSelect` compares it (trimmed, case folded), and never while the list is loading, which
+    // draws no rows at all. It sits one past the last option, so the keyboard can land on either.
+    const typedTerm = term.trim();
+    const showCreate =
+        creatable &&
+        !loading &&
+        typedTerm !== '' &&
+        !options.some((o) => o.label.toLowerCase() === typedTerm.toLowerCase());
+    const rowCount = options.length + (showCreate ? 1 : 0);
+    const createIndex = showCreate ? options.length : -1;
+    const createText = formatLabel(labels.createOption, { term: typedTerm });
+
     // New results arrive while the user may already be arrowing through the old ones: keep the
     // highlight on the same entry if it is still there, and drop it if it is not. Adjusted while
     // rendering, from the list the highlight was last placed in, so no frame draws the highlight
@@ -142,8 +167,13 @@ export function Combobox<T extends string | number = number>({
     const [seenOptions, setSeenOptions] = useState(options);
     if (seenOptions !== options) {
         setSeenOptions(options);
+        // A highlight on the create row stays on it, which has moved to one past the new last
+        // option; left alone it would land on whichever option took its index, and Enter would
+        // choose that instead of creating. `SearchSelect` does the same.
+        const onCreateRow = activeIndex >= 0 && activeIndex === seenOptions.length;
         const keptId = seenOptions[activeIndex]?.id;
-        setActiveIndex(keptId === undefined ? -1 : options.findIndex((o) => o.id === keptId));
+        if (onCreateRow) setActiveIndex(showCreate ? options.length : -1);
+        else setActiveIndex(keptId === undefined ? -1 : options.findIndex((o) => o.id === keptId));
     }
 
     const selectedLabel = options.find((o) => o.id === model)?.label ?? '';
@@ -157,8 +187,8 @@ export function Combobox<T extends string | number = number>({
     // hold whitespace, which an IDREF such as `aria-activedescendant` cannot.
     const optionId = (index: number): string => `${listId}-option-${index}`;
     const activeOption = options[activeIndex];
-    const activeDescendant =
-        showsList && activeOption !== undefined ? optionId(activeIndex) : undefined;
+    const onRow = activeOption !== undefined || (activeIndex >= 0 && activeIndex === createIndex);
+    const activeDescendant = showsList && onRow ? optionId(activeIndex) : undefined;
 
     const emitSearch = useDebouncedCallback((typed: string) => onSearch?.(typed), 250);
 
@@ -198,6 +228,11 @@ export function Combobox<T extends string | number = number>({
         close();
         setTerm('');
     }
+    function create(): void {
+        onCreate?.(typedTerm);
+        close();
+        setTerm('');
+    }
     function clear(): void {
         setModel(null);
         setTerm('');
@@ -206,7 +241,7 @@ export function Combobox<T extends string | number = number>({
     }
 
     function move(to: number): void {
-        const last = options.length - 1;
+        const last = rowCount - 1;
         if (last < 0) return;
         const next = Math.min(Math.max(to, 0), last);
         if (next !== activeIndex || !open) scrollToActive.current = true;
@@ -231,9 +266,9 @@ export function Combobox<T extends string | number = number>({
                 event.preventDefault();
                 if (!open) {
                     show();
-                    move(options.length - 1);
+                    move(rowCount - 1);
                 } else {
-                    move(activeIndex < 0 ? options.length - 1 : activeIndex - 1);
+                    move(activeIndex < 0 ? rowCount - 1 : activeIndex - 1);
                 }
                 break;
             case 'Home':
@@ -245,7 +280,7 @@ export function Combobox<T extends string | number = number>({
             case 'End':
                 if (open) {
                     event.preventDefault();
-                    move(options.length - 1);
+                    move(rowCount - 1);
                 }
                 break;
             case 'Enter':
@@ -259,6 +294,10 @@ export function Combobox<T extends string | number = number>({
                     // value the user has not looked at. `SearchSelect` agrees, and a user moves
                     // between the two. The cost is one ArrowDown.
                     event.preventDefault();
+                    if (activeIndex >= 0 && activeIndex === createIndex) {
+                        create();
+                        break;
+                    }
                     const option = options[activeIndex];
                     if (option !== undefined) pick(option);
                 }
@@ -364,36 +403,62 @@ export function Combobox<T extends string | number = number>({
                         <li className="px-2 py-1.5 text-xs text-muted-foreground">
                             {labels.loadingResults}
                         </li>
-                    ) : options.length === 0 ? (
+                    ) : options.length === 0 && !showCreate ? (
                         <li className="px-2 py-1.5 text-xs text-muted-foreground">
                             {emptyText ?? labels.noMatches}
                         </li>
                     ) : (
-                        options.map((option, index) => (
-                            <li
-                                // The type is part of the key: `1` and `'1'` are two options,
-                                // and a bare id would give React one key for both.
-                                key={`${typeof option.id}:${option.id}`}
-                                id={optionId(index)}
-                                data-slot="combobox-option"
-                                role="option"
-                                aria-selected={option.id === model}
-                                data-active={index === activeIndex ? '' : undefined}
-                                data-testid={`combobox-option-${option.id}`}
-                                className={cn(
-                                    'cursor-pointer rounded px-2 py-1.5 text-sm',
-                                    option.id === model && 'bg-muted font-semibold',
-                                    // The wash alone is 1.1-1.3:1 against the list, too faint to be the only sign of
-                                    // where the keyboard is, so the highlighted entry also takes the focus colour.
-                                    index === activeIndex &&
-                                        'bg-accent text-accent-foreground ring-2 ring-inset ring-ring',
-                                )}
-                                onMouseMove={() => setActiveIndex(index)}
-                                onClick={() => pick(option)}
-                            >
-                                {option.label}
-                            </li>
-                        ))
+                        <>
+                            {options.map((option, index) => (
+                                <li
+                                    // The type is part of the key: `1` and `'1'` are two options,
+                                    // and a bare id would give React one key for both.
+                                    key={`${typeof option.id}:${option.id}`}
+                                    id={optionId(index)}
+                                    data-slot="combobox-option"
+                                    role="option"
+                                    aria-selected={option.id === model}
+                                    data-active={index === activeIndex ? '' : undefined}
+                                    data-testid={`combobox-option-${option.id}`}
+                                    className={cn(
+                                        'cursor-pointer rounded px-2 py-1.5 text-sm',
+                                        option.id === model && 'bg-muted font-semibold',
+                                        // The wash alone is 1.1-1.3:1 against the list, too faint to be the only sign of
+                                        // where the keyboard is, so the highlighted entry also takes the focus colour.
+                                        index === activeIndex &&
+                                            'bg-accent text-accent-foreground ring-2 ring-inset ring-ring',
+                                    )}
+                                    onMouseMove={() => setActiveIndex(index)}
+                                    onClick={() => pick(option)}
+                                >
+                                    {option.label}
+                                </li>
+                            ))}
+                            {showCreate ? (
+                                <li
+                                    id={optionId(createIndex)}
+                                    data-slot="combobox-create"
+                                    data-testid="combobox-create"
+                                    role="option"
+                                    aria-selected="false"
+                                    data-active={createIndex === activeIndex ? '' : undefined}
+                                    className={cn(
+                                        // The search select's row: its figures and its recipe deviation
+                                        // are in `search-select/optionRowClasses.ts`.
+                                        OPTION_CREATE,
+                                        createIndex === activeIndex && OPTION_CREATE_ACTIVE,
+                                    )}
+                                    onMouseMove={() => setActiveIndex(createIndex)}
+                                    onClick={create}
+                                >
+                                    {/* Text, not an icon, so it has no slot; hidden so it is not read as part of the name. */}
+                                    <span aria-hidden="true" className="font-bold">
+                                        ＋
+                                    </span>
+                                    <span>{createText}</span>
+                                </li>
+                            ) : null}
+                        </>
                     )}
                 </ul>
             ) : null}

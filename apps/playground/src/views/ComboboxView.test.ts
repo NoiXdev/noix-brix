@@ -29,4 +29,16 @@ describe('the combobox page', () => {
         await field.trigger('keydown', { key: 'Enter' });
         expect(page.text()).toContain('Chosen id: cus_c04d');
     });
+
+    it('appends a created customer to the list and chooses it', async () => {
+        const page = await mounted();
+        const field = page.get('#combobox-creatable');
+        await field.setValue('  Alex Nakamura ');
+        const row = page.get('[data-testid="combobox-create"]');
+        expect(row.text()).toContain('Create “Alex Nakamura”');
+        await row.trigger('click');
+        await flushPromises();
+        expect((field.element as HTMLInputElement).value).toBe('Alex Nakamura');
+        expect(page.find('[data-testid="combobox-create"]').exists()).toBe(false);
+    });
 });

@@ -213,10 +213,10 @@
     "composes": {
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2226, "roles": 0, "tests": 1 }
     },
-    "deps": [],
+    "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1313,
+    "lines": 1581,
     "roles": 19,
     "source": "brix",
     "tests": 1
@@ -592,7 +592,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 1006,
+    "lines": 1045,
     "roles": 0,
     "source": "brix",
     "tests": 1

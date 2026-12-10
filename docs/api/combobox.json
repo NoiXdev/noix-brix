@@ -82,6 +82,15 @@
             "description": "Greys the field out and ignores input.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "creatable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers a quick-create row for a typed term that matches no option exactly.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -96,6 +105,12 @@
             "name": "search",
             "payload": "term: string",
             "description": "The text typed, debounced by a quarter of a second.",
+            "source": "brix"
+          },
+          {
+            "name": "create",
+            "payload": "term: string",
+            "description": "The term typed in the quick-create row's offer, trimmed, when that row is chosen.",
             "source": "brix"
           }
         ],
@@ -179,6 +194,15 @@
             "source": "brix"
           },
           {
+            "name": "onCreate",
+            "type": "(term: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The term typed in the quick-create row's offer, trimmed, when that row is chosen.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
             "name": "options",
             "type": "readonly Option<T>[]",
             "required": true,
@@ -211,6 +235,15 @@
             "required": false,
             "default": "false",
             "description": "Shows a loading line in the list while the caller fetches options.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "creatable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers a quick-create row for a typed term that matches no option exactly.",
             "kind": "prop",
             "source": "brix"
           },

@@ -38,6 +38,26 @@ const foundCustomers = computed(() =>
 );
 const customerId = ref<string | null>('cus_9b21');
 
+// Quick-create: the page owns the list, so a created customer is appended to it and chosen.
+const owners = ref([
+    { id: 1, label: 'Ines Carvalho' },
+    { id: 2, label: 'Tomas Weber' },
+    { id: 3, label: 'Priya Nair' },
+]);
+const ownerTerm = ref('');
+const foundOwners = computed(() =>
+    owners.value.filter((o) =>
+        o.label.toLowerCase().includes(ownerTerm.value.trim().toLowerCase()),
+    ),
+);
+const owner = ref<number | null>(null);
+function addOwner(name: string): void {
+    const id = owners.value.length + 1;
+    owners.value.push({ id, label: name });
+    ownerTerm.value = '';
+    owner.value = id;
+}
+
 const empty = ref<number | null>(null);
 const chosen = ref<number | null>(3);
 const focus = ref<number | null>(null);
@@ -87,6 +107,40 @@ function press(el: Element, key: string): void {
     el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
 }
 
+const CREATABLE = 'combobox-creatable';
+/** Nothing in the list matches it, so the quick-create row is the only row left. */
+const UNKNOWN_NAME = 'Alex Nakamura';
+
+/** Types into a field the way the control's own `input` handler sees it, which opens the list. */
+async function typeInto(id: string, text: string): Promise<HTMLInputElement> {
+    const el = document.getElementById(id);
+    if (!(el instanceof HTMLInputElement)) {
+        throw new Error(`no combobox input with id "${id}" on the page`);
+    }
+    el.focus({ preventScroll: true });
+    el.value = text;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    return el;
+}
+
+function createRow(): HTMLElement {
+    const el = document.querySelector<HTMLElement>('[data-testid="combobox-create"]');
+    if (!el) throw new Error('no quick-create row (data-testid "combobox-create") after typing');
+
+    return el;
+}
+
+async function closeCreatable(): Promise<void> {
+    const el = document.getElementById(CREATABLE);
+    if (!(el instanceof HTMLInputElement)) {
+        throw new Error(`no combobox input with id "${CREATABLE}" on the page`);
+    }
+    press(el, 'Escape');
+    el.blur();
+    await nextTick();
+}
+
 function firstRow(): HTMLElement {
     const el = document.querySelector<HTMLElement>('[data-testid^="combobox-option-"]');
     if (!el) throw new Error('no option row (data-testid "combobox-option-…") after the open');
@@ -110,6 +164,23 @@ const openStates: OpenState[] = [
             input.blur();
             await nextTick();
         },
+    },
+    {
+        name: 'the create row showing',
+        open: async () => {
+            await typeInto(CREATABLE, UNKNOWN_NAME);
+            createRow();
+        },
+        close: closeCreatable,
+    },
+    {
+        name: 'the create row highlighted',
+        open: async () => {
+            await typeInto(CREATABLE, UNKNOWN_NAME);
+            // Nothing matches, so the create row is the only row the pointer can land on.
+            await pointerHighlight(createRow(), 'data-active', 'the quick-create row');
+        },
+        close: closeCreatable,
     },
 ];
 </script>
@@ -150,6 +221,27 @@ const openStates: OpenState[] = [
                         :options="found"
                         label="Mechanic"
                         @search="term = $event"
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Add a new customer"
+                note="With creatable, a name the list does not hold is offered as a last, dashed
+                      row. Choosing it, by Enter or a click, reports the trimmed name; the field
+                      adds nothing itself. This page appends the new customer to its list and
+                      chooses it."
+            >
+                <div class="grid max-w-md gap-3">
+                    <!-- This one carries the page's create-row states. -->
+                    <Combobox
+                        :id="CREATABLE"
+                        v-model="owner"
+                        :options="foundOwners"
+                        label="Customer"
+                        placeholder="Pick or add a customer"
+                        creatable
+                        @search="ownerTerm = $event"
+                        @create="addOwner"
                     />
                 </div>
             </DemoBlock>

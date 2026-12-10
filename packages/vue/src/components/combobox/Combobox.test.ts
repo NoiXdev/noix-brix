@@ -580,4 +580,177 @@ describe('Combobox', () => {
             expect(typeof typeOnly).toBe('function');
         });
     });
+    describe('the quick-create row', () => {
+        const createRow = (wrapper: ReturnType<typeof mount>) =>
+            wrapper.find('[data-testid="combobox-create"]');
+
+        async function typed(term: string, props: Record<string, unknown> = {}) {
+            const wrapper = mountInDocument({ creatable: true, ...props });
+            await wrapper.get('[data-testid="combobox-input"]').setValue(term);
+            return wrapper;
+        }
+
+        it("offers the trimmed term as the last row, in the label contract's wording", async () => {
+            const wrapper = await typed('  Jonas Berg  ');
+            const rows = wrapper.findAll('[role="option"]');
+            expect(rows).toHaveLength(4);
+            expect(rows.at(-1)!.attributes('data-testid')).toBe('combobox-create');
+            expect(createRow(wrapper).text()).toContain('Create “Jonas Berg”');
+            expect(createRow(wrapper).attributes('aria-selected')).toBe('false');
+        });
+
+        it("draws the search select's create row", async () => {
+            const wrapper = await typed('Jonas Berg');
+            expect(createRow(wrapper).classes()).toEqual(
+                expect.arrayContaining(['border-dashed', 'border-primary/35', 'bg-primary/5']),
+            );
+            expect(createRow(wrapper).classes()).toContain('text-primary-on-wash');
+        });
+
+        it('takes the wording from the label contract', async () => {
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels({ createOption: 'Add {term}' });
+                    return () => h(Combobox, { modelValue: null, options, creatable: true });
+                },
+            });
+            const wrapper = mount(Host, { attachTo: document.body });
+            mounted.push(wrapper);
+            await wrapper.get('[data-testid="combobox-input"]').setValue('Jonas Berg');
+            expect(createRow(wrapper).text()).toContain('Add Jonas Berg');
+        });
+
+        it('is not offered for a term that names an option, whatever its case and spaces', async () => {
+            const wrapper = await typed('  ines KOWALSKI ');
+            expect(createRow(wrapper).exists()).toBe(false);
+        });
+
+        it('is not offered for an empty or a blank term', async () => {
+            const wrapper = await typed('   ');
+            expect(createRow(wrapper).exists()).toBe(false);
+        });
+
+        it('is not offered without creatable', async () => {
+            const wrapper = await typed('Jonas Berg', { creatable: false });
+            expect(createRow(wrapper).exists()).toBe(false);
+        });
+
+        it('is not offered while loading', async () => {
+            const wrapper = await typed('Jonas Berg', { loading: true });
+            expect(createRow(wrapper).exists()).toBe(false);
+            expect(wrapper.text()).toContain('Loading');
+        });
+
+        it('stands in for the empty line when nothing matches', async () => {
+            const wrapper = await typed('Jonas Berg', { options: [] });
+            expect(wrapper.text()).not.toContain('No matches');
+            expect(wrapper.findAll('[role="option"]')).toHaveLength(1);
+            expect(createRow(wrapper).exists()).toBe(true);
+        });
+
+        it('is reached by the arrows after the options, and the list clamps there', async () => {
+            const wrapper = await typed('Jonas Berg');
+            const input = wrapper.get('[data-testid="combobox-input"]');
+            for (let i = 0; i < 6; i += 1) {
+                await input.trigger('keydown', { key: 'ArrowDown' });
+            }
+            expect(createRow(wrapper).attributes('data-active')).toBe('');
+            expect(input.attributes('aria-activedescendant')).toBe(
+                createRow(wrapper).attributes('id'),
+            );
+            expect(createRow(wrapper).classes()).toEqual(
+                expect.arrayContaining(['bg-primary/10', 'ring-2', 'ring-ring']),
+            );
+            await input.trigger('keydown', { key: 'ArrowUp' });
+            expect(wrapper.get('[data-testid="combobox-option-3"]').attributes('data-active')).toBe(
+                '',
+            );
+            await input.trigger('keydown', { key: 'End' });
+            expect(createRow(wrapper).attributes('data-active')).toBe('');
+        });
+
+        it('goes to the create row on ArrowUp from no highlight', async () => {
+            const wrapper = await typed('Jonas Berg');
+            await wrapper
+                .get('[data-testid="combobox-input"]')
+                .trigger('keydown', { key: 'ArrowUp' });
+            expect(createRow(wrapper).attributes('data-active')).toBe('');
+        });
+
+        it('reports the trimmed term on Enter, and closes without choosing', async () => {
+            const wrapper = await typed(' Jonas Berg ');
+            const input = wrapper.get('[data-testid="combobox-input"]');
+            await input.trigger('keydown', { key: 'End' });
+            await input.trigger('keydown', { key: 'Enter' });
+            expect(wrapper.emitted('create')).toEqual([['Jonas Berg']]);
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+            expect((input.element as HTMLInputElement).value).toBe('');
+        });
+
+        it('reports the trimmed term on a click', async () => {
+            const wrapper = await typed('Jonas Berg');
+            await createRow(wrapper).trigger('mousemove');
+            expect(createRow(wrapper).attributes('data-active')).toBe('');
+            await createRow(wrapper).trigger('click');
+            expect(wrapper.emitted('create')).toEqual([['Jonas Berg']]);
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+        });
+
+        it('keeps the highlight on the create row when new results arrive', async () => {
+            const wrapper = await typed('Jonas');
+            const input = wrapper.get('[data-testid="combobox-input"]');
+            await input.trigger('keydown', { key: 'End' });
+            await wrapper.setProps({ options: [{ id: 9, label: 'Jonas Bergström' }] });
+            expect(createRow(wrapper).attributes('data-active')).toBe('');
+            await input.trigger('keydown', { key: 'Enter' });
+            expect(wrapper.emitted('create')).toEqual([['Jonas']]);
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        });
+    });
+
+    /*
+     * The markup a combobox given no `creatable` draws, recorded from the code before the
+     * quick-create row arrived and held byte for byte. Ids are renamed in order of appearance and
+     * comments are dropped, because neither is what a reader or a style sees.
+     */
+    describe('without creatable', () => {
+        function normalised(html: string): string {
+            let out = html.replace(/<!--[\s\S]*?-->/g, '');
+            const ids = [...out.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
+            [...new Set(ids)]
+                .sort((a, b) => b.length - a.length)
+                .forEach((id) => {
+                    out = out.replaceAll(id, `ID${ids.indexOf(id)}`);
+                });
+            return out;
+        }
+
+        it('draws the closed field as before', () => {
+            const wrapper = mount(Combobox, { props: { modelValue: 2, options } });
+            expect(normalised(wrapper.html({ raw: true }))).toMatchInlineSnapshot(
+                `"<div data-slot="combobox" class="relative"><div data-slot="combobox-field" class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"><input data-testid="combobox-input" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" placeholder="Search…" class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed truncate" value="Tomas Rivera"><button data-slot="combobox-clear" type="button" aria-label="Clear selection" class="text-muted-foreground hover:text-foreground"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div></div>"`,
+            );
+        });
+
+        it('draws an open list for a typed term as before', async () => {
+            const wrapper = mount(Combobox, { props: { modelValue: null, options } });
+            await wrapper.get('[data-testid="combobox-input"]').setValue('Ines');
+            await wrapper.get('[data-testid="combobox-input"]').trigger('keydown', {
+                key: 'ArrowDown',
+            });
+            expect(normalised(wrapper.html({ raw: true }))).toMatchInlineSnapshot(
+                `"<div data-slot="combobox" class="relative"><div data-slot="combobox-field" class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"><input data-testid="combobox-input" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="true" placeholder="Search…" class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" value="Ines" aria-controls="ID0" aria-activedescendant="ID1"></div><ul id="ID0" role="listbox" tabindex="-1" class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border border-border bg-popover p-1 shadow-lg"><li id="ID1" data-slot="combobox-option" role="option" aria-selected="false" data-testid="combobox-option-1" class="cursor-pointer rounded px-2 py-1.5 text-sm bg-accent text-accent-foreground ring-2 ring-inset ring-ring" data-active="">Ines Kowalski</li><li id="ID2" data-slot="combobox-option" role="option" aria-selected="false" data-testid="combobox-option-2" class="cursor-pointer rounded px-2 py-1.5 text-sm">Tomas Rivera</li><li id="ID3" data-slot="combobox-option" role="option" aria-selected="false" data-testid="combobox-option-3" class="cursor-pointer rounded px-2 py-1.5 text-sm">Priya Nair</li></ul></div>"`,
+            );
+        });
+
+        it('draws the empty line for a term that matches nothing as before', async () => {
+            const wrapper = mount(Combobox, { props: { modelValue: null, options: [] } });
+            await wrapper.get('[data-testid="combobox-input"]').setValue('Marta Lindqvist');
+            expect(normalised(wrapper.html({ raw: true }))).toMatchInlineSnapshot(
+                `"<div data-slot="combobox" class="relative"><div data-slot="combobox-field" class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"><input data-testid="combobox-input" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="true" placeholder="Search…" class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" value="Marta Lindqvist" aria-controls="ID0"></div><ul id="ID0" role="listbox" tabindex="-1" class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border border-border bg-popover p-1 shadow-lg"><li class="px-2 py-1.5 text-xs text-muted-foreground">No matches</li></ul></div>"`,
+            );
+        });
+    });
 });

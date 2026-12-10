@@ -363,13 +363,15 @@ describe('the contrast gate', () => {
     it('measures the washed ink on the popover, which no instrument reaches', () => {
         expect(pairs).toEqual(
             expect.arrayContaining([
-                {
+                expect.objectContaining({
                     text: '--primary-on-wash',
                     on: '--primary',
                     over: '--popover',
                     mix: 0.05,
                     min: 4.5,
-                },
+                    // The families that draw the quick-create row on that panel.
+                    site: expect.stringContaining('combobox/Combobox.vue'),
+                }),
             ]),
         );
     });

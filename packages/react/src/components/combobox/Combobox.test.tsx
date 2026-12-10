@@ -907,4 +907,207 @@ describe('Combobox', () => {
             expect(screen.getAllByRole('combobox')).toHaveLength(2);
         });
     });
+    describe('the quick-create row', () => {
+        const createRow = (): HTMLElement | null => screen.queryByTestId('combobox-create');
+        const type = (term: string): void => {
+            fireEvent.change(input(), { target: { value: term } });
+        };
+
+        it("offers the trimmed term as the last row, in the label contract's wording", () => {
+            render(<Combobox value={null} options={options} creatable />);
+            type('  Jonas Berg  ');
+            const rows = screen.getAllByRole('option');
+            expect(rows).toHaveLength(4);
+            expect(rows.at(-1)!.getAttribute('data-testid')).toBe('combobox-create');
+            expect(createRow()!.textContent).toContain('Create “Jonas Berg”');
+            expect(createRow()!.getAttribute('aria-selected')).toBe('false');
+        });
+
+        it("draws the search select's create row", () => {
+            render(<Combobox value={null} options={options} creatable />);
+            type('Jonas Berg');
+            expect(createRow()!.className).toContain('border-dashed');
+            expect(createRow()!.className).toContain('border-primary/35');
+            expect(createRow()!.className).toContain('bg-primary/5');
+            expect(createRow()!.className).toContain('text-primary-on-wash');
+        });
+
+        it('takes the wording from the label contract', () => {
+            render(
+                <UiLabelsProvider labels={{ createOption: 'Add {term}' }}>
+                    <Combobox value={null} options={options} creatable />
+                </UiLabelsProvider>,
+            );
+            type('Jonas Berg');
+            expect(createRow()!.textContent).toContain('Add Jonas Berg');
+        });
+
+        it('is not offered for a term that names an option, whatever its case and spaces', () => {
+            render(<Combobox value={null} options={options} creatable />);
+            type('  ines KOWALSKI ');
+            expect(createRow()).toBeNull();
+        });
+
+        it('is not offered for an empty or a blank term', () => {
+            render(<Combobox value={null} options={options} creatable />);
+            type('   ');
+            expect(createRow()).toBeNull();
+        });
+
+        it('is not offered without creatable', () => {
+            render(<Combobox value={null} options={options} />);
+            type('Jonas Berg');
+            expect(createRow()).toBeNull();
+        });
+
+        it('is not offered while loading', () => {
+            render(<Combobox value={null} options={options} creatable loading />);
+            type('Jonas Berg');
+            expect(createRow()).toBeNull();
+            expect(screen.getByRole('listbox').textContent).toContain('Loading');
+        });
+
+        it('stands in for the empty line when nothing matches', () => {
+            render(<Combobox value={null} options={[]} creatable />);
+            type('Jonas Berg');
+            expect(screen.getByRole('listbox').textContent).not.toContain('No matches');
+            expect(screen.getAllByRole('option')).toHaveLength(1);
+            expect(createRow()).not.toBeNull();
+        });
+
+        it('is reached by the arrows after the options, and the list clamps there', () => {
+            render(<Combobox value={null} options={options} creatable />);
+            type('Jonas Berg');
+            for (let i = 0; i < 6; i += 1) key('ArrowDown');
+            expect(createRow()!.getAttribute('data-active')).toBe('');
+            expect(input().getAttribute('aria-activedescendant')).toBe(createRow()!.id);
+            expect(createRow()!.className).toContain('bg-primary/10');
+            expect(createRow()!.className).toContain('ring-ring');
+            key('ArrowUp');
+            expect(option(3).getAttribute('data-active')).toBe('');
+            key('End');
+            expect(createRow()!.getAttribute('data-active')).toBe('');
+        });
+
+        it('goes to the create row on ArrowUp from no highlight', () => {
+            render(<Combobox value={null} options={options} creatable />);
+            type('Jonas Berg');
+            key('ArrowUp');
+            expect(createRow()!.getAttribute('data-active')).toBe('');
+        });
+
+        it('reports the trimmed term on Enter, and closes without choosing', () => {
+            const onCreate = vi.fn();
+            const onValueChange = vi.fn();
+            render(
+                <Combobox
+                    value={null}
+                    options={options}
+                    creatable
+                    onCreate={onCreate}
+                    onValueChange={onValueChange}
+                />,
+            );
+            type(' Jonas Berg ');
+            key('End');
+            key('Enter');
+            expect(onCreate).toHaveBeenCalledTimes(1);
+            expect(onCreate).toHaveBeenCalledWith('Jonas Berg');
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(screen.queryByRole('listbox')).toBeNull();
+            expect(input().value).toBe('');
+        });
+
+        it('reports the trimmed term on a click', () => {
+            const onCreate = vi.fn();
+            const onValueChange = vi.fn();
+            render(
+                <Combobox
+                    value={null}
+                    options={options}
+                    creatable
+                    onCreate={onCreate}
+                    onValueChange={onValueChange}
+                />,
+            );
+            type('Jonas Berg');
+            fireEvent.mouseMove(createRow()!);
+            expect(createRow()!.getAttribute('data-active')).toBe('');
+            fireEvent.click(createRow()!);
+            expect(onCreate).toHaveBeenCalledWith('Jonas Berg');
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(screen.queryByRole('listbox')).toBeNull();
+        });
+
+        it('keeps the highlight on the create row when new results arrive', () => {
+            const onCreate = vi.fn();
+            const onValueChange = vi.fn();
+            const { rerender } = render(
+                <Combobox
+                    value={null}
+                    options={options}
+                    creatable
+                    onCreate={onCreate}
+                    onValueChange={onValueChange}
+                />,
+            );
+            type('Jonas');
+            key('End');
+            rerender(
+                <Combobox
+                    value={null}
+                    options={[{ id: 9, label: 'Jonas Bergström' }]}
+                    creatable
+                    onCreate={onCreate}
+                    onValueChange={onValueChange}
+                />,
+            );
+            expect(createRow()!.getAttribute('data-active')).toBe('');
+            key('Enter');
+            expect(onCreate).toHaveBeenCalledWith('Jonas');
+            expect(onValueChange).not.toHaveBeenCalled();
+        });
+    });
+
+    /*
+     * The markup a combobox given no `creatable` draws, recorded from the code before the
+     * quick-create row arrived and held byte for byte. Ids are renamed in order of appearance,
+     * because they are not what a reader or a style sees.
+     */
+    describe('without creatable', () => {
+        function normalised(html: string): string {
+            let out = html;
+            const ids = [...out.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
+            [...new Set(ids)]
+                .sort((a, b) => b.length - a.length)
+                .forEach((id) => {
+                    out = out.replaceAll(id, `ID${ids.indexOf(id)}`);
+                });
+            return out;
+        }
+
+        it('draws the closed field as before', () => {
+            const { container } = render(<Combobox value={2} options={options} />);
+            expect(normalised(container.innerHTML)).toMatchInlineSnapshot(
+                `"<div data-slot="combobox" class="relative"><div data-slot="combobox-field" class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"><input data-testid="combobox-input" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" placeholder="Search…" class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed truncate" type="text" value="Tomas Rivera"><button data-slot="combobox-clear" type="button" aria-label="Clear selection" class="text-muted-foreground hover:text-foreground"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div></div>"`,
+            );
+        });
+
+        it('draws an open list for a typed term as before', () => {
+            const { container } = render(<Combobox value={null} options={options} />);
+            fireEvent.change(input(), { target: { value: 'Ines' } });
+            key('ArrowDown');
+            expect(normalised(container.innerHTML)).toMatchInlineSnapshot(
+                `"<div data-slot="combobox" class="relative"><div data-slot="combobox-field" class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"><input data-testid="combobox-input" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="true" placeholder="Search…" class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" type="text" value="Ines" aria-controls="ID0" aria-activedescendant="ID1"></div><ul id="ID0" role="listbox" tabindex="-1" class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border border-border bg-popover p-1 shadow-lg"><li id="ID1" data-slot="combobox-option" role="option" aria-selected="false" data-testid="combobox-option-1" class="cursor-pointer rounded px-2 py-1.5 text-sm bg-accent text-accent-foreground ring-2 ring-inset ring-ring" data-active="">Ines Kowalski</li><li id="ID2" data-slot="combobox-option" role="option" aria-selected="false" data-testid="combobox-option-2" class="cursor-pointer rounded px-2 py-1.5 text-sm">Tomas Rivera</li><li id="ID3" data-slot="combobox-option" role="option" aria-selected="false" data-testid="combobox-option-3" class="cursor-pointer rounded px-2 py-1.5 text-sm">Priya Nair</li></ul></div>"`,
+            );
+        });
+
+        it('draws the empty line for a term that matches nothing as before', () => {
+            const { container } = render(<Combobox value={null} options={[]} />);
+            fireEvent.change(input(), { target: { value: 'Marta Lindqvist' } });
+            expect(normalised(container.innerHTML)).toMatchInlineSnapshot(
+                `"<div data-slot="combobox" class="relative"><div data-slot="combobox-field" class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"><input data-testid="combobox-input" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="true" placeholder="Search…" class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" type="text" value="Marta Lindqvist" aria-controls="ID0"></div><ul id="ID0" role="listbox" tabindex="-1" class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border border-border bg-popover p-1 shadow-lg"><li class="px-2 py-1.5 text-xs text-muted-foreground">No matches</li></ul></div>"`,
+            );
+        });
+    });
 });

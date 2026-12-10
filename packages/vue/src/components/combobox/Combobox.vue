@@ -1,10 +1,12 @@
 <script setup lang="ts" generic="T extends string | number = number">
+import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { onClickOutside, useDebounceFn } from '@vueuse/core';
 import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { XIcon } from '../icon';
+import { OPTION_CREATE, OPTION_CREATE_ACTIVE } from '../search-select/optionRowClasses';
 
 /**
  * A text field that searches a list and picks one entry from it. The list is the caller's:
@@ -18,6 +20,10 @@ import { XIcon } from '../icon';
  *
  * The ids are numbers or strings, and the type follows what `options` holds: a caller who passes
  * numbers gets numbers back. Ids compare with `===`, so `1` and `'1'` are two values.
+ *
+ * With `creatable`, a typed term that names no option is offered as a last row, the search
+ * select's quick-create row: choosing it reports `create` with the trimmed term and closes the
+ * list. The component only reports: it adds nothing to `options` and does not change the value.
  *
  * `id` and `aria-describedby` land on the input — which is what a `FormField` hands its
  * control — and `class` on the outer box.
@@ -58,14 +64,24 @@ const props = withDefaults(
         loading?: boolean;
         /** Greys the field out and ignores input. */
         disabled?: boolean;
+        /** Offers a quick-create row for a typed term that matches no option exactly. */
+        creatable?: boolean;
     }>(),
-    { placeholder: undefined, emptyText: undefined, loading: false, disabled: false },
+    {
+        placeholder: undefined,
+        emptyText: undefined,
+        loading: false,
+        disabled: false,
+        creatable: false,
+    },
 );
 const emit = defineEmits<{
     /** The chosen option's id, or `null` when the field is cleared. */
     (e: 'update:modelValue', id: T | null): void;
     /** The text typed, debounced by a quarter of a second. */
     (e: 'search', term: string): void;
+    /** The term typed in the quick-create row's offer, trimmed, when that row is chosen. */
+    (e: 'create', term: string): void;
 }>();
 
 defineSlots<{
@@ -110,6 +126,26 @@ const shownPlaceholder = computed(() =>
 const showsList = computed(() => open.value && !props.disabled);
 
 /**
+ * The quick-create row: offered for a non-empty trimmed term that names no option, compared as
+ * `SearchSelect` compares it (trimmed, case folded), and never while the list is loading, which
+ * draws no rows at all.
+ */
+const showCreate = computed(() => {
+    const value = term.value.trim();
+    if (!props.creatable || props.loading || value === '') {
+        return false;
+    }
+    const needle = value.toLowerCase();
+    return !props.options.some((o) => o.label.toLowerCase() === needle);
+});
+// The create row sits one past the last option, so the keyboard can land on either.
+const rowCount = computed(() => props.options.length + (showCreate.value ? 1 : 0));
+const createIndex = computed(() => (showCreate.value ? props.options.length : -1));
+const createText = computed(() =>
+    formatLabel(labels.value.createOption, { term: term.value.trim() }),
+);
+
+/**
  * The row's DOM id is built from its place in the list, not from its id: a string id may hold
  * whitespace, which an IDREF such as `aria-activedescendant` cannot.
  */
@@ -118,7 +154,10 @@ function optionId(index: number): string {
 }
 const activeDescendant = computed(() => {
     const option = props.options[activeIndex.value];
-    return showsList.value && option !== undefined ? optionId(activeIndex.value) : undefined;
+    const onRow = option !== undefined || activeIndex.value === createIndex.value;
+    return showsList.value && activeIndex.value >= 0 && onRow
+        ? optionId(activeIndex.value)
+        : undefined;
 });
 
 const emitSearch = useDebounceFn((value: string) => emit('search', value), 250);
@@ -149,6 +188,11 @@ function pick(option: Option): void {
     close();
     term.value = '';
 }
+function create(): void {
+    emit('create', term.value.trim());
+    close();
+    term.value = '';
+}
 function clear(): void {
     emit('update:modelValue', null);
     term.value = '';
@@ -157,15 +201,16 @@ function clear(): void {
 }
 
 function move(to: number): void {
-    const last = props.options.length - 1;
+    const last = rowCount.value - 1;
     if (last < 0) {
         return;
     }
     activeIndex.value = Math.min(Math.max(to, 0), last);
     void nextTick(() => {
-        const option = props.options[activeIndex.value];
-        const el =
-            option === undefined ? null : document.getElementById(optionId(activeIndex.value));
+        const onRow =
+            props.options[activeIndex.value] !== undefined ||
+            activeIndex.value === createIndex.value;
+        const el = onRow ? document.getElementById(optionId(activeIndex.value)) : null;
         el?.scrollIntoView?.({ block: 'nearest' });
     });
 }
@@ -189,9 +234,9 @@ function onKeydown(event: KeyboardEvent): void {
             event.preventDefault();
             if (!open.value) {
                 show();
-                move(props.options.length - 1);
+                move(rowCount.value - 1);
             } else {
-                move(activeIndex.value < 0 ? props.options.length - 1 : activeIndex.value - 1);
+                move(activeIndex.value < 0 ? rowCount.value - 1 : activeIndex.value - 1);
             }
             break;
         case 'Home':
@@ -203,7 +248,7 @@ function onKeydown(event: KeyboardEvent): void {
         case 'End':
             if (open.value) {
                 event.preventDefault();
-                move(props.options.length - 1);
+                move(rowCount.value - 1);
             }
             break;
         case 'Enter':
@@ -217,6 +262,10 @@ function onKeydown(event: KeyboardEvent): void {
                 // value the user has not looked at. `SearchSelect` agrees, and a user moves
                 // between the two. The cost is one ArrowDown.
                 event.preventDefault();
+                if (activeIndex.value >= 0 && activeIndex.value === createIndex.value) {
+                    create();
+                    break;
+                }
                 const option = props.options[activeIndex.value];
                 if (option !== undefined) {
                     pick(option);
@@ -249,6 +298,13 @@ onClickOutside(root, close);
 watch(
     () => props.options,
     (next, previous) => {
+        // A highlight on the create row stays on it, which has moved to one past the new last
+        // option; left alone it would land on whichever option took its index, and Enter would
+        // choose that instead of creating. `SearchSelect` does the same.
+        if (activeIndex.value >= 0 && activeIndex.value === previous.length) {
+            activeIndex.value = showCreate.value ? next.length : -1;
+            return;
+        }
         const keptId = previous[activeIndex.value]?.id;
         activeIndex.value = keptId === undefined ? -1 : next.findIndex((o) => o.id === keptId);
     },
@@ -323,7 +379,7 @@ watch(
                 {{ labels.loadingResults }}
             </li>
             <li
-                v-else-if="props.options.length === 0"
+                v-else-if="props.options.length === 0 && !showCreate"
                 class="px-2 py-1.5 text-xs text-muted-foreground"
             >
                 {{ props.emptyText ?? labels.noMatches }}
@@ -352,6 +408,29 @@ watch(
                     @click="pick(option)"
                 >
                     {{ option.label }}
+                </li>
+                <li
+                    v-if="showCreate"
+                    :id="optionId(createIndex)"
+                    data-slot="combobox-create"
+                    data-testid="combobox-create"
+                    role="option"
+                    aria-selected="false"
+                    :data-active="createIndex === activeIndex ? '' : undefined"
+                    :class="
+                        cn(
+                            // The search select's row: its figures and its recipe deviation are
+                            // in `search-select/optionRowClasses.ts`.
+                            OPTION_CREATE,
+                            createIndex === activeIndex && OPTION_CREATE_ACTIVE,
+                        )
+                    "
+                    @mousemove="activeIndex = createIndex"
+                    @click="create"
+                >
+                    <!-- Text, not an icon, so it has no slot; hidden so it is not read as part of the name. -->
+                    <span aria-hidden="true" class="font-bold">＋</span>
+                    <span>{{ createText }}</span>
                 </li>
             </template>
         </ul>

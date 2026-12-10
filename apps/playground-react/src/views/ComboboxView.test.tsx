@@ -15,7 +15,7 @@ describe('the combobox page', () => {
         expect(text).toContain('Focus, loading, no matches and disabled');
         expect(text).toContain('Among its neighbours, with an error');
         expect(text).toContain('String ids');
-        expect(container.querySelectorAll('[role="combobox"]').length).toBe(9);
+        expect(container.querySelectorAll('[role="combobox"]').length).toBe(10);
     });
 
     it('reports the string id of the customer chosen', () => {
@@ -56,5 +56,16 @@ describe('the combobox page', () => {
     it('puts the id the measured state looks for on one input', () => {
         const { container } = render(<ComboboxView />);
         expect(container.querySelector('#combobox-with-a-value')).not.toBeNull();
+    });
+
+    it('appends a created customer to the list and chooses it', () => {
+        const { container } = render(<ComboboxView />);
+        const field = container.querySelector<HTMLInputElement>('#combobox-creatable')!;
+        fireEvent.change(field, { target: { value: '  Alex Nakamura ' } });
+        const row = container.querySelector<HTMLElement>('[data-testid="combobox-create"]')!;
+        expect(row.textContent).toContain('Create “Alex Nakamura”');
+        fireEvent.click(row);
+        expect(field.value).toBe('Alex Nakamura');
+        expect(container.querySelector('[data-testid="combobox-create"]')).toBeNull();
     });
 });

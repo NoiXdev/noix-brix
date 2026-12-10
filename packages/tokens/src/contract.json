@@ -368,7 +368,8 @@
       "on": "--primary",
       "over": "--popover",
       "mix": 0.05,
-      "min": 4.5
+      "min": 4.5,
+      "site": "search-select/optionRowClasses.ts — the quick-create row's label on its 5% --primary wash in the option list's --popover panel, drawn by search-select/SearchSelect.vue, multi-select/MultiSelect.vue and combobox/Combobox.vue, whose list is a --popover panel too. The row is drawn only for a typed term, so the playgrounds' instrument reaches it through a declared state on each page"
     },
     {
       "text": "--primary-on-wash",
@@ -462,7 +463,7 @@
       "over": "--popover",
       "mix": 0.1,
       "min": 4.5,
-      "site": "toast/ToastHost.vue"
+      "site": "toast/ToastHost.vue; and search-select/optionRowClasses.ts — the quick-create row's label while highlighted, on its 10% --primary wash in the --popover panel, in search-select/SearchSelect.vue, multi-select/MultiSelect.vue and combobox/Combobox.vue"
     },
     {
       "text": "--primary-on-wash",
