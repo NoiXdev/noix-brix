@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
+import { LinkDoorProvider } from '../../linkDoor';
 import { Dialog } from '../dialog';
 import { RowActions } from '../row-actions';
 import { DataTable } from './DataTable';
@@ -3063,6 +3064,30 @@ describe('DataTable stage 3', () => {
             anchors(container)[0]!.dispatchEvent(event);
             expect(onNavigate).toHaveBeenCalledTimes(1);
             expect(onNavigate.mock.calls[0]![0]).toBe('/jobs/1042');
+            expect(event.defaultPrevented).toBe(true);
+        });
+
+        // Fails if: a row link is not routed through the link door.
+        it('routes a plain press on the link through the link door', () => {
+            const navigate = vi.fn((_to: unknown, event: { preventDefault(): void }) =>
+                event.preventDefault(),
+            );
+            const { container } = render(
+                <LinkDoorProvider door={{ navigate }}>
+                    <DataTable<Job>
+                        columns={jobColumns}
+                        rows={jobs}
+                        rowKey={(row) => row.id}
+                        cells={jobCells}
+                        sort={null}
+                        rowHref={rowHref}
+                    />
+                </LinkDoorProvider>,
+            );
+            const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+            anchors(container)[0]!.dispatchEvent(event);
+            expect(navigate).toHaveBeenCalledTimes(1);
+            expect(navigate.mock.calls[0]![0]).toBe('/jobs/1042');
             expect(event.defaultPrevented).toBe(true);
         });
 

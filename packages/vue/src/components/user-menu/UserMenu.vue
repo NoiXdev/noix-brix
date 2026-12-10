@@ -4,7 +4,7 @@ import { computed, useAttrs, useId } from 'vue';
 import { useUiLabels } from '../../labels';
 import EngineChild from '../../lib/EngineChild.vue';
 import { useLinkDoor } from '../../lib/routerLink';
-import type { LinkDoor } from '../../lib/routerLink';
+import type { DrawnLink } from '../../lib/routerLink';
 import {
     MenuContent,
     MenuItem,
@@ -182,30 +182,35 @@ function consumerAttrs(): Record<string, unknown> {
     return Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class'));
 }
 
-// The application's registered RouterLink, or a plain anchor: `lib/routerLink.ts` is the one door.
+// The application's link door, else its registered RouterLink, else a plain anchor:
+// `lib/routerLink.ts` is the one door.
 const linkDoor = useLinkDoor();
 type LinkRow = Extract<UserMenuItem, { kind: 'link' }>;
 /** What a link row is drawn with: the door for `to`, a plain anchor for `href`, none disabled. */
-function linkOf(item: LinkRow): LinkDoor & { rel?: string } {
+function linkOf(item: LinkRow): DrawnLink & { rel?: string } {
     const rel =
         item.target !== undefined && item.target !== '' && item.target.toLowerCase() !== '_self'
             ? 'noopener noreferrer'
             : undefined;
-    if (item.disabled === true) return { is: 'a', bind: {}, rel };
+    const none = { is: 'a' as const, bind: {}, on: {}, router: false, rel };
+    if (item.disabled === true) return none;
     const saves = item.download !== undefined && item.download !== false;
-    // A row that saves a file is a plain anchor: a router link cannot save one.
+    if (item.to !== undefined) {
+        // A row that saves a file, or opens another tab, is a plain anchor: a router link cannot
+        // save one. A route object no link can be drawn for draws no destination.
+        const link = linkDoor(item.to, {
+            target: item.target,
+            download: saves ? (item.download as true | string) : undefined,
+        });
+        return link === null ? none : { ...link, rel };
+    }
     const download: Record<string, string> = saves
         ? { download: item.download === true ? '' : String(item.download) }
         : {};
-    if (item.to !== undefined) {
-        return saves
-            ? { is: 'a', bind: { href: item.to, ...download }, rel }
-            : { ...linkDoor(item.to), rel };
-    }
     // An `href` from a record goes through core's rule: a refused address draws no destination,
     // and a download may also be a `blob:` address.
     const href = safeHref(item.href, saves ? 'download' : 'link');
-    return { is: 'a', bind: href === null ? {} : { href, ...download }, rel };
+    return { ...none, bind: href === null ? {} : { href, ...download } };
 }
 
 const labels = useUiLabels();
@@ -322,7 +327,7 @@ const initials = computed(() =>
                 >
                     <component
                         :is="linkOf(item).is"
-                        v-bind="linkOf(item).bind"
+                        v-bind="{ ...linkOf(item).bind, ...linkOf(item).on }"
                         :data-testid="`user-menu-${item.id}`"
                         :target="item.target"
                         :rel="linkOf(item).rel"

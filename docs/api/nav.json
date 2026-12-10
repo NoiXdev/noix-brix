@@ -66,15 +66,15 @@
         "name": "NavItem",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "One row of the navigation column. With `to` it is a link: the consumer's registered `RouterLink` where there is one (handed `to`), otherwise a plain anchor (handed `href`). Without `to` it is a non-interactive `div`, so a dead anchor takes no tab stop.",
+        "description": "One row of the navigation column. With `to` it is a link drawn through the application's link door (`createLinkDoor`, `provideLinkDoor`): the door's component, which must pass the row's class, attributes and listeners on to its anchor; with no door, the consumer's registered `RouterLink` where there is one (handed `to`), otherwise a plain anchor (handed `href`). `to` may be a route object, which only a door's component or its `href` can draw; an address outside the application, a `target` other than `_self` and a `download` are always a plain anchor. Without `to`, or with a route object no link can be drawn for, it is a non-interactive `div`, so a dead anchor takes no tab stop.",
         "domTarget": null,
         "props": [
           {
             "name": "to",
-            "type": "string",
+            "type": "LinkTarget",
             "required": false,
             "default": null,
-            "description": "The destination. With it the row is a link; without it a non-interactive `div`.",
+            "description": "The destination, a path or a route object. With it the row is a link; without it a `div`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -249,10 +249,10 @@
           },
           {
             "name": "current",
-            "type": "string",
+            "type": "LinkTarget",
             "required": false,
             "default": null,
-            "description": "The object door's current page, matched against a node's `to`.",
+            "description": "The object door's current page, matched against a node's `to` (a route object by content).",
             "kind": "prop",
             "source": "brix"
           },
@@ -409,7 +409,7 @@
         "name": "NavItem",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "One row of the navigation column. With `to` it is a link, a plain anchor handed `href`: this package knows no router, where the Vue row hands the link to the application's registered `RouterLink`. An application routes through `onNavigate` instead (here, or once on `NavSidebar`), which is called with the destination and the press for a primary press without modifier keys on a row with no `target` other than `_self`; it cancels the event and routes. Without `onNavigate` the anchor is followed as any anchor is. Without `to` the row is a non-interactive `div`, so a dead anchor takes no tab stop.",
+        "description": "One row of the navigation column. With `to` it is a link drawn through the application's link door (`LinkDoorProvider`): the door's component, which must pass the row's props, ref and handlers on to its anchor, or a plain anchor whose press the door's `navigate` routes; with no door, a plain anchor handed `href`. `to` may be a route object, which only a door can draw. An application may also route through `onNavigate` (here, or once on `NavSidebar`), which is called with a string destination and the press for a primary press without modifier keys on a row with no `target` other than `_self`; it cancels the event and routes, and it overrides the door. Without either the anchor is followed as any anchor is. Without `to`, or with a route object no link can be drawn for, the row is a non-interactive `div`, so a dead anchor takes no tab stop.",
         "domTarget": null,
         "props": [
           {
@@ -423,10 +423,10 @@
           },
           {
             "name": "to",
-            "type": "string",
+            "type": "LinkTarget",
             "required": false,
             "default": null,
-            "description": "The destination. With it the row is a link; without it a non-interactive `div`.",
+            "description": "The destination, a path or a route object. With it the row is a link; without it a `div`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -489,7 +489,7 @@
             "type": "NavNavigate",
             "required": false,
             "default": null,
-            "description": "Called for a primary press without modifier keys on a row that has `to` and no `target` other than `_self`, after the consumer's own `onClick` and not at all when that prevented the default. Cancel the event and route. Given here it stands in for the one `NavSidebar` delivers. React-only.",
+            "description": "Called for a primary press without modifier keys on a row that has a string `to` and no `target` other than `_self`, after the consumer's own `onClick` and not at all when that prevented the default. Cancel the event and route. Given here it stands in for the one `NavSidebar` delivers, and it overrides the application's link door for this row. React-only.",
             "kind": "callback",
             "source": "brix"
           },
@@ -624,10 +624,10 @@
           },
           {
             "name": "current",
-            "type": "string",
+            "type": "LinkTarget",
             "required": false,
             "default": null,
-            "description": "The object door's current page, matched against a node's `to`.",
+            "description": "The object door's current page, matched against a node's `to` (a route object by content).",
             "kind": "prop",
             "source": "brix"
           },

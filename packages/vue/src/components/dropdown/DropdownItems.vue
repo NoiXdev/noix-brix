@@ -15,7 +15,7 @@ import {
 } from '../menu';
 import { menuHref } from '@noix-dev/brix-core';
 import { useId } from 'vue';
-import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
+import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
 import type { DropdownItem } from './dropdown';
 
 /**
@@ -37,7 +37,7 @@ import type { DropdownItem } from './dropdown';
  *
  * LINK ROWS. A `link` item is the menu row drawn as-child over an anchor, resolved by
  * `useAnchorDoor`, as `RowActions` draws its link rows: an in-app path goes to the application's
- * `RouterLink`, anything else (an absolute address, a new tab, a download) is a plain anchor, so a
+ * link door, else its `RouterLink`, anything else (an absolute address, a new tab, a download) is a plain anchor, so a
  * modified or middle press is the browser's, and `_blank` adds `rel="noopener"`. A disabled row,
  * and one whose `href` is empty or can run script (`@noix-dev/brix-core`'s `menuHref`), is drawn
  * disabled with no `href`, because a browser follows a disabled anchor that has one.
@@ -98,8 +98,8 @@ function linkLive(item: LinkItem): boolean {
 }
 
 /** What a link row is drawn with; a row that cannot be followed is an anchor with no `href`. */
-function linkDoor(item: LinkItem): LinkDoor {
-    if (!linkLive(item)) return { is: 'a', bind: {} };
+function linkDoor(item: LinkItem): DrawnLink {
+    if (!linkLive(item)) return { is: 'a', bind: {}, on: {}, router: false };
     return anchorDoor(item.href, { target: item.target, download: item.download });
 }
 
@@ -137,7 +137,10 @@ function ticked(next: boolean | 'indeterminate'): boolean {
             :class="item.danger === true && linkLive(item) ? 'text-destructive' : undefined"
             :aria-describedby="item.hint === undefined ? undefined : hintId(index)"
         >
-            <component :is="linkDoor(item).is" v-bind="linkDoor(item).bind">
+            <component
+                :is="linkDoor(item).is"
+                v-bind="{ ...linkDoor(item).bind, ...linkDoor(item).on }"
+            >
                 <span>{{ item.label }}</span>
                 <span
                     v-if="item.hint !== undefined"

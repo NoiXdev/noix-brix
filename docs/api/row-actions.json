@@ -148,7 +148,7 @@
             "type": "LinkNavigate",
             "required": false,
             "default": null,
-            "description": "Called with the destination and the press for a plain primary press on a link row whose `href` is an in-app path; cancel the event and route. Unset, every link row is the browser's.",
+            "description": "Called with the destination and the press for a plain primary press on a link row whose `href` is an in-app path; cancel the event and route. It overrides the application's link door (`LinkDoorProvider`). Given neither, every link row is the browser's.",
             "kind": "callback",
             "source": "brix"
           }

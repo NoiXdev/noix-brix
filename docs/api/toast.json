@@ -152,6 +152,15 @@
             "description": "Replaces the cross in the close control.",
             "kind": "render",
             "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called for a primary press without modifier keys on a toast's link with a string `to` and not when the press was already cancelled, before the toast is dismissed. Cancel the event and route. It overrides the application's link door. React-only.",
+            "kind": "callback",
+            "source": "brix"
           }
         ],
         "models": [],

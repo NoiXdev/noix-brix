@@ -1,10 +1,13 @@
+import type { LinkTarget } from '@noix-dev/brix-core';
+
 /**
  * One row of a `UserMenu`. A row with no `kind` (or `kind: 'action'`) is the action row every
  * existing `items` array means: choosing it calls `onSelect` with its `id`.
  *
  * A `link` row is the same row drawn over an anchor, so it can be opened in a new tab or copied:
- * give exactly one of `to`, an in-application path handed to `UserMenu`'s `onNavigate` (a plain
- * anchor without it), and `href`, which is always a plain anchor, for another origin. A `target` other than `_self` adds `rel="noopener noreferrer"`. Choosing it
+ * give exactly one of `to`, an in-application destination (a path or a route object) drawn
+ * through the application's link door (`LinkDoorProvider`) or handed to `UserMenu`'s `onNavigate`
+ * (a plain anchor without either), and `href`, which is always a plain anchor, for another origin. A `target` other than `_self` adds `rel="noopener noreferrer"`. Choosing it
  * follows it and still calls `onSelect`. A disabled link row draws no destination at all.
  * `download` (`true` for the attribute with no value, a string for a file name) saves the file
  * instead of opening it: such a row is a plain anchor even with `to`, its `href` may also be a
@@ -22,7 +25,7 @@ export type UserMenuItem =
           kind: 'link';
           id: string;
           label: string;
-          to?: string;
+          to?: LinkTarget;
           href?: string;
           target?: string;
           download?: boolean | string;

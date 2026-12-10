@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
+import { LinkDoorProvider } from '../../linkDoor';
 // The package barrel, not `./UserMenu`: the family has to mount the way a consumer mounts it.
 import { UserMenu, menuItemHintClass } from '../../index';
 import * as family from './index';
@@ -663,6 +664,38 @@ describe('side and align, link rows and radio rows', () => {
         expect(hub.getAttribute('data-slot')).toBe('menu-item');
         expect(row('account').getAttribute('href')).toBe('/account');
         expect(row('account').getAttribute('rel')).toBeNull();
+    });
+
+    // Fails if: a `to` row, a route object included, is not routed through the link door, or a
+    // routed row stops calling onSelect and closing the menu.
+    it('routes a to row through the link door, a route object included', async () => {
+        const navigate = vi.fn((_to: unknown, event: { preventDefault(): void }) =>
+            event.preventDefault(),
+        );
+        const onSelect = vi.fn();
+        const onOpenChange = vi.fn();
+        const objectItems: UserMenuItem[] = [
+            { kind: 'link', id: 'account', label: 'Account', to: { name: 'account' } },
+        ];
+        render(
+            <LinkDoorProvider
+                door={{ navigate, href: (to) => (typeof to === 'string' ? to : '/account') }}
+            >
+                <UserMenu
+                    name="Noelia Hermann"
+                    items={objectItems}
+                    onSelect={onSelect}
+                    onOpenChange={onOpenChange}
+                />
+            </LinkDoorProvider>,
+        );
+        await open();
+        expect(row('account').getAttribute('href')).toBe('/account');
+        await click(row('account'));
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate.mock.calls[0]![0]).toEqual({ name: 'account' });
+        expect(onSelect).toHaveBeenCalledWith('account');
+        expect(onOpenChange).toHaveBeenLastCalledWith(false);
     });
 
     it('routes a to row through the door', async () => {

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, type LinkTarget } from '@noix-dev/brix-core';
 import { onMounted, ref, useAttrs, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import { useListened } from '../../lib/listened';
-import { useLinkDoor } from '../../lib/routerLink';
+import { anchorOptionsOf, useLinkDoor } from '../../lib/routerLink';
 import { hasContent } from '../../lib/slotContent';
 import { useUiLabels } from '../../labels';
 import { Badge } from '../badge';
@@ -58,10 +58,14 @@ import type { StatTileState, StatTileTrend } from './types';
  * glyph (`aria-hidden`) before a `RelativeTime`, both in an `inline-flex items-center gap-1`
  * span, in the detail line's own ink.
  *
- * LINK, BUTTON OR STATIC. With `to` the tile is a link: the application's registered `RouterLink`
- * (handed `to`) where there is one, otherwise an anchor (handed `href`), the door `NavItem` uses.
- * A consumer's listeners then fall through to the `RouterLink`, which starts the navigation
- * before them, so a `preventDefault()` there stops nothing. Without `to`, a `press` listener makes
+ * LINK, BUTTON OR STATIC. With `to` the tile is a link through the application's link door
+ * (`createLinkDoor`), the door `NavItem` uses: the door's component, else the registered
+ * `RouterLink` (handed `to`) where there is one, otherwise an anchor (handed `href`). A consumer's
+ * listeners then fall through to that component, which must pass them on and, as a `RouterLink`
+ * does, may start the navigation before them, so a `preventDefault()` there may stop nothing; on a
+ * door's `navigate` anchor they run first and a `preventDefault()` vetoes the routing. `to` may be
+ * a route object; one no link can be drawn for leaves the tile as it is without `to`. Without
+ * `to`, a `press` listener makes
  * the tile a `<button type="button">`; the consumer's own `click` handler runs first and `press`
  * after it. Given both, `to` wins. A tile in `loading` is never interactive.
  *
@@ -126,8 +130,8 @@ const props = withDefaults(
         chartDecorative?: boolean;
         /** `tile` (default) or the card-less `summary`. */
         size?: 'tile' | 'summary';
-        /** Makes the tile a link to this destination. */
-        to?: string;
+        /** Makes the tile a link to this destination, a path or a route object. */
+        to?: LinkTarget;
         class?: HTMLAttributes['class'];
     }>(),
     { size: 'tile', chartDecorative: true, valueTone: false },
@@ -147,9 +151,12 @@ const listened = useListened();
 
 type Kind = 'link' | 'button' | 'static';
 
+/** The tile's link, or `null` (no `to`, or a route object no link can be drawn for). */
+const link = () => door(props.to, anchorOptionsOf(attrs));
+
 function kind(): Kind {
     if (props.loading) return 'static';
-    if (props.to) return 'link';
+    if (link()) return 'link';
     return listened('onPress') ? 'button' : 'static';
 }
 
@@ -203,7 +210,13 @@ watch(() => [props.loading, props.label, labels.value.statTileLoading], announce
 
 function rootBind(): Record<string, unknown> {
     const k = kind();
-    if (k === 'link') return { 'aria-label': controlName(), ...attrs, ...door(props.to!).bind };
+    if (k === 'link') {
+        const drawn = link()!;
+        return {
+            'aria-label': controlName(),
+            ...consumerFirst({ ...attrs, ...drawn.bind }, drawn.on),
+        };
+    }
     if (k === 'button') {
         return {
             type: 'button',
@@ -218,11 +231,11 @@ function rootBind(): Record<string, unknown> {
 
 function rootTag() {
     const k = kind();
-    return k === 'link' ? door(props.to!).is : k === 'button' ? 'button' : 'div';
+    return k === 'link' ? link()!.is : k === 'button' ? 'button' : 'div';
 }
 
 const hasValue = () => props.value !== null && props.value !== undefined;
-const interactive = () => !props.loading && (!!props.to || listened('onPress'));
+const interactive = () => !props.loading && (!!link() || listened('onPress'));
 /** The parts of a static tile that has a value to read are a definition list; the rest are spans. */
 const dlish = () => kind() === 'static' && props.error === undefined;
 /** The detail, error and chart lines: blocks in a static tile, spans inside a control. */

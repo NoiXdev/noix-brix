@@ -19,7 +19,8 @@ import {
     rowMenuOpenElsewhere,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { routesInApp, type LinkNavigate } from '../../lib/linkPress';
+import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
+import type { LinkNavigate } from '../../lib/linkPress';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { nodeOr } from '../../lib/slotContent';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
@@ -168,6 +169,7 @@ export function RowActionsMenu({
     kebabTooltip = false,
 }: RowActionsMenuProps) {
     const labels = useUiLabels();
+    const linkDoor = useLinkDoor();
     const cursorOpen = open && point !== null;
     /** This instance's prefix for hint ids, so two rows on a page never share one. */
     const uid = useId();
@@ -362,15 +364,13 @@ export function RowActionsMenu({
     }
 
     /**
-     * A link row's press. `onNavigate` cancels the event, and the engine skips its own select on
-     * a cancelled click, so a routed row closes the menu itself; the panel's close hands the focus
-     * back as a row the engine selects does.
+     * A link row's press. `onNavigate` or the link door's `navigate` cancels the event, and the
+     * engine skips its own select on a cancelled click, so a routed row closes the menu itself;
+     * the panel's close hands the focus back as a row the engine selects does.
      */
-    function linkPress(href: string) {
+    function linkPress(link: DrawnLink) {
         return (event: MouseEvent<HTMLAnchorElement>) => {
-            if (!onNavigate || event.defaultPrevented || !routesInApp(event, href)) return;
-            onNavigate(href, event);
-            if (event.defaultPrevented) onOpenChange(false);
+            if (link.follow(event) && event.defaultPrevented) onOpenChange(false);
         };
     }
 
@@ -399,6 +399,17 @@ export function RowActionsMenu({
         if (isLinkAction(action)) {
             const live = action.disabled !== true && menuHref(action.href) !== null;
             const target = live ? action.target : undefined;
+            // A record's address: only an in-app path is routed, by `onNavigate` or the link door.
+            const link = live
+                ? linkDoor(action.href, {
+                      onNavigate,
+                      pathOnly: true,
+                      target,
+                      download: action.download,
+                      addressOnly: true,
+                  })
+                : null;
+            const Row = link?.as ?? 'a';
             return (
                 <MenuItem
                     key={key}
@@ -408,12 +419,12 @@ export function RowActionsMenu({
                     aria-describedby={describedBy}
                     className={itemClass(action)}
                 >
-                    <a
-                        href={live ? action.href : undefined}
+                    <Row
+                        {...link?.props}
                         target={target}
                         rel={target?.toLowerCase() === '_blank' ? 'noopener' : undefined}
                         download={live ? action.download : undefined}
-                        onClick={live ? linkPress(action.href) : undefined}
+                        onClick={link ? linkPress(link) : undefined}
                     >
                         {labelOf(action)}
                         {action.hint !== undefined && (
@@ -421,7 +432,7 @@ export function RowActionsMenu({
                                 {action.hint}
                             </span>
                         )}
-                    </a>
+                    </Row>
                 </MenuItem>
             );
         }

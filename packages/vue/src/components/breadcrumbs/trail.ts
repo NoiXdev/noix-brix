@@ -1,5 +1,10 @@
-/** One level of a trail. The last entry of a list is the current page and its `to` is ignored. */
-export type BreadcrumbItem = { label: string; to?: string };
+import { linkKey, type LinkTarget } from '@noix-dev/brix-core';
+
+/**
+ * One level of a trail. The last entry of a list is the current page and its `to` is ignored.
+ * `to` is a path or a route object, drawn through the application's link door.
+ */
+export type BreadcrumbItem = { label: string; to?: LinkTarget };
 
 /** What a trail draws, in order: a crumb, the one "…" that holds the folded levels, the current page. */
 export type TrailPart =
@@ -58,7 +63,7 @@ export function planTrail(
 
 /** What identifies a list of items for the width fold: a change measures again from the full trail. */
 export function trailKey(items: readonly BreadcrumbItem[]): string {
-    return items.map((item) => `${item.label}\u0000${item.to ?? ''}`).join('\u0001');
+    return items.map((item) => `${item.label}\u0000${linkKey(item.to)}`).join('\u0001');
 }
 
 /**

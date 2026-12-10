@@ -11,7 +11,7 @@ import { Tabs as TabsPrimitive } from 'radix-ui';
 import type { BreakpointName } from '@noix-dev/brix-core';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
-import { followsInPlace } from '../../lib/linkPress';
+import { useLinkDoor } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useControllableState } from '../../lib/useControllableState';
@@ -78,10 +78,10 @@ export type TabsProps = Omit<
     /** A count above it reads `<cap>+`; the full number is read. A positive integer, or ignored. */
     countCap?: number;
     /**
-     * Called for a primary press without modifier keys on a link of a link bar, and not when the
-     * press was already cancelled. Cancel the event and route. Without it the anchor is followed
-     * as any anchor is. React-only: the Vue link is handed to the application's registered
-     * `RouterLink` instead.
+     * Called for a primary press without modifier keys on a link of a link bar with a string `to`,
+     * and not when the press was already cancelled. Cancel the event and route. It overrides the
+     * application's link door. Without it or a door the anchor is followed as any anchor is.
+     * React-only.
      */
     onNavigate?: LinkNavigate;
     /** What an underline bar does when its tabs do not fit: scroll (default), wrap, or a menu. */
@@ -159,9 +159,11 @@ const TRIGGER_WIDTH = {
  * the arrows leaves one entry, and pushes one on a `pointer` change, so that Back returns to the
  * tab before.
  *
- * `kind="links"` draws the bar as links: a `nav` named by `listLabel`, one anchor per item with
- * `href={to}`. An application routes through `onNavigate`, which is called with the destination
- * and the press for a primary press without modifier keys; it cancels the event and routes. The
+ * `kind="links"` draws the bar as links: a `nav` named by `listLabel`, one link per item, drawn
+ * through the application's link door (`LinkDoorProvider`), else an anchor with `href={to}`. An
+ * application may also route through `onNavigate`, which is called with a string destination and
+ * the press for a primary press without modifier keys; it cancels the event and routes, and it
+ * overrides the door. The
  * item whose `value` is the current value (`value`, else `defaultValue`) carries
  * `aria-current="page"` and `data-state="active"`, so it is drawn with the active tab's classes;
  * with neither, no link is current (a tab bar falls back to its first item, a link bar does not).
@@ -225,6 +227,7 @@ export function Tabs({
      * the flag cannot end with the task.
      */
     const keyed = useRef(false);
+    const linkDoor = useLinkDoor();
     const [current, setCurrent] = useControllableState<string>({
         value,
         defaultValue: defaultValue ?? items[0]?.value ?? '',
@@ -297,11 +300,9 @@ export function Tabs({
                 {countParts(item).shown}
             </span>
         );
-    /** Hands a press to the application, as `NavItem` does: after nothing cancelled it. */
-    const press = (to: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-        if (!onNavigate || event.defaultPrevented || !followsInPlace(event)) return;
-        onNavigate(to, event);
-    };
+    /** A link bar item's link, or `null` for plain text (no `to`, or nothing to draw it with). */
+    const tabLink = (item: TabItem) =>
+        links ? linkDoor(item.to, { onNavigate, addressOnly: true }) : null;
 
     // One tree for both kinds, so the classes are written once: a link bar swaps the library's
     // parts for a plain root, a `nav` and anchors, and draws no panels.
@@ -330,13 +331,16 @@ export function Tabs({
     /** A trigger's value for the library, or a link's destination and state in a link bar. */
     const itemProps = (item: TabItem): Record<string, unknown> => {
         if (!links) return { value: item.value };
-        if (!item.to) return { 'data-state': 'inactive' };
+        const link = tabLink(item);
+        if (link === null) return { 'data-state': 'inactive' };
         // A link bar never changes its value, so it has no first-item fallback: with neither
         // `value` nor `defaultValue` no link is the current page.
         const active = item.value === (value ?? defaultValue);
         return {
-            href: item.to,
-            onClick: press(item.to),
+            ...link.props,
+            onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+                link.follow(event);
+            },
             'data-state': active ? 'active' : 'inactive',
             'aria-current': active ? 'page' : undefined,
         };
@@ -415,7 +419,7 @@ export function Tabs({
             >
                 {links ? (
                     items.map((item) => {
-                        const Item: ElementType = item.to ? 'a' : 'span';
+                        const Item: ElementType = tabLink(item)?.as ?? 'span';
                         const props = itemProps(item);
                         const follow = props.onClick as
                             ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined;
@@ -486,9 +490,7 @@ export function Tabs({
                     >
                         {items.map((item) => {
                             const Item: ElementType = links
-                                ? item.to
-                                    ? 'a'
-                                    : 'span'
+                                ? (tabLink(item)?.as ?? 'span')
                                 : TabsPrimitive.Trigger;
                             const count = item.count ?? 0;
                             const { read } = countParts(item);

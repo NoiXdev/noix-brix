@@ -105,7 +105,7 @@ export function basedNodes(nodes: NavNode[]): NavNode[] {
         if ('section' in node) return { ...node, children: basedNodes(node.children) };
         return {
             ...node,
-            ...(node.to === undefined ? {} : { to: hrefFor(node.to) }),
+            ...(typeof node.to === 'string' ? { to: hrefFor(node.to) } : {}),
             ...(node.children === undefined ? {} : { children: basedNodes(node.children) }),
         };
     });

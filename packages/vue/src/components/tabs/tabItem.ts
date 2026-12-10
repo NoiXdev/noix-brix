@@ -1,3 +1,4 @@
+import type { LinkTarget } from '@noix-dev/brix-core';
 import type { StateTone } from '../badge';
 
 export interface TabItem {
@@ -12,10 +13,11 @@ export interface TabItem {
     /** A short marker before the label, e.g. "KI" on a tab that holds AI output. */
     tag?: string;
     /**
-     * The in-application path the item leads to, read only with `kind="links"`: the link goes
-     * through the application's router. A destination on another origin does not belong here.
+     * The in-application destination the item leads to, a path or a route object, read only with
+     * `kind="links"`: the link goes through the application's link door, else its router. A
+     * destination on another origin does not belong here (it is drawn as a plain anchor).
      */
-    to?: string;
+    to?: LinkTarget;
     /**
      * The count's accessible text ("3 open"). Given, the visible number is hidden from assistive
      * technology and this is read in its place.

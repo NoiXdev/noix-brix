@@ -130,10 +130,10 @@
           },
           {
             "name": "to",
-            "type": "string",
+            "type": "LinkTarget",
             "required": false,
             "default": null,
-            "description": "Makes the tile a link to this destination.",
+            "description": "Makes the tile a link to this destination, a path or a route object.",
             "kind": "prop",
             "source": "brix"
           }
@@ -320,10 +320,10 @@
           },
           {
             "name": "to",
-            "type": "string",
+            "type": "LinkTarget",
             "required": false,
             "default": null,
-            "description": "Makes the tile a link to this destination.",
+            "description": "Makes the tile a link to this destination, a path or a route object.",
             "kind": "prop",
             "source": "brix"
           },
@@ -332,7 +332,7 @@
             "type": "LinkNavigate",
             "required": false,
             "default": null,
-            "description": "Called for a primary press without modifier keys on a link tile (`to`) that has no `target` other than `_self`, after the consumer's own `onClick` and not when that prevented the default. Cancel the event and route. React-only: the Vue tile is handed to the application's registered `RouterLink` instead.",
+            "description": "Called for a primary press without modifier keys on a link tile with a string `to` that has no `target` other than `_self`, after the consumer's own `onClick` and not when that prevented the default. Cancel the event and route. It overrides the application's link door for this tile. React-only.",
             "kind": "callback",
             "source": "brix"
           },

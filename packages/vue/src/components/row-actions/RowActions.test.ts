@@ -8,6 +8,7 @@ import { defineComponent, h, ref } from 'vue';
 // the one Critical the previous slice shipped.
 import { ConfirmDialog, RowActions, type RowAction, type RowMenuAction } from '../../index';
 import { pressSwitchesMenu } from '@noix-dev/brix-core';
+import { createLinkDoor, type LinkDoor } from '../../linkDoor';
 
 const mounted: VueWrapper[] = [];
 
@@ -940,13 +941,16 @@ describe('RowActions link actions', () => {
         { label: 'Delete record', href: '/jobs/1042/delete', danger: true, testid: 'delete' },
     ];
 
-    function mountLinks(withRouter = true) {
+    function mountLinks(withRouter = true, door?: LinkDoor) {
         push.mockClear();
         const wrapper = mount(RowActions, {
             props: { actions: linkActions },
             slots: { default: '<span>Job 1042</span>' },
             attachTo: document.body,
-            global: withRouter ? { components: { RouterLink } } : {},
+            global: {
+                ...(withRouter ? { components: { RouterLink } } : {}),
+                plugins: door ? [createLinkDoor(door)] : [],
+            },
         });
         mounted.push(wrapper);
         return wrapper;
@@ -957,6 +961,21 @@ describe('RowActions link actions', () => {
         item(testid).dispatchEvent(event);
         return event;
     };
+
+    // Fails if: a link row ignores the application's link door, or the menu stays open after it.
+    it('routes an in-app row through the link door and closes the menu', async () => {
+        const navigate = vi.fn();
+        const wrapper = mountLinks(true, { navigate, href: (to) => `/bench${String(to)}` });
+        await openKebab(wrapper);
+        expect(item('open').getAttribute('href')).toBe('/bench/jobs/1042');
+        expect(item('supplier').getAttribute('href')).toBe('https://parts.example/1042');
+        const event = click('open');
+        await afterFocusReturn();
+        expect(navigate).toHaveBeenCalledWith('/jobs/1042', event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(push).not.toHaveBeenCalled();
+        expect(menuOf()).toBeNull();
+    });
 
     // Fails if: a link action stops being a real anchor that is still a menu row.
     it('draws a link action as an anchor menu row', async () => {

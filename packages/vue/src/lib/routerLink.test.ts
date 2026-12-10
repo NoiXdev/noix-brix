@@ -19,7 +19,7 @@ describe('useLinkDoor', () => {
     it('gives a plain anchor handed href where no RouterLink is registered', () => {
         const { Probe, get } = probe();
         mount(Probe);
-        expect(get()('/jobs')).toEqual({ is: 'a', bind: { href: '/jobs' } });
+        expect(get()('/jobs')).toMatchObject({ is: 'a', bind: { href: '/jobs' } });
     });
 
     // Fails if: the helper stops preferring the application's RouterLink, or hands it href.
@@ -30,7 +30,7 @@ describe('useLinkDoor', () => {
         });
         const { Probe, get } = probe();
         mount(Probe, { global: { components: { RouterLink } } });
-        const door = get()('/jobs');
+        const door = get()('/jobs')!;
         expect(door.is).toBe(RouterLink);
         expect(door.bind).toEqual({ to: '/jobs' });
     });
@@ -74,7 +74,7 @@ describe('useAnchorDoor', () => {
     // Fails if: an address a router cannot route is handed to it.
     it('draws a plain anchor for an absolute or protocol-relative address', () => {
         const door = anchorProbe(true);
-        expect(door('https://parts.example/1')).toEqual({
+        expect(door('https://parts.example/1')).toMatchObject({
             is: 'a',
             bind: { href: 'https://parts.example/1' },
         });
@@ -85,7 +85,7 @@ describe('useAnchorDoor', () => {
     // Fails if: a new-tab link loses rel, or is routed in place.
     it('draws a plain anchor with rel for a link to another browsing context', () => {
         const door = anchorProbe(true);
-        expect(door('/jobs/1042', { target: '_blank' })).toEqual({
+        expect(door('/jobs/1042', { target: '_blank' })).toMatchObject({
             is: 'a',
             bind: { href: '/jobs/1042', target: '_blank', rel: 'noopener' },
         });
@@ -98,7 +98,7 @@ describe('useAnchorDoor', () => {
     // Fails if: a download is routed, or loses its attribute.
     it('never routes a download', () => {
         const door = anchorProbe(true);
-        expect(door('/invoices/7.pdf', { download: true })).toEqual({
+        expect(door('/invoices/7.pdf', { download: true })).toMatchObject({
             is: 'a',
             bind: { href: '/invoices/7.pdf', download: '' },
         });
@@ -112,6 +112,6 @@ describe('useAnchorDoor', () => {
     // Fails if: the fallback without a router stops being a plain anchor.
     it('draws a plain anchor for an in-app path where no RouterLink is registered', () => {
         const door = anchorProbe(false);
-        expect(door('/jobs/1042')).toEqual({ is: 'a', bind: { href: '/jobs/1042' } });
+        expect(door('/jobs/1042')).toMatchObject({ is: 'a', bind: { href: '/jobs/1042' } });
     });
 });

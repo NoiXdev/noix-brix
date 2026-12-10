@@ -9,7 +9,7 @@ import {
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { computed, h, onBeforeUnmount, ref, useId, watch, type FunctionalComponent } from 'vue';
-import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
+import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
 import { Tooltip } from '../tooltip';
 import { isLinkAction, type RowMenuAction } from './rowActions';
@@ -32,7 +32,7 @@ defineOptions({ inheritAttrs: false });
  * `null`, because the kebab's menu has no cursor; a right-click is the owner's to turn into a point.
  *
  * LINK ROWS. A `RowLinkAction` is the same menu row drawn over an anchor (as-child), resolved by
- * `useAnchorDoor`: an in-app path goes to the application's `RouterLink`, anything else (an absolute
+ * `useAnchorDoor`: an in-app path goes to the application's link door, else its `RouterLink`, anything else (an absolute
  * address, a new tab, a download) is a plain anchor, so a modified or middle press is the browser's.
  * The breadcrumbs' folded rows are the same shape. A disabled row, and one with an empty `href`,
  * draws no `href`, because a browser follows a disabled anchor that has one, and so does one whose
@@ -271,9 +271,9 @@ function linkLive(action: RowMenuAction): boolean {
 }
 
 /** What a link row is drawn with; a row that cannot be followed is an anchor with no `href`. */
-function linkDoor(action: RowMenuAction): LinkDoor {
+function linkDoor(action: RowMenuAction): DrawnLink {
     if (!isLinkAction(action) || !linkLive(action)) {
-        return { is: 'a', bind: {} };
+        return { is: 'a', bind: {}, on: {}, router: false };
     }
     return anchorDoor(action.href, { target: action.target, download: action.download });
 }
@@ -386,7 +386,10 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
                     :aria-describedby="action.hint === undefined ? undefined : hintId(index)"
                     :class="itemClass(action)"
                 >
-                    <component :is="linkDoor(action).is" v-bind="linkDoor(action).bind">
+                    <component
+                        :is="linkDoor(action).is"
+                        v-bind="{ ...linkDoor(action).bind, ...linkDoor(action).on }"
+                    >
                         <ActionLabel :action="action" />
                         <span
                             v-if="action.hint !== undefined"

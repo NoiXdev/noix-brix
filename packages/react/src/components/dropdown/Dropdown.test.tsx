@@ -1023,6 +1023,46 @@ describe('Dropdown: a link row', () => {
         expect(onNavigate).not.toHaveBeenCalled();
     });
 
+    // Fails if: a link row is not routed through the application's link door, or a row the
+    // door's navigate routed leaves the menu open.
+    it('routes a link row through the link door and closes the panel', async () => {
+        const navigate = vi.fn((_to: unknown, event: { preventDefault: () => void }) =>
+            event.preventDefault(),
+        );
+        render(
+            <barrel.LinkDoorProvider door={{ navigate }}>
+                <Dropdown items={linkItems} label="Job" />
+            </barrel.LinkDoorProvider>,
+        );
+        await settle();
+        await pointerOpen(triggerOf());
+        // A download is never routed: it keeps its attribute and is drawn as a plain anchor.
+        expect(at('invoice')?.getAttribute('download')).toBe('invoice-1042.pdf');
+        const event = pressOn('open');
+        await settle();
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate.mock.calls[0]![0]).toBe('/jobs/1042');
+        expect(event.defaultPrevented).toBe(true);
+        expect(panel()).toBeNull();
+    });
+
+    // Fails if: a link row stops being drawn by the door's component, or stops being a menu row.
+    it('draws a link row with the door’s component, still a menu row', async () => {
+        function BenchLink({ to, ...rest }: { to: string } & Record<string, unknown>) {
+            return <a {...rest} href={`/bench${to}`} data-bench-link="" />;
+        }
+        render(
+            <barrel.LinkDoorProvider door={{ component: BenchLink, prop: 'to' }}>
+                <Dropdown items={linkItems} label="Job" />
+            </barrel.LinkDoorProvider>,
+        );
+        await settle();
+        await pointerOpen(triggerOf());
+        expect(at('open')?.getAttribute('href')).toBe('/bench/jobs/1042');
+        expect(at('open')?.getAttribute('role')).toBe('menuitem');
+        expect(at('supplier')?.hasAttribute('data-bench-link')).toBe(false);
+    });
+
     // Fails if: a disabled row, or one whose address can run script, keeps an href.
     it('draws a disabled link and a refused address without an href', async () => {
         await mountLinks();

@@ -49,10 +49,10 @@
           },
           {
             "name": "backTo",
-            "type": "string",
+            "type": "LinkTarget",
             "required": false,
             "default": "undefined",
-            "description": "The back link's destination, through the application's router where there is one.",
+            "description": "The back link's destination, a path or a route object, through the link door.",
             "kind": "prop",
             "source": "brix"
           },
@@ -142,10 +142,10 @@
           },
           {
             "name": "backTo",
-            "type": "string",
+            "type": "LinkTarget",
             "required": false,
             "default": null,
-            "description": "The back link's destination.",
+            "description": "The back link's destination, a path or a route object, through the link door.",
             "kind": "prop",
             "source": "brix"
           },
@@ -163,7 +163,7 @@
             "type": "LinkNavigate",
             "required": false,
             "default": null,
-            "description": "Called with `backTo` and the press for a primary press without modifier keys on the back link, so the application can route it: cancel the event and navigate.",
+            "description": "Called with a string `backTo` and the press for a primary press without modifier keys on the back link, so the application can route it: cancel the event and navigate. It overrides the application's link door for the back link.",
             "kind": "callback",
             "source": "brix"
           },

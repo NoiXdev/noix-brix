@@ -84,8 +84,8 @@ defineOptions({ inheritAttrs: false });
  * which are the hooks `density.css` reaches for inside a table cell.
  *
  * LINK ACTIONS. An action with an `href` (`RowLinkAction`) is a link row: the same menu row over
- * a real anchor, routed through the application's `RouterLink` for an in-app path and left to
- * the browser otherwise (a new tab, a download, another site, a modified press).
+ * a real anchor, routed through the application's link door (`createLinkDoor`), else its
+ * registered `RouterLink`, for an in-app path and left to the browser otherwise (a new tab, a download, another site, a modified press).
  *
  * The kebab and the panel are `RowActionsMenu.vue`, the family's private menu half, which a data
  * table composes in its own rows; this component is that menu inside a list row.

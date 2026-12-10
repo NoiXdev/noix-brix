@@ -249,7 +249,7 @@
             "type": "LinkNavigate",
             "required": false,
             "default": null,
-            "description": "Called for a primary press without modifier keys on a link of a link bar, and not when the press was already cancelled. Cancel the event and route. Without it the anchor is followed as any anchor is. React-only: the Vue link is handed to the application's registered `RouterLink` instead.",
+            "description": "Called for a primary press without modifier keys on a link of a link bar with a string `to`, and not when the press was already cancelled. Cancel the event and route. It overrides the application's link door. Without it or a door the anchor is followed as any anchor is. React-only.",
             "kind": "callback",
             "source": "brix"
           },

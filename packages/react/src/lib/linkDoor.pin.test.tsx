@@ -60,9 +60,7 @@ describe('the link markup with no door', () => {
 
     it('TimerChip', () => {
         expect(
-            links(
-                <TimerChip state="paused" elapsedMs={60_000} label="Job #1042" to="/jobs/1042" />,
-            ),
+            links(<TimerChip state="paused" elapsed={60_000} label="Job #1042" to="/jobs/1042" />),
         ).toMatchInlineSnapshot(`
           [
             "<a href="/jobs/1042" data-slot="timer-chip-label" class="max-w-[16ch] truncate rounded-[3px] text-inherit underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">Job #1042</a>",

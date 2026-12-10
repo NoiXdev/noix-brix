@@ -134,6 +134,8 @@ An application that never imports the paths installs and builds without the libr
 - `cn`: joins class lists and lets the last utility of a kind win.
 - `UiLabelsProvider` and `useUiLabels`: the label contract for a subtree.
 - `useToasts`: the live toasts from the core store.
+- `LinkDoorProvider`, with the types `LinkDoor`, `LinkAddressProp` and `LinkTarget`: the link door,
+  see "Links through your router" below.
 - `createUpdateCheck` and `UPDATE_POLL_MS`, with the types `UpdateCheck` and `UpdateCheckOptions`:
   the polling store behind `UpdateNotice`, see "Showing `UpdateNotice`" below.
 
@@ -230,8 +232,8 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `relativeTimeRefreshMs` and `subscribeRelativeTimeClock` are in `@noix-dev/brix-core`.
 - `Breadcrumbs`, with the type `BreadcrumbItem`: the trail to the page you are on, a `nav` named
   "Breadcrumb" over an ordered list. The last entry is the current page and no link. A crumb with
-  `to` is a plain anchor; `onNavigate(to, event)` is called for a primary press without modifier
-  keys, and the application cancels the event and routes. `maxItems` and the width fold the middle
+  `to` goes through the link door, else is a plain anchor; `onNavigate(to, event)` is called for a
+  primary press without modifier keys, and the application cancels the event and routes. `maxItems` and the width fold the middle
   into a "…" button that opens a menu of links.
 - `Stepper`, with the types `StepperStep` and `StepperState`: an ordered list of steps and where you
   are in it, drawn vertical, horizontal or compact (a count and a bar, also below `compactBelow`
@@ -257,7 +259,7 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   two stack, the column first; give the section nav the same breakpoint.
 - `PageHeader`: the head of a record or settings page, a real `h1` (`titleAs`) with `badges` beside
   it but outside it, a `description`, `actions` and `tabs`, and a back link to `backTo` with the words
-  `backLabel`, which `onNavigate(to, event)` routes. It keeps the page-density hooks.
+  `backLabel`, which the link door or `onNavigate(to, event)` routes. It keeps the page-density hooks.
 - `SettingsRow` and `SettingsCard`: a setting's label and hint beside its control and an error under
   it, `children(field)` taking the wiring (`attrs`, and `labelId` for a switch); a card of rows under
   a heading, unclipped so that a `SaveBar` in its `footer` can stick.
@@ -277,15 +279,15 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   line; `children` that render nothing draw the region alone, so the words can arrive in it.
 - `StatTile` and `StatSummary`, with the types `StatTileTrend` and `StatTileState`: a number with its
   label as one fact, an optional unit, trend badge, state badge and detail line, and a `chart` node
-  (a decorative `Sparkline`) in the tile size. `onPress` makes the tile a button, `to` with
-  `onNavigate` a link; loading and error are states of their own, and `onRetry` draws a retry
+  (a decorative `Sparkline`) in the tile size. `onPress` makes the tile a button, `to` a link (through
+  the link door, or `onNavigate`); loading and error are states of their own, and `onRetry` draws a retry
   button on a tile that is not itself a control. `StatSummary` is the card-less strip for the
   `summary` size.
 - `TimerChip`, with the type `TimerChipState`: a chip with a running clock for a piece of work, with
   pause and stop. The caller owns `state` (`idle`, `running`, `paused`), `startedAt` and `elapsed`;
   the shown time is derived from the clock, never from counted ticks, and the one-second interval
   stops in a hidden tab. A control is drawn only when its callback (`onStart`, `onPause`, `onResume`,
-  `onStop`) is given; `to` with `onNavigate` makes the label a link. `timerElapsedMs` and
+  `onStop`) is given; `to` makes the label a link, through the link door or `onNavigate`. `timerElapsedMs` and
   `formatTimerElapsed` are in `@noix-dev/brix-core`.
 - `Timeline` and `TimelineEntry`: what happened to a record, from `items` of `TimelineItem`
   (`id`, `at`, `actor`, `text`, `tone`, `avatar`, `transition`, `body`), in the caller's order and
@@ -559,8 +561,8 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   or the page is hidden. `progress` draws the countdown and a task's progress along the lower edge
   (`'edge'`, the default), on a line under the message (`'inline'`) or not at all (`'none'`).
   `successIcon`, `errorIcon`, `taskIcon` and `closeIcon` replace the glyphs and `className` moves
-  the viewport. A toast's link is a plain anchor to a string `to`, since this package knows no
-  router; any other `to` draws its label with no `href`. A press on a toast does not close a dialog.
+  the viewport. A toast's link goes through the link door; without one it is a plain anchor to a
+  string `to`, which `onNavigate` routes, and a route object draws no link. A press on a toast does not close a dialog.
 - `ResultWindow`, with the types `ResultRow` and `ResultSection`: the window a product opens to
   search and jump, a field over grouped rows with the match marked in both lines. It does not
   search: `sections` is the answer, and `onSelect` is called with what the chosen row `opens`,
@@ -808,9 +810,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   be one of `{ collapsed }`. In the rail a group opens its children in a panel beside the row, and
   a group inside that panel opens another: rest the pointer or press the row, `ArrowRight` steps
   in, `ArrowLeft` steps back one link, Escape closes them all. A markup `NavGroup` takes `open`
-  and `onOpenChange` in the column; in the rail its panel is its own. A `NavItem` with `to` is a
-  plain anchor; the package knows no router, so give `onNavigate(to, event)` to `NavSidebar` (or
-  to one row) and it is called for a primary press without modifier keys on a row with no
+  and `onOpenChange` in the column; in the rail its panel is its own. A `NavItem` with `to` goes
+  through the link door, else is a plain anchor; or give `onNavigate(to, event)` to `NavSidebar`
+  (or to one row), which overrides the door, and it is called for a primary press without modifier keys on a row with no
   `target` other than `_self`: cancel the event and route. A row's `href` is its `to` as written,
   so under a base path put the base in `to` and `current`, and take it off again in `onNavigate`.
   Following a link in a panel closes the whole chain. `icon` draws a row's or a group's glyph,
@@ -884,6 +886,26 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   or an `apply*` call, because it reads the state through `subscribeAppearance`. `layout` is
   `rows` (a settings card) or `popover` (one trigger and a panel, `align` picks the edge). The
   panel is not teleported, so an ancestor with `overflow: hidden` clips it.
+
+## Links through your router
+
+Every family that draws a `to` link draws it through one link door. Give it once, at the root:
+
+```tsx
+import { LinkDoorProvider, type LinkDoor } from '@noix-dev/brix-react';
+
+const door: LinkDoor = { component: Link, prop: 'href' };
+
+<LinkDoorProvider door={door}>{app}</LinkDoorProvider>;
+```
+
+`component` is your router's link and `prop` the prop it takes the address in (`to`, the
+default, or `href`). It must pass `className`, the other props and the handlers it is given on to
+its anchor. A router with no link component gives `navigate(to, event)` instead, and `href(to)`
+for a route object; a plain press is then cancelled and handed to `navigate`. `to` may be a route
+object, which only such a door can draw. An outside address, `mailto:`, `tel:`, a `target` other
+than `_self` and a download are always a plain anchor. A family's own `onNavigate` overrides the
+door for a string `to`. Keep the `door` object stable.
 
 ## Showing `UpdateNotice`
 

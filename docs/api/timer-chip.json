@@ -58,10 +58,10 @@
           },
           {
             "name": "to",
-            "type": "string",
+            "type": "LinkTarget",
             "required": false,
             "default": null,
-            "description": "Makes the label a link to this destination.",
+            "description": "Makes the label a link to this destination, a path or a route object, drawn through the application's link door (`createLinkDoor`), else its registered `RouterLink`, else an anchor. A route object no link can be drawn for leaves the label plain text.",
             "kind": "prop",
             "source": "brix"
           },
@@ -159,10 +159,10 @@
           },
           {
             "name": "to",
-            "type": "string",
+            "type": "LinkTarget",
             "required": false,
             "default": null,
-            "description": "Makes the label a link to this destination.",
+            "description": "Makes the label a link to this destination, a path or a route object.",
             "kind": "prop",
             "source": "brix"
           },
@@ -171,7 +171,7 @@
             "type": "LinkNavigate",
             "required": false,
             "default": null,
-            "description": "Called for a primary press without modifier keys on the label link (`to`) that has no `target` other than `_self`, and not when the press was cancelled. Cancel the event and route. React-only: the Vue chip is handed to the application's registered `RouterLink`.",
+            "description": "Called for a primary press without modifier keys on the label link with a string `to` that has no `target` other than `_self`, and not when the press was cancelled. Cancel the event and route. It overrides the application's link door for the label. React-only.",
             "kind": "callback",
             "source": "brix"
           },

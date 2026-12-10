@@ -1314,7 +1314,7 @@
             "type": "LinkNavigate",
             "required": false,
             "default": null,
-            "description": "Called for a plain press on a row link or a menu's link row whose destination is an in-app path; the consumer cancels the event and routes. Not given, the browser follows the link.",
+            "description": "Called for a plain press on a row link or a menu's link row whose destination is an in-app path; the consumer cancels the event and routes. It overrides the application's link door (`LinkDoorProvider`). Given neither, the browser follows the link.",
             "kind": "callback",
             "source": "brix"
           },

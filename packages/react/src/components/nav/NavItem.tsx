@@ -1,7 +1,8 @@
 import { Fragment, isValidElement, use, useEffect, useLayoutEffect, useRef } from 'react';
 import type { AnchorHTMLAttributes, ElementType, MouseEvent, ReactNode, Ref } from 'react';
-import { isNavCount } from '@noix-dev/brix-core';
+import { isNavCount, type LinkTarget } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
+import { anchorOptionsOf, useLinkDoor } from '../../lib/linkDoor';
 import { followsInPlace } from '../../lib/linkPress';
 import {
     NAV_RAIL_NUMBER_MAX,
@@ -39,8 +40,8 @@ import type { NavNavigate } from './navRegistry';
 export type NavItemProps = Omit<AnchorHTMLAttributes<HTMLElement>, 'children'> & {
     /** Reaches the row's element: the link, or the `div` of a row without `to`. */
     ref?: Ref<HTMLElement>;
-    /** The destination. With it the row is a link; without it a non-interactive `div`. */
-    to?: string;
+    /** The destination, a path or a route object. With it the row is a link; without it a `div`. */
+    to?: LinkTarget;
     /** The current page: drawn as the current row and announced as `aria-current="page"`. */
     current?: boolean;
     /** The row's name, where its content is not plain text; required for such a row in a rail. */
@@ -54,10 +55,10 @@ export type NavItemProps = Omit<AnchorHTMLAttributes<HTMLElement>, 'children'> &
     /** What a screen reader hears for the count, in place of the number ("3 unread"). */
     countLabel?: string;
     /**
-     * Called for a primary press without modifier keys on a row that has `to` and no `target`
-     * other than `_self`, after the consumer's own `onClick` and not at all when that prevented
-     * the default. Cancel the event and route. Given here it stands in for the one `NavSidebar`
-     * delivers. React-only.
+     * Called for a primary press without modifier keys on a row that has a string `to` and no
+     * `target` other than `_self`, after the consumer's own `onClick` and not at all when that
+     * prevented the default. Cancel the event and route. Given here it stands in for the one
+     * `NavSidebar` delivers, and it overrides the application's link door for this row. React-only.
      */
     onNavigate?: NavNavigate;
     /** The row's text, hidden in a rail. */
@@ -90,13 +91,16 @@ function textOf(node: ReactNode): string {
 const NAME_GRACE_MS = 1500;
 
 /**
- * One row of the navigation column. With `to` it is a link, a plain anchor handed `href`: this
- * package knows no router, where the Vue row hands the link to the application's registered
- * `RouterLink`. An application routes through `onNavigate` instead (here, or once on
- * `NavSidebar`), which is called with the destination and the press for a primary press without
- * modifier keys on a row with no `target` other than `_self`; it cancels the event and routes.
- * Without `onNavigate` the anchor is followed as any anchor is. Without `to` the row is a
- * non-interactive `div`, so a dead anchor takes no tab stop.
+ * One row of the navigation column. With `to` it is a link drawn through the application's link
+ * door (`LinkDoorProvider`): the door's component, which must pass the row's props, ref and
+ * handlers on to its anchor, or a plain anchor whose press the door's `navigate` routes; with no
+ * door, a plain anchor handed `href`. `to` may be a route object, which only a door can draw. An
+ * application may also route through `onNavigate` (here, or once on `NavSidebar`), which is
+ * called with a string destination and the press for a primary press without modifier keys on a
+ * row with no `target` other than `_self`; it cancels the event and routes, and it overrides the
+ * door. Without either the anchor is followed as any anchor is. Without `to`, or with a route
+ * object no link can be drawn for, the row is a non-interactive `div`, so a dead anchor takes no
+ * tab stop.
  *
  * A ROW IN A RAIL NEEDS AN ICON: the label is dropped from view there, so a row with no `icon`
  * draws an empty box. The name it keeps instead comes from `label`, or from the TEXT of its
@@ -158,6 +162,12 @@ export function NavItem({
     // Inside a flyout panel, where a current row draws no bar (see `navRowBarlessClass`).
     const inPanel = use(NAV_CHAIN) !== null;
     const navigate = onNavigate ?? delivered;
+    const linkDoor = useLinkDoor();
+    const link = linkDoor(to, {
+        ...anchorOptionsOf(rest),
+        onNavigate: navigate,
+        addressOnly: true,
+    });
 
     const text = (label ?? textOf(children)).trim();
     const isCurrent = !!current;
@@ -222,28 +232,30 @@ export function NavItem({
 
     function handleClick(event: MouseEvent<HTMLElement>) {
         onClick?.(event);
-        if (!to || event.defaultPrevented || !followsInPlace(event)) return;
-        navigate?.(to, event as MouseEvent<HTMLAnchorElement>);
+        if (link === null) return;
+        // Read before the routing, which cancels the press it routes.
+        const follows = !event.defaultPrevented && followsInPlace(event);
+        link.follow(event);
         // A drawer that closes on navigation is told after the routing, whether or not the
         // routing cancelled the press.
-        followed?.();
+        if (follows) followed?.();
     }
 
-    // An anchor or a `div`, which take the same props here; the element type is chosen at run
-    // time, so it is typed as any element.
-    const Row = (to ? 'a' : 'div') as ElementType;
+    // An anchor, the door's link component or a `div`, which take the same props here; the
+    // element type is chosen at run time, so it is typed as any element.
+    const Row = (link === null ? 'div' : link.as) as ElementType;
     return (
         <Row
             {...rest}
-            {...(to ? { href: to } : {})}
+            {...link?.props}
             data-slot="nav-item"
             aria-current={current ? 'page' : undefined}
-            aria-label={collapsed && to && text ? railName : undefined}
+            aria-label={collapsed && link && text ? railName : undefined}
             title={collapsed && text ? text : undefined}
             className={cn(
                 navRowClass,
                 navRowDepthClass(depth),
-                to && navRowInteractiveClass,
+                link && navRowInteractiveClass,
                 current && navRowCurrentClass,
                 current && inPanel && navRowBarlessClass,
                 collapsed && navRowCollapsedClass,
@@ -264,7 +276,7 @@ export function NavItem({
             ) : null}
             {!collapsed ? (
                 <span className={navLabelClass}>{children}</span>
-            ) : !to ? (
+            ) : !link ? (
                 <span className="sr-only">{railName}</span>
             ) : null}
             {!shown ? null : collapsed ? (

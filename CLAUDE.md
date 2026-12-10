@@ -1359,10 +1359,10 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twelve kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **forty-four declarations**, out of
-the **one hundred and six** lines that grep prints. One more is a declaration but not of a focus ring: the
+the **one hundred and eight** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other sixty-one are not declarations:
-fifty-nine assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other sixty-three are not declarations:
+sixty-one assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
@@ -1374,7 +1374,8 @@ without `reorder` and an assertion on the handle's ring,
 two in `CalendarView`'s, nine in the navigation counts suite's snapshots, two in the user
 menu's row-trigger suite, one, a snapshot, in the notification list's foot suite, and the base
 suites' pinned markup, three each in `ColourPicker.base.test.ts` and `SearchSelect.base.test.ts`
-and five in `DateTimePicker.base.test.ts`)
+and five in `DateTimePicker.base.test.ts`, and two snapshot lines in the link door's pin suite,
+`lib/linkDoor.pin.test.ts`)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
@@ -1526,18 +1527,18 @@ not measured.
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and six** lines: **forty-four**
+`grep -rn ring-inset packages/react/src` prints **one hundred and seven** lines: **forty-four**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's fifteen, one each of the fourth to the eighth, the ninth's
 two, the tenth's six, the eleventh's one and the twelfth's one), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **fifty-eight** lines in the suites, four of them in
+docblock in `AutoFillDialog.tsx`) and **fifty-nine** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), three in
 `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx`, three in `JsonViewer.test.tsx` (the third the inline snapshot of its markup
 with the toolbar off) and eleven in
-the base suites of the colour picker, the search select and the date-time picker (three, three and five). The counts above are the
+the base suites of the colour picker, the search select and the date-time picker (three, three and five), and one in `lib/linkDoor.pin.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
@@ -1834,8 +1835,9 @@ code:
   the engine's own order (with a consumer's listener guarded to run once per event), in a
   modal menu the focus scope takes the default of a Tab that would leave the panel ahead of a
   consumer's keydown on it, and a `NavItem` with `to`, alone or in `NavSidebar`'s slot, hands a
-  consumer's listeners to the application's `RouterLink`, which starts the navigation first, so a
-  `preventDefault()` there stops nothing.
+  consumer's listeners to the application's `RouterLink` (or a link door's component), which
+  starts the navigation first, so a `preventDefault()` there stops nothing; a door's `navigate`
+  runs after the consumer's handler and stands down on its `preventDefault()`.
   A Vue `preventDefault()` vetoes the part's own only where the engine reads `defaultPrevented`.
   Of the main actions that is a menu trigger's click and Enter, the select trigger and items, the
   menu panel's keys, the sub trigger's click, and Escape in a dialog or a popover; a menu row
@@ -2019,18 +2021,29 @@ code:
   the bare click too. The data table's row kebab (`rowActions`) is a seventh, `RowActionsMenu`'s
   kebab: `RowActionsMenu`'s suite opens it with `pointerDown`, and the table's opens it so and
   pins the bare click.
-- **The families that draw a `to` link take one prop the Vue families do not.** The Vue row
-  resolves the application's router link and the React package knows no router, so `NavSidebar`
-  (and a lone `NavItem`), `Breadcrumbs`, `StatTile`, `TimerChip`, `UserMenu` and `PageHeader` (its
-  back link, `backTo`) take `onNavigate(to, event)`: called for a primary press without modifier keys on a link with `to`
-  and no `target` other than `_self`, after the consumer's own `onClick` and not when that
-  prevented the default. The consumer cancels the event and routes. In the navigation it reaches
-  every row the column draws, in the drawer and in every flyout panel (`docs/residuals.md`). A
-  menu row it cancels (a folded crumb, a `UserMenu` link row) is closed by the family itself,
-  because the menu library skips its own select on a cancelled click, and the `UserMenu` row
-  still calls `onSelect`. `RowActions`, `ContextMenu`, `Dropdown` and `DataTable` take `onNavigate`
-  the same way, for a menu's link rows and the table's row links, and only for an in-app path with no `download`
-  (`routesInApp` in `lib/linkPress.ts`; the Vue twin is `useAnchorDoor`).
+- **Every family that draws a `to` link draws it through one link door, and React keeps one prop
+  beside it** (ADR 0029). The door carries the application's link component and the prop that
+  takes the address (`to` or `href`), or `navigate(to, event)` and `href(to)` for a router with
+  no link component; Vue installs it with `createLinkDoor` or `provideLinkDoor`
+  (`src/linkDoor.ts`), React with `LinkDoorProvider` (`src/linkDoor.tsx`), and core's `planLink`
+  decides for both. `to` takes a route object, which only the door's component, or `navigate`
+  with `href(to)`, can draw; with neither, no link is drawn. An outside or protocol-relative
+  address, `mailto:`, `tel:`, a `target` other than `_self` and a download are always a plain
+  anchor. With no door the Vue families draw the registered `RouterLink` as before, and the
+  React ones a plain anchor. `NavSidebar` (and a lone `NavItem`), `Breadcrumbs`, `StatTile`,
+  `TimerChip`, `UserMenu`, `PageHeader` (its back link, `backTo`) and `ToastHost` also take
+  `onNavigate(to, event)` in React, an override of the door for a string `to`: called for a
+  primary press without modifier keys on a link with `to` and no `target` other than `_self`,
+  after the consumer's own `onClick` and not when that prevented the default. The consumer cancels
+  the event and routes. In the navigation it reaches every row the column draws, in the drawer and
+  in every flyout panel (`docs/residuals.md`). A menu row that `onNavigate` or the door's
+  `navigate` cancels (a folded crumb, a `UserMenu` link row) is closed by the family itself,
+  because the menu library skips its own select on a cancelled click, and the `UserMenu` row still
+  calls `onSelect`. `RowActions`, `ContextMenu`, `Dropdown` and `DataTable` take `onNavigate` the
+  same way, for a menu's link rows and the table's row links, and only for an in-app path with no
+  `download` (`routesInApp` in `lib/linkPress.ts`; the door's rule is `planLink` with `pathOnly`,
+  and the Vue twin is `useAnchorDoor`). The door's component must pass the class, the attributes
+  and the listeners it is given on to its anchor.
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue
   provider does not feed a React tree, on purpose (ADR 0020).

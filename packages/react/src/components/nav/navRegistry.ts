@@ -34,8 +34,8 @@ export const NAV_COLLAPSED = createContext(false);
 
 /**
  * What a row hands a primary press on its link to, so an application can route it (see
- * `NavSidebar`'s `onNavigate`). React-only: the Vue row hands its link to the application's
- * registered `RouterLink` instead.
+ * `NavSidebar`'s `onNavigate`). React-only, and an override of the application's link door for a
+ * string `to`.
  */
 export type NavNavigate = LinkNavigate;
 

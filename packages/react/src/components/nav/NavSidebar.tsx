@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode, Ref } from 'react';
-import { navCountTotal } from '@noix-dev/brix-core';
+import { navCountTotal, type LinkTarget } from '@noix-dev/brix-core';
 import type { BreakpointName } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -54,8 +54,8 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
     onOpenChange?: (open: boolean) => void;
     /** The object door. Absent means the markup door. */
     items?: NavNode[];
-    /** The object door's current page, matched against a node's `to`. */
-    current?: string;
+    /** The object door's current page, matched against a node's `to` (a route object by content). */
+    current?: LinkTarget;
     /**
      * In a drawer, ask for `onOpenChange(false)` when a row is followed in place. Absent, the
      * drawer stays open until it is dismissed.
@@ -120,10 +120,10 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
  * page, and a press overrides that until the column unmounts. A consumer who must drive open
  * state writes markup.
  *
- * ROUTING (React-only). The Vue rows hand their links to the application's registered
- * `RouterLink`; this package knows no router, so a row is a plain anchor unless `onNavigate` is
- * given, which reaches every row the column draws, through a context that crosses the drawer's
- * portal and the portals of the rail's flyout panels.
+ * ROUTING. Every row is drawn through the application's link door (`LinkDoorProvider`), else as a
+ * plain anchor. `onNavigate` (React-only) overrides the door for a string `to`; it reaches every
+ * row the column draws, through a context that crosses the drawer's portal and the portals of the
+ * rail's flyout panels.
  *
  * THE WIDTHS. `w-54` is 216px and `w-14` is 56px. A class name is not a drawn width, so what is
  * drawn is read in the browser, not here.

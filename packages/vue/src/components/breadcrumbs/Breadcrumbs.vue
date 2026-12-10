@@ -20,9 +20,11 @@ import type { BreadcrumbItem, FoldStage } from './trail';
  * `aria-current="page"`, and its `to` is ignored. The separators are decoration and are hidden
  * from assistive technology. An empty list renders nothing at all.
  *
- * A crumb with `to` is a link: the application's registered `RouterLink` (handed `to`) where
- * there is one, otherwise a plain anchor (handed `href`), the same door `NavItem` uses. A crumb
- * with no `to` is drawn as plain text in the link's look and takes no tab stop.
+ * A crumb with `to` is a link through the application's link door (`createLinkDoor`): the door's
+ * component, else the registered `RouterLink` (handed `to`) where there is one, otherwise a plain
+ * anchor (handed `href`), the same door `NavItem` uses. `to` may be a route object. A crumb with
+ * no `to`, or with a route object no link can be drawn for, is drawn as plain text in the link's
+ * look and takes no tab stop.
  *
  * FOLDING. `maxItems` keeps at most that many entries visible: the first, a "…" button and the
  * last `maxItems - 1` (values under 2 count as 2). The width folds as well: when the full trail
@@ -61,6 +63,13 @@ const props = defineProps<{
 
 const labels = useUiLabels();
 const door = useLinkDoor();
+/** A crumb's link, or `null` (no `to`, or a route object no link can be drawn for). */
+const crumbLink = (index: number) => door(props.items[index]?.to);
+/** A crumb link's destination and, where the door routes the press, its own click. */
+function crumbBind(index: number): Record<string, unknown> {
+    const link = crumbLink(index);
+    return link === null ? {} : { ...link.bind, ...link.on };
+}
 
 const nav = ref<HTMLElement | null>(null);
 const list = ref<HTMLElement | null>(null);
@@ -164,12 +173,8 @@ const SEPARATOR = 'inline-flex shrink-0 text-muted-foreground opacity-60';
                     <Tooltip as="label" :disabled="!cut.includes(part.index)">
                         <template #trigger>
                             <component
-                                :is="
-                                    items[part.index]!.to ? door(items[part.index]!.to!).is : 'span'
-                                "
-                                v-bind="
-                                    items[part.index]!.to ? door(items[part.index]!.to!).bind : {}
-                                "
+                                :is="crumbLink(part.index)?.is ?? 'span'"
+                                v-bind="crumbBind(part.index)"
                                 data-slot="breadcrumbs-link"
                                 :class="cn(LINK)"
                                 >{{ items[part.index]!.label }}</component
@@ -208,12 +213,12 @@ const SEPARATOR = 'inline-flex shrink-0 text-muted-foreground opacity-60';
                             <MenuItem
                                 v-for="index in part.folded"
                                 :key="index"
-                                :as-child="!!items[index]!.to"
+                                :as-child="!!crumbLink(index)"
                             >
                                 <component
-                                    :is="door(items[index]!.to!).is"
-                                    v-if="items[index]!.to"
-                                    v-bind="door(items[index]!.to!).bind"
+                                    :is="crumbLink(index)!.is"
+                                    v-if="crumbLink(index)"
+                                    v-bind="crumbBind(index)"
                                     >{{ items[index]!.label }}</component
                                 >
                                 <template v-else>{{ items[index]!.label }}</template>

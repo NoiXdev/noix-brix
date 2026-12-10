@@ -1,9 +1,14 @@
-import { formatLabel, formatTimerElapsed, timerElapsedMs } from '@noix-dev/brix-core';
+import {
+    formatLabel,
+    formatTimerElapsed,
+    timerElapsedMs,
+    type LinkTarget,
+} from '@noix-dev/brix-core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, ElementType, MouseEvent } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
-import { followsInPlace } from '../../lib/linkPress';
+import { useLinkDoor } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { useComposedRef } from '../../lib/Slot';
 import { stateToneClasses, stateToneEdgeClasses } from '../badge';
@@ -24,12 +29,12 @@ export type TimerChipProps = Omit<
     elapsed?: number;
     /** What is tracked, in the chip and in its name: "Job #1042". */
     label?: string;
-    /** Makes the label a link to this destination. */
-    to?: string;
+    /** Makes the label a link to this destination, a path or a route object. */
+    to?: LinkTarget;
     /**
-     * Called for a primary press without modifier keys on the label link (`to`) that has no
-     * `target` other than `_self`, and not when the press was cancelled. Cancel the event and
-     * route. React-only: the Vue chip is handed to the application's registered `RouterLink`.
+     * Called for a primary press without modifier keys on the label link with a string `to` that
+     * has no `target` other than `_self`, and not when the press was cancelled. Cancel the event
+     * and route. It overrides the application's link door for the label. React-only.
      */
     onNavigate?: LinkNavigate;
     /** `seconds` prints `h:mm:ss`, `minutes` prints `h:mm`. Default `seconds`. */
@@ -97,8 +102,10 @@ const ICON = 'size-3';
  * number format and the date components do). After a resume that is when the last span began.
  *
  * The attributes you pass and `className` land on the root; `data-slot` and `data-state` are
- * written after them, and `ref` reaches the root. The label link is an anchor handed `href`:
- * route it through `onNavigate`.
+ * written after them, and `ref` reaches the root. The label link is drawn through the
+ * application's link door (`LinkDoorProvider`), else as an anchor handed `href`; `to` may be a
+ * route object, and one no link can be drawn for leaves the label plain text. `onNavigate`
+ * routes a string `to` and overrides the door.
  */
 export function TimerChip({
     state = 'idle',
@@ -117,6 +124,7 @@ export function TimerChip({
     ...rest
 }: TimerChipProps) {
     const labels = useUiLabels();
+    const linkDoor = useLinkDoor();
     const [, setTick] = useState(0);
     const [status, setStatus] = useState('');
     const previous = useRef(state);
@@ -186,10 +194,10 @@ export function TimerChip({
               ? formatLabel(labels.timerChipPausedName, { label })
               : labels.timerChipPausedUnnamed;
 
-    const Label: ElementType<Record<string, unknown>> = to ? 'a' : 'span';
-    const followLink = (event: MouseEvent<HTMLAnchorElement>) => {
-        if (!to || !onNavigate || event.defaultPrevented || !followsInPlace(event)) return;
-        onNavigate(to, event);
+    const link = linkDoor(to, { onNavigate, addressOnly: true });
+    const Label: ElementType = link === null ? 'span' : link.as;
+    const followLink = (event: MouseEvent<HTMLElement>) => {
+        link?.follow(event);
     };
 
     const showToggle = state === 'running' ? !!onPause : state === 'paused' ? !!onResume : false;
@@ -261,9 +269,9 @@ export function TimerChip({
                     {state === 'paused' ? <span>{labels.timerChipPausedWord}</span> : null}
                     {label ? (
                         <Label
-                            {...(to ? { href: to, onClick: followLink } : {})}
+                            {...(link ? { ...link.props, onClick: followLink } : {})}
                             data-slot="timer-chip-label"
-                            className={cn(LABEL, to ? LINK : undefined)}
+                            className={cn(LABEL, link ? LINK : undefined)}
                         >
                             {label}
                         </Label>

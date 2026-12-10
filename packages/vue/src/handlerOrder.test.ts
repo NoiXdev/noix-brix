@@ -17,6 +17,7 @@
  * dispatched in the render's own tick.
  */
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { provideLinkDoor } from './linkDoor';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, ref, type Component, type VNode } from 'vue';
 import Checkbox from './components/checkbox/Checkbox.vue';
@@ -660,11 +661,12 @@ const STATUS_DOT_ITEM: Row = {
  * bound through `consumerFirst`, so a consumer's `click` runs before the `press` it emits, and the
  * emit happens after a consumer's `preventDefault()`.
  *
- * The link form (a tile with `to`) is not a row: the consumer's listeners fall through to the
- * application's `RouterLink`, which starts the navigation before them, so a `preventDefault()`
- * there vetoes nothing. That is the order `nav`'s `ENGINE_INTERNAL` entry measures against
- * vue-router for `NavItem`; the tile hands the router the same door (`useLinkDoor`) and so keeps
- * the same order.
+ * The link form (a tile with `to`) drawn by the application's `RouterLink`, or by a link door's
+ * component, is not a row: the consumer's listeners fall through to that component, which (as
+ * vue-router's does) may start the navigation before them, so a `preventDefault()` there may veto
+ * nothing. That is the order `nav`'s `ENGINE_INTERNAL` entry measures against vue-router for
+ * `NavItem`; the tile hands the router the same door (`useLinkDoor`) and so keeps the same order.
+ * A door with `navigate` draws a plain anchor instead, and that form is a row (below).
  */
 const STAT_TILE_BUTTON: Row = {
     family: 'stat-tile',
@@ -677,6 +679,58 @@ const STAT_TILE_BUTTON: Row = {
     applied: emittedAny,
     veto: 'none',
 };
+
+/**
+ * A link given the application's link door with `navigate` (no link component): the anchor is
+ * plain, and the door's own click, bound through `consumerFirst`, hands a plain press to
+ * `navigate` after the consumer's handler. That handler's `preventDefault()` is read by the door,
+ * which then does not route (`guard`: a part brix draws that stands down on a veto). `NavItem`
+ * and `StatTile` are the two families whose consumer listeners land on the link itself.
+ */
+const doorNavigated = { count: 0 };
+const DoorHost = defineComponent({
+    setup(_props, { slots }) {
+        provideLinkDoor({
+            navigate: () => {
+                doorNavigated.count += 1;
+            },
+        });
+        return () => slots.default?.();
+    },
+});
+const navigatedAny = () => doorNavigated.count > 0;
+const LINK_DOOR_ROWS: Row[] = [
+    {
+        family: 'nav',
+        part: 'a row given a link door with navigate',
+        mount: () => {
+            doorNavigated.count = 0;
+            return h(DoorHost, null, () =>
+                h(NavItem, { to: '/bench', ...on('click') }, () => 'Bench'),
+            );
+        },
+        target: (root) => $(root, '[data-slot="nav-item"]'),
+        event: 'click',
+        effect: navigatedAny,
+        applied: navigatedAny,
+        veto: 'guard',
+    },
+    {
+        family: 'stat-tile',
+        part: 'the tile as a link given a link door with navigate',
+        mount: () => {
+            doorNavigated.count = 0;
+            return h(DoorHost, null, () =>
+                h(StatTile, { label: 'Open jobs', value: 23, to: '/jobs', ...on('click') }),
+            );
+        },
+        target: (root) => $(root, '[data-slot="stat-tile"]'),
+        event: 'click',
+        effect: navigatedAny,
+        applied: navigatedAny,
+        veto: 'guard',
+    },
+];
 
 /**
  * A dialog's content, and the four families that draw one. The content's own keydown is the focus
@@ -1503,6 +1557,7 @@ const ROWS: Row[] = [
     RELATIVE_TIME_TIME,
     STATUS_DOT_ITEM,
     STAT_TILE_BUTTON,
+    ...LINK_DOOR_ROWS,
     ...DIALOG_CONTENTS,
     ...PANEL_CONTENT,
     ...LIST_CONTENTS,
@@ -2006,7 +2061,7 @@ const KEEPS_ACTING: Record<string, string> = {
 const ENGINE_INTERNAL: Record<string, string> = {
     dialog: "The content's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The content's keydown runs the consumer first (rows above), and so do the four families that draw one.",
     menu: "The panel's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters, and its keydown starts with the focus scope's, which in a modal menu prevents Tab's default ahead of a consumer's handler whenever Tab would leave the panel (the panel itself holding the focus, or the last tabbable element inside it), the default the menu's own handler prevents on Tab anyway; both stay the engine's. The menu's own key handler runs after the consumer's (row above), and a sub-panel's scope never traps.",
-    nav: "A NavItem with `to`, alone or in NavSidebar's slot, in an application that registers a RouterLink: the consumer's listeners fall through to the RouterLink, which draws the anchor with its own click handler ahead of them. Measured against vue-router 4.6.5: the router starts the navigation first and calls preventDefault(), then the consumer's click handler runs, and its preventDefault() vetoes nothing. Bringing it under the rule would mean drawing the anchor through the router's custom slot and restating the active classes the router writes; not done. With no router the row is a plain anchor with no listener of its own, except in a drawer that closes on navigation, where its own click runs after the consumer's (row above); a listener given to NavSidebar itself lands on the column (ancestor list).",
+    nav: "A NavItem with `to`, alone or in NavSidebar's slot, in an application that registers a RouterLink (or gives a link door a component, which takes the consumer's listeners the same way and whose own order is its own): the consumer's listeners fall through to the RouterLink, which draws the anchor with its own click handler ahead of them. Measured against vue-router 4.6.5: the router starts the navigation first and calls preventDefault(), then the consumer's click handler runs, and its preventDefault() vetoes nothing. Bringing it under the rule would mean drawing the anchor through the router's custom slot and restating the active classes the router writes; not done. With no router the row is a plain anchor with no listener of its own, except where a link door's navigate routes the press (row above) and in a drawer that closes on navigation, where its own click runs after the consumer's (row above); a listener given to NavSidebar itself lands on the column (ancestor list).",
     'popover-panel':
         "The panel's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The panel's keydown runs the consumer first (rows above).",
     select: "The list's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters and stay the engine's; and the item-aligned list never hands its listeners to a child, so its keydown is consumer-first in effect only, the engine's own order (row above), with the consumer's handler guarded to run once per event.",
@@ -2551,6 +2606,8 @@ describe('the families', () => {
             'relative-time: the time, focus',
             'status-dot: the item with a title, focus',
             'stat-tile: the tile as a button, click',
+            'nav: a row given a link door with navigate, click',
+            'stat-tile: the tile as a link given a link door with navigate, click',
             'dialog: the content on Tab, keydown',
             'dialog: the surface on Tab, keydown',
             'confirm-dialog: the content on Tab, keydown',

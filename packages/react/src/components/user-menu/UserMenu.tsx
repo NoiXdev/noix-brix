@@ -2,7 +2,8 @@ import { safeHref } from '@noix-dev/brix-core';
 import { useId, useState, type ComponentPropsWithRef, type MouseEvent } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
-import { followsInPlace, type LinkNavigate } from '../../lib/linkPress';
+import { useLinkDoor } from '../../lib/linkDoor';
+import type { LinkNavigate } from '../../lib/linkPress';
 import {
     MenuContent,
     MenuItem,
@@ -54,12 +55,12 @@ export type UserMenuProps = Omit<
     /** Called with a `radio` row's id and the value of the option chosen in it. */
     onChoose?: (id: string, value: string) => void;
     /**
-     * Called for a primary press without modifier keys on a link row with `to`, no `download` and
-     * no `target` other than `_self`, as the press reaches the row; cancel the event and route. A
-     * row it cancels still calls `onSelect` with its id, after `onNavigate`, and closes the menu,
-     * as a row the library chooses does. Not given, the row is a plain anchor. A row with `href` is never handed
-     * to it. React-only, as `NavSidebar`'s is: the Vue rows hand `to` to the application's
-     * registered `RouterLink`.
+     * Called for a primary press without modifier keys on a link row with a string `to`, no
+     * `download` and no `target` other than `_self`, as the press reaches the row; cancel the
+     * event and route. A row it cancels still calls `onSelect` with its id, after `onNavigate`,
+     * and closes the menu, as a row the library chooses does, and so does a row the link door's
+     * `navigate` routes. It overrides the door for a string `to`. Given neither, the row is a
+     * plain anchor. A row with `href` is never handed to it. React-only.
      */
     onNavigate?: LinkNavigate;
     /** Called with what the menu asks for as it opens and closes. The menu keeps its own state. */
@@ -96,7 +97,7 @@ function relOf(target: string | undefined): string | undefined {
  */
 function hrefOf(item: LinkRow): string | undefined {
     if (item.disabled === true) return undefined;
-    return item.to ?? safeHref(item.href, saves(item) ? 'download' : 'link') ?? undefined;
+    return safeHref(item.href, saves(item) ? 'download' : 'link') ?? undefined;
 }
 
 /** Whether a link row saves a file: it is then a plain anchor, never handed to `onNavigate`. */
@@ -210,6 +211,7 @@ export function UserMenu({
     };
     const hintId = (index: number): string => `${uid}-hint-i:${index}`;
     const labels = useUiLabels();
+    const linkDoor = useLinkDoor();
     const row = trigger === 'row';
     /** The quiet line's id, which a row trigger is described by. */
     const secondaryId = `${uid}-secondary`;
@@ -311,7 +313,23 @@ export function UserMenu({
                         );
                     }
                     if (item.kind === 'link') {
-                        const to = item.disabled === true || saves(item) ? undefined : item.to;
+                        // A `to` row through the door; a row that saves a file is never routed.
+                        const link =
+                            item.disabled === true || item.to === undefined
+                                ? null
+                                : linkDoor(item.to, {
+                                      onNavigate: saves(item) ? undefined : onNavigate,
+                                      target: item.target,
+                                      download: saves(item)
+                                          ? (item.download as true | string)
+                                          : undefined,
+                                      addressOnly: true,
+                                  });
+                        const Row = link?.as ?? 'a';
+                        const destination =
+                            item.to !== undefined && item.disabled !== true
+                                ? (link?.props ?? {})
+                                : { href: hrefOf(item) };
                         return (
                             <MenuItem
                                 key={item.id}
@@ -320,8 +338,8 @@ export function UserMenu({
                                 aria-describedby={item.hint ? hintId(index) : undefined}
                                 onSelect={() => onSelect?.(item.id)}
                             >
-                                <a
-                                    href={hrefOf(item)}
+                                <Row
+                                    {...destination}
                                     data-testid={`user-menu-${item.id}`}
                                     target={item.target}
                                     rel={relOf(item.target)}
@@ -333,10 +351,7 @@ export function UserMenu({
                                               : String(item.download)
                                     }
                                     onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-                                        if (to === undefined || !onNavigate) return;
-                                        if (event.defaultPrevented || !followsInPlace(event))
-                                            return;
-                                        onNavigate(to, event);
+                                        if (link === null || !link.follow(event)) return;
                                         if (!event.defaultPrevented) return;
                                         onSelect?.(item.id);
                                         change(false);
@@ -362,7 +377,7 @@ export function UserMenu({
                                             {item.hint}
                                         </span>
                                     ) : null}
-                                </a>
+                                </Row>
                             </MenuItem>
                         );
                     }

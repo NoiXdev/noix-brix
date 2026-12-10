@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { LinkTarget } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, useSlots, watchEffect } from 'vue';
 import { cn } from '../../lib/cn';
@@ -18,8 +19,10 @@ import { useLinkDoor } from '../../lib/routerLink';
  * `title` where the name needs markup.
  *
  * **The back link** goes to `backTo` with the words `backLabel` ("Jobs"), which it needs: a link
- * with no words has no name. It is the application's registered `RouterLink` where there is one,
- * otherwise a plain anchor, the door every link family here uses. The `back` slot replaces it
+ * with no words has no name. It is drawn through the application's link door (`createLinkDoor`),
+ * else its registered `RouterLink` where there is one, otherwise a plain anchor, the door every
+ * link family here uses; `backTo` may be a route object, and one no link can be drawn for draws
+ * no back link. The `back` slot replaces it
  * with a link of your own. Without either there is no back link.
  *
  * **The actions** go under the identity on a phone (the identity takes the whole row below
@@ -52,8 +55,8 @@ const props = withDefaults(
         titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
         /** A line under the heading. */
         description?: string;
-        /** The back link's destination, through the application's router where there is one. */
-        backTo?: string;
+        /** The back link's destination, a path or a route object, through the link door. */
+        backTo?: LinkTarget;
         /** The back link's words. Needed with `backTo`. */
         backLabel?: string;
         class?: HTMLAttributes['class'];
@@ -69,7 +72,13 @@ const props = withDefaults(
 
 const slots = useSlots();
 const door = useLinkDoor();
-const back = computed(() => (props.backTo !== undefined ? door(props.backTo) : undefined));
+const back = computed(() => {
+    if (props.backTo === undefined) return undefined;
+    // An empty `backTo` was always drawn as an anchor with an empty `href`; the door draws nothing
+    // for it, so that case is kept as it was.
+    if (props.backTo === '') return { is: 'a' as const, bind: { href: '' }, on: {} };
+    return door(props.backTo) ?? undefined;
+});
 
 watchEffect(() => {
     if (process.env.NODE_ENV === 'production') return;
@@ -110,7 +119,7 @@ const TABS =
                     ><component
                         :is="back.is"
                         v-if="back"
-                        v-bind="back.bind"
+                        v-bind="{ ...back.bind, ...back.on }"
                         data-slot="page-header-back"
                         :class="BACK"
                         ><CaretGlyph direction="left" :class="BACK_CARET" />{{

@@ -4,6 +4,7 @@ import { defineComponent, h } from 'vue';
 import { menuItemHintClass } from '../menu';
 import UserMenu from './UserMenu.vue';
 import type { UserMenuItem } from './userMenuItem';
+import { createLinkDoor } from '../../linkDoor';
 
 const items = [
     { id: 'profile', label: 'Profile', hint: 'G P' },
@@ -614,6 +615,40 @@ describe('UserMenu', () => {
             expect(row('account').getAttribute('href')).toBe('#router/account');
             // `href` is never the router's: it names another origin.
             expect(row('hub').getAttribute('href')).toBe('https://accounts.example.test/security');
+        });
+
+        // Fails if: a to row ignores the link door, takes a route object as text, or the door's
+        // navigate route skips the select the row emits.
+        it('routes a to row through the link door, a route object included', async () => {
+            const navigate = vi.fn();
+            const wrapper = mount(UserMenu, {
+                props: {
+                    name: 'Noelia Hermann',
+                    items: [
+                        ...linkItems,
+                        { kind: 'link', id: 'bench', label: 'Bench', to: { name: 'bench' } },
+                    ],
+                },
+                global: {
+                    plugins: [
+                        createLinkDoor({
+                            navigate,
+                            href: (to) =>
+                                typeof to === 'string' ? `/app${to}` : `/app/${String(to.name)}`,
+                        }),
+                    ],
+                },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            await open(wrapper);
+            expect(row('account').getAttribute('href')).toBe('/app/account');
+            expect(row('bench').getAttribute('href')).toBe('/app/bench');
+            expect(row('hub').getAttribute('href')).toBe('https://accounts.example.test/security');
+            row('bench').click();
+            await flushPromises();
+            expect(navigate).toHaveBeenCalledWith({ name: 'bench' }, expect.any(MouseEvent));
+            expect(wrapper.emitted('select')).toEqual([['bench']]);
         });
 
         it('emits select for a link row', async () => {

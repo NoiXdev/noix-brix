@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
+import { createLinkDoor, type LinkDoor } from '../../linkDoor';
 import { menuItemHintClass, menuLabelClass } from '../menu';
 import Dropdown from './Dropdown.vue';
 import DropdownItems from './DropdownItems.vue';
@@ -676,12 +677,15 @@ describe('Dropdown: a link row', () => {
         },
     ];
 
-    async function mountLinks(withRouter = true) {
+    async function mountLinks(withRouter = true, door?: LinkDoor) {
         push.mockClear();
         const wrapper = mount(Dropdown, {
             attachTo: document.body,
             props: { items: linkItems, label: 'Job' },
-            global: withRouter ? { components: { RouterLink } } : {},
+            global: {
+                ...(withRouter ? { components: { RouterLink } } : {}),
+                plugins: door ? [createLinkDoor(door)] : [],
+            },
         });
         mounted.push(wrapper);
         await flushPromises();
@@ -699,6 +703,33 @@ describe('Dropdown: a link row', () => {
         at(testid)?.dispatchEvent(event);
         return event;
     };
+
+    // Fails if: a link row ignores the application's link door, or hands it an outside address.
+    it('routes an in-app row through the link door, and only that row', async () => {
+        const navigate = vi.fn();
+        await mountLinks(true, { navigate, href: (to) => `/bench${String(to)}` });
+        expect(at('open')?.getAttribute('href')).toBe('/bench/jobs/1042');
+        expect(at('supplier')?.getAttribute('href')).toBe('https://parts.example/1042');
+        expect(at('invoice')?.getAttribute('href')).toBe('/invoices/1042.pdf');
+        const event = click('open');
+        expect(navigate).toHaveBeenCalledWith('/jobs/1042', event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(push).not.toHaveBeenCalled();
+    });
+
+    // Fails if: a door's link component is not drawn for a link row, or is handed `to`.
+    it('draws an in-app row with the door’s component, in its prop', async () => {
+        const BenchLink = defineComponent({
+            props: { href: { type: String, required: true } },
+            setup(props, { slots }) {
+                return () => h('a', { href: `/bench${props.href}` }, slots.default?.());
+            },
+        });
+        await mountLinks(true, { component: BenchLink, prop: 'href' });
+        expect(at('open')?.getAttribute('href')).toBe('/bench/jobs/1042');
+        expect(at('open')?.getAttribute('role')).toBe('menuitem');
+        expect(at('supplier')?.getAttribute('href')).toBe('https://parts.example/1042');
+    });
 
     // Fails if: a link row stops being a real anchor that is still a menu row.
     it('draws a link row as an anchor menu row', async () => {

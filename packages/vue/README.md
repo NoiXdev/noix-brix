@@ -74,6 +74,25 @@ Its panel is positioned inside the component rather than teleported, so an
 ancestor with `overflow: hidden` clips it — `Card` is one. Pass
 `overflow-visible` on the ancestor, or use `layout="rows"`, which has no panel.
 
+## Links through your router
+
+Every family that draws a `to` link draws it through one link door. With none, it draws your
+registered `RouterLink`, or a plain anchor where there is none. Give a door to hand links to a link
+component of your own:
+
+```ts
+import { createLinkDoor } from '@noix-dev/brix-vue';
+
+app.use(createLinkDoor({ component: Link, prop: 'href' }));
+```
+
+`component` is your router's link and `prop` the prop it takes the address in (`to`, the default,
+or `href`). It must pass the class, the attributes and the listeners it is given on to its anchor.
+A router with no link component gives `navigate(to, event)` instead, and `href(to)` for a route
+object. `provideLinkDoor(door)` sets one for a subtree. `to` may be a route object. An outside
+address, `mailto:`, `tel:`, a `target` other than `_self` and a download are always a plain
+anchor.
+
 ## Families behind their own path
 
 A family that carries a third-party library is not in the root barrel, and its library is an

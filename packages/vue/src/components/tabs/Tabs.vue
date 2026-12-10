@@ -70,7 +70,8 @@ import type { TabItem, TabsChange } from './tabItem';
  * tab before.
  *
  * `kind="links"` draws the bar as links: a `nav` named by `listLabel`, one link per item, each
- * with its `to`, drawn through the application's registered `RouterLink` (a plain anchor handed
+ * with its `to`, drawn through the application's link door (`createLinkDoor`), else its
+ * registered `RouterLink` (a plain anchor handed
  * `href` where there is none), the same door `NavItem` uses. The item whose `value` is
  * `modelValue` carries `aria-current="page"` and `data-state="active"`, so it is drawn with the
  * active tab's classes. No tab roles and no panels are drawn, the arrow keys do nothing (each link
@@ -217,10 +218,12 @@ function countParts(item: TabItem): { shown: string; read: string | undefined } 
 /** A trigger's value for the engine, or a link's destination and state in a link bar. */
 function itemBind(item: TabItem): Record<string, unknown> {
     if (!links.value) return { value: item.value };
-    if (!item.to) return { 'data-state': 'inactive' };
+    const link = door(item.to);
+    if (link === null) return { 'data-state': 'inactive' };
     const active = item.value === props.modelValue;
     return {
-        ...door(item.to).bind,
+        ...link.bind,
+        ...link.on,
         'data-state': active ? 'active' : 'inactive',
         'aria-current': active ? 'page' : undefined,
     };
@@ -367,7 +370,7 @@ const countClass = computed(() =>
                 <template v-if="links">
                     <MenuItem v-for="item in props.items" :key="item.value" as-child>
                         <component
-                            :is="item.to ? door(item.to).is : 'span'"
+                            :is="door(item.to)?.is ?? 'span'"
                             v-bind="itemBind(item)"
                             :data-testid="`tabs-menu-${item.value}`"
                             :class="item.value === props.modelValue ? 'pr-8' : undefined"
@@ -438,7 +441,7 @@ const countClass = computed(() =>
                 "
             >
                 <component
-                    :is="links ? (item.to ? door(item.to).is : 'span') : TabsTrigger"
+                    :is="links ? (door(item.to)?.is ?? 'span') : TabsTrigger"
                     v-for="item in props.items"
                     :key="item.value"
                     v-bind="itemBind(item)"

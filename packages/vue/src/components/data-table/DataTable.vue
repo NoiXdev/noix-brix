@@ -20,7 +20,7 @@ import {
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
-import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
+import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
 import { Checkbox } from '../checkbox';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
 import type { RowMenuAction } from '../row-actions/rowActions';
@@ -138,7 +138,7 @@ defineOptions({ inheritAttrs: false });
  * ROWS THAT ARE LINKS (`rowHref`). A row whose `rowHref` gives a destination wraps the content of
  * its link column (`rowLinkColumn`, else the first drawn column) in one real anchor,
  * `data-slot="data-table-row-link"`, resolved by the package's anchor door: an in-app path goes
- * to the application's `RouterLink`, anything else is a plain anchor. A modified or middle press,
+ * to the application's link door, else its `RouterLink`, anything else is a plain anchor. A modified or middle press,
  * "open in new tab" and "copy link" on it are the browser's. The anchor takes the cell's ink and
  * draws the breadcrumbs link's underline and focus ring; its content is its name, and
  * `rowLinkLabel` writes an `aria-label`, which must begin with the visible text (WCAG 2.5.3). With
@@ -956,8 +956,14 @@ function linkIn(row: T, column: DataTableColumn): string | undefined {
     return column.key === linkColumnKey.value ? linkOf(row) : undefined;
 }
 
-function rowDoor(href: string): LinkDoor {
+function rowDoor(href: string): DrawnLink {
     return anchorDoor(href);
+}
+
+/** A row link's destination and, where the link door routes the press, its own click. */
+function rowLinkBind(href: string): Record<string, unknown> {
+    const link = rowDoor(href);
+    return { ...link.bind, ...link.on };
 }
 
 function linkLabel(row: T): string | undefined {
@@ -1706,7 +1712,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                             (el: unknown) =>
                                                                 track(cellId(row, column), el)
                                                         "
-                                                        v-bind="rowDoor(linkIn(row, column)!).bind"
+                                                        v-bind="rowLinkBind(linkIn(row, column)!)"
                                                         data-slot="data-table-row-link"
                                                         :aria-label="linkLabel(row)"
                                                         :class="cn(ROW_LINK, CELL_TEXT)"
@@ -1744,7 +1750,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             <component
                                                 :is="rowDoor(linkIn(row, column)!).is"
                                                 v-else-if="linkIn(row, column) !== undefined"
-                                                v-bind="rowDoor(linkIn(row, column)!).bind"
+                                                v-bind="rowLinkBind(linkIn(row, column)!)"
                                                 data-slot="data-table-row-link"
                                                 :aria-label="linkLabel(row)"
                                                 :class="ROW_LINK"

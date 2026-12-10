@@ -7,6 +7,7 @@ import {
     type ComponentPropsWithRef,
     type CSSProperties,
     type FocusEvent,
+    type MouseEvent,
     type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -18,8 +19,11 @@ import {
     type ToastClock,
     type ToastHoldCause,
     type ToastItem,
+    type LinkTarget,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
+import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
+import type { LinkNavigate } from '../../lib/linkPress';
 import { cn } from '../../lib/cn';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { nodeOr } from '../../lib/slotContent';
@@ -46,6 +50,12 @@ export type ToastHostProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     taskIcon?: ReactNode;
     /** Replaces the cross in the close control. */
     closeIcon?: ReactNode;
+    /**
+     * Called for a primary press without modifier keys on a toast's link with a string `to` and
+     * not when the press was already cancelled, before the toast is dismissed. Cancel the event
+     * and route. It overrides the application's link door. React-only.
+     */
+    onNavigate?: LinkNavigate;
 };
 
 /**
@@ -127,10 +137,12 @@ interface ClockView {
  * of its track, under reduced motion. The bar is never the only cue: the clock is the toast going
  * away, the percentage is in text, and the outcome replaces the task in place.
  *
- * THE LINK. A string `to` is drawn as a plain `<a href>`: this package knows no router, where the
- * Vue family hands the link to the application's global `RouterLink`. Any other `to` has no address
- * here, so its anchor is drawn with its label and no `href` at all. Following a link is a full
- * navigation, and the anchor dismisses its toast when pressed.
+ * THE LINK. A toast's `to` is drawn through the application's link door (`LinkDoorProvider`): the
+ * door's component, or a plain anchor whose press the door's `navigate` routes; with no door, a
+ * string `to` is a plain `<a href>`, whose plain press is handed to `onNavigate` where one is
+ * given (it overrides the door for a string). A route object no link can be drawn for (no door,
+ * or no address) draws no link at all. The link dismisses its toast when pressed, after the
+ * routing.
  *
  * COLOUR. Every colour here is a role, and no `dark:` variant survives. The surface is
  * `--popover`, the role for something that floats over the page, which in dark is lighter than
@@ -189,11 +201,18 @@ export function ToastHost({
     errorIcon,
     taskIcon,
     closeIcon,
+    onNavigate,
     className,
     ...rest
 }: ToastHostProps) {
     const toasts = useToasts();
     const labels = useUiLabels();
+    const linkDoor = useLinkDoor();
+    /** A toast's link, or `null` where none can be drawn (a route object with no door). */
+    const toastLink = (to: unknown): DrawnLink | null =>
+        typeof to === 'string' || (typeof to === 'object' && to !== null)
+            ? linkDoor(to as LinkTarget, { onNavigate, addressOnly: true })
+            : null;
     const uid = useId();
 
     // The newest `pauseOnWindowBlur`, for the window listeners, which are added once and outlive
@@ -613,18 +632,25 @@ export function ToastHost({
                                     </span>
                                 </div>
                             ) : null}
-                            {item.link ? (
-                                <a
-                                    href={
-                                        typeof item.link.to === 'string' ? item.link.to : undefined
-                                    }
-                                    data-testid="toast-link"
-                                    className="text-primary focus-visible:ring-ring focus-visible:ring-offset-background mt-1 block rounded-sm text-xs font-bold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
-                                    onClick={() => toast.dismiss(item.id)}
-                                >
-                                    {item.link.label ?? labels.toastOpen}
-                                </a>
-                            ) : null}
+                            {item.link && toastLink(item.link.to) !== null
+                                ? (() => {
+                                      const link = toastLink(item.link.to)!;
+                                      const Link = link.as;
+                                      return (
+                                          <Link
+                                              {...link.props}
+                                              data-testid="toast-link"
+                                              className="text-primary focus-visible:ring-ring focus-visible:ring-offset-background mt-1 block rounded-sm text-xs font-bold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                                              onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                                                  link.follow(event);
+                                                  toast.dismiss(item.id);
+                                              }}
+                                          >
+                                              {item.link.label ?? labels.toastOpen}
+                                          </Link>
+                                      );
+                                  })()
+                                : null}
                         </div>
                         <button
                             type="button"

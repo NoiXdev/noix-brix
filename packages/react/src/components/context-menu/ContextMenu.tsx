@@ -31,7 +31,8 @@ export type ContextMenuProps = {
     onSelect?: (id: string) => void;
     /**
      * Called with the destination and the press for a plain primary press on a link row whose
-     * `href` is an in-app path; cancel the event and route. Unset, every link row is the browser's.
+     * `href` is an in-app path; cancel the event and route. It overrides the application's link
+     * door (`LinkDoorProvider`). Given neither, every link row is the browser's.
      */
     onNavigate?: LinkNavigate;
     /**

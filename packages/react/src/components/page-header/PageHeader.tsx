@@ -1,7 +1,9 @@
+import type { LinkTarget } from '@noix-dev/brix-core';
 import { useEffect, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
-import { followsInPlace, type LinkNavigate } from '../../lib/linkPress';
+import { useLinkDoor } from '../../lib/linkDoor';
+import type { LinkNavigate } from '../../lib/linkPress';
 
 export type PageHeaderProps = Omit<ComponentProps<'div'>, 'title'> & {
     /** The page's name: words, or a node where the name needs markup. */
@@ -10,13 +12,14 @@ export type PageHeaderProps = Omit<ComponentProps<'div'>, 'title'> & {
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
     /** A line under the heading. */
     description?: string;
-    /** The back link's destination. */
-    backTo?: string;
+    /** The back link's destination, a path or a route object, through the link door. */
+    backTo?: LinkTarget;
     /** The back link's words. Needed with `backTo`. */
     backLabel?: string;
     /**
-     * Called with `backTo` and the press for a primary press without modifier keys on the back
-     * link, so the application can route it: cancel the event and navigate.
+     * Called with a string `backTo` and the press for a primary press without modifier keys on the
+     * back link, so the application can route it: cancel the event and navigate. It overrides the
+     * application's link door for the back link.
      */
     onNavigate?: LinkNavigate;
     /** A back link of your own, in place of the one `backTo` draws. */
@@ -57,10 +60,12 @@ const given = (node: ReactNode) => node !== undefined && node !== null && node !
  * heading element, so the page's name is the title alone.
  *
  * **The back link** goes to `backTo` with the words `backLabel` ("Jobs"), which it needs: a link
- * with no words has no name. It is a plain anchor; `onNavigate(backTo, event)` is called for a
- * primary press without modifier keys, and the application cancels the event and routes. The
- * anchor takes no props of its own: an `onClick` you pass lands on the outer wrapper and runs
- * after `onNavigate`. `back` replaces
+ * with no words has no name. It is drawn through the application's link door
+ * (`LinkDoorProvider`), else as a plain anchor; `backTo` may be a route object, and one no link
+ * can be drawn for draws no back link. `onNavigate(backTo, event)` is called for a primary press
+ * without modifier keys on a string `backTo`, and the application cancels the event and routes;
+ * it overrides the door. The anchor takes no props of its own: an `onClick` you pass lands on the
+ * outer wrapper and runs after `onNavigate`. `back` replaces
  * it with a link of your own. Without either there is no back link.
  *
  * **The actions** go under the identity on a phone (the identity takes the whole row below
@@ -93,6 +98,7 @@ export function PageHeader({
     className,
     ...rest
 }: PageHeaderProps) {
+    const linkDoor = useLinkDoor();
     useEffect(() => {
         if (process.env.NODE_ENV === 'production') return;
         if (!given(title) || title === '') {
@@ -109,10 +115,15 @@ export function PageHeader({
         }
     }, [title, backTo, back, backLabel]);
 
+    // An empty `backTo` was always drawn as an anchor with an empty `href`; the door draws nothing
+    // for it, so that case is kept as it was.
+    const backLink =
+        backTo === ''
+            ? { as: 'a' as const, props: { href: '' }, follow: () => false }
+            : linkDoor(backTo, { onNavigate, addressOnly: true });
+    const BackLink = backLink?.as ?? 'a';
     const onBack = (event: MouseEvent<HTMLAnchorElement>) => {
-        if (!onNavigate || backTo === undefined) return;
-        if (!followsInPlace(event)) return;
-        onNavigate(backTo, event);
+        backLink?.follow(event);
     };
 
     return (
@@ -121,16 +132,16 @@ export function PageHeader({
                 <div data-slot="page-identity" className={IDENTITY}>
                     {given(back)
                         ? back
-                        : backTo !== undefined && (
-                              <a
-                                  href={backTo}
+                        : backLink !== null && (
+                              <BackLink
+                                  {...backLink.props}
                                   data-slot="page-header-back"
                                   className={BACK}
                                   onClick={onBack}
                               >
                                   <CaretGlyph direction="left" className={BACK_CARET} />
                                   {backLabel}
-                              </a>
+                              </BackLink>
                           )}
                     <div className={HEADING_LINE}>
                         <Heading className={HEADING}>

@@ -171,6 +171,29 @@
         "types": []
       },
       {
+        "id": "link-door",
+        "title": "Link door",
+        "family": null,
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "createLinkDoor",
+            "kind": "function",
+            "signature": "(door: LinkDoor) => Plugin",
+            "value": null,
+            "description": "A Vue plugin that sets the link door for the whole application: `app.use(createLinkDoor({ component: Link, prop: 'href' }))`. This is the form for a place with no component setup to call `provideLinkDoor` in, such as a framework's plugin file. Nothing here touches `window` or `document`, so it installs on a server-rendered application too. With no door at all, a part draws the application's globally registered `RouterLink` where there is one, and a plain anchor where there is not; with a door, no part looks `RouterLink` up."
+          },
+          {
+            "name": "provideLinkDoor",
+            "kind": "function",
+            "signature": "(door: LinkDoor) => void",
+            "value": null,
+            "description": "Sets the link door for everything below the calling component, in place of the application's. See `LinkDoor`."
+          }
+        ],
+        "types": ["LinkAddressProp", "LinkDoor", "LinkTarget"]
+      },
+      {
         "id": "badge",
         "title": "Badge",
         "family": "badge",
@@ -719,6 +742,22 @@
           }
         ],
         "types": []
+      },
+      {
+        "id": "link-door",
+        "title": "Link door",
+        "family": null,
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "LinkDoorProvider",
+            "kind": "component",
+            "signature": "({ door, children }: { door: LinkDoor; children: ReactNode; }) => ReactElement",
+            "value": null,
+            "description": "Sets the link door for everything below it, the counterpart of the Vue package's `createLinkDoor` plugin and `provideLinkDoor`: `<LinkDoorProvider door={{ component: Link, prop: 'to' }}>`. Rendered once at the root of the tree, it is the install-once form; it touches no `window` or `document`, so it renders on a server too. With no door, every part draws a plain anchor and hands its press to the family's `onNavigate`, as before the door existed. Keep the `door` object stable (a constant, or memoised): a new object renders every link again."
+          }
+        ],
+        "types": ["LinkAddressProp", "LinkDoor", "LinkTarget"]
       },
       {
         "id": "badge",
@@ -2390,6 +2429,57 @@
           }
         ],
         "types": ["DiffHunk", "DiffLine", "DiffOp", "DiffRow", "DiffSplitRow"]
+      },
+      {
+        "id": "link-door",
+        "title": "Link door",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "anchorAttributes",
+            "kind": "function",
+            "signature": "(href: string, options: LinkAnchorOptions) => Record<string, string>",
+            "value": null,
+            "description": "The attributes of a plain anchor the browser follows: `href`, a `target` other than `_self` with `rel=\"noopener\"` for `_blank`, and `download` (empty for `true`)."
+          },
+          {
+            "name": "isExternalHref",
+            "kind": "function",
+            "signature": "(href: string) => boolean",
+            "value": null,
+            "description": "True for an address outside the application, which a router must not be handed: one with a scheme (`https:`, `mailto:`, `tel:`, `blob:`, any other) or a protocol-relative one (`//host`, and `\\\\host` and `/\\host`, which a browser reads as `//host`). A path, a query or a fragment is the application's own."
+          },
+          {
+            "name": "isInAppPath",
+            "kind": "function",
+            "signature": "(href: string) => boolean",
+            "value": null,
+            "description": "True for a path inside the application: one leading `/` and not two, which would name another host. A destination that is data, such as a record's address in a menu row, is a router's to follow only when it is such a path."
+          },
+          {
+            "name": "linkKey",
+            "kind": "function",
+            "signature": "(to: LinkTarget | null | undefined) => string",
+            "value": null,
+            "description": "A string that stands for a destination, for a key or a comparison: a string as it is, an object by its content with its keys in order, and `''` for none."
+          },
+          {
+            "name": "planLink",
+            "kind": "function",
+            "signature": "(to: LinkTarget | null | undefined, door: LinkPlanDoor | null, options?: LinkAnchorOptions & { pathOnly?: boolean; }) => LinkPlan | null",
+            "value": null,
+            "description": "How a part draws a link to `to` through `door` (`null`: no door), or `null` for no link, in which case the part draws what it draws without a destination."
+          },
+          {
+            "name": "staysInPlace",
+            "kind": "function",
+            "signature": "(options: LinkAnchorOptions) => boolean",
+            "value": null,
+            "description": "True when a link follows in place: no `target` but `_self`, and no `download`."
+          }
+        ],
+        "types": ["LinkAddressProp", "LinkAnchorOptions", "LinkPlan", "LinkPlanDoor", "LinkTarget"]
       },
       {
         "id": "log-view",

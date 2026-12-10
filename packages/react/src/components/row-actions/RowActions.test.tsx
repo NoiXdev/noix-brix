@@ -3,6 +3,7 @@ import { StrictMode, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
+import { LinkDoorProvider } from '../../linkDoor';
 // The package barrel, not `./RowActions`: the node props below have to be mounted the way a
 // consumer mounts them.
 import { ConfirmDialog, RowActions, type RowAction, type RowMenuAction } from '../../index';
@@ -1331,6 +1332,28 @@ describe('RowActions link actions', () => {
         expect(event.defaultPrevented).toBe(true);
         expect(menuOf()).toBeNull();
         expect(document.activeElement).toBe(kebabOf());
+    });
+
+    // Fails if: a link row is not routed through the link door, or leaves the menu open.
+    it('routes a plain press on a link row through the link door', async () => {
+        const navigate = vi.fn((_to: unknown, event: { preventDefault(): void }) =>
+            event.preventDefault(),
+        );
+        render(
+            <LinkDoorProvider door={{ navigate }}>
+                <RowActions actions={linkActions}>
+                    <span>Courier bike</span>
+                </RowActions>
+            </LinkDoorProvider>,
+        );
+        await settle();
+        await openKebab();
+        const event = pressOn('open');
+        await settle();
+        expect(navigate).toHaveBeenCalledTimes(1);
+        expect(navigate.mock.calls[0]![0]).toBe('/jobs/1042');
+        expect(event.defaultPrevented).toBe(true);
+        expect(menuOf()).toBeNull();
     });
 
     // Fails if: a modified press is taken from the browser.

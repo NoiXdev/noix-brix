@@ -32,8 +32,8 @@ export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     kebabIcon?: ReactNode;
     /**
      * Called with the destination and the press for a plain primary press on a link row whose
-     * `href` is an in-app path; cancel the event and route. Unset, every link row is the
-     * browser's.
+     * `href` is an in-app path; cancel the event and route. It overrides the application's link
+     * door (`LinkDoorProvider`). Given neither, every link row is the browser's.
      */
     onNavigate?: LinkNavigate;
 };
@@ -154,8 +154,9 @@ export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
  * because the two files are one on a case-insensitive filesystem.
  *
  * LINK ACTIONS. An action with an `href` (`RowLinkAction`) is a link row: the same menu row over
- * a real anchor. A plain primary press on an in-app path is handed to `onNavigate`, which cancels
- * it and routes; an absolute address, a new tab, a download and a modified press are the
+ * a real anchor, or the link door's component for an in-app path. A plain primary press on an
+ * in-app path is handed to `onNavigate`, else to the door, which cancels it and routes; an
+ * absolute address, a new tab, a download and a modified press are the
  * browser's.
  *
  * The kebab, both roots and the panel are `RowActionsMenu.tsx`, the family's private menu half,

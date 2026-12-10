@@ -5,6 +5,7 @@ import { defineComponent, h, nextTick } from 'vue';
 import { provideUiLabels } from '../../labels';
 import Breadcrumbs from './Breadcrumbs.vue';
 import type { BreadcrumbItem } from './trail';
+import { createLinkDoor } from '../../linkDoor';
 
 const TRAIL: BreadcrumbItem[] = [
     { label: 'Workshop', to: '/' },
@@ -315,6 +316,46 @@ describe('Breadcrumbs', () => {
             await flushPromises();
             expect(trail()).toEqual(['Workshop', 'Customers', 'Mara Linden', 'Jobs', 'Job #1042']);
             expect(more()).toBeNull();
+        });
+
+        // Fails if: a folded row ignores the link door, or a route object is drawn as text.
+        it('draws the folded rows through the link door, a route object included', async () => {
+            const navigate = vi.fn();
+            mountTrail(
+                {
+                    maxItems: 3,
+                    items: [
+                        { label: 'Workshop', to: '/' },
+                        { label: 'Customers', to: { name: 'customers' } },
+                        { label: 'Mara Linden', to: '/customers/1' },
+                        { label: 'Jobs', to: '/jobs' },
+                        { label: 'Job #1042' },
+                    ],
+                },
+                {},
+                {
+                    global: {
+                        plugins: [
+                            createLinkDoor({
+                                navigate,
+                                href: (to) =>
+                                    typeof to === 'string'
+                                        ? `/app${to}`
+                                        : `/app/${String(to.name)}`,
+                            }),
+                        ],
+                    },
+                },
+            );
+            await flushPromises();
+            expect(links().map((a) => a.getAttribute('href'))).toEqual(['/app/', '/app/jobs']);
+            await openMenu();
+            expect(rows().map((row) => row.getAttribute('href'))).toEqual([
+                '/app/customers',
+                '/app/customers/1',
+            ]);
+            rows()[0]!.click();
+            expect(navigate).toHaveBeenCalledWith({ name: 'customers' }, expect.any(MouseEvent));
         });
 
         // Fails if: the "…" separator or the shrink rule is dropped.

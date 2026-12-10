@@ -14,10 +14,10 @@ import {
     useSlots,
     watch,
 } from 'vue';
-import { isNavCount } from '@noix-dev/brix-core';
+import { isNavCount, type LinkTarget } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
-import { useLinkDoor } from '../../lib/routerLink';
+import { anchorOptionsOf, useLinkDoor, type DrawnLink } from '../../lib/routerLink';
 import { NAV_CHAIN } from './navChain';
 import {
     NAV_RAIL_NUMBER_MAX,
@@ -51,9 +51,14 @@ import {
 import type { NavEntry } from './navRegistry';
 
 /**
- * One row of the navigation column. With `to` it is a link: the consumer's registered
- * `RouterLink` where there is one (handed `to`), otherwise a plain anchor (handed `href`).
- * Without `to` it is a non-interactive `div`, so a dead anchor takes no tab stop.
+ * One row of the navigation column. With `to` it is a link drawn through the application's link
+ * door (`createLinkDoor`, `provideLinkDoor`): the door's component, which must pass the row's
+ * class, attributes and listeners on to its anchor; with no door, the consumer's registered
+ * `RouterLink` where there is one (handed `to`), otherwise a plain anchor (handed `href`). `to`
+ * may be a route object, which only a door's component or its `href` can draw; an address
+ * outside the application, a `target` other than `_self` and a `download` are always a plain
+ * anchor. Without `to`, or with a route object no link can be drawn for, it is a
+ * non-interactive `div`, so a dead anchor takes no tab stop.
  *
  * A ROW IN A RAIL NEEDS AN ICON: the label is dropped from view there, so a row with no `#icon`
  * draws an empty box. The name it keeps instead comes from `label`, or from the default slot's
@@ -112,8 +117,8 @@ import type { NavEntry } from './navRegistry';
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
-    /** The destination. With it the row is a link; without it a non-interactive `div`. */
-    to?: string;
+    /** The destination, a path or a route object. With it the row is a link; without it a `div`. */
+    to?: LinkTarget;
     /** The current page: drawn as the current row and announced as `aria-current="page"`. */
     current?: boolean;
     /** The row's name, where its content is not plain text; required for such a row in a rail. */
@@ -130,23 +135,30 @@ const props = defineProps<{
 const slots = useSlots();
 const attrs = useAttrs();
 
-// The application's registered RouterLink, or a plain anchor: `lib/routerLink.ts` is the one door.
+// The application's link door, else its registered RouterLink, else a plain anchor:
+// `lib/routerLink.ts` is the one door.
 const linkDoor = useLinkDoor();
 
-const is = computed(() => (!props.to ? 'div' : linkDoor(props.to).is));
-const destination = computed(() => (!props.to ? {} : linkDoor(props.to).bind));
+// The row's link, or `null` for a `div`. A function called on every render, because attrs (where
+// a consumer's `target` and `download` arrive) are not reactive.
+function drawn(): DrawnLink | null {
+    return linkDoor(props.to, anchorOptionsOf(attrs));
+}
 
 const followed = inject(NAV_FOLLOWED, ref(null));
-// The row's attributes, with its own click after the consumer's where a drawer asks to be told.
-// A function called on every render, because attrs are not reactive.
-function bound(): Record<string, unknown> {
-    const all = { ...attrs, ...destination.value };
+// The row's attributes, with its own click after the consumer's where the door routes the press
+// or a drawer asks to be told.
+function bound(link: DrawnLink | null): Record<string, unknown> {
+    const all = { ...attrs, ...link?.bind };
     const tell = followed.value;
-    if (!props.to || !tell) return all;
-    const router = is.value !== 'a';
+    const press = link?.on.onClick;
+    if (link === null || (!tell && !press)) return all;
     return consumerFirst(all, {
         onClick: (event: Event) => {
-            if (followsInPlace(event, router)) tell();
+            // Read before the door's own press, which cancels the event it routes.
+            const follows = tell !== null && followsInPlace(event, link.router);
+            press?.(event);
+            if (follows) tell();
         },
     });
 }
@@ -306,17 +318,17 @@ onBeforeUnmount(stopNameCheck);
 
 <template>
     <component
-        :is="is"
-        v-bind="bound()"
+        :is="drawn()?.is ?? 'div'"
+        v-bind="bound(drawn())"
         data-slot="nav-item"
         :aria-current="current ? 'page' : undefined"
-        :aria-label="collapsed && to && text ? railName : undefined"
+        :aria-label="collapsed && drawn() && text ? railName : undefined"
         :title="collapsed && text ? text : undefined"
         :class="
             cn(
                 navRowClass,
                 navRowDepthClass(depth),
-                to && navRowInteractiveClass,
+                drawn() && navRowInteractiveClass,
                 current && navRowCurrentClass,
                 current && inPanel && navRowBarlessClass,
                 collapsed && navRowCollapsedClass,
@@ -337,7 +349,7 @@ onBeforeUnmount(stopNameCheck);
             <slot name="icon" />
         </span>
         <span v-if="!collapsed" :class="navLabelClass"><slot /></span>
-        <span v-else-if="!to" class="sr-only">{{ railName }}</span>
+        <span v-else-if="!drawn()" class="sr-only">{{ railName }}</span>
         <template v-for="part in countParts" :key="part.key">
             <span v-if="part.hidden === false" :class="part.class">{{ part.text }}</span>
             <span v-else aria-hidden="true" :class="part.class">{{ part.text }}</span>

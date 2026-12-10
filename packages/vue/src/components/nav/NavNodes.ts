@@ -1,3 +1,4 @@
+import { linkKey, type LinkTarget } from '@noix-dev/brix-core';
 import type { FunctionalComponent, VNode } from 'vue';
 import { h } from 'vue';
 import NavGroup from './NavGroup.vue';
@@ -6,11 +7,11 @@ import NavSection from './NavSection.vue';
 import type { NavNode } from './navNode';
 
 /** Whether `current` is the `to` of this node or of anything beneath it. */
-function holds(node: NavNode, current: string | undefined): boolean {
+function holds(node: NavNode, current: LinkTarget | undefined): boolean {
     if (current === undefined) return false;
     if ('section' in node) return node.children.some((child) => holds(child, current));
     if (node.children?.length) return node.children.some((child) => holds(child, current));
-    return node.to === current;
+    return node.to !== undefined && linkKey(node.to) === linkKey(current);
 }
 
 /**
@@ -24,14 +25,19 @@ function holds(node: NavNode, current: string | undefined): boolean {
  */
 interface NavNodesProps {
     nodes: NavNode[];
-    current?: string;
+    current?: LinkTarget;
     path?: string;
     state: Record<string, boolean>;
 }
 
 export const NavNodes: FunctionalComponent<NavNodesProps> = (props) =>
     props.nodes.map((node, index): VNode => {
-        const name = 'section' in node ? node.section : (node.to ?? node.label);
+        const name =
+            'section' in node
+                ? node.section
+                : node.to === undefined
+                  ? node.label
+                  : linkKey(node.to);
         const key = `${props.path ?? ''}/${index}:${name}`;
         const below = (children: NavNode[]) => () =>
             h(NavNodes, { nodes: children, current: props.current, path: key, state: props.state });
@@ -62,7 +68,10 @@ export const NavNodes: FunctionalComponent<NavNodesProps> = (props) =>
             {
                 key,
                 to: node.to,
-                current: node.to !== undefined && node.to === props.current,
+                current:
+                    node.to !== undefined &&
+                    props.current !== undefined &&
+                    linkKey(node.to) === linkKey(props.current),
                 // Passed only when given, so a node without a count renders today's row.
                 ...(node.count !== undefined ? { count: node.count } : {}),
                 ...(node.countTone !== undefined ? { countTone: node.countTone } : {}),

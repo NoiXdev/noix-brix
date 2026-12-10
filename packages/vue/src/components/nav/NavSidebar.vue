@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createReusableTemplate } from '@vueuse/core';
-import { navCountTotal } from '@noix-dev/brix-core';
+import { navCountTotal, type LinkTarget } from '@noix-dev/brix-core';
 import type { BreakpointName } from '@noix-dev/brix-core';
 import type { HTMLAttributes, Ref, StyleValue } from 'vue';
 import {
@@ -172,8 +172,8 @@ const props = defineProps<{
     open?: boolean;
     /** The object door. Absent means the markup door. */
     items?: NavNode[];
-    /** The object door's current page, matched against a node's `to`. */
-    current?: string;
+    /** The object door's current page, matched against a node's `to` (a route object by content). */
+    current?: LinkTarget;
     /**
      * In a drawer, ask for `update:open(false)` when a row is followed in place. Absent, the
      * drawer stays open until it is dismissed.

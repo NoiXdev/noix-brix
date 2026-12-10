@@ -1,19 +1,20 @@
+import { linkKey, type LinkTarget } from '@noix-dev/brix-core';
 import { NavGroup } from './NavGroup';
 import { NavItem } from './NavItem';
 import { NavSection } from './NavSection';
 import type { NavNode } from './navNode';
 
 /** Whether `current` is the `to` of this node or of anything beneath it. */
-function holds(node: NavNode, current: string | undefined): boolean {
+function holds(node: NavNode, current: LinkTarget | undefined): boolean {
     if (current === undefined) return false;
     if ('section' in node) return node.children.some((child) => holds(child, current));
     if (node.children?.length) return node.children.some((child) => holds(child, current));
-    return node.to === current;
+    return node.to !== undefined && linkKey(node.to) === linkKey(current);
 }
 
 interface NavNodesProps {
     nodes: NavNode[];
-    current?: string;
+    current?: LinkTarget;
     path?: string;
     /** The object door's groups' open state, keyed by node path. The column owns it. */
     state: Readonly<Record<string, boolean>>;
@@ -31,7 +32,12 @@ interface NavNodesProps {
  */
 export function NavNodes({ nodes, current, path, state, onStateChange }: NavNodesProps) {
     return nodes.map((node, index) => {
-        const name = 'section' in node ? node.section : (node.to ?? node.label);
+        const name =
+            'section' in node
+                ? node.section
+                : node.to === undefined
+                  ? node.label
+                  : linkKey(node.to);
         const key = `${path ?? ''}/${index}:${name}`;
         const below = (children: NavNode[]) => (
             <NavNodes
@@ -66,7 +72,11 @@ export function NavNodes({ nodes, current, path, state, onStateChange }: NavNode
             <NavItem
                 key={key}
                 to={node.to}
-                current={node.to !== undefined && node.to === current}
+                current={
+                    node.to !== undefined &&
+                    current !== undefined &&
+                    linkKey(node.to) === linkKey(current)
+                }
                 icon={node.icon}
                 count={node.count}
                 countTone={node.countTone}

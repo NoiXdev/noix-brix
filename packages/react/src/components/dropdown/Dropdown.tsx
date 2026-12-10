@@ -31,7 +31,8 @@ export type DropdownProps = Omit<ComponentPropsWithRef<'button'>, 'children' | '
      * Called for a plain primary press on a `link` row with an in-app path (one leading `/`), no
      * `download` and no `target` but `_self`; cancel the event and route. A press it cancels
      * closes the panel, or asks a controlled parent to. Not given, every link row is a plain
-     * anchor. React-only: the Vue rows hand an in-app path to the application's `RouterLink`.
+     * anchor unless the application gives a link door (`LinkDoorProvider`), which this
+     * overrides. React-only.
      */
     onNavigate?: LinkNavigate;
     /** The trigger's content, or a function of `{ open }` that returns it. A plain `Button` when absent. */

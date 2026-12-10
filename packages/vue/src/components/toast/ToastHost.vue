@@ -7,18 +7,12 @@ import {
     type ToastClock,
     type ToastHoldCause,
     type ToastItem,
+    type LinkTarget,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
+import { useLinkDoor, type DrawnLink } from '../../lib/routerLink';
 import { useToasts } from '../../toasts';
-import {
-    onBeforeUnmount,
-    onMounted,
-    resolveComponent,
-    shallowReactive,
-    useAttrs,
-    useId,
-    watch,
-} from 'vue';
+import { onBeforeUnmount, onMounted, shallowReactive, useAttrs, useId, watch } from 'vue';
 import { CheckIcon, LoaderCircleIcon, XIcon } from '../icon';
 import { TOAST_HOST_ATTRIBUTE } from '../dialog/toastHost';
 import { type ClassValue, cn } from '../../lib/cn';
@@ -167,8 +161,15 @@ const props = withDefaults(
 
 const toasts = useToasts();
 const labels = useUiLabels();
-// Every app registers RouterLink globally; this package must not import vue-router itself.
-const routerLink = resolveComponent('RouterLink');
+// The application's link door, else its registered RouterLink, else a plain anchor; this package
+// must not import vue-router itself. Looked up once, and never by name when a door is given.
+const linkDoor = useLinkDoor();
+/** A toast's link, or `null` where none can be drawn (a route object with no door and no router). */
+function toastLink(to: unknown): DrawnLink | null {
+    return typeof to === 'string' || (typeof to === 'object' && to !== null)
+        ? linkDoor(to as LinkTarget)
+        : null;
+}
 const uid = useId();
 
 const clocks = new Map<number, ToastClock>();
@@ -558,9 +559,12 @@ function countdownStyle(id: number): Record<string, string> {
                         </span>
                     </div>
                     <component
-                        :is="routerLink"
-                        v-if="item.link"
-                        :to="item.link.to"
+                        :is="toastLink(item.link.to)!.is"
+                        v-if="item.link && toastLink(item.link.to)"
+                        v-bind="{
+                            ...toastLink(item.link.to)!.bind,
+                            ...toastLink(item.link.to)!.on,
+                        }"
                         data-testid="toast-link"
                         class="text-primary focus-visible:ring-ring focus-visible:ring-offset-background mt-1 block rounded-sm text-xs font-bold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
                         @click="toast.dismiss(item.id)"

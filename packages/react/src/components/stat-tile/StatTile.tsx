@@ -1,9 +1,9 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, type LinkTarget } from '@noix-dev/brix-core';
 import { useEffect, useRef } from 'react';
 import type { ComponentPropsWithRef, ElementType, MouseEvent, ReactNode, Ref } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
-import { followsInPlace } from '../../lib/linkPress';
+import { anchorOptionsOf, useLinkDoor } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { Badge } from '../badge';
 import { Skeleton } from '../empty-state';
@@ -40,13 +40,13 @@ export type StatTileProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'onC
     chartDecorative?: boolean;
     /** `tile` (default) or the card-less `summary`. */
     size?: 'tile' | 'summary';
-    /** Makes the tile a link to this destination. */
-    to?: string;
+    /** Makes the tile a link to this destination, a path or a route object. */
+    to?: LinkTarget;
     /**
-     * Called for a primary press without modifier keys on a link tile (`to`) that has no `target`
-     * other than `_self`, after the consumer's own `onClick` and not when that prevented the
-     * default. Cancel the event and route. React-only: the Vue tile is handed to the
-     * application's registered `RouterLink` instead.
+     * Called for a primary press without modifier keys on a link tile with a string `to` that has
+     * no `target` other than `_self`, after the consumer's own `onClick` and not when that
+     * prevented the default. Cancel the event and route. It overrides the application's link door
+     * for this tile. React-only.
      */
     onNavigate?: LinkNavigate;
     /** The button tile was pressed (a tile with this callback and no `to`). */
@@ -129,11 +129,14 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
  * glyph (`aria-hidden`) before a `RelativeTime`, both in an `inline-flex items-center gap-1`
  * span, in the detail line's own ink.
  *
- * LINK, BUTTON OR STATIC. With `to` the tile is a plain anchor handed `href`: this package knows
- * no router, where the Vue tile is handed to the application's registered `RouterLink`. An
- * application routes through `onNavigate`, which is called for a primary press without modifier
- * keys on a link with no `target` other than `_self`, after the consumer's `onClick` and not when
- * that prevented the default. Without `to`, an `onPress` makes the tile a `<button type="button">`;
+ * LINK, BUTTON OR STATIC. With `to` the tile is a link through the application's link door
+ * (`LinkDoorProvider`): the door's component, or a plain anchor whose press the door's
+ * `navigate` routes; with no door, a plain anchor handed `href`. `to` may be a route object; one
+ * no link can be drawn for leaves the tile as it is without `to`. An application may also route
+ * through `onNavigate`, which is called for a primary press without modifier keys on a link with
+ * a string `to` and no `target` other than `_self`, after the consumer's `onClick` and not when
+ * that prevented the default; it overrides the door. Without `to`, an `onPress` makes the tile a
+ * `<button type="button">`;
  * the consumer's `onClick` runs first and `onPress` after it. Given both, `to` wins. A tile in
  * `loading` is never interactive.
  *
@@ -199,6 +202,7 @@ export function StatTile({
     ...rest
 }: StatTileProps) {
     const labels = useUiLabels();
+    const linkDoor = useLinkDoor();
     // The status line is filled after mount, so a live region that already exists announces it.
     // React draws the line empty and the effect writes its text, so the line is never born with it.
     const status = useRef<HTMLSpanElement>(null);
@@ -220,12 +224,17 @@ export function StatTile({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const kind = loading ? 'static' : to ? 'link' : onPress ? 'button' : 'static';
+    const link = linkDoor(to, {
+        ...anchorOptionsOf(rest as { target?: unknown; download?: unknown }),
+        onNavigate,
+        addressOnly: true,
+    });
+    const kind = loading ? 'static' : link ? 'link' : onPress ? 'button' : 'static';
     const interactive = kind !== 'static';
     // A static tile that has a value to read draws a definition list; the rest are spans.
     const dlish = kind === 'static' && error === undefined;
     const Root: ElementType<Record<string, unknown>> =
-        kind === 'link' ? 'a' : kind === 'button' ? 'button' : 'div';
+        kind === 'link' ? link!.as : kind === 'button' ? 'button' : 'div';
     const Part: ElementType = kind === 'static' ? 'div' : 'span';
     const List: ElementType = dlish ? 'dl' : 'span';
     const Pair: ElementType = dlish ? 'div' : 'span';
@@ -235,11 +244,10 @@ export function StatTile({
 
     const own: Record<string, unknown> = {};
     if (kind === 'link') {
-        own.href = to;
+        Object.assign(own, link!.props);
         own.onClick = (event: MouseEvent<HTMLElement>) => {
             onClick?.(event);
-            if (!onNavigate || event.defaultPrevented || !followsInPlace(event)) return;
-            onNavigate(to!, event as MouseEvent<HTMLAnchorElement>);
+            link!.follow(event);
         };
     } else if (kind === 'button') {
         own.type = 'button';

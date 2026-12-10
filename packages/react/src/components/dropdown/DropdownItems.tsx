@@ -1,6 +1,7 @@
 import { menuHref } from '@noix-dev/brix-core';
 import { Fragment, useId, type MouseEvent } from 'react';
-import { routesInApp, type LinkNavigate } from '../../lib/linkPress';
+import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
+import type { LinkNavigate } from '../../lib/linkPress';
 import {
     MenuCheckboxItem,
     MenuGroup,
@@ -97,11 +98,13 @@ export function DropdownItems({
     // do not exist and unlinks the hint without a sound. The `testid` stays the render key only.
     const hintId = (index: number): string => `${uid}-hint-i:${index}`;
 
-    /** A link row's press: a routed one is cancelled by `onNavigate`, and the menu closes. */
-    const linkPress = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-        if (!onNavigate || event.defaultPrevented || !routesInApp(event, href)) return;
-        onNavigate(href, event);
-        if (event.defaultPrevented) close?.();
+    const linkDoor = useLinkDoor();
+    /**
+     * A link row's press: a routed one is cancelled by `onNavigate` or the link door's
+     * `navigate`, and the menu closes.
+     */
+    const linkPress = (link: DrawnLink) => (event: MouseEvent<HTMLAnchorElement>) => {
+        if (link.follow(event) && event.defaultPrevented) close?.();
     };
 
     return (
@@ -136,6 +139,18 @@ export function DropdownItems({
                     case 'link': {
                         const live = item.disabled !== true && menuHref(item.href) !== null;
                         const target = live ? item.target : undefined;
+                        // A record's address: only an in-app path is routed, by `onNavigate` or
+                        // the link door; a row that cannot be followed draws no destination.
+                        const link = live
+                            ? linkDoor(item.href, {
+                                  onNavigate,
+                                  pathOnly: true,
+                                  target,
+                                  download: item.download,
+                                  addressOnly: true,
+                              })
+                            : null;
+                        const Row = link?.as ?? 'a';
                         return (
                             <MenuItem
                                 key={key}
@@ -149,14 +164,14 @@ export function DropdownItems({
                                     item.hint === undefined ? undefined : hintId(index)
                                 }
                             >
-                                <a
-                                    href={live ? item.href : undefined}
+                                <Row
+                                    {...link?.props}
                                     target={target}
                                     rel={
                                         target?.toLowerCase() === '_blank' ? 'noopener' : undefined
                                     }
                                     download={live ? item.download : undefined}
-                                    onClick={live ? linkPress(item.href) : undefined}
+                                    onClick={link ? linkPress(link) : undefined}
                                 >
                                     <span>{item.label}</span>
                                     {item.hint !== undefined && (
@@ -164,7 +179,7 @@ export function DropdownItems({
                                             {item.hint}
                                         </span>
                                     )}
-                                </a>
+                                </Row>
                             </MenuItem>
                         );
                     }

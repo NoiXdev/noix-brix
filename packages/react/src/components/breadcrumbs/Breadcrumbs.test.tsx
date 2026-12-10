@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
+import { LinkDoorProvider } from '../../linkDoor';
 import { Breadcrumbs } from './Breadcrumbs';
 import type { BreadcrumbItem } from './trail';
 
@@ -337,6 +338,46 @@ describe('Breadcrumbs', () => {
             expect(onNavigate.mock.calls[0]![0]).toBe('/customers/1');
             expect(panel()).toBeNull();
             expect(document.activeElement).toBe(more());
+        });
+
+        // Fails if: a folded row is not routed through the link door, or a row the door's
+        // navigate routed leaves the menu open.
+        it('routes a menu row through the link door and closes the menu', async () => {
+            const navigate = vi.fn((_to: unknown, event: { preventDefault(): void }) =>
+                event.preventDefault(),
+            );
+            render(
+                <LinkDoorProvider door={{ navigate }}>{draw({ maxItems: 3 })}</LinkDoorProvider>,
+            );
+            await settle();
+            await openMenu();
+            fireEvent.click(rows()[1]!);
+            await settle();
+            expect(navigate).toHaveBeenCalledTimes(1);
+            expect(navigate.mock.calls[0]![0]).toBe('/customers/1');
+            expect(panel()).toBeNull();
+        });
+
+        // Fails if: a route object is dropped, or drawn as a link with no door to draw it.
+        it('hands a route object to the door’s component, and draws text without a door', async () => {
+            function BenchLink({ to, ...rest }: { to: unknown } & Record<string, unknown>) {
+                const name = String((to as { name?: unknown }).name ?? to);
+                return <a {...rest} href={`/bench/${name}`} data-bench-link="" />;
+            }
+            const items = [{ label: 'Jobs', to: { name: 'jobs' } }, { label: 'Brake service' }];
+            render(
+                <LinkDoorProvider door={{ component: BenchLink, prop: 'to' }}>
+                    <Breadcrumbs items={items} />
+                </LinkDoorProvider>,
+            );
+            await settle();
+            expect(nav().querySelector('[data-bench-link]')?.getAttribute('href')).toBe(
+                '/bench/jobs',
+            );
+            cleanup();
+            render(<Breadcrumbs items={items} />);
+            await settle();
+            expect(nav().querySelector('a')).toBeNull();
         });
 
         // Fails if: the routed close also swallows the row a non-routed press closes by itself.

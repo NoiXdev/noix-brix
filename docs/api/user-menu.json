@@ -228,7 +228,7 @@
             "type": "LinkNavigate",
             "required": false,
             "default": null,
-            "description": "Called for a primary press without modifier keys on a link row with `to`, no `download` and no `target` other than `_self`, as the press reaches the row; cancel the event and route. A row it cancels still calls `onSelect` with its id, after `onNavigate`, and closes the menu, as a row the library chooses does. Not given, the row is a plain anchor. A row with `href` is never handed to it. React-only, as `NavSidebar`'s is: the Vue rows hand `to` to the application's registered `RouterLink`.",
+            "description": "Called for a primary press without modifier keys on a link row with a string `to`, no `download` and no `target` other than `_self`, as the press reaches the row; cancel the event and route. A row it cancels still calls `onSelect` with its id, after `onNavigate`, and closes the menu, as a row the library chooses does, and so does a row the link door's `navigate` routes. It overrides the door for a string `to`. Given neither, the row is a plain anchor. A row with `href` is never handed to it. React-only.",
             "kind": "callback",
             "source": "brix"
           },

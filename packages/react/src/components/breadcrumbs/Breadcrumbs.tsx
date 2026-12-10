@@ -4,7 +4,7 @@ import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
-import { followsInPlace } from '../../lib/linkPress';
+import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { useComposedRef } from '../../lib/Slot';
 import { buttonVariants } from '../button';
@@ -27,10 +27,10 @@ export type BreadcrumbsProps = Omit<
     /** Between two levels, in place of the system's chevron. Decoration: hidden from assistive technology. */
     separator?: ReactNode;
     /**
-     * Called for a primary press without modifier keys on a crumb or a menu row that has `to` and
-     * no `target` other than `_self`, and not when the press was already cancelled. Cancel the
-     * event and route. Without it the anchor is followed as any anchor is. React-only: the Vue
-     * crumb is handed to the application's registered `RouterLink` instead.
+     * Called for a primary press without modifier keys on a crumb or a menu row that has a string
+     * `to` and no `target` other than `_self`, and not when the press was already cancelled.
+     * Cancel the event and route. It overrides the application's link door for a string `to`.
+     * Without it or a door the anchor is followed as any anchor is. React-only.
      */
     onNavigate?: LinkNavigate;
 };
@@ -49,11 +49,13 @@ const SEPARATOR = 'inline-flex shrink-0 text-muted-foreground opacity-60';
  * `aria-current="page"`, and its `to` is ignored. The separators are decoration and are hidden
  * from assistive technology. An empty list renders nothing at all.
  *
- * A crumb with `to` is a plain anchor handed `href`: this package knows no router, where the Vue
- * crumb is handed to the application's registered `RouterLink`. An application routes through
- * `onNavigate`, which is called with the destination and the press for a primary press without
- * modifier keys on a link with no `target` other than `_self`; it cancels the event and routes.
- * A crumb with no `to` is drawn as plain text in the link's look and takes no tab stop.
+ * A crumb with `to` is a link through the application's link door (`LinkDoorProvider`): the
+ * door's component, or a plain anchor whose press the door's `navigate` routes; with no door, a
+ * plain anchor handed `href`. `to` may be a route object. An application may also route through
+ * `onNavigate`, which is called with a string destination and the press for a primary press
+ * without modifier keys on a link with no `target` other than `_self`; it cancels the event and
+ * routes, and it overrides the door. A crumb with no `to`, or with a route object no link can be
+ * drawn for, is drawn as plain text in the link's look and takes no tab stop.
  *
  * FOLDING. `maxItems` keeps at most that many entries visible: the first, a "…" button and the
  * last `maxItems - 1` (values under 2 count as 2). The width folds as well: when the full trail
@@ -88,6 +90,7 @@ export function Breadcrumbs({
     ...rest
 }: BreadcrumbsProps) {
     const labels = useUiLabels();
+    const linkDoor = useLinkDoor();
     const sig = trailKey(items);
 
     const nav = useRef<HTMLElement | null>(null);
@@ -154,27 +157,18 @@ export function Breadcrumbs({
 
     if (items.length === 0) return null;
 
-    /** Hands a press to the application, as `NavItem` does: after nothing cancelled it. */
-    function route(to: string, event: MouseEvent<HTMLAnchorElement>): boolean {
-        if (!onNavigate || event.defaultPrevented || !followsInPlace(event)) return false;
-        onNavigate(to, event);
-        return true;
-    }
-
-    function press(to: string) {
-        return (event: MouseEvent<HTMLAnchorElement>) => {
-            route(to, event);
-        };
-    }
+    /** A crumb's link: the door's, or `onNavigate`'s plain anchor, or `null` for plain text. */
+    const crumbLink = (index: number): DrawnLink | null =>
+        linkDoor(items[index]?.to, { onNavigate, addressOnly: true });
 
     /**
-     * A menu row's press. `onNavigate` cancels the event, and the library skips its own select on
-     * a cancelled click, so a routed row closes the menu itself; the panel's close returns the
-     * focus to the "…" button, as a row the library selects does.
+     * A menu row's press. `onNavigate` or the door's `navigate` cancels the event, and the library
+     * skips its own select on a cancelled click, so a routed row closes the menu itself; the
+     * panel's close returns the focus to the "…" button, as a row the library selects does.
      */
-    function rowPress(to: string) {
+    function rowPress(link: DrawnLink) {
         return (event: MouseEvent<HTMLAnchorElement>) => {
-            if (route(to, event) && event.defaultPrevented) setMenuOpen(false);
+            if (link.follow(event) && event.defaultPrevented) setMenuOpen(false);
         };
     }
 
@@ -191,10 +185,18 @@ export function Breadcrumbs({
                 {parts.map((part, at) => {
                     if (part.kind === 'crumb') {
                         const item = items[part.index]!;
-                        const Tag = item.to ? 'a' : 'span';
+                        const drawn = crumbLink(part.index);
+                        const Tag = drawn === null ? 'span' : drawn.as;
                         const link = (
                             <Tag
-                                {...(item.to ? { href: item.to, onClick: press(item.to) } : {})}
+                                {...(drawn === null
+                                    ? {}
+                                    : {
+                                          ...drawn.props,
+                                          onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+                                              drawn.follow(event);
+                                          },
+                                      })}
                                 data-slot="breadcrumbs-link"
                                 className={cn(LINK)}
                             >
@@ -251,11 +253,13 @@ export function Breadcrumbs({
                                     <MenuContent align="start">
                                         {part.folded.map((index) => {
                                             const item = items[index]!;
-                                            return item.to ? (
+                                            const drawn = crumbLink(index);
+                                            const Row = drawn?.as ?? 'a';
+                                            return drawn !== null ? (
                                                 <MenuItem key={index} asChild>
-                                                    <a href={item.to} onClick={rowPress(item.to)}>
+                                                    <Row {...drawn.props} onClick={rowPress(drawn)}>
                                                         {item.label}
-                                                    </a>
+                                                    </Row>
                                                 </MenuItem>
                                             ) : (
                                                 <MenuItem key={index}>{item.label}</MenuItem>

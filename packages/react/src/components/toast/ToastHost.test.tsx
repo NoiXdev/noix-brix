@@ -338,9 +338,10 @@ describe('ToastHost', () => {
         expect(document.body.textContent).toContain('No label');
     });
 
-    // No router here: a `to` that is not a string has no address, so the anchor gets none,
-    // rather than an `href` of "[object Object]". Its label is still drawn and still dismisses.
-    it('draws a link whose target is not a string with its label and no href', () => {
+    // A route object with no link door has no address and nothing to draw it with, so no link is
+    // drawn at all (the owner's rule for every link family), rather than an anchor with no `href`
+    // or an `href` of "[object Object]". The toast itself is still drawn and still closes.
+    it('draws no link for a route object when no link door is given', () => {
         render(<ToastHost />);
         raise(() => {
             toast.success('Job opened', {
@@ -349,13 +350,9 @@ describe('ToastHost', () => {
             });
         });
 
-        const link = at('toast-link')!;
-        expect(link.tagName).toBe('A');
-        expect(link.textContent).toBe('To the job →');
-        expect(link.hasAttribute('href')).toBe(false);
-
-        fireEvent.click(link);
-        expect(document.body.textContent).not.toContain('Job opened');
+        expect(at('toast-link')).toBeNull();
+        expect(document.body.textContent).toContain('Job opened');
+        expect(document.body.textContent).not.toContain('To the job →');
     });
 
     it('stacks the newest on top', () => {

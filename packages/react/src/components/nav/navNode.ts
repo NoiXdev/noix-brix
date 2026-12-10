@@ -1,3 +1,4 @@
+import type { LinkTarget } from '@noix-dev/brix-core';
 import type { ReactNode } from 'react';
 
 /**
@@ -12,7 +13,8 @@ export type NavNode =
     | { section: string; accent?: string; children: NavNode[] }
     | {
           label: string;
-          to?: string;
+          /** The row's destination, a path or a route object, drawn through the link door. */
+          to?: LinkTarget;
           icon?: ReactNode;
           children?: NavNode[];
           /** What waits behind a row: drawn at its end. A group's own count is not drawn. */

@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
-import { formatLabel, formatTimerElapsed, timerElapsedMs } from '@noix-dev/brix-core';
+import {
+    formatLabel,
+    formatTimerElapsed,
+    timerElapsedMs,
+    type LinkTarget,
+} from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import { useListened } from '../../lib/listened';
 import { useLinkDoor } from '../../lib/routerLink';
@@ -65,8 +70,12 @@ const props = withDefaults(
         elapsed?: number;
         /** What is tracked, in the chip and in its name: "Job #1042". */
         label?: string;
-        /** Makes the label a link to this destination. */
-        to?: string;
+        /**
+         * Makes the label a link to this destination, a path or a route object, drawn through the
+         * application's link door (`createLinkDoor`), else its registered `RouterLink`, else an
+         * anchor. A route object no link can be drawn for leaves the label plain text.
+         */
+        to?: LinkTarget;
         /** `seconds` prints `h:mm:ss`, `minutes` prints `h:mm`. */
         precision?: 'seconds' | 'minutes';
         class?: HTMLAttributes['class'];
@@ -212,8 +221,13 @@ const controls = () => ({
 });
 const hasControls = () => controls().toggle || controls().stop;
 
-const labelTag = () => (props.to ? door(props.to).is : 'span');
-const labelBind = () => (props.to ? door(props.to).bind : {});
+/** The label's link, or `null` for plain text. */
+const labelLink = () => door(props.to);
+const labelTag = () => labelLink()?.is ?? 'span';
+const labelBind = () => {
+    const link = labelLink();
+    return link === null ? {} : { ...link.bind, ...link.on };
+};
 
 const ROOT = 'inline-flex max-w-full';
 const CHIP =
@@ -275,7 +289,7 @@ const ICON = 'size-3';
                 v-if="props.label"
                 v-bind="labelBind()"
                 data-slot="timer-chip-label"
-                :class="cn(LABEL, props.to ? LINK : undefined)"
+                :class="cn(LABEL, labelLink() ? LINK : undefined)"
                 >{{ props.label }}</component
             >
             <span v-if="hasControls()" data-slot="timer-chip-controls" :class="CONTROLS">

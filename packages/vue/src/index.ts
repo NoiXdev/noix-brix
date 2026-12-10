@@ -313,4 +313,11 @@ export {
 export { cn } from './lib/cn';
 export { useBreakpoint } from './lib/useBreakpoint';
 export { createUiLabels, provideUiLabels, useUiLabels } from './labels';
+export {
+    createLinkDoor,
+    provideLinkDoor,
+    type LinkAddressProp,
+    type LinkDoor,
+    type LinkTarget,
+} from './linkDoor';
 export { useToasts } from './toasts';

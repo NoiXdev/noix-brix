@@ -8,6 +8,7 @@ import { PINNED_CELL_HOVER_WASH, PINNED_CELL_SELECTED_WASH } from './pinned';
 import RowActions from '../row-actions/RowActions.vue';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
 import SortableHead from './SortableHead.vue';
+import { createLinkDoor } from '../../linkDoor';
 
 const mounted: VueWrapper[] = [];
 
@@ -2286,6 +2287,34 @@ describe('DataTable stage 3', () => {
             await flushPromises();
             expect(wrapper.findAll('[data-slot="tooltip-name"]')).toHaveLength(1);
             vi.restoreAllMocks();
+        });
+
+        // Fails if: a row link ignores the application's link door.
+        it('draws a row link through the link door', async () => {
+            const navigate = vi.fn();
+            const wrapper = mount(DataTable, {
+                attachTo: document.body,
+                props: {
+                    columns: jobColumns,
+                    rows: jobs,
+                    rowKey: (row: unknown) => (row as Job).id,
+                    sort: null,
+                    rowHref: (row: unknown) => `/jobs/${(row as Job).id}`,
+                },
+                slots: jobSlots as never,
+                global: {
+                    components: { RouterLink },
+                    plugins: [createLinkDoor({ navigate, href: (to) => `/bench${String(to)}` })],
+                },
+            });
+            mounted.push(wrapper);
+            await flushPromises();
+            const anchor = bodyRow(wrapper).querySelector('a[data-slot="data-table-row-link"]')!;
+            expect(anchor.getAttribute('href')).toBe(`/bench/jobs/${jobs[0]!.id}`);
+            const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+            anchor.dispatchEvent(event);
+            expect(navigate).toHaveBeenCalledWith(`/jobs/${jobs[0]!.id}`, event);
+            expect(push).not.toHaveBeenCalled();
         });
 
         // Fails if: a truncated link column adds a second tab stop beside its anchor, or the

@@ -44,7 +44,7 @@ function draw(
 ): VueWrapper {
     const wrapper = mount(component as never, {
         attachTo: document.body,
-        props,
+        props: props as never,
         slots: slots as never,
         global: {
             components: routed ? { RouterLink } : {},
@@ -131,7 +131,7 @@ describe('the link markup with no door', () => {
                 links(
                     draw(TimerChip, routed, {
                         state: 'paused',
-                        elapsedMs: 60_000,
+                        elapsed: 60_000,
                         label: 'Job #1042',
                         to: '/jobs/1042',
                     }),
@@ -201,6 +201,9 @@ describe('the link markup with no door', () => {
         `);
     });
 
+    // The one deliberate change: with no router the toast drew a dead `<routerlink>` element (the
+    // name a missing component resolves to) and warned; it draws a plain anchor now, as the other
+    // families always did.
     it('ToastHost', async () => {
         expect(
             await both(async (routed) => {
@@ -213,7 +216,7 @@ describe('the link markup with no door', () => {
             }),
         ).toMatchInlineSnapshot(`
           {
-            "plain": "<routerlink to="/jobs/7" data-testid="toast-link" class="text-primary focus-visible:ring-ring focus-visible:ring-offset-background mt-1 block rounded-sm text-xs font-bold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2">To the job</routerlink>",
+            "plain": "<a href="/jobs/7" data-testid="toast-link" class="text-primary focus-visible:ring-ring focus-visible:ring-offset-background mt-1 block rounded-sm text-xs font-bold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2">To the job</a>",
             "routed": "<a href="#router/jobs/7" data-router="" data-testid="toast-link" class="text-primary focus-visible:ring-ring focus-visible:ring-offset-background mt-1 block rounded-sm text-xs font-bold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2">To the job</a>",
           }
         `);

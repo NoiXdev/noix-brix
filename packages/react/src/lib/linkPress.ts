@@ -1,9 +1,11 @@
+import { isInAppPath } from '@noix-dev/brix-core';
 import type { MouseEvent } from 'react';
 
 /**
  * What a link family hands a primary press to, so an application can route it. The press is
- * cancelled by the caller, which then routes. React-only: the Vue families hand their link to the
- * application's registered `RouterLink` instead.
+ * cancelled by the caller, which then routes. React-only, and an override: a family that is given
+ * it routes a string destination through it rather than through the application's link door
+ * (`LinkDoorProvider`), which both packages share.
  */
 export type LinkNavigate = (to: string, event: MouseEvent<HTMLAnchorElement>) => void;
 
@@ -23,20 +25,13 @@ export function followsInPlace(event: MouseEvent<HTMLElement>): boolean {
 }
 
 /**
- * True for a path inside the application: one leading `/` and not two, which would name another
- * host. Only such a path is a router's to follow.
- */
-export function isInAppPath(href: string): boolean {
-    return href.startsWith('/') && !href.startsWith('//');
-}
-
-/**
  * The press on an anchor whose destination is data that the application may route: one that
  * `followsInPlace`, on an anchor with no `download` attribute, to an in-app path. A part calls
  * `onNavigate(href, event)` only when this is true and nothing prevented the event's default; the
  * consumer's `onNavigate` cancels the event and routes. Anything else (an absolute address, a new
- * tab, a download, a modified press) is the browser's. This is the one function a later
- * package-wide door replaces.
+ * tab, a download, a modified press) is the browser's. The link door (`lib/linkDoor.ts`) asks it
+ * for a family's `onNavigate`; the door's own `navigate` takes the same rule from core's
+ * `planLink`.
  *
  * Private to the package: it is in no barrel and no `exports` entry.
  */

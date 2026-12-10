@@ -1,10 +1,11 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
+import type { ComponentProps, ElementType, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
-import { routesInApp, type LinkNavigate } from '../../lib/linkPress';
+import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
+import type { LinkNavigate } from '../../lib/linkPress';
 import { Checkbox } from '../checkbox';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
 import type { RowMenuAction } from '../row-actions/rowAction';
@@ -202,7 +203,8 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     treeIndentLimit?: number;
     /**
      * Called for a plain press on a row link or a menu's link row whose destination is an in-app
-     * path; the consumer cancels the event and routes. Not given, the browser follows the link.
+     * path; the consumer cancels the event and routes. It overrides the application's link door
+     * (`LinkDoorProvider`). Given neither, the browser follows the link.
      */
     onNavigate?: LinkNavigate;
     /**
@@ -252,15 +254,17 @@ function cutTextOf(el: HTMLElement): string | null {
  */
 function CutCell({
     children,
-    href,
+    link,
     linkLabel,
     onLinkClick,
 }: {
     children: ReactNode;
-    href: string | undefined;
+    /** The row's link, through the link door, or `null` for a cell with no link. */
+    link: DrawnLink | null;
     linkLabel: string | undefined;
     onLinkClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
+    const Link = link?.as ?? 'a';
     const [el, setEl] = useState<HTMLElement | null>(null);
     const [cut, setCut] = useState<string | null>(null);
     const ref = useCallback((node: HTMLElement | null) => setEl(node), []);
@@ -282,23 +286,21 @@ function CutCell({
     return (
         <Tooltip
             as={
-                cut !== null && (href === undefined || linkLabel === undefined)
-                    ? 'label'
-                    : 'description'
+                cut !== null && (link === null || linkLabel === undefined) ? 'label' : 'description'
             }
             disabled={cut === null}
             trigger={
-                href !== undefined ? (
-                    <a
+                link !== null ? (
+                    <Link
+                        {...link.props}
                         ref={ref}
-                        href={href}
                         data-slot="data-table-row-link"
                         aria-label={linkLabel}
                         className={cn(ROW_LINK, CELL_TEXT)}
                         onClick={onLinkClick}
                     >
                         {children}
-                    </a>
+                    </Link>
                 ) : (
                     <span
                         ref={ref}
@@ -500,9 +502,9 @@ class RowTargets<T> {
  *
  * ROWS THAT ARE LINKS (`rowHref`). A row whose `rowHref` gives a destination wraps the content of
  * its link column (`rowLinkColumn`, else the first drawn column) in one real anchor,
- * `data-slot="data-table-row-link"`. A plain primary press on an in-app path calls `onNavigate`,
- * which cancels the event and routes; anything else, and every press without `onNavigate`, is the
- * browser's. The anchor takes the cell's ink and draws the breadcrumbs link's underline and focus
+ * `data-slot="data-table-row-link"`, drawn by the application's link door for an in-app path. A
+ * plain primary press on an in-app path calls `onNavigate`, else the door's `navigate`, which
+ * cancels the event and routes; anything else, and every press with neither, is the browser's. The anchor takes the cell's ink and draws the breadcrumbs link's underline and focus
  * ring; `rowLinkLabel` writes an `aria-label`, which must begin with the visible text (WCAG
  * 2.5.3). With `rowActivatable`, a plain primary press on the row's plain cells and Enter on the
  * row follow the link through that anchor (`click()`), and `onRowActivate` is not called for that
@@ -711,6 +713,7 @@ export function DataTable<T>({
     ...rest
 }: DataTableProps<T>) {
     const labels = useUiLabels();
+    const linkDoor = useLinkDoor();
     // One scope per table instance, so the same key in two tables does not share a panel id.
     const tableScope = useId();
     const rootEl = useRef<HTMLDivElement | null>(null);
@@ -1170,12 +1173,20 @@ export function DataTable<T>({
         return column.key === linkColumnKey ? linkOf(row) : undefined;
     }
 
+    /**
+     * A row's link through the link door: only an in-app path is routed, by `onNavigate` or the
+     * door. An empty address was always drawn as an anchor with an empty `href`, and still is.
+     */
+    function rowLink(href: string | undefined): DrawnLink | null {
+        if (href === undefined) return null;
+        if (href === '') return { as: 'a', props: { href }, follow: () => false };
+        return linkDoor(href, { onNavigate, pathOnly: true, addressOnly: true });
+    }
+
     // A plain press on an in-app link is the consumer's to route; anything else is the browser's.
-    function linkPress(href: string) {
+    function linkPress(link: DrawnLink | null) {
         return (event: MouseEvent<HTMLAnchorElement>): void => {
-            if (onNavigate !== undefined && !event.defaultPrevented && routesInApp(event, href)) {
-                onNavigate(href, event);
-            }
+            link?.follow(event);
         };
     }
 
@@ -1690,6 +1701,8 @@ export function DataTable<T>({
                                                             {visibleColumns.map((column, at) => {
                                                                 const first = at === 0;
                                                                 const href = linkIn(row, column);
+                                                                const RowLink: ElementType =
+                                                                    rowLink(href)?.as ?? 'a';
                                                                 const content = cells?.[
                                                                     column.key
                                                                 ]?.({
@@ -1713,12 +1726,16 @@ export function DataTable<T>({
                                                                             first,
                                                                             column.truncate ? (
                                                                                 <CutCell
-                                                                                    href={href}
+                                                                                    link={rowLink(
+                                                                                        href,
+                                                                                    )}
                                                                                     linkLabel={rowLinkLabel?.(
                                                                                         row,
                                                                                     )}
                                                                                     onLinkClick={linkPress(
-                                                                                        href ?? '',
+                                                                                        rowLink(
+                                                                                            href,
+                                                                                        ),
                                                                                     )}
                                                                                 >
                                                                                     {pathRun(
@@ -1729,8 +1746,10 @@ export function DataTable<T>({
                                                                                 </CutCell>
                                                                             ) : href !==
                                                                               undefined ? (
-                                                                                <a
-                                                                                    href={href}
+                                                                                <RowLink
+                                                                                    {...rowLink(
+                                                                                        href,
+                                                                                    )?.props}
                                                                                     data-slot="data-table-row-link"
                                                                                     aria-label={rowLinkLabel?.(
                                                                                         row,
@@ -1739,7 +1758,9 @@ export function DataTable<T>({
                                                                                         ROW_LINK
                                                                                     }
                                                                                     onClick={linkPress(
-                                                                                        href,
+                                                                                        rowLink(
+                                                                                            href,
+                                                                                        ),
                                                                                     )}
                                                                                 >
                                                                                     {pathRun(
@@ -1747,7 +1768,7 @@ export function DataTable<T>({
                                                                                         first,
                                                                                         content,
                                                                                     )}
-                                                                                </a>
+                                                                                </RowLink>
                                                                             ) : (
                                                                                 pathRun(
                                                                                     row,
