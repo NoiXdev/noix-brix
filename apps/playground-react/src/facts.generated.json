@@ -41,6 +41,18 @@
     "source": "brix",
     "tests": 1
   },
+  "blocking-screen": {
+    "composes": {
+      "icon": { "deps": [], "files": 68, "fixed": 0, "lines": 2194, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 3,
+    "fixed": 1,
+    "lines": 714,
+    "roles": 14,
+    "source": "brix",
+    "tests": 1
+  },
   "board": {
     "composes": {
       "icon": { "deps": [], "files": 68, "fixed": 0, "lines": 2194, "roles": 0, "tests": 1 }
@@ -407,10 +419,10 @@
   },
   "frames": {
     "composes": {},
-    "deps": ["@noix-dev/brix-core"],
+    "deps": [],
     "files": 7,
     "fixed": 0,
-    "lines": 1489,
+    "lines": 1561,
     "roles": 6,
     "source": "brix",
     "tests": 3
@@ -833,7 +845,7 @@
     "deps": ["radix-ui"],
     "files": 6,
     "fixed": 0,
-    "lines": 1119,
+    "lines": 1120,
     "roles": 13,
     "source": "brix",
     "tests": 2

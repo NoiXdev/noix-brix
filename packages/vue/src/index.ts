@@ -29,6 +29,7 @@ export {
     type BoardMove,
     type BoardMoveAnswer,
 } from './components/board';
+export { BlockingScreen } from './components/blocking-screen';
 export { BuildStamp } from './components/build-stamp';
 export { StatusDot, type StatusDotTone } from './components/status-dot';
 export { Button, buttonVariants, type ButtonVariants } from './components/button';

@@ -190,6 +190,7 @@ export type { SearchSelectOption } from './components/search-select';
 export { MultiSelect } from './components/multi-select';
 export type { MultiSelectOption } from './components/multi-select';
 export { TagInput } from './components/tag-input';
+export { BlockingScreen } from './components/blocking-screen';
 export { BuildStamp } from './components/build-stamp';
 export { StatusDot, type StatusDotTone } from './components/status-dot';
 export { RecordAvatar } from './components/record-avatar';

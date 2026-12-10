@@ -159,6 +159,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Status dot', 'status-dot'),
             shipped('Update notice', 'update-notice'),
             shipped('Autofill', 'autofill'),
+            shipped('Blocking screen', 'blocking-screen'),
         ],
     },
     {

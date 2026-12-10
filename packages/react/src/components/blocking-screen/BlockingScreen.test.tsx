@@ -1,0 +1,273 @@
+import { act, cleanup, render } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stateToneClasses } from '../badge';
+import { BlockingScreen } from './BlockingScreen';
+
+const ROOT = '[data-slot="blocking-screen"]';
+const ANNOUNCE = '[data-slot="blocking-screen-announce"]';
+/** One path each glyph draws and the others do not. */
+const WIFI_OFF = 'M8.5 16.429';
+const INFO = 'M12 16v-4';
+
+type Props = ComponentProps<typeof BlockingScreen>;
+const at = (selector: string) => document.querySelector<HTMLElement>(selector);
+const classes = (selector: string) => [...at(selector)!.classList];
+
+afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+});
+
+describe('BlockingScreen, the page form', () => {
+    const page = (props: Partial<Props> = {}) =>
+        render(<BlockingScreen title="Back shortly" {...props} />);
+
+    it('renders a main with an h1', () => {
+        page({
+            message: 'The booking system is being serviced.',
+            status: 'Expected back at 14:00',
+        });
+        const root = at(ROOT)!;
+        expect(root.tagName).toBe('MAIN');
+        expect(root.dataset.mode).toBe('page');
+        expect(root.hasAttribute('role')).toBe(false);
+        expect(classes(ROOT)).toEqual(
+            'bg-background grid min-h-svh place-items-center content-center p-6 text-center'.split(
+                ' ',
+            ),
+        );
+        expect(classes('[data-slot="blocking-screen-content"]')).toEqual(
+            'grid max-w-[44ch] justify-items-center gap-2'.split(' '),
+        );
+        const title = at('[data-slot="blocking-screen-title"]')!;
+        expect(title.tagName).toBe('H1');
+        expect(title.textContent).toBe('Back shortly');
+        expect([...title.classList]).toEqual('text-foreground text-[22px] font-bold'.split(' '));
+        expect(classes('[data-slot="blocking-screen-message"]')).toEqual(
+            'text-muted-foreground mt-1.5 text-sm'.split(' '),
+        );
+        const status = at('[data-slot="blocking-screen-status"]')!;
+        expect(status.textContent).toBe('Expected back at 14:00');
+        expect([...status.classList]).toEqual(
+            'text-muted-foreground mt-3.5 text-[12.5px] tabular-nums'.split(' '),
+        );
+        expect(status.hasAttribute('role')).toBe(false);
+        expect(status.hasAttribute('aria-live')).toBe(false);
+    });
+
+    it('takes another element and another heading level', () => {
+        page({ as: 'div', titleAs: 'h2' });
+        expect(at(ROOT)!.tagName).toBe('DIV');
+        expect(at('[data-slot="blocking-screen-title"]')!.tagName).toBe('H2');
+    });
+
+    it('draws no message, status or action it is not given', () => {
+        page();
+        for (const part of ['message', 'status', 'action', 'logo']) {
+            expect(at(`[data-slot="blocking-screen-${part}"]`)).toBeNull();
+        }
+    });
+
+    it('draws the tile in its tone, info by default', () => {
+        const tile = (tone?: Props['tone']) => {
+            const view = page(tone ? { tone } : {});
+            const element = at('[data-slot="blocking-screen-tile"]')!;
+            const found = { classes: [...element.classList], html: element.innerHTML };
+            view.unmount();
+            return found;
+        };
+        const base = 'mb-1 grid size-11 place-items-center rounded-xl [&_svg]:size-5'.split(' ');
+
+        const info = tile();
+        expect(info.classes).toEqual([...base, ...stateToneClasses.info.split(' ')]);
+        expect(info.html).toContain(INFO);
+        const warning = tile('warning');
+        expect(warning.classes).toEqual([...base, ...stateToneClasses.warning.split(' ')]);
+        expect(warning.html).toContain(WIFI_OFF);
+        const neutral = tile('neutral');
+        expect(neutral.classes).toEqual([...base, ...stateToneClasses.neutral.split(' ')]);
+        expect(neutral.html).not.toContain('animate-');
+    });
+
+    it('draws the logo instead of the tile', () => {
+        page({ logo: <img src="/logo.svg" alt="Spoke & Chain" /> });
+        expect(at('[data-slot="blocking-screen-tile"]')).toBeNull();
+        const logo = at('[data-slot="blocking-screen-logo"]')!;
+        expect([...logo.classList]).toEqual(
+            'text-foreground font-heading mb-3.5 flex items-center gap-2 text-[17px] font-extrabold [&_img]:max-h-10'.split(
+                ' ',
+            ),
+        );
+        expect(logo.querySelector('img')).not.toBeNull();
+        expect(logo.nextElementSibling?.getAttribute('data-slot')).toBe('blocking-screen-title');
+    });
+
+    it('replaces the action with the spinner while busy', () => {
+        const action = <button type="button">Try now</button>;
+        const view = page({ action });
+        const actionPart = () => at('[data-slot="blocking-screen-action"]')!;
+        expect([...actionPart().classList]).toEqual('mt-2.5 flex gap-2'.split(' '));
+        expect(actionPart().querySelector('button')?.textContent).toBe('Try now');
+        expect(actionPart().querySelector('[data-slot="spinner"]')).toBeNull();
+
+        view.rerender(<BlockingScreen title="Back shortly" action={action} busy />);
+        expect(actionPart().querySelector('button')).toBeNull();
+        const spinner = actionPart().querySelector('[data-slot="spinner"]')!;
+        expect([...spinner.classList]).toContain('size-7');
+        expect([...spinner.classList]).toContain('text-primary');
+        expect([...spinner.classList]).not.toContain('size-4');
+        expect(spinner.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('draws the spinner while busy without an action', () => {
+        page({ busy: true });
+        expect(at('[data-slot="blocking-screen-action"] [data-slot="spinner"]')).not.toBeNull();
+    });
+
+    it('announces through a status that exists first', () => {
+        const view = page();
+        const region = () => at(ANNOUNCE)!;
+        expect(region().getAttribute('role')).toBe('status');
+        expect(region().getAttribute('aria-live')).toBe('polite');
+        expect([...region().classList]).toEqual(['sr-only']);
+        expect(region().textContent).toBe('');
+        expect(at(ROOT)!.previousElementSibling).toBe(region());
+
+        view.rerender(<BlockingScreen title="Back shortly" announce="Reconnecting…" />);
+        expect(region().textContent).toBe('Reconnecting…');
+    });
+
+    it('keeps a consumer class and attributes on the root', () => {
+        page({ className: 'min-h-0', id: 'maintenance' });
+        expect(at(ROOT)!.id).toBe('maintenance');
+        expect(classes(ROOT)).toContain('min-h-0');
+        expect(classes(ROOT)).not.toContain('min-h-svh');
+    });
+
+    it('takes no hold on the page', () => {
+        const app = document.createElement('div');
+        document.body.append(app);
+        render(<BlockingScreen title="Back shortly" />, { container: app });
+        expect(app.hasAttribute('inert')).toBe(false);
+    });
+});
+
+describe('BlockingScreen, the overlay form', () => {
+    const overlay = (props: Partial<Props> = {}, withAction = true) => {
+        const app = document.createElement('div');
+        app.id = 'app';
+        app.innerHTML = '<button id="opener" type="button">Save job</button>';
+        document.body.append(app);
+        at('#opener')!.focus();
+        const host = document.createElement('div');
+        app.append(host);
+        const element = (next: Partial<Props>) => (
+            <BlockingScreen
+                mode="overlay"
+                title="Connection lost"
+                message="The workshop server cannot be reached."
+                action={withAction ? <button type="button">Try now</button> : undefined}
+                {...props}
+                {...next}
+            />
+        );
+        const view = render(element({}), { container: host });
+        return { ...view, update: (next: Partial<Props>) => view.rerender(element(next)) };
+    };
+
+    it('covers the page on layer 70 as an alertdialog', () => {
+        overlay({ status: 'Trying again in 12 s' });
+        const root = at(ROOT)!;
+        expect(root.parentElement?.parentElement).toBe(document.body);
+        expect(root.dataset.mode).toBe('overlay');
+        expect([...root.classList]).toEqual(
+            'fixed inset-0 z-70 grid place-items-center p-5'.split(' '),
+        );
+        expect(classes('[data-slot="blocking-screen-scrim"]')).toEqual(
+            'absolute inset-0 bg-black/55 backdrop-blur-[3px]'.split(' '),
+        );
+        const panel = at('[data-slot="blocking-screen-content"]')!;
+        expect(panel.getAttribute('role')).toBe('alertdialog');
+        expect(panel.getAttribute('aria-modal')).toBe('true');
+        expect(panel.getAttribute('tabindex')).toBe('-1');
+        expect([...panel.classList]).toEqual(
+            'bg-popover text-popover-foreground ring-foreground/10 relative grid w-[380px] max-w-full justify-items-center gap-2 rounded-2xl px-6 pt-7 pb-6 text-center shadow-xl ring-1 focus:outline-none'.split(
+                ' ',
+            ),
+        );
+        const title = at('[data-slot="blocking-screen-title"]')!;
+        expect(title.tagName).toBe('H2');
+        expect([...title.classList]).toEqual(['text-[17px]', 'font-bold']);
+        expect(panel.getAttribute('aria-labelledby')).toBe(title.id);
+        const message = at('[data-slot="blocking-screen-message"]')!;
+        expect(panel.getAttribute('aria-describedby')).toBe(message.id);
+        expect([...message.classList]).toEqual(
+            'text-muted-foreground max-w-[36ch] text-[13.5px]'.split(' '),
+        );
+        expect(classes('[data-slot="blocking-screen-status"]')).toEqual(
+            'text-muted-foreground text-[12.5px] tabular-nums'.split(' '),
+        );
+    });
+
+    it('holds the page inert and the focus inside, and gives both back', () => {
+        const view = overlay();
+        expect(at('#app')!.hasAttribute('inert')).toBe(true);
+        expect(at(ANNOUNCE)!.closest('[inert]')).toBeNull();
+        expect(document.activeElement?.textContent).toBe('Try now');
+
+        view.unmount();
+        expect(at('#app')!.hasAttribute('inert')).toBe(false);
+        expect(document.activeElement?.id).toBe('opener');
+    });
+
+    it('focuses the panel when there is no action', () => {
+        overlay({}, false);
+        expect(document.activeElement).toBe(at('[data-slot="blocking-screen-content"]'));
+    });
+
+    it('takes Escape from a dialog under it', () => {
+        const underneath = vi.fn();
+        document.addEventListener('keydown', underneath, { capture: true });
+        overlay();
+        document.activeElement!.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        expect(underneath).not.toHaveBeenCalled();
+        document.removeEventListener('keydown', underneath, { capture: true });
+    });
+
+    it('runs the action’s own handler inside the hold', () => {
+        const onClick = vi.fn();
+        overlay({
+            action: (
+                <button type="button" onClick={onClick}>
+                    Try now
+                </button>
+            ),
+        });
+        act(() => (document.activeElement as HTMLElement).click());
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('moves the focus to the panel while busy, and back to the action after', () => {
+        const view = overlay();
+        view.update({ busy: true });
+        expect(document.activeElement).toBe(at('[data-slot="blocking-screen-content"]'));
+        view.update({ busy: false });
+        expect(document.activeElement?.textContent).toBe('Try now');
+    });
+
+    it('keeps the status after it lifts', () => {
+        const view = overlay({ announce: 'Reconnecting…' });
+        const region = at(ANNOUNCE)!;
+        expect(region.closest('#app')).toBeNull();
+
+        view.update({ open: false, announce: 'Connected' });
+        expect(at(ROOT)).toBeNull();
+        expect(at(ANNOUNCE)).toBe(region);
+        expect(region.textContent).toBe('Connected');
+        expect(at('#app')!.hasAttribute('inert')).toBe(false);
+        expect(document.activeElement?.id).toBe('opener');
+    });
+});

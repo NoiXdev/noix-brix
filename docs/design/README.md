@@ -759,6 +759,28 @@ centred bar's `sticky top-0 z-30`, the same rung, and its navigation region stic
 (1024px and 1152px) and `FrameCentred`'s `page` step (1024px) are widths the spec fixed (67.3,
 67.4), not figures from a record; no approved mockup draws them.
 
+A frame follows the reader's content-width preference only when it asks to:
+`contentWidth="preference"`, a fourth value of the existing prop. That value draws the box always,
+capped at 1152px only under `[data-brix-content-width='boxed']` on the root, so a flip of the
+preference changes no element (the fix wave of 2026-12-10; the branch's first build added and
+removed the box, remounting the content). **`preference` adds one element between the region and
+the slot** (`frame-content-box`): a selector written against the region's children, or the
+region's `firstElementChild`, meets the box. The box is a one-column grid at least as tall as the
+region (`grid min-h-full grid-cols-1`), so a slot root with `h-full` still fills the region; this
+is the CSS rule, not a browser reading. A frame without the prop, or given `full`, `page` or
+`boxed`, renders the markup it rendered before the axis existed, byte for byte (pinned in both
+packages against BASE's markup), so no existing consumer's tree changes.
+
+The spec (C45.6) has the frame follow the preference with no prop at all; the second fix wave of
+2026-12-10 made it an explicit value instead, so that the default tree stays what it was. Which
+of the two ships is the owner's.
+
+**Release note, for a consumer who turns the content width on.** `appearanceBootScript({ …,
+contentWidth: true })` is a different string from the script without the option, so a CSP that
+allows the script by hash needs the new `'sha256-…'` of the exact text, computed from their own
+options. Pass the same `contentWidth: true` to `initAppearance`, or the bundle does not re-apply
+what the script applied. Without the option both are what they were.
+
 ## `wave-3-centred-widths.html` — the record the column's three steps were approved from
 
 `wave-3-layout.html` fixes one centred column width, 560px (`:522`, `.centred .main`), and contains
@@ -3902,3 +3924,70 @@ reading while typing, as OD15 proposes: the number is the number.
   nothing on a blur, as every untouched field does.
 - **Minor digits are ISO 4217's** (fix wave): HUF writes `15.000,00`, where `Intl` alone writes
   `15.000`; `fractionDigits` overrides per field.
+
+## Blocking screen (`stage-3c-page-and-shell.html`, "Blocking screens")
+
+Shipped in both packages as the page draws it, in both forms (the owner's decisions of 2026-12-09:
+overlay A, the page as B's form, the rung at 70). `mode="page"` (the default) is `.x-full`: a `main`
+on `--background`, `min-h-svh`, the content centred with no gap between its parts (each joint is
+the part's own margin, as `.x-full` draws it: 8px under the tile, the message 6px under the title
+and capped at `44ch` at its own 14px, the status line 14px under it, the action 14px under that),
+the title an `h1` at 22px and 700, the message 14px and the status line 12.5px with tabular
+figures, both `--muted-foreground`. `mode="overlay"` is `.x-blk` over `.x-scrim.strong` with `.x-pnl.x-blkc`:
+`fixed inset-0 z-70`, a `bg-black/55` scrim with a 3px blur, and the dialog's panel look
+(`--popover`, the `--foreground/10` ring, `rounded-2xl`, `shadow-xl`) at 380px, the title an `h2`
+at 17px, the message 13.5px at `max-w-[36ch]`. Both draw the 44px tile (`.x-mark`) in
+`stateToneClasses[tone]` with WifiOff (warning) or Info (info, the default), or, for the neutral
+tile, `--muted` under a still LoaderCircle in `--muted-foreground`, as the page draws the
+reconnecting tile; or the `logo` slot in its place (`.x-logo`, an image capped at 40px).
+`statusSpinner` draws the shipped `Spinner` at 14px (`size="sm"`) in `text-primary` before the
+status line, as the page draws it beside "Trying again in 12 s". `busy` keeps the action mounted
+(the caller's `Button` takes `loading`), and draws the shipped `Spinner` at 28px in `text-primary`
+only where there is no action.
+
+The overlay is an `alertdialog`, `aria-modal`, named by the title and described by the message,
+with no close button and no Escape. Core's `blockDocument` holds the page: every other child of
+the body `inert` (and any that arrives later), Escape taken in the capture phase on `window`, Tab
+wrapped inside the panel, focus on the action or the panel once, when it is put up, and back to
+where it was on lifting (without scrolling). Nothing the caller changes while it is up moves the
+focus, so an automatic probe does not have the alertdialog read again; a focus that left the panel
+altogether is brought back. The layer is `pointer-events-auto`, because a modal dialog, menu or
+select under it has set `pointer-events: none` on the body. Holds stack (a second overlay over the
+first); lifted in either order, two end with the focus where it was before the first, when that
+element is still in the document and can take it. The status region (`announce`) is polite and exists before it has text; in the overlay
+form it sits beside the layer, outside the hold, and stays while `open` is false. Each time `busy`
+turns on under unchanged words, the family empties the region and writes them again 100 ms later,
+so "Reconnecting…" is heard once per attempt with a caller that never clears it.
+
+**Contract.** One new pair, from the fix wave: the overlay's title and logo draw the panel's own
+`--popover-foreground` on `--popover`, which no entry held (nor `--foreground` on `--popover`, nor
+any dialog's title), now the fifty-third of `pairs`, enforced at 4.5: 19.79 17.17 17.80 14.11
+17.39 14.59 in house order, graphite dark the thinnest, on the gate's pair path. The overlay's
+message and status are pair P1 (`--muted-foreground` on `--popover`), whose site already named
+the family; the page form's are `--muted-foreground` on `--background`, and both spinners' arcs
+are the `--primary` indicator against the page and against `--popover`; the family's site is on
+those three. The neutral tile's glyph is the enforced `--muted-foreground` against `--muted`
+indicator (4.35 at worst), whose site now names the family. The other tiles' tones are the stage 2
+tone entries over the page and a popover. The panel's edge is the `--foreground/10` ring, here
+over a scrim rather than the page, which no row measures (`docs/residuals.md`).
+
+**Where it departs from the page.**
+
+- **`busy` does not replace the action.** The page's "while a retry runs" draws the 28px spinner
+  in the action's place. Swapping the control out moved the focus twice on every probe, so a
+  screen reader read the alertdialog again every few seconds; the fix wave keeps the action
+  mounted and its `Button` shows `loading`. The large spinner is drawn only where there is no
+  action, which is the page's drawing (that panel has none), at the action's margin, not 4px.
+- **The small spinner's track** is the `Spinner`'s own, its arc at 25% of the ink, where the page
+  draws a `--muted` ring under a `--primary` arc; the arc is `--primary`, as drawn.
+- **The overlay's title is an `h2`** by default (`titleAs`), the page form's an `h1`; the page
+  draws an `h4` at 17px inside a mockup that already has its headings.
+- **A logo in the overlay** takes the panel's `--popover-foreground`, the title's ink and the
+  panel's own (`.x-pnl`'s), now held by the pair above; the page draws the logo in the page form
+  only.
+- **`open`** is not in the spec: it keeps the status region mounted while the overlay is lifted,
+  so "Connected" is heard after it, as the page's keyboard notes ask.
+- **Not drawn by the page and not built:** a scroll lock under the overlay (the wheel and a touch
+  drag chain to the page, and Space or PageDown with the panel focused scroll it too, visibly
+  under the 3px blur), and the overlay at phone width (the panel is `max-w-full` inside 20px of
+  padding).

@@ -1,0 +1,264 @@
+{
+  "schema": 1,
+  "family": "blocking-screen",
+  "title": "Blocking screen",
+  "group": "Application",
+  "summary": "A screen that stops the reader because the application cannot go on: the server cannot be reached, or the system is in maintenance.",
+  "playground": {
+    "vue": "/blocking-screen",
+    "react": "/blocking-screen"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "BlockingScreen",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A screen that stops the reader because the application cannot go on: the server cannot be reached, or the system is in maintenance. Presentational: what it says and when it shows are the caller's (`createReachability` in core is the store a \"connection lost\" screen is wired to; the component reads none of it).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The heading: \"Connection lost\", \"Back shortly\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "undefined",
+            "description": "The heading's element; `h1` in the page form, `h2` in the overlay form.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "message",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The sentence under the title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A line under the message, such as a countdown. Never announced.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "'warning' | 'neutral' | 'info'",
+            "required": false,
+            "default": "'info'",
+            "description": "The tile's tone, drawn when no `logo` slot is given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the 28px spinner in the action's place, so the action cannot be pressed twice.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "announce",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Written into a polite status region that exists before it has text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "as",
+            "type": "'main' | 'div'",
+            "required": false,
+            "default": "'main'",
+            "description": "The page form's root element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "mode",
+            "type": "'page' | 'overlay'",
+            "required": false,
+            "default": "'page'",
+            "description": "`page` replaces the page; `overlay` covers it on layer 70 and holds it inert.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "False draws nothing but the status region, so an announcement outlives the screen.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "action",
+            "props": "",
+            "description": "The control that acts now, such as \"Try now\". The spinner replaces it while `busy`."
+          },
+          {
+            "name": "logo",
+            "props": "",
+            "description": "A logo drawn in the tile's place, above the title."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { BlockingScreen } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <BlockingScreen\n        title=\"Back shortly\"\n        message=\"The booking system is being serviced. Bookings made before 09:00 are safe.\"\n    />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "BlockingScreen",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A screen that stops the reader because the application cannot go on: the server cannot be reached, or the system is in maintenance. Presentational: what it says and when it shows are the caller's (`createReachability` in core is the store a \"connection lost\" screen is wired to; the component reads none of it).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The heading: \"Connection lost\", \"Back shortly\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": null,
+            "description": "The heading's element; `h1` in the page form, `h2` in the overlay form.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "message",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The sentence under the title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A line under the message, such as a countdown. Never announced.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "'warning' | 'neutral' | 'info'",
+            "required": false,
+            "default": "'info'",
+            "description": "The tile's tone, drawn when no `logo` is given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the 28px spinner in the action's place, so the action cannot be pressed twice.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "announce",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Written into a polite status region that exists before it has text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "as",
+            "type": "'main' | 'div'",
+            "required": false,
+            "default": "'main'",
+            "description": "The page form's root element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "mode",
+            "type": "'page' | 'overlay'",
+            "required": false,
+            "default": "'page'",
+            "description": "`page` replaces the page; `overlay` covers it on layer 70 and holds it inert.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "False draws nothing but the status region, so an announcement outlives the screen.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "action",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The control that acts now, such as \"Try now\". The spinner replaces it while `busy`.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "logo",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A logo drawn in the tile's place, above the title.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { BlockingScreen } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <BlockingScreen\n            title=\"Back shortly\"\n            message=\"The booking system is being serviced. Bookings made before 09:00 are safe.\"\n        />\n    );\n}\n"
+  }
+}

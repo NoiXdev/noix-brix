@@ -13,6 +13,7 @@ describe('the root barrel', () => {
             'AppearancePicker',
             'AutoFillDialog',
             'Badge',
+            'BlockingScreen',
             'Board',
             'Box',
             'Breadcrumbs',

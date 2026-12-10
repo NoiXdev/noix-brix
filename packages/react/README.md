@@ -225,6 +225,13 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   which `null` is a gap. Its size is its box (`className="h-5 w-24"`), `color` names a custom
   property (default `--series-1`), and it is named by `label` plus a summary it computes, or hidden
   with `decorative`. It does not use the chart library.
+- `BlockingScreen`: the screen that stops the reader when the application cannot go on. As a page
+  (`mode="page"`, the default) it replaces the page with a `main` and an `h1`; as an overlay
+  (`mode="overlay"`) it covers a page that is still there on the top layer, an `alertdialog` with
+  no Escape that holds everything under it inert and the focus inside. A tile in `tone` or a
+  `logo`, `title`, `message`, a `status` line that is never live, an `action` the spinner replaces
+  while `busy`, and `announce`, said through a polite status that outlives the overlay (`open`).
+  `createReachability` in `@noix-dev/brix-core` is the store it is wired to.
 - `Spinner`: a small turning arc in the surrounding ink, always hidden from a screen reader, in two
   sizes (`sm` and `default`). Given `children` ("Saving…") the arc and the words are a `status`
   line; `children` that render nothing draw the region alone, so the words can arrive in it.

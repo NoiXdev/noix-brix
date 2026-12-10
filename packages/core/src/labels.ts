@@ -361,6 +361,14 @@ export interface UiLabels {
     endedExpired: string;
     endedElsewhere: string;
     endedSignIn: string;
+    /** A blocking screen's action that probes again at once. */
+    blockingRetry: string;
+    /** A blocking screen's countdown line; `{seconds}` is filled in. Never announced. */
+    blockingRetryIn: string;
+    /** Announced through a blocking screen's status when a retry starts. */
+    blockingReconnecting: string;
+    /** Announced through a blocking screen's status once, on recovery. */
+    blockingConnected: string;
     toastOpen: string;
     /** What an error toast says when the error it reports carries no message of its own. */
     writeError: string;
@@ -1079,6 +1087,10 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     endedExpired: 'Your session has expired. Sign in again to continue.',
     endedElsewhere: 'You were signed out in another window. Sign in again to continue.',
     endedSignIn: 'Sign in again',
+    blockingRetry: 'Try now',
+    blockingRetryIn: 'Trying again in {seconds} s',
+    blockingReconnecting: 'Reconnecting…',
+    blockingConnected: 'Connected',
     toastOpen: 'Open →',
     writeError: 'Something went wrong. Please try again.',
     pagerRange: '{from}–{to} of {total}',

@@ -323,6 +323,20 @@ describe('ui labels', () => {
         ).toBe('Leaves the house. Everyone involved sees this comment.');
     });
 
+    it('ships the blocking screen wording in both languages, the countdown as a template', async () => {
+        expect(DEFAULT_UI_LABELS.blockingRetry).toBe('Try now');
+        expect(DEFAULT_UI_LABELS.blockingReconnecting).toBe('Reconnecting…');
+        expect(DEFAULT_UI_LABELS.blockingConnected).toBe('Connected');
+        expect(formatLabel(DEFAULT_UI_LABELS.blockingRetryIn, { seconds: 12 })).toBe(
+            'Trying again in 12 s',
+        );
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.blockingRetry).toBe('Jetzt versuchen');
+        expect(de.blockingRetryIn).toBe('Neuer Versuch in {seconds} s');
+        expect(de.blockingReconnecting).toBe('Verbindung wird hergestellt…');
+        expect(de.blockingConnected).toBe('Verbunden');
+    });
+
     it('ships no German in the defaults', () => {
         expect(Object.values(DEFAULT_UI_LABELS).join(' ')).not.toMatch(/[äöüß]/i);
     });

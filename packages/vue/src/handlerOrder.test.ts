@@ -111,6 +111,7 @@ import AutoFillDialog from './components/autofill/AutoFillDialog.vue';
 import { ImageCropDialog } from './components/image-crop-dialog';
 import { toast } from '@noix-dev/brix-core';
 import Badge from './components/badge/Badge.vue';
+import BlockingScreen from './components/blocking-screen/BlockingScreen.vue';
 import BuildStamp from './components/build-stamp/BuildStamp.vue';
 import Button from './components/button/Button.vue';
 import Card from './components/card/Card.vue';
@@ -1906,6 +1907,8 @@ const GUARD_FIRST: Record<string, string> = {
 /** No own handler on any element a consumer's listener reaches (measured below). */
 const NO_OWN_HANDLER: Record<string, string> = {
     badge: 'One span with no listener; a consumer listener is its only one.',
+    'blocking-screen':
+        "The page form's root has no listener of its own. The overlay's hold (core's blockDocument) listens on window, and on the layer only after the consumer's listeners are bound.",
     'build-stamp': 'One paragraph with no listener.',
     button: 'A bare primitive element: no listener of its own, unless it is busy (GUARD_FIRST).',
     card: 'A bare div: no listener of its own, in the card or its parts.',
@@ -2073,6 +2076,9 @@ describe('where an engine internal is not brought under the rule', () => {
 describe('where a part has no own handler', () => {
     const mounts: Record<string, Record<string, () => VNode>> = {
         badge: { badge: () => h(Badge, onAll(NO_OWN_EVENTS), () => 'x') },
+        'blocking-screen': {
+            page: () => h(BlockingScreen, { title: 'Back shortly', ...onAll(NO_OWN_EVENTS) }),
+        },
         'build-stamp': { stamp: () => h(BuildStamp, onAll(NO_OWN_EVENTS)) },
         button: { button: () => h(Button, onAll(NO_OWN_EVENTS), () => 'x') },
         card: { card: () => h(Card, onAll(NO_OWN_EVENTS), () => 'x') },
@@ -2400,6 +2406,7 @@ describe('the families', () => {
     it('the list of parts with no own handler is exactly this', () => {
         expect(Object.keys(NO_OWN_HANDLER).sort()).toEqual([
             'badge',
+            'blocking-screen',
             'build-stamp',
             'button',
             'card',

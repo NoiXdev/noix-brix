@@ -103,6 +103,12 @@ export const routes = [
         component: () => import('./views/AutofillView.vue'),
     },
     {
+        path: '/blocking-screen',
+        name: 'blocking-screen',
+        meta: { nav: 'Blocking screen' },
+        component: () => import('./views/BlockingScreenView.vue'),
+    },
+    {
         path: '/build-stamp',
         name: 'build-stamp',
         meta: { nav: 'Build stamp' },

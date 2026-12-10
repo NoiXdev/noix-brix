@@ -32,6 +32,12 @@ describe('package exports', () => {
         }
     });
 
+    it('offers the reachability store and the document hold from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.createReachability).toBe('function');
+        expect(typeof barrel.blockDocument).toBe('function');
+    });
+
     it('offers the panel arrow-key helpers from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.panelFocusables).toBe('function');

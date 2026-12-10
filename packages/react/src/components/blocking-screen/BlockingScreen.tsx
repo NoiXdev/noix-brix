@@ -1,0 +1,247 @@
+import { blockDocument, type BlockedDocument } from '@noix-dev/brix-core';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { cn } from '../../lib/cn';
+import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { hasContent } from '../../lib/slotContent';
+import { stateToneClasses } from '../badge';
+import { InfoIcon, LoaderCircleIcon, WifiOffIcon } from '../icon';
+import { Spinner } from '../spinner';
+
+export type BlockingScreenProps = Omit<ComponentProps<'div'>, 'title' | 'children'> & {
+    /** The heading: "Connection lost", "Back shortly". */
+    title: string;
+    /** The heading's element; `h1` in the page form, `h2` in the overlay form. */
+    titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+    /** The sentence under the title. */
+    message?: string;
+    /** A line under the message, such as a countdown. Never announced. */
+    status?: string;
+    /** The tile's tone, drawn when no `logo` is given. */
+    tone?: 'warning' | 'neutral' | 'info';
+    /** Draws the 28px spinner in the action's place, so the action cannot be pressed twice. */
+    busy?: boolean;
+    /** Written into a polite status region that exists before it has text. */
+    announce?: string;
+    /** The page form's root element. */
+    as?: 'main' | 'div';
+    /** `page` replaces the page; `overlay` covers it on layer 70 and holds it inert. */
+    mode?: 'page' | 'overlay';
+    /** False draws nothing but the status region, so an announcement outlives the screen. */
+    open?: boolean;
+    /** The control that acts now, such as "Try now". The spinner replaces it while `busy`. */
+    action?: ReactNode;
+    /** A logo drawn in the tile's place, above the title. */
+    logo?: ReactNode;
+};
+
+const ROOT_PAGE = 'bg-background grid min-h-svh place-items-center content-center p-6 text-center';
+const ROOT_OVERLAY = 'fixed inset-0 z-70 grid place-items-center p-5';
+const SCRIM = 'absolute inset-0 bg-black/55 backdrop-blur-[3px]';
+const CONTENT_PAGE = 'grid max-w-[44ch] justify-items-center gap-2';
+const CONTENT_OVERLAY =
+    'bg-popover text-popover-foreground ring-foreground/10 relative grid w-[380px] max-w-full justify-items-center gap-2 rounded-2xl px-6 pt-7 pb-6 text-center shadow-xl ring-1 focus:outline-none';
+const TILE = 'mb-1 grid size-11 place-items-center rounded-xl [&_svg]:size-5';
+const LOGO =
+    'font-heading mb-3.5 flex items-center gap-2 text-[17px] font-extrabold [&_img]:max-h-10';
+const TITLE_PAGE = 'text-foreground text-[22px] font-bold';
+const TITLE_OVERLAY = 'text-[17px] font-bold';
+const MESSAGE_PAGE = 'text-muted-foreground mt-1.5 text-sm';
+const MESSAGE_OVERLAY = 'text-muted-foreground max-w-[36ch] text-[13.5px]';
+const STATUS_PAGE = 'text-muted-foreground mt-3.5 text-[12.5px] tabular-nums';
+const STATUS_OVERLAY = 'text-muted-foreground text-[12.5px] tabular-nums';
+const ACTION = 'mt-2.5 flex gap-2';
+const BUSY = 'size-7 text-primary';
+
+const GLYPH = { warning: WifiOffIcon, neutral: LoaderCircleIcon, info: InfoIcon } as const;
+
+/**
+ * A screen that stops the reader because the application cannot go on: the server cannot be
+ * reached, or the system is in maintenance. Presentational: what it says and when it shows are
+ * the caller's (`createReachability` in core is the store a "connection lost" screen is wired
+ * to; the component reads none of it).
+ *
+ * **Two forms, one set of parts.** `mode="page"` (the default) replaces the page: a `main` (or
+ * a `div`, `as`) on `--background` that fills the viewport's height and centres its content,
+ * with an `h1`. It takes no layer, draws no role and manages no focus: there is nothing behind it
+ * to trap. `mode="overlay"` covers a page that is still there, so the reader can see their work
+ * is not gone: it is portalled to a container of its own at the end of the body, on layer 70
+ * (ADR 0018, the rung for a screen that blocks the whole application), over a 55% black scrim
+ * blurred 3px, darker than a dialog's 40% so it reads as a different thing over an open dialog.
+ * Its panel is the dialog's panel look on `--popover`, an `alertdialog` named by the title and
+ * described by the message, `aria-modal`, with an `h2`.
+ *
+ * **The overlay takes everything** (`blockDocument` in core): the rest of the page is `inert`,
+ * whatever arrives later with it; Escape is taken before a dialog or a menu under it can close;
+ * Tab wraps inside the panel; there is no close button. It lifts only when the caller lifts it
+ * (`open` false, or unmounting it). Focus moves to the first control of `action`, or to the panel
+ * when there is none (and while `busy` hides the action), and on lifting returns to the element
+ * that had it. The container is the portal's own, not the body, because the hold stops the
+ * events inside the panel at the body's child that holds it, and React listens on the portal's
+ * container: inside it, a handler given to the action still runs.
+ *
+ * **The parts.** A 44px tile in `tone` (`info` by default, `warning` for a lost connection,
+ * `neutral` while reconnecting), with its glyph standing still; `logo` drawn in the tile's place,
+ * above the title (an image in it is capped at 40px high); the title; `message`; `status`, a line
+ * such as "Expected back at 14:00" or "Trying again in 12 s" that is never live; and `action`.
+ * `busy` puts the 28px spinner in the action's place, in `--primary`, so the action cannot be
+ * pressed twice.
+ *
+ * **What is announced.** `announce` is written into a polite `status` region that exists before
+ * it has text, visually hidden: the caller passes "Reconnecting…" when a retry starts and
+ * "Connected" on recovery (the `blockingReconnecting` and `blockingConnected` labels). It is drawn
+ * just before the root, in both forms (in the overlay form beside the layer in the portal, outside
+ * the panel), and stays there while `open` is false, so "Connected" is heard after the screen has
+ * lifted. Keep the component mounted with `open` false for that.
+ *
+ * Every other prop and `className` land on the root: the `main` in the page form, the layer in
+ * the overlay form. Nothing is drawn on the server in the overlay form.
+ */
+export function BlockingScreen({
+    title,
+    titleAs,
+    message,
+    status,
+    tone = 'info',
+    busy = false,
+    announce,
+    as = 'main',
+    mode = 'page',
+    open = true,
+    action,
+    logo,
+    className,
+    ...rest
+}: BlockingScreenProps) {
+    const overlay = mode === 'overlay';
+    const titleId = useId();
+    const messageId = useId();
+    const panel = useRef<HTMLDivElement | null>(null);
+    const hold = useRef<BlockedDocument | null>(null);
+    // The portal's own container, made once and put into the body only while the overlay form
+    // is drawn; on the server there is none.
+    const [host] = useState(() =>
+        typeof document === 'undefined' ? null : document.createElement('div'),
+    );
+    useLayoutEffect(() => {
+        if (!overlay || !host) return;
+        document.body.append(host);
+        return () => host.remove();
+    }, [overlay, host]);
+
+    const holding = overlay && open && host !== null;
+    useLayoutEffect(() => {
+        if (!holding || !panel.current) return;
+        const blocked = blockDocument(panel.current);
+        hold.current = blocked;
+        return () => {
+            blocked.release();
+            hold.current = null;
+        };
+    }, [holding]);
+    // The action leaves while busy and comes back after: focus follows it, never to the body.
+    useEffect(() => {
+        hold.current?.focusInside();
+    }, [busy]);
+
+    const Root = overlay ? 'div' : as;
+    const Title = titleAs ?? (overlay ? 'h2' : 'h1');
+    const Glyph = GLYPH[tone];
+    const live = (
+        <span
+            data-slot="blocking-screen-announce"
+            role="status"
+            aria-live="polite"
+            className="sr-only"
+        >
+            {announce}
+        </span>
+    );
+
+    const screen = open ? (
+        <Root
+            {...rest}
+            {...(overlay ? portalBoundaryProps(rest) : {})}
+            data-slot="blocking-screen"
+            data-mode={mode}
+            className={cn(overlay ? ROOT_OVERLAY : ROOT_PAGE, className)}
+        >
+            {overlay ? (
+                <div data-slot="blocking-screen-scrim" className={SCRIM} aria-hidden="true" />
+            ) : null}
+            <div
+                ref={panel}
+                data-slot="blocking-screen-content"
+                role={overlay ? 'alertdialog' : undefined}
+                aria-modal={overlay ? 'true' : undefined}
+                aria-labelledby={overlay ? titleId : undefined}
+                aria-describedby={overlay && message ? messageId : undefined}
+                tabIndex={overlay ? -1 : undefined}
+                className={overlay ? CONTENT_OVERLAY : CONTENT_PAGE}
+            >
+                {hasContent(logo) ? (
+                    <div
+                        data-slot="blocking-screen-logo"
+                        className={cn(!overlay && 'text-foreground', LOGO)}
+                    >
+                        {logo}
+                    </div>
+                ) : (
+                    <span
+                        data-slot="blocking-screen-tile"
+                        className={cn(TILE, stateToneClasses[tone])}
+                    >
+                        <Glyph />
+                    </span>
+                )}
+                <Title
+                    id={titleId}
+                    data-slot="blocking-screen-title"
+                    className={overlay ? TITLE_OVERLAY : TITLE_PAGE}
+                >
+                    {title}
+                </Title>
+                {message ? (
+                    <p
+                        id={messageId}
+                        data-slot="blocking-screen-message"
+                        className={overlay ? MESSAGE_OVERLAY : MESSAGE_PAGE}
+                    >
+                        {message}
+                    </p>
+                ) : null}
+                {status ? (
+                    <p
+                        data-slot="blocking-screen-status"
+                        className={overlay ? STATUS_OVERLAY : STATUS_PAGE}
+                    >
+                        {status}
+                    </p>
+                ) : null}
+                {busy || hasContent(action) ? (
+                    <div data-slot="blocking-screen-action" className={ACTION}>
+                        {busy ? <Spinner className={BUSY} /> : action}
+                    </div>
+                ) : null}
+            </div>
+        </Root>
+    ) : null;
+
+    if (!overlay) {
+        return (
+            <>
+                {live}
+                {screen}
+            </>
+        );
+    }
+    if (!host) return null;
+    return createPortal(
+        <>
+            {live}
+            {screen}
+        </>,
+        host,
+    );
+}

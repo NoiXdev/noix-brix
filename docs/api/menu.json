@@ -121,8 +121,8 @@
             "source": "reka-ui"
           },
           {
-            "name": "asChild",
-            "type": "boolean",
+            "name": "as",
+            "type": "AsTag | Component",
             "required": false,
             "default": null,
             "description": "",
@@ -130,8 +130,8 @@
             "source": "reka-ui"
           },
           {
-            "name": "as",
-            "type": "AsTag | Component",
+            "name": "asChild",
+            "type": "boolean",
             "required": false,
             "default": null,
             "description": "",
@@ -804,8 +804,8 @@
             "source": "reka-ui"
           },
           {
-            "name": "asChild",
-            "type": "boolean",
+            "name": "as",
+            "type": "AsTag | Component",
             "required": false,
             "default": null,
             "description": "",
@@ -813,8 +813,8 @@
             "source": "reka-ui"
           },
           {
-            "name": "as",
-            "type": "AsTag | Component",
+            "name": "asChild",
+            "type": "boolean",
             "required": false,
             "default": null,
             "description": "",

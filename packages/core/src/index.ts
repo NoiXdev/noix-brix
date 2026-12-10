@@ -1,6 +1,7 @@
 export * from './ansi';
 export * from './appearance';
 export * from './appearanceBoot';
+export * from './blockDocument';
 export * from './breakpoints';
 export * from './buildStamp';
 export * from './clipboard';
@@ -23,6 +24,7 @@ export * from './pageSize';
 export * from './panelFocus';
 export * from './pointerDrag';
 export * from './postalAddress';
+export * from './reachability';
 export * from './relativeTime';
 export * from './reorder';
 export * from './richEditorFeatures';

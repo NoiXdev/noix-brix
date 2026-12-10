@@ -38,7 +38,7 @@ sits near it.
 | 50    | anything that must cover the page: dialog and scrim, menu, popover, select, the rail's flyout | shipped (the flyout: slice D) |
 | 55    | the toast viewport                                                                            | shipped                       |
 | 60    | a tooltip                                                                                     | shipped                       |
-| 70    | a screen that blocks the whole application (the blocking overlay)                             | decided, not drawn yet        |
+| 70    | a screen that blocks the whole application (the blocking overlay)                             | shipped (stage 3)             |
 
 Both spellings are in use, `z-50` and `z-[55]`, and both are the same layer.
 
@@ -118,7 +118,7 @@ The owner took this on 2026-12-09, from the approved page-and-shell mockup
 the application cannot go on: the server cannot be reached, or the system is in maintenance. It
 covers everything, takes no dismissal and is lifted by the application when the condition ends.
 The blocking screen's overlay form is the part meant for it; its page form replaces the page and
-takes no layer. No component draws 70 yet.
+takes no layer. `BlockingScreen` with `mode="overlay"` draws it (stage 3).
 
 **Why it is above the toast and the tooltip.** Everything below it belongs to an application that
 is still working: a dialog, a menu, a toast that confirms a save, a tooltip that names a button.
@@ -174,8 +174,8 @@ need a second parser and would miss a layer written into a `cva` variant.
   (`-z-70`) is reported as negative and so is off the scale, never as its absolute value.
 
 Today's sources agree with the table: the layers named under `packages/vue/src` are 10, 20, 30,
-40, 50, 55 and 60. The 30 is drawn once, by the centred frame's sticky bar, and the 45 and the 70
-are not drawn yet.
+40, 50, 55, 60 and 70. The 30 is drawn once, by the centred frame's sticky bar, the 70 once, by the
+blocking screen's overlay, and the 45 is not drawn yet.
 
 ## If this turns out wrong
 

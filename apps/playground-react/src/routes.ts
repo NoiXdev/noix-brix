@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { AddressFieldView } from './views/AddressFieldView';
 import { AppearanceView } from './views/AppearanceView';
 import { AutofillView } from './views/AutofillView';
+import { BlockingScreenView } from './views/BlockingScreenView';
 import { BadgeView } from './views/BadgeView';
 import { BreadcrumbsView } from './views/BreadcrumbsView';
 import { StepperView } from './views/StepperView';
@@ -116,6 +117,7 @@ export const routes: FamilyRoute[] = [
     { path: '/appearance', family: 'appearance-picker', view: AppearanceView },
     { path: '/autofill', family: 'autofill', view: AutofillView },
     { path: '/badge', family: 'badge', view: BadgeView },
+    { path: '/blocking-screen', family: 'blocking-screen', view: BlockingScreenView },
     { path: '/breadcrumbs', family: 'breadcrumbs', view: BreadcrumbsView },
     { path: '/stepper', family: 'stepper', view: StepperView },
     { path: '/button', family: 'button', view: ButtonView },

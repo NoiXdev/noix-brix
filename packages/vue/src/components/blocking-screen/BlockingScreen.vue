@@ -1,0 +1,232 @@
+<script setup lang="ts">
+/**
+ * A screen that stops the reader because the application cannot go on: the server cannot be
+ * reached, or the system is in maintenance. Presentational: what it says and when it shows are
+ * the caller's (`createReachability` in core is the store a "connection lost" screen is wired
+ * to; the component reads none of it).
+ *
+ * **Two forms, one set of parts.** `mode="page"` (the default) replaces the page: a `main` (or
+ * a `div`, `as`) on `--background` that fills the viewport's height and centres its content,
+ * with an `h1`. It takes no layer, draws no role and manages no focus: there is nothing behind it
+ * to trap. `mode="overlay"` covers a page that is still there, so the reader can see their work
+ * is not gone: it is portalled to the body on layer 70 (ADR 0018, the rung for a screen that
+ * blocks the whole application), over a 55% black scrim blurred 3px, darker than a dialog's 40%
+ * so it reads as a different thing over an open dialog. Its panel is the dialog's panel look on
+ * `--popover`, an `alertdialog` named by the title and described by the message, `aria-modal`,
+ * with an `h2`.
+ *
+ * **The overlay takes everything** (`blockDocument` in core): the rest of the page is `inert`,
+ * whatever arrives later with it; Escape is taken before a dialog or a menu under it can close;
+ * Tab wraps inside the panel; there is no close button. It lifts only when the caller lifts it
+ * (`open` false, or unmounting it). Focus moves to the first control of the `action` slot, or to
+ * the panel when there is none (and while `busy` hides the action), and on lifting returns to the
+ * element that had it.
+ *
+ * **The parts.** A 44px tile in `tone` (`info` by default, `warning` for a lost connection,
+ * `neutral` while reconnecting), with its glyph standing still; a `logo` slot drawn in the tile's
+ * place, above the title (an image in it is capped at 40px high); the title; `message`; `status`,
+ * a line such as "Expected back at 14:00" or "Trying again in 12 s" that is never live; and the
+ * `action` slot. `busy` puts the 28px spinner in the action's place, in `--primary`, so the
+ * action cannot be pressed twice.
+ *
+ * **What is announced.** `announce` is written into a polite `status` region that exists before
+ * it has text, visually hidden: the caller passes "Reconnecting…" when a retry starts and
+ * "Connected" on recovery (the `blockingReconnecting` and `blockingConnected` labels). It is drawn
+ * just before the root, in both forms (in the overlay form beside the layer in the body, outside
+ * the hold), and stays there while `open` is false, so "Connected" is heard after the screen has
+ * lifted. Keep the component mounted with `open` false for that.
+ *
+ * Consumer attributes and the class land on the root: the `main` in the page form, the layer in
+ * the overlay form.
+ */
+import { blockDocument, type BlockedDocument } from '@noix-dev/brix-core';
+import { computed, onBeforeUnmount, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue';
+import { type ClassValue, cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
+import { stateToneClasses } from '../badge';
+import { InfoIcon, LoaderCircleIcon, WifiOffIcon } from '../icon';
+import { Spinner } from '../spinner';
+
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(
+    defineProps<{
+        /** The heading: "Connection lost", "Back shortly". */
+        title: string;
+        /** The heading's element; `h1` in the page form, `h2` in the overlay form. */
+        titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+        /** The sentence under the title. */
+        message?: string;
+        /** A line under the message, such as a countdown. Never announced. */
+        status?: string;
+        /** The tile's tone, drawn when no `logo` slot is given. */
+        tone?: 'warning' | 'neutral' | 'info';
+        /** Draws the 28px spinner in the action's place, so the action cannot be pressed twice. */
+        busy?: boolean;
+        /** Written into a polite status region that exists before it has text. */
+        announce?: string;
+        /** The page form's root element. */
+        as?: 'main' | 'div';
+        /** `page` replaces the page; `overlay` covers it on layer 70 and holds it inert. */
+        mode?: 'page' | 'overlay';
+        /** False draws nothing but the status region, so an announcement outlives the screen. */
+        open?: boolean;
+    }>(),
+    {
+        titleAs: undefined,
+        message: undefined,
+        status: undefined,
+        tone: 'info',
+        busy: false,
+        announce: undefined,
+        as: 'main',
+        mode: 'page',
+        open: true,
+    },
+);
+
+defineSlots<{
+    /** The control that acts now, such as "Try now". The spinner replaces it while `busy`. */
+    action?: () => unknown;
+    /** A logo drawn in the tile's place, above the title. */
+    logo?: () => unknown;
+}>();
+
+const attrs = useAttrs();
+const slots = useSlots();
+const titleId = useId();
+const messageId = useId();
+const panel = useTemplateRef<HTMLElement>('panel');
+const live = useTemplateRef<HTMLElement>('live');
+
+const overlay = computed(() => props.mode === 'overlay');
+const heading = computed(() => props.titleAs ?? (overlay.value ? 'h2' : 'h1'));
+
+const ROOT_PAGE = 'bg-background grid min-h-svh place-items-center content-center p-6 text-center';
+const ROOT_OVERLAY = 'fixed inset-0 z-70 grid place-items-center p-5';
+const SCRIM = 'absolute inset-0 bg-black/55 backdrop-blur-[3px]';
+const CONTENT_PAGE = 'grid max-w-[44ch] justify-items-center gap-2';
+const CONTENT_OVERLAY =
+    'bg-popover text-popover-foreground ring-foreground/10 relative grid w-[380px] max-w-full justify-items-center gap-2 rounded-2xl px-6 pt-7 pb-6 text-center shadow-xl ring-1 focus:outline-none';
+const TILE = 'mb-1 grid size-11 place-items-center rounded-xl [&_svg]:size-5';
+const LOGO =
+    'font-heading mb-3.5 flex items-center gap-2 text-[17px] font-extrabold [&_img]:max-h-10';
+const TITLE_PAGE = 'text-foreground text-[22px] font-bold';
+const TITLE_OVERLAY = 'text-[17px] font-bold';
+const MESSAGE_PAGE = 'text-muted-foreground mt-1.5 text-sm';
+const MESSAGE_OVERLAY = 'text-muted-foreground max-w-[36ch] text-[13.5px]';
+const STATUS_PAGE = 'text-muted-foreground mt-3.5 text-[12.5px] tabular-nums';
+const STATUS_OVERLAY = 'text-muted-foreground text-[12.5px] tabular-nums';
+const ACTION = 'mt-2.5 flex gap-2';
+const BUSY = 'size-7 text-primary';
+
+// Slot presence is read per render: `useSlots()` is not reactive.
+const hasLogo = () => hasContent(slots.logo);
+const hasAction = () => props.busy || hasContent(slots.action);
+
+let hold: BlockedDocument | null = null;
+function release(): void {
+    hold?.release();
+    hold = null;
+}
+watch(
+    [() => overlay.value && props.open, panel],
+    ([holding, element]) => {
+        if (!holding || !element) {
+            release();
+            return;
+        }
+        if (hold) return;
+        hold = blockDocument(element, live.value ? [live.value] : []);
+    },
+    { immediate: true, flush: 'post' },
+);
+// The action leaves while busy and comes back after: focus follows it, never to the body.
+watch(
+    () => props.busy,
+    () => hold?.focusInside(),
+    { flush: 'post' },
+);
+onBeforeUnmount(release);
+</script>
+
+<template>
+    <Teleport to="body" :disabled="!overlay">
+        <span
+            ref="live"
+            data-slot="blocking-screen-announce"
+            role="status"
+            aria-live="polite"
+            class="sr-only"
+            >{{ props.announce }}</span
+        >
+        <component
+            :is="overlay ? 'div' : props.as"
+            v-if="props.open"
+            v-bind="{ ...attrs, class: undefined }"
+            data-slot="blocking-screen"
+            :data-mode="props.mode"
+            :class="cn(overlay ? ROOT_OVERLAY : ROOT_PAGE, attrs.class as ClassValue)"
+        >
+            <div
+                v-if="overlay"
+                data-slot="blocking-screen-scrim"
+                :class="SCRIM"
+                aria-hidden="true"
+            />
+            <div
+                ref="panel"
+                data-slot="blocking-screen-content"
+                :role="overlay ? 'alertdialog' : undefined"
+                :aria-modal="overlay ? 'true' : undefined"
+                :aria-labelledby="overlay ? titleId : undefined"
+                :aria-describedby="overlay && props.message ? messageId : undefined"
+                :tabindex="overlay ? -1 : undefined"
+                :class="overlay ? CONTENT_OVERLAY : CONTENT_PAGE"
+            >
+                <div
+                    v-if="hasLogo()"
+                    data-slot="blocking-screen-logo"
+                    :class="cn(!overlay && 'text-foreground', LOGO)"
+                >
+                    <slot name="logo" />
+                </div>
+                <span
+                    v-else
+                    data-slot="blocking-screen-tile"
+                    :class="cn(TILE, stateToneClasses[props.tone])"
+                >
+                    <WifiOffIcon v-if="props.tone === 'warning'" />
+                    <LoaderCircleIcon v-else-if="props.tone === 'neutral'" />
+                    <InfoIcon v-else />
+                </span>
+                <component
+                    :is="heading"
+                    :id="titleId"
+                    data-slot="blocking-screen-title"
+                    :class="overlay ? TITLE_OVERLAY : TITLE_PAGE"
+                    >{{ props.title }}</component
+                >
+                <p
+                    v-if="props.message"
+                    :id="messageId"
+                    data-slot="blocking-screen-message"
+                    :class="overlay ? MESSAGE_OVERLAY : MESSAGE_PAGE"
+                >
+                    {{ props.message }}
+                </p>
+                <p
+                    v-if="props.status"
+                    data-slot="blocking-screen-status"
+                    :class="overlay ? STATUS_OVERLAY : STATUS_PAGE"
+                >
+                    {{ props.status }}
+                </p>
+                <div v-if="hasAction()" data-slot="blocking-screen-action" :class="ACTION">
+                    <Spinner v-if="props.busy" :class="BUSY" />
+                    <slot v-else name="action" />
+                </div>
+            </div>
+        </component>
+    </Teleport>
+</template>

@@ -1,11 +1,12 @@
 # @noix-dev/brix-core
 
 The framework-free half of Brix, a small design system for Tailwind CSS 4
-applications. Eight things, no dependencies:
+applications. Nine things, no dependencies:
 
-- **Appearance.** Applies the four choices a user makes about how an interface
-  looks — the named theme, the colour mode, and the two density axes — and the control size an
-  application sets for its device, to `document.documentElement`, and remembers each one in `localStorage`, or in the
+- **Appearance.** Applies the choices a user makes about how an interface
+  looks — the named theme, the colour mode, the two density axes and, when asked, the content
+  width — and the control size an application sets for its device, to
+  `document.documentElement`, and remembers each one in `localStorage`, or in the
   storage `setAppearanceStorage` names (`cookieStorage` is one; a value written in a page load
   is answered from that write, so a storage that reads back late shows no stale choice).
   `appearanceBootScript` returns an inline script for the document's head that applies them before first paint.
@@ -35,6 +36,17 @@ applications. Eight things, no dependencies:
   calendar of a time zone; `relativeTimeCadenceMs` and `relativeTimeRefreshMs` say how often and
   how soon such a text changes, and `subscribeRelativeTimeClock` is the one timer the whole document
   shares to keep every such text current.
+- **Reachability.** `createReachability` is the store a screen that blocks the application is
+  wired to: told the connection was lost, it probes on a backoff (3 s doubling to 30 s), `retry`
+  probes at once, and it reports `online`, `offline` or `checking` and when it next asks. A probe
+  that has not answered after 10 s (`probeTimeoutMs`) counts as failed, and its `AbortSignal`
+  aborts. `stop()` pauses (no timer is left running, and a loss reported meanwhile is kept) and
+  `start()` resumes, so a store created once and driven by an effect (start on mount, stop on
+  cleanup) survives StrictMode's double effect; nothing ends it for good.
+  `blockDocument` holds the whole document still under one panel (the rest inert, Escape taken,
+  focus kept inside and given back), for the blocking screen's overlay in both component packages.
+  Holds stack: the last one is on top, and the page is given back when the last is released;
+  lifted in either order, two holds give the focus back to where it was before the first.
 - **Breakpoints.** `BREAKPOINTS` holds the five viewport widths (`sm` 640 to `2xl` 1536, as
   Tailwind's defaults) once, and `breakpointQuery` turns a name into its `(min-width: …)` query;
   `useBreakpoint` in each component package follows it.
