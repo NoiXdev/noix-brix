@@ -17,7 +17,7 @@ pnpm add @noix-dev/brix-vue @noix-dev/brix-core @noix-dev/brix-tokens
 All three: the components are drawn with the roles `@noix-dev/brix-tokens` binds and
 use `@noix-dev/brix-core` for appearance, the label contract and the toast store.
 
-`provideUiLabels`, `useUiLabels` and `useToasts` are exported from
+`createUiLabels`, `provideUiLabels`, `useUiLabels` and `useToasts` are exported from
 `@noix-dev/brix-vue`. They used to live in `@noix-dev/brix-core`; import them
 from here.
 
@@ -73,6 +73,23 @@ it the themes your application imports and the storage prefix you passed to
 Its panel is positioned inside the component rather than teleported, so an
 ancestor with `overflow: hidden` clips it — `Card` is one. Pass
 `overflow-visible` on the ancestor, or use `layout="rows"`, which has no panel.
+
+## Wording
+
+Every word a component draws of its own comes from one label contract, English by default.
+Install your wording once, for the whole application:
+
+```ts
+import { createUiLabels } from '@noix-dev/brix-vue';
+import de from '@noix-dev/brix-core/catalogues/de.json';
+
+app.use(createUiLabels(de));
+```
+
+Only the keys you give are replaced. `labels` may be a ref or a getter, so switching the locale
+updates every component without a remount. `provideUiLabels(labels)` in a component's setup sets
+the wording for that subtree instead, and wins there: it merges its own keys over the defaults,
+not over the application's, so restate every key the subtree needs.
 
 ## Links through your router
 
