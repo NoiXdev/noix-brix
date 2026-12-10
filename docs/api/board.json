@@ -3,7 +3,7 @@
   "family": "board",
   "title": "Board",
   "group": "Data",
-  "summary": "Columns of cards a person moves, by keyboard in this version.",
+  "summary": "Columns of cards a person moves, by a pointer or by keyboard.",
   "playground": {
     "vue": "/board",
     "react": "/board"
@@ -17,7 +17,7 @@
         "name": "Board",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "Columns of cards a person moves, by keyboard in this version. The data is the caller's: `columns` and `cards` in, and every drop that changes a card's place asks `onMove` (written `@move`), which moves the card in the caller's data or answers with a reason that refuses it. A refused card goes back, the focus stays on it, the reason is announced assertively and drawn at the foot of the column that refused it for 6 seconds or until the next move.",
+        "description": "Columns of cards a person moves, by a pointer or by keyboard. The data is the caller's: `columns` and `cards` in, and every drop that changes a card's place asks `onMove` (written `@move`), which moves the card in the caller's data or answers with a reason that refuses it. A refused card goes back, the focus stays on it, the reason is announced assertively and drawn at the foot of the column that refused it for 6 seconds or until the next move.",
         "domTarget": null,
         "props": [
           {
@@ -130,7 +130,7 @@
         "name": "Board",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "Columns of cards a person moves, by keyboard in this version. The data is the caller's: `columns` and `cards` in, and every drop that changes a card's place asks `onMove`, which moves the card in the caller's data or answers with a reason that refuses it. A refused card goes back, the focus stays on it, the reason is announced assertively and drawn at the foot of the column that refused it for 6 seconds or until the next move.",
+        "description": "Columns of cards a person moves, by a pointer or by keyboard. The data is the caller's: `columns` and `cards` in, and every drop that changes a card's place asks `onMove`, which moves the card in the caller's data or answers with a reason that refuses it. A refused card goes back, the focus stays on it, the reason is announced assertively and drawn at the foot of the column that refused it for 6 seconds or until the next move.",
         "domTarget": null,
         "props": [
           {

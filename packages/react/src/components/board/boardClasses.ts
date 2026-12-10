@@ -43,11 +43,13 @@ export const BOARD_CARD_CONTENT = 'grid min-w-0 flex-1 gap-1.5';
 
 /**
  * Every card's handle, the sortable list's grip: a press or Space or Enter on it picks the card up
- * and drops it, so a screen reader in browse mode or on a touch screen can move a card. It is not
- * a tab stop (the card is); its outset ring has the card's padding as room.
+ * and drops it, so a screen reader in browse mode or on a touch screen can move a card, and a
+ * pointer drags the card by it, with the grab cursor, no text selected, no callout on a long press
+ * and `touch-action: manipulation` (ADR 0028). It is not a tab stop (the card is); its outset ring
+ * has the card's padding as room.
  */
 export const BOARD_HANDLE =
-    'grid h-6 w-5 shrink-0 -ms-1.5 place-items-center rounded-[5px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+    'grid h-6 w-5 shrink-0 -ms-1.5 cursor-grab touch-manipulation place-items-center rounded-[5px] text-muted-foreground outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 /** A picked-up card: the list's lift, applied to a card. */
 export const BOARD_CARD_LIFTED =
@@ -64,3 +66,15 @@ export const BOARD_COLLAPSED =
 
 export const BOARD_COLLAPSED_TITLE =
     'font-heading text-[13.5px] font-semibold [writing-mode:vertical-rl]';
+
+/** The board while a pointer drags a card: the copy is placed in it. */
+export const BOARD_DRAGGING = 'relative';
+
+/** The dragged card, left where it was while a pointer drags it: a ghost at 40%. */
+export const BOARD_CARD_GHOST = 'opacity-40';
+
+/** Where a pointer drag would land: a dashed `--primary` slot as tall as the dragged card. */
+export const BOARD_SLOT = 'min-h-[66px] rounded-[10px] border-2 border-dashed border-primary';
+
+/** The copy of the dragged card that follows the pointer, drawn as the lifted card is. */
+export const BOARD_COPY = 'pointer-events-none absolute';

@@ -87,7 +87,7 @@ export function BoardView() {
             lead="Columns with a heading and a count, and cards the caller draws. Space picks a card up,
               the arrow keys carry it within its column and across columns, Space drops it and
               Escape puts it back. Every drop asks the caller, who may refuse it with a reason.
-              Pointer dragging is not part of this version."
+              A pointer drags a card by its grip the same way, and a dashed slot shows where it lands."
             variants={
                 <>
                     <DemoBlock
@@ -143,11 +143,13 @@ export function BoardView() {
             }
             states={
                 <DemoBlock
-                    title="Moving by keyboard"
+                    title="Moving by keyboard or by pointer"
                     note="Tab to a card in the board above, press Space, then the arrow keys. A carried card
                       takes a 2px `--primary` edge, a slight turn and a deeper shadow. ArrowLeft and
                       ArrowRight skip a folded column. A move into a full column is allowed and
-                      announced; the board never refuses on its own."
+                      announced; the board never refuses on its own. Or drag a card by its grip: it
+                      stays as a ghost at 40%, a copy follows the pointer, and a dashed `--primary`
+                      slot as tall as the card opens where it lands."
                 >
                     <p className="text-muted-foreground text-sm">
                         The board above is the live example; its announcements are read in a polite

@@ -25,7 +25,7 @@ describe('the board page', () => {
         for (const title of [
             'The workshop board',
             'Cards with their label only',
-            'Moving by keyboard',
+            'Moving by keyboard or by pointer',
             'Beside a setting',
         ])
             expect(text).toContain(title);

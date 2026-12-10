@@ -2,19 +2,23 @@ import {
     boardTarget,
     carryEscapeGuard,
     carryPlaceOf,
+    carryPlaceOfTarget,
     formatLabel,
     isHeldCarryKey,
     placeCarried,
     type BoardKey,
     type CarryEscapeGuard,
     type CarryPlace,
+    type DragState,
+    type DragTarget,
 } from '@noix-dev/brix-core';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
+import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
 import { stateToneClasses } from '../badge';
 import { Button } from '../button';
 import { GripVerticalIcon } from '../icon';
@@ -22,6 +26,7 @@ import {
     BOARD,
     BOARD_CARD,
     BOARD_CARD_CONTENT,
+    BOARD_CARD_GHOST,
     BOARD_CARD_LIFTED,
     BOARD_COLLAPSE,
     BOARD_COLLAPSE_ICON,
@@ -29,7 +34,9 @@ import {
     BOARD_COLLAPSED_TITLE,
     BOARD_COLUMN,
     BOARD_COLUMN_OVER,
+    BOARD_COPY,
     BOARD_COUNT,
+    BOARD_DRAGGING,
     BOARD_EMPTY,
     BOARD_HANDLE,
     BOARD_HEADER,
@@ -37,6 +44,7 @@ import {
     BOARD_LIST,
     BOARD_OVER_LIMIT,
     BOARD_REFUSAL,
+    BOARD_SLOT,
     BOARD_TITLE,
 } from './boardClasses';
 import type { BoardCard, BoardColumn, BoardMove, BoardMoveAnswer } from './types';
@@ -92,7 +100,13 @@ type Carry = {
     home: string;
     column: string;
     place: CarryPlace;
+    /** By the keys (the columns show the preview) or by a pointer (they stay, a slot shows). */
+    by: 'key' | 'pointer';
 };
+
+/** Whether two targets name the same place. */
+const sameTarget = (a: DragTarget | null, b: DragTarget | null) =>
+    a?.index === b?.index && a?.before === b?.before && a?.container === b?.container;
 const idOf = (card: BoardCard) => card.id;
 
 /** What a press inside a card counts as: none of a control the caller put in it is the card's. */
@@ -122,7 +136,7 @@ const countText = (count: number, limit: number | undefined) =>
     limit === undefined ? String(count) : `${count} / ${limit}`;
 
 /**
- * Columns of cards a person moves, by keyboard in this version. The data is the caller's:
+ * Columns of cards a person moves, by a pointer or by keyboard. The data is the caller's:
  * `columns` and `cards` in, and every drop that changes a card's place asks `onMove`, which moves
  * the card in the caller's data or answers with a reason that refuses it. A refused card goes
  * back, the focus stays on it, the reason is announced assertively and drawn at the foot of the
@@ -134,7 +148,17 @@ const countText = (count: number, limit: number | undefined) =>
  * button. The arrow keys move between cards, sideways to the nearest card of the next column;
  * Space picks a card up, the arrows carry it within and across columns, Space or Enter drops it,
  * Escape puts it back and is consumed, and Enter at rest is the card's own action
- * (`onCardOpen`, also on a press). Pointer dragging is not part of this version.
+ * (`onCardOpen`, also on a press).
+ *
+ * A pointer drags a card by its handle (core's `createPointerDrag`, ADR 0028), within its column
+ * and across the open ones: a mouse or a pen after 4px of travel, a finger after a 250 ms press
+ * held still, so the board still scrolls under a finger. The card stays where it was as a ghost at
+ * 40%, a copy drawn as the lifted card follows the pointer, and a dashed `--primary` slot opens
+ * where it would land; the drop lands there and asks `onMove` as a keyboard drop does, and the
+ * board scrolls near its edge. The drag is the same carry as the keyboard's, said in the same
+ * words, with the focus on the handle. Escape, a release out of reach and the drag being cut off
+ * put the card back; Escape is consumed, so the next one is a surrounding dialog's. A press on the
+ * handle that does not move is a press, as it was; the click a drop's release fires is swallowed.
  *
  * Every card also draws a handle, a button named "Move <card>" that is not a tab stop: a press or
  * Space or Enter on it picks the card up and drops it, so a screen reader in browse mode or on a
@@ -169,6 +193,8 @@ export function Board<C extends BoardCard>({
     const labels = useUiLabels();
     const uid = useId();
     const root = useRef<HTMLDivElement | null>(null);
+    /** The pointer drag, for the calls made before it is declared below. */
+    const dragRef = useRef<FamilyPointerDrag | null>(null);
     const [collapsed, setCollapsed] = useControllableState({
         value: collapsedProp,
         defaultValue: defaultCollapsed,
@@ -176,7 +202,7 @@ export function Board<C extends BoardCard>({
     });
     const folded = columns.map((column) => collapsed.includes(column.id));
 
-    const [carryState, setCarry] = useState<Carry | null>(null);
+    const [carryState, setCarryState] = useState<Carry | null>(null);
     const base = columns.map((column) => cards.filter((card) => card.columnId === column.id));
     const carriedCard =
         carryState === null ? undefined : cards.find((card) => card.id === carryState.id);
@@ -191,16 +217,28 @@ export function Board<C extends BoardCard>({
     useLayoutEffect(() => {
         carryRef.current = carry;
     });
+    /** Sets the carry, and at once the ref the pointer's callbacks read between two renders. */
+    const setCarry = (next: Carry | null) => {
+        carryRef.current = next;
+        setCarryState(next);
+    };
     const [pending, setPending] = useState<C[][] | null>(null);
-    // The columns are worked out from the cards as they are now.
+    /** The columns a carry would drop, worked out from the cards as they are now. */
+    const placedFor = (current: Carry): C[][] => {
+        const card = cards.find((entry) => entry.id === current.id);
+        const at = columns.findIndex((column) => column.id === current.column);
+        if (card === undefined || at < 0) return base;
+        return base.map((list, index) => {
+            const others = list.filter((entry) => entry.id !== current.id);
+            return index === at ? placeCarried(others, card, current.place, idOf) : others;
+        });
+    };
+    // The columns: the keyboard's preview, or, while a pointer drags, the cards where they are.
     const layout: C[][] =
         carry !== null && carriedCard !== undefined
-            ? base.map((list, index) => {
-                  const others = list.filter((card) => card.id !== carry.id);
-                  return index === carriedAt
-                      ? placeCarried(others, carriedCard, carry.place, idOf)
-                      : others;
-              })
+            ? carry.by === 'pointer'
+                ? base
+                : placedFor(carry)
             : (pending ?? base);
 
     const [announcement, setAnnouncement] = useState('');
@@ -272,7 +310,8 @@ export function Board<C extends BoardCard>({
             guard.current = null;
         };
     }, []);
-    const carrying = carry !== null;
+    // A pointer drag's Escape is the engine's, taken in the same phase and stopped the same way.
+    const carrying = carry?.by === 'key';
     useEffect(() => {
         if (carrying) guard.current?.arm();
         else guard.current?.disarm();
@@ -302,7 +341,7 @@ export function Board<C extends BoardCard>({
         return card.id === stop || (stop === undefined && index === 0);
     };
 
-    function lift(card: C, via: 'card' | 'handle'): void {
+    function lift(card: C, via: 'card' | 'handle', by: Carry['by'] = 'key'): void {
         clearRefusal();
         const from = positionOf(layout, card.id);
         const column = columns[from.column]!;
@@ -313,6 +352,7 @@ export function Board<C extends BoardCard>({
             home: column.title,
             column: column.id,
             place: carryPlaceOf(layout[from.column]!, from.index, idOf),
+            by,
         });
         say(
             formatLabel(labels.boardPickedUp, {
@@ -339,11 +379,15 @@ export function Board<C extends BoardCard>({
             });
         }
         refocus(current.id, current.via, true);
-        const column = columns[target.column]!;
-        const count = next[target.column]!.length;
+        sayMove(target.column, target.index, next[target.column]!.length);
+    }
+
+    /** Says where a carried card is now, and that its column is past its limit if it is. */
+    function sayMove(columnIndex: number, index: number, count: number): void {
+        const column = columns[columnIndex]!;
         const line = formatLabel(labels.boardMovedTo, {
             column: column.title,
-            position: target.index + 1,
+            position: index + 1,
             count,
         });
         say(
@@ -366,8 +410,8 @@ export function Board<C extends BoardCard>({
     async function drop(current: Carry, focus: boolean): Promise<void> {
         if (carriedCard === undefined) return;
         setCarry(null);
-        // The columns as the board shows them now, from the caller's current cards.
-        const shown = layout;
+        // The columns the carry drops, from the caller's current cards.
+        const shown = placedFor(current);
         const at = positionOf(shown, current.id);
         const home = positionOf(base, current.id);
         const column = columns[at.column]!;
@@ -416,6 +460,8 @@ export function Board<C extends BoardCard>({
 
     function cancel(current: Carry, focus: boolean): void {
         setCarry(null);
+        // A pointer drag ends with it; the engine's own outcome then finds no carry to end.
+        if (current.by === 'pointer') dragRef.current?.cancel();
         say(cancelledLine(current));
         if (focus) refocus(current.id, current.via);
     }
@@ -445,6 +491,11 @@ export function Board<C extends BoardCard>({
         // Only the card itself and its handle: a control inside the card keeps its own keys.
         if (event.target !== event.currentTarget && !isHandle(event.target)) return;
         if (pending !== null) return;
+        // While a pointer drags, the keys move nothing; Space and Enter would press the handle.
+        if (carry?.by === 'pointer') {
+            if (event.key === ' ' || event.key === 'Enter') event.preventDefault();
+            return;
+        }
         // A held Space, Enter or Escape acted on its first keydown; its repeats would toggle it.
         if (isHeldCarryKey(event)) {
             event.preventDefault();
@@ -501,7 +552,7 @@ export function Board<C extends BoardCard>({
      * opens it; a press on a control the caller put in the card is that control's.
      */
     function onCardClick(event: MouseEvent<HTMLLIElement>, card: C): void {
-        if (pending !== null) return;
+        if (pending !== null || carry?.by === 'pointer') return;
         const target = event.target instanceof Element ? event.target : null;
         const control = target?.closest(CONTROLS) ?? null;
         if (control !== null && control !== event.currentTarget) {
@@ -573,7 +624,7 @@ export function Board<C extends BoardCard>({
     // nearest stop of the column it was carried in.
     const [lostIn, setLostIn] = useState<{ column: string } | null>(null);
     if (carryState !== null && carry === null) {
-        setCarry(null);
+        setCarryState(null);
         setLostIn({ column: carryState.column });
         say(
             carriedCard === undefined
@@ -583,6 +634,8 @@ export function Board<C extends BoardCard>({
     }
     useLayoutEffect(() => {
         if (lostIn === null) return;
+        // A pointer drag ends with it.
+        dragRef.current?.cancel();
         const lost = document.activeElement;
         if (lost !== null && lost !== document.body && lost.isConnected) return;
         const section = columnElement('board-column', lostIn.column);
@@ -594,6 +647,121 @@ export function Board<C extends BoardCard>({
         )?.focus();
     }, [lostIn]);
 
+    /** The cards of a column as they are, without the dragged one. */
+    const othersIn = (columnId: string, id: string) =>
+        cards.filter((card) => card.columnId === columnId && card.id !== id);
+
+    /** The carried card's place follows the slot, said as the keys say a move. */
+    const followPointer = (current: Carry, target: DragTarget) => {
+        const others = othersIn(target.container, current.id);
+        setCarry({
+            ...current,
+            column: target.container,
+            place: carryPlaceOfTarget(others, target, idOf),
+        });
+        const columnIndex = columns.findIndex((column) => column.id === target.container);
+        if (columnIndex >= 0) sayMove(columnIndex, target.index, others.length + 1);
+    };
+
+    /** A pointer drag has begun: it picks the card up, as Space on the handle does. */
+    const pickUpByPointer = (state: DragState) => {
+        const card = cards.find((entry) => entry.id === state.id);
+        if (card === undefined) return;
+        if (carryRef.current !== null) cancel(carryRef.current, false);
+        lift(card, 'handle', 'pointer');
+        const current = carryRef.current as Carry | null;
+        const target = state.target;
+        // The first move may already be past a neighbour, or in another column.
+        if (
+            current !== null &&
+            target !== null &&
+            (target.container !== card.columnId || target.before !== current.place.before)
+        ) {
+            followPointer(current, target);
+        }
+        const handle = handleOf(card.id);
+        if (handle !== null && document.activeElement !== handle) handle.focus();
+    };
+
+    /** Set when the slot has moved: the engine measures the cards again once it is drawn. */
+    const remeasureNext = useRef(false);
+    const drag = usePointerDrag(root, {
+        axis: 'both',
+        containers: () =>
+            columns.flatMap((column, index) => {
+                const element = folded[index] ? null : columnElement('board-column', column.id);
+                if (element === null) return [];
+                const items = layout[index]!.flatMap((card) => {
+                    const found = cardOf(card.id);
+                    return found === null ? [] : [{ id: card.id, element: found }];
+                });
+                return [{ id: column.id, element, items }];
+            }),
+        onChange: (state, previous) => {
+            if (state.phase !== 'dragging' || state.id === null) return;
+            if (previous.phase !== 'dragging') pickUpByPointer(state);
+            else {
+                const current = carryRef.current;
+                if (current?.by !== 'pointer' || current.id !== state.id) return;
+                if (state.target === null || sameTarget(state.target, previous.target)) return;
+                followPointer(current, state.target);
+            }
+            remeasureNext.current = true;
+        },
+        onDrop: ({ id, to }) => {
+            const current = carryRef.current;
+            if (current?.by !== 'pointer' || current.id !== id) return;
+            void drop(
+                {
+                    ...current,
+                    column: to.container,
+                    place: carryPlaceOfTarget(othersIn(to.container, id), to, idOf),
+                },
+                true,
+            );
+        },
+        onCancel: ({ id, reason }) => {
+            const current = carryRef.current;
+            if (current?.by !== 'pointer' || current.id !== id) return;
+            // The Escape is stopped; its repeats are too, as for a carry the keys ended.
+            if (reason === 'escape') guard.current?.holdEscape();
+            cancel(current, true);
+        },
+    });
+    useLayoutEffect(() => {
+        dragRef.current = drag;
+        if (remeasureNext.current) {
+            remeasureNext.current = false;
+            drag.remeasure();
+        }
+    });
+    // A parent that changes the cards under a drag moves them: the engine measures them again.
+    useLayoutEffect(() => {
+        if (dragRef.current?.state.phase === 'dragging') dragRef.current.remeasure();
+    }, [cards]);
+
+    const pointerDragging = carry?.by === 'pointer' && drag.state.phase === 'dragging';
+    const draggedCard = pointerDragging ? carriedCard : undefined;
+    const target = drag.state.target;
+    /** Where the slot opens: a column, and the card it lands before (`null`: the column's end). */
+    const slot = pointerDragging && target !== null ? target : null;
+    const slotStyle =
+        drag.state.origin === null ? undefined : { height: `${drag.state.origin.height}px` };
+    const slotIn = (columnId: string, before: string | null) =>
+        slot !== null && slot.container === columnId && slot.before === before;
+    // The copy under the pointer: the card's rect at the press, moved by the pointer's travel.
+    const copy = useRef<HTMLDivElement | null>(null);
+    const { origin, translate } = drag.state;
+    useLayoutEffect(() => {
+        const element = copy.current;
+        const anchor = root.current;
+        if (element === null || anchor === null || origin === null) return;
+        const box = anchor.getBoundingClientRect();
+        element.style.left = `${origin.left - box.left + anchor.scrollLeft + translate.x}px`;
+        element.style.top = `${origin.top - box.top + anchor.scrollTop + translate.y}px`;
+        element.style.width = `${origin.width}px`;
+    }, [origin, translate, pointerDragging]);
+
     return (
         <div
             {...rest}
@@ -603,7 +771,7 @@ export function Board<C extends BoardCard>({
                 else if (ref) ref.current = node;
             }}
             data-slot="board"
-            className={cn(BOARD, className)}
+            className={cn(BOARD, pointerDragging ? BOARD_DRAGGING : undefined, className)}
         >
             {columns.map((column, columnIndex) => {
                 const count = layout[columnIndex]!.length;
@@ -674,56 +842,94 @@ export function Board<C extends BoardCard>({
                                 {layout[columnIndex]!.map((card, index) => {
                                     const lifted = carry?.id === card.id;
                                     return (
-                                        <li
-                                            key={card.id}
-                                            data-slot="board-card"
-                                            data-card={card.id}
-                                            tabIndex={isStop(columnIndex, card, index) ? 0 : -1}
-                                            aria-describedby={`${uid}-instructions`}
-                                            className={cn(
-                                                BOARD_CARD,
-                                                lifted ? BOARD_CARD_LIFTED : undefined,
-                                            )}
-                                            onKeyDown={(event) => onCardKeyDown(event, card)}
-                                            onKeyUp={(event) => {
-                                                // Space already acted on keydown; the click the
-                                                // handle makes on its keyup is not another press.
-                                                if (event.key === ' ' && isHandle(event.target)) {
-                                                    event.preventDefault();
-                                                }
-                                            }}
-                                            onClick={(event) => onCardClick(event, card)}
-                                            onFocus={() =>
-                                                setActive((was) =>
-                                                    was[column.id] === card.id
-                                                        ? was
-                                                        : { ...was, [column.id]: card.id },
-                                                )
-                                            }
-                                            onBlur={() => onCardBlur(card)}
-                                        >
-                                            <button
-                                                type="button"
-                                                tabIndex={-1}
-                                                data-slot="board-card-handle"
-                                                aria-label={formatLabel(labels.boardHandle, {
-                                                    card: card.label,
-                                                })}
+                                        <Fragment key={card.id}>
+                                            {slotIn(column.id, card.id) ? (
+                                                <li
+                                                    data-slot="board-slot"
+                                                    aria-hidden="true"
+                                                    className={BOARD_SLOT}
+                                                    style={slotStyle}
+                                                />
+                                            ) : null}
+                                            <li
+                                                data-slot="board-card"
+                                                data-card={card.id}
+                                                tabIndex={isStop(columnIndex, card, index) ? 0 : -1}
                                                 aria-describedby={`${uid}-instructions`}
-                                                aria-pressed={lifted ? 'true' : 'false'}
-                                                className={BOARD_HANDLE}
+                                                className={cn(
+                                                    BOARD_CARD,
+                                                    lifted && carry?.by === 'pointer'
+                                                        ? BOARD_CARD_GHOST
+                                                        : lifted
+                                                          ? BOARD_CARD_LIFTED
+                                                          : undefined,
+                                                )}
+                                                onKeyDown={(event) => onCardKeyDown(event, card)}
+                                                onKeyUp={(event) => {
+                                                    // Space already acted on keydown; the click the
+                                                    // handle makes on its keyup is not another press.
+                                                    if (
+                                                        event.key === ' ' &&
+                                                        isHandle(event.target)
+                                                    ) {
+                                                        event.preventDefault();
+                                                    }
+                                                }}
+                                                onClick={(event) => onCardClick(event, card)}
+                                                onFocus={() =>
+                                                    setActive((was) =>
+                                                        was[column.id] === card.id
+                                                            ? was
+                                                            : { ...was, [column.id]: card.id },
+                                                    )
+                                                }
+                                                onBlur={() => onCardBlur(card)}
                                             >
-                                                <GripVerticalIcon />
-                                            </button>
-                                            <div className={BOARD_CARD_CONTENT}>
-                                                {renderCard
-                                                    ? renderCard(card, { column, index, lifted })
-                                                    : card.label}
-                                            </div>
-                                        </li>
+                                                <button
+                                                    type="button"
+                                                    tabIndex={-1}
+                                                    data-slot="board-card-handle"
+                                                    aria-label={formatLabel(labels.boardHandle, {
+                                                        card: card.label,
+                                                    })}
+                                                    aria-describedby={`${uid}-instructions`}
+                                                    aria-pressed={lifted ? 'true' : 'false'}
+                                                    className={BOARD_HANDLE}
+                                                    onPointerDown={(event) =>
+                                                        drag.press(event, card.id)
+                                                    }
+                                                >
+                                                    <GripVerticalIcon />
+                                                </button>
+                                                <div className={BOARD_CARD_CONTENT}>
+                                                    {renderCard
+                                                        ? renderCard(card, {
+                                                              column,
+                                                              index,
+                                                              lifted,
+                                                          })
+                                                        : card.label}
+                                                </div>
+                                            </li>
+                                        </Fragment>
                                     );
                                 })}
+                                {slotIn(column.id, null) ? (
+                                    <li
+                                        data-slot="board-slot"
+                                        aria-hidden="true"
+                                        className={BOARD_SLOT}
+                                        style={slotStyle}
+                                    />
+                                ) : null}
                             </ul>
+                        ) : slot !== null && slot.container === column.id ? (
+                            <div
+                                data-slot="board-slot"
+                                aria-hidden="true"
+                                className={BOARD_SLOT}
+                                style={slotStyle}
+                            />
                         ) : (
                             <div data-slot="board-empty" className={BOARD_EMPTY}>
                                 {column.emptyText ?? labels.boardEmpty}
@@ -752,6 +958,32 @@ export function Board<C extends BoardCard>({
                     </section>
                 );
             })}
+            {draggedCard !== undefined ? (
+                <div
+                    ref={copy}
+                    data-slot="board-copy"
+                    aria-hidden="true"
+                    inert
+                    className={cn(BOARD_CARD, BOARD_CARD_LIFTED, BOARD_COPY)}
+                >
+                    <span className={BOARD_HANDLE}>
+                        <GripVerticalIcon />
+                    </span>
+                    <div className={BOARD_CARD_CONTENT}>
+                        {renderCard
+                            ? renderCard(draggedCard, {
+                                  column: columns.find(
+                                      (column) => column.id === draggedCard.columnId,
+                                  )!,
+                                  index: cards
+                                      .filter((card) => card.columnId === draggedCard.columnId)
+                                      .indexOf(draggedCard),
+                                  lifted: true,
+                              })
+                            : draggedCard.label}
+                    </div>
+                </div>
+            ) : null}
             <span id={`${uid}-instructions`} className="sr-only">
                 {labels.boardInstructions}
             </span>

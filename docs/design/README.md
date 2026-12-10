@@ -3677,12 +3677,17 @@ express are in `docs/residuals.md`.
 
 **Where it departs from the mockup and from the brief.**
 
-- **Pointer dragging is not built**, so neither is the drop slot (the dashed `--primary` gap), the
-  40% ghost of a dragged card, auto-scroll or `cursor-grab`. A carry by keyboard moves the card
-  itself, lifted, into its new place, which the page did not draw (its "Not shown" line).
+- **Pointer dragging is built by the grip** (core's engine, ADR 0028), with the page's picture:
+  the dragged card stays as a 40% ghost, a copy drawn as the lifted card (its 2px edge, turn and
+  shadow) follows the pointer, and the dashed `--primary` slot, at least 66px and as tall as the
+  card, opens where it lands, in place of an empty column's line. The counts do not change until
+  the drop, as the page draws "5 / 4" under a slot. The grip, not the card, takes `cursor-grab`
+  (the page put it on the whole card): the drag is by the grip, and a press on the card opens it.
+  A carry by keyboard still moves the card itself, lifted, into its new place, which the page did
+  not draw (its "Not shown" line).
 - **A press on a card opens it**, as Enter does (`open` / `onCardOpen`), and a press on the carried
-  card drops it. The brief names Enter only; without a drag a pointer user has no other way to act
-  on a card.
+  card drops it. The brief names Enter only; a pointer user opens a card this way and drags it by
+  its grip.
 - **Enter drops a carried card as Space does**, as in the sortable list.
 - **The collapse button comes after the cards in the DOM**, placed at the header's end
   (`absolute end-2.5 top-2.5`, with `pe-8` kept free in the header), so the tab order is the card

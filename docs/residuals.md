@@ -3939,9 +3939,27 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   edge, `--warning` against the tray, and a card's 10% ring against the tray need an indicator
   whose `against` is a wash: 4.85 9.80 4.85 8.98 4.84 9.30 and 1.24 1.31 1.23 1.32 1.22 1.30 (the
   ring is decoration, as every card's ring is). All three are the page's figures, not the gate's.
-- **Pointer dragging is not built.** Cards are moved by the keyboard only; the drop slot, its
-  indicator (`--primary` against the tray, 9.03 12.34 9.32 6.46 5.58 7.59 on the page), the ghost,
-  auto-scroll and the touch press wait for the drag engine.
+- **The drop slot's dashed `--primary` edge is not a contract entry**: it is read against the
+  tray, which an indicator's bare `against` cannot name. Computed with `contrast.ts` over the 40%
+  tray on the page (house order): 9.03 12.34 9.32 6.46 5.58 7.59, over 3:1 in all six.
+- **The pointer drag was built and measured in jsdom only; no browser was used.** The suites stub
+  every rect and fire `pointerdown` with `isPrimary: true`. Not shown there and so not verified:
+  the pointer capture, the grab cursor and `user-select: none` as painted, a finger's 250 ms hold
+  against a real scroll, the board not scrolling under a dragging finger, auto-scroll near the
+  board's edge (it is the nearest scroller of a column's section, so the column's own overflow
+  is not what scrolls), the copy following the pointer at the frame rate, the slot's place against
+  real card heights, the copy's `-1.2deg` turn under the pointer, and a right-to-left board (the
+  engine chooses a column by its rect, which needs no direction, but nothing was drawn).
+- **The copy is placed inside the board, not on the body**: an absolute `div`, `aria-hidden` and
+  `inert`, in the board made `relative` for the drag, so the board's own `overflow-x-auto` clips
+  it at its edge, the columns' foot included. Not seen in a browser.
+- **The slot moves the cards under it, so the engine measures them again after every move of
+  it.** A slot that would shift a card under a resting pointer could pick a new place on the next
+  move; with the slot inserted at the pointer this was not seen in jsdom's fixed layout, and no
+  real layout was tried.
+- **The drag is by the grip only.** A press on the card itself still opens it, as before, so a
+  pointer user drags by the grip and opens by the card. Every new place is announced, as a key
+  move is, and an Escape while a press is held but not yet a drag is consumed silently.
 - **A control inside a card keeps its own keys and presses**, and the card acts only on a key or
   press aimed at itself or its grip; how a card that holds a link should look and read still needs
   a mockup.
@@ -3971,8 +3989,9 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   card is announced dropped before it snaps back.
 - **A column added, removed or reordered while a drop is pending** is not followed: the pending
   columns are a copy taken at the drop. A carry ends when its column goes or folds.
-- **Whether a press opens a card once pointer drag exists**, and where the collapse button sits in
-  the DOM (after the cards, or in the header as the page's markup has it), are with the owner.
+- **Whether a press opens a card now that pointer drag exists** (it does: the drag is by the grip),
+  and where the collapse button sits in the DOM (after the cards, or in the header as the page's
+  markup has it), are with the owner.
 
 ## RepeatableRows and KeyValueRows
 

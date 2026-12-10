@@ -1944,7 +1944,7 @@ const ANCESTOR: Record<string, string> = {
         'The toolbar buttons and the editing surface act; a consumer listener lands on the root.',
     'segmented-choice':
         'Each option acts; a consumer listener lands on the group around the options.',
-    board: 'A card and the collapse buttons act; a consumer listener lands on the root around the columns.',
+    board: "A card and the collapse buttons act, a card's handle also by a pointer drag, whose engine listens on the window and, on the root, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the root around the columns.",
     'repeatable-rows':
         "The add, remove and reorder buttons and the caller's controls act; a consumer listener lands on the group around the rows.",
     'sortable-list':
