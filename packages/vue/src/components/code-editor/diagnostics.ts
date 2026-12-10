@@ -1,3 +1,4 @@
+import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 
 /**
@@ -181,12 +182,31 @@ function lintThemeSpec(): Record<string, Record<string, string>> {
  * library maps the marks through the edits, so a mark stays on its word while the text moves. A
  * library that does not load is reported once.
  */
+/**
+ * The lint library, as far as the sync reads it. Typed here rather than through the library, and
+ * its `import()` carries a `@ts-ignore`: the packages ship source, so a consumer's type check reads
+ * this file and resolves the specifier, and a consumer who never gives `diagnostics` need not have
+ * installed the library (an expectation would fail where it is installed, as it is here).
+ */
+interface LintModule {
+    lintGutter: () => Extension;
+    setDiagnostics: (
+        state: EditorView['state'],
+        diagnostics: readonly {
+            from: number;
+            to: number;
+            severity: 'error' | 'warning' | 'info';
+            message: string;
+        }[],
+    ) => Parameters<EditorView['dispatch']>[0];
+}
+
 export function createDiagnosticsSync(onLoadError: (error: unknown) => void): {
     sync: (view: EditorView, diagnostics: readonly PlacedDiagnostic[] | undefined) => void;
     /** Says the view is destroyed, so a load that settles later draws nothing on it. */
     forget: (view: EditorView) => void;
 } {
-    let loading: Promise<typeof import('@codemirror/lint')> | null = null;
+    let loading: Promise<LintModule> | null = null;
     const installed = new WeakSet<EditorView>();
     const gone = new WeakSet<EditorView>();
     let latest = 0;
@@ -195,7 +215,11 @@ export function createDiagnosticsSync(onLoadError: (error: unknown) => void): {
         sync(view, diagnostics) {
             if (diagnostics === undefined && loading === null) return;
             const turn = (latest += 1);
-            loading ??= import('@codemirror/lint');
+            loading ??= import(
+                // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- see `LintModule`
+                // @ts-ignore: an optional peer, which a consumer's type check may not resolve
+                '@codemirror/lint'
+            ) as Promise<LintModule>;
             void Promise.all([loading, import('@codemirror/state'), import('@codemirror/view')])
                 .then(([lint, { Prec, StateEffect }, { EditorView: View }]) => {
                     // A newer call wins, and a view destroyed while the library loaded is left alone.
