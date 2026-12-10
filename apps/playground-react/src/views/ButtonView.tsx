@@ -178,7 +178,8 @@ export function ButtonView() {
                     <DemoBlock
                         title="Icon sizes"
                         note="A square button with one glyph and no text, so it needs an accessible name of its
-                      own."
+                      own. With `tooltip` that name is also shown on hover and on keyboard focus, and
+                      the tooltip names the button in place of its `aria-label`."
                     >
                         <div className="flex flex-wrap items-end gap-2">
                             {iconSizes.map((size) => (
@@ -221,6 +222,30 @@ export function ButtonView() {
                                 <code className="text-muted-foreground text-[11px]">
                                     ghost kebab
                                 </code>
+                            </div>
+                            <div className="grid justify-items-center gap-1">
+                                <Button
+                                    size="icon"
+                                    variant="outline"
+                                    aria-label="Add a part to the job"
+                                    tooltip
+                                    data-testid="button-tooltip"
+                                >
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        {PLUS.map((d) => (
+                                            <path key={d} d={d} />
+                                        ))}
+                                    </svg>
+                                </Button>
+                                <code className="text-muted-foreground text-[11px]">tooltip</code>
                             </div>
                         </div>
                     </DemoBlock>

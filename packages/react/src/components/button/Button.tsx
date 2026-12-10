@@ -8,6 +8,7 @@ import type {
 import { cn } from '../../lib/cn';
 import { Slot } from '../../lib/Slot';
 import { Spinner } from '../spinner/Spinner';
+import { Tooltip } from '../tooltip';
 import {
     busyButtonClass,
     busySpinnerClass,
@@ -49,6 +50,11 @@ type ButtonOwnProps = {
      * strength and still focusable.
      */
     loading?: boolean;
+    /**
+     * Shows the button's `aria-label` in a tooltip on hover and on keyboard focus, as its name,
+     * for an icon-only button. Without an `aria-label` it draws nothing.
+     */
+    tooltip?: boolean;
 };
 
 /** The props of the element named by `as`, a native `button` unless told otherwise. */
@@ -99,6 +105,13 @@ export type ButtonProps<T extends ElementType = 'button'> = ButtonOwnProps & {
  * child, and no spinner is drawn into it and nothing of it is hidden, because its content is the
  * caller's. Without `loading` the button is exactly what it was.
  *
+ * **Its own tooltip.** `tooltip` gives an icon-only button a tooltip that shows its accessible
+ * name on hover and on keyboard focus, from the button's own `aria-label`. The tooltip names the
+ * button (`Tooltip as="label"`): the `aria-label` moves to the tooltip's hidden copy, which
+ * `aria-labelledby` points at, so the name is read once and the open tooltip is not also a
+ * description. Without an `aria-label` there is nothing to show, and `tooltip` draws nothing:
+ * the button is exactly what it was. Every other attribute and handler stays on the button.
+ *
  * **Type.** A native `<button>` the family draws carries `type="button"` unless the consumer
  * gives a `type` of its own, so a button inside a `<form>` no longer submits it by default: a
  * button that should submit says `type="submit"`. This changed: before it, a bare `Button` in a
@@ -111,10 +124,15 @@ export function Button<T extends ElementType = 'button'>({
     as,
     asChild = false,
     loading = false,
+    tooltip = false,
     className,
     children,
-    ...rest
+    ...given
 }: ButtonProps<T>) {
+    // The name the tooltip shows, the button's own `aria-label`, which the tooltip then carries.
+    const label = (given as { 'aria-label'?: unknown })['aria-label'];
+    const tipName = tooltip && typeof label === 'string' && label.trim() !== '' ? label : null;
+    const rest = tipName === null ? given : ({ ...given, 'aria-label': undefined } as typeof given);
     const Tag: ElementType = as ?? 'button';
     const consumerKeyCapture = (
         rest as { onKeyDownCapture?: (event: KeyboardEvent<HTMLElement>) => void }
@@ -151,14 +169,14 @@ export function Button<T extends ElementType = 'button'>({
         ),
     };
 
-    if (asChild) {
-        return <Slot {...shared}>{children as ReactElement}</Slot>;
-    }
-
-    return (
+    const drawn = asChild ? (
+        <Slot {...shared}>{children as ReactElement}</Slot>
+    ) : (
         <Tag {...shared}>
             {loading && <Spinner data-icon="inline-start" className={busySpinnerClass(size)} />}
             {loading && isBusySquare(size) ? wrapText(children) : children}
         </Tag>
     );
+
+    return tipName === null ? drawn : <Tooltip as="label" trigger={drawn} content={tipName} />;
 }

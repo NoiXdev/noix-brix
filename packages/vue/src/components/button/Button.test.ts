@@ -861,3 +861,91 @@ describe('Button', () => {
         });
     });
 });
+
+describe('Button: its own tooltip', () => {
+    class Observer {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    }
+    const wrappers: { unmount: () => void }[] = [];
+    afterEach(() => {
+        wrappers.splice(0).forEach((wrapper) => wrapper.unmount());
+        document.body.innerHTML = '';
+        vi.unstubAllGlobals();
+    });
+
+    /** The accessible name: `aria-labelledby`, else `aria-label`, else the text, hidden parts skipped. */
+    function nameOf(el: Element): string {
+        const ids = el.getAttribute('aria-labelledby');
+        if (ids) {
+            return ids
+                .split(/\s+/)
+                .map((id) => document.getElementById(id)?.textContent ?? '')
+                .join(' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+        return el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '';
+    }
+
+    function mountIcon(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
+        vi.stubGlobal('ResizeObserver', Observer);
+        const wrapper = mount(Button, {
+            props: { size: 'icon', variant: 'ghost', ...props },
+            attrs: { 'aria-label': 'Delete job', 'data-testid': 'delete', ...attrs },
+            slots: { default: '<svg aria-hidden="true"></svg>' },
+            attachTo: document.body,
+        });
+        wrappers.push(wrapper);
+        return wrapper;
+    }
+    const button = () => document.querySelector<HTMLButtonElement>('[data-testid="delete"]')!;
+    const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
+
+    // Pinned before the tooltip: an icon-only button that does not ask for one draws exactly this.
+    it('draws what it drew without `tooltip`', () => {
+        expect(mountIcon().html()).toMatchInlineSnapshot(
+            `"<button data-slot="button" data-variant="ghost" data-size="icon" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground size-8" type="button" aria-label="Delete job" data-testid="delete"><svg aria-hidden="true"></svg></button>"`,
+        );
+    });
+
+    // Fails if: the tooltip names the button a second time, or describes it with its own name.
+    it('names the button once, from its own accessible name, and does not describe it', async () => {
+        mountIcon({ tooltip: true });
+        const el = button();
+        expect(el.hasAttribute('aria-label')).toBe(false);
+        expect(nameOf(el)).toBe('Delete job');
+        el.focus();
+        await settle();
+        expect(document.querySelector('[data-slot="tooltip"]')?.textContent).toContain(
+            'Delete job',
+        );
+        expect(el.hasAttribute('aria-describedby')).toBe(false);
+        expect(nameOf(el)).toBe('Delete job');
+    });
+
+    // Fails if: a consumer attribute or listener stops reaching the button under the tooltip.
+    it('keeps every other attribute and listener on the button', async () => {
+        const onClick = vi.fn();
+        mountIcon({ tooltip: true }, { id: 'del', onClick });
+        const el = button();
+        expect(el.id).toBe('del');
+        expect(el.getAttribute('type')).toBe('button');
+        expect(el.getAttribute('data-slot')).toBe('button');
+        el.click();
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    // Fails if: `tooltip` with no name to show draws a tooltip, or changes the markup.
+    it('draws no tooltip when the button has no `aria-label` to show', () => {
+        vi.stubGlobal('ResizeObserver', Observer);
+        const plain = mount(Button, { props: { size: 'icon' }, slots: { default: '×' } });
+        const asked = mount(Button, {
+            props: { size: 'icon', tooltip: true },
+            slots: { default: '×' },
+        });
+        wrappers.push(plain, asked);
+        expect(asked.html()).toBe(plain.html());
+    });
+});

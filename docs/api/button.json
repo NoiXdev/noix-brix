@@ -64,6 +64,15 @@
             "description": "A request the button started is running: busy, presses ignored, a leading spinner, full strength and still focusable.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "tooltip",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the button's `aria-label` in a tooltip on hover and on keyboard focus, as its name, for an icon-only button. Without an `aria-label` it draws nothing.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -126,6 +135,15 @@
             "required": false,
             "default": "false",
             "description": "A request the button started is running: busy, presses ignored, a leading spinner, full strength and still focusable.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tooltip",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the button's `aria-label` in a tooltip on hover and on keyboard focus, as its name, for an icon-only button. Without an `aria-label` it draws nothing.",
             "kind": "prop",
             "source": "brix"
           },

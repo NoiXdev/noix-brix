@@ -104,7 +104,8 @@ function press(key: keyof typeof busy): void {
             <DemoBlock
                 title="Icon sizes"
                 note="A square button with one glyph and no text, so it needs an accessible name of its
-                      own."
+                      own. With `tooltip` that name is also shown on hover and on keyboard focus, and
+                      the tooltip names the button in place of its `aria-label`."
             >
                 <div class="flex flex-wrap items-end gap-2">
                     <div
@@ -141,6 +142,28 @@ function press(key: keyof typeof busy): void {
                             </svg>
                         </Button>
                         <code class="text-muted-foreground text-[11px]">ghost kebab</code>
+                    </div>
+                    <div class="grid justify-items-center gap-1">
+                        <Button
+                            size="icon"
+                            variant="outline"
+                            aria-label="Add a part to the job"
+                            tooltip
+                            data-testid="button-tooltip"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path v-for="d in PLUS" :key="d" :d="d" />
+                            </svg>
+                        </Button>
+                        <code class="text-muted-foreground text-[11px]">tooltip</code>
                     </div>
                 </div>
             </DemoBlock>

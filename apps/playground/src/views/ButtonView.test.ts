@@ -18,6 +18,15 @@ describe('the button page', () => {
         expect(text).toContain('Rendered as something else');
     });
 
+    it('draws an icon button whose tooltip names it', async () => {
+        const page = mount(ButtonView, { attachTo: document.body });
+        await flushPromises();
+        const button = page.get('[data-testid="button-tooltip"]').element;
+        expect(button.hasAttribute('aria-label')).toBe(false);
+        const id = button.getAttribute('aria-labelledby')!;
+        expect(document.getElementById(id)?.textContent).toBe('Add a part to the job');
+    });
+
     it('busies a pressed button for two seconds, and the disabled one stays both', async () => {
         vi.useFakeTimers();
         const page = mount(ButtonView, { attachTo: document.body });

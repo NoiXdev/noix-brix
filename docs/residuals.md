@@ -2299,6 +2299,24 @@ Listed only so this file is not read as the whole picture.
   layer) a tooltip portalled to the body draws under the dialog; a per-instance target waits for
   the package-wide portal target.
 
+## Tooltips in the kit's own components (issue 7)
+
+- **`Button` takes one, opt-in; `RecordAvatar` and `Badge` take none.**
+  `tooltip` on an icon-only `Button` shows
+  the control's own name and names it through `Tooltip as="label"`, so the name is read once and
+  is not also a description; without the prop the markup is unchanged (pinned before the change).
+  A default would have changed every icon button's name source in every consumer's tree, which is
+  why it is opt-in. An avatar and a badge are not controls: the trigger has to be reachable by
+  keyboard for a tooltip to be more than a pointer-only extra, and a built-in one would make a
+  presentational element a tab stop. Both already pass their attributes and their element
+  through, so a caller who wants one wraps them in `Tooltip`, which works today.
+- **A `Button` with `tooltip` and no `aria-label` draws no tooltip.** The name is read from the
+  `aria-label` only; a glyph button named by `aria-labelledby` or by hidden text is left as it is.
+- **Not seen in a browser.** The names were read in jsdom; the hover and focus paint were not
+  looked at, and the `?dev` instrument was not run on the two button pages.
+- **The portal container still waits** (the tooltip item above): a kit tooltip inside a native
+  modal `<dialog>` draws under it, as any other tooltip does.
+
 ## Relative time: what the work did not see
 
 - **The exact time is a description, and a description is only there while the tooltip is

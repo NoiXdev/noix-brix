@@ -3,9 +3,10 @@ import type { PrimitiveProps } from 'reka-ui';
 import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
 import type { ButtonVariants } from '.';
 import { Primitive } from 'reka-ui';
-import { computed, Fragment, h, Text, useAttrs } from 'vue';
+import { computed, Fragment, h, mergeProps, Text, useAttrs } from 'vue';
 import { cn } from '../../lib/cn';
 import Spinner from '../spinner/Spinner.vue';
+import { Tooltip } from '../tooltip';
 import { buttonVariants } from '.';
 import {
     busyButtonClass,
@@ -59,6 +60,13 @@ import {
  * form was the browser's implicit submit. With `as` naming another element, or with `asChild`,
  * no `type` is written.
  *
+ * **Its own tooltip.** `tooltip` gives an icon-only button a tooltip that shows its accessible
+ * name on hover and on keyboard focus, from the button's own `aria-label`. The tooltip names the
+ * button (`Tooltip as="label"`): the `aria-label` moves to the tooltip's hidden copy, which
+ * `aria-labelledby` points at, so the name is read once and the open tooltip is not also a
+ * description. Without an `aria-label` there is nothing to show, and `tooltip` draws nothing:
+ * the button is exactly what it was. Every other attribute and listener stays on the button.
+ *
  * @slot default - - The button's content: a label, a glyph or both.
  */
 
@@ -77,12 +85,22 @@ interface Props extends PrimitiveProps {
      * strength and still focusable.
      */
     loading?: boolean;
+    /**
+     * Shows the button's `aria-label` in a tooltip on hover and on keyboard focus, as its name,
+     * for an icon-only button. Without an `aria-label` it draws nothing.
+     */
+    tooltip?: boolean;
     class?: HTMLAttributes['class'];
 }
+
+// The attributes are bound by hand on the drawn element, in the place Vue's fallthrough put them,
+// so that the tooltip, a root with no element of its own, can wrap it.
+defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<Props>(), {
     as: 'button',
     loading: false,
+    tooltip: false,
 });
 
 // A native button names `type="button"` so that it does not submit a form it sits in. A
@@ -138,35 +156,70 @@ const Content: FunctionalComponent<{ busy: boolean; square: boolean; spinnerClas
     ),
 ];
 Content.props = ['busy', 'square', 'spinnerClass'];
+
+/** The name the tooltip shows: the button's own `aria-label`, when it asks for one and has one. */
+function tipName(): string | null {
+    const name = attrs['aria-label'];
+    return props.tooltip && typeof name === 'string' && name.trim() !== '' ? name : null;
+}
+
+/**
+ * The drawn element, with its own attributes in the order the template wrote them, the consumer's
+ * after them (where fallthrough put them) and, under a tooltip, the tooltip's wiring last. Its
+ * `aria-label` stays behind when the tooltip names the button.
+ */
+const Drawn: FunctionalComponent = (_own, { attrs: wiring, slots }) => {
+    const consumer: Record<string, unknown> = { ...attrs };
+    if (tipName() !== null) delete consumer['aria-label'];
+    // The tooltip's trigger writes a `type` of `undefined` on a child it does not draw; a name it
+    // gives no value takes nothing away from the button.
+    const given = Object.fromEntries(Object.entries(wiring).filter(([, v]) => v !== undefined));
+    return h(
+        Primitive,
+        mergeProps(
+            {
+                'data-slot': 'button',
+                'data-variant': props.variant,
+                'data-size': props.size,
+                as: props.as,
+                asChild: props.asChild,
+                'aria-busy': props.loading ? 'true' : undefined,
+                'aria-disabled': props.loading ? 'true' : undefined,
+                'data-loading': props.loading ? '' : undefined,
+                class: cn(
+                    buttonVariants({ variant: props.variant, size: props.size }),
+                    props.loading && busyButtonClass(props.size, props.asChild),
+                    props.class,
+                ),
+                ...defaultType.value,
+                ...(props.loading ? BUSY_GUARD : {}),
+            },
+            consumer,
+            given,
+        ),
+        () =>
+            props.asChild
+                ? slots.default?.()
+                : h(
+                      Content,
+                      {
+                          busy: props.loading,
+                          square: isBusySquare(props.size),
+                          spinnerClass: busySpinnerClass(props.size),
+                      },
+                      () => slots.default?.(),
+                  ),
+    );
+};
+Drawn.inheritAttrs = false;
 </script>
 
 <template>
-    <Primitive
-        data-slot="button"
-        :data-variant="variant"
-        :data-size="size"
-        :as="as"
-        :as-child="asChild"
-        :aria-busy="props.loading ? 'true' : undefined"
-        :aria-disabled="props.loading ? 'true' : undefined"
-        :data-loading="props.loading ? '' : undefined"
-        :class="
-            cn(
-                buttonVariants({ variant, size }),
-                props.loading && busyButtonClass(size, asChild),
-                props.class,
-            )
-        "
-        v-bind="{ ...defaultType, ...(props.loading ? BUSY_GUARD : {}) }"
-    >
-        <slot v-if="asChild" />
-        <Content
-            v-else
-            :busy="props.loading"
-            :square="isBusySquare(size)"
-            :spinner-class="busySpinnerClass(size)"
-        >
-            <slot />
-        </Content>
-    </Primitive>
+    <Tooltip v-if="tipName() !== null" as="label">
+        <template #trigger>
+            <Drawn><slot /></Drawn>
+        </template>
+        <template #content>{{ tipName() }}</template>
+    </Tooltip>
+    <Drawn v-else><slot /></Drawn>
 </template>

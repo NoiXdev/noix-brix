@@ -31,6 +31,14 @@ describe('the button page', () => {
         expect(container.querySelectorAll('button[data-slot="button"]').length).toBeGreaterThan(40);
     });
 
+    it('draws an icon button whose tooltip names it', () => {
+        const { container } = render(<ButtonView />);
+        const button = container.querySelector('[data-testid="button-tooltip"]')!;
+        expect(button.hasAttribute('aria-label')).toBe(false);
+        const id = button.getAttribute('aria-labelledby')!;
+        expect(document.getElementById(id)?.textContent).toBe('Add a part to the job');
+    });
+
     it('draws its field with the ported form field and input', () => {
         const { container } = render(<ButtonView />);
 
