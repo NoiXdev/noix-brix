@@ -7,7 +7,6 @@ import {
     type VNode,
     nextTick,
     onBeforeUnmount,
-    onBeforeUpdate,
     onMounted,
     onUpdated,
     reactive,
@@ -1020,22 +1019,15 @@ function menuActions(row: T): RowMenuAction[] {
 }
 
 /**
- * A row's actions as the template draws them: asked of `rowActions` once per row per render and
- * read from there by every place the row needs them (its mark, its kebab, its registration as a
- * menu target). Emptied before each render, so a render always asks afresh; the event handlers
- * keep asking `menuActions`, which reads what the caller's function says at that moment.
+ * The rows of a section, each with its actions as the template draws them: asked of `rowActions`
+ * once per row per render, inside the render that draws the row, and read from there by every
+ * place the row needs them (its mark, its kebab, its registration as a menu target). Asked in
+ * that render and never held beyond it, so state the caller's function reads is tracked by
+ * whatever draws the row, and a change to it draws the row again with what the function says now.
+ * The event handlers keep asking `menuActions`, which reads the function at that moment.
  */
-const drawnActions = new Map<string | number, RowMenuAction[]>();
-onBeforeUpdate(() => drawnActions.clear());
-
-function rowMenuItems(row: T): RowMenuAction[] {
-    const key = props.rowKey(row);
-    let items = drawnActions.get(key);
-    if (items === undefined) {
-        items = menuActions(row);
-        drawnActions.set(key, items);
-    }
-    return items;
+function withMenus(rows: T[]): { row: T; items: RowMenuAction[] }[] {
+    return rows.map((row) => ({ row, items: menuActions(row) }));
 }
 
 function isMenuOf(row: T): boolean {
@@ -1081,7 +1073,7 @@ function rowByKey(key: string | number): T | undefined {
     return props.rows.find((row) => props.rowKey(row) === key);
 }
 
-function menuTarget(ref: unknown, row: T): void {
+function menuTarget(ref: unknown, row: T, items: RowMenuAction[]): void {
     const key = props.rowKey(row);
     const element =
         ref instanceof Element
@@ -1089,7 +1081,7 @@ function menuTarget(ref: unknown, row: T): void {
             : ref !== null && typeof ref === 'object' && '$el' in ref
               ? ((ref as { $el: unknown }).$el as Element)
               : null;
-    const wanted = element instanceof Element && rowMenuItems(row).length > 0 ? element : null;
+    const wanted = element instanceof Element && items.length > 0 ? element : null;
     const held = menuTargets.get(key);
     if (held?.element === wanted) {
         return;
@@ -1564,9 +1556,12 @@ const BoundColumnMenu: FunctionalComponent = () =>
                             </TableCell>
                         </TableRow>
                         <template v-if="section.key === null || !collapsed.has(section.key)">
-                            <template v-for="row in section.rows" :key="rowKey(row)">
+                            <template
+                                v-for="{ row, items } in withMenus(section.rows)"
+                                :key="rowKey(row)"
+                            >
                                 <TableRow
-                                    :ref="(el) => menuTarget(el, row)"
+                                    :ref="(el) => menuTarget(el, row, items)"
                                     data-testid="data-table-row"
                                     :data-body-row="rowsFocusable ? '' : undefined"
                                     :data-row-key="rowKey(row)"
@@ -1577,9 +1572,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     v-bind="treeRowAttrs(row)"
                                     :data-menu-open="menuOpen(row) ? '' : undefined"
                                     :aria-haspopup="
-                                        rowsFocusable && rowMenuItems(row).length > 0
-                                            ? 'menu'
-                                            : undefined
+                                        rowsFocusable && items.length > 0 ? 'menu' : undefined
                                     "
                                     :class="
                                         cn(
@@ -1731,12 +1724,12 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     >
                                         <slot name="actions" :row="row" />
                                         <span
-                                            v-if="rowMenuItems(row).length > 0"
+                                            v-if="items.length > 0"
                                             data-slot="row-actions"
                                             class="inline-flex"
                                         >
                                             <RowActionsMenu
-                                                :actions="rowMenuItems(row)"
+                                                :actions="items"
                                                 :kebab-testid="`data-table-row-menu-${rowKey(row)}`"
                                                 :menu-label="menuName(row)"
                                                 :open="menuOpen(row)"

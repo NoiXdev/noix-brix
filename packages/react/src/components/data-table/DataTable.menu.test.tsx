@@ -1,7 +1,9 @@
 import type { DataTableColumn } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
+import type { RowMenuAction } from '../row-actions/rowAction';
 import { DataTable, type DataTableProps } from './DataTable';
 
 installDomShims();
@@ -301,6 +303,141 @@ describe("DataTable's target row, with a row menu", () => {
         await secondRightClick(90);
         expect(document.querySelector('[data-testid="order-Cassette"]')).not.toBeNull();
         expect(document.querySelector('[data-testid="order-Chain"]')).toBeNull();
+    });
+
+    // State the caller's `rowActions` closes over, changed in the caller's own component: the
+    // table must draw what the function says now. Pins of the Vue cases, where a cache froze it.
+    describe('with state read inside rowActions', () => {
+        const kebab = (id: number): HTMLElement | null =>
+            document.querySelector<HTMLElement>(`[data-testid="data-table-row-menu-${id}"]`);
+        const openKebab = async (id: number): Promise<void> => {
+            fireEvent.pointerDown(kebab(id)!, { button: 0, pointerType: 'mouse' });
+            await settle();
+        };
+
+        /** A caller holding one piece of state its `rowActions` reads. */
+        function host<S>(initial: S, actions: (state: S) => (row: Job) => RowMenuAction[]) {
+            let set: (next: S) => void = () => undefined;
+            function Host() {
+                const [state, setState] = useState(initial);
+                set = setState;
+                return (
+                    <DataTable<Job>
+                        columns={columns}
+                        rows={jobs}
+                        rowKey={(row) => row.id}
+                        visibleKeys={['customer', 'bike']}
+                        sort={null}
+                        columnMenu={false}
+                        cells={cells}
+                        rowActions={actions(state)}
+                        rowActivatable
+                    />
+                );
+            }
+            render(<Host />);
+            return async (next: S): Promise<void> => {
+                act(() => set(next));
+                await settle();
+            };
+        }
+
+        it('disables an item while its menu is open when the state says so', async () => {
+            const setLocked = host(false, (locked) => (row) => [
+                { label: 'Delete', handler, testid: `delete-${row.id}`, disabled: locked },
+            ]);
+            await settle();
+            await openKebab(1);
+            const item = (): Element => document.querySelector('[data-testid="delete-1"]')!;
+            expect(item().getAttribute('aria-disabled')).not.toBe('true');
+            await setLocked(true);
+            expect(item().getAttribute('aria-disabled')).toBe('true');
+        });
+
+        it('takes the kebab off a row whose actions become empty', async () => {
+            const setBare = host(
+                false,
+                (bare) => (row) => (bare && row.id === 3 ? [] : [{ label: 'Open', handler }]),
+            );
+            await settle();
+            expect(kebab(3)).not.toBeNull();
+            expect(rowOf(3).getAttribute('aria-haspopup')).toBe('menu');
+            await setBare(true);
+            expect(kebab(3)).toBeNull();
+            expect(rowOf(3).hasAttribute('aria-haspopup')).toBe(false);
+            expect(kebab(1)).not.toBeNull();
+        });
+
+        it('follows a label built from state while the menu is open', async () => {
+            const setCount = host(0, (count) => (row) => [
+                { label: `Edit ${count}`, handler, testid: `edit-${row.id}` },
+            ]);
+            await settle();
+            await openKebab(1);
+            const text = (): string =>
+                document.querySelector('[data-testid="edit-1"]')!.textContent!.trim();
+            const seen = [text()];
+            for (const next of [1, 2, 3]) {
+                await setCount(next);
+                seen.push(text());
+            }
+            expect(seen).toEqual(['Edit 0', 'Edit 1', 'Edit 2', 'Edit 3']);
+        });
+    });
+
+    // The caller owns the sort and the page: either one hands the table other rows in another
+    // order, and a right-click opens the menu of the row under the pointer.
+    describe('after a sort or a page change', () => {
+        const table = (rows: Job[], sort: DataTableProps<Job>['sort'] = null) => (
+            <DataTable<Job>
+                columns={columns}
+                rows={rows}
+                rowKey={(row) => row.id}
+                visibleKeys={['customer', 'bike']}
+                sort={sort}
+                columnMenu={false}
+                cells={cells}
+                rowActions={rowActions}
+                rowActivatable
+            />
+        );
+
+        // Fails if: a row's right-click opens the menu of the row that was drawn there before.
+        it('opens the menu of the row under the pointer after a sort change', async () => {
+            const view = render(table(jobs));
+            await settle();
+            view.rerender(table([...jobs].reverse(), { column: 'customer', direction: 'desc' }));
+            await settle();
+            const first = document.querySelector<HTMLElement>('tbody tr[data-row-key]')!;
+            expect(first.getAttribute('data-row-key')).toBe('4');
+            contextOn(rowOf(3).querySelector('td')!);
+            await settle();
+            expect(panels()).toHaveLength(1);
+            expect(document.querySelector('[data-testid="open-3"]')).not.toBeNull();
+            expect(rowOf(3).getAttribute('data-menu-open')).toBe('');
+        });
+
+        // Fails if: a second right-click after a page change finds a row of the earlier page.
+        it('opens the menu of the row under the pointer after a page change', async () => {
+            const view = render(table(jobs));
+            await settle();
+            view.rerender(
+                table([
+                    { id: 5, parent: null, customer: 'Ines Okafor', bike: 'Tandem' },
+                    { id: 6, parent: null, customer: 'Leon Brandt', bike: 'Roadster' },
+                ]),
+            );
+            await settle();
+            contextOn(rowOf(5).querySelector('td')!, 40, 10);
+            await settle();
+            expect(document.querySelector('[data-testid="open-5"]')).not.toBeNull();
+            boxAt(rowOf(5), 0);
+            boxAt(rowOf(6), 80);
+            await secondRightClick(90);
+            expect(panels()).toHaveLength(1);
+            expect(document.querySelector('[data-testid="open-6"]')).not.toBeNull();
+            expect(rowOf(6).getAttribute('data-menu-open')).toBe('');
+        });
     });
 
     // Fails if: a flush table's pinned actions cell keeps its card fill beside the held wash.

@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { h } from 'vue';
+import { h, ref } from 'vue';
 import type { DataTableColumn } from '@noix-dev/brix-core';
 import DataTable from './DataTable.vue';
 
@@ -259,6 +259,121 @@ describe("DataTable's target row, with a row menu", () => {
         await wrapper.setProps({ visibleKeys: ['customer'] } as never);
         await flushPromises();
         expect(calls).toBe(50);
+    });
+
+    // State read INSIDE the caller's `rowActions`, never passed through a prop: the table must
+    // ask again when it changes, as it did before it asked once per row per render.
+    describe('with state read inside rowActions', () => {
+        const kebab = (id: number): HTMLElement | null =>
+            document.querySelector<HTMLElement>(`[data-testid="data-table-row-menu-${id}"]`);
+
+        // Fails if: a per-render cache outlives the state, so the open item never disables.
+        it('disables an item while its menu is open when the state says so', async () => {
+            const locked = ref(false);
+            mountJobs({
+                rowActions: (row: unknown) => [
+                    {
+                        label: 'Delete',
+                        handler,
+                        testid: `delete-${(row as Job).id}`,
+                        disabled: locked.value,
+                    },
+                ],
+            });
+            await settle();
+            kebab(1)!.click();
+            await settle();
+            const item = (): Element => document.querySelector('[data-testid="delete-1"]')!;
+            expect(item().getAttribute('aria-disabled')).not.toBe('true');
+            locked.value = true;
+            await settle();
+            expect(item().getAttribute('aria-disabled')).toBe('true');
+        });
+
+        // Fails if: a row whose actions become empty keeps its kebab and its menu target.
+        it('takes the kebab off a row whose actions become empty', async () => {
+            const bare = ref(false);
+            mountJobs({
+                rowActivatable: true,
+                rowActions: (row: unknown) =>
+                    bare.value && (row as Job).id === 3 ? [] : [{ label: 'Open', handler }],
+            });
+            await settle();
+            expect(kebab(3)).not.toBeNull();
+            expect(rowOf(3).getAttribute('aria-haspopup')).toBe('menu');
+            bare.value = true;
+            await settle();
+            expect(kebab(3)).toBeNull();
+            expect(rowOf(3).hasAttribute('aria-haspopup')).toBe(false);
+            expect(kebab(1)).not.toBeNull();
+        });
+
+        // Fails if: the label is the one asked for before the state changed.
+        it('follows a label built from state while the menu is open', async () => {
+            const count = ref(0);
+            mountJobs({
+                rowActions: (row: unknown) => [
+                    { label: `Edit ${count.value}`, handler, testid: `edit-${(row as Job).id}` },
+                ],
+            });
+            await settle();
+            kebab(1)!.click();
+            await settle();
+            const text = (): string =>
+                document.querySelector('[data-testid="edit-1"]')!.textContent!.trim();
+            const seen = [text()];
+            for (const next of [1, 2, 3]) {
+                count.value = next;
+                await settle();
+                seen.push(text());
+            }
+            expect(seen).toEqual(['Edit 0', 'Edit 1', 'Edit 2', 'Edit 3']);
+        });
+    });
+
+    // The caller owns the sort and the page: either one hands the table other rows in another
+    // order, and a right-click opens the menu of the row under the pointer.
+    describe('after a sort or a page change', () => {
+        const sorted = [...jobs].reverse();
+        const nextPage: Job[] = [
+            { id: 5, parent: null, customer: 'Ines Okafor', bike: 'Tandem' },
+            { id: 6, parent: null, customer: 'Leon Brandt', bike: 'Roadster' },
+        ];
+
+        // Fails if: a row's right-click opens the menu of the row that was drawn there before.
+        it('opens the menu of the row under the pointer after a sort change', async () => {
+            const wrapper = mountJobs({ ...menu, rowActivatable: true });
+            await settle();
+            await wrapper.setProps({
+                rows: sorted,
+                sort: { column: 'customer', direction: 'desc' },
+            } as never);
+            await settle();
+            const first = document.querySelector<HTMLElement>('tbody tr[data-row-key]')!;
+            expect(first.getAttribute('data-row-key')).toBe('4');
+            contextOn(rowOf(3).querySelector('td')!);
+            await settle();
+            expect(panels()).toHaveLength(1);
+            expect(document.querySelector('[data-testid="open-3"]')).not.toBeNull();
+            expect(rowOf(3).getAttribute('data-menu-open')).toBe('');
+        });
+
+        // Fails if: a second right-click after a page change finds a row of the earlier page.
+        it('opens the menu of the row under the pointer after a page change', async () => {
+            const wrapper = mountJobs({ ...menu, rowActivatable: true });
+            await settle();
+            await wrapper.setProps({ rows: nextPage } as never);
+            await settle();
+            contextOn(rowOf(5).querySelector('td')!, 40, 10);
+            await settle();
+            expect(document.querySelector('[data-testid="open-5"]')).not.toBeNull();
+            boxAt(rowOf(5), 0);
+            boxAt(rowOf(6), 80);
+            await secondRightClick(90);
+            expect(panels()).toHaveLength(1);
+            expect(document.querySelector('[data-testid="open-6"]')).not.toBeNull();
+            expect(rowOf(6).getAttribute('data-menu-open')).toBe('');
+        });
     });
 
     // Fails if: a flush table's pinned actions cell keeps its card fill beside the held wash.
