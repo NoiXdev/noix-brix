@@ -4,12 +4,7 @@ import { resolve } from 'node:path';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { installDomShims } from '../../test/dom';
-import {
-    RICH_CONTENT_RULES,
-    RICH_IMAGE_RULES,
-    RICH_MENTION_RULES,
-    RICH_TABLE_RULES,
-} from './contentRules';
+import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from '../prose/contentRules';
 import { RichEditor } from './RichEditor';
 
 installDomShims();
@@ -514,18 +509,18 @@ describe('RichEditor content rules', () => {
         const plain = new Set<string>(PINS.none.classes);
         for (const rule of tokens(RICH_CONTENT_RULES)) expect(plain.has(rule), rule).toBe(true);
         const all = new Set<string>(PINS.all.classes);
-        for (const rule of [RICH_MENTION_RULES, RICH_TABLE_RULES, RICH_IMAGE_RULES].flatMap(
-            tokens,
-        )) {
+        for (const rule of [RICH_MENTION_RULES, RICH_IMAGE_RULES].flatMap(tokens)) {
             expect(all.has(rule), rule).toBe(true);
         }
         expect(PINS.none.classes.filter((rule) => rule.includes('data-type=mention'))).toEqual([]);
     });
 
-    it('imports no library from the rules module', () => {
-        const source = readFileSync(resolve(__dirname, 'contentRules.ts'), 'utf8');
-        // Not one import at all: a viewer that reads these rules must reach nothing else.
+    it('imports nothing from the rules module', () => {
+        const source = readFileSync(resolve(__dirname, '../prose/contentRules.ts'), 'utf8');
+        // Not one import at all, and no re-export either (`export * from`, `export { x } from`):
+        // a viewer that reads these rules must reach nothing else.
         expect(source).not.toMatch(/^\s*import\b/m);
+        expect(source).not.toMatch(/\bfrom\s*['"]/);
         expect(source).not.toMatch(/import\(|require\(|@tiptap|prosemirror/);
     });
 });

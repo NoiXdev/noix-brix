@@ -4,11 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
-import {
-    RICH_CONTENT_RULES,
-    RICH_IMAGE_RULES,
-    RICH_MENTION_RULES,
-} from '../rich-editor/contentRules';
+import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from './contentRules';
 import { Prose } from './Prose';
 
 installDomShims();

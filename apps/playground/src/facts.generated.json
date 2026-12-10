@@ -662,10 +662,10 @@
   "prose": {
     "composes": {},
     "deps": ["@noix-dev/brix-core"],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 406,
-    "roles": 6,
+    "lines": 450,
+    "roles": 15,
     "source": "brix",
     "tests": 1
   },
@@ -749,10 +749,10 @@
       "@tiptap/starter-kit",
       "@tiptap/vue-3"
     ],
-    "files": 20,
+    "files": 19,
     "fixed": 0,
-    "lines": 6521,
-    "roles": 50,
+    "lines": 6457,
+    "roles": 41,
     "source": "brix",
     "tests": 7
   },

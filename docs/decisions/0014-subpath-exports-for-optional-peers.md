@@ -310,3 +310,28 @@ type imported, a used static import of the run time, one of the list); the secti
 **What it costs if it turns out wrong.** The `@ts-ignore` lines silence any other error on the same
 line, so a mistyped specifier would surface only at run time, through the failure path above. The
 specifiers are pinned by the load recorders in both `RichEditor` suites.
+
+## Amendment (2026-12-10): a door family may import a barrel family's module, never the reverse
+
+`Prose`, in the barrel, draws stored text with the rich editor's own content rules, so the two
+families share one module of class strings. That module lives in the barrel family, as
+`prose/contentRules.ts` in each package, and the rich editor, a door family, imports it from
+there. The direction is the rule: **a door family may import a pure module of a barrel family;
+a barrel family never imports anything of a door family's directory**, so a door directory
+stays sealed and the proof's graph checks need no hole. An earlier layout put the module in
+`rich-editor/` and let it through the proof and the React barrel suite by name; both exemptions
+are gone, and the graph checks again fail on any module of the directory.
+
+The module imports nothing at all (each editor suite reads its source for an import, an
+`import()`, a `require(` and a re-export) and exports three strings: `RICH_CONTENT_RULES`, the
+elements every editor writes, and `RICH_MENTION_RULES` and `RICH_IMAGE_RULES`, two of the nodes
+the presets add. The spec named one export; the presets had landed first, and a viewer has to
+draw what they store. The editor's table rules stay in the editor, because `Prose` draws the
+approved design's table and not the editor's, and a string only one family uses is compared in
+that family. `parity:check` compares the three strings in `prose`, where `Prose` draws them; the
+editor's use of them is a constant from another directory, which the check does not follow, and
+is held by the editor's pins of its content class instead.
+
+**What it costs if it turns out wrong.** A later barrel family that wanted a door family's module
+would have to move the module out first, as this one did. The rule says so before anyone adds
+the exemption back.

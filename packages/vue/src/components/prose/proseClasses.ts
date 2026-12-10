@@ -1,12 +1,8 @@
-import {
-    RICH_CONTENT_RULES,
-    RICH_IMAGE_RULES,
-    RICH_MENTION_RULES,
-} from '../rich-editor/contentRules';
+import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from './contentRules';
 
 /**
  * The rich editor's rules that name a physical side. They stay as they are in the editor, whose
- * drawing is pinned; Prose draws each in its logical spelling (`PROSE_LOGICAL` below), so a
+ * drawing is pinned; Prose draws each in its logical spelling (`PROSE_ROOT` below), so a
  * right-to-left document needs nothing.
  */
 const PHYSICAL_RULES = new Set([
@@ -16,7 +12,7 @@ const PHYSICAL_RULES = new Set([
 ]);
 
 /**
- * What Prose draws of the editor's content rules (`../rich-editor/contentRules.ts`): the element
+ * What Prose draws of the editor's content rules (`contentRules.ts`): the element
  * rules, the mention chip and the picture, less the three physical rules above. Read from the
  * editor's module, so the two cannot drift; the editor's table rules are not drawn, because
  * Prose's table is the approved design's own (below).

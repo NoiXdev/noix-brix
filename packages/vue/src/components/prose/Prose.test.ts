@@ -3,11 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { provideUiLabels } from '../../labels';
-import {
-    RICH_CONTENT_RULES,
-    RICH_IMAGE_RULES,
-    RICH_MENTION_RULES,
-} from '../rich-editor/contentRules';
+import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from './contentRules';
 import Prose from './Prose.vue';
 
 /** A `ResizeObserver` that records what it watches and reports when told to. */

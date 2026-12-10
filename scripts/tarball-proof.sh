@@ -961,12 +961,8 @@ const noDateLibraryFromBrix = {
         // optional-peer id rather than a file, and the family's own directory would be in the
         // graph if the barrel exported it. The code editor imports its library inside
         // `onMounted`, which is a dynamic import — a dynamically imported module is in this
-        // graph like any other, so the family's directory is what catches it either way. One
-        // module of the rich editor's directory is let through by name: `contentRules.ts`, the
-        // editor's content rules, which import nothing and which `Prose` draws from the barrel.
-        // Anything it imported would be a module of its own here, and the library still fails.
+        // graph like any other, so the family's directory is what catches it either way.
         const editors = [...this.getModuleIds()].filter((id) =>
-            !/[\/]rich-editor[\/]contentRules\.ts$/.test(id) &&
             /[\/]@noix-dev[\/]brix-vue[\/].*[\/](code-editor|rich-editor)[\/]|(^|[\/\0:])(codemirror([\/?:]|$)|@codemirror[\/]|@lezer[\/]highlight|@tiptap[\/])/.test(id),
         );
         if (editors.length > 0) {
@@ -1741,11 +1737,8 @@ const noDoorFamilyFromBarrel = {
         // the barrel exported it. The comment composer is matched by its two modules rather than
         // by its directory, because `CommentMessage` and `CommentThread` share that directory and
         // belong in the barrel. The code editor imports its library inside an effect, a dynamic
-        // import, and a dynamically imported module is in this graph like any other. One module of
-        // the rich editor's directory is let through by name, `contentRules.ts`, as in the Vue
-        // check: it imports nothing, and `Prose` draws it from the barrel.
+        // import, and a dynamically imported module is in this graph like any other.
         const doors = ids.filter((id) =>
-            !/[\/]rich-editor[\/]contentRules\.ts$/.test(id) &&
             /[\/]@noix-dev[\/]brix-react[\/].*[\/](chart|code-editor|rich-editor)[\/]|[\/]@noix-dev[\/]brix-react[\/].*[\/]comments[\/](CommentComposer|composer)\.|(^|[\/\0:])(chart\.js([\/?:]|$)|codemirror([\/?:]|$)|@codemirror[\/]|@lezer[\/]|@tiptap[\/])/.test(id),
         );
         if (doors.length > 0) {

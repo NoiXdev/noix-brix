@@ -1,8 +1,9 @@
 /**
  * How stored rich text is drawn: the rules the rich editor puts on its editable area for the
- * elements it writes, kept apart from the editor so that a viewer can draw the same text the same
- * way without the editor's library. This module imports nothing, and must not: `Prose` reads it
- * from the root barrel, where no module may reach the editor's library (ADR 0014).
+ * elements it writes, kept in the `prose` family so that a viewer can draw the same text the same
+ * way without the editor's library. The editor, a door family, imports this module from here;
+ * this module, and the family, never import the editor (ADR 0014's amendment of 2026-12-10).
+ * It imports nothing at all.
  *
  * Each rule is a descendant variant on the one element that holds the content. Tailwind's reset
  * strips the markers off a list and the size off a heading, so every one of these is load-bearing
@@ -11,13 +12,15 @@
  * lists indented by one step with the marker in the muted ink, links in `--primary`, inline code
  * on a `--muted` chip, a quote behind a `--border` rule.
  *
- * What is content and what is the editor's own: these four strings describe the elements a stored
- * value holds. What the editor draws only while it edits stays in the editor: its area's padding
- * and size, the selected table cell (a class the library's view paints on a selection, never
- * written into the value) and the scroll box its table view wraps around a table.
+ * What is content and what is the editor's own: these three strings describe the elements a
+ * stored value holds. What the editor draws only while it edits, and its table, stay in the
+ * editor: its area's padding and size, its table rules, the selected table cell (a class the
+ * library's view paints on a selection, never written into the value) and the scroll box its table
+ * view wraps around a table.
  *
  * Not in a barrel: a later export of these is additive. The strings are restated, not shared, in
- * the Vue package, and `parity:check` compares them where the editor uses them.
+ * the Vue package, and `parity:check` compares them in the `prose` family, where `Prose` draws
+ * all three.
  */
 
 /**
@@ -44,13 +47,6 @@ export const RICH_CONTENT_RULES = [
 /** The mention atom, in the info tone: `--primary-on-wash` on a 10% `--primary` wash. */
 export const RICH_MENTION_RULES =
     '[&_[data-type=mention]]:bg-primary/10 [&_[data-type=mention]]:text-primary-on-wash [&_[data-type=mention]]:rounded-md [&_[data-type=mention]]:px-1.5 [&_[data-type=mention]]:py-px [&_[data-type=mention]]:font-semibold [&_[data-type=mention]]:whitespace-nowrap';
-
-/** A table: `--border` cells, the header row on 50% `--muted` at weight 600. */
-export const RICH_TABLE_RULES = [
-    '[&_table]:my-3 [&_table]:w-full [&_table]:border-collapse',
-    '[&_:is(td,th)]:border-border [&_:is(td,th)]:border [&_:is(td,th)]:px-2 [&_:is(td,th)]:py-1 [&_:is(td,th)]:text-left [&_:is(td,th)]:align-top',
-    '[&_:is(td,th)>p]:my-0 [&_th]:bg-muted/50 [&_th]:font-semibold',
-].join(' ');
 
 /** A picture from an upload: as wide as the text at most. */
 export const RICH_IMAGE_RULES = '[&_img]:my-3 [&_img]:max-w-full [&_img]:rounded-md';

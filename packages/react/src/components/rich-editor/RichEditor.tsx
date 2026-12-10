@@ -22,13 +22,8 @@ import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { Button } from '../button';
+import { RICH_CONTENT_RULES, RICH_IMAGE_RULES, RICH_MENTION_RULES } from '../prose/contentRules';
 import type { RichEditorAction } from './action';
-import {
-    RICH_CONTENT_RULES,
-    RICH_IMAGE_RULES,
-    RICH_MENTION_RULES,
-    RICH_TABLE_RULES,
-} from './contentRules';
 import { RichEditorLinkDialog } from './RichEditorLinkDialog';
 import { createMentionBridge, type RichEditorMentions, type RichEditorUpload } from './presets';
 import type { UploadController } from './richEditorUpload';
@@ -169,11 +164,10 @@ type RichEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
 
 /**
  * What the editable area draws: its own box, then the content rules a viewer reads too
- * (`contentRules.ts`, which says what each covers).
+ * (`../prose/contentRules.ts`, which says what each covers).
  *
  * It is one string on one element because that element is the library's, handed over through
- * `editorProps`: there is no component here to put a class on, and a `<style>` block would need
- * `:deep()` and would lose the role utilities' own dark-mode flip.
+ * `editorProps`: there is no component here to put a class on.
  */
 const CONTENT_CLASS = [
     // The area itself. No outline of its own: the box below rings for the whole family.
@@ -182,12 +176,14 @@ const CONTENT_CLASS = [
 ].join(' ');
 
 /**
- * A table (`contentRules.ts`), and a selected cell on a 10% `--primary` wash with a 2px
- * `--primary` edge (an `inset-ring`, a state and not focus): the editor's own, since the
- * selection is painted by the library's view and never written into the value.
+ * A table: `--border` cells, the header row on 50% `--muted` at weight 600, a selected cell on a
+ * 10% `--primary` wash with a 2px `--primary` edge (an `inset-ring`, a state and not focus). The
+ * editor's own: `Prose` draws the approved design's table instead.
  */
 const TABLE_CONTENT_CLASS = [
-    RICH_TABLE_RULES,
+    '[&_table]:my-3 [&_table]:w-full [&_table]:border-collapse',
+    '[&_:is(td,th)]:border-border [&_:is(td,th)]:border [&_:is(td,th)]:px-2 [&_:is(td,th)]:py-1 [&_:is(td,th)]:text-left [&_:is(td,th)]:align-top',
+    '[&_:is(td,th)>p]:my-0 [&_th]:bg-muted/50 [&_th]:font-semibold',
     '[&_.selectedCell]:bg-primary/10 [&_.selectedCell]:inset-ring-2 [&_.selectedCell]:inset-ring-primary',
 ].join(' ');
 

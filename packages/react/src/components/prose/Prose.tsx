@@ -24,7 +24,7 @@ function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
  * container like every other prop of a `div`. The container adds no role and no landmark:
  * headings, lists and tables are read as the content says.
  *
- * The rules are the rich editor's own (`../rich-editor/contentRules.ts`: headings 1 to 3,
+ * The rules are the rich editor's own (`contentRules.ts`: headings 1 to 3,
  * paragraphs, lists, the quote, inline code, links in `--primary`, the rule, a mention chip, a
  * picture), with the three that name a side written logically, so a right-to-left document needs
  * nothing. Added for what the editor cannot write: a fourth heading level, a code block on the
