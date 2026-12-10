@@ -165,6 +165,24 @@ export function DropdownView() {
         },
     ];
 
+    /** The route a link row handed over: this page shows it rather than leaving. */
+    const [lastRoute, setLastRoute] = useState('none yet');
+
+    // Three kinds of link beside a command: a page of this application, which `onNavigate`
+    // routes, a file to save and another site in a new tab, which are the browser's.
+    const linkItems: DropdownItem[] = [
+        { kind: 'action', label: 'Mark as ready', handler: () => setChosen('Mark as ready') },
+        { kind: 'link', label: 'Open job card', href: '/jobs/w-1042', testid: 'dd-link-open' },
+        { kind: 'link', label: 'Download invoice', href: '/invoices/w-1042.pdf', download: true },
+        {
+            kind: 'link',
+            label: 'Parts supplier',
+            href: 'https://parts.example.test/w-1042',
+            target: '_blank',
+            hint: 'new tab',
+        },
+    ];
+
     const groupItems: DropdownItem[] = [
         {
             kind: 'heading',
@@ -305,6 +323,32 @@ export function DropdownView() {
                             <p className="text-muted-foreground text-sm">
                                 Sorted by <b className="text-foreground">{sort}</b>, showing{' '}
                                 <b className="text-foreground">{shown}</b>
+                            </p>
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Link rows"
+                        note="A `link` entry is the same menu row over a real anchor. Open job card is
+                          a page of this application and is handed to `onNavigate`, which this page
+                          shows below instead of routing; Download invoice saves a file and Parts
+                          supplier opens another site in a new tab, and both are the browser's. A
+                          modified or middle press on any of them is the browser's too: open in a
+                          new tab, copy the link."
+                    >
+                        <div className="flex flex-wrap items-center gap-4">
+                            <Dropdown
+                                data-testid="dd-links"
+                                items={linkItems}
+                                label="Job"
+                                align="start"
+                                onNavigate={(to, event) => {
+                                    event.preventDefault();
+                                    setLastRoute(to);
+                                }}
+                            />
+                            <p className="text-muted-foreground text-sm">
+                                Last route: <b className="text-foreground">{lastRoute}</b>
                             </p>
                         </div>
                     </DemoBlock>

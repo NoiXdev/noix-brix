@@ -49,8 +49,8 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
     defineProps<{
         /**
-         * What the panel holds, in order: actions, separators, headings, radio lists, tickable
-         * rows and sub-menus.
+         * What the panel holds, in order: actions, links, separators, headings, radio lists,
+         * tickable rows and sub-menus.
          */
         items: DropdownItem[];
         /** Accessible name of a trigger with no text of its own. */

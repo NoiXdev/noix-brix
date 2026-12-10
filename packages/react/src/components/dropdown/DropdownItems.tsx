@@ -1,4 +1,6 @@
-import { Fragment, useId } from 'react';
+import { menuHref } from '@noix-dev/brix-core';
+import { Fragment, useId, type MouseEvent } from 'react';
+import { routesInApp, type LinkNavigate } from '../../lib/linkPress';
 import {
     MenuCheckboxItem,
     MenuGroup,
@@ -57,13 +59,32 @@ function hintClass(disabled: boolean | undefined): string {
  * engine does not call for a disabled row by a pointer or by a key, and a disabled `check`,
  * `radio` option or `sub` is handed the same `disabled`.
  *
+ * LINK ROWS. A `link` item is the menu row drawn over an anchor (`asChild`), as `RowActions` draws
+ * its link rows. A plain press on an in-app path is handed to `onNavigate(href, event)`
+ * (`routesInApp`), which cancels it; the engine skips its own select on a cancelled click, so a
+ * routed row calls `close`, and the dropdown closes its panel or asks its parent to. Anything else
+ * (an absolute address, a new tab, a download, a modified press) is the browser's, and `_blank`
+ * adds `rel="noopener"`. A disabled row, and one whose `href` is empty or can run script
+ * (`@noix-dev/brix-core`'s `menuHref`), is drawn disabled with no `href`, because a browser follows
+ * a disabled anchor that has one.
+ *
  * COLOUR. A `danger` row is `text-destructive`, the ink `RowActions` uses, and only while it is
  * enabled: the shared disabled form is `opacity-50` over the ordinary ink, and a tinted disabled
  * row would read as a different kind of unavailable. The highlighted ink wins over it by the
  * row's own `data-highlighted:text-accent-foreground`, which is what keeps the label legible on
  * the accent wash.
  */
-export function DropdownItems({ items }: { items: DropdownItem[] }) {
+export function DropdownItems({
+    items,
+    onNavigate,
+    close,
+}: {
+    items: DropdownItem[];
+    /** Called with the destination of a plain press on an in-app link row, which it cancels. */
+    onNavigate?: LinkNavigate;
+    /** Closes the whole menu, for a link row whose press `onNavigate` cancelled. */
+    close?: () => void;
+}) {
     // This list's own prefix for hint ids. Every nested list is another instance and so takes
     // another prefix: a key is only unique within its list, and one prefix shared down the tree
     // gave a hinted row at index 0 of a sub-menu the id of the one at index 0 above it, so its
@@ -75,6 +96,13 @@ export function DropdownItems({ items }: { items: DropdownItem[] }) {
     // spaces, and a consumer string interpolated into one (`'delete job'`) names two ids that
     // do not exist and unlinks the hint without a sound. The `testid` stays the render key only.
     const hintId = (index: number): string => `${uid}-hint-i:${index}`;
+
+    /** A link row's press: a routed one is cancelled by `onNavigate`, and the menu closes. */
+    const linkPress = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+        if (!onNavigate || event.defaultPrevented || !routesInApp(event, href)) return;
+        onNavigate(href, event);
+        if (event.defaultPrevented) close?.();
+    };
 
     return (
         <>
@@ -105,13 +133,52 @@ export function DropdownItems({ items }: { items: DropdownItem[] }) {
                                 )}
                             </MenuItem>
                         );
+                    case 'link': {
+                        const live = item.disabled !== true && menuHref(item.href) !== null;
+                        const target = live ? item.target : undefined;
+                        return (
+                            <MenuItem
+                                key={key}
+                                asChild
+                                data-testid={item.testid}
+                                disabled={!live}
+                                className={
+                                    item.danger === true && live ? 'text-destructive' : undefined
+                                }
+                                aria-describedby={
+                                    item.hint === undefined ? undefined : hintId(index)
+                                }
+                            >
+                                <a
+                                    href={live ? item.href : undefined}
+                                    target={target}
+                                    rel={
+                                        target?.toLowerCase() === '_blank' ? 'noopener' : undefined
+                                    }
+                                    download={live ? item.download : undefined}
+                                    onClick={live ? linkPress(item.href) : undefined}
+                                >
+                                    <span>{item.label}</span>
+                                    {item.hint !== undefined && (
+                                        <span id={hintId(index)} className={hintClass(!live)}>
+                                            {item.hint}
+                                        </span>
+                                    )}
+                                </a>
+                            </MenuItem>
+                        );
+                    }
                     case 'separator':
                         return <MenuSeparator key={key} />;
                     case 'heading':
                         return (
                             <MenuGroup key={key}>
                                 <MenuLabel className={menuLabelClass}>{item.label}</MenuLabel>
-                                <DropdownItems items={item.items} />
+                                <DropdownItems
+                                    items={item.items}
+                                    onNavigate={onNavigate}
+                                    close={close}
+                                />
                             </MenuGroup>
                         );
                     case 'radio':
@@ -154,7 +221,11 @@ export function DropdownItems({ items }: { items: DropdownItem[] }) {
                                     {item.label}
                                 </MenuSubTrigger>
                                 <MenuSubContent>
-                                    <DropdownItems items={item.items} />
+                                    <DropdownItems
+                                        items={item.items}
+                                        onNavigate={onNavigate}
+                                        close={close}
+                                    />
                                 </MenuSubContent>
                             </MenuSub>
                         );

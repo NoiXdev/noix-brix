@@ -46,6 +46,21 @@ const rowItems = computed<DropdownItem[]>(() => [
     },
 ]);
 
+// Three kinds of link beside a command: a page of this application, which the router follows, a
+// file to save and another site in a new tab, which are the browser's.
+const linkItems: DropdownItem[] = [
+    { kind: 'action', label: 'Mark as ready', handler: () => (chosen.value = 'Mark as ready') },
+    { kind: 'link', label: 'Open job card', href: '/jobs/w-1042', testid: 'dd-link-open' },
+    { kind: 'link', label: 'Download invoice', href: '/invoices/w-1042.pdf', download: true },
+    {
+        kind: 'link',
+        label: 'Parts supplier',
+        href: 'https://parts.example.test/w-1042',
+        target: '_blank',
+        hint: 'new tab',
+    },
+];
+
 const groupItems = computed<DropdownItem[]>(() => [
     {
         kind: 'heading',
@@ -295,6 +310,17 @@ const openStates: OpenState[] = [
                         }}</b>
                     </p>
                 </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Link rows"
+                note="A `link` entry is the same menu row over a real anchor. Open job card is a
+                      page of this application and goes through its router; Download invoice saves
+                      a file and Parts supplier opens another site in a new tab, and both are the
+                      browser's. A modified or middle press on any of them is the browser's too:
+                      open in a new tab, copy the link."
+            >
+                <Dropdown data-testid="dd-links" :items="linkItems" label="Job" align="start" />
             </DemoBlock>
 
             <DemoBlock

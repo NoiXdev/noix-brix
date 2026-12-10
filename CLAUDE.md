@@ -2028,8 +2028,8 @@ code:
   every row the column draws, in the drawer and in every flyout panel (`docs/residuals.md`). A
   menu row it cancels (a folded crumb, a `UserMenu` link row) is closed by the family itself,
   because the menu library skips its own select on a cancelled click, and the `UserMenu` row
-  still calls `onSelect`. `RowActions`, `ContextMenu` and `DataTable` take `onNavigate` the same
-  way, for a menu's link rows and the table's row links, and only for an in-app path with no `download`
+  still calls `onSelect`. `RowActions`, `ContextMenu`, `Dropdown` and `DataTable` take `onNavigate`
+  the same way, for a menu's link rows and the table's row links, and only for an in-app path with no `download`
   (`routesInApp` in `lib/linkPress.ts`; the Vue twin is `useAnchorDoor`).
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue

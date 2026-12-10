@@ -1,5 +1,7 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
+import type { LinkNavigate } from '../../lib/linkPress';
 import { hasContent, nodeOr } from '../../lib/slotContent';
+import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
 import { MenuContent, MenuRoot, MenuTrigger } from '../menu';
 import { DropdownItems } from './DropdownItems';
@@ -7,8 +9,8 @@ import type { DropdownItem } from './dropdownItem';
 
 export type DropdownProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 'type'> & {
     /**
-     * What the panel holds, in order: actions, separators, headings, radio lists, tickable rows
-     * and sub-menus.
+     * What the panel holds, in order: actions, links, separators, headings, radio lists, tickable
+     * rows and sub-menus.
      */
     items: DropdownItem[];
     /** Accessible name of a trigger with no text of its own. */
@@ -25,6 +27,13 @@ export type DropdownProps = Omit<ComponentPropsWithRef<'button'>, 'children' | '
     onOpenChange?: (open: boolean) => void;
     /** Classes for the panel. `className` itself lands on the trigger. */
     panelClass?: string;
+    /**
+     * Called for a plain primary press on a `link` row with an in-app path (one leading `/`), no
+     * `download` and no `target` but `_self`; cancel the event and route. A press it cancels
+     * closes the panel, or asks a controlled parent to. Not given, every link row is a plain
+     * anchor. React-only: the Vue rows hand an in-app path to the application's `RouterLink`.
+     */
+    onNavigate?: LinkNavigate;
     /** The trigger's content, or a function of `{ open }` that returns it. A plain `Button` when absent. */
     trigger?: ReactNode | ((state: { open: boolean }) => ReactNode);
 };
@@ -73,6 +82,10 @@ export type DropdownProps = Omit<ComponentPropsWithRef<'button'>, 'children' | '
  * several can be ticked in a row; the item's `closeOnSelect` brings back the close-on-choice a
  * menu row otherwise has. A `radio` row closes the panel, as picking one option should.
  *
+ * LINK ROWS. A `link` item is a menu row over a real anchor (see `DropdownItem`), so a modified
+ * or middle press, "open in new tab" and "copy link" are the browser's. A plain press on an in-app
+ * path goes to `onNavigate`.
+ *
  * DISABLED AND EMPTY. A disabled item emits nothing, by the pointer or by a key. An empty
  * `items` list draws a live trigger that opens a panel with no row in it; nothing is hidden,
  * disabled or thrown. A `heading` with no rows draws its label over nothing, as written.
@@ -87,13 +100,21 @@ export function Dropdown({
     onOpenChange,
     panelClass,
     trigger,
+    onNavigate,
     'aria-label': ariaLabel,
     ...rest
 }: DropdownProps) {
     const supplied = typeof trigger === 'function' || hasContent(trigger);
+    // Held here so a routed link row can close the panel: the engine skips its own select on a
+    // click `onNavigate` cancelled. A controlled dropdown is asked to close instead.
+    const [shown, setShown] = useControllableState<boolean>({
+        value: open,
+        defaultValue: defaultOpen ?? false,
+        onChange: onOpenChange,
+    });
 
     return (
-        <MenuRoot open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+        <MenuRoot open={shown} onOpenChange={setShown}>
             {({ open: isOpen }) => (
                 <>
                     <MenuTrigger asChild>
@@ -110,7 +131,11 @@ export function Dropdown({
                         </Button>
                     </MenuTrigger>
                     <MenuContent side={side} align={align} className={panelClass}>
-                        <DropdownItems items={items} />
+                        <DropdownItems
+                            items={items}
+                            onNavigate={onNavigate}
+                            close={() => setShown(false)}
+                        />
                     </MenuContent>
                 </>
             )}

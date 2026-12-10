@@ -391,11 +391,11 @@
   },
   "dropdown": {
     "composes": {},
-    "deps": [],
+    "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 1290,
-    "roles": 1,
+    "lines": 1564,
+    "roles": 2,
     "source": "brix",
     "tests": 1
   },

@@ -13,7 +13,9 @@ import {
     menuItemHintClass,
     menuLabelClass,
 } from '../menu';
+import { menuHref } from '@noix-dev/brix-core';
 import { useId } from 'vue';
+import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
 import type { DropdownItem } from './dropdown';
 
 /**
@@ -32,6 +34,13 @@ import type { DropdownItem } from './dropdown';
  * any `select` that is not default-prevented, and the canonical tickable menu is a column or
  * filter list where several rows are ticked in a row. A radio list is left to close, since
  * picking the one option ends the choice.
+ *
+ * LINK ROWS. A `link` item is the menu row drawn as-child over an anchor, resolved by
+ * `useAnchorDoor`, as `RowActions` draws its link rows: an in-app path goes to the application's
+ * `RouterLink`, anything else (an absolute address, a new tab, a download) is a plain anchor, so a
+ * modified or middle press is the browser's, and `_blank` adds `rel="noopener"`. A disabled row,
+ * and one whose `href` is empty or can run script (`@noix-dev/brix-core`'s `menuHref`), is drawn
+ * disabled with no `href`, because a browser follows a disabled anchor that has one.
  *
  * COLOUR. A `danger` row is `text-destructive`, the ink `RowActions` uses, and only while it is
  * enabled: the shared disabled form is `opacity-50` over the ordinary ink, and a tinted disabled
@@ -79,6 +88,21 @@ function hintClass(disabled: boolean | undefined): string {
     return disabled === true ? 'text-[11px]' : menuItemHintClass;
 }
 
+type LinkItem = Extract<DropdownItem, { kind: 'link' }>;
+
+const anchorDoor = useAnchorDoor();
+
+/** Whether a link row can be followed: enabled, and with somewhere to go. */
+function linkLive(item: LinkItem): boolean {
+    return item.disabled !== true && menuHref(item.href) !== null;
+}
+
+/** What a link row is drawn with; a row that cannot be followed is an anchor with no `href`. */
+function linkDoor(item: LinkItem): LinkDoor {
+    if (!linkLive(item)) return { is: 'a', bind: {} };
+    return anchorDoor(item.href, { target: item.target, download: item.download });
+}
+
 /** reka reports `true`, `false` or `'indeterminate'`; the item model has no third state. */
 function ticked(next: boolean | 'indeterminate'): boolean {
     return next === true;
@@ -103,6 +127,26 @@ function ticked(next: boolean | 'indeterminate'): boolean {
             >
                 {{ item.hint }}
             </span>
+        </MenuItem>
+
+        <MenuItem
+            v-else-if="item.kind === 'link'"
+            as-child
+            :data-testid="item.testid"
+            :disabled="!linkLive(item)"
+            :class="item.danger === true && linkLive(item) ? 'text-destructive' : undefined"
+            :aria-describedby="item.hint === undefined ? undefined : hintId(index)"
+        >
+            <component :is="linkDoor(item).is" v-bind="linkDoor(item).bind">
+                <span>{{ item.label }}</span>
+                <span
+                    v-if="item.hint !== undefined"
+                    :id="hintId(index)"
+                    :class="hintClass(!linkLive(item))"
+                >
+                    {{ item.hint }}
+                </span>
+            </component>
         </MenuItem>
 
         <MenuSeparator v-else-if="item.kind === 'separator'" />

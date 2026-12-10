@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render } from '@testing-library/react';
 import { StrictMode, createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -891,6 +891,156 @@ describe('Dropdown: the trigger', () => {
         );
         await settle();
         expect(body.querySelectorAll('[role="menuitem"]')).toHaveLength(1);
+    });
+});
+
+describe('Dropdown: a link row', () => {
+    const linkItems: DropdownItem[] = [
+        { kind: 'action', label: 'Assign mechanic', handler: () => {}, testid: 'assign' },
+        { kind: 'link', label: 'Open job card', href: '/jobs/1042', testid: 'open' },
+        {
+            kind: 'link',
+            label: 'Download invoice',
+            href: '/invoices/1042.pdf',
+            download: 'invoice-1042.pdf',
+            testid: 'invoice',
+        },
+        {
+            kind: 'link',
+            label: 'Parts supplier',
+            href: 'https://parts.example/1042',
+            target: '_blank',
+            hint: 'New tab',
+            testid: 'supplier',
+        },
+        {
+            kind: 'link',
+            label: 'Archive',
+            href: '/jobs/1042/archive',
+            disabled: true,
+            testid: 'archive',
+        },
+        { kind: 'link', label: 'Script', href: 'javascript:alert(1)', testid: 'script' },
+        {
+            kind: 'link',
+            label: 'Scrap the frame',
+            href: '/jobs/1042/scrap',
+            danger: true,
+            testid: 'scrap',
+        },
+        {
+            kind: 'sub',
+            label: 'More',
+            items: [{ kind: 'link', label: 'Quote', href: '/quotes/7', testid: 'quote' }],
+        },
+    ];
+
+    /** What an application's handler does: cancel the press and route. */
+    function navigator() {
+        return vi.fn((_to: string, event: { preventDefault: () => void }) =>
+            event.preventDefault(),
+        );
+    }
+
+    async function mountLinks(props: Props = {}) {
+        render(<Dropdown items={linkItems} label="Job" {...(props as Partial<DropdownProps>)} />);
+        await settle();
+        await pointerOpen(triggerOf());
+    }
+
+    function pressOn(testid: string, init: MouseEventInit = {}) {
+        const target = at(testid)!;
+        const event = createEvent.click(target, { button: 0, ...init });
+        fireEvent(target, event);
+        return event;
+    }
+
+    // Fails if: a link row stops being a real anchor that is still a menu row.
+    it('draws a link row as an anchor menu row', async () => {
+        await mountLinks();
+        const open = at('open');
+        expect(open?.tagName).toBe('A');
+        expect(open?.getAttribute('role')).toBe('menuitem');
+        expect(open?.getAttribute('href')).toBe('/jobs/1042');
+        expect(open?.getAttribute('data-slot')).toBe('menu-item');
+    });
+
+    // Fails if: a plain press on an in-app link is not handed over once, or leaves the panel open.
+    it('hands a plain press on an in-app link to onNavigate and closes the panel', async () => {
+        const onNavigate = navigator();
+        const onOpenChange = vi.fn();
+        await mountLinks({ onNavigate, onOpenChange });
+        const event = pressOn('open');
+        await settle();
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(onNavigate.mock.calls[0]![0]).toBe('/jobs/1042');
+        expect(event.defaultPrevented).toBe(true);
+        expect(panel()).toBeNull();
+        expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    });
+
+    // Fails if: a controlled dropdown closes itself instead of asking its parent.
+    it('asks a controlled parent to close after a routed press', async () => {
+        const onNavigate = navigator();
+        const { onOpenChange } = await mountDropdown(linkItems, { onNavigate });
+        pressOn('open');
+        await settle();
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(onOpenChange).toHaveBeenLastCalledWith(false);
+        expect(panel()).not.toBeNull();
+    });
+
+    // Fails if: a link row in a sub-menu is not handed over.
+    it('hands over a link row in a sub-menu as well', async () => {
+        const onNavigate = navigator();
+        await mountLinks({ onNavigate });
+        await press(byText('More'), 'ArrowRight');
+        pressOn('quote');
+        await settle();
+        expect(onNavigate.mock.calls[0]![0]).toBe('/quotes/7');
+        expect(panel()).toBeNull();
+    });
+
+    // Fails if: a modified press, or a press with no onNavigate, is taken from the browser.
+    it('leaves a modified press, and every press without onNavigate, to the browser', async () => {
+        const onNavigate = navigator();
+        await mountLinks({ onNavigate });
+        expect(pressOn('open', { metaKey: true }).defaultPrevented).toBe(false);
+        expect(onNavigate).not.toHaveBeenCalled();
+        cleanup();
+        await mountLinks();
+        expect(pressOn('open').defaultPrevented).toBe(false);
+    });
+
+    // Fails if: a download or a new-tab link is handed to onNavigate, or loses its attributes.
+    it('never hands a download or a new-tab link to onNavigate', async () => {
+        const onNavigate = navigator();
+        await mountLinks({ onNavigate });
+        expect(at('invoice')?.getAttribute('download')).toBe('invoice-1042.pdf');
+        expect(at('supplier')?.getAttribute('target')).toBe('_blank');
+        expect(at('supplier')?.getAttribute('rel')).toBe('noopener');
+        expect(pressOn('invoice').defaultPrevented).toBe(false);
+        expect(onNavigate).not.toHaveBeenCalled();
+    });
+
+    // Fails if: a disabled row, or one whose address can run script, keeps an href.
+    it('draws a disabled link and a refused address without an href', async () => {
+        await mountLinks();
+        for (const testid of ['archive', 'script']) {
+            expect(at(testid)?.hasAttribute('href'), testid).toBe(false);
+            expect(at(testid)?.getAttribute('aria-disabled'), testid).toBe('true');
+        }
+    });
+
+    // Fails if: a link row loses the hint or the danger ink an action row draws.
+    it('gives a link row the hint and the danger ink of an action row', async () => {
+        await mountLinks();
+        const supplier = at('supplier');
+        const hint = document.getElementById(supplier?.getAttribute('aria-describedby') ?? '');
+        expect(hint?.textContent?.trim()).toBe('New tab');
+        expect(tokens(hint)).toEqual(split(menuItemHintClass));
+        expect(at('scrap')?.classList).toContain('text-destructive');
+        expect(at('open')?.classList).not.toContain('text-destructive');
     });
 });
 

@@ -25,7 +25,7 @@
             "type": "DropdownItem[]",
             "required": true,
             "default": null,
-            "description": "What the panel holds, in order: actions, separators, headings, radio lists, tickable rows and sub-menus.",
+            "description": "What the panel holds, in order: actions, links, separators, headings, radio lists, tickable rows and sub-menus.",
             "kind": "prop",
             "source": "brix"
           },
@@ -114,7 +114,7 @@
             "type": "DropdownItem[]",
             "required": true,
             "default": null,
-            "description": "What the panel holds, in order: actions, separators, headings, radio lists, tickable rows and sub-menus.",
+            "description": "What the panel holds, in order: actions, links, separators, headings, radio lists, tickable rows and sub-menus.",
             "kind": "prop",
             "source": "brix"
           },
@@ -179,6 +179,15 @@
             "default": null,
             "description": "Classes for the panel. `className` itself lands on the trigger.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called for a plain primary press on a `link` row with an in-app path (one leading `/`), no `download` and no `target` but `_self`; cancel the event and route. A press it cancels closes the panel, or asks a controlled parent to. Not given, every link row is a plain anchor. React-only: the Vue rows hand an in-app path to the application's `RouterLink`.",
+            "kind": "callback",
             "source": "brix"
           },
           {

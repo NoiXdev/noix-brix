@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h } from 'vue';
 import { menuItemHintClass, menuLabelClass } from '../menu';
 import Dropdown from './Dropdown.vue';
 import DropdownItems from './DropdownItems.vue';
@@ -605,5 +606,166 @@ describe('DropdownItems', () => {
         // mounted until it is opened). A render that flattened the recursion leaves one.
         expect(wrapper.findAllComponents(DropdownItems)).toHaveLength(2);
         expect(body.querySelector('[role="group"] [data-slot="menu-sub-trigger"]')).not.toBeNull();
+    });
+});
+
+describe('Dropdown: a link row', () => {
+    const push = vi.fn();
+    // vue-router's RouterLink, as far as a press goes: it routes a plain primary press and
+    // cancels it, and leaves a modified one to the browser.
+    const RouterLink = defineComponent({
+        props: { to: { type: String, required: true } },
+        setup(props, { slots }) {
+            return () =>
+                h(
+                    'a',
+                    {
+                        href: props.to,
+                        onClick: (event: MouseEvent) => {
+                            if (
+                                event.defaultPrevented ||
+                                event.button !== 0 ||
+                                event.metaKey ||
+                                event.ctrlKey ||
+                                event.shiftKey ||
+                                event.altKey
+                            ) {
+                                return;
+                            }
+                            event.preventDefault();
+                            push(props.to);
+                        },
+                    },
+                    slots.default?.(),
+                );
+        },
+    });
+
+    const linkItems: DropdownItem[] = [
+        { kind: 'action', label: 'Assign mechanic', handler: () => {}, testid: 'assign' },
+        { kind: 'link', label: 'Open job card', href: '/jobs/1042', testid: 'open' },
+        {
+            kind: 'link',
+            label: 'Download invoice',
+            href: '/invoices/1042.pdf',
+            download: 'invoice-1042.pdf',
+            testid: 'invoice',
+        },
+        {
+            kind: 'link',
+            label: 'Parts supplier',
+            href: 'https://parts.example/1042',
+            target: '_blank',
+            hint: 'New tab',
+            testid: 'supplier',
+        },
+        {
+            kind: 'link',
+            label: 'Archive',
+            href: '/jobs/1042/archive',
+            disabled: true,
+            testid: 'archive',
+        },
+        { kind: 'link', label: 'Script', href: 'javascript:alert(1)', testid: 'script' },
+        {
+            kind: 'link',
+            label: 'Scrap the frame',
+            href: '/jobs/1042/scrap',
+            danger: true,
+            testid: 'scrap',
+        },
+    ];
+
+    async function mountLinks(withRouter = true) {
+        push.mockClear();
+        const wrapper = mount(Dropdown, {
+            attachTo: document.body,
+            props: { items: linkItems, label: 'Job' },
+            global: withRouter ? { components: { RouterLink } } : {},
+        });
+        mounted.push(wrapper);
+        await flushPromises();
+        const trigger = wrapper.get('button').element;
+        trigger.dispatchEvent(
+            new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }),
+        );
+        trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        await flushPromises();
+        return wrapper;
+    }
+
+    const click = (testid: string, init: MouseEventInit = {}): MouseEvent => {
+        const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+        at(testid)?.dispatchEvent(event);
+        return event;
+    };
+
+    // Fails if: a link row stops being a real anchor that is still a menu row.
+    it('draws a link row as an anchor menu row', async () => {
+        await mountLinks();
+        const open = at('open');
+        expect(open?.tagName).toBe('A');
+        expect(open?.getAttribute('role')).toBe('menuitem');
+        expect(open?.getAttribute('href')).toBe('/jobs/1042');
+        expect(open?.getAttribute('data-slot')).toBe('menu-item');
+    });
+
+    // Fails if: a plain press on an in-app link is not routed once, or leaves the panel open.
+    it('routes a plain press on an in-app link and closes the panel', async () => {
+        await mountLinks();
+        const event = click('open');
+        await flushPromises();
+        expect(push).toHaveBeenCalledTimes(1);
+        expect(push).toHaveBeenCalledWith('/jobs/1042');
+        expect(event.defaultPrevented).toBe(true);
+        expect(panel()).toBeNull();
+    });
+
+    // Fails if: a modified press is taken from the browser.
+    it('leaves a modified press to the browser', async () => {
+        await mountLinks();
+        const event = click('open', { ctrlKey: true });
+        await flushPromises();
+        expect(push).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    // Fails if: a download or a new-tab link is handed to the router, or loses its attributes.
+    it('draws a download and a new-tab link as plain anchors', async () => {
+        await mountLinks();
+        expect(at('invoice')?.getAttribute('download')).toBe('invoice-1042.pdf');
+        expect(at('invoice')?.getAttribute('href')).toBe('/invoices/1042.pdf');
+        expect(at('supplier')?.getAttribute('target')).toBe('_blank');
+        expect(at('supplier')?.getAttribute('rel')).toBe('noopener');
+        click('invoice');
+        click('supplier');
+        expect(push).not.toHaveBeenCalled();
+    });
+
+    // Fails if: a disabled row, or one whose address can run script, keeps an href.
+    it('draws a disabled link and a refused address without an href', async () => {
+        await mountLinks();
+        for (const testid of ['archive', 'script']) {
+            expect(at(testid)?.hasAttribute('href'), testid).toBe(false);
+            expect(at(testid)?.getAttribute('aria-disabled'), testid).toBe('true');
+        }
+    });
+
+    // Fails if: a link row loses the hint or the danger ink an action row draws.
+    it('gives a link row the hint and the danger ink of an action row', async () => {
+        await mountLinks();
+        const supplier = at('supplier');
+        const hint = document.getElementById(supplier?.getAttribute('aria-describedby') ?? '');
+        expect(hint?.textContent?.trim()).toBe('New tab');
+        expect(tokens(hint)).toEqual(split(menuItemHintClass));
+        expect(at('scrap')?.classList).toContain('text-destructive');
+        expect(at('open')?.classList).not.toContain('text-destructive');
+    });
+
+    // Fails if: without a router an in-app link stops being a plain anchor.
+    it('draws a plain anchor for an in-app link where no router is registered', async () => {
+        await mountLinks(false);
+        expect(at('open')?.getAttribute('href')).toBe('/jobs/1042');
+        expect(at('open')?.tagName).toBe('A');
     });
 });

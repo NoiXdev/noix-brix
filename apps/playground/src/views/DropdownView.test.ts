@@ -25,6 +25,7 @@ describe('the dropdown page', () => {
         expect(text).toContain('Actions, separators and a hint column');
         expect(text).toContain('Headings, radio rows and tickable rows');
         expect(text).toContain('Sub-menus');
+        expect(text).toContain('Link rows');
         expect(text).toContain('Driven from outside, and a trigger of your own');
         expect(text).toContain("Beside a form's actions");
         expect(text).toContain('Usage');

@@ -40,6 +40,34 @@ export type DropdownItem =
            */
           testid?: string;
       }
+    | {
+          /**
+           * A row that is a link rather than a command: a page, a new tab, a file. It is the same
+           * menu row drawn over a real anchor, so the browser's own gestures (a modified or middle
+           * press, "open in new tab", "copy link") work on it, the shape `RowActions`' link rows
+           * ship. `hint`, `danger`, `disabled` and `testid` mean what they mean on an `action`.
+           */
+          kind: 'link';
+          label: string;
+          /**
+           * The destination. A plain press on an in-app path (one leading `/`) is handed to the
+           * dropdown's `onNavigate`; anything else is the browser's. An address that can run script (`javascript:`,
+           * `vbscript:`, `data:`) or an empty one draws the row with no `href`, disabled.
+           */
+          href: string;
+          /** The anchor's `target`; `_blank` adds `rel="noopener"`, and any target but `_self` is never routed. */
+          target?: string;
+          /** The anchor's `download`: `true` for the attribute with no value, a string for a file name. Never routed. */
+          download?: boolean | string;
+          /** A short note drawn on the row beside its label, referenced by its `aria-describedby`. */
+          hint?: string;
+          /** Draws the row in the destructive ink. */
+          danger?: boolean;
+          /** Renders the row greyed out, with no `href`, skipped by the arrow keys. */
+          disabled?: boolean;
+          /** Test hook and render key, as on an `action`. */
+          testid?: string;
+      }
     | { kind: 'separator' }
     /** A heading names a group, so it wraps the rows it names rather than sitting between them. */
     | { kind: 'heading'; label: string; items: DropdownItem[] }
