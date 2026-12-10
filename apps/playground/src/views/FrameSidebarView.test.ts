@@ -32,7 +32,7 @@ describe('the frame pages', () => {
         expect(page.find('[data-slot="frame-content-box"]').exists()).toBe(false);
     });
 
-    it("follows the reader's width when the frame is given none", async () => {
+    it("follows the reader's width when the frame is given preference", async () => {
         const page = mount(FrameSidebarView, { attachTo: document.body });
         await flushPromises();
         const option = (group: string, label: string) =>
@@ -40,7 +40,7 @@ describe('the frame pages', () => {
                 .get(`[role="radiogroup"][aria-label="${group}"]`)
                 .findAll('[role="radio"]')
                 .find((radio) => radio.text() === label)!;
-        await option('Content width', 'reader').trigger('click');
+        await option('Content width', 'preference').trigger('click');
         // One box that follows the root in CSS: a flip changes the root, not the frame.
         const box = page.get('[data-slot="frame-content-box"]');
         expect(box.classes()).toContain('in-data-[brix-content-width=boxed]:max-w-[1152px]');

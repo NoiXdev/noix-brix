@@ -240,15 +240,8 @@ describe('FrameSidebar', () => {
             expect(classes(wrapper, BAR)).toEqual(['shrink-0']);
             expect(classes(wrapper, NAV)).toEqual(['grid', 'shrink-0']);
             expect(classes(wrapper, CONTENT)).toContain('overflow-y-auto');
-            // Without the prop the content sits in the box that follows the reader's preference,
-            // which draws the region's width until the root says `boxed` (the fix wave's ruling:
-            // a flip of the preference must remount nothing). `full` given is today's frame.
-            const box = el(wrapper, CONTENT).firstElementChild!;
-            expect(box.getAttribute('data-slot')).toBe('frame-content-box');
-            expect(box.firstElementChild?.tagName).toBe('P');
-            const given = withProps({ contentWidth: 'full' });
-            expect(given.find('[data-slot="frame-content-box"]').exists()).toBe(false);
-            expect(el(given, CONTENT).firstElementChild?.tagName).toBe('P');
+            expect(wrapper.find('[data-slot="frame-content-box"]').exists()).toBe(false);
+            expect(el(wrapper, CONTENT).firstElementChild?.tagName).toBe('P');
         });
 
         it('scrolls the document in document mode', () => {
@@ -348,15 +341,62 @@ describe('FrameSidebar', () => {
             applyContentWidth('full', 'brix-test.contentWidth');
             localStorage.clear();
         });
+        const withWidth = (contentWidth?: 'full' | 'page' | 'boxed' | 'preference') =>
+            mount(FrameSidebar, {
+                props: contentWidth === undefined ? {} : { contentWidth },
+                slots: {
+                    bar: () => h('p', 'Bar'),
+                    nav: () => h('p', 'Nav'),
+                    default: () => h('p', 'Content'),
+                    footer: () => h('p', 'Footer'),
+                },
+            });
 
-        const FOLLOWS = ['mx-auto', 'w-full', 'in-data-[brix-content-width=boxed]:max-w-[1152px]'];
+        // BASE's markup, byte for byte (`git show 0cde144a:` of this component, mounted the same
+        // way): a frame that does not ask to follow the preference draws no box at all.
+        const BASE_MARKUP =
+            '<div data-slot="frame-sidebar" class="flex h-full flex-col overflow-hidden">\n' +
+            '  <div data-slot="frame-bar" class="shrink-0">\n' +
+            '    <p>Bar</p>\n' +
+            '  </div>\n' +
+            '  <div class="flex min-h-0 flex-1">\n' +
+            '    <div data-slot="frame-nav" class="grid shrink-0">\n' +
+            '      <p>Nav</p>\n' +
+            '    </div>\n' +
+            '    <div data-slot="frame-content" class="flex-1 overflow-y-auto px-5 pt-[18px] pb-6">\n' +
+            '      <p>Content</p>\n' +
+            '    </div>\n' +
+            '  </div>\n' +
+            '  <div data-slot="frame-footer" class="flex shrink-0 gap-3.5 border-t border-border bg-card px-3.5 py-[9px] text-[11px] text-muted-foreground">\n' +
+            '    <p>Footer</p>\n' +
+            '  </div>\n' +
+            '</div>';
+
+        it.each([undefined, 'full'] as const)(
+            'draws BASE markup with %s, whatever the root says',
+            (contentWidth) => {
+                expect(withWidth(contentWidth).html()).toBe(BASE_MARKUP);
+                applyContentWidth('boxed', 'brix-test.contentWidth');
+                expect(withWidth(contentWidth).html()).toBe(BASE_MARKUP);
+            },
+        );
+
+        const FOLLOWS = [
+            'mx-auto',
+            'grid',
+            'min-h-full',
+            'w-full',
+            'grid-cols-1',
+            'in-data-[brix-content-width=boxed]:max-w-[1152px]',
+        ];
 
         it('draws one box that follows the preference in CSS, set or not', () => {
-            const wrapper = full();
+            const wrapper = withWidth('preference');
             expect(document.documentElement.hasAttribute('data-brix-content-width')).toBe(false);
             expect(wrapper.get(BOX).classes()).toEqual(FOLLOWS);
+            expect(wrapper.get(BOX).element.parentElement).toBe(el(wrapper, CONTENT));
             applyContentWidth('boxed', 'brix-test.contentWidth');
-            expect(full().get(BOX).classes()).toEqual(FOLLOWS);
+            expect(withWidth('preference').get(BOX).classes()).toEqual(FOLLOWS);
         });
 
         it("caps the box only under an ancestor that carries the reader's boxed", async () => {
@@ -367,6 +407,18 @@ describe('FrameSidebar', () => {
             );
             // Nothing else in the string draws a width: unset, the box is the region's width.
             expect(css.match(/max-width/g)).toHaveLength(1);
+        });
+
+        it('gives the box the height the region gives, so an h-full slot root fills it', async () => {
+            // A one-column grid at least as tall as the region: its one auto row stretches to
+            // that height, and a grid item's percentage height resolves against its row.
+            const compiler = await compile('@tailwind utilities;', { base: '/' });
+            const css = compiler.build(FOLLOWS);
+            expect(css).toMatch(/\.min-h-full \{\s*min-height: 100%;\s*\}/);
+            expect(css).toMatch(/\.grid \{\s*display: grid;\s*\}/);
+            expect(css).toMatch(
+                /\.grid-cols-1 \{\s*grid-template-columns: repeat\(1, minmax\(0, 1fr\)\);/,
+            );
         });
 
         it('remounts nothing when the preference flips', async () => {
@@ -386,8 +438,10 @@ describe('FrameSidebar', () => {
             });
             const wrapper = mount(FrameSidebar, {
                 attachTo: document.body,
+                props: { contentWidth: 'preference' },
                 slots: { default: () => h(Field) },
             });
+            const box = wrapper.get(BOX).element;
             const input = wrapper.get('input').element as HTMLInputElement;
             input.value = 'Front brake pads worn';
             input.dispatchEvent(new Event('input'));
@@ -396,6 +450,7 @@ describe('FrameSidebar', () => {
             for (const width of ['boxed', 'full', 'boxed'] as const) {
                 applyContentWidth(width, 'brix-test.contentWidth');
                 await nextTick();
+                expect(wrapper.get(BOX).element).toBe(box);
             }
             expect(mounts).toBe(1);
             expect(wrapper.get('input').element).toBe(input);
@@ -404,15 +459,14 @@ describe('FrameSidebar', () => {
             wrapper.unmount();
         });
 
-        it('keeps the prop over the preference', () => {
+        it('keeps a given width over the preference', () => {
             applyContentWidth('boxed', 'brix-test.contentWidth');
-            const mountWith = (contentWidth: 'full' | 'page') =>
-                mount(FrameSidebar, {
-                    props: { contentWidth },
-                    slots: { default: () => h('p', 'Content') },
-                });
-            expect(mountWith('full').find(BOX).exists()).toBe(false);
-            expect(mountWith('page').get(BOX).classes()).toContain('max-w-[1024px]');
+            expect(withWidth('full').find(BOX).exists()).toBe(false);
+            expect(withWidth('page').get(BOX).classes()).toEqual([
+                'mx-auto',
+                'w-full',
+                'max-w-[1024px]',
+            ]);
         });
     });
 });

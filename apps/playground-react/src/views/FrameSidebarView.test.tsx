@@ -174,7 +174,7 @@ describe('the frame sidebar page', () => {
         expect(box()).toBeNull();
     });
 
-    it("follows the reader's width when the frame is given none", () => {
+    it("follows the reader's width when the frame is given preference", () => {
         const { container } = render(<FrameSidebarView />);
         const option = (group: string, label: string) =>
             Array.from(
@@ -184,7 +184,7 @@ describe('the frame sidebar page', () => {
             ).find((radio) => radio.textContent === label)!;
         const box = () => container.querySelector('[data-slot="frame-content-box"]');
         act(() => {
-            fireEvent.click(option('Content width', 'reader'));
+            fireEvent.click(option('Content width', 'preference'));
         });
         // One box that follows the root in CSS: a flip changes the root, not the frame.
         const first = box()!;

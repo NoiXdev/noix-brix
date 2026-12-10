@@ -78,10 +78,10 @@
           },
           {
             "name": "contentWidth",
-            "type": "'full' | 'page' | 'boxed'",
+            "type": "'full' | 'page' | 'boxed' | 'preference'",
             "required": false,
-            "default": "undefined",
-            "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px. Absent, the reader's content-width preference decides (`applyContentWidth`).",
+            "default": "'full'",
+            "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px; `preference` follows the reader's content-width preference (`applyContentWidth`).",
             "kind": "prop",
             "source": "brix"
           }
@@ -267,10 +267,10 @@
           },
           {
             "name": "contentWidth",
-            "type": "'full' | 'page' | 'boxed'",
+            "type": "'full' | 'page' | 'boxed' | 'preference'",
             "required": false,
-            "default": null,
-            "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px. Absent, the reader's content-width preference decides (`applyContentWidth`).",
+            "default": "'full'",
+            "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px; `preference` follows the reader's content-width preference (`applyContentWidth`).",
             "kind": "prop",
             "source": "brix"
           },

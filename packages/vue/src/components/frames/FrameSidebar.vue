@@ -82,18 +82,24 @@
  * document cannot read).
  *
  * `contentWidth` boxes the content inside the region: `page` at 1024px, `boxed` at 1152px, centred,
- * so the scrollbar stays at the region's edge. `full` draws no extra element, so
+ * so the scrollbar stays at the region's edge. `full`, the default, draws no extra element, so
  * moving between `full` and a box remounts the content (its state with it); between the two
  * boxes it stays mounted.
  *
- * Without `contentWidth` the frame follows the reader's preference, core's content-width axis,
- * in CSS: it always draws the box, which takes the 1152px cap while the document root carries
- * `data-brix-content-width="boxed"` (`applyContentWidth`) and the region's width otherwise. So a
- * flip of the preference changes no element and remounts nothing (a half-filled form keeps its
- * text and its focus), it holds before the script runs and on the server, and an attribute
- * written onto the root by hand is followed too. The preference has no `page`: a stored `page`
- * reads as `full` (`asContentWidth`), and only the prop draws the 1024px box. With the prop the
- * prop alone decides, as before the axis existed.
+ * `contentWidth="preference"` follows the reader's preference instead, core's content-width axis,
+ * in CSS: it draws one box that is always there, which takes the 1152px cap while the document
+ * root carries `data-brix-content-width="boxed"` (`applyContentWidth`) and the region's width
+ * otherwise. So a flip of the preference changes no element and remounts nothing (a half-filled
+ * form keeps its text and its focus), it holds before the script runs and on the server, and an
+ * attribute written onto the root by hand is followed too. The preference has no `page`: a stored
+ * `page` reads as `full` (`asContentWidth`), and only the prop draws the 1024px box.
+ *
+ * That value adds one element between the region and the slot, so it is asked for, never the
+ * default: a frame without it draws what it drew before the axis existed. The box is given the
+ * height the region gives: it is a one-column grid at least as tall as the region, so a slot root
+ * with `h-full` still fills the region (its row stretches to the box's height), and content taller
+ * than the region grows the box and scrolls in the region as before. Two root nodes in the slot
+ * stack as two rows of that column and share the height left over, as in the navigation region.
  */
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, ref, useSlots, useTemplateRef, watch } from 'vue';
@@ -108,12 +114,12 @@ const props = withDefaults(
         /** A value whose change scrolls the content region to the top, such as the route's path. */
         scrollKey?: unknown;
         /**
-         * `full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px.
-         * Absent, the reader's content-width preference decides (`applyContentWidth`).
+         * `full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px;
+         * `preference` follows the reader's content-width preference (`applyContentWidth`).
          */
-        contentWidth?: 'full' | 'page' | 'boxed';
+        contentWidth?: 'full' | 'page' | 'boxed' | 'preference';
     }>(),
-    { class: undefined, scroll: 'region', scrollKey: undefined, contentWidth: undefined },
+    { class: undefined, scroll: 'region', scrollKey: undefined, contentWidth: 'full' },
 );
 
 defineSlots<{
@@ -141,8 +147,12 @@ watch(() => props.scrollKey, scrollToTop);
 /** Each box's maximum width, as a class: the figure stays readable off the rendered element. */
 const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
 
-/** The box a frame without the prop draws: capped only under the reader's `boxed`. */
-const BOX_FOLLOWS = 'mx-auto w-full in-data-[brix-content-width=boxed]:max-w-[1152px]';
+/**
+ * The box `preference` draws: capped only under the reader's `boxed`, and at least the region's
+ * height, so an `h-full` slot root fills the region.
+ */
+const BOX_FOLLOWS =
+    'mx-auto grid min-h-full w-full grid-cols-1 in-data-[brix-content-width=boxed]:max-w-[1152px]';
 
 const barHeight = ref<number>();
 let observer: ResizeObserver | undefined;
@@ -216,7 +226,7 @@ defineExpose({ content, scrollToTop });
                     v-if="props.contentWidth !== 'full'"
                     data-slot="frame-content-box"
                     :class="
-                        props.contentWidth === undefined
+                        props.contentWidth === 'preference'
                             ? BOX_FOLLOWS
                             : cn('mx-auto w-full', BOX_WIDTHS[props.contentWidth])
                     "

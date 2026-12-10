@@ -316,16 +316,8 @@ describe('FrameSidebar', () => {
             expect(classes(container, BAR)).toEqual(['shrink-0']);
             expect(classes(container, NAV)).toEqual(['grid', 'shrink-0']);
             expect(classes(container, CONTENT)).toContain('overflow-y-auto');
-            // Without the prop the content sits in the box that follows the reader's preference,
-            // which draws the region's width until the root says `boxed` (the fix wave's ruling:
-            // a flip of the preference must remount nothing). `full` given is today's frame.
-            const box = el(container, CONTENT).firstElementChild!;
-            expect(box.getAttribute('data-slot')).toBe('frame-content-box');
-            expect(box.firstElementChild?.tagName).toBe('P');
-            cleanup();
-            const given = render(frame({ contentWidth: 'full' })).container;
-            expect(given.querySelector('[data-slot="frame-content-box"]')).toBeNull();
-            expect(el(given, CONTENT).firstElementChild?.tagName).toBe('P');
+            expect(container.querySelector('[data-slot="frame-content-box"]')).toBeNull();
+            expect(el(container, CONTENT).firstElementChild?.tagName).toBe('P');
         });
 
         it('scrolls the document in document mode', () => {
@@ -426,7 +418,7 @@ describe('FrameSidebar', () => {
     describe('the content width preference', () => {
         const BOX = '[data-slot="frame-content-box"]';
         const frame = (props: Partial<ComponentProps<typeof FrameSidebar>> = {}) => (
-            <FrameSidebar bar={<p>Bar</p>} nav={<p>Nav</p>} {...props}>
+            <FrameSidebar bar={<p>Bar</p>} nav={<p>Nav</p>} footer={<p>Footer</p>} {...props}>
                 <p>Content</p>
             </FrameSidebar>
         );
@@ -435,16 +427,46 @@ describe('FrameSidebar', () => {
             localStorage.clear();
         });
 
-        const FOLLOWS = ['mx-auto', 'w-full', 'in-data-[brix-content-width=boxed]:max-w-[1152px]'];
+        // BASE's markup, byte for byte (`git show 0cde144a:` of this component, rendered the
+        // same way): a frame that does not ask to follow the preference draws no box at all.
+        const BASE_MARKUP =
+            '<div data-slot="frame-sidebar" class="flex h-full flex-col overflow-hidden">' +
+            '<div data-slot="frame-bar" class="shrink-0"><p>Bar</p></div>' +
+            '<div class="flex min-h-0 flex-1">' +
+            '<div data-slot="frame-nav" class="grid shrink-0"><p>Nav</p></div>' +
+            '<div data-slot="frame-content" class="flex-1 overflow-y-auto px-5 pt-[18px] pb-6">' +
+            '<p>Content</p></div></div>' +
+            '<div data-slot="frame-footer" class="flex shrink-0 gap-3.5 border-t border-border bg-card px-3.5 py-[9px] text-[11px] text-muted-foreground">' +
+            '<p>Footer</p></div></div>';
+
+        it.each([undefined, 'full'] as const)(
+            'draws BASE markup with %s, whatever the root says',
+            (contentWidth) => {
+                expect(render(frame({ contentWidth })).container.innerHTML).toBe(BASE_MARKUP);
+                cleanup();
+                applyContentWidth('boxed', 'brix-test.contentWidth');
+                expect(render(frame({ contentWidth })).container.innerHTML).toBe(BASE_MARKUP);
+            },
+        );
+
+        const FOLLOWS = [
+            'mx-auto',
+            'grid',
+            'min-h-full',
+            'w-full',
+            'grid-cols-1',
+            'in-data-[brix-content-width=boxed]:max-w-[1152px]',
+        ];
 
         it('draws one box that follows the preference in CSS, set or not', () => {
-            const { container } = render(frame({}));
+            const { container } = render(frame({ contentWidth: 'preference' }));
             expect(document.documentElement.hasAttribute('data-brix-content-width')).toBe(false);
             expect([...container.querySelector(BOX)!.classList]).toEqual(FOLLOWS);
+            expect(container.querySelector(BOX)!.parentElement).toBe(el(container, CONTENT));
             cleanup();
             applyContentWidth('boxed', 'brix-test.contentWidth');
-            const boxed = render(frame({})).container.querySelector(BOX)!;
-            expect([...boxed.classList]).toEqual(FOLLOWS);
+            const boxed = render(frame({ contentWidth: 'preference' })).container;
+            expect([...boxed.querySelector(BOX)!.classList]).toEqual(FOLLOWS);
         });
 
         it('remounts nothing when the preference flips', () => {
@@ -463,10 +485,11 @@ describe('FrameSidebar', () => {
                 );
             }
             const { container } = render(
-                <FrameSidebar>
+                <FrameSidebar contentWidth="preference">
                     <Field />
                 </FrameSidebar>,
             );
+            const box = container.querySelector(BOX);
             const input = container.querySelector('input')!;
             act(() => {
                 const setter = Object.getOwnPropertyDescriptor(
@@ -480,6 +503,7 @@ describe('FrameSidebar', () => {
 
             for (const width of ['boxed', 'full', 'boxed'] as const) {
                 act(() => applyContentWidth(width, 'brix-test.contentWidth'));
+                expect(container.querySelector(BOX)).toBe(box);
             }
             expect(mounts).toBe(1);
             expect(container.querySelector('input')).toBe(input);
@@ -487,11 +511,11 @@ describe('FrameSidebar', () => {
             expect(document.activeElement).toBe(input);
         });
 
-        it('keeps the prop over the preference', () => {
+        it('keeps a given width over the preference', () => {
             applyContentWidth('boxed', 'brix-test.contentWidth');
             expect(render(frame({ contentWidth: 'full' })).container.querySelector(BOX)).toBeNull();
             const page = render(frame({ contentWidth: 'page' })).container.querySelector(BOX)!;
-            expect([...page.classList]).toContain('max-w-[1024px]');
+            expect([...page.classList]).toEqual(['mx-auto', 'w-full', 'max-w-[1024px]']);
         });
     });
 });

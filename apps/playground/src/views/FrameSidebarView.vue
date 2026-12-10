@@ -32,9 +32,8 @@ import { formatDate, formatMoney } from '../lib/format';
  * DOCUMENT SCROLL hands the scroll to the page around the frame: the bar sticks to the top and
  * the column under it, at the height the frame measures off the bar. CONTENT WIDTH boxes the job
  * list at 1024px (`page`) or 1152px (`boxed`) inside the region, whose scrollbar stays at its edge.
- * `reader` gives the frame no `contentWidth` at all, so it follows the reader's preference, which
- * the second control writes to the document root as core's content-width axis (`?width=boxed` in
- * the address sets it as well).
+ * `preference` follows the reader's preference, which the second control writes to the document
+ * root as core's content-width axis (`?width=boxed` in the address sets it as well).
  *
  * THE TEST IDS `frame-bar-content`, `job-row`, `part-row` and `last-line` are not referenced by
  * any test. They are the selectors the browser readings in `docs/design/README.md` were taken
@@ -44,12 +43,12 @@ const showBar = ref(true);
 const showNav = ref(true);
 const showFooter = ref(true);
 const documentScroll = ref(false);
-const contentWidth = ref<'full' | 'page' | 'boxed' | 'reader'>('full');
+const contentWidth = ref<'full' | 'page' | 'boxed' | 'preference'>('full');
 const widths = [
     { value: 'full', label: 'full' },
     { value: 'page', label: 'page' },
     { value: 'boxed', label: 'boxed' },
-    { value: 'reader', label: 'reader' },
+    { value: 'preference', label: 'preference' },
 ];
 const readerWidth = ref<ContentWidth>(readContentWidth());
 const readerWidths = [
@@ -91,7 +90,7 @@ const rows = repairJobs.map((job) => ({
     <div class="min-h-0 flex-1" data-testid="frame-host">
         <FrameSidebar
             :scroll="documentScroll ? 'document' : 'region'"
-            :content-width="contentWidth === 'reader' ? undefined : contentWidth"
+            :content-width="contentWidth"
         >
             <template v-if="showBar" #bar>
                 <div
