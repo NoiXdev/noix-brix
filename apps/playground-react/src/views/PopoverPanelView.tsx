@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, FormField, Input, PopoverPanel } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
+import { PortalBench } from '../components/PortalBench';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
 import { closePicker, inside, openPicker } from '../../../playground/src/lib/popoverDrive';
 
@@ -133,6 +134,19 @@ export function PopoverPanelView() {
                             >
                                 <p className="text-muted-foreground text-xs">The repair bench</p>
                             </div>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Every overlay in a frame, or in place"
+                        note="A subtree given a target with `PortalTargetProvider` sends every overlay in
+                      it there, not only the popover panel: the dialog, the dropdown menu, the
+                      select list and the tooltip of the first bench land in the back bench
+                      below it. The second bench is given `null`, so each is drawn where it is
+                      declared, inside the front bench."
+                    >
+                        <div className="grid gap-4">
+                            <PortalBench kind="target" />
+                            <PortalBench kind="in-place" />
                         </div>
                     </DemoBlock>
                 </>

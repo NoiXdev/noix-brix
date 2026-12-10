@@ -42,4 +42,47 @@ describe('the popover panel page', () => {
         expect(page.element.contains(inPlace)).toBe(true);
         expect(frame.contains(inPlace)).toBe(false);
     });
+
+    it("draws the first bench's dialog and menu into its target, the second's dialog in place", async () => {
+        const page = mount(PopoverPanelView, { attachTo: document.body });
+        await flushPromises();
+        const target = document.getElementById('portal-bench-target')!;
+        const inPlace = document.getElementById('portal-bench-in-place')!;
+        const controls = document.querySelector('[data-testid="portal-bench-target-controls"]')!;
+        const press = async (scope: Element, label: string) => {
+            const trigger = [...scope.querySelectorAll('button')].find(
+                (b) => b.textContent?.trim() === label,
+            )!;
+            trigger.click();
+            await flushPromises();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            await flushPromises();
+        };
+        const dialogs = () =>
+            [...document.querySelectorAll('[role="dialog"]')].filter((d) =>
+                d.textContent?.includes('Repair job 1042'),
+            );
+
+        await press(controls, 'Show job 1042');
+        expect(dialogs()).toHaveLength(1);
+        expect(target.contains(dialogs()[0]!)).toBe(true);
+        dialogs()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(dialogs()).toHaveLength(0);
+
+        await press(controls, 'Job actions');
+        const menu = document.querySelector('[data-slot="menu-content"]')!;
+        expect(menu.textContent).toContain('Mark as ready');
+        expect(target.contains(menu)).toBe(true);
+        menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        await press(inPlace, 'Show job 1042');
+        const inPlaceDialog = dialogs().find((d) => inPlace.contains(d));
+        expect(inPlaceDialog).toBeDefined();
+        expect(target.contains(inPlaceDialog!)).toBe(false);
+        expect(page.element.contains(inPlaceDialog!)).toBe(true);
+    });
 });

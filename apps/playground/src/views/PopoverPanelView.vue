@@ -3,6 +3,7 @@ import { Button, FormField, Input, PopoverPanel } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
+import PortalBench from '../components/PortalBench.vue';
 import type { OpenState } from '../lib/measureContrast';
 import { closePicker, inside, openPicker } from '../lib/popoverDrive';
 
@@ -114,6 +115,19 @@ const openStates: OpenState[] = [
                     >
                         <p class="text-muted-foreground text-xs">The repair bench</p>
                     </div>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Every overlay in a frame, or in place"
+                note="A subtree given a target with `providePortalTarget` sends every overlay in
+                      it there, not only the popover panel: the dialog, the dropdown menu, the
+                      select list and the tooltip of the first bench land in the back bench
+                      below it. The second bench is given `null`, so each is drawn where it is
+                      declared, inside the front bench."
+            >
+                <div class="grid gap-4">
+                    <PortalBench kind="target" />
+                    <PortalBench kind="in-place" />
                 </div>
             </DemoBlock>
         </template>

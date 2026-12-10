@@ -1,4 +1,4 @@
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../../../packages/react/src/test/dom';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
@@ -81,5 +81,52 @@ describe('the popover panel page', () => {
         )!;
         expect(container.contains(inPlace)).toBe(true);
         expect(frame.contains(inPlace)).toBe(false);
+    });
+
+    it("draws the first bench's dialog and menu into its target, the second's dialog in place", async () => {
+        const { container } = render(<PopoverPanelView />);
+        const target = document.getElementById('portal-bench-target')!;
+        const inPlace = document.getElementById('portal-bench-in-place')!;
+        const controls = document.querySelector('[data-testid="portal-bench-target-controls"]')!;
+        const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+        const button = (scope: Element, label: string) =>
+            [...scope.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!;
+        const dialogs = () =>
+            [...document.querySelectorAll('[role="dialog"]')].filter((d) =>
+                d.textContent?.includes('Repair job 1042'),
+            );
+
+        await act(async () => {
+            button(controls, 'Show job 1042').click();
+            await settle();
+        });
+        expect(dialogs()).toHaveLength(1);
+        expect(target.contains(dialogs()[0]!)).toBe(true);
+        await act(async () => {
+            fireEvent.keyDown(dialogs()[0]!, { key: 'Escape' });
+            await settle();
+        });
+        expect(dialogs()).toHaveLength(0);
+
+        await act(async () => {
+            fireEvent.pointerDown(button(controls, 'Job actions'), { button: 0, ctrlKey: false });
+            await settle();
+        });
+        const menu = document.querySelector('[data-slot="menu-content"]')!;
+        expect(menu.textContent).toContain('Mark as ready');
+        expect(target.contains(menu)).toBe(true);
+        await act(async () => {
+            fireEvent.keyDown(menu, { key: 'Escape' });
+            await settle();
+        });
+
+        await act(async () => {
+            button(inPlace, 'Show job 1042').click();
+            await settle();
+        });
+        const inPlaceDialog = dialogs().find((d) => inPlace.contains(d));
+        expect(inPlaceDialog).toBeDefined();
+        expect(target.contains(inPlaceDialog!)).toBe(false);
+        expect(container.contains(inPlaceDialog!)).toBe(true);
     });
 });
