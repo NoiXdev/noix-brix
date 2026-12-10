@@ -553,7 +553,71 @@ describe('SortableList', () => {
         await flushPromises();
         expect(order()).toEqual(['frame', 'wheels', 'brakes', 'ride']);
         expect(wrapper.find('[data-slot="sortable-list-hint"]').exists()).toBe(false);
-        expect(liveText()).toMatch(/^Cancelled\. Lube chain/);
+        expect(liveText()).toBe('Lube chain was removed.');
+    });
+
+    it('ends a carry on an Escape from a control in the carried row, and the next is the dialog’s', async () => {
+        const open = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        Dialog,
+                        {
+                            open: open.value,
+                            title: 'Checklist',
+                            description: 'Put the steps in order.',
+                            'onUpdate:open': (value: boolean) => (open.value = value),
+                        },
+                        () =>
+                            h(Host, null, {
+                                item: ({ item }: { item: SortableItem }) =>
+                                    h(
+                                        'button',
+                                        { type: 'button', 'data-own': item.id },
+                                        item.label,
+                                    ),
+                            }),
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        reordered.length = 0;
+        await flushPromises();
+        await wait(20);
+        handle('Lube chain').focus();
+        await keys(' ', 'ArrowUp');
+        // A press on the row's own control that focuses nothing: the handle keeps the focus.
+        const own = document.querySelector<HTMLElement>('[data-own="lube"]')!;
+        const escape = await press(own, 'Escape');
+        expect(escape.defaultPrevented).toBe(true);
+        expect(order()).toEqual(['frame', 'wheels', 'lube', 'brakes', 'ride']);
+        expect(liveText()).toBe('Cancelled. Lube chain is back at position 3 of 5.');
+        expect(open.value).toBe(true);
+        const next = await press(document.querySelector('[data-own="lube"]')!, 'Escape');
+        expect(next.defaultPrevented).toBe(false);
+        expect(open.value).toBe(false);
+    });
+
+    it('cancels, and says so, when the focus moves into a control of the carried row', async () => {
+        const wrapper = mount(Host, {
+            slots: {
+                item: ({ item }: { item: SortableItem }) =>
+                    h('button', { type: 'button', 'data-own': item.id }, item.label),
+            },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        await wait();
+        handle('Lube chain').focus();
+        await keys(' ');
+        const own = document.querySelector<HTMLElement>('[data-own="lube"]')!;
+        own.focus();
+        await wait(10);
+        expect(document.querySelector('[aria-pressed="true"]')).toBeNull();
+        expect(liveText()).toBe('Cancelled. Lube chain is back at position 3 of 5.');
+        expect(document.activeElement).toBe(own);
     });
 
     it('ignores a held Space and a held Enter', async () => {

@@ -71,14 +71,16 @@ const idOf = (item: SortableItem) => item.id;
  * `renderItem`. On a handle, Space or Enter picks the item up, the arrow keys move it one place,
  * Home and End go to the first and the last free place, Space or Enter drops it and emits the
  * order, Escape puts it back and is consumed (a surrounding dialog or popover panel stays open),
- * and Tab drops it before the focus moves on. A `fixed` item draws a lock in the handle's place,
- * and nothing passes it. Every step is announced in a polite live region inside the list, in the
- * label contract's words. Pointer dragging is not part of this version.
+ * and Tab drops it before the focus moves on. While an item is carried, an Escape from anywhere in
+ * the list, a row's own control included, puts it back, and the focus leaving the handle, for that
+ * control too, cancels the carry. A `fixed` item draws a lock in the handle's place, and nothing
+ * passes it. Every step is announced in a polite live region inside the list, in the label
+ * contract's words. Pointer dragging is not part of this version.
  *
  * A carry belongs to the carried item's id, not to the array: a parent may re-render, hand over a
  * new array or change its own and render again, and the carry goes on over the items as they are
- * now. It ends, announced as cancelled, only when that id leaves `items`. A held Space, Enter or
- * Escape acts once. The dropped line is said on the drop, before the caller applies the order.
+ * now. It ends, announced as removed, only when that id leaves `items`. A held Space or Enter
+ * acts once. The dropped line is said on the drop, before the caller applies the order.
  */
 export function SortableList<T extends SortableItem>({
     items,
@@ -123,11 +125,10 @@ export function SortableList<T extends SortableItem>({
         setAnnouncement((previous) => (previous === text ? `${text}${NO_BREAK_SPACE}` : text));
 
     // The carried item leaving the caller's items ends the carry, and says so.
-    const gone = carryState !== null && carriedItem === undefined;
-    useEffect(() => {
-        if (gone && carryState !== null) cancel(carryState, false);
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the item goes
-    }, [gone]);
+    if (carryState !== null && carriedItem === undefined) {
+        setCarry(null);
+        say(formatLabel(labels.sortableListRemoved, { label: carryState.label }));
+    }
 
     const rowOf = (id: string) =>
         [
@@ -158,17 +159,27 @@ export function SortableList<T extends SortableItem>({
         (own !== undefined && !own.disabled ? own : twin)?.focus();
     });
 
-    // While an item is carried, an Escape aimed inside the list is cancelled before a dialog or
-    // a panel around it sees it (core's `carryEscapeGuard`).
-    const guardRef = useRef<CarryEscapeGuard | null>(null);
-    guardRef.current ??= carryEscapeGuard(() => root.current);
-    const guard = guardRef.current;
+    // While an item is carried, an Escape from anywhere inside the list, a row's own control
+    // included, ends the carry and is hidden from a dialog or a panel around it (core's
+    // `carryEscapeGuard`); the next Escape is theirs.
+    const onGuardEscape = useRef<(event: globalThis.KeyboardEvent) => void>(() => {});
+    const guard = useRef<CarryEscapeGuard | null>(null);
+    useEffect(() => {
+        const made = carryEscapeGuard(
+            () => root.current,
+            (event) => onGuardEscape.current(event),
+        );
+        guard.current = made;
+        return () => {
+            made.dispose();
+            guard.current = null;
+        };
+    }, []);
     const carrying = carry !== null;
     useEffect(() => {
-        if (carrying) guard.arm();
-        else guard.disarm();
-    }, [carrying, guard]);
-    useEffect(() => () => guard.dispose(), [guard]);
+        if (carrying) guard.current?.arm();
+        else guard.current?.disarm();
+    }, [carrying]);
 
     const handleName = (item: T, index: number) => {
         const name = formatLabel(labels.sortableListHandle, {
@@ -226,6 +237,12 @@ export function SortableList<T extends SortableItem>({
         );
         if (focus) pendingFocus.current = { id: current.id, which: 'handle' };
     }
+    useLayoutEffect(() => {
+        onGuardEscape.current = (event) => {
+            const current = carryRef.current;
+            if (current !== null) cancel(current, event.target === handleOf(current.id));
+        };
+    });
 
     const onHandleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, item: T, index: number) => {
         // A held Space, Enter or Escape acted on its first keydown; its repeats would toggle it.
@@ -270,7 +287,7 @@ export function SortableList<T extends SortableItem>({
                 // the key is held down.
                 event.preventDefault();
                 event.stopPropagation();
-                guard.holdEscape();
+                guard.current?.holdEscape();
                 if (carry !== null) cancel(carry, true);
                 return;
             case 'tab-drop':

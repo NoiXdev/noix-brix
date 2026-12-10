@@ -42,14 +42,15 @@ import {
  * `item` slot. On a handle, Space or Enter picks the item up, the arrow keys move it one place,
  * Home and End go to the first and the last free place, Space or Enter drops it and emits the
  * order, Escape puts it back and is consumed (a surrounding dialog or popover panel stays open),
- * and Tab drops it before the focus moves on. A `fixed` item draws a lock in the handle's place,
- * and nothing passes it. Every step is announced in a polite live region inside the list, in the
- * label contract's words. Pointer dragging is not part of this version.
+ * and Tab drops it before the focus moves on. While an item is carried, an Escape from anywhere in
+ * the list, a row's own control included, puts it back, and the focus leaving the handle, for that
+ * control too, cancels the carry. A `fixed` item draws a lock in the handle's place, and nothing
+ * passes it. Every step is announced in a polite live region inside the list, in the label
+ * contract's words. Pointer dragging is not part of this version.
  *
  * A carry belongs to the carried item's id, not to the array: a parent may re-render, hand over a
  * new array or change its own in place, and the carry goes on over the items as they are now. It
- * ends, announced as cancelled, only when that id leaves `items`. A held Space, Enter or Escape
- * acts once. The dropped line is said on the drop, before the caller applies the order.
+ * ends, announced as removed, only when that id leaves `items`. A held Space or Enter acts once. The dropped line is said on the drop, before the caller applies the order.
  */
 const props = withDefaults(
     defineProps<{
@@ -122,7 +123,10 @@ function say(text: string): void {
 watch(
     () => carry.value !== null && carried.value === null,
     (gone) => {
-        if (gone) cancel(false);
+        const current = carry.value;
+        if (!gone || current === null) return;
+        carry.value = null;
+        say(formatLabel(labels.value.sortableListRemoved, { label: current.label }));
     },
 );
 
@@ -324,9 +328,16 @@ function moveBy(item: T, which: 'up' | 'down'): void {
     });
 }
 
-// While an item is carried, an Escape aimed inside the list is cancelled before a dialog or a
-// panel around it sees it (core's `carryEscapeGuard`).
-const guard = carryEscapeGuard(() => root.value);
+// While an item is carried, an Escape from anywhere inside the list, a row's own control
+// included, ends the carry and is hidden from a dialog or a panel around it (core's
+// `carryEscapeGuard`); the next Escape is theirs.
+const guard = carryEscapeGuard(
+    () => root.value,
+    (event) => {
+        const current = carry.value;
+        if (current !== null) cancel(event.target === handleOf(current.id));
+    },
+);
 watch(
     () => carry.value !== null,
     (carrying) => (carrying ? guard.arm() : guard.disarm()),
