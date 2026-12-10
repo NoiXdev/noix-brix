@@ -3,7 +3,7 @@ import type { PrimitiveProps } from 'reka-ui';
 import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
 import type { ButtonVariants } from '.';
 import { Primitive } from 'reka-ui';
-import { Fragment, h, Text } from 'vue';
+import { computed, Fragment, h, Text, useAttrs } from 'vue';
 import { cn } from '../../lib/cn';
 import Spinner from '../spinner/Spinner.vue';
 import { buttonVariants } from '.';
@@ -53,6 +53,12 @@ import {
  * drawn into it and nothing of it is hidden, because its content is the caller's. Without
  * `loading` the button is exactly what it was.
  *
+ * **Type.** A native `<button>` the family draws carries `type="button"` unless the consumer
+ * gives a `type` of its own, so a button inside a `<form>` no longer submits it by default: a
+ * button that should submit says `type="submit"`. This changed: before it, a bare `Button` in a
+ * form was the browser's implicit submit. With `as` naming another element, or with `asChild`,
+ * no `type` is written.
+ *
  * @slot default - - The button's content: a label, a glyph or both.
  */
 
@@ -78,6 +84,14 @@ const props = withDefaults(defineProps<Props>(), {
     as: 'button',
     loading: false,
 });
+
+// A native button names `type="button"` so that it does not submit a form it sits in. A
+// consumer's own `type` is a fallthrough attribute and wins; the key is left out altogether
+// then, so a button that already named its type draws its attributes in the order it did.
+const attrs = useAttrs();
+const defaultType = computed(() =>
+    !props.asChild && props.as === 'button' && attrs.type === undefined ? { type: 'button' } : {},
+);
 
 // The guard runs in the capture phase on the button itself, ahead of every listener on it (a
 // consumer's among them, which Vue merges after the part's own), and stops the refused event there.
@@ -143,7 +157,7 @@ Content.props = ['busy', 'square', 'spinnerClass'];
                 props.class,
             )
         "
-        v-bind="props.loading ? BUSY_GUARD : {}"
+        v-bind="{ ...defaultType, ...(props.loading ? BUSY_GUARD : {}) }"
     >
         <slot v-if="asChild" />
         <Content

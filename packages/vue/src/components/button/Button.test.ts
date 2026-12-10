@@ -96,6 +96,51 @@ describe('Button', () => {
         ).toEqual(['dark:hover:bg-destructive/30', 'hover:bg-destructive/20']);
     });
 
+    describe('type', () => {
+        it('writes type="button" on a native button that names none', () => {
+            expect(mount(Button, { slots: { default: 'Fit tyre' } }).attributes('type')).toBe(
+                'button',
+            );
+            expect(mount(Button, { props: { as: 'button' } }).attributes('type')).toBe('button');
+        });
+
+        it('keeps the type a consumer gives', () => {
+            for (const type of ['submit', 'reset', 'button']) {
+                expect(mount(Button, { attrs: { type } }).attributes('type')).toBe(type);
+            }
+        });
+
+        it('submits its form only when it says so', async () => {
+            const onSubmit = vi.fn((event: Event) => event.preventDefault());
+            const wrapper = mount(
+                defineComponent({
+                    setup: () => () =>
+                        h('form', { onSubmit }, [
+                            h(Button, { 'data-testid': 'plain' }, () => 'Add a spoke'),
+                            h(Button, { 'data-testid': 'save', type: 'submit' }, () => 'Save'),
+                        ]),
+                }),
+                { attachTo: document.body },
+            );
+            (wrapper.get('[data-testid="plain"]').element as HTMLButtonElement).click();
+            expect(onSubmit).not.toHaveBeenCalled();
+            (wrapper.get('[data-testid="save"]').element as HTMLButtonElement).click();
+            expect(onSubmit).toHaveBeenCalledTimes(1);
+            wrapper.unmount();
+        });
+
+        it('writes no type on an element that is not a button, nor on a child it dresses', () => {
+            expect(
+                mount(Button, { props: { as: 'a' }, attrs: { href: '/jobs' } }).attributes(),
+            ).not.toHaveProperty('type');
+            const child = mount(Button, {
+                props: { asChild: true },
+                slots: { default: () => h('a', { href: '/jobs' }, 'Jobs') },
+            });
+            expect(child.attributes()).not.toHaveProperty('type');
+        });
+    });
+
     it('respects the disabled attribute', async () => {
         const wrapper = mount(Button, { attrs: { disabled: '' }, slots: { default: 'X' } });
         expect(wrapper.attributes('disabled')).toBeDefined();

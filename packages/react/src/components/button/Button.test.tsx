@@ -24,6 +24,60 @@ describe('Button', () => {
         expect(onClick).toHaveBeenCalledTimes(1);
     });
 
+    describe('type', () => {
+        it('writes type="button" on a native button that names none', () => {
+            const { container, unmount } = render(<Button>Fit tyre</Button>);
+            expect(button(container).getAttribute('type')).toBe('button');
+            unmount();
+            const named = render(<Button as="button">Fit tyre</Button>);
+            expect(button(named.container).getAttribute('type')).toBe('button');
+            named.unmount();
+        });
+
+        it('keeps the type a consumer gives', () => {
+            for (const type of ['submit', 'reset', 'button'] as const) {
+                const { container, unmount } = render(<Button type={type} />);
+                expect(button(container).getAttribute('type')).toBe(type);
+                unmount();
+            }
+        });
+
+        it('submits its form only when it says so', () => {
+            const onSubmit = vi.fn((event: { preventDefault: () => void }) =>
+                event.preventDefault(),
+            );
+            const { container, unmount } = render(
+                <form onSubmit={onSubmit}>
+                    <Button>Add a spoke</Button>
+                    <Button type="submit">Save</Button>
+                </form>,
+            );
+            const [plain, save] = Array.from(container.querySelectorAll('button'));
+            plain!.click();
+            expect(onSubmit).not.toHaveBeenCalled();
+            save!.click();
+            expect(onSubmit).toHaveBeenCalledTimes(1);
+            unmount();
+        });
+
+        it('writes no type on an element that is not a button, nor on a child it dresses', () => {
+            const { container, unmount } = render(
+                <Button as="a" href="/jobs">
+                    Jobs
+                </Button>,
+            );
+            expect(button(container).hasAttribute('type')).toBe(false);
+            unmount();
+            const child = render(
+                <Button asChild>
+                    <a href="/jobs">Jobs</a>
+                </Button>,
+            );
+            expect(button(child.container).hasAttribute('type')).toBe(false);
+            child.unmount();
+        });
+    });
+
     it('keeps the invalid edge at full strength in dark, outline variant included', () => {
         // Halved, the edge measured 2.65-2.98:1 against the page, under the 3:1 an edge needs.
         // The outline variant's `dark:border-input` outranks a bare `aria-invalid:` utility in
@@ -162,15 +216,6 @@ describe('Button', () => {
         expect(el.classList.contains('extra')).toBe(true);
         expect(el.classList.contains('h-12')).toBe(true);
         expect(el.classList.contains('h-8')).toBe(false);
-    });
-
-    it('writes no type unless one is given', () => {
-        const plain = render(<Button>X</Button>);
-        expect(button(plain.container).hasAttribute('type')).toBe(false);
-        plain.unmount();
-
-        const typed = render(<Button type="submit">X</Button>);
-        expect(button(typed.container).getAttribute('type')).toBe('submit');
     });
 
     it('hands its ref to the button', () => {

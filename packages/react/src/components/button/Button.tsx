@@ -98,6 +98,12 @@ export type ButtonProps<T extends ElementType = 'button'> = ButtonOwnProps & {
  * on the element drawn; with `asChild` the attributes, the cursor class and the guard land on the
  * child, and no spinner is drawn into it and nothing of it is hidden, because its content is the
  * caller's. Without `loading` the button is exactly what it was.
+ *
+ * **Type.** A native `<button>` the family draws carries `type="button"` unless the consumer
+ * gives a `type` of its own, so a button inside a `<form>` no longer submits it by default: a
+ * button that should submit says `type="submit"`. This changed: before it, a bare `Button` in a
+ * form was the browser's implicit submit. With `as` naming another element, or with `asChild`,
+ * no `type` is written.
  */
 export function Button<T extends ElementType = 'button'>({
     variant,
@@ -113,7 +119,14 @@ export function Button<T extends ElementType = 'button'>({
     const consumerKeyCapture = (
         rest as { onKeyDownCapture?: (event: KeyboardEvent<HTMLElement>) => void }
     ).onKeyDownCapture;
+    // A native button names `type="button"` so that it does not submit a form it sits in; a
+    // consumer's own `type` wins.
+    const defaultType =
+        !asChild && Tag === 'button' && (rest as { type?: string }).type === undefined
+            ? { type: 'button' }
+            : {};
     const shared = {
+        ...defaultType,
         ...rest,
         ...(loading
             ? {
