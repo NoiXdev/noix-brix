@@ -694,3 +694,60 @@ describe('DateField and its parent', () => {
         expect(onTextChange.mock.calls).toEqual([['1']]);
     });
 });
+
+// The phone calendar is the dialog's shared sheet (stage 3c), not a sheet of its own.
+describe('DateField on the shared sheet', () => {
+    const sheetEl = () =>
+        document.body.querySelector<HTMLElement>('[data-testid="date-field-sheet"]');
+    const handles = (root: HTMLElement) =>
+        Array.from(root.querySelectorAll<HTMLElement>('div')).filter(
+            (el) =>
+                el.classList.contains('bg-border') && el.closest('[aria-hidden="true"]') !== null,
+        );
+    const POPOVER = 'border-border bg-popover z-50 rounded-xl border p-2.5 shadow-lg outline-none';
+
+    // Fails if: the wide layer moves onto the dialog as well.
+    it("keeps today's popover above the breakpoint", async () => {
+        renderField({ open: true }, calendar);
+        await waitFor(() => expect(stubCalendar()).not.toBeNull());
+        expect(stubCalendar()!.parentElement!.className).toBe(POPOVER);
+        expect(sheetEl()).toBeNull();
+    });
+
+    // Fails if: the field draws its own handle beside the shared sheet's.
+    it("draws the shared sheet's handle once", async () => {
+        renderField({ narrow: true, open: true }, calendar);
+        await waitFor(() => expect(sheetEl()).not.toBeNull());
+        const found = handles(sheetEl()!);
+        expect(found).toHaveLength(1);
+        expect([...found[0]!.classList].sort()).toEqual([
+            'bg-border',
+            'h-1',
+            'rounded-full',
+            'w-10',
+        ]);
+        expect(found[0]!.parentElement!.classList.contains('pt-2.5')).toBe(true);
+    });
+
+    it('caps the sheet at 85dvh and slides it in from the bottom', async () => {
+        renderField({ narrow: true, open: true }, calendar);
+        await waitFor(() => expect(sheetEl()).not.toBeNull());
+        const tokens = sheetEl()!.className.split(/\s+/);
+        expect(tokens).toContain('max-h-[85dvh]');
+        expect(tokens).not.toContain('max-h-[90dvh]');
+        expect(tokens).toContain('starting:translate-y-full');
+        expect(tokens).toContain('overflow-y-auto');
+        expect(document.body.querySelector('[data-testid="dialog-overlay"]')).not.toBeNull();
+    });
+
+    it('keeps its test id and its title', async () => {
+        renderField({ narrow: true, open: true }, calendar);
+        await waitFor(() => expect(sheetEl()).not.toBeNull());
+        const panel = sheetEl()!;
+        expect(panel.getAttribute('role')).toBe('dialog');
+        const title = document.getElementById(panel.getAttribute('aria-labelledby')!);
+        expect(title?.textContent).toBe(DEFAULT_UI_LABELS.dateCalendar);
+        expect(title?.classList.contains('sr-only')).toBe(true);
+        expect(panel.hasAttribute('aria-describedby')).toBe(false);
+    });
+});

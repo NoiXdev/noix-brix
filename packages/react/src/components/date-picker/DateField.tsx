@@ -13,11 +13,12 @@ import {
     type ReactNode,
     type Ref,
 } from 'react';
-import { Dialog as DialogPrimitive, Popover as PopoverPrimitive } from 'radix-ui';
+import { Popover as PopoverPrimitive } from 'radix-ui';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { nodeOr } from '../../lib/slotContent';
+import { DialogSurface } from '../dialog';
 import { CalendarDaysIcon, XIcon } from '../icon';
 
 /** What a picker reaches through the field's `ref`. */
@@ -347,33 +348,20 @@ export function DateField({
                 </PopoverPrimitive.Portal>
             </PopoverPrimitive.Root>
 
-            {/* Phone: the same content as a sheet from the bottom. */}
-            <DialogPrimitive.Root open={open && narrow} onOpenChange={setOpen}>
-                <DialogPrimitive.Portal>
-                    {/* The scrim is the one fixed swatch, as in Dialog: no role exists for it. */}
-                    <DialogPrimitive.Overlay
-                        className="fixed inset-0 z-50 bg-black/40"
-                        {...portalBoundaryProps()}
-                    />
-                    <DialogPrimitive.Content
-                        data-testid="date-field-sheet"
-                        aria-describedby={undefined}
-                        className="bg-popover ring-foreground/10 fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-[18px] px-4 pt-3 pb-4 shadow-xl ring-1 outline-none"
-                        onOpenAutoFocus={onOpenAutoFocus}
-                        onCloseAutoFocus={onCloseAutoFocus}
-                        {...portalBoundaryProps()}
-                    >
-                        <DialogPrimitive.Title className="sr-only">
-                            {labels.dateCalendar}
-                        </DialogPrimitive.Title>
-                        <div
-                            aria-hidden="true"
-                            className="bg-border mx-auto mb-2.5 h-1 w-10 rounded-full"
-                        />
-                        {children}
-                    </DialogPrimitive.Content>
-                </DialogPrimitive.Portal>
-            </DialogPrimitive.Root>
+            {/* Phone: the same content on the dialog's shared bottom sheet (its scrim, handle and cap). */}
+            <DialogSurface
+                open={open && narrow}
+                onOpenChange={setOpen}
+                sheet
+                label={labels.dateCalendar}
+                described={false}
+                data-testid="date-field-sheet"
+                className="overflow-y-auto px-4 pb-4"
+                onOpenAutoFocus={onOpenAutoFocus}
+                onCloseAutoFocus={onCloseAutoFocus}
+            >
+                {children}
+            </DialogSurface>
 
             {error ? (
                 <p

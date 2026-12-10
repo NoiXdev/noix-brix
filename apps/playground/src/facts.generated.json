@@ -283,9 +283,9 @@
     },
     "deps": ["@internationalized/date", "@noix-dev/brix-core", "reka-ui"],
     "files": 13,
-    "fixed": 1,
-    "lines": 3146,
-    "roles": 61,
+    "fixed": 0,
+    "lines": 3186,
+    "roles": 58,
     "source": "brix",
     "tests": 5
   },
@@ -334,12 +334,12 @@
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "reka-ui"],
-    "files": 9,
+    "files": 11,
     "fixed": 1,
-    "lines": 3404,
+    "lines": 3851,
     "roles": 7,
     "source": "brix",
-    "tests": 2
+    "tests": 4
   },
   "diff-view": {
     "composes": {},
@@ -716,10 +716,10 @@
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 1266,
-    "roles": 12,
+    "lines": 1925,
+    "roles": 29,
     "source": "brix",
     "tests": 1
   },

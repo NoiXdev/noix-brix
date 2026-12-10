@@ -1,20 +1,10 @@
 <script setup lang="ts">
 import { useUiLabels } from '../../labels';
-import {
-    DialogContent,
-    DialogOverlay,
-    DialogPortal,
-    DialogRoot,
-    DialogTitle,
-    PopoverAnchor,
-    PopoverContent,
-    PopoverPortal,
-    PopoverRoot,
-    PopoverTrigger,
-} from 'reka-ui';
+import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { computed, nextTick, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import { DialogSurface } from '../dialog';
 import { CalendarDaysIcon, XIcon } from '../icon';
 
 /**
@@ -268,27 +258,20 @@ const iconButton =
             </PopoverPortal>
         </PopoverRoot>
 
-        <!-- Phone: the same content as a sheet from the bottom. -->
-        <DialogRoot :open="props.open && props.narrow" @update:open="setOpen">
-            <DialogPortal>
-                <!-- The scrim is the one fixed swatch, as in Dialog: no role exists for it. -->
-                <DialogOverlay class="fixed inset-0 z-50 bg-black/40" />
-                <DialogContent
-                    data-testid="date-field-sheet"
-                    :aria-describedby="undefined"
-                    class="bg-popover ring-foreground/10 fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-[18px] px-4 pt-3 pb-4 shadow-xl ring-1 outline-none"
-                    @open-auto-focus="onOpenAutoFocus"
-                    @close-auto-focus="onCloseAutoFocus"
-                >
-                    <DialogTitle class="sr-only">{{ labels.dateCalendar }}</DialogTitle>
-                    <div
-                        aria-hidden="true"
-                        class="bg-border mx-auto mb-2.5 h-1 w-10 rounded-full"
-                    />
-                    <slot />
-                </DialogContent>
-            </DialogPortal>
-        </DialogRoot>
+        <!-- Phone: the same content on the dialog's shared bottom sheet (its scrim, handle and cap). -->
+        <DialogSurface
+            :open="props.open && props.narrow"
+            sheet
+            :label="labels.dateCalendar"
+            :described="false"
+            data-testid="date-field-sheet"
+            class="overflow-y-auto px-4 pb-4"
+            @update:open="setOpen"
+            @open-auto-focus="onOpenAutoFocus"
+            @close-auto-focus="onCloseAutoFocus"
+        >
+            <slot />
+        </DialogSurface>
 
         <p
             v-if="props.error"
