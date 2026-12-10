@@ -454,6 +454,11 @@
             "description": "The column menu's search glyph."
           },
           {
+            "name": "empty",
+            "props": "",
+            "description": "What the empty row says, in place of `emptyText`: an `EmptyState` (`size=\"block\"`) is its usual content. Drawn inside the empty row's cell, which then lets it wrap."
+          },
+          {
             "name": "footer",
             "props": "",
             "description": "The table's footer: one row inside the table, across every column, drawn in every state. A `Pagination` is its usual content."
@@ -1311,6 +1316,15 @@
             "default": null,
             "description": "Called for a plain press on a row link or a menu's link row whose destination is an in-app path; the consumer cancels the event and routes. Not given, the browser follows the link.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "empty",
+            "type": "ReactNode | (() => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "What the empty row says, in place of `emptyText`: an `EmptyState` (`size=\"block\"`) is its usual content. A node or a function that returns one; drawn inside the empty row's cell, which then lets it wrap.",
+            "kind": "render",
             "source": "brix"
           },
           {

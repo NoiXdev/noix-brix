@@ -206,6 +206,12 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
      */
     onNavigate?: LinkNavigate;
     /**
+     * What the empty row says, in place of `emptyText`: an `EmptyState` (`size="block"`) is its
+     * usual content. A node or a function that returns one; drawn inside the empty row's cell,
+     * which then lets it wrap.
+     */
+    empty?: ReactNode | (() => ReactNode);
+    /**
      * The table's footer: one row inside the table, across every column, drawn in every state. A
      * `Pagination` is its usual content.
      */
@@ -226,6 +232,10 @@ const CELL_TEXT = 'block truncate';
 // corner is the description list's cut value's.
 const CUT_TEXT_FOCUS =
     'rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+// The empty row's cell keeps its one line for the text; a block in the `empty` prop (a title,
+// a description, buttons) wraps instead, so it never runs past the table's edge.
+const EMPTY_SLOT_CELL = 'whitespace-normal';
+
 // The footer's look is the shipped `TableFooter`'s, its weight the body's.
 const FOOTER = 'font-normal';
 
@@ -631,7 +641,9 @@ class RowTargets<T> {
  * WORDING comes from the label contract (`tableEmpty`, `tableLoading`, `tableExpandRow`,
  * `tableCollapseRow`, `tableExpandGroup`, `tableCollapseGroup`, `tableActions`, `tableSelectRow`,
  * `tableSelectAllRows`, and the column menu's and the sort menu's). `emptyText` and
- * `loadingText` beat it for one call site. The boxes' checked state is their own
+ * `loadingText` beat it for one call site. The `empty` prop beats `emptyText`: what it holds,
+ * usually an `EmptyState`, is drawn inside the empty row's cell, so the table keeps its head,
+ * its columns and its `role="status"` row, and the first load still draws the loading row. The boxes' checked state is their own
  * `aria-checked`, so one name per box is enough.
  *
  * THE GLYPHS are node props (ADR 0013): `expandIcon` for every row caret and group caret, and
@@ -654,6 +666,7 @@ export function DataTable<T>({
     loading = false,
     loadingText,
     emptyText,
+    empty,
     rowActivatable = false,
     onRowActivate,
     expandedKeys = [],
@@ -710,6 +723,8 @@ export function DataTable<T>({
     );
     const loadingLabel = loadingText ?? labels.tableLoading;
     const emptyLabel = emptyText ?? labels.tableEmpty;
+    const emptyContent = typeof empty === 'function' ? empty() : empty;
+    const hasEmpty = hasContent(emptyContent);
 
     const hasActions = actions !== undefined || rowActions !== undefined;
     const hasExpansion = expanded !== undefined;
@@ -1508,8 +1523,16 @@ export function DataTable<T>({
                     {loading && rows.length === 0 ? (
                         <TableLoadingRow colspan={colspan} label={loadingLabel} />
                     ) : !showsRows ? (
-                        <TableEmpty data-testid="data-table-empty" colspan={colspan}>
-                            <span className="text-muted-foreground">{emptyLabel}</span>
+                        <TableEmpty
+                            data-testid="data-table-empty"
+                            colspan={colspan}
+                            className={hasEmpty ? EMPTY_SLOT_CELL : undefined}
+                        >
+                            {hasEmpty ? (
+                                emptyContent
+                            ) : (
+                                <span className="text-muted-foreground">{emptyLabel}</span>
+                            )}
                         </TableEmpty>
                     ) : null}
                     {showsRows

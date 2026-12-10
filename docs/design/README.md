@@ -2101,7 +2101,10 @@ the review bar, so theme, mode and page density change it as they would the comp
 Where a page draws two alternatives marked A and B, the recommended one is the decision, and each
 section's "Decisions for the owner" list is settled as the page proposes. Two proposals were left
 out of the stage on purpose and are not approved work: moving the notification list's filter
-chips onto the chip, and giving the data table the empty state as its empty slot.
+chips onto the chip, and giving the data table the empty state as its empty slot. The second has
+since been built on request (the data table's `empty` slot, below), with no new look of the
+table's own: the slot's content is the caller's, and the empty row keeps its cell and its status
+region.
 
 **What the figures are.** Every contrast figure on the pages is a declared-value reading from the
 package's colour maths, not a reading of painted pixels, and the pages were looked at in light
@@ -2343,6 +2346,13 @@ were there.
   is the bar's ground and radius family (`bg-muted`, a radius from the card's scale).
 - **No role and no live region on `EmptyState`**, and no focus move to a page-size title: a state
   that replaces a page is the caller's to announce.
+- **The data table takes it in its empty row** (`empty`, a slot in Vue, a node or a render
+  function in React), drawn inside the existing cell and its `role="status"` block, so the table
+  keeps its head and its columns; the first load still draws the loading row. With the slot the
+  cell drops `whitespace-nowrap` for `whitespace-normal`, so the block's description wraps; with
+  `emptyText` or nothing the row is byte for byte what it was. The cell's `py-10` stays around
+  the block's own `py-8`, which the mockup does not draw (it shows the block on a card, not in a
+  table). Not looked at in a browser.
 
 **Not measured:** the `?dev` instrument was not run on the two pages; see `docs/residuals.md`.
 

@@ -4,6 +4,7 @@ import {
     computed,
     type FunctionalComponent,
     h,
+    type Slot,
     type VNode,
     nextTick,
     onBeforeUnmount,
@@ -17,6 +18,7 @@ import {
     withKeys,
 } from 'vue';
 import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
 import { Checkbox } from '../checkbox';
@@ -125,7 +127,9 @@ defineOptions({ inheritAttrs: false });
  * WORDING comes from the label contract (`tableEmpty`, `tableLoading`, `tableExpandRow`,
  * `tableCollapseRow`, `tableExpandGroup`, `tableCollapseGroup`, `tableActions`, `tableSelectRow`,
  * `tableSelectAllRows`, and the column menu's and the sort menu's). `emptyText` and
- * `loadingText` beat it for one call site. The boxes' checked state is their own
+ * `loadingText` beat it for one call site. The `empty` slot beats `emptyText`: what it holds,
+ * usually an `EmptyState`, is drawn inside the empty row's cell, so the table keeps its head,
+ * its columns and its `role="status"` row, and the first load still draws the loading row. The boxes' checked state is their own
  * `aria-checked`, so one name per box is enough.
  *
  * THE GLYPHS are slots (ADR 0013): `expand-icon` for every row caret and group caret, and
@@ -417,6 +421,11 @@ const slots = defineSlots<
         'chevron-icon'?(): unknown;
         /** The column menu's search glyph. */
         'search-icon'?(): unknown;
+        /**
+         * What the empty row says, in place of `emptyText`: an `EmptyState` (`size="block"`) is
+         * its usual content. Drawn inside the empty row's cell, which then lets it wrap.
+         */
+        empty?(): unknown;
         /**
          * The table's footer: one row inside the table, across every column, drawn in every
          * state. A `Pagination` is its usual content.
@@ -918,6 +927,13 @@ const CELL_TEXT = 'block truncate';
 // corner is the description list's cut value's.
 const CUT_TEXT_FOCUS =
     'rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+// The empty row's cell keeps its one line for the text; a block in the `empty` slot (a title,
+// a description, buttons) wraps instead, so it never runs past the table's edge.
+const EMPTY_SLOT_CELL = 'whitespace-normal';
+// The slot counts when it draws something; one that yields only comments or whitespace leaves the
+// row to `emptyText`, as an empty React node does.
+const hasEmpty = () => hasContent(slots.empty as Slot | undefined);
+
 // The footer's look is the shipped `TableFooter`'s, its weight the body's.
 const FOOTER = 'font-normal';
 
@@ -1560,8 +1576,10 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     v-else-if="!showsRows"
                     data-testid="data-table-empty"
                     :colspan="colspan"
+                    :class="hasEmpty() ? EMPTY_SLOT_CELL : undefined"
                 >
-                    <span class="text-muted-foreground">{{ emptyLabel }}</span>
+                    <slot v-if="hasEmpty()" name="empty" />
+                    <span v-else class="text-muted-foreground">{{ emptyLabel }}</span>
                 </TableEmpty>
                 <template v-if="showsRows">
                     <template v-for="section in sections" :key="section.key ?? '__all__'">

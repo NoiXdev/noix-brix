@@ -5,6 +5,7 @@ import {
     Checkbox,
     ConfirmDialog,
     DataTable,
+    EmptyState,
     ExpandCaret,
     FilterCheckMenu,
     Pagination,
@@ -284,6 +285,9 @@ const partLines = repairJobs[0]?.parts ?? [];
 const partKeys = ref(defaultVisibleKeys(partColumns));
 const noSort = ref<TableSort>(null);
 const emptyRows = ref<RepairJob[]>([]);
+// The filtered-empty demo: a stage filter nothing matches, until the empty state resets it.
+const stageFilter = ref<string | null>('Collected today');
+const filteredJobs = computed(() => (stageFilter.value === null ? repairJobs.slice(0, 2) : []));
 const stageGroup = (job: RepairJob): string => job.stage;
 
 /**
@@ -858,7 +862,8 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                 title="Loading, reloading and empty"
                 note="First load has no rows to keep, so it draws the loading row. A reload keeps the
                       rows it has, dimmed, under a bar. With nothing to show the table says so in
-                      the caller's words or the contract's."
+                      the caller's words or the contract's, or draws the caller's empty state: the
+                      last table's filter hides every job, and its reset brings them back."
             >
                 <div class="grid gap-4">
                     <Card class="gap-0 py-3">
@@ -893,6 +898,27 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             :row-key="(line: RepairJob) => line.id"
                             empty-text="No jobs on the bench."
                         />
+                    </Card>
+                    <Card class="gap-0 py-3" data-testid="table-empty-slot">
+                        <DataTable
+                            v-model:visible-keys="partKeys"
+                            :sort="noSort"
+                            :columns="partColumns"
+                            :rows="filteredJobs"
+                            :row-key="(job: RepairJob) => job.id"
+                        >
+                            <template #cell:sku="{ row }">{{ row.id }}</template>
+                            <template #cell:quantity="{ row }">{{ row.hours }}</template>
+                            <template #empty>
+                                <EmptyState
+                                    variant="no-results"
+                                    size="block"
+                                    title="No jobs match"
+                                    :description="`Nothing on the bench is in the stage ${stageFilter}.`"
+                                    @reset="stageFilter = null"
+                                />
+                            </template>
+                        </DataTable>
                     </Card>
                 </div>
             </DemoBlock>

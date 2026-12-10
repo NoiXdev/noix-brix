@@ -282,12 +282,29 @@ describe('the data table page, stage 3 sections', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(11);
+        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(12);
         expect(document.querySelector('a[data-slot="data-table-row-link"]')).not.toBeNull();
         expect(document.querySelector('tfoot [data-slot="pagination"]')).not.toBeNull();
         expect(
             document.querySelector('[data-testid="datatable-row-menu"] [data-slot="row-actions"]'),
         ).not.toBeNull();
+    });
+
+    // Fails if: the table does not draw the caller's empty state in its empty row, or the
+    // state's reset does not reach the page.
+    it('draws an empty state in the filtered table, whose reset brings the jobs back', async () => {
+        mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        const card = document.querySelector('[data-testid="table-empty-slot"]')!;
+        const empty = card.querySelector(
+            '[data-testid="data-table-empty"] [data-slot="empty-state"]',
+        )!;
+        expect(empty.getAttribute('data-variant')).toBe('no-results');
+        expect(empty.getAttribute('data-size')).toBe('block');
+        (empty.querySelector('button') as HTMLButtonElement).click();
+        await flushPromises();
+        expect(card.querySelector('[data-testid="data-table-empty"]')).toBeNull();
+        expect(card.querySelectorAll('[data-testid="data-table-row"]')).toHaveLength(2);
     });
 
     // Fails if: the shelf is not drawn as a tree, or the flat switch does not reach the table.

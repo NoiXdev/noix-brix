@@ -5,6 +5,7 @@ import {
     Checkbox,
     ConfirmDialog,
     DataTable,
+    EmptyState,
     ExpandCaret,
     FilterCheckMenu,
     Pagination,
@@ -434,6 +435,9 @@ export function DataTableView() {
     const [selectedKeys, setSelectedKeys] = useState<(string | number)[]>(['W-1042', 'W-1099']);
     const [done, setDone] = useState('nothing yet');
     const [partKeys, setPartKeys] = useState(() => defaultVisibleKeys(partColumns));
+    // The filtered-empty demo: a stage filter nothing matches, until the empty state resets it.
+    const [stageFilter, setStageFilter] = useState<string | null>('Collected today');
+    const filteredJobs = stageFilter === null ? repairJobs.slice(0, 2) : emptyRows;
     const [keyVisible, setKeyVisible] = useState(() => defaultVisibleKeys(keyColumns));
     const [keyOpened, setKeyOpened] = useState('nothing yet');
     const [shelfVisible, setShelfVisible] = useState(() => defaultVisibleKeys(shelfColumns));
@@ -1050,7 +1054,8 @@ export function DataTableView() {
                     title="Loading, reloading and empty"
                     note="First load has no rows to keep, so it draws the loading row. A reload keeps the
                   rows it has, dimmed, under a bar. With nothing to show the table says so in
-                  the caller's words or the contract's."
+                  the caller's words or the contract's, or draws the caller's empty state: the
+                  last table's filter hides every job, and its reset brings them back."
                 >
                     <div className="grid gap-4">
                         <Card className="gap-0 py-3">
@@ -1088,6 +1093,29 @@ export function DataTableView() {
                                 rows={emptyRows}
                                 rowKey={(line) => line.id}
                                 emptyText="No jobs on the bench."
+                            />
+                        </Card>
+                        <Card className="gap-0 py-3" data-testid="table-empty-slot">
+                            <DataTable<RepairJob>
+                                visibleKeys={partKeys}
+                                onVisibleKeysChange={setPartKeys}
+                                sort={noSort}
+                                columns={partColumns}
+                                rows={filteredJobs}
+                                rowKey={(job) => job.id}
+                                cells={{
+                                    sku: ({ row }) => row.id,
+                                    quantity: ({ row }) => row.hours,
+                                }}
+                                empty={
+                                    <EmptyState
+                                        variant="no-results"
+                                        size="block"
+                                        title="No jobs match"
+                                        description={`Nothing on the bench is in the stage ${stageFilter}.`}
+                                        onReset={() => setStageFilter(null)}
+                                    />
+                                }
                             />
                         </Card>
                     </div>

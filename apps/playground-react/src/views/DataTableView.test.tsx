@@ -46,7 +46,22 @@ function named(name: string): OpenState {
 }
 
 describe('the data table page', () => {
-    it('renders its sections and its eleven data tables', () => {
+    // Fails if: the table does not draw the caller's empty state in its empty row, or the
+    // state's reset does not reach the page.
+    it('draws an empty state in the filtered table, whose reset brings the jobs back', () => {
+        const { container } = render(<DataTableView />);
+        const card = container.querySelector('[data-testid="table-empty-slot"]')!;
+        const empty = card.querySelector(
+            '[data-testid="data-table-empty"] [data-slot="empty-state"]',
+        )!;
+        expect(empty.getAttribute('data-variant')).toBe('no-results');
+        expect(empty.getAttribute('data-size')).toBe('block');
+        fireEvent.click(empty.querySelector('button')!);
+        expect(card.querySelector('[data-testid="data-table-empty"]')).toBeNull();
+        expect(card.querySelectorAll('[data-testid="data-table-row"]')).toHaveLength(2);
+    });
+
+    it('renders its sections and its twelve data tables', () => {
         const { container } = render(<DataTableView />);
         const text = container.textContent ?? '';
 
@@ -61,7 +76,7 @@ describe('the data table page', () => {
         expect(text).toContain('Loading, reloading and empty');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(11);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(12);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',

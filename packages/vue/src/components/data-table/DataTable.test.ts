@@ -60,6 +60,8 @@ interface MountOptions {
     expandedKeys?: (string | number)[];
     flush?: boolean;
     loadingText?: string;
+    // The `empty` slot's content.
+    empty?: () => unknown;
 }
 
 function mountTable(options: MountOptions = {}) {
@@ -74,6 +76,7 @@ function mountTable(options: MountOptions = {}) {
                 h('button', { type: 'button', 'data-testid': `panel-link-${row.id}` }, row.note),
             ]);
     }
+    if (options.empty) slots.empty = options.empty;
     if (options.toolbar) {
         const { placeMenu } = options.toolbar;
         slots.toolbar = ({ columnMenu }: { columnMenu: Component }) =>
@@ -523,6 +526,83 @@ describe('DataTable', () => {
             expect(empty.text()).toBe('No bikes on the bench.');
             expect(empty.get('td').attributes('colspan')).toBe('2');
             expect(wrapper.findAll('[data-testid="data-table-row"]')).toHaveLength(0);
+        });
+
+        // The empty row's markup before the `empty` slot existed, recorded before it was added:
+        // a table that is given only `emptyText`, or nothing, draws it byte for byte.
+        it('draws the empty row it drew before the slot, with emptyText and without', () => {
+            expect(
+                mountTable({ rows: [], emptyText: 'No bikes on the bench.' })
+                    .get('[data-testid="data-table-empty"]')
+                    .html(),
+            ).toMatchInlineSnapshot(`
+              "<tr data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors" data-testid="data-table-empty">
+                <td data-slot="table-cell" class="[&amp;:has([role=checkbox])]:pr-0 text-foreground p-4 align-middle text-sm whitespace-nowrap" colspan="2">
+                  <div data-slot="table-empty" data-state="empty" role="status" class="flex items-center justify-center gap-2 py-10"><span class="text-muted-foreground">No bikes on the bench.</span></div>
+                </td>
+              </tr>"
+            `);
+            expect(mountTable({ rows: [] }).get('[data-testid="data-table-empty"]').html())
+                .toMatchInlineSnapshot(`
+              "<tr data-slot="table-row" class="hover:bg-muted/50 data-[state=selected]:bg-muted has-aria-expanded:bg-muted/50 border-b transition-colors" data-testid="data-table-empty">
+                <td data-slot="table-cell" class="[&amp;:has([role=checkbox])]:pr-0 text-foreground p-4 align-middle text-sm whitespace-nowrap" colspan="2">
+                  <div data-slot="table-empty" data-state="empty" role="status" class="flex items-center justify-center gap-2 py-10"><span class="text-muted-foreground">No entries</span></div>
+                </td>
+              </tr>"
+            `);
+        });
+
+        describe('the empty slot', () => {
+            const emptyBlock = () =>
+                h('div', { 'data-testid': 'workshop-empty' }, [
+                    h('h3', 'No jobs match'),
+                    h('button', { type: 'button', 'data-testid': 'reset' }, 'Reset filters'),
+                ]);
+
+            it('draws its content inside the empty row, in place of the text', () => {
+                const wrapper = mountTable({ rows: [], emptyText: 'Unused', empty: emptyBlock });
+                const empty = wrapper.get('[data-testid="data-table-empty"]');
+                expect(empty.element.tagName).toBe('TR');
+                expect(empty.get('td').attributes('colspan')).toBe('2');
+                const status = empty.get('[data-slot="table-empty"]');
+                expect(status.attributes('role')).toBe('status');
+                expect(status.find('[data-testid="workshop-empty"]').exists()).toBe(true);
+                expect(empty.text()).not.toContain('Unused');
+                expect(wrapper.findAll('[data-testid="data-table-row"]')).toHaveLength(0);
+            });
+
+            it('falls back to the text when it holds nothing', () => {
+                const wrapper = mountTable({ rows: [], emptyText: 'No bikes', empty: () => [] });
+                const empty = wrapper.get('[data-testid="data-table-empty"]');
+                expect(empty.text()).toBe('No bikes');
+                expect(empty.get('td').classes()).toContain('whitespace-nowrap');
+            });
+
+            it('lets its content wrap, where the text stays on one line', () => {
+                const cell = mountTable({ rows: [], empty: emptyBlock }).get(
+                    '[data-testid="data-table-empty"] td',
+                );
+                expect(cell.classes()).toContain('whitespace-normal');
+                expect(cell.classes()).not.toContain('whitespace-nowrap');
+            });
+
+            it('keeps a press inside it to its own control', async () => {
+                const wrapper = mountTable({ rows: [], rowActivatable: true, empty: emptyBlock });
+                await wrapper.get('[data-testid="reset"]').trigger('click');
+                expect(wrapper.emitted('rowActivate')).toBeUndefined();
+            });
+
+            it('gives way to the first-load row while loading, and is drawn with no column left', () => {
+                const loading = mountTable({ rows: [], loading: true, empty: emptyBlock });
+                expect(loading.find('[data-testid="workshop-empty"]').exists()).toBe(false);
+                const hidden = mountTable({ visibleKeys: ['gone'], empty: emptyBlock });
+                expect(hidden.find('[data-testid="workshop-empty"]').exists()).toBe(true);
+            });
+
+            it('is not drawn while there are rows', () => {
+                const wrapper = mountTable({ empty: emptyBlock });
+                expect(wrapper.find('[data-testid="workshop-empty"]').exists()).toBe(false);
+            });
         });
 
         it('includes the actions column in the empty-state colspan', () => {
