@@ -3684,7 +3684,13 @@ express are in `docs/residuals.md`.
   the dashed `--primary` slot, at least 66px and as tall as the card, opens where it lands, in
   place of an empty column's line. While the card is over a column, the count, the over-limit line
   and the edge read as with the card there (the keyboard's preview), so the source column counts
-  one less, where the page draws "Waiting" at 3.
+  one less than the page's, which draws "Waiting" at 3 with the ghost in it (an owner item).
+  Because the card is the handle, text in a card cannot be selected by a mouse (an owner item,
+  with the whole card as the handle). A press starts no drag on a caller's control: a native
+  control, a `label`, an `audio` or a `video`, a `summary`, an editable region, anything with a
+  `tabindex` and anything with a widget role (`button`, `link`, `checkbox`, `radio`, `switch`,
+  `tab`, `menuitem`, `option`, `slider`, `spinbutton`, `textbox`, `combobox`), focusable or not;
+  the click that opens a card reads the same list.
   A carry by keyboard still moves the card itself, lifted, into its new place, which the page did
   not draw (its "Not shown" line).
 - **A press on a card opens it**, as Enter does (`open` / `onCardOpen`), and a press on the carried

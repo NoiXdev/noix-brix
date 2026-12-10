@@ -3988,8 +3988,16 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   card (the grip takes `[-webkit-touch-callout:none]`, the card does not). A place is said after
   a 300 ms rest and an Escape on a held press is consumed with its repeats, as in the sortable list.
 - **While a pointer drags a card over a column, its count, line and edge read as with the card
-  there**, as the keyboard's preview does: the source column counts one less, where the page
-  draws "Waiting" at 3 with the ghost in it. Out of every column's reach they read as at rest.
+  there**, as the keyboard's preview does: the source column counts one less than the page's,
+  which draws "Waiting" at 3 with the ghost in it; which is right is an owner item. Out of every
+  column's reach they read as at rest.
+- **Text in a card cannot be selected by a mouse while the card is the handle**: a press on it
+  that travels drags the card. An owner item, with the whole card as the handle (review F3).
+- **The controls that start no drag are one list** (`CONTROLS` in each package's board): a
+  native control, a `label`, an `audio` or a `video`, a `summary`, an editable region, anything
+  with a `tabindex` and anything with a widget role, focusable or not. A caller's control outside
+  it (a custom element with no role and no `tabindex`, a `div` with only a click listener) drags
+  the card, and a still press on it opens the card.
 - **The copy is a picture of the card** (core's `dragCopyOf`), as in the sortable list: no second
   render of the `card` slot, and nothing in it loads or runs; what it leaves out is listed there.
 - **A control inside a card keeps its own keys and presses**, and the card acts only on a key or

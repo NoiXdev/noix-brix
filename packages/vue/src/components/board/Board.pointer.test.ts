@@ -453,6 +453,37 @@ describe('Board by pointer', () => {
         expect(moves).toEqual([]);
     });
 
+    it('starts no drag from a label, a media element, a summary, an editable or a widget role', async () => {
+        await make();
+        const roles = ['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menuitem'];
+        roles.push('option', 'slider', 'spinbutton', 'textbox', 'combobox');
+        const controls = [
+            '<label><span data-press>Paid</span></label>',
+            '<audio data-press controls></audio>',
+            '<video data-press></video>',
+            '<details><summary><span data-press>Notes</span></summary>Front only</details>',
+            '<div contenteditable="true"><span data-press>Note</span></div>',
+            ...roles.map((role) => `<div role="${role}"><span data-press>${role}</span></div>`),
+        ];
+        const body = card('1044').lastElementChild!;
+        for (const markup of controls) {
+            const holder = document.createElement('div');
+            holder.innerHTML = markup;
+            body.append(holder);
+            await pressAt(holder.querySelector('[data-press]')!, 100, 280);
+            await moveTo(320, 190);
+            expect(copy(), markup).toBeNull();
+            await releaseAt(320, 190);
+            holder.remove();
+        }
+        expect(moves).toEqual([]);
+        // The card's own body still starts one.
+        await pressAt(body, 100, 280);
+        await moveTo(320, 190);
+        expect(copy()).not.toBeNull();
+        await releaseAt(320, 190);
+    });
+
     it('lets a finger swipe over cards scroll, and drags a card held still', async () => {
         await make();
         const touch = { pointerType: 'touch' as const };

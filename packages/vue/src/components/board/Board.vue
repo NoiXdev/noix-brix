@@ -74,7 +74,12 @@ import type { BoardCard, BoardColumn, BoardMove, BoardMoveAnswer } from './types
  * the press began; a place is said once the pointer has rested on it for 300 ms. Escape, a release
  * out of reach and the drag being cut off put the card back; Escape is consumed, so the next one is
  * a surrounding dialog's. A press that does not move is a press, as it was (the card opens, the
- * grip picks it up); the click a drop's release fires is swallowed.
+ * grip picks it up); the click a drop's release fires is swallowed. A control here is a
+ * native control, a `label`, an `audio` or a `video`, a `summary`, an editable region, anything
+ * with a `tabindex` and anything with a widget role (`button`, `link`, `checkbox`, `radio`,
+ * `switch`, `tab`, `menuitem`, `option`, `slider`, `spinbutton`, `textbox`, `combobox`), focusable
+ * or not. Because the card is the handle, text in a card cannot be selected by a mouse. While a
+ * card is dragged, its own column counts one less than the page draws (an owner item).
  *
  * Every card also draws a handle, a button named "Move <card>" that is not a tab stop: a press or
  * Space or Enter on it picks the card up and drops it, so a screen reader in browse mode or on a
@@ -473,9 +478,41 @@ function readingKey(key: BoardKey): BoardKey {
 const isHandle = (target: EventTarget | null): target is HTMLElement =>
     target instanceof HTMLElement && target.dataset.slot === 'board-card-handle';
 
-/** What a press inside a card counts as: none of a control the caller put in it is the card's. */
-const CONTROLS =
-    'a[href], button, input, select, textarea, summary, [contenteditable], [role="button"], [role="link"], [tabindex]';
+/** The widget roles a caller's control may carry without being focusable, all of them its own. */
+const WIDGET_ROLES = [
+    'button',
+    'link',
+    'checkbox',
+    'radio',
+    'switch',
+    'tab',
+    'menuitem',
+    'option',
+    'slider',
+    'spinbutton',
+    'textbox',
+    'combobox',
+];
+/**
+ * What a press inside a card counts as: none of a control the caller put in it is the card's.
+ * The one list the press that may start a drag, the click that opens a card and the focus that
+ * leaves a carried card all read: a native control, a `label`, a media element, a `summary`, an
+ * editable region, anything with a `tabindex` and anything with a widget role, focusable or not.
+ */
+const CONTROLS = [
+    'a[href]',
+    'button',
+    'input',
+    'select',
+    'textarea',
+    'label',
+    'audio',
+    'video',
+    'summary',
+    '[contenteditable]',
+    '[tabindex]',
+    ...WIDGET_ROLES.map((role) => `[role="${role}"]`),
+].join(', ');
 
 function onCardKeydown(event: KeyboardEvent, card: C): void {
     // Only the card itself and its handle: a control inside the card keeps its own keys.
