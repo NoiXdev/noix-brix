@@ -7,7 +7,7 @@ import { installDomShims } from '../../test/dom';
 // consumer mounts them.
 import { ConfirmDialog, RowActions, type RowAction, type RowMenuAction } from '../../index';
 import * as family from './index';
-import { claimRowMenu, pressSwitchesMenu } from './rowAction';
+import { claimRowMenu, pressSwitchesMenu } from '@noix-dev/brix-core';
 
 installDomShims();
 
@@ -280,13 +280,15 @@ describe('RowActions', () => {
         expect(document.activeElement).toBe(kebabOf());
     });
 
-    it('leaves focus alone after a right press outside a right-click menu', async () => {
+    // A modal menu makes the page inert, so a press outside it cannot have put focus anywhere:
+    // left where it was, focus would fall to the body with the panel.
+    it('returns focus to the kebab after a right press outside a right-click menu', async () => {
         const { row } = await mountRow();
         await rightClick(row);
         fireEvent.pointerDown(document.body, { button: 2, pointerType: 'mouse' });
         await settle();
         expect(menuOf()).toBeNull();
-        expect(document.activeElement).not.toBe(kebabOf());
+        expect(document.activeElement).toBe(kebabOf());
     });
 
     it('moves focus between menu items with the arrow keys, and stops at the ends', async () => {
@@ -1446,8 +1448,8 @@ describe('RowActions, the second right-click and the browser menu', () => {
     };
 
     /** The press that comes before a right-click's `contextmenu`; the engine reads the button. */
-    const rightPress = (target: Element) =>
-        fireEvent.pointerDown(target, { button: 2, pointerType: 'mouse' });
+    const rightPress = (target: Element, clientX = 0, clientY = 0) =>
+        fireEvent.pointerDown(target, { button: 2, pointerType: 'mouse', clientX, clientY });
 
     const anchorLeft = (): string =>
         [...body.querySelectorAll<HTMLElement>('span[aria-hidden="true"]')]
@@ -1458,36 +1460,137 @@ describe('RowActions, the second right-click and the browser menu', () => {
             .map((span) => span.style.left)
             .join(',');
 
+    /** A row's box, where jsdom lays nothing out. */
+    const boxAt = (el: Element, left: number, top: number): void => {
+        vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
+            x: left,
+            y: top,
+            left,
+            top,
+            right: left + 400,
+            bottom: top + 40,
+            width: 400,
+            height: 40,
+            toJSON: () => ({}),
+        } as DOMRect);
+    };
+
+    const rows = () => [...body.querySelectorAll<HTMLElement>('[data-slot="row-actions"]')];
+
     // The modal menu puts `pointer-events: none` on the body, so a browser delivers the second
-    // right-click to the root element and the row never hears it: this is the real gesture.
+    // right-click to the root element and the row never hears it: this is the real gesture. The
+    // row is found by its box, so no hit test is stubbed.
     it('switches to the second target in one right-click', async () => {
         mountTwo();
         await settle();
-        await rightClick(body.querySelector('[data-testid="first-row"]')!);
+        const [first, second] = rows();
+        boxAt(first!, 0, 0);
+        boxAt(second!, 0, 50);
+        await rightClick(first!);
         expect(labels()).toEqual(['Fit new chain']);
-        const inner = body.querySelector('[data-testid="second"]')!;
-        const seen: string[] = [];
-        Object.defineProperty(document, 'elementFromPoint', {
-            configurable: true,
-            value: () => {
-                seen.push(document.body.style.pointerEvents);
-                return inner;
-            },
-        });
-        try {
-            rightPress(document.documentElement);
-            const event = contextOn(document.documentElement, 220, 70);
-            await settle();
+        expect(document.body.style.pointerEvents).toBe('none');
+        rightPress(document.documentElement, 220, 70);
+        const event = contextOn(document.documentElement, 220, 70);
+        await settle();
 
-            expect(event.defaultPrevented).toBe(true);
-            expect(body.querySelectorAll('[role="menu"]')).toHaveLength(1);
-            expect(labels()).toEqual(['Send quote']);
-            expect(anchorLeft()).toBe('220px');
-            expect(focusedTestid()).toBe('quote');
-            expect(seen.every((value) => value === 'auto')).toBe(true);
-        } finally {
-            delete (document as unknown as Record<string, unknown>).elementFromPoint;
-        }
+        expect(event.defaultPrevented).toBe(true);
+        expect(body.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        expect(labels()).toEqual(['Send quote']);
+        expect(anchorLeft()).toBe('220px');
+        expect(focusedTestid()).toBe('quote');
+    });
+
+    // Fails if: the move leaves the held press marked, so the next close drops focus to the body.
+    it('returns focus to the kebab after the menu was moved on its own row', async () => {
+        const { row } = await mountRow(fixActions(), {});
+        boxAt(row, 0, 0);
+        await rightClick(row, 40, 30);
+        rightPress(document.documentElement, 260, 30);
+        contextOn(document.documentElement, 260, 30);
+        await settle();
+        expect(menuOf()).not.toBeNull();
+        await press(document.activeElement, 'Escape');
+        await settle();
+        expect(document.activeElement).toBe(kebabOf());
+    });
+
+    // Fails if: after a switch the second menu's close drops focus to the body.
+    it("returns focus to the second row's kebab after a switch", async () => {
+        mountTwo();
+        await settle();
+        const [first, second] = rows();
+        boxAt(first!, 0, 0);
+        boxAt(second!, 0, 50);
+        await rightClick(first!);
+        rightPress(document.documentElement, 220, 70);
+        contextOn(document.documentElement, 220, 70);
+        await settle();
+        await press(document.activeElement, 'Escape');
+        await settle();
+        expect(document.activeElement).toBe(second!.querySelector('[data-testid="kebab"]'));
+    });
+
+    // Fails if: a right press outside every row dismisses the menu and leaves focus on the body.
+    it('returns focus to the kebab after a right press outside every row', async () => {
+        const { row } = await mountRow(fixActions(), {});
+        boxAt(row, 0, 0);
+        await rightClick(row);
+        rightPress(document.documentElement, 500, 500);
+        contextOn(document.documentElement, 500, 500);
+        await settle();
+        expect(menuOf()).toBeNull();
+        expect(document.activeElement).toBe(kebabOf());
+    });
+
+    // Fails if: ctrl+left outside macOS (an ordinary click there) is held for a contextmenu that
+    // never follows, so the open menu stays.
+    it('dismisses the menu on a ctrl+left press on another row outside macOS', async () => {
+        vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
+        mountTwo();
+        await settle();
+        const [first, second] = rows();
+        boxAt(first!, 0, 0);
+        boxAt(second!, 0, 50);
+        await rightClick(first!);
+        fireEvent.pointerDown(document.documentElement, {
+            button: 0,
+            ctrlKey: true,
+            pointerType: 'mouse',
+            clientX: 20,
+            clientY: 60,
+        });
+        await settle();
+        expect(menuOf()).toBeNull();
+    });
+
+    // Fails if: a consumer's listener on another row can veto the switch: the document's capture
+    // listener runs ahead of it and does not read its prevented default (ADR 0025's exception).
+    it("switches ahead of a consumer's contextmenu handler on the other row, whatever it vetoes", async () => {
+        const heard: boolean[] = [];
+        render(
+            <>
+                <RowActions actions={fixActions()} data-testid="first-row">
+                    <span>Courier bike</span>
+                </RowActions>
+                <RowActions
+                    actions={quoteActions()}
+                    onContextMenu={(event) => {
+                        heard.push(event.defaultPrevented);
+                        event.preventDefault();
+                    }}
+                >
+                    <span data-testid="second">Cargo bike</span>
+                </RowActions>
+            </>,
+        );
+        await settle();
+        await rightClick(body.querySelector('[data-testid="first-row"]')!);
+        const inner = body.querySelector('[data-testid="second"]')!;
+        rightPress(inner);
+        contextOn(inner);
+        await settle();
+        expect(heard).toEqual([true]);
+        expect(labels()).toEqual(['Send quote']);
     });
 
     it('switches when the second row hears the press itself', async () => {
@@ -1525,6 +1628,9 @@ describe('RowActions, the second right-click and the browser menu', () => {
             return new CustomEvent('interact', { detail: { originalEvent: original } });
         };
         expect(pressSwitchesMenu(at(inner, { button: 2 }))).toBe(true);
+        vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
+        expect(pressSwitchesMenu(at(inner, { button: 0, ctrlKey: true }))).toBe(false);
+        vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
         expect(pressSwitchesMenu(at(inner, { button: 0, ctrlKey: true }))).toBe(true);
         expect(pressSwitchesMenu(at(inner, { button: 0 }))).toBe(false);
         expect(pressSwitchesMenu(at(document.body, { button: 2 }))).toBe(false);
@@ -1548,17 +1654,59 @@ describe('RowActions, the second right-click and the browser menu', () => {
             expect(menuOf()).toBeNull();
         }
         const text = body.querySelector('[data-testid="text"]')!;
+        // A selection that was there when the right press went down keeps the browser's menu.
         window.getSelection()!.selectAllChildren(text);
+        rightPress(text);
         const selected = contextOn(text);
         await settle();
         expect(selected.defaultPrevented).toBe(false);
         expect(menuOf()).toBeNull();
         window.getSelection()!.removeAllRanges();
 
+        rightPress(text);
         const plain = contextOn(text);
         await settle();
         expect(plain.defaultPrevented).toBe(true);
         expect(menuOf()).not.toBeNull();
+    });
+
+    // Fails if: the word a right-click selects on macOS (made after the press went down, before
+    // the contextmenu) hands the browser's menu to an ordinary right-click on the row's text, or a
+    // contextmenu from the keyboard reads a selection and opens nothing.
+    it('opens the row menu for a selection the gesture made, or one no press went down in', async () => {
+        const { row } = await mountRow(fixActions(), {});
+        const text = row.querySelector('[data-testid="row-content"]')!;
+        rightPress(text);
+        window.getSelection()!.selectAllChildren(text);
+        const word = contextOn(text);
+        await settle();
+        expect(word.defaultPrevented).toBe(true);
+        expect(menuOf()).not.toBeNull();
+        await press(document.activeElement, 'Escape');
+        await settle();
+
+        window.getSelection()!.selectAllChildren(text);
+        const fromKey = contextOn(text);
+        await settle();
+        expect(fromKey.defaultPrevented).toBe(true);
+        expect(menuOf()).not.toBeNull();
+        window.getSelection()!.removeAllRanges();
+    });
+
+    it("keeps the browser's menu in a field inside the row", async () => {
+        render(
+            <RowActions actions={fixActions()}>
+                <input data-testid="field" aria-label="Note" />
+                <textarea data-testid="notes" aria-label="Notes" />
+            </RowActions>,
+        );
+        await settle();
+        for (const testid of ['field', 'notes']) {
+            const event = contextOn(body.querySelector(`[data-testid="${testid}"]`)!);
+            await settle();
+            expect(event.defaultPrevented).toBe(false);
+            expect(menuOf()).toBeNull();
+        }
     });
 
     it("closes the open menu and keeps the browser's on a link in another row", async () => {
@@ -1594,16 +1742,33 @@ describe('RowActions, the second right-click and the browser menu', () => {
         expect(item('service').textContent).toBe('Service');
     });
 
-    it('draws a link row with a script address as a row with no href', async () => {
+    // Fails if: a link row that was live before the address rule (a mail, a call, a file not yet
+    // stored) is drawn dead, or one whose scheme runs script is drawn live.
+    it('draws a link row with a script address, and only that, as a row with no href', async () => {
         const { row } = await mountRow([
             { label: 'Run', href: 'java\tscript:alert(1)', testid: 'script' },
+            { label: 'Page', href: ' data:text/html,<p>x</p>', testid: 'data' },
+            { label: 'Old', href: 'VBScript:msgbox(1)', testid: 'vb' },
             { label: 'Mail', href: 'mailto:bench@workshop.example', testid: 'mail' },
+            { label: 'Call', href: 'tel:+4930123456', testid: 'call' },
+            {
+                label: 'Export',
+                href: 'blob:https://workshop.example/7f',
+                download: 'jobs.csv',
+                testid: 'file',
+            },
             { label: 'Job card', href: '/jobs/1042', testid: 'path' },
             { label: 'Supplier', href: 'HTTPS://parts.example', testid: 'web' },
         ]);
         await rightClick(row);
-        expect(item('script').hasAttribute('href')).toBe(false);
-        expect(item('mail').hasAttribute('href')).toBe(false);
+        for (const testid of ['script', 'data', 'vb']) {
+            expect(item(testid).hasAttribute('href')).toBe(false);
+            expect(item(testid).getAttribute('aria-disabled')).toBe('true');
+        }
+        expect(item('mail').getAttribute('href')).toBe('mailto:bench@workshop.example');
+        expect(item('call').getAttribute('href')).toBe('tel:+4930123456');
+        expect(item('file').getAttribute('href')).toBe('blob:https://workshop.example/7f');
+        expect(item('file').getAttribute('download')).toBe('jobs.csv');
         expect(item('path').getAttribute('href')).toBe('/jobs/1042');
         expect(item('web').getAttribute('href')).toBe('HTTPS://parts.example');
     });

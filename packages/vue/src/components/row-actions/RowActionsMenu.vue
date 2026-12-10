@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import { holdFocusReturn } from '@noix-dev/brix-core';
-import { useUiLabels } from '../../labels';
-import { computed, h, onBeforeUnmount, useId, watch, type FunctionalComponent } from 'vue';
-import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
-import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
 import {
     claimRowMenu,
-    isLinkAction,
-    isSafeHref,
+    focusBeforeRowMenu,
+    holdFocusReturn,
+    menuHref,
     pressSwitchesMenu,
-    type RowMenuAction,
-} from './rowActions';
+    rowMenuOpenElsewhere,
+} from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
+import { computed, h, onBeforeUnmount, ref, useId, watch, type FunctionalComponent } from 'vue';
+import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
+import { isLinkAction, type RowMenuAction } from './rowActions';
 
 // It draws no element of its own: the kebab and the portalled panel are its whole output.
 defineOptions({ inheritAttrs: false });
@@ -34,7 +35,8 @@ defineOptions({ inheritAttrs: false });
  * address, a new tab, a download) is a plain anchor, so a modified or middle press is the browser's.
  * The breadcrumbs' folded rows are the same shape. A disabled row, and one with an empty `href`,
  * draws no `href`, because a browser follows a disabled anchor that has one, and so does one whose
- * `href` is neither `http:`, `https:` nor relative (`isSafeHref`).
+ * `href` can run script (`javascript:`, `vbscript:`, `data:`; `@noix-dev/brix-core`'s `menuHref`).
+ * Every other address is the application's and is drawn as given (`mailto:`, `tel:`, `blob:`).
  *
  * ICONS. An action's `icon` is drawn before its label at 14px (`size-3.5`), `aria-hidden`, with the
  * label beside it in one group so the row's `justify-between` still puts a hint at the end. A row
@@ -42,15 +44,17 @@ defineOptions({ inheritAttrs: false });
  *
  * THE SECOND RIGHT-CLICK. A right press outside the open panel, aimed at another registered
  * target (a row of `RowActions`, a table row, a `ContextMenu` target), does not dismiss the menu:
- * the `contextmenu` that follows switches it there in one gesture (`claimRowMenu`'s listener in
- * `rowActions.ts`). Any other outside press dismisses it as before.
+ * the `contextmenu` that follows switches it there in one gesture (`@noix-dev/brix-core`'s
+ * `claimRowMenu` and `registerMenuTarget`). Any other outside press dismisses it as before.
  *
- * FOCUS BACK. Without `returnFocus` the menu hands focus back to the kebab when it closes, as the
- * menu family does. With it, and while it returns an element, focus goes to that element instead,
- * and a command row holds it as the place a dialog its action opens returns to, ahead of the menu
- * row's own hold of the kebab (the first hold in a task wins, `@noix-dev/brix-core`'s
- * `focusReturn`). A right press outside the open panel leaves focus where it put it, which is the
- * engine's own rule on the kebab path.
+ * FOCUS BACK. However the menu closes (Escape, a chosen row, a press outside, a switch to another
+ * target and then a close), focus goes to the element `returnFocus` returns, else to the kebab,
+ * else, when neither is in the document any more, to what held focus before the menu first
+ * opened (`focusBeforeRowMenu`: for a menu opened while focus sat in another row menu, the place
+ * that menu would have handed it back to); never to the body while one of them is there. The
+ * one close that takes no focus is the one a switch causes, because the new menu holds it. A
+ * command row holds the same element as the place a dialog its action opens returns to, ahead of
+ * the menu row's own hold of the kebab (the first hold in a task wins, `focusReturn`).
  */
 const props = withDefaults(
     defineProps<{
@@ -127,32 +131,48 @@ function focusFirstAction(event: Event): void {
     (first ?? panel)?.focus({ preventScroll: true });
 }
 
-/** Set by a right press outside the open panel, so closing it does not take the focus. */
-let pressedOutside = false;
+const kebabEl = ref<HTMLButtonElement | null>(null);
+/** What held focus as the menu opened, for when neither `returnFocus` nor the kebab can take it. */
+let before: HTMLElement | null = null;
 
-function markPressedOutside(event: Event): void {
-    const original = (event as CustomEvent<{ originalEvent: PointerEvent }>).detail?.originalEvent;
-    if (original && (original.button === 2 || (original.button === 0 && original.ctrlKey))) {
-        pressedOutside = true;
-    }
-    // Kept open for the `contextmenu` that switches it (THE SECOND RIGHT-CLICK).
+/**
+ * `returnFocus` as the menu opened. A caller may stop giving one once its state has moved on to
+ * another menu (the data table holds one open row menu, and a switch moves it), while this menu
+ * is still closing; what it gave at the open is still where this menu's focus belongs.
+ */
+let openedReturn: (() => HTMLElement | null) | undefined;
+/** Set while the instance is being unmounted with its row, when the row is still in the page. */
+let unmounting = false;
+
+/** Where focus goes when the menu closes (FOCUS BACK). */
+function returnTarget(): HTMLElement | null {
+    const given = (props.returnFocus ?? openedReturn)?.() ?? null;
+    if (given?.isConnected) return given;
+    const kebab = kebabEl.value;
+    if (kebab?.isConnected) return kebab;
+    return before?.isConnected ? before : null;
+}
+
+// Kept open for the `contextmenu` that switches it (THE SECOND RIGHT-CLICK).
+function holdForSwitch(event: Event): void {
     if (pressSwitchesMenu(event)) {
         event.preventDefault();
     }
 }
 
 function onCloseAutoFocus(event: Event): void {
-    const target = props.returnFocus?.() ?? null;
-    const outside = pressedOutside;
-    pressedOutside = false;
-    if (target === null) {
-        return;
-    }
     // Reka's own handler stands down on a prevented event and focuses nothing.
     event.preventDefault();
-    if (!outside) {
-        target.focus({ preventScroll: true });
+    if (rowMenuOpenElsewhere(closeMenu)) {
+        return;
     }
+    if (unmounting) {
+        // Closed because it is leaving with its row: the row is still in the page now, and is
+        // not where focus can stay, so the target is read once the row has gone.
+        setTimeout(() => returnTarget()?.focus({ preventScroll: true }), 0);
+        return;
+    }
+    returnTarget()?.focus({ preventScroll: true });
 }
 
 function closeMenu(): void {
@@ -184,7 +204,10 @@ watch(
         release?.();
         release = undefined;
         if (isOpen) {
-            release = claimRowMenu(closeMenu);
+            // Read before the claim: in a switch, focus still sits in the menu being replaced.
+            before = typeof document === 'undefined' ? null : focusBeforeRowMenu(document);
+            openedReturn = props.returnFocus;
+            release = claimRowMenu(closeMenu, returnTarget);
             // Capture: a scroll inside any box (a table's own) does not bubble.
             window.addEventListener('scroll', onScrollAnywhere, true);
         } else {
@@ -195,24 +218,20 @@ watch(
 );
 
 onBeforeUnmount(() => {
+    unmounting = true;
     release?.();
     window.removeEventListener('scroll', onScrollAnywhere, true);
 });
 
 /** A command row chosen: the place a dialog it opens returns to, then the handler. */
 function choose(handler: () => void): void {
-    holdFocusReturn(props.returnFocus?.());
+    holdFocusReturn(returnTarget());
     handler();
 }
 
 /** Whether a link row can be followed: enabled, and with somewhere to go. */
 function linkLive(action: RowMenuAction): boolean {
-    return (
-        isLinkAction(action) &&
-        action.disabled !== true &&
-        action.href !== '' &&
-        isSafeHref(action.href)
-    );
+    return isLinkAction(action) && action.disabled !== true && menuHref(action.href) !== null;
 }
 
 /** What a link row is drawn with; a row that cannot be followed is an anchor with no `href`. */
@@ -280,6 +299,7 @@ function hintId(index: number): string {
     <MenuRoot :open="open" @update:open="onUpdateOpen">
         <MenuTrigger v-if="props.kebab" as-child>
             <button
+                ref="kebabEl"
                 type="button"
                 :data-testid="props.kebabTestid"
                 :aria-label="props.menuLabel ?? labels.moreActions"
@@ -302,7 +322,7 @@ function hintId(index: number): string {
             class="min-w-36"
             @open-auto-focus="focusFirstAction"
             @close-auto-focus="onCloseAutoFocus"
-            @interact-outside="markPressedOutside"
+            @interact-outside="holdForSwitch"
         >
             <template v-for="(action, index) in props.actions" :key="action.testid ?? index">
                 <MenuItem

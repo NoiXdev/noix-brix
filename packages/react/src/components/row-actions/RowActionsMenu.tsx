@@ -10,19 +10,20 @@ import {
     type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { holdFocusReturn } from '@noix-dev/brix-core';
+import {
+    claimRowMenu,
+    focusBeforeRowMenu,
+    holdFocusReturn,
+    menuHref,
+    pressSwitchesMenu,
+    rowMenuOpenElsewhere,
+} from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { routesInApp, type LinkNavigate } from '../../lib/linkPress';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { nodeOr } from '../../lib/slotContent';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
-import {
-    claimRowMenu,
-    isLinkAction,
-    isSafeHref,
-    pressSwitchesMenu,
-    type RowMenuAction,
-} from './rowAction';
+import { isLinkAction, type RowMenuAction } from './rowAction';
 
 /** A point of the window, where a right-click happened. */
 export type RowMenuPoint = { x: number; y: number };
@@ -113,7 +114,8 @@ function RowActionsPanel({
  * menu itself, as the breadcrumbs' folded rows do. Anything else (an absolute address, a new tab,
  * a download, a modified press) is the browser's. A disabled row, and one with an empty `href`,
  * draws no `href`, because a browser follows a disabled anchor that has one, and so does one whose
- * `href` is neither `http:`, `https:` nor relative (`isSafeHref`).
+ * `href` can run script (`javascript:`, `vbscript:`, `data:`; `@noix-dev/brix-core`'s `menuHref`).
+ * Every other address is the application's and is drawn as given (`mailto:`, `tel:`, `blob:`).
  *
  * ICONS. An action's `icon` is drawn before its label at 14px (`size-3.5`), `aria-hidden`, with the
  * label beside it in one group so the row's `justify-between` still puts a hint at the end. A row
@@ -121,15 +123,17 @@ function RowActionsPanel({
  *
  * THE SECOND RIGHT-CLICK. A right press outside the open panel, aimed at another registered
  * target (a row of `RowActions`, a table row, a `ContextMenu` target), does not dismiss the menu:
- * the `contextmenu` that follows switches it there in one gesture (`claimRowMenu`'s listener in
- * `rowAction.ts`). Any other outside press dismisses it as before.
+ * the `contextmenu` that follows switches it there in one gesture (`@noix-dev/brix-core`'s
+ * `claimRowMenu` and `registerMenuTarget`). Any other outside press dismisses it as before.
  *
- * FOCUS BACK. Without `returnFocus` the menu hands focus back to the kebab when it closes. With
- * it, and while it returns an element, focus goes to that element instead, on both paths, and a
- * command row holds it as the place a dialog its action opens returns to, ahead of its hold of the
- * kebab (the first hold in a task wins, `@noix-dev/brix-core`'s `focusReturn`). A right press
- * (or ctrl+left) outside the open panel leaves focus where it put it, which is the engine's own
- * rule on the kebab path.
+ * FOCUS BACK. However the menu closes (Escape, a chosen row, a press outside, a switch to another
+ * target and then a close), on either path, focus goes to the element `returnFocus` returns,
+ * else to the kebab, else, when neither is in the document any more, to what held focus before
+ * the menu first opened (`focusBeforeRowMenu`: for a menu opened while focus sat in another row
+ * menu, the place that menu would have handed it back to); never to the body while one of them is
+ * there. The one close that takes no focus is the one a switch causes, because the new menu holds
+ * it. A command row holds the same element as the place a dialog its action opens returns to,
+ * ahead of the kebab (the first hold in a task wins, `@noix-dev/brix-core`'s `focusReturn`).
  */
 export function RowActionsMenu({
     actions,
@@ -150,13 +154,37 @@ export function RowActionsMenu({
     const uid = useId();
     const kebabRef = useRef<HTMLButtonElement>(null);
     const anchorRef = useRef<HTMLSpanElement>(null);
-    /** Set by a press outside the open panel, so closing it does not take the focus. */
-    const pressedOutside = useRef(false);
     /** The open state of the latest render, read by a close that finishes after it. */
-    const openNow = useRef(open);
+    const openNow = useRef(false);
+    /** What held focus as the menu opened, for when neither `returnFocus` nor the kebab can take it. */
+    const before = useRef<HTMLElement | null>(null);
+    const returnFocusNow = useRef(returnFocus);
+    /**
+     * `returnFocus` as the menu opened. A caller may stop giving one once its state has moved on
+     * to another menu (the data table holds one open row menu, and a switch moves it), while this
+     * menu is still closing; what it gave at the open is still where this menu's focus belongs.
+     */
+    const openedReturn = useRef(returnFocus);
+    // Read in the layout phase, before the panel's own focus moves into it on mount; in a switch,
+    // focus still sits in the menu being replaced.
     useLayoutEffect(() => {
+        if (open && !openNow.current) {
+            before.current = focusBeforeRowMenu(document);
+            openedReturn.current = returnFocus;
+        }
         openNow.current = open;
+        returnFocusNow.current = returnFocus;
     });
+
+    /** Where focus goes when the menu closes (FOCUS BACK). */
+    const returnTarget = useCallback((): HTMLElement | null => {
+        const given = (returnFocusNow.current ?? openedReturn.current)?.() ?? null;
+        if (given?.isConnected) return given;
+        const kebab = kebabRef.current;
+        if (kebab?.isConnected) return kebab;
+        const held = before.current;
+        return held?.isConnected ? held : null;
+    }, []);
 
     const label = menuLabel ?? labels.moreActions;
 
@@ -164,7 +192,6 @@ export function RowActionsMenu({
     // here, and none of them has a cursor.
     function onKebabOpenChange(next: boolean): void {
         if (next) {
-            pressedOutside.current = false;
             onPointChange(null);
         }
         onOpenChange(next);
@@ -180,17 +207,6 @@ export function RowActionsMenu({
         (first ?? panel)?.focus({ preventScroll: true });
     }
 
-    // Only a right click (or ctrl+left, which is one on macOS) leaves focus where the press put
-    // it: the engine's own rule, because a modal menu makes the page inert, so any other press
-    // outside cannot have moved focus anywhere.
-    function markPressedOutside(event: Event): void {
-        const original = (event as CustomEvent<{ originalEvent: PointerEvent }>).detail
-            ?.originalEvent;
-        if (original && (original.button === 2 || (original.button === 0 && original.ctrlKey))) {
-            pressedOutside.current = true;
-        }
-    }
-
     // Kept open for the `contextmenu` that switches it (THE SECOND RIGHT-CLICK).
     function holdForSwitch(event: Event): void {
         if (pressSwitchesMenu(event)) {
@@ -198,31 +214,16 @@ export function RowActionsMenu({
         }
     }
 
-    function onPressOutside(event: Event): void {
-        markPressedOutside(event);
-        holdForSwitch(event);
-    }
-
-    /** The kebab path's close: the engine returns to the kebab unless `returnFocus` names another. */
-    function returnFromKebab(event: Event): void {
-        const target = returnFocus?.() ?? null;
-        const outside = pressedOutside.current;
-        pressedOutside.current = false;
-        if (target === null) {
-            return;
-        }
+    /** Hands focus back as the panel closes (FOCUS BACK); the engine's own stands down. */
+    function giveFocusBack(event: Event): void {
         event.preventDefault();
-        if (!outside) {
-            target.focus({ preventScroll: true });
+        if (!rowMenuOpenElsewhere(closeMenu)) {
+            returnTarget()?.focus({ preventScroll: true });
         }
     }
 
     function returnFromCursor(event: Event): void {
-        event.preventDefault();
-        if (!pressedOutside.current) {
-            (returnFocus?.() ?? kebabRef.current)?.focus({ preventScroll: true });
-        }
-        pressedOutside.current = false;
+        giveFocusBack(event);
         // The engine has finished closing the cursor menu and handed back the focus, so its root
         // can go. A right press that opened it again in the meantime keeps it.
         if (!openNow.current) {
@@ -270,7 +271,7 @@ export function RowActionsMenu({
         if (!open) {
             return;
         }
-        const release = claimRowMenu(closeMenu);
+        const release = claimRowMenu(closeMenu, returnTarget);
         /**
          * A scroll anywhere but inside the panel closes the menu, because the panel is fixed to
          * the window and its row would move away under it. The panel's **own** scroll is the
@@ -295,7 +296,7 @@ export function RowActionsMenu({
             release();
             window.removeEventListener('scroll', onScrollAnywhere, true);
         };
-    }, [open, closeMenu]);
+    }, [open, closeMenu, returnTarget]);
 
     function itemClass(action: RowMenuAction): string | undefined {
         if (action.disabled === true) {
@@ -371,7 +372,7 @@ export function RowActionsMenu({
         const key = action.testid === undefined ? `i:${index}` : `t:${action.testid}`;
         const describedBy = action.hint === undefined ? undefined : hintId(index);
         if (isLinkAction(action)) {
-            const live = action.disabled !== true && action.href !== '' && isSafeHref(action.href);
+            const live = action.disabled !== true && menuHref(action.href) !== null;
             const target = live ? action.target : undefined;
             return (
                 <MenuItem
@@ -407,11 +408,10 @@ export function RowActionsMenu({
                 aria-describedby={describedBy}
                 className={itemClass(action)}
                 onSelect={() => {
-                    // The caller's element first, then the kebab: the first hold in a task wins
-                    // (FOCUS BACK). The cursor path's trigger is the hidden anchor, which cannot
-                    // take the focus back from a dialog the action opens.
-                    holdFocusReturn(returnFocus?.());
-                    holdFocusReturn(kebabRef.current);
+                    // The caller's element, else the kebab: the first hold in a task wins (FOCUS
+                    // BACK). The cursor path's trigger is the hidden anchor, which cannot take the
+                    // focus back from a dialog the action opens.
+                    holdFocusReturn(returnTarget());
                     action.handler();
                 }}
             >
@@ -453,10 +453,8 @@ export function RowActionsMenu({
                     <RowActionsPanel
                         align="end"
                         onOpenAutoFocus={focusFirstAction}
-                        onCloseAutoFocus={returnFocus === undefined ? undefined : returnFromKebab}
-                        onInteractOutside={
-                            returnFocus === undefined ? holdForSwitch : onPressOutside
-                        }
+                        onCloseAutoFocus={giveFocusBack}
+                        onInteractOutside={holdForSwitch}
                     >
                         {rows}
                     </RowActionsPanel>
@@ -480,7 +478,7 @@ export function RowActionsMenu({
                         align="start"
                         onOpenAutoFocus={focusFirstAction}
                         onCloseAutoFocus={returnFromCursor}
-                        onInteractOutside={onPressOutside}
+                        onInteractOutside={holdForSwitch}
                     >
                         {rows}
                     </RowActionsPanel>

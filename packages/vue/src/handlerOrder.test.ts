@@ -1921,7 +1921,8 @@ async function landing(
 // has a row above) or in one of these four. Each list is pinned by name below, so adding a
 // family to one is a visible edit to this file. A fifth, `GUARD_FIRST`, names a part whose
 // guard runs ahead of the consumer on purpose; it holds no family on its own, because the part is
-// in one of the four as well.
+// in one of the four as well. A sixth, `DOCUMENT_LEVEL`, names the families whose listener on the
+// document runs ahead of every consumer listener; it holds no family on its own either.
 // ---------------------------------------------------------------------------------------------
 
 /** Exception A: the consumer's listener lands on an ancestor of the element that acts. */
@@ -2002,6 +2003,21 @@ const ENGINE_INTERNAL: Record<string, string> = {
  */
 const GUARD_FIRST: Record<string, string> = {
     button: "While `loading`, capture-phase listeners refuse the click, the middle click, Enter, Space, ArrowDown, ArrowUp and the pointer going down, ahead of the consumer's listener for the same event, capture or bubble; Tab and Escape pass. Not busy, it has no listener of its own.",
+};
+
+/**
+ * Exception E: a listener on the document, in the capture phase, so it runs before any listener
+ * a consumer can give the part. It holds no family on its own: each is in `ROWS` as well. All of
+ * them are core's (`rowMenu.ts`), one copy shared by both packages, and they are on the document
+ * only while a part needs them.
+ */
+const DOCUMENT_LEVEL: Record<string, string> = {
+    'row-actions':
+        "While a row menu is open, a capture-phase contextmenu listener finds the target under the press (the modal menu made the page inert, so the press reaches the root element) and switches or moves the menu; it prevents the browser's menu before a consumer's listener on the target runs. While any target is registered, capture-phase pointerdown and keydown listeners note a secondary press and the selection at that moment, and forget it on any other press or key; they prevent nothing.",
+    'context-menu':
+        "The same two as row-actions: a target is registered with core's registry, and the open menu is the row actions' menu.",
+    'data-table':
+        "The same two as row-actions: each body row with actions is registered with core's registry, and the open menu is the row actions' menu.",
 };
 
 /** No own handler on any element a consumer's listener reaches (measured below). */
@@ -2381,6 +2397,42 @@ describe('where a guard runs first', () => {
     });
 });
 
+describe('where a listener sits on the document', () => {
+    it("context-menu: with the menu open, the document's capture listener prevents before the consumer's", async () => {
+        expect(Object.keys(DOCUMENT_LEVEL)).toContain('context-menu');
+        let seen: boolean | null = null;
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(ContextMenu, { actions: [{ label: 'Rename', handler: () => {} }] }, () =>
+                        h(
+                            'div',
+                            {
+                                tabindex: 0,
+                                'data-testid': 'target',
+                                onContextmenu: (event: Event) => {
+                                    seen = event.defaultPrevented;
+                                },
+                            },
+                            'Front wheel',
+                        ),
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        const el = wrapper.get('[data-testid="target"]').element;
+        el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        await wait();
+        // Closed, the consumer's listener runs first (ROWS) and sees nothing prevented.
+        expect(seen).toBe(false);
+        el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        expect(seen).toBe(true);
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+});
+
 // ---------------------------------------------------------------------------------------------
 // The catch for a new family, and the lists pinned by name.
 // ---------------------------------------------------------------------------------------------
@@ -2552,6 +2604,17 @@ describe('the families', () => {
 
     it('the list of guards that run first is exactly this', () => {
         expect(Object.keys(GUARD_FIRST).sort()).toEqual(['button']);
+    });
+
+    it('the list of document-level listeners is exactly this', () => {
+        expect(Object.keys(DOCUMENT_LEVEL).sort()).toEqual([
+            'context-menu',
+            'data-table',
+            'row-actions',
+        ]);
+        // It holds no family on its own: each is in ROWS or in one of the four lists as well.
+        const listed = new Set([...ROWS.map((row) => row.family), ...Object.keys(ANCESTOR)]);
+        expect(Object.keys(DOCUMENT_LEVEL).filter((family) => !listed.has(family))).toEqual([]);
     });
 
     it('the list of parts with no own handler is exactly this', () => {

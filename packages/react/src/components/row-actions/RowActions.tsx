@@ -6,11 +6,12 @@ import {
     type MouseEvent as ReactMouseEvent,
     type ReactNode,
 } from 'react';
+import { keepsBrowserMenu, registerMenuTarget } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import { useComposedRef } from '../../lib/Slot';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { RowActionsMenu, type RowMenuPoint } from './RowActionsMenu';
-import { keepsBrowserMenu, registerMenuTarget, type RowMenuAction } from './rowAction';
+import type { RowMenuAction } from './rowAction';
 
 export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     /**
@@ -113,14 +114,17 @@ export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
  * THE SECOND RIGHT-CLICK. With a menu open, a right-click on another row switches to that row's
  * menu in one gesture, at the new point, and a right-click on the same row moves its menu there.
  * The modal menu sets `pointer-events: none` on the body, so the row never hears that press; the
- * row is registered with the family's target registry instead (`registerMenuTarget`), and a
- * capture listener on the document, there only while a menu is open, hit-tests the targets under
- * the pointer. The menu keeps its modal lock. A consumer's `ref` on the row is kept: the row's
+ * row is registered as a menu target instead (`@noix-dev/brix-core`'s `registerMenuTarget`), and a
+ * capture listener on the document, there only while a menu is open, finds the target under the
+ * pointer by its box, among the targets of the topmost layer (a dialog's, when the menu was opened
+ * in one), so a row behind a dialog's scrim stays inert. The menu keeps its modal lock. That
+ * listener runs ahead of a consumer's `contextmenu` handler and ignores its prevented default. A consumer's `ref` on the row is kept: the row's
  * own registration is composed with it (an object, a function, or one that returns a cleanup).
  *
- * THE BROWSER'S MENU. A right-click on a link, an image, a field or a selection inside the row
- * keeps the browser's own menu ("Open link in new tab", "Copy") and opens nothing
- * (`keepsBrowserMenu`); everywhere else in the row it opens the row's menu. A long press on a
+ * THE BROWSER'S MENU. A right-click on a link, an image or a field inside the row, or one whose
+ * press went down inside a text selection that was there before it, keeps the browser's own menu
+ * ("Open link in new tab", "Copy") and opens nothing (`keepsBrowserMenu`); everywhere else in
+ * the row, a word a right-click selects on its own included, it opens the row's menu. A long press on a
  * touch screen is the browser's `contextmenu` where the platform raises one, so it opens the same
  * menu; where it raises none (iOS Safari), the kebab is the way in.
  *

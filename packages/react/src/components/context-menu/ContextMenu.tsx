@@ -1,4 +1,9 @@
-import { holdKeyContextmenu, rowMenuPoint } from '@noix-dev/brix-core';
+import {
+    holdKeyContextmenu,
+    keepsBrowserMenu,
+    registerMenuTarget,
+    rowMenuPoint,
+} from '@noix-dev/brix-core';
 import {
     Children,
     isValidElement,
@@ -15,12 +20,7 @@ import { useUiLabels } from '../../labels';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { Slot } from '../../lib/Slot';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
-import {
-    isLinkAction,
-    keepsBrowserMenu,
-    registerMenuTarget,
-    type RowMenuAction,
-} from '../row-actions/rowAction';
+import { isLinkAction, type RowMenuAction } from '../row-actions/rowAction';
 
 export type ContextMenuProps = {
     /** The menu's actions, in order: commands and links, as on row actions. */

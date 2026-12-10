@@ -21,7 +21,7 @@ import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
 import { Checkbox } from '../checkbox';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
-import { registerMenuTarget, type RowMenuAction } from '../row-actions/rowActions';
+import type { RowMenuAction } from '../row-actions/rowActions';
 import {
     Table,
     TableBody,
@@ -44,6 +44,7 @@ import {
     nextSort,
     opensRowMenu,
     orderedColumns,
+    registerMenuTarget,
     rowKeyAction,
     rowMenuPoint,
     rowPanelId,

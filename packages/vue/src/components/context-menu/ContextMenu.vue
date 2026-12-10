@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { holdKeyContextmenu, rowMenuPoint } from '@noix-dev/brix-core';
+import {
+    holdKeyContextmenu,
+    keepsBrowserMenu,
+    registerMenuTarget,
+    rowMenuPoint,
+} from '@noix-dev/brix-core';
 import { Primitive } from 'reka-ui';
 import { computed, Comment, onBeforeUnmount, ref, watch, type VNode } from 'vue';
 import { useUiLabels } from '../../labels';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
-import {
-    isLinkAction,
-    keepsBrowserMenu,
-    registerMenuTarget,
-    type RowMenuAction,
-} from '../row-actions/rowActions';
+import { isLinkAction, type RowMenuAction } from '../row-actions/rowActions';
 
 // The attributes are the target's: they go onto the one element of the default slot.
 defineOptions({ inheritAttrs: false });

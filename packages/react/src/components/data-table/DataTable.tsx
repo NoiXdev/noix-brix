@@ -7,7 +7,7 @@ import { useControllableState } from '../../lib/useControllableState';
 import { routesInApp, type LinkNavigate } from '../../lib/linkPress';
 import { Checkbox } from '../checkbox';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
-import { registerMenuTarget, type RowMenuAction } from '../row-actions/rowAction';
+import type { RowMenuAction } from '../row-actions/rowAction';
 import {
     Table,
     TableBody,
@@ -30,6 +30,7 @@ import {
     nextSort,
     opensRowMenu,
     orderedColumns,
+    registerMenuTarget,
     rowKeyAction,
     rowMenuPoint,
     rowPanelId,
