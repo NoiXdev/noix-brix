@@ -12,7 +12,7 @@ import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { buttonVariants } from '../button';
 import { SearchIcon, XIcon } from '../icon';
-import { useEscapeGuard } from './useEscapeGuard';
+import { useEscapeGuard } from '../../lib/useEscapeGuard';
 import {
     SEARCH_FIELD_BOX,
     SEARCH_FIELD_BOX_DISABLED,
@@ -76,7 +76,7 @@ function setRef<T>(ref: Ref<T> | undefined, value: T | null): void {
  * One Escape does one thing. With text, in the input or on the clear button, it clears the field
  * and a layer around it (a `Dialog`, a `PopoverPanel`) stays open; on an empty or read-only field
  * it is left to whatever holds the field. A held Escape is one press. The field takes that Escape
- * on `window` before the package's layers hear it (`useEscapeGuard.ts`), so a consumer's
+ * on `window` before the package's layers hear it (`lib/useEscapeGuard.ts`), so a consumer's
  * `onKeyDown` sees it already cancelled. A key held down, and a key pressed while an input method
  * composes, does nothing; text composed by an input method is searched once it is done.
  *

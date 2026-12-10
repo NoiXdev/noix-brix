@@ -1,46 +1,71 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
 /**
- * While `active`, an Escape whose target is inside `ref`'s element closes the field's list: the
- * guard cancels it (`preventDefault()`) before any listener on the document sees it, and calls
- * `close` itself.
+ * While `active`, an Escape whose target is inside `ref`'s element is the field's: the guard
+ * cancels it (`preventDefault()`) before any listener on the document sees it, and calls `close`
+ * itself, with the event.
  *
- * The package's `Dialog` answers Escape from a capture-phase listener on the document and
- * dismisses unless the key is already cancelled. That listener runs before a field's own React
- * `onKeyDown`, so stopping the key there is too late: an Escape meant to close a field's open list
- * closed the dialog around it as well. A capture-phase listener on `window` runs before every one
- * on the document, whichever was added first, which is what lets one Escape do one thing.
+ * The package's layers (`Dialog`, `PopoverPanel`) answer Escape from a capture-phase listener on
+ * the document and dismiss unless the key is already cancelled. That listener runs before a
+ * field's own React `onKeyDown`, so stopping the key there is too late: an Escape meant to close a
+ * field's open list, or to clear a search field, closed the layer around it as well. A
+ * capture-phase listener on `window` runs before every one on the document, whichever was added
+ * first, which is what lets one Escape do one thing.
  *
- * The guard closes the list itself rather than leaving that to a handler on the target, because
- * not every target inside the root has one (a clear button, a chip): an Escape it cancelled there
- * closed nothing, and the key was dead. Cancelling and closing go together, so an Escape it takes
- * always closes the list. `close` may run again from the target's own handler for the same key,
- * so it has to be safe to call twice. It is read at call time, so the latest render's runs.
+ * The guard performs the action itself rather than leaving it to a handler on the target, because
+ * not every target inside the element has one (a clear button, a chip): an Escape it cancelled
+ * there would do nothing, and the key would be dead. Cancelling and acting go together, so an
+ * Escape it takes always acts. `close` may run again from the target's own handler for the same
+ * key, so it has to be safe to call twice. It is read at call time, so the latest render's runs.
+ *
+ * A held Escape is one press. The key the guard took repeats while it is held, and by then the
+ * list is shut (or the field empty) and the guard no longer `active`: each repeat would reach the
+ * layer and close it. So a repeat of a taken Escape is cancelled too, until the key goes up. A
+ * fresh Escape, or one that started while the guard was not `active`, is never cancelled for the
+ * field's sake. An Escape pressed while an input method composes is the input method's, and is
+ * left alone.
  *
  * THE COST: while `active`, every handler inside the element, a consumer's `onKeyDown` included,
- * sees that Escape already cancelled. The listener is attached only while `active`, which a field
- * sets while its list is open, so a closed field leaves Escape to whatever encloses it.
+ * sees that Escape already cancelled and after the action. A field that is not `active` leaves
+ * Escape to whatever encloses it.
  */
 export function useEscapeGuard(
     ref: RefObject<Element | null>,
     active: boolean,
-    close: () => void,
+    close: (event: KeyboardEvent) => void,
 ): void {
     const latest = useRef(close);
     useEffect(() => {
         latest.current = close;
     });
+    // The guard took the Escape that is held down now.
+    const held = useRef(false);
 
     useEffect(() => {
-        if (!active) return undefined;
-        function closeOnEscape(event: KeyboardEvent): void {
+        function inside(event: KeyboardEvent): boolean {
             const el = ref.current;
-            if (event.key !== 'Escape' || el === null || !(event.target instanceof Node)) return;
-            if (!el.contains(event.target)) return;
-            event.preventDefault();
-            latest.current();
+            return el !== null && event.target instanceof Node && el.contains(event.target);
         }
-        window.addEventListener('keydown', closeOnEscape, { capture: true });
-        return () => window.removeEventListener('keydown', closeOnEscape, { capture: true });
+        function onKeyDown(event: KeyboardEvent): void {
+            if (event.key !== 'Escape' || !inside(event)) return;
+            if (event.repeat) {
+                if (held.current) event.preventDefault();
+                return;
+            }
+            held.current = false;
+            if (!active || event.isComposing || event.keyCode === 229) return;
+            event.preventDefault();
+            held.current = true;
+            latest.current(event);
+        }
+        function onKeyUp(event: KeyboardEvent): void {
+            if (event.key === 'Escape') held.current = false;
+        }
+        window.addEventListener('keydown', onKeyDown, { capture: true });
+        window.addEventListener('keyup', onKeyUp, { capture: true });
+        return () => {
+            window.removeEventListener('keydown', onKeyDown, { capture: true });
+            window.removeEventListener('keyup', onKeyUp, { capture: true });
+        };
     }, [ref, active]);
 }

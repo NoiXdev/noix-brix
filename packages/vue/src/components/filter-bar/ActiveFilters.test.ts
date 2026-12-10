@@ -117,7 +117,7 @@ describe('ActiveFilters', () => {
         expect(document.activeElement).toBe(wrapper.get('[data-slot="chip-remove"]').element);
     });
 
-    it("hands focus to the next pill, else the previous, else the bar's Reset", async () => {
+    it('hands focus to the next pill, else the previous, else the bar', async () => {
         const three = [...FILTERS, { id: 'tyre', label: 'Tyre: 28 inch' }];
         const { wrapper, filters, removes } = inBar(three);
         const label = () => document.activeElement?.getAttribute('aria-label');
@@ -133,10 +133,25 @@ describe('ActiveFilters', () => {
         await nextTick();
         expect(label()).toBe('Remove filter Mechanic: Pavel Idris');
 
-        // No pill is left: Reset, which the bar still draws, takes it.
+        // No pill is left: the bar draws no Reset for an empty list and holds no other control,
+        // so its own region takes it.
         filters.value = [];
         await nextTick();
-        expect(document.activeElement).toBe(wrapper.get('[data-slot="filter-bar-reset"]').element);
+        await nextTick();
+        expect(wrapper.find('[data-slot="filter-bar-reset"]').exists()).toBe(false);
+        expect(document.activeElement).toBe(wrapper.get('[data-slot="filter-bar"]').element);
+    });
+
+    it("hands the last pill's focus to its own root outside a bar", async () => {
+        const { wrapper } = harness([FILTERS[0]!]);
+        const root = wrapper.get('[data-slot="active-filters"]').element as HTMLElement;
+        expect(root.getAttribute('tabindex')).toBe('-1');
+        const remove = wrapper.get('[data-slot="chip-remove"]');
+        (remove.element as HTMLElement).focus();
+        await remove.trigger('click');
+        await nextTick();
+        await nextTick();
+        expect(document.activeElement).toBe(root);
     });
 
     it('leaves focus alone when a pill goes while it is elsewhere', async () => {

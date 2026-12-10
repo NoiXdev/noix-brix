@@ -23,6 +23,7 @@ import {
     FILTER_BAR_STATUS,
 } from './filterBarClasses';
 import { FilterBarContext, InBarStatusContext } from './filterBarContext';
+import { focusFell, focusFirstIn } from './focusHandOff';
 
 export type FilterBarProps = Omit<ComponentPropsWithRef<'div'>, 'role'> & {
     /** The landmark's name, "Filter jobs". */
@@ -73,7 +74,9 @@ export type FilterBarProps = Omit<ComponentPropsWithRef<'div'>, 'role'> & {
  * does not exist (a server render, jsdom) the bar is the folded form.
  *
  * When the pills or Reset go while focus is on them and no pill is left to take it, focus moves to
- * the first input in `search`.
+ * the bar's first control left (the search field's input, where there is one), else to the bar's
+ * region itself, which carries `tabIndex={-1}` for it, so it never falls to the page's body. An
+ * `ActiveFilters` kept mounted with an empty list counts as nothing: no Reset, no second row.
  *
  * `className` and every other prop land on the root.
  */
@@ -89,13 +92,22 @@ export function FilterBar({
     count: countNode,
     onReset,
     className,
+    ref,
     ...rest
 }: FilterBarProps) {
     const labels = useUiLabels();
     const wide = useBreakpoint(foldBelow);
     const [open, setOpen] = useState(false);
     const regionId = useId();
-    const searchEl = useRef<HTMLDivElement | null>(null);
+    const rootEl = useRef<HTMLDivElement | null>(null);
+    const rootRef = useCallback(
+        (node: HTMLDivElement | null) => {
+            rootEl.current = node;
+            if (typeof ref === 'function') ref(node);
+            else if (ref) (ref as { current: HTMLDivElement | null }).current = node;
+        },
+        [ref],
+    );
     const resetEl = useRef<HTMLButtonElement | null>(null);
     const heldFocus = useRef(false);
 
@@ -105,26 +117,40 @@ export function FilterBar({
             : undefined;
     const foldName =
         count === undefined ? undefined : formatLabel(labels.filterBarFoldCount, { count });
-    const hasActive = hasContent(active);
+    // The pills each `ActiveFilters` in the bar draws: a list kept mounted while empty is nothing.
+    const [pillLists, setPillLists] = useState<ReadonlyMap<symbol, number>>(() => new Map());
+    const pillsEmpty = pillLists.size > 0 && Array.from(pillLists.values()).every((n) => n === 0);
+    const hasActiveSlot = hasContent(active);
+    const hasActive = hasActiveSlot && !pillsEmpty;
     // The second row (the folded bar's line) takes room only while it holds more than the region.
     const hasLine = hasActive || hasContent(countNode);
 
     const context = useMemo(
         () => ({
-            focusReset: () => {
-                if (!resetEl.current) return false;
-                resetEl.current.focus();
-                return true;
+            handOff: () => {
+                if (!focusFell()) return;
+                if (resetEl.current) resetEl.current.focus();
+                else focusFirstIn(rootEl.current);
             },
             noteFocusLost: () => {
                 heldFocus.current = true;
+            },
+            reportPills: (key: symbol, n: number | null) => {
+                setPillLists((prev) => {
+                    if (n === null ? !prev.has(key) : prev.get(key) === n) return prev;
+                    const next = new Map(prev);
+                    if (n === null) next.delete(key);
+                    else next.set(key, n);
+                    return next;
+                });
             },
         }),
         [],
     );
 
     // The pills or Reset go while focus is on them: the focus would fall to the body, so it is
-    // handed to the field the reader was filtering with. A part says so as its node is detached,
+    // handed to the bar's first control left (the field, where there is one), else to the bar
+    // itself. A part says so as its node is detached,
     // while it is still in the document, and the hand-off happens once the commit is done.
     const resetRef = useCallback((node: HTMLButtonElement | null) => {
         resetEl.current = node;
@@ -137,8 +163,7 @@ export function FilterBar({
     useLayoutEffect(() => {
         if (!heldFocus.current) return;
         heldFocus.current = false;
-        if (document.activeElement && document.activeElement !== document.body) return;
-        searchEl.current?.querySelector('input')?.focus();
+        context.handOff();
     });
 
     const reset = (folded: boolean) =>
@@ -169,15 +194,16 @@ export function FilterBar({
         <FilterBarContext.Provider value={context}>
             <div
                 {...rest}
+                ref={rootRef}
                 data-slot="filter-bar"
                 role="search"
+                tabIndex={-1}
                 aria-label={label}
                 className={cn(className)}
             >
                 <div data-slot="filter-bar-row" className={FILTER_BAR_ROW}>
                     {hasContent(search) ? (
                         <div
-                            ref={searchEl}
                             data-slot="filter-bar-search"
                             className={wide ? FILTER_BAR_SEARCH : FILTER_BAR_SEARCH_FOLDED}
                             style={wide ? { width: searchWidth } : undefined}
@@ -225,7 +251,7 @@ export function FilterBar({
                         data-slot="filter-bar-active"
                         className={hasLine ? FILTER_BAR_ACTIVE : FILTER_BAR_LINE_IDLE}
                     >
-                        {hasActive ? active : null}
+                        {hasActiveSlot ? active : null}
                         {reset(false)}
                         {status(false)}
                     </div>
@@ -248,9 +274,10 @@ export function FilterBar({
                                         {actions}
                                     </div>
                                 ) : null}
-                                {hasActive ? (
+                                {hasActiveSlot ? (
                                     <div
                                         data-slot="filter-bar-active"
+                                        hidden={!hasActive || undefined}
                                         className={FILTER_BAR_REGION_ACTIVE}
                                     >
                                         {active}

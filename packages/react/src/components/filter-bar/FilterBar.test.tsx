@@ -345,6 +345,91 @@ describe('FilterBar', () => {
         expect(document.activeElement).toBe(ready);
     });
 
+    /** A wide bar with no search field, its pills under a page that owns the filters. */
+    function NoSearch({ quick, keepMounted = false }: { quick: boolean; keepMounted?: boolean }) {
+        const [filters, setFilters] = useState([
+            { id: 'mechanic', label: 'Mechanic: Pavel Idris' },
+        ]);
+        return (
+            <FilterBar
+                label="Filter jobs"
+                onReset={() => setFilters([])}
+                active={
+                    keepMounted || filters.length > 0 ? (
+                        <ActiveFilters
+                            filters={filters}
+                            onRemove={(id) => setFilters(filters.filter((f) => f.id !== id))}
+                        />
+                    ) : null
+                }
+            >
+                {quick ? (
+                    <button type="button" id="ready">
+                        Ready
+                    </button>
+                ) : null}
+            </FilterBar>
+        );
+    }
+
+    it('hands focus to the first control left when the row goes in a bar with no field', () => {
+        stubMatchMedia(true);
+        const { container } = render(<NoSearch quick />);
+        const remove = slot(container, 'chip-remove')!;
+        act(() => remove.focus());
+        fireEvent.click(remove);
+        expect(document.activeElement).toBe(container.querySelector('#ready'));
+    });
+
+    it('hands focus to the first control left when Reset clears a bar with no field', () => {
+        stubMatchMedia(true);
+        const { container } = render(<NoSearch quick />);
+        const reset = slot(container, 'filter-bar-reset')!;
+        act(() => reset.focus());
+        fireEvent.click(reset);
+        expect(document.activeElement).toBe(container.querySelector('#ready'));
+    });
+
+    it('hands focus to its own region when no control is left in it', () => {
+        stubMatchMedia(true);
+        const { container } = render(<NoSearch quick={false} />);
+        const root = slot(container, 'filter-bar')!;
+        expect(root.getAttribute('tabindex')).toBe('-1');
+        const reset = slot(container, 'filter-bar-reset')!;
+        act(() => reset.focus());
+        fireEvent.click(reset);
+        expect(document.activeElement).toBe(root);
+    });
+
+    it('draws no Reset and no line for pills kept mounted with an empty list', () => {
+        stubMatchMedia(true);
+        const { container } = render(<NoSearch quick keepMounted />);
+        expect(slot(container, 'filter-bar-reset')).not.toBeNull();
+        fireEvent.click(slot(container, 'chip-remove')!);
+        expect(slot(container, 'active-filters')).not.toBeNull();
+        expect(slot(container, 'filter-bar-reset')).toBeNull();
+        expect(slot(container, 'filter-bar-active')!.className).toBe('flex');
+    });
+
+    it('draws no Reset for pills mounted with an empty list from the start', () => {
+        stubMatchMedia(true);
+        const { container } = render(
+            <FilterBar label="Filter jobs" active={<ActiveFilters filters={[]} />} />,
+        );
+        expect(slot(container, 'active-filters')).not.toBeNull();
+        expect(slot(container, 'filter-bar-reset')).toBeNull();
+    });
+
+    it("hands the last pill's focus on when the pills stay mounted with an empty list", () => {
+        stubMatchMedia(true);
+        const { container } = render(<NoSearch quick keepMounted />);
+        const remove = slot(container, 'chip-remove')!;
+        act(() => remove.focus());
+        fireEvent.click(remove);
+        expect(slot(container, 'filter-bar-reset')).toBeNull();
+        expect(document.activeElement).toBe(container.querySelector('#ready'));
+    });
+
     it('puts className and every other prop on the root', () => {
         stubMatchMedia(true);
         const { container } = render(

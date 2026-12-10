@@ -2465,6 +2465,14 @@ Listed only so this file is not read as the whole picture.
 - **The numbers are not localised**: "1370 of 1370", not "1,370"; a caller that wants grouping
   passes `label`.
 - **A held key on a pill's remove button** is the chip's: it is not filtered here.
+- **A repeated equal count is not announced again**: a new query whose answer is again 12 leaves
+  the status text as it was, so nothing changes and a screen reader says nothing.
+- **Escape while an input method composes** is not the field's: a Vue layer then closes and a
+  React one stays open, which is the two layer engines, not this family (a plain input does the
+  same).
+- **The bar's region takes focus as a last resort** (`tabindex="-1"`), when no control is left in
+  it; the root of `ActiveFilters` outside a bar does the same, and it is `display: contents`,
+  which no browser was seen to focus (jsdom only). The browser's own focus outline is all it draws.
 
 ## Search field: what the work did not see
 
@@ -2475,9 +2483,10 @@ Listed only so this file is not read as the whole picture.
   `Combobox` still lose their focus ring to the halo there, which is a missing focus indicator, not
   an ordering detail.
 - **The React field takes the Escape that clears before every handler** (a capture-phase listener
-  on `window`, `search-field/useEscapeGuard.ts`), so a consumer's `onKeyDown` sees it cancelled and
-  after the clear. Its shape is the search-select family's guard on its own branch; a merge folds
-  the two into one.
+  on `window`, `lib/useEscapeGuard.ts`, the one the search select, the multi select and the tag
+  input use), so a consumer's `onKeyDown` sees it cancelled and after the clear. The merge folded
+  the field's own copy into that helper, which took its event argument, its held key and its
+  input-method check for every family that uses it.
 - **A field with no `label`, no `FormField` and no placeholder has no name**, and nothing warns.
 - **`debounce={0}` is still asynchronous** (a zero timeout): the search follows the key, not with it.
 - **Enter is not stopped.** In a form, Enter in the field searches at once and the browser still
@@ -3552,7 +3561,9 @@ rather than a small change, and the first family that wires the engine is its de
   open** (`lib/useEscapeGuard.ts`, capture phase): an Escape aimed inside the root is cancelled and
   closes the list, so the `Dialog` around it stays; propagation is not stopped (a document listener
   still hears the key, cancelled), an Escape outside the root and every other key pass untouched,
-  and with the list shut nothing listens. The cost: a consumer's `onKeyDown` sees it cancelled.
+  and with the list shut the listener takes no fresh Escape, only the repeats of one it took while
+  the key is held (the search field's fold, at its merge). The cost: a consumer's `onKeyDown` sees
+  it cancelled.
 
 ## TagInput: what the first cut leaves open
 
@@ -3666,6 +3677,12 @@ slot in a family another stream was editing at the time, so it waits for that st
   rest of **`tabs`** and **`dialog`**: no slot name was proposed by the review; the stream that
   owns each names its parts. Tabs' triggers and the dialog's close button are reached today.
 - **`pin-field`**: reached by `> [role='group'] >`; `pin-field-box` would retire the step.
+- **`search-field`** and **`filter-bar`** (stage 3, merged after the axis): no touch rule yet. The
+  field's box (`search-field`, `h-8`) and its clear button (`search-field-clear`, the `icon-xs`
+  `Button`), the folded bar's Filter button (`filter-bar-fold`, the `sm` `Button`) and Reset
+  (`filter-bar-reset`, a text link) keep their normal size under `touch`; the pills' remove buttons
+  are the `Chip`'s, already reached. The slots exist, so each needs only a rule and a case.
+  **Owner:** the touch follow-up, before the axis is called complete.
 - **The select's and the menu's panels** are reached through their rows' own slots, so only
   while the attribute is on an ancestor of the portal target (the document root); set on a
   subtree, a portalled panel keeps its normal rows. That is the axis's shape, not a slot gap.

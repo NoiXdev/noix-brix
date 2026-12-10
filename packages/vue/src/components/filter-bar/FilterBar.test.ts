@@ -402,6 +402,101 @@ describe('FilterBar', () => {
         expect(document.activeElement).toBe(ready);
     });
 
+    /** A wide bar with no search field, its pills under a page that owns the filters. */
+    function noSearch(quick: boolean, keepMounted = false) {
+        stubMatchMedia(true);
+        const filters = ref([{ id: 'mechanic', label: 'Mechanic: Pavel Idris' }]);
+        const pills = () =>
+            h(ActiveFilters, {
+                filters: filters.value,
+                onRemove: (id: string) =>
+                    (filters.value = filters.value.filter((f) => f.id !== id)),
+            });
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        FilterBar,
+                        { label: 'Filter jobs', onReset: () => (filters.value = []) },
+                        {
+                            ...(quick
+                                ? {
+                                      default: () =>
+                                          h('button', { type: 'button', id: 'ready' }, 'Ready'),
+                                  }
+                                : {}),
+                            ...(keepMounted || filters.value.length > 0 ? { active: pills } : {}),
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        return { wrapper, filters };
+    }
+
+    it('hands focus to the first control left when the row goes in a bar with no field', async () => {
+        const { wrapper } = noSearch(true);
+        const remove = wrapper.get('[data-slot="chip-remove"]');
+        (remove.element as HTMLElement).focus();
+        await remove.trigger('click');
+        await nextTick();
+        expect(document.activeElement).toBe(wrapper.get('#ready').element);
+    });
+
+    it('hands focus to the first control left when Reset clears a bar with no field', async () => {
+        const { wrapper } = noSearch(true);
+        const reset = wrapper.get(slot('filter-bar-reset'));
+        (reset.element as HTMLElement).focus();
+        await reset.trigger('click');
+        await nextTick();
+        expect(document.activeElement).toBe(wrapper.get('#ready').element);
+    });
+
+    it('hands focus to its own region when no control is left in it', async () => {
+        const { wrapper } = noSearch(false);
+        const root = wrapper.get(slot('filter-bar')).element as HTMLElement;
+        expect(root.getAttribute('tabindex')).toBe('-1');
+        const reset = wrapper.get(slot('filter-bar-reset'));
+        (reset.element as HTMLElement).focus();
+        await reset.trigger('click');
+        await nextTick();
+        expect(document.activeElement).toBe(root);
+    });
+
+    it('draws no Reset and no line for pills kept mounted with an empty list', async () => {
+        const { wrapper, filters } = noSearch(true, true);
+        expect(wrapper.find(slot('filter-bar-reset')).exists()).toBe(true);
+        filters.value = [];
+        await nextTick();
+        await nextTick();
+        expect(wrapper.find(slot('active-filters')).exists()).toBe(true);
+        expect(wrapper.find(slot('filter-bar-reset')).exists()).toBe(false);
+        expect(wrapper.get(slot('filter-bar-active')).classes()).toEqual(['flex']);
+    });
+
+    it('draws no Reset for pills mounted with an empty list from the start', async () => {
+        stubMatchMedia(true);
+        const wrapper = mount(FilterBar, {
+            props: { label: 'Filter jobs' },
+            slots: { active: () => h(ActiveFilters, { filters: [] }) },
+            attachTo: document.body,
+        });
+        await nextTick();
+        expect(wrapper.find(slot('active-filters')).exists()).toBe(true);
+        expect(wrapper.find(slot('filter-bar-reset')).exists()).toBe(false);
+    });
+
+    it("hands the last pill's focus on when the pills stay mounted with an empty list", async () => {
+        const { wrapper } = noSearch(true, true);
+        const remove = wrapper.get('[data-slot="chip-remove"]');
+        (remove.element as HTMLElement).focus();
+        await remove.trigger('click');
+        await nextTick();
+        await nextTick();
+        expect(wrapper.find(slot('filter-bar-reset')).exists()).toBe(false);
+        expect(document.activeElement).toBe(wrapper.get('#ready').element);
+    });
+
     it('puts class and attributes on the root', () => {
         stubMatchMedia(true);
         const wrapper = mount(FilterBar, {

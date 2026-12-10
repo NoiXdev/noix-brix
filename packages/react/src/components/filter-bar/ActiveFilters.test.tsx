@@ -86,7 +86,7 @@ describe('ActiveFilters', () => {
         expect(document.activeElement).toBe(slot(container, 'chip-remove'));
     });
 
-    it("hands focus to the next pill, else the previous, else the bar's Reset", () => {
+    it('hands focus to the next pill, else the previous, else the bar', () => {
         vi.stubGlobal(
             'matchMedia',
             vi.fn((media: string) => ({
@@ -112,9 +112,21 @@ describe('ActiveFilters', () => {
         rerender(page([three[0]!]));
         expect(label()).toBe('Remove filter Mechanic: Pavel Idris');
 
-        // No pill is left: Reset, which the bar still draws, takes it.
+        // No pill is left: the bar draws no Reset for an empty list and holds no other control,
+        // so its own region takes it.
         rerender(page([]));
-        expect(document.activeElement).toBe(slot(container, 'filter-bar-reset'));
+        expect(slot(container, 'filter-bar-reset')).toBeNull();
+        expect(document.activeElement).toBe(slot(container, 'filter-bar'));
+    });
+
+    it("hands the last pill's focus to its own root outside a bar", () => {
+        const { container } = render(<Page start={[FILTERS[0]!]} />);
+        const root = slot(container, 'active-filters')!;
+        expect(root.getAttribute('tabindex')).toBe('-1');
+        const remove = slot(container, 'chip-remove')!;
+        act(() => remove.focus());
+        fireEvent.click(remove);
+        expect(document.activeElement).toBe(root);
     });
 
     it('leaves focus alone when a pill goes while it is elsewhere', () => {

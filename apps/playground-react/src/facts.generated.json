@@ -401,12 +401,12 @@
   },
   "filter-bar": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2226, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 11,
+    "files": 12,
     "fixed": 0,
-    "lines": 1135,
+    "lines": 1307,
     "roles": 8,
     "source": "brix",
     "tests": 3
@@ -728,12 +728,12 @@
   },
   "search-field": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2226, "roles": 0, "tests": 1 }
     },
     "deps": [],
-    "files": 7,
+    "files": 6,
     "fixed": 0,
-    "lines": 1108,
+    "lines": 1115,
     "roles": 14,
     "source": "brix",
     "tests": 3

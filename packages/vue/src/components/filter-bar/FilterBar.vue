@@ -3,8 +3,10 @@ import { formatLabel, type BreakpointName } from '@noix-dev/brix-core';
 import {
     computed,
     onBeforeUpdate,
+    nextTick,
     onUpdated,
     provide,
+    reactive,
     ref,
     useId,
     useSlots,
@@ -33,6 +35,7 @@ import {
 } from './filterBarClasses';
 import FilterBarStatus from './FilterBarStatus.vue';
 import { FILTER_BAR } from './filterBarContext';
+import { focusFell, focusFirstIn } from './focusHandOff';
 
 /**
  * A row of filter parts above a table or a list: a search field, quick filters and menus, actions
@@ -60,7 +63,9 @@ import { FILTER_BAR } from './filterBarContext';
  * `matchMedia` does not exist (a server render, jsdom) the bar is the folded form.
  *
  * When the pills or Reset go while focus is on them and no pill is left to take it, focus moves to
- * the first input in the `search` slot.
+ * the bar's first control left (the search field's input, where there is one), else to the bar's
+ * region itself, which carries `tabindex="-1"` for it, so it never falls to the page's body. An
+ * `ActiveFilters` kept mounted with an empty list counts as nothing: no Reset, no second row.
  *
  * `class` and every attribute land on the root.
  *
@@ -95,16 +100,31 @@ const labels = useUiLabels();
 const wide = useBreakpoint(() => props.foldBelow);
 const open = ref(false);
 const regionId = useId();
-const searchEl = ref<HTMLElement | null>(null);
 const lineEl = ref<HTMLElement | null>(null);
 const pillsEl = ref<HTMLElement | null>(null);
 const resetEl = ref<HTMLButtonElement | null>(null);
 
+const rootEl = ref<HTMLElement | null>(null);
+// The pills each `ActiveFilters` in the bar draws: a list kept mounted while empty is no content.
+const pillLists = reactive(new Map<symbol, number>());
+const pillsEmpty = computed(
+    () => pillLists.size > 0 && [...pillLists.values()].every((n) => n === 0),
+);
+
+/** Once the update is done, a focus that fell goes to Reset, the first control, or the bar. */
+function handOff(): void {
+    void nextTick(() => {
+        if (!focusFell()) return;
+        if (resetEl.value) resetEl.value.focus();
+        else focusFirstIn(rootEl.value);
+    });
+}
+
 provide(FILTER_BAR, {
-    focusReset() {
-        if (!resetEl.value) return false;
-        resetEl.value.focus();
-        return true;
+    handOff,
+    reportPills(key, n) {
+        if (n === null) pillLists.delete(key);
+        else pillLists.set(key, n);
     },
 });
 
@@ -118,12 +138,13 @@ const foldName = computed(() =>
         ? undefined
         : formatLabel(labels.value.filterBarFoldCount, { count: count.value }),
 );
-const hasActive = () => hasContent(slots.active);
+const hasActiveSlot = () => hasContent(slots.active);
+const hasActive = () => hasActiveSlot() && !pillsEmpty.value;
 // The second row (the folded bar's line) takes room only while it holds more than the region.
 const hasLine = () => hasActive() || hasContent(slots.count);
 
 // The pills or Reset go while focus is on them: the focus would fall to the body, so it is handed
-// to the field the reader was filtering with.
+// to the bar's first control left (the field, where there is one), else to the bar itself.
 let heldFocus = false;
 onBeforeUpdate(() => {
     const focused = document.activeElement;
@@ -132,17 +153,22 @@ onBeforeUpdate(() => {
 onUpdated(() => {
     if (!heldFocus) return;
     heldFocus = false;
-    if (document.activeElement && document.activeElement !== document.body) return;
-    searchEl.value?.querySelector('input')?.focus();
+    handOff();
 });
 </script>
 
 <template>
-    <div data-slot="filter-bar" role="search" :aria-label="props.label" :class="cn(props.class)">
+    <div
+        ref="rootEl"
+        data-slot="filter-bar"
+        role="search"
+        tabindex="-1"
+        :aria-label="props.label"
+        :class="cn(props.class)"
+    >
         <div data-slot="filter-bar-row" :class="FILTER_BAR_ROW">
             <div
                 v-if="hasContent(slots.search)"
-                ref="searchEl"
                 data-slot="filter-bar-search"
                 :class="wide ? FILTER_BAR_SEARCH : FILTER_BAR_SEARCH_FOLDED"
                 :style="wide ? { width: props.searchWidth } : undefined"
@@ -186,7 +212,7 @@ onUpdated(() => {
             data-slot="filter-bar-active"
             :class="hasLine() ? FILTER_BAR_ACTIVE : FILTER_BAR_LINE_IDLE"
         >
-            <slot v-if="hasActive()" name="active" />
+            <slot v-if="hasActiveSlot()" name="active" />
             <button
                 v-if="hasActive()"
                 ref="resetEl"
@@ -215,8 +241,9 @@ onUpdated(() => {
                     <slot name="actions" />
                 </div>
                 <div
-                    v-if="hasActive()"
+                    v-if="hasActiveSlot()"
                     ref="pillsEl"
+                    :hidden="!hasActive() || undefined"
                     data-slot="filter-bar-active"
                     :class="FILTER_BAR_REGION_ACTIVE"
                 >

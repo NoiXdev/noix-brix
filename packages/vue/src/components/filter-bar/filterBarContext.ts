@@ -2,11 +2,16 @@ import type { InjectionKey } from 'vue';
 
 /** What a filter bar offers the parts inside it. */
 export interface FilterBarContext {
-    /** Puts focus on the bar's "Reset filters" and says whether it was there to take it. */
-    focusReset(): boolean;
+    /**
+     * Focus fell to the body as a part went: once the update is done, the bar puts it on its
+     * "Reset filters", else on its first control left, else on its own region.
+     */
+    handOff(): void;
+    /** How many pills an `ActiveFilters` draws, `null` once it unmounts. */
+    reportPills(key: symbol, count: number | null): void;
 }
 
-/** The filter bar around a part, for `ActiveFilters`' last focus hand-off. */
+/** The filter bar around a part, for `ActiveFilters`' focus hand-off and its empty list. */
 export const FILTER_BAR: InjectionKey<FilterBarContext> = Symbol('filter-bar');
 
 /**

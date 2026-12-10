@@ -20,7 +20,7 @@
 #                                        `vue-chartjs`, and the one that reaches `@noix-dev/brix-tokens`
 #                                        at run time through its `dependencies` entry
 #   @noix-dev/brix-vue/code-editor              the two editors, one subpath each: the doors that carry the
-#   @noix-dev/brix-vue/rich-editor              eight editor packages (five CodeMirror, three tiptap),
+#   @noix-dev/brix-vue/rich-editor              fourteen editor packages (six CodeMirror and Lezer, eight tiptap),
 #   @noix-dev/brix-vue/comment-composer         the comment composer: behind a door because it IMPORTS
 #                                       the rich editor's family, not because it carries a
 #                                       library itself — as ImageUpload does for the cropper
@@ -48,7 +48,7 @@
 #   @noix-dev/brix-react/chart               the two bar charts: the door that carries `chart.js`, and
 #                                        reaches `@noix-dev/brix-tokens` at run time
 #   @noix-dev/brix-react/code-editor         the two editors, one subpath each: the doors that carry
-#   @noix-dev/brix-react/rich-editor         eight editor packages (five CodeMirror, three tiptap)
+#   @noix-dev/brix-react/rich-editor         fourteen editor packages (six CodeMirror and Lezer, eight tiptap)
 #   @noix-dev/brix-react/comment-composer    the comment composer: behind a door because it IMPORTS
 #                                        the rich editor's family, as the Vue door is
 #   @noix-dev/brix-react/date-picker         the three date families, one subpath each: the doors
@@ -405,7 +405,7 @@ import { ImageUpload } from '@noix-dev/brix-vue/image-upload';
 // declare them. It also reaches `@noix-dev/brix-tokens/canvasColor` from inside the packed package, so
 // a `dependencies` entry that did not survive `pnpm pack` fails this build and names the import.
 import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
-// Both editors, through their own subpaths: the doors that carry the eight editor packages,
+// Both editors, through their own subpaths: the doors that carry the fourteen editor packages,
 // installed in this application (declared above); the scenario at the end declares none of them.
 // The code editor's door also lets out two values that are not components — the eight syntax role
 // names and the extension built from them — so a `files` list that dropped `syntaxTheme.ts` would
@@ -808,7 +808,7 @@ JS
     fail "the theme check did not run, or did not call the packed graphite stylesheet ok"
 
 # 7. The optional half: nothing in the root barrel may import `@internationalized/date`,
-# `cropperjs`, `chart.js`, or any of the eight editor packages.
+# `cropperjs`, `chart.js`, or any of the fourteen editor packages.
 #
 # ADR 0014 moves the three date families out of the root barrel so that `@internationalized/date`
 # can be an optional peer. That is a claim until a build shows it: a consumer who never renders a
@@ -837,7 +837,7 @@ grep -q 'cropperjs' "$BARE_APP/package.json" &&
 grep -q 'chart' "$BARE_APP/package.json" &&
     fail "the bare application's manifest still names chart.js or vue-chartjs"
 grep -q 'codemirror\|@lezer/\|@tiptap/' "$BARE_APP/package.json" &&
-    fail "the bare application's manifest still names one of the eight editor packages"
+    fail "the bare application's manifest still names one of the fourteen editor packages"
 cp "$APP/index.html" "$BARE_APP/"
 cp "$APP/src/styles.css" "$BARE_APP/src/styles.css"
 
@@ -872,7 +872,7 @@ fi
 if [ -e "$BARE_APP/node_modules/cropperjs" ] || compgen -G "$BARE_APP/node_modules/.pnpm/cropperjs@*" >/dev/null; then
     fail "the bare application has cropperjs installed: the scenario proves nothing"
 fi
-# The eight editor packages, the same case: every one of them is an optional peer, so nobody
+# The fourteen editor packages, the same case: every one of them is an optional peer, so nobody
 # installs them unasked, and the build below would say nothing about a consumer who did not.
 for editor_package in codemirror @codemirror/state @codemirror/view @codemirror/language \
     @lezer/highlight @codemirror/lint @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-link "${PRESET_PACKAGES[@]}" @tiptap/pm; do
@@ -951,7 +951,7 @@ const noDateLibraryFromBrix = {
             );
         }
         // The two editors, with the same shape of check and for the same reason: none of the
-        // eight packages is installed here, so a barrel module importing one leaves a virtual
+        // fourteen packages is installed here, so a barrel module importing one leaves a virtual
         // optional-peer id rather than a file, and the family's own directory would be in the
         // graph if the barrel exported it. The code editor imports its library inside
         // `onMounted`, which is a dynamic import — a dynamically imported module is in this
@@ -961,7 +961,7 @@ const noDateLibraryFromBrix = {
         );
         if (editors.length > 0) {
             throw new Error(
-                'the root barrel reaches an editor family or one of the eight editor packages (ADR 0014):\n  ' +
+                'the root barrel reaches an editor family or one of the fourteen editor packages (ADR 0014):\n  ' +
                     editors.join('\n  '),
             );
         }
@@ -1989,7 +1989,7 @@ echo "     both cropper subpaths included, with cropperjs installed (PROVES: eve
 echo "     compiles in a stranger's toolchain, and the bundle carries both cropper families)."
 echo "     The chart door is in that application too, so a chart family's own dependency on"
 echo "     @noix-dev/brix-tokens must survive the pack (PROVES: it resolves from the tarball alone)."
-echo "     Both editor doors are there as well, with their eight packages installed (PROVES: each"
+echo "     Both editor doors are there as well, with their fourteen packages installed (PROVES: each"
 echo "     door resolves, and both libraries reach the bundle through it and not around it)."
 echo "     The comment composer's door is there too (PROVES: a door that carries NO library of its"
 echo "     own, only a static import of the rich editor's family, resolves and reaches the bundle)."
@@ -2004,7 +2004,7 @@ echo "     PROVES that no module of @noix-dev/brix-vue reaches @internationalize
 echo "     family nor cropperjs is in the graph, and that is the half that fails on such a regression."
 echo "     The same graph check holds for the chart family, chart.js and vue-chartjs, and the install"
 echo "     half asserts neither library is installed there."
-echo "     The same again for both editor families and all eight editor packages, which is what"
+echo "     The same again for both editor families and all fourteen editor packages, which is what"
 echo "     makes ADR 0014's invariant proven for them rather than declared."
 echo "     The date library itself is installed there, via reka-ui, so for it only the graph speaks."
 echo "  4. a fourth installs the four tarballs into a Vite application with the React plugin and"

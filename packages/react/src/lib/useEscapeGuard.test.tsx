@@ -5,7 +5,13 @@ import { useEscapeGuard } from './useEscapeGuard';
 
 afterEach(cleanup);
 
-function Probe({ active, close = () => undefined }: { active: boolean; close?: () => void }) {
+function Probe({
+    active,
+    close = () => undefined,
+}: {
+    active: boolean;
+    close?: (event: KeyboardEvent) => void;
+}) {
     const ref = useRef<HTMLDivElement>(null);
     useEscapeGuard(ref, active, close);
     return (
@@ -18,8 +24,8 @@ function Probe({ active, close = () => undefined }: { active: boolean; close?: (
     );
 }
 
-function press(el: Element, key = 'Escape'): KeyboardEvent {
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+function press(el: Element, key = 'Escape', init: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
     el.dispatchEvent(event);
     return event;
 }
@@ -57,5 +63,38 @@ describe('useEscapeGuard', () => {
         expect(close).not.toHaveBeenCalled();
         expect(press(getByTestId('inside')).defaultPrevented).toBe(true);
         expect(close).toHaveBeenCalledTimes(1);
+    });
+    it('hands the action the event it cancelled', () => {
+        const close = vi.fn();
+        const { getByTestId } = render(<Probe active close={close} />);
+        const event = press(getByTestId('inside'));
+        expect(close).toHaveBeenCalledWith(event);
+    });
+
+    it('cancels the repeats of an Escape it took until the key goes up, after it stops being active', () => {
+        const close = vi.fn();
+        const { getByTestId, rerender } = render(<Probe active close={close} />);
+        press(getByTestId('inside'));
+        rerender(<Probe active={false} close={close} />);
+        expect(press(getByTestId('inside'), 'Escape', { repeat: true }).defaultPrevented).toBe(
+            true,
+        );
+        getByTestId('inside').dispatchEvent(
+            new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }),
+        );
+        expect(press(getByTestId('inside'), 'Escape', { repeat: true }).defaultPrevented).toBe(
+            false,
+        );
+        expect(press(getByTestId('inside')).defaultPrevented).toBe(false);
+        expect(close).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves an Escape alone while an input method composes', () => {
+        const close = vi.fn();
+        const { getByTestId } = render(<Probe active close={close} />);
+        expect(press(getByTestId('inside'), 'Escape', { isComposing: true }).defaultPrevented).toBe(
+            false,
+        );
+        expect(close).not.toHaveBeenCalled();
     });
 });
