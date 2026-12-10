@@ -1385,3 +1385,72 @@ describe('RowActions, the second right-click and the browser menu', () => {
         expect(item('web').getAttribute('href')).toBe('HTTPS://parts.example');
     });
 });
+
+// A handler that takes its own row out of the list and then puts focus somewhere itself (a field
+// of the page, once the list has redrawn): that focus is the handler's, and the menu's hand-back,
+// which runs after the row has gone, leaves it there.
+describe('RowActions, a handler that removes its own row and moves focus', () => {
+    for (const how of ['in a microtask', 'on a timer'] as const) {
+        for (const via of ['the pointer', 'the kebab'] as const) {
+            // Fails if: the hand-back after the row left puts focus back where it was before the
+            // menu opened, over the focus the handler placed.
+            it(`keeps the focus the handler placed ${how}, opened from ${via}`, async () => {
+                const rows = ref([1, 2]);
+                const field = (): HTMLElement => item('field');
+                const Bench = defineComponent({
+                    setup: () => () =>
+                        h('div', [
+                            h('input', { 'data-testid': 'field', 'aria-label': 'Note' }),
+                            h('button', { type: 'button', 'data-testid': 'before' }, 'Bench'),
+                            ...rows.value.map((id) =>
+                                h(
+                                    RowActions,
+                                    {
+                                        key: id,
+                                        'data-testid': `row-${id}`,
+                                        kebabTestid: `kebab-${id}`,
+                                        actions: [
+                                            {
+                                                label: 'Move to done',
+                                                testid: `move-${id}`,
+                                                handler: () => {
+                                                    rows.value = rows.value.filter((r) => r !== id);
+                                                    if (how === 'in a microtask') {
+                                                        queueMicrotask(() => field().focus());
+                                                    } else {
+                                                        setTimeout(() => field().focus(), 0);
+                                                    }
+                                                },
+                                            },
+                                        ],
+                                    },
+                                    () => h('span', `Job ${id}`),
+                                ),
+                            ),
+                        ]),
+                });
+                mounted.push(mount(Bench, { attachTo: document.body }));
+                await afterFocusReturn();
+                item('before').focus();
+                if (via === 'the pointer') {
+                    item('row-1').dispatchEvent(
+                        new MouseEvent('contextmenu', {
+                            bubbles: true,
+                            cancelable: true,
+                            clientX: 20,
+                            clientY: 20,
+                        }),
+                    );
+                } else {
+                    item('kebab-1').click();
+                }
+                await afterFocusReturn();
+                item('move-1').click();
+                await afterFocusReturn();
+                await new Promise((resolve) => setTimeout(resolve, 60));
+                expect(menuOf()).toBeNull();
+                expect(document.activeElement).toBe(field());
+            });
+        }
+    }
+});

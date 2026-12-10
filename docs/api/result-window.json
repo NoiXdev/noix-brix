@@ -84,15 +84,15 @@
             "source": "brix"
           },
           {
-            "name": "retry",
-            "payload": "",
-            "description": "\"Try again\" was pressed in the failure state. The button is drawn only with a listener.",
-            "source": "brix"
-          },
-          {
             "name": "select",
             "payload": "opens: string",
             "description": "A row was chosen, by Enter or by a press: emitted with what it opens.",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "\"Try again\" was pressed in the failure state. The button is drawn only with a listener.",
             "source": "brix"
           },
           {

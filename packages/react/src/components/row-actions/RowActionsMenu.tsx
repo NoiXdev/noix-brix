@@ -92,6 +92,17 @@ function RowActionsPanel({
     );
 }
 
+/** Whether an element outside every menu panel holds focus (FOCUS BACK stands down then). */
+function focusPlacedElsewhere(): boolean {
+    const focused = document.activeElement;
+    return (
+        focused instanceof HTMLElement &&
+        focused !== document.body &&
+        focused.isConnected &&
+        focused.closest('[data-slot="menu-content"]') === null
+    );
+}
+
 /**
  * The menu half of `RowActions`: the kebab and the panel, and no row. Private to the family.
  * `RowActions` composes it inside its own list row, and `DataTable` composes it in a table row's
@@ -132,7 +143,8 @@ function RowActionsPanel({
  * the menu first opened (`focusBeforeRowMenu`: for a menu opened while focus sat in another row
  * menu, the place that menu would have handed it back to); never to the body while one of them is
  * there. The one close that takes no focus is the one a switch causes, because the new menu holds
- * it. A command row holds the same element as the place a dialog its action opens returns to,
+ * it, and none is taken from an element outside the panel that already holds it (a field a chosen
+ * row's handler focused after removing its own row). A command row holds the same element as the place a dialog its action opens returns to,
  * ahead of the kebab (the first hold in a task wins, `@noix-dev/brix-core`'s `focusReturn`).
  */
 export function RowActionsMenu({
@@ -214,12 +226,18 @@ export function RowActionsMenu({
         }
     }
 
-    /** Hands focus back as the panel closes (FOCUS BACK); the engine's own stands down. */
+    /**
+     * Hands focus back as the panel closes (FOCUS BACK); the engine's own stands down. Not when
+     * something outside every menu panel already holds focus, which a chosen row's handler put
+     * there (a field of the page, once the list it removed its own row from has redrawn): the
+     * hand-back acts only on the body, an element that has left the document, or a panel.
+     */
     function giveFocusBack(event: Event): void {
         event.preventDefault();
-        if (!rowMenuOpenElsewhere(closeMenu)) {
-            returnTarget()?.focus({ preventScroll: true });
+        if (rowMenuOpenElsewhere(closeMenu) || focusPlacedElsewhere()) {
+            return;
         }
+        returnTarget()?.focus({ preventScroll: true });
     }
 
     function returnFromCursor(event: Event): void {

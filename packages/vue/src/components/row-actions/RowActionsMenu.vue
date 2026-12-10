@@ -52,7 +52,9 @@ defineOptions({ inheritAttrs: false });
  * else, when neither is in the document any more, to what held focus before the menu first
  * opened (`focusBeforeRowMenu`: for a menu opened while focus sat in another row menu, the place
  * that menu would have handed it back to); never to the body while one of them is there. The
- * one close that takes no focus is the one a switch causes, because the new menu holds it. A
+ * one close that takes no focus is the one a switch causes, because the new menu holds it, and
+ * none is taken from an element outside the panel that already holds it (a field a chosen row's
+ * handler focused after removing its own row). A
  * command row holds the same element as the place a dialog its action opens returns to, ahead of
  * the menu row's own hold of the kebab (the first hold in a task wins, `focusReturn`).
  */
@@ -160,6 +162,28 @@ function holdForSwitch(event: Event): void {
     }
 }
 
+/**
+ * Whether something already holds focus that is not the menu's: an element in the document
+ * outside every menu panel, which a chosen row's handler put there (a field of the page, once the
+ * list it removed its own row from has redrawn). The hand-back then stands down; it acts only when
+ * focus is on the body, on an element that has left the document, or still in a panel.
+ */
+function focusPlacedElsewhere(): boolean {
+    const focused = typeof document === 'undefined' ? null : document.activeElement;
+    return (
+        focused instanceof HTMLElement &&
+        focused !== document.body &&
+        focused.isConnected &&
+        focused.closest('[data-slot="menu-content"]') === null
+    );
+}
+
+function giveFocusBack(): void {
+    if (!focusPlacedElsewhere()) {
+        returnTarget()?.focus({ preventScroll: true });
+    }
+}
+
 function onCloseAutoFocus(event: Event): void {
     // Reka's own handler stands down on a prevented event and focuses nothing.
     event.preventDefault();
@@ -169,10 +193,10 @@ function onCloseAutoFocus(event: Event): void {
     if (unmounting) {
         // Closed because it is leaving with its row: the row is still in the page now, and is
         // not where focus can stay, so the target is read once the row has gone.
-        setTimeout(() => returnTarget()?.focus({ preventScroll: true }), 0);
+        setTimeout(giveFocusBack, 0);
         return;
     }
-    returnTarget()?.focus({ preventScroll: true });
+    giveFocusBack();
 }
 
 function closeMenu(): void {

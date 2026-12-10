@@ -1799,3 +1799,64 @@ describe('RowActions, the second right-click and the browser menu', () => {
         expect(calls.at(-1)).toBeNull();
     });
 });
+
+// A handler that takes its own row out of the list and then puts focus somewhere itself (a field
+// of the page, once the list has redrawn): that focus is the handler's, and the menu's hand-back,
+// which runs after the row has gone, leaves it there.
+describe('RowActions, a handler that removes its own row and moves focus', () => {
+    for (const how of ['in a microtask', 'on a timer'] as const) {
+        for (const via of ['the pointer', 'the kebab'] as const) {
+            // Fails if: the hand-back after the row left puts focus back where it was before the
+            // menu opened, over the focus the handler placed.
+            it(`keeps the focus the handler placed ${how}, opened from ${via}`, async () => {
+                function Bench() {
+                    const [rows, setRows] = useState([1, 2]);
+                    return (
+                        <div>
+                            <input data-testid="field" aria-label="Note" />
+                            <button type="button" data-testid="before">
+                                Bench
+                            </button>
+                            {rows.map((id) => (
+                                <RowActions
+                                    key={id}
+                                    data-testid={`row-${id}`}
+                                    kebabTestid={`kebab-${id}`}
+                                    actions={[
+                                        {
+                                            label: 'Move to done',
+                                            testid: `move-${id}`,
+                                            handler: () => {
+                                                setRows((now) => now.filter((r) => r !== id));
+                                                const focusField = () => item('field').focus();
+                                                if (how === 'in a microtask') {
+                                                    queueMicrotask(focusField);
+                                                } else {
+                                                    setTimeout(focusField, 0);
+                                                }
+                                            },
+                                        },
+                                    ]}
+                                >
+                                    <span>Job {id}</span>
+                                </RowActions>
+                            ))}
+                        </div>
+                    );
+                }
+                render(<Bench />);
+                await settle();
+                act(() => item('before').focus());
+                if (via === 'the pointer') {
+                    await rightClick(item('row-1'), 20, 20);
+                } else {
+                    await openKebab('kebab-1');
+                }
+                await click(item('move-1'));
+                await act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));
+                expect(menuOf()).toBeNull();
+                expect(document.activeElement).toBe(item('field'));
+            });
+        }
+    }
+});
