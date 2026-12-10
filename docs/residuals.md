@@ -124,26 +124,34 @@ At phone width (375px) the playground's family pages overflow horizontally on th
 and the table page alike. That predates row selection and is the playground's page grid, not the
 component: the table scrolls inside its own container.
 
-### The toast host resolves a component that may not exist
+### The link door: what it leaves open
 
-`packages/vue/src/components/toast/ToastHost.vue:157` calls `resolveComponent('RouterLink')`. In an
-application with no router registered, Vue's resolver returns the name string and warns. The
-component then works, but the console carries a warning that the consumer cannot act on.
+Both packages draw every `to` link through one door (ADR 0029): `createLinkDoor` and
+`provideLinkDoor` in Vue (`packages/vue/src/linkDoor.ts`), `LinkDoorProvider` in React
+(`packages/react/src/linkDoor.tsx`), planned by core's `planLink`
+(`packages/core/src/linkDoor.ts`). What it does not close:
 
-The React host has the other half of the same gap. It knows no router, so a toast's link is a
-plain `<a href>` to a string `to` (`packages/react/src/components/toast/ToastHost.tsx:617-620`, and
-its docblock says so): following it is a full navigation, and a `to` that is not a string is drawn
-with its label and no `href`, so it is not followed at all.
-
-The navigation family takes no link component through a prop in either package. The Vue row
-resolves the registered router link with `resolveDynamicComponent`, which falls back to a plain
-anchor without the warning (`packages/vue/src/components/nav/NavItem.vue:95`); the React row is
-always an anchor and hands a press to the consumer's `onNavigate`. So the React package now answers
-the same router gap two ways: `onNavigate` in `nav`, a plain anchor in `ToastHost`.
-
-**Repair:** in Vue, resolve the router link the way the navigation row does, or only where a link
-is actually rendered. In React, give `ToastHost` the navigation family's `onNavigate`, so the
-package answers the gap one way. Either is a contract change with an owner.
+- **Seen in jsdom only.** Every door case runs against a stand-in link component and a stand-in
+  `navigate`; no real router's link component (vue-router's, a framework's) has been mounted
+  under a door, and no browser has followed a door's link. The playground's breadcrumbs page draws
+  one trail through a stand-in with prop `href` in both playgrounds; it was not looked at.
+- **A toast with a route object and no way to draw it keeps its link's clock.** With no door, or
+  a door with no component and no `href` for that object, the toast draws no link
+  (`ToastHost.vue`, `ToastHost.tsx`, `toastLink`), but it still carries a link for the default
+  duration rule, so a success with such a `to` stays until closed. Drawing nothing was the owner's
+  rule; whether the clock should follow is not decided.
+- **A Vue application with no door keeps the registered `RouterLink` as an implicit door**
+  (`lib/routerLink.ts`, `resolveDoor`), so a route object goes to it without a door, as the toast
+  always did. What changed there is that an outside address, a `target` other than `_self` and a
+  download are now plain anchors even where `RouterLink` is registered.
+- **React's `onNavigate` is an override that keeps its own rule.** A family given `onNavigate`
+  routes a string `to` through it exactly as before the door (no outside-address check of its
+  own), and a route object beside it still goes to the door. Two ways to route stay in the React
+  package until the owner retires one.
+- **A door's component is trusted to forward.** The class, the attributes and the listeners a part
+  gives it must reach its one anchor; a component that drops them draws an unstyled link, or one
+  whose part handler (a menu's close, a navigation chain's close) never runs. Nothing can check
+  that from here; the doc comments say so.
 
 ### What the toast progress slice changed and left open
 
@@ -1566,24 +1574,24 @@ consumer sees differently from the Vue engine's hover card. `data-table` compose
 `Table`, `Menu` and `PopoverPanel` and imports no library of its own. These are the entries with
 something still to decide or to do. **Probed** means what it means in the subsections above.
 
-- **`onNavigate` is a React-only prop, because the React package knows no router.** The Vue
-  `NavItem` resolves the application's globally registered router link and falls back to a plain
-  anchor; the React row is always an anchor, so a row press would reload a single-page
-  application. `NavSidebar` and a lone `NavItem` therefore take `onNavigate(to, event)`, typed
+- **`onNavigate` is a React-only prop, kept beside the link door as an override.** Both packages
+  draw a row through the application's link door (ADR 0029); with no door, the Vue `NavItem`
+  resolves the application's globally registered router link and falls back to a plain anchor,
+  and the React row is a plain anchor. `NavSidebar` and a lone `NavItem` also take
+  `onNavigate(to, event)`, which wins over the door for a string `to`, typed
   `(to: string, event: MouseEvent<HTMLAnchorElement>) => void`
   (`packages/react/src/components/nav/navRegistry.ts:40`), delivered by context to every row the
   column draws, in the drawer and in every flyout panel (`navRegistry.ts:43`). It is called for a
   primary press without modifier keys on a row with `to`, after the consumer's own `onClick` and
-  not when that prevented the default (`NavItem.tsx:190-191`), and only when the row's `target`
-  is absent, empty or `_self` in any case (`NavItem.tsx:72-77`), as vue-router's link leaves any
+  not when that prevented the default (`NavItem.tsx:238`, through `lib/linkDoor.ts:63-78`), and
+  only when the row's `target` is absent, empty or `_self` in any case (`lib/linkPress.ts:19`), as vue-router's link leaves any
   other target to the browser. Pinned at `NavItem.test.tsx:433` and in `NavFlyout.test.tsx`,
   "following a link". A followed link in a panel closes the whole chain whether or not the event
   was cancelled. A row's `href` is its `to` as written, so a consumer served under a base path
   puts the base in `to` and `current` and takes it off in `onNavigate`; the React playground does
   that with `hrefFor`, `basedNodes` and `followRow` (`apps/playground-react/src/lib/navigation.tsx:98`,
-  `:103` and `:118`), and the README says so. **Repair:** none planned. A router adapter, or a
-  row that renders a consumer's link component, is a decision with the owner, and would be a
-  second way in that the Vue family does not have either.
+  `:103` and `:118`), and the README says so. **Repair:** the link door is the row that renders a
+  consumer's link component; retiring `onNavigate` in favour of it is a decision with the owner.
 - **The Vue chain follows a mouse press on a link of an outer panel while an inner one is open,
   as the React chain does (closed).** The cause was that reka's layer reads a press in an earlier
   layer as outside and dismisses on the pointer down, so the link left the document before its
@@ -2890,7 +2898,6 @@ Object]`. A caller formats such a value first.
   not hidden from assistive technology (`Alerts`, `3 open`); the space between them comes from the
   browser laying each child of the `inline-flex` trigger out as a block, as today's `Alerts 3`
   does. No browser has read the computed name; Chromium and Safari want one look.
-- **`to` is a string.** A route object is the package-wide door's question (issues 43 and 49).
 
 ## Frames: document scroll, the scroll reset and the content width
 
@@ -2942,7 +2949,6 @@ Object]`. A caller formats such a value first.
 
 ## User menu link and radio rows (stage 3)
 
-- **A route object as `to` is not taken**; `to` is a path string (issue 49).
 - **A Vue `to` row draws the application's `RouterLink` as the engine's as-child.** Measured in
   jsdom with a stand-in router link only; not with vue-router and not in a browser.
 - **In React `onNavigate` runs before `onSelect`**: the anchor's own click is composed ahead of the
@@ -4464,8 +4470,8 @@ never read as saying anything about the scripts.
 - **The density rules were not watched taking the header.** The DOM shape the selectors in
   `density.css` name is asserted in both suites; the compact and dense paddings were not seen in a
   browser.
-- **The back link in Vue is a `RouterLink` where one is registered**, so a press is the router's;
-  the React link routes only through `onNavigate`, and without it is a plain anchor.
+- **The back link goes through the link door in both packages**; without one it is the Vue
+  `RouterLink` where one is registered, and in React a plain anchor that `onNavigate` routes.
 
 - **The density rules for the header are Task 20's.** `density.css` names the identity's `h1`; the
   family's own classes give any `titleAs` and the tabs' padding the same compact and dense values,
