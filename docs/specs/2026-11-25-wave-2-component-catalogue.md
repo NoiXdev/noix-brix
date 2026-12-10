@@ -96,13 +96,13 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 95 families, 130,222 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 96 families, 132,315 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `badge`, `blocking-screen`, `board`, `breadcrumbs`, `build-stamp`, `button`, `calendar-view`, `callout`, `card`, `change-diff`, `chart`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `copy`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `detail-layout`, `dialog`, `diff-view`,
 `disclosure`, `dropdown`, `duration-field`, `empty-state`, `file-preview`, `file-upload`, `filter-bar`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `json-viewer`,
 `keycap`, `label`, `log-viewer`, `menu`, `money-field`, `morph-select`, `multi-select`, `nav`, `notification-list`, `page-header`, `pagination`, `pin-field`, `popover-panel`, `radio-group`, `rating`,
 `record-avatar`, `relative-time`, `repeatable-rows`, `result-window`, `rich-editor`, `row-actions`, `save-bar`, `search-field`, `search-select`, `section-nav`, `segmented-bar`, `segmented-choice`, `select`, `session`, `settings`,
-`sortable-list`, `sparkline`, `spinner`, `split-button`, `stat-tile`, `status-dot`, `stepper`, `switch`, `table`, `tabs`, `tag-input`, `textarea`, `time-picker`, `timeline`, `timer-chip`,
+`sortable-list`, `sparkline`, `spinner`, `split-button`, `stat-tile`, `status-dot`, `stepper`, `switch`, `table`, `tabs`, `tag-input`, `textarea`, `time-picker`, `time-zone-select`, `timeline`, `timer-chip`,
 `toast`, `tooltip`, `update-notice`, `user-menu`.
 Beside them, 2,274 lines in the one internal directory no family owns and the facts bar
 reports separately per family that composes it (`icon/` 2,274). `menu/` and `popover-panel/` were
@@ -118,7 +118,7 @@ longer be a pair and saying what each figure was a figure OF is the whole of the
 `lib/` is a further directory no family owns, and the one the figures above leave out: it is public
 API (`createSessionMonitor`, `createUpdateCheck`), `scripts/family-facts.mjs` walks only
 `src/components/`, and so the session family's bar says nothing of the module behind it. It holds
-4,098 lines in `packages/vue/src/lib/`, tests included, gated like the figures above but read from the
+4,160 lines in `packages/vue/src/lib/`, tests included, gated like the figures above but read from the
 directory itself because the facts file does not carry it. `appearance-picker`,
 `badge`, `button`, `card` and `input` were the whole of brix when this
 document was written (4,322 lines, measured before the facts script existed, so
@@ -200,8 +200,8 @@ It also converts an unmeasurable pairing into a measurable one: kingfisher's
 catalogue puts ink on solid destructive, and a role no component names is a role
 that drifts.
 
-**Total: 95 families. Shipped: 95. To build: 0.** The total is the catalogue's entries outside
-its page groups; shipped is the families that have generated facts (95), which the catalogue's
+**Total: 96 families. Shipped: 96. To build: 0.** The total is the catalogue's entries outside
+its page groups; shipped is the families that have generated facts (96), which the catalogue's
 shipped entries also number; to build is what remains of the total, whether it is to be built or
 ported. Nothing remains: the last one, `autofill`, was application-shaped with existing source.
 It was a straight port: it already took every string as a prop and knows nothing about where its

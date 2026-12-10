@@ -18,6 +18,9 @@ import type {
 } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { useComposedRef } from '../../lib/Slot';
+import { hasContent } from '../../lib/slotContent';
+import { BADGE_SHAPE, stateToneClasses } from '../badge';
 import { nodeOr } from '../../lib/slotContent';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
@@ -34,12 +37,16 @@ import {
     OPTION_LABEL,
     OPTION_LIST,
     OPTION_LOADING,
+    OPTION_MARK_DOT,
+    OPTION_MARK_GLYPH,
+    OPTION_PATH,
     OPTION_PANEL,
     OPTION_ROW,
     OPTION_ROW_ACTIVE,
     OPTION_ROW_CHOSEN,
     OPTION_ROW_DISABLED,
     OPTION_ROW_HINTED,
+    OPTION_ROW_MARKED,
     OPTION_ROW_PARTS,
 } from './optionRowClasses';
 import type { SearchSelectOption } from './types';
@@ -75,6 +82,21 @@ export type SearchSelectProps = Omit<
      * Without it such a value shows the placeholder.
      */
     selectedLabel?: string;
+    /**
+     * With a kept value no option holds, draws it as unavailable: the value in italic and a
+     * neutral tag before the clear button. A value an option holds is drawn as usual.
+     */
+    selectedUnavailable?: boolean;
+    /** The unavailable tag's words; the label contract's `selectUnavailable` when not given. */
+    unavailableLabel?: string;
+    /** Draws the chosen option's hint after its label in the closed trigger. */
+    hintInTrigger?: boolean;
+    /**
+     * A glyph before an option's label, in its row (`place` `'row'`) and in the closed trigger
+     * (`'trigger'`), 16px, inked by the row's state. It wins over the option's `colour`; drawing
+     * nothing for an option (`null`, `false`) leaves it without a mark.
+     */
+    renderMark?: (option: SearchSelectOption, place: 'row' | 'trigger') => ReactNode;
     /**
      * With `serverFilter`, opening the list calls `onSearch` with `''` at once, not debounced, so
      * a remote list loads its first page. Without `serverFilter` it does nothing.
@@ -143,6 +165,18 @@ function hasParts(option: SearchSelectOption): boolean {
     return Boolean(option.description) || Boolean(option.hint);
 }
 
+/** The indent stops at this many steps; a deeper row starts with the "… / " marker. */
+const INDENT_LIMIT = 4;
+
+/** The marker before a row deeper than the indent goes. */
+const DEEPER = '… / ';
+
+/** The option's level, floored, and `0` for a negative or unusable one. */
+function levelOf(option: SearchSelectOption): number {
+    const depth = option.depth ?? 0;
+    return Number.isFinite(depth) ? Math.max(0, Math.floor(depth)) : 0;
+}
+
 /** The path names the row; a row with parts is named by its text, so they only describe it. */
 function rowName(option: SearchSelectOption): string | undefined {
     if (option.path !== undefined) {
@@ -192,6 +226,23 @@ interface Placed {
  *
  * **A value no option holds is kept.** The trigger shows `selectedLabel` for it (or the
  * placeholder without one), the clear button shows, and nothing is reported until the user picks.
+ * With `selectedUnavailable` it is drawn in italic with a tag in the badge's neutral tone before
+ * the clear button, reading `unavailableLabel` or the contract's `selectUnavailable`; the tag is
+ * part of the trigger's text, so the combobox is heard with it, and it never truncates.
+ *
+ * **A mark before the label.** An option's `colour` draws a 10px dot, and `renderMark(option,
+ * place)` (`place` being `'row'` or `'trigger'`) draws a 16px glyph, in the rows and in the closed
+ * trigger alike; `renderMark` wins over the colour, and one that draws nothing for an option
+ * leaves no mark. A mark is decoration and hidden from assistive technology: a colour or a glyph
+ * that means something has to be said in the label or the description too.
+ *
+ * **A tree deeper than four levels** keeps the fourth step and starts the row with a muted,
+ * hidden "… / "; the row is still named by its path. While a term is typed, a match's ancestors
+ * are drawn in the description's ink and its last segment in the row's.
+ *
+ * **The hint in the trigger.** With `hintInTrigger` the chosen option's hint is drawn after its
+ * label in the closed trigger, before the clear button; `hintLabel` gives a hint the words a
+ * screen reader hears in the row's description.
  *
  * `className` lands on the outer box, which is what the panel is measured against. Every other
  * DOM prop lands on the trigger, and a handler a consumer passes (`onClick`, `onKeyDown`) runs
@@ -208,6 +259,10 @@ export function SearchSelect({
     id,
     placeholder = 'Select…',
     selectedLabel,
+    selectedUnavailable = false,
+    unavailableLabel,
+    hintInTrigger = false,
+    renderMark,
     searchOnOpen = false,
     searchPlaceholder,
     emptyText,
@@ -235,13 +290,11 @@ export function SearchSelect({
     const listId = useId();
     const rootRef = useRef<HTMLDivElement | null>(null);
     const triggerRef = useRef<HTMLButtonElement | null>(null);
-    const setTrigger = useCallback(
-        (el: HTMLButtonElement | null) => {
-            triggerRef.current = el;
-            if (typeof ref === 'function') ref(el);
-            else if (ref) ref.current = el;
-        },
-        [ref],
+    // The consumer's ref is kept whatever its kind: an object, a function, or a React 19 one
+    // that returns a cleanup.
+    const setTrigger = useComposedRef(
+        triggerRef as React.Ref<HTMLElement>,
+        ref as React.Ref<HTMLElement> | undefined,
     );
     const searchRef = useRef<HTMLInputElement | null>(null);
     const panelRef = useRef<HTMLDivElement | null>(null);
@@ -269,6 +322,72 @@ export function SearchSelect({
 
     // A non-empty trimmed term: matches are shown flat, by their path.
     const searching = term.trim() !== '';
+
+    // A kept value no option holds, drawn as unavailable.
+    const unavailable = selectedUnavailable && model !== null && chosen === undefined;
+    // The chosen option's hint, drawn in the trigger.
+    const triggerHint = hintInTrigger && chosen?.hint ? chosen.hint : undefined;
+    // Whether the clear button sits over the trigger, and so what is drawn last before the
+    // chevron keeps its width free: the label, or the hint or the tag after it.
+    const clearRoom = clearable && model !== null;
+    const trailing = unavailable || triggerHint !== undefined;
+
+    // The mark an option draws in `place`: the render prop's, else its colour dot, else none.
+    function markKind(option: SearchSelectOption, place: 'row' | 'trigger'): 'slot' | 'dot' | null {
+        if (hasContent(renderMark?.(option, place))) {
+            return 'slot';
+        }
+        return option.colour ? 'dot' : null;
+    }
+
+    // The mark itself, as a node, or `null`.
+    function markOf(option: SearchSelectOption, place: 'row' | 'trigger'): ReactNode {
+        const kind = markKind(option, place);
+        if (kind === 'slot') {
+            const glyph = renderMark?.(option, place);
+            return (
+                <span
+                    data-slot="search-select-mark"
+                    aria-hidden="true"
+                    className={
+                        place === 'row' ? OPTION_MARK_GLYPH : 'shrink-0 text-muted-foreground'
+                    }
+                >
+                    {glyph}
+                </span>
+            );
+        }
+        if (kind === 'dot') {
+            return (
+                <span
+                    data-slot="search-select-mark"
+                    aria-hidden="true"
+                    className={
+                        place === 'row'
+                            ? OPTION_MARK_DOT
+                            : 'size-2.5 shrink-0 rounded-full ring-1 ring-foreground/15'
+                    }
+                    style={{ backgroundColor: option.colour }}
+                />
+            );
+        }
+        return null;
+    }
+
+    // Whether the row is drawn below the indent's last step, with the marker.
+    const deeper = (option: SearchSelectOption): boolean =>
+        !searching && option.depth !== undefined && levelOf(option) > INDENT_LIMIT;
+
+    // A flat match's path cut before its last segment, or `null` when it has no ancestors.
+    function pathParts(option: SearchSelectOption): { ancestors: string; last: string } | null {
+        if (!searching || option.path === undefined) {
+            return null;
+        }
+        const cut = option.path.lastIndexOf(' / ');
+        return cut < 0
+            ? null
+            : { ancestors: option.path.slice(0, cut + 3), last: option.path.slice(cut + 3) };
+    }
 
     const filtered = useMemo(() => {
         if (serverFilter || term.trim() === '') {
@@ -315,7 +434,9 @@ export function SearchSelect({
     function describedBy(option: SearchSelectOption, index: number): string | undefined {
         const ids = [
             option.description ? `${rowId(index)}-description` : undefined,
-            option.hint ? `${rowId(index)}-hint` : undefined,
+            option.hint
+                ? `${rowId(index)}-hint${option.hintLabel !== undefined ? '-label' : ''}`
+                : undefined,
         ].filter((id) => id !== undefined);
         return ids.length > 0 ? ids.join(' ') : undefined;
     }
@@ -328,8 +449,7 @@ export function SearchSelect({
         if (option.depth === undefined || searching) {
             return undefined;
         }
-        const level = Number.isFinite(option.depth) ? Math.max(0, Math.floor(option.depth)) : 0;
-        return { paddingInlineStart: `${0.5 + level}rem` };
+        return { paddingInlineStart: `${0.5 + Math.min(levelOf(option), INDENT_LIMIT)}rem` };
     }
     const activeDescendant =
         open && activeIndex >= 0 && activeIndex < rowCount ? rowId(activeIndex) : undefined;
@@ -556,6 +676,9 @@ export function SearchSelect({
     }
 
     function onSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+        // A key an input method is composing with belongs to the composition, not the list. An
+        // Escape that cancels a composition closes no layer: the guard cancels it for the dialog.
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
         switch (event.key) {
             case 'ArrowDown':
                 event.preventDefault();
@@ -589,9 +712,11 @@ export function SearchSelect({
                 // this list and leaves the dialog (and what was typed in it) alone. This handler
                 // only runs while the list is open, so an Escape on a closed control still
                 // reaches whatever is outside.
+                // A held key repeats it: the first press closes the list and the repeats are
+                // swallowed (the guard cancels them), so holding Escape closes this one layer.
                 event.preventDefault();
                 event.stopPropagation();
-                closeMenu(true);
+                if (!event.repeat) closeMenu(true);
                 break;
             case 'Tab':
                 // Focus goes back to the trigger first and the browser's own Tab then moves on from
@@ -603,7 +728,7 @@ export function SearchSelect({
 
     function onTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
         onKeyDown?.(event);
-        if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !open) {
+        if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !open && !event.repeat) {
             event.preventDefault();
             openMenu();
         }
@@ -619,8 +744,39 @@ export function SearchSelect({
     // open the guard cancels the key first and closes the list, from any target in the root.
     useEscapeGuard(rootRef, open, () => closeMenu(true));
 
+    // The row's text: the marker of a deep row, a match's ancestors, then the rest.
+    function renderText(option: SearchSelectOption): ReactNode {
+        const parts = pathParts(option);
+        return (
+            <>
+                {deeper(option) ? (
+                    <span
+                        data-slot="search-select-deeper"
+                        aria-hidden="true"
+                        className={OPTION_PATH}
+                    >
+                        {DEEPER}
+                    </span>
+                ) : null}
+                {parts !== null ? (
+                    <>
+                        <span data-slot="search-select-path" className={OPTION_PATH}>
+                            {parts.ancestors}
+                        </span>
+                        {parts.last}
+                    </>
+                ) : (
+                    rowText(option)
+                )}
+            </>
+        );
+    }
+
     // One row, drawn from two places: inside a group and in the unheaded run.
     function renderRow(option: SearchSelectOption, index: number) {
+        const mark = markOf(option, 'row');
+        const follows =
+            hasParts(option) || mark !== null || deeper(option) || pathParts(option) !== null;
         return (
             <li
                 key={option.value}
@@ -635,8 +791,9 @@ export function SearchSelect({
                 style={indentStyle(option)}
                 className={cn(
                     OPTION_ROW,
-                    hasParts(option) && OPTION_ROW_PARTS,
+                    follows && OPTION_ROW_PARTS,
                     option.hint && OPTION_ROW_HINTED,
+                    markKind(option, 'row') !== null && OPTION_ROW_MARKED,
                     option.value === model && OPTION_ROW_CHOSEN,
                     option.disabled && OPTION_ROW_DISABLED,
                     index === activeIndex && OPTION_ROW_ACTIVE,
@@ -646,10 +803,11 @@ export function SearchSelect({
                     if (!option.disabled) setActiveIndex(index);
                 }}
             >
+                {mark}
                 {hasParts(option) ? (
                     <>
                         <span className={OPTION_LABEL}>
-                            {rowText(option)}
+                            {renderText(option)}
                             {/* The inks and their figures are in `optionRowClasses.ts`. */}
                             {option.description ? (
                                 <span
@@ -670,9 +828,16 @@ export function SearchSelect({
                                 {option.hint}
                             </span>
                         ) : null}
+                        {option.hint && option.hintLabel !== undefined ? (
+                            <span id={`${rowId(index)}-hint-label`} className="sr-only">
+                                {option.hintLabel}
+                            </span>
+                        ) : null}
                     </>
+                ) : mark !== null ? (
+                    <span className={OPTION_LABEL}>{renderText(option)}</span>
                 ) : (
-                    rowText(option)
+                    renderText(option)
                 )}
             </li>
         );
@@ -706,15 +871,43 @@ export function SearchSelect({
                 onClick={onTriggerClick}
                 onKeyDown={onTriggerKeyDown}
             >
+                {/* The mark sits where the text starts, in the field's adornment ink. */}
+                {chosen !== undefined ? markOf(chosen, 'trigger') : null}
                 <span
                     className={cn(
                         'min-w-0 flex-1 truncate text-left',
                         !shownLabel && 'text-muted-foreground',
-                        clearable && model !== null && 'pr-6',
+                        unavailable && 'italic',
+                        clearRoom && !trailing && 'pr-6',
                     )}
                 >
                     {shownLabel || placeholder}
                 </span>
+                {triggerHint !== undefined ? (
+                    <span
+                        data-slot="search-select-trigger-hint"
+                        className={cn(
+                            'shrink-0 text-[11px] text-muted-foreground tabular-nums',
+                            clearRoom && 'mr-6',
+                        )}
+                    >
+                        {triggerHint}
+                    </span>
+                ) : null}
+                {/* The badge's gated neutral tone; it never truncates, the value does. */}
+                {unavailable ? (
+                    <span
+                        data-slot="search-select-unavailable"
+                        className={cn(
+                            BADGE_SHAPE,
+                            stateToneClasses.neutral,
+                            'shrink-0 font-semibold',
+                            clearRoom && 'mr-6',
+                        )}
+                    >
+                        {unavailableLabel ?? labels.selectUnavailable}
+                    </span>
+                ) : null}
                 <span className="shrink-0 text-muted-foreground">
                     {nodeOr(chevronIcon, <ChevronDownIcon />)}
                 </span>

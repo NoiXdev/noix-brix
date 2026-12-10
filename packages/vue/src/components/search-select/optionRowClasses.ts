@@ -19,6 +19,35 @@ export const OPTION_ROW = 'cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-m
 /** A row with a description or a hint, so its parts can follow the row's state. */
 export const OPTION_ROW_PARTS = 'group/option';
 
+/**
+ * A row with a mark (a colour dot or a glyph) before its label, at the mockup's 9px gap. It comes
+ * after the hint's class, so its gap is the one kept.
+ */
+export const OPTION_ROW_MARKED = 'flex items-start gap-[9px]';
+
+/**
+ * A row's colour dot: 10px, round, drawn in the caller's colour, with the colour swatch's
+ * `--foreground/15` edge so a pale colour still has one. That edge is decoration, recorded and
+ * not raised (1.40-1.55 against the popover); the label carries the meaning. Set 5px down so it
+ * centres on the first line.
+ */
+export const OPTION_MARK_DOT = 'mt-[5px] size-2.5 shrink-0 rounded-full ring-1 ring-foreground/15';
+
+/**
+ * A row's glyph, 16px, in the description's inks: muted at rest, `--foreground` on the chosen and
+ * the hovered row, `--accent-foreground` on the highlighted one, so it is covered by the pairs the
+ * description is (4.74 at worst at rest, where a glyph needs 3).
+ */
+export const OPTION_MARK_GLYPH =
+    'mt-0.5 shrink-0 text-muted-foreground group-hover/option:text-foreground group-aria-selected/option:text-foreground group-data-active/option:text-accent-foreground';
+
+/**
+ * The ancestors of a flat match's path, and the hidden "… / " before a row deeper than the indent
+ * goes: the description's inks, so the last segment, in the row's own ink, is what stands out.
+ */
+export const OPTION_PATH =
+    'text-muted-foreground group-hover/option:text-foreground group-aria-selected/option:text-foreground group-data-active/option:text-accent-foreground';
+
 /** A row with a hint, which sits at the row's end. */
 export const OPTION_ROW_HINTED = 'flex items-start justify-between gap-4';
 

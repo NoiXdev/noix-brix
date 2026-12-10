@@ -874,8 +874,10 @@ split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foregro
 --foreground/25 vs the group 1.78 2.23 1.71 2.11 1.70 2.10     (the appearance swatch's ring,
                                                                 over the --muted behind it)
 --foreground/15 vs a popover 1.40 1.55 1.37 1.53 1.36 1.52     (a colour swatch's own edge,
-                                                                `ColourPicker.vue`: decoration on a
-                                                                filled swatch, recorded not raised)
+                                                                `ColourPicker.vue`, and the colour
+                                                                dot of `SearchSelect`'s option mark,
+                                                                `optionRowClasses.ts`: decoration on
+                                                                a filled swatch, recorded not raised)
 ```
 
 Order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.

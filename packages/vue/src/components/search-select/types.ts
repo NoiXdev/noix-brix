@@ -25,6 +25,18 @@ export interface SearchSelectOption {
      */
     hint?: string;
     /**
+     * The text a screen reader is given for `hint`, in its place in the row's description, while
+     * the row still shows `hint` (a time zone's "UTC+01:00" is heard as "currently UTC+01:00").
+     * The hint itself when not given.
+     */
+    hintLabel?: string;
+    /**
+     * A colour dot before the label, in the row and in the closed trigger: any CSS colour, drawn
+     * as given. It is decoration (`aria-hidden`), so a colour that means something must also be
+     * said in the label or the description. The `option-mark` slot wins over it.
+     */
+    colour?: string;
+    /**
      * The heading of the group the option belongs to. Rows are drawn grouped, groups in the order
      * of their first option; options without one (or with an empty one) form an unheaded run at
      * the place of the first of them.
@@ -32,13 +44,15 @@ export interface SearchSelectOption {
     group?: string;
     /**
      * The option's level in a tree, `0` at the root: the row is indented one step of `1rem` per
-     * level. Floored, and a negative level is `0`.
+     * level, up to four steps: a deeper row keeps the fourth step and starts with a muted, hidden
+     * "… / ". Floored, and a negative level is `0`.
      */
     depth?: number;
     /**
      * The option's place in the tree ("Workshop / Bench 2 / Drawer A"). It is the row's
      * accessible name, so it should end with the label; while a term is typed the row shows it in
-     * place of the label, unindented. Matched by the search.
+     * place of the label, unindented, its ancestors in the description's ink and its last segment in
+     * the row's. Matched by the search.
      */
     path?: string;
 }

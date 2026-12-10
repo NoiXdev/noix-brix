@@ -93,6 +93,33 @@
             "source": "brix"
           },
           {
+            "name": "selectedUnavailable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With a kept value no option holds, draws it as unavailable: the value in italic and a neutral tag before the clear button. A value an option holds is drawn as usual.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unavailableLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The unavailable tag's words; the label contract's `selectUnavailable` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hintInTrigger",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the chosen option's hint after its label in the closed trigger.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -160,6 +187,11 @@
           }
         ],
         "slots": [
+          {
+            "name": "option-mark",
+            "props": "{ option: SearchSelectOption; place: 'row' | 'trigger' }",
+            "description": "A glyph before an option's label, in its row (`place` `'row'`) and in the closed trigger (`'trigger'`), 16px, inked by the row's state. It wins over the option's `colour`; drawing nothing for an option leaves it without a mark."
+          },
           {
             "name": "chevron-icon",
             "props": "",
@@ -264,6 +296,42 @@
             "default": null,
             "description": "The trigger's text while `value` is a value no option holds, so a stored value the list no longer offers is shown rather than read as empty. An option that holds the value wins. Without it such a value shows the placeholder.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectedUnavailable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With a kept value no option holds, draws it as unavailable: the value in italic and a neutral tag before the clear button. A value an option holds is drawn as usual.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unavailableLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The unavailable tag's words; the label contract's `selectUnavailable` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hintInTrigger",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the chosen option's hint after its label in the closed trigger.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "renderMark",
+            "type": "(option: SearchSelectOption, place: 'row' | 'trigger') => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A glyph before an option's label, in its row (`place` `'row'`) and in the closed trigger (`'trigger'`), 16px, inked by the row's state. It wins over the option's `colour`; drawing nothing for an option (`null`, `false`) leaves it without a mark.",
+            "kind": "render",
             "source": "brix"
           },
           {

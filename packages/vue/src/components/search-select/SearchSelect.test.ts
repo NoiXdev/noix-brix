@@ -1139,4 +1139,320 @@ describe('SearchSelect', () => {
             expect(trigger(wrapper).text()).toBe('Ines Kowalski');
         });
     });
+
+    describe('a mark, an unavailable value and the trigger hint', () => {
+        const statuses = [
+            { value: 'bench', label: 'On the bench', colour: 'var(--primary)' },
+            { value: 'parts', label: 'Waiting for parts', colour: '#d97706' },
+            { value: 'ready', label: 'Ready for pick-up' },
+        ];
+        const row = (wrapper: ReturnType<typeof mount>, value: string) =>
+            wrapper.get(`[data-testid="search-select-option-${value}"]`);
+        const mark = (el: { find: (s: string) => { exists(): boolean } }) =>
+            el.find('[data-slot="search-select-mark"]');
+
+        it('draws a colour dot before the label in the row and in the trigger, hidden', async () => {
+            const wrapper = mountInDocument({ modelValue: 'parts', options: statuses });
+            const inTrigger = trigger(wrapper).get('[data-slot="search-select-mark"]');
+            expect((inTrigger.element as HTMLElement).style.backgroundColor).toBe(
+                'rgb(217, 119, 6)',
+            );
+            expect(inTrigger.attributes('aria-hidden')).toBe('true');
+            expect(inTrigger.classes()).toEqual(
+                expect.arrayContaining([
+                    'size-2.5',
+                    'rounded-full',
+                    'ring-1',
+                    'ring-foreground/15',
+                ]),
+            );
+            // Before the label, so the text moves right by the mark and the gap.
+            expect(inTrigger.element.nextElementSibling?.textContent).toBe('Waiting for parts');
+            await openMenu(wrapper);
+            const dot = row(wrapper, 'parts').get('[data-slot="search-select-mark"]');
+            expect(dot.attributes('style')).toContain('background-color');
+            expect(dot.attributes('aria-hidden')).toBe('true');
+            expect(row(wrapper, 'parts').classes()).toEqual(
+                expect.arrayContaining(['flex', 'items-start', 'gap-[9px]']),
+            );
+            // The label alone names the row; the dot is not read.
+            expect(row(wrapper, 'parts').text()).toBe('Waiting for parts');
+            expect(mark(row(wrapper, 'ready')).exists()).toBe(false);
+            expect(row(wrapper, 'ready').classes()).not.toContain('gap-[9px]');
+        });
+
+        it('draws the option-mark slot for the rows and the trigger, and the slot wins', async () => {
+            const places: string[] = [];
+            const wrapper = mount(SearchSelect, {
+                props: { modelValue: 'parts', options: statuses },
+                attachTo: document.body,
+                slots: {
+                    'option-mark': (scope: {
+                        option: { value: string | number };
+                        place: string;
+                    }) => {
+                        places.push(`${scope.option.value}:${scope.place}`);
+                        return scope.option.value === 'ready'
+                            ? []
+                            : h('svg', { 'data-testid': `glyph-${scope.option.value}` });
+                    },
+                },
+            });
+            mounted.push(wrapper);
+            const inTrigger = trigger(wrapper).get('[data-slot="search-select-mark"]');
+            expect(inTrigger.find('[data-testid="glyph-parts"]').exists()).toBe(true);
+            expect(inTrigger.attributes('style')).toBeUndefined();
+            expect(inTrigger.classes()).toEqual(
+                expect.arrayContaining(['shrink-0', 'text-muted-foreground']),
+            );
+            expect(places).toContain('parts:trigger');
+            await openMenu(wrapper);
+            expect(places).toContain('bench:row');
+            const marks = row(wrapper, 'parts').findAll('[data-slot="search-select-mark"]');
+            expect(marks).toHaveLength(1);
+            expect(marks[0]!.attributes('aria-hidden')).toBe('true');
+            expect(marks[0]!.attributes('style')).toBeUndefined();
+            expect(marks[0]!.classes()).toEqual(
+                expect.arrayContaining([
+                    'text-muted-foreground',
+                    'group-hover/option:text-foreground',
+                    'group-aria-selected/option:text-foreground',
+                    'group-data-active/option:text-accent-foreground',
+                ]),
+            );
+            // A slot that draws nothing for an option leaves no empty mark behind.
+            expect(mark(row(wrapper, 'ready')).exists()).toBe(false);
+        });
+
+        it('marks a kept value as unavailable, in italic with a neutral tag before the clear button', () => {
+            const wrapper = mountInDocument({
+                modelValue: 'jonas',
+                options,
+                selectedLabel: 'Jonas Brandt',
+                selectedUnavailable: true,
+            });
+            const value = trigger(wrapper).get('span');
+            expect(value.text()).toBe('Jonas Brandt');
+            expect(value.classes()).toEqual(expect.arrayContaining(['italic', 'truncate']));
+            expect(value.classes()).not.toContain('pr-6');
+            const tag = trigger(wrapper).get('[data-slot="search-select-unavailable"]');
+            expect(tag.text()).toBe('Unavailable');
+            expect(tag.classes()).toEqual(
+                expect.arrayContaining(['bg-muted', 'text-foreground', 'shrink-0', 'mr-6']),
+            );
+            expect(tag.classes()).not.toContain('truncate');
+            // Part of the trigger's text, so the combobox is heard with it.
+            expect(trigger(wrapper).text()).toBe('Jonas BrandtUnavailable');
+        });
+
+        it('names the tag from unavailableLabel or the contract, and leaves a held value alone', () => {
+            const own = mountInDocument({
+                modelValue: 'jonas',
+                options,
+                selectedLabel: 'Jonas Brandt',
+                selectedUnavailable: true,
+                unavailableLabel: 'Left the workshop',
+            });
+            expect(own.get('[data-slot="search-select-unavailable"]').text()).toBe(
+                'Left the workshop',
+            );
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels({ selectUnavailable: 'Nicht verfügbar' });
+                    return () =>
+                        h(SearchSelect, {
+                            modelValue: 'jonas',
+                            options,
+                            selectedLabel: 'Jonas Brandt',
+                            selectedUnavailable: true,
+                        });
+                },
+            });
+            const german = mount(Host);
+            mounted.push(german);
+            expect(german.get('[data-slot="search-select-unavailable"]').text()).toBe(
+                'Nicht verfügbar',
+            );
+            const held = mountInDocument({ modelValue: 2, options, selectedUnavailable: true });
+            expect(held.find('[data-slot="search-select-unavailable"]').exists()).toBe(false);
+            expect(trigger(held).get('span').classes()).not.toContain('italic');
+        });
+
+        it('switches the description and the hint to --foreground on a hovered row', async () => {
+            const wrapper = mountInDocument({
+                options: [
+                    { value: 'p', label: 'Disc rotor', description: 'Six-bolt', hint: 'DR-160' },
+                ],
+            });
+            await openMenu(wrapper);
+            for (const slot of ['search-select-description', 'search-select-hint']) {
+                expect(wrapper.get(`[data-slot="${slot}"]`).classes()).toContain(
+                    'group-hover/option:text-foreground',
+                );
+            }
+            expect(row(wrapper, 'p').classes()).toContain('group/option');
+        });
+
+        it("draws a match's ancestors in the description's ink and its last segment in the row's", async () => {
+            const wrapper = mountInDocument({
+                options: [
+                    {
+                        value: 'db',
+                        label: 'Drawer B',
+                        depth: 2,
+                        path: 'Workshop / Bench 2 / Drawer B',
+                    },
+                    { value: 'sr', label: 'Drawer room', depth: 0, path: 'Drawer room' },
+                ],
+            });
+            await openMenu(wrapper);
+            await search(wrapper).setValue('drawer');
+            const ancestors = row(wrapper, 'db').get('[data-slot="search-select-path"]');
+            expect(ancestors.text()).toBe('Workshop / Bench 2 /');
+            expect(ancestors.element.textContent).toBe('Workshop / Bench 2 / ');
+            expect(ancestors.classes()).toEqual(
+                expect.arrayContaining([
+                    'text-muted-foreground',
+                    'group-hover/option:text-foreground',
+                    'group-aria-selected/option:text-foreground',
+                    'group-data-active/option:text-accent-foreground',
+                ]),
+            );
+            expect(row(wrapper, 'db').classes()).toContain('group/option');
+            expect(row(wrapper, 'db').text()).toBe('Workshop / Bench 2 / Drawer B');
+            expect(row(wrapper, 'db').attributes('aria-label')).toBe(
+                'Workshop / Bench 2 / Drawer B',
+            );
+            // A path without ancestors is drawn whole in the row's ink.
+            expect(row(wrapper, 'sr').find('[data-slot="search-select-path"]').exists()).toBe(
+                false,
+            );
+            expect(row(wrapper, 'sr').text()).toBe('Drawer room');
+        });
+
+        it('stops the indent at four steps and starts a deeper row with a hidden marker', async () => {
+            const deep = 'Workshop / Bench 2 / Drawer A / Box / Tray / Bag';
+            const wrapper = mountInDocument({
+                options: [
+                    {
+                        value: 'd4',
+                        label: 'Tray',
+                        depth: 4,
+                        path: 'Workshop / Bench 2 / Drawer A / Box / Tray',
+                    },
+                    { value: 'd6', label: 'Bag', depth: 6, path: deep },
+                ],
+            });
+            await openMenu(wrapper);
+            expect(row(wrapper, 'd6').attributes('style')).toContain(
+                'padding-inline-start: 4.5rem',
+            );
+            expect(row(wrapper, 'd4').attributes('style')).toContain(
+                'padding-inline-start: 4.5rem',
+            );
+            const marker = row(wrapper, 'd6').get('[data-slot="search-select-deeper"]');
+            expect(marker.attributes('aria-hidden')).toBe('true');
+            expect(marker.element.textContent).toBe('… / ');
+            expect(marker.classes()).toContain('text-muted-foreground');
+            expect(row(wrapper, 'd6').attributes('aria-label')).toBe(deep);
+            expect(row(wrapper, 'd4').find('[data-slot="search-select-deeper"]').exists()).toBe(
+                false,
+            );
+            // Searching draws the row flat, by its path, with no marker.
+            await search(wrapper).setValue('bag');
+            expect(row(wrapper, 'd6').find('[data-slot="search-select-deeper"]').exists()).toBe(
+                false,
+            );
+        });
+
+        it("describes a row by hintLabel in the hint's place, while the row shows the hint", async () => {
+            const wrapper = mountInDocument({
+                options: [
+                    {
+                        value: 'Europe/Berlin',
+                        label: 'Berlin',
+                        description: 'Central European Time',
+                        hint: 'UTC+01:00',
+                        hintLabel: 'currently UTC+01:00',
+                    },
+                ],
+            });
+            await openMenu(wrapper);
+            const option = wrapper.get('[role="option"]');
+            expect(option.get('[data-slot="search-select-hint"]').text()).toBe('UTC+01:00');
+            const described = option
+                .attributes('aria-describedby')!
+                .split(' ')
+                .map((id) => document.getElementById(id)!.textContent!.trim());
+            expect(described).toEqual(['Central European Time', 'currently UTC+01:00']);
+        });
+
+        it("draws the chosen option's hint in the trigger with hintInTrigger, before the clear button", () => {
+            const zones = [{ value: 'b', label: 'Berlin', hint: 'UTC+01:00' }];
+            const wrapper = mountInDocument({
+                modelValue: 'b',
+                options: zones,
+                hintInTrigger: true,
+            });
+            const hint = trigger(wrapper).get('[data-slot="search-select-trigger-hint"]');
+            expect(hint.text()).toBe('UTC+01:00');
+            expect(hint.classes()).toEqual(
+                expect.arrayContaining([
+                    'shrink-0',
+                    'text-[11px]',
+                    'text-muted-foreground',
+                    'tabular-nums',
+                    'mr-6',
+                ]),
+            );
+            expect(trigger(wrapper).get('span').classes()).not.toContain('pr-6');
+            const off = mountInDocument({ modelValue: 'b', options: zones });
+            expect(off.find('[data-slot="search-select-trigger-hint"]').exists()).toBe(false);
+            const empty = mountInDocument({
+                modelValue: null,
+                options: zones,
+                hintInTrigger: true,
+            });
+            expect(empty.find('[data-slot="search-select-trigger-hint"]').exists()).toBe(false);
+        });
+    });
+
+    describe('a held key and a composition', () => {
+        it('chooses and moves nothing while an input method composes', async () => {
+            const wrapper = mountInDocument();
+            await openMenu(wrapper);
+            await search(wrapper).trigger('keydown', { key: 'ArrowDown' });
+            await search(wrapper).trigger('keydown', { key: 'ArrowDown', isComposing: true });
+            await search(wrapper).trigger('keydown', { key: 'ArrowDown', keyCode: 229 });
+            expect(wrapper.get('[data-active]').text()).toBe('Ines Kowalski');
+            await search(wrapper).trigger('keydown', { key: 'Enter', isComposing: true });
+            await search(wrapper).trigger('keydown', { key: 'Enter', keyCode: 229 });
+            await search(wrapper).trigger('keydown', { key: 'Escape', isComposing: true });
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(wrapper.find('[data-testid="search-select-search"]').exists()).toBe(true);
+        });
+
+        it('closes on the first Escape only, and swallows the ones a held key repeats', async () => {
+            const wrapper = mountInDocument();
+            await openMenu(wrapper);
+            const repeated = new KeyboardEvent('keydown', {
+                key: 'Escape',
+                repeat: true,
+                bubbles: true,
+                cancelable: true,
+            });
+            search(wrapper).element.dispatchEvent(repeated);
+            await wrapper.vm.$nextTick();
+            expect(repeated.defaultPrevented).toBe(true);
+            expect(wrapper.find('[data-testid="search-select-search"]').exists()).toBe(true);
+            await search(wrapper).trigger('keydown', { key: 'Escape' });
+            expect(wrapper.find('[data-testid="search-select-search"]').exists()).toBe(false);
+        });
+
+        it('does not open again from an arrow key a held key repeats', async () => {
+            const wrapper = mountInDocument();
+            await trigger(wrapper).trigger('keydown', { key: 'ArrowDown', repeat: true });
+            expect(trigger(wrapper).attributes('aria-expanded')).toBe('false');
+        });
+    });
 });

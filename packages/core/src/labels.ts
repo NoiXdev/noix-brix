@@ -677,6 +677,8 @@ export interface UiLabels {
     typePlaceholder: string;
     /** The resting text of a select drawn from an options array, while nothing is chosen. */
     selectPlaceholder: string;
+    /** The tag beside a kept value no option of a search select holds any longer. */
+    selectUnavailable: string;
     /** The time picker's hour column heading, which is also the column's accessible name. */
     timePickerHour: string;
     /** The time picker's minute column heading, which is also the column's accessible name. */
@@ -1418,6 +1420,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     entryPlaceholder: 'Find an entry…',
     typePlaceholder: 'Choose a type…',
     selectPlaceholder: 'Select…',
+    selectUnavailable: 'Unavailable',
     timePickerHour: 'Hour',
     timePickerMinute: 'Minute',
     timePickerChoose: 'Choose a time',

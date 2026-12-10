@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import { Dialog } from '../dialog';
+import { PopoverPanel } from '../popover-panel';
 import SearchSelect from './SearchSelect.vue';
 
 /*
@@ -123,6 +124,52 @@ describe('SearchSelect inside a Dialog', () => {
         expect(open.value).toBe(true);
 
         escapeOn(trigger);
+        await settle();
+        expect(open.value).toBe(false);
+    });
+});
+
+describe('SearchSelect inside a PopoverPanel', () => {
+    it('closes the list and keeps the panel on one Escape, and closes the panel on the next', async () => {
+        const open = ref(true);
+        const Host = defineComponent({
+            setup() {
+                const value = ref<string | number | null>(null);
+                return () =>
+                    h(
+                        PopoverPanel,
+                        {
+                            open: open.value,
+                            'onUpdate:open': (next: boolean) => (open.value = next),
+                        },
+                        {
+                            trigger: () => h('button', { type: 'button' }, 'Filters'),
+                            panel: () =>
+                                h(SearchSelect, {
+                                    modelValue: value.value,
+                                    options,
+                                    'onUpdate:modelValue': (next: string | number | null) =>
+                                        (value.value = next),
+                                }),
+                        },
+                    );
+            },
+        });
+        wrapper = mount(Host, { attachTo: document.body });
+        await settle();
+        get('search-select-trigger')!.click();
+        await settle();
+        const search = get('search-select-search');
+        expect(search).not.toBeNull();
+
+        escapeOn(search!);
+        await settle();
+
+        expect(get('search-select-search')).toBeNull();
+        expect(open.value).toBe(true);
+        expect(get('search-select-trigger')).not.toBeNull();
+
+        escapeOn(get('search-select-trigger')!);
         await settle();
         expect(open.value).toBe(false);
     });

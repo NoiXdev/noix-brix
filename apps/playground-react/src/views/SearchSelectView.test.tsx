@@ -18,9 +18,11 @@ describe('the search select page', () => {
         expect(text).toContain('Descriptions and hints');
         expect(text).toContain('Groups');
         expect(text).toContain('A tree of places');
+        expect(text).toContain('A mark before the label');
+        expect(text).toContain('An unavailable value');
         expect(text).toContain('A kept value');
         expect(text).toContain('Search from open');
-        expect(container.querySelectorAll('[role="combobox"]').length).toBe(15);
+        expect(container.querySelectorAll('[role="combobox"]').length).toBe(18);
     });
 
     it('puts the ids the measured states look for on one trigger each', () => {
@@ -96,5 +98,16 @@ describe('the search select page', () => {
         const trigger = container.querySelector('form [role="combobox"]')!;
         expect(trigger.getAttribute('aria-invalid')).toBe('true');
         expect(container.textContent).toContain('Choose whose bicycle this is.');
+    });
+
+    it('marks the status with a dot and the kept mechanic as unavailable', () => {
+        const { container } = render(<SearchSelectView />);
+        const buttons = [...container.querySelectorAll<HTMLElement>('[role="combobox"]')];
+        const status = buttons.find((b) => b.textContent?.includes('Waiting for parts'))!;
+        expect(status.querySelector('[data-slot="search-select-mark"]')).not.toBeNull();
+        const mechanic = buttons.find((b) => b.textContent?.includes('Jonas Brandt'))!;
+        expect(mechanic.querySelector('[data-slot="search-select-unavailable"]')!.textContent).toBe(
+            'Unavailable',
+        );
     });
 });

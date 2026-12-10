@@ -89,8 +89,53 @@ const places: SearchSelectOption[] = [
     { value: 'drawer-b', label: 'Drawer B', depth: 2, path: 'Workshop / Bench 2 / Drawer B' },
     { value: 'store', label: 'Storeroom', depth: 0, path: 'Storeroom' },
     { value: 'shelf-1', label: 'Shelf 1', depth: 1, path: 'Storeroom / Shelf 1' },
+    { value: 'rack', label: 'Wall rack', depth: 2, path: 'Storeroom / Shelf 1 / Wall rack' },
+    { value: 'crate', label: 'Crate', depth: 3, path: 'Storeroom / Shelf 1 / Wall rack / Crate' },
+    {
+        value: 'tray',
+        label: 'Tray',
+        depth: 4,
+        path: 'Storeroom / Shelf 1 / Wall rack / Crate / Tray',
+    },
+    {
+        value: 'bag',
+        label: 'Bag of spokes',
+        depth: 5,
+        path: 'Storeroom / Shelf 1 / Wall rack / Crate / Tray / Bag of spokes',
+    },
 ];
 const place = ref<number | string | null>('drawer-a');
+
+// A job's status, each with a dot in its own colour; the label carries the meaning.
+const statuses: SearchSelectOption[] = [
+    { value: 'bench', label: 'On the bench', colour: 'var(--primary)' },
+    { value: 'parts', label: 'Waiting for parts', colour: 'var(--warning)' },
+    { value: 'ready', label: 'Ready for pick-up', colour: 'var(--success)' },
+    { value: 'gone', label: 'Picked up', colour: 'var(--muted-foreground)' },
+];
+const status = ref<number | string | null>('parts');
+
+// A mechanic's speciality, each with a glyph drawn through the `option-mark` slot.
+const GLYPHS: Record<string, string> = {
+    wheels: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+    fitting: 'M5 18a3 3 0 1 0 0-6a3 3 0 1 0 0 6M19 18a3 3 0 1 0 0-6a3 3 0 1 0 0 6M5 15l4-7h6l4 7',
+    suspension: 'M4 14a8 8 0 0 1 16 0M12 14l4-4',
+    frame: 'M3 7h18v12H3zM3 7l3-4h12l3 4',
+};
+const specialities: SearchSelectOption[] = [
+    { value: 'wheels', label: 'Wheels and truing' },
+    { value: 'fitting', label: 'Bike fitting' },
+    { value: 'suspension', label: 'Suspension service' },
+    { value: 'frame', label: 'Frame repair', disabled: true },
+];
+const speciality = ref<number | string | null>('wheels');
+
+// A mechanic who left: the stored value is kept and marked unavailable.
+const mechanics: SearchSelectOption[] = [
+    { value: 'ines', label: 'Ines Kowalski' },
+    { value: 'tomas', label: 'Tomas Rivera' },
+];
+const keptMechanic = ref<number | string | null>('jonas');
 
 // A job whose customer was removed: the stored value is kept and shown, never rewritten.
 const keptCustomer = ref<number | string | null>(42);
@@ -327,11 +372,55 @@ const openStates: OpenState[] = [
             </DemoBlock>
             <DemoBlock
                 title="A tree of places"
-                note="A flat list in tree order: each level indents one step, and each row is named
-                      by its path. Type a term and the matches are shown flat, by their path."
+                note="A flat list in tree order: each level indents one step, up to four, and each
+                      row is named by its path; a deeper row starts with a muted marker. Type a
+                      term and the matches are shown flat, by their path, the ancestors muted."
             >
                 <div class="grid max-w-md gap-3">
                     <SearchSelect v-model="place" :options="places" placeholder="Pick a place" />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A mark before the label"
+                note="An option's `colour` draws a dot, and the `option-mark` slot a glyph, in the
+                      rows and in the closed trigger. A mark is decoration: the label says what it
+                      means."
+            >
+                <div class="grid max-w-md gap-3">
+                    <SearchSelect v-model="status" :options="statuses" placeholder="Job status" />
+                    <SearchSelect
+                        v-model="speciality"
+                        :options="specialities"
+                        placeholder="Speciality"
+                    >
+                        <template #option-mark="{ option }">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                class="size-4"
+                            >
+                                <path :d="GLYPHS[String(option.value)]" />
+                            </svg>
+                        </template>
+                    </SearchSelect>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="An unavailable value"
+                note="A mechanic who left the workshop is no longer offered. With
+                      `selectedUnavailable` the kept value is drawn in italic with a neutral tag."
+            >
+                <div class="grid max-w-md gap-3">
+                    <SearchSelect
+                        v-model="keptMechanic"
+                        :options="mechanics"
+                        selected-label="Jonas Brandt"
+                        selected-unavailable
+                    />
                 </div>
             </DemoBlock>
             <DemoBlock

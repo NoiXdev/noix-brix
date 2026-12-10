@@ -26,6 +26,8 @@ describe('the search select page', () => {
             'Descriptions and hints',
             'Groups',
             'A tree of places',
+            'A mark before the label',
+            'An unavailable value',
             'A kept value',
             'Search from open',
         ]) {
@@ -59,5 +61,13 @@ describe('the search select page', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    it('marks the status with a dot and the kept mechanic as unavailable', async () => {
+        const page = await mounted();
+        const status = triggerWith(page, 'Waiting for parts');
+        expect(status.find('[data-slot="search-select-mark"]').exists()).toBe(true);
+        const mechanic = triggerWith(page, 'Jonas Brandt');
+        expect(mechanic.find('[data-slot="search-select-unavailable"]').text()).toBe('Unavailable');
     });
 });

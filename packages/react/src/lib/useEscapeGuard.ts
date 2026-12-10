@@ -56,6 +56,7 @@ export function useEscapeGuard(
             if (!active || event.isComposing || event.keyCode === 229) return;
             event.preventDefault();
             held.current = true;
+            holdEscape();
             latest.current(event);
         }
         function onKeyUp(event: KeyboardEvent): void {
@@ -68,4 +69,42 @@ export function useEscapeGuard(
             window.removeEventListener('keyup', onKeyUp, { capture: true });
         };
     }, [ref, active]);
+}
+
+/**
+ * A HELD ESCAPE CLOSES ONE LAYER. The press the guard takes arms `holdEscape()`: while the key stays
+ * down its repeats go to whatever has focus then (the trigger, the input, outside the element), and
+ * every one is cancelled and stopped from the window's capture phase until the key comes up (or the
+ * window loses focus, which loses the `keyup` too). A fresh press is never swallowed: it ends the
+ * hold. One hold at a time. The Vue package keeps the same rule in `lib/escapeHold.ts`.
+ */
+let release: (() => void) | null = null;
+
+/** Swallows the repeats of the Escape that is down now, until it comes up. */
+export function holdEscape(): void {
+    release?.();
+    if (typeof window === 'undefined') return;
+    const onKeydown = (event: KeyboardEvent): void => {
+        if (event.key !== 'Escape') return;
+        if (!event.repeat) {
+            // A fresh press: the key came up without a `keyup` reaching the window.
+            release?.();
+            return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    };
+    const onKeyup = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape') release?.();
+    };
+    const onBlur = (): void => release?.();
+    window.addEventListener('keydown', onKeydown, { capture: true });
+    window.addEventListener('keyup', onKeyup, { capture: true });
+    window.addEventListener('blur', onBlur);
+    release = () => {
+        window.removeEventListener('keydown', onKeydown, { capture: true });
+        window.removeEventListener('keyup', onKeyup, { capture: true });
+        window.removeEventListener('blur', onBlur);
+        release = null;
+    };
 }

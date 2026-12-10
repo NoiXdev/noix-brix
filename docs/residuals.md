@@ -3705,6 +3705,16 @@ slot in a family another stream was editing at the time, so it waits for that st
   drawer's close button and the tabs' menu button are `Button`s and its rows `menu-item`s, which are
   reached; the menu dot on the larger touch button is unseen. Recorded, not built. **Owner:** the
   touch follow-up, before the axis is called complete.
+- **`search-select`'s marks, `colour-picker`'s well, `date-time-picker`'s zone and the new
+  `time-zone-select`** (stage 3, merged after the axis): the trigger (48px) and the option rows are
+  the search select's, already reached, and the zone select is a search select, so its trigger and
+  rows take the touch size too. What keeps its normal size under `touch`: the colour dot (10px) and
+  the mark glyph (16px, `search-select-mark`), which centre on a 20px line and sit about 3px high in
+  an 18px-type row; the trigger's hint (`search-select-trigger-hint`, 11px) and the unavailable tag
+  (`search-select-unavailable`); the colour picker's well (20px, a `type="color"` input with no
+  slot of its own, **under 24px** as a target); and the date-time picker's zone
+  (`date-time-zone`, 12.5px type in a 48px box). Recorded, not built. **Owner:** the touch
+  follow-up, before the axis is called complete.
 - **The select's and the menu's panels** are reached through their rows' own slots, so only
   while the attribute is on an ancestor of the portal target (the document root); set on a
   subtree, a portalled panel keeps its normal rows. That is the axis's shape, not a slot gap.
@@ -4463,7 +4473,8 @@ never read as saying anything about the scripts.
 - **The tabs menu is not walked.** It draws only below `md` and the contrast walk runs at the pane's
   width, so no open state is declared for it on either page; its rows' hints and tick are unread.
 - **A fourth `--primary-on-wash` on `--accent-tint` site.** The untoned count inside the tabs menu
-  button (underline variant) is that pairing on the outline button's fill; CLAUDE.md names three.
+  button (underline variant) is that pairing on the outline button's fill; CLAUDE.md names it
+  with the other three, and the gate still cannot measure kingfisher dark's tint.
 - **The wrapped strip's underline at each row's foot** is true by construction and seen in no
   browser; "wraps instead of scrolling" asserts class names only, and pill + menu has no case.
 - **Vue draws the bar for the first client frame** of an `overflow="menu"` Tabs on a phone (the
@@ -4476,3 +4487,91 @@ never read as saying anything about the scripts.
 - **An empty component description passes `api:check`**, which only compares the data with the
   source. A guard would fail today on React `FrameSidebar` as well, whose description is empty, so
   it was not added in the tabs fix round.
+
+## SearchSelect: the mark, the unavailable value and the tree additions
+
+- **A held Escape closes one layer, by a hold that ends on `keyup`.** The press that closes the
+  list arms a window capture listener that cancels and stops every Escape repeat until the key's
+  `keyup` or the window's `blur`; a fresh press ends the hold too. Escape is therefore a dead key
+  for the repeats of that one press, on purpose, whatever has focus. A system that sends no
+  `keyup` after a hold (focus leaving for another window keeps the `blur`) is not known; jsdom
+  dispatches the events, no browser was used. `SearchSelect`, `MultiSelect` and the tag input,
+  in both packages, take the rule from one helper each.
+- **The new trigger parts do not take the touch size.** Main's `control-size.css` sets option rows
+  to 18px type and 11px block padding; the dot's `mt-[5px]` and the glyph's `mt-0.5` centre on a
+  20px line, so both sit about 3px high there, and the trigger's 11px hint and the unavailable tag
+  keep their size in a 48px trigger. Recorded under "Touch size: the parts it does not reach";
+  the rule belongs beside the reach suite.
+- **The clear button's room is logical on the new parts only** (`me-6`); the label's `pr-6`, the
+  clear button's `right-8` and the label's `text-left` are BASE's and stay physical.
+- **A glyph from the slot is the caller's to colour.** In a row it takes the description's inks; a
+  glyph that names its own colour is not measured against the row's washes.
+- **The colour dot is decoration** (`ring-foreground/15`, the swatch's recorded edge). A caller's
+  `colour` is not measured; the label carries the meaning.
+- **`update:open` / `onOpenChange` reports, does not control**: there is no `open` prop, a Vue
+  `v-model:open` follows the list without opening it (and writes no attribute), and an unmount
+  while open sends no `false`. Whether the event stays as public API is the owner's.
+- **Not looked at in a browser**, and the `?dev` instrument was not run on the new demos.
+
+## ColourPicker: mixing a colour
+
+- **The system picker was not opened in any browser.** jsdom has no picker: the suites dispatch the
+  native `input` and `change` events. What keeps the panel open is the engines' rule, by reading:
+  both dismiss on a pointer press outside and on a `focusin` outside, and a window losing its focus
+  to a system dialog sends neither. The suites pin that rule (a `focusout` to nothing and a window
+  `blur` leave the panel open, a `focusin` outside closes it), not a browser. A system that sends
+  `change` while its picker is still open (it differs from one system to the next) closes the
+  panel at the first movement, because `change` goes through `pick`.
+- **`#000001` is the one colour that cannot be mixed from an empty field**, the near-black the well
+  holds then; it is not one a person picks by eye.
+- **The well does not take the touch size.** It stays 20px under `control-size.css`; recorded under
+  "Touch size: the parts it does not reach".
+- **The React well listens for the native `change` itself**, because React's `onChange` fires on
+  every `input`. A picker that reports no `change` (some systems close without one) emits nothing.
+- **The hex field now ignores an Enter an input method composes with**, with or without `mixable`.
+
+## TimeZoneSelect
+
+- **The device's zone is the runtime's.** There is no server-safe answer: a page rendered on a
+  server would read the server's zone, which is why nothing here promises server rendering.
+- **The offsets are read when the list opens** (or for `now`). The closed trigger's offset is read
+  at mount or at the last opening and never refreshes on its own, and a list left open across a
+  change of summer time shows the old offsets until it is opened again. An offset is kept per zone
+  and quarter hour, and only for a quarter that reads the same at both ends, so a change at a half
+  or a quarter hour (St John's, Lord Howe) is read on the instant's side of it.
+- **The first opening builds every row**: about two formatters per zone (one per zone, one per zone
+  and language), several hundred in all; later openings in the same quarter hour and language build
+  none. Measured in Node 24 (ICU 79.1, RSS with a forced collection): the first full list costs
+  about 36 MB. Unbounded, each further language added about 15 MB, never released (483 MB after 30).
+  The caches now keep two languages (their formatters and up to four lists each, the least recently
+  used language going whole), 1024 zones and 10,000 offsets: 105-115 MB after 10, 20 and 30
+  languages, 186-338 MB over three more rounds of 30, which is the allocator not handing memory back
+  rather than growth (the cache sizes are pinned). A third language costs about 40 ms to build again.
+- **The language is resolved by the date families' rule, written out.** The day a date defaults
+  provider carries a locale, `dateDefaults` has to move out of the date-picker door directory so the
+  zone select can read it (spec 9.2); until then nothing public sets one and the two agree.
+- **Two spellings of one zone** are matched by the runtime's canonical id and a map of eight pairs;
+  an alias outside the map on an engine that keeps the spelling it is given (`US/Eastern`) is shown
+  unavailable. Parked: localised city names (a German reader's "Moskau" finds nothing), `Etc/GMT±n`
+  labelled against its own POSIX sign, `UTC` shown with both its name and "UTC+00:00", a search
+  for "5:30" without a sign, generic names matched only with their diacritics.
+- **Generic names are the runtime's** (`longGeneric`), so two browsers can name a zone differently;
+  where `Intl` has none the row has no description.
+- **Every zone the runtime knows is several hundred rows**; nothing virtualises the list.
+- **Not looked at in a browser**, and the `?dev` instrument was not run on the new pages.
+
+## DateTimePicker: the zone in the box
+
+- **"The reader's zone" is the runtime's, compared by zone**, through core's `sameTimeZone`: two
+  spellings of one zone are the reader's own. An alias outside core's map, on an engine that keeps
+  the spelling it is given, still reads as foreign.
+- **`DateField` takes an `adornment`** (a Vue slot, a React prop) for it; the date family's own
+  pickers pass none. The shared directory is touched by that one addition.
+- **The city is the zone id's last segment**, in English; there is no translated city name.
+- **The container threshold was not looked at in a browser**, nor was the `?dev` instrument run on
+  the new demo. The fix wave moved the container off the field (a shrink-to-fit field with
+  inline-size containment sizes to nothing) onto a part inside the zone; the zone takes at most 30%
+  of the box and shrinks to its city, with a 5.4rem floor (the city's threshold), so `UTC` takes
+  5.4rem. That painted result is unseen too (jsdom pins the classes only), and so are a field in a
+  table cell and one in a `w-fit` popover panel, where the zone adds its city's
+  width (a percentage cap does not bind while the box sizes itself).

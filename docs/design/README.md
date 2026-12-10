@@ -4642,3 +4642,145 @@ from the moment a check starts, the success state's while the ended dialog holds
 success state needs the application to keep the phase `active` and pass `signedInAgain`; the
 monitor's `reauthenticated()` does both, and the monitor clears `signedInAgain` when the phase
 leaves `active`, so a later warning and "Stay" do not open the success state again.
+
+## SearchSelect: a mark, an unavailable value and the tree additions (`stage-3d-additions.html`, "SearchSelect")
+
+Shipped in both packages on the family `search-select`, every part opt-in. An option's `colour`
+draws a 10px round dot with the colour swatch's `ring-1 ring-foreground/15` edge before the label,
+in the row and in the closed trigger; the `option-mark` slot (Vue, `{ option, place }`) and
+`renderMark(option, place)` (React) draw a 16px glyph in the same two places, in the description's
+inks in a row and the field's adornment ink (`--muted-foreground`) in the trigger. Given both, the
+slot wins; a slot that draws nothing for an option falls back to the option's colour dot, or to
+no mark without one. A mark is `aria-hidden`.
+
+`selectedUnavailable` (variant A) draws a kept value no option holds in italic, with a tag in the
+badge's neutral tone (`BADGE_SHAPE`, `stateToneClasses.neutral`) before the clear button, reading
+`unavailableLabel` or the new key `selectUnavailable`. The tag never truncates; the value does.
+
+The planner's two calls are built with the review's additions: the hover switch of the
+description and hint to `--foreground` is pinned by a suite case in both packages; a flat match
+draws its ancestors (everything to the last " / ") in the description's inks and its last segment
+in the row's; the indent stops at four steps, and a deeper row keeps the fourth and starts with a
+muted, `aria-hidden` "… / ". Two props the page does not draw by name arrive for the time zone
+select: `hintLabel` on an option (the hint's words in `aria-describedby`) and `hintInTrigger` (the
+chosen option's hint in the trigger, 11px, muted, `tabular-nums`, before the clear button).
+
+**Where it departs from the mockup.**
+
+- **The tag's weight is 600**, as the mockup draws it over the badge's own 700 (`font-semibold`
+  after `BADGE_SHAPE`, which tailwind-merge resolves).
+- **A row with a mark and a hint** keeps the mark's 9px gap between all three parts, where the
+  mockup's hint adds 12px of its own padding; one gap per row keeps one class string.
+- **Holding Escape closes one layer**: the press that closes the list arms a hold, and every
+  repeat of that key, wherever focus has gone (the trigger), is cancelled and stopped in the
+  window's capture phase until its `keyup`; the next fresh press is the surrounding layer's. A key
+  an input method composes with chooses, moves and closes nothing. The rule is one helper per
+  package (`lib/escapeHold.ts` in Vue, `lib/useEscapeGuard.ts` in React) and `MultiSelect` and
+  the tag input take it too. Both are behaviour rather than look; `components/heldEscape.test.*`
+  drives the real sequence (press, three repeats, the key up, a press) inside a `Dialog` and a
+  `PopoverPanel`, for all three families, in both packages.
+- **An invalid trigger under keyboard focus draws the focus ring**, as the standing rule says, and
+  keeps its destructive edge: the trigger restates `ring-2 ring-ring` one variant deeper
+  (`aria-invalid:focus-visible:`, and a `dark:` twin for the dark halo), as the radio group and the
+  multi select box do. That adds three classes to the shipped trigger string for every consumer,
+  invalid or not; `SearchSelect.base.test.*` pins BASE's markup with exactly that difference, and
+  `components/fieldBoxCascade.test.*` resolves the trigger in both rule orders and both modes.
+  `TimeZoneSelect` inherits it. An owner item.
+- **The list says when it opens and closes** (`update:open` in Vue, `onOpenChange` in React,
+  once each), which the time zone select needs to drop its search; it draws nothing.
+
+Without the new props the family draws exactly the markup it drew before (the Vue trigger leaves no
+comment node for the parts it does not draw), except for the restated focus ring above and in the two
+round-one tree cases the additions change by design (a row deeper than four levels, a flat match
+whose path has ancestors), which no release has carried: `SearchSelect.base.test.*` pins that
+markup, taken from the component before the change.
+
+## ColourPicker: mix your own (`stage-3d-additions.html`, "ColourPicker")
+
+Variant B, opt-in (`mixable`, `false` by default, OD5). The custom row's 16px dot becomes the
+system's own colour picker: a native `input type="color"` filling a 20px well with the swatch's
+`ring-1 ring-foreground/15` edge, a 1px `--border` rule, then the hex field. The well is named by
+the new key `colourPickerMix` ("Mix your own", de "Selbst mischen") and is a tab stop before the
+hex field. Mixing writes the hex field (the native `input`), and the system picker closing emits
+once (the native `change`) through the typed hex's path, in `hexCase`, which closes the panel as an
+Enter in the hex field does. Typing a hex sets the well. The well's focus ring is the recipe's,
+outset on a `--background` gap (the custom row is `bg-background`), drawn behind
+`has-[input:focus-visible]:` as the multi select box draws its own, so a press that opens the system
+picker draws none.
+
+**Where it departs from the mockup.**
+
+- **The well holds a near-black (`#000001`) while the hex field is empty or invalid**, because the
+  native input cannot be empty and a picker closed on the colour it opened with reports nothing:
+  holding black would leave black the one colour that cannot be mixed from an empty field. The hex
+  field, not the well, says what is held.
+- **No new contract entry**, as the mockup says: the well's edge is the swatch's recorded
+  decoration (1.40 1.46 1.37 1.50 1.36 1.48 against the row's `--background`).
+
+Without `mixable` the panel draws exactly the markup it drew before: `ColourPicker.base.test.*`
+pins it, taken from the component before the change.
+
+## TimeZoneSelect (`stage-3d-additions.html`, "TimeZoneSelect")
+
+Shipped in both packages as the family `time-zone-select` (`TimeZoneSelect`), in the barrel, with
+variant A. It draws nothing of its own: it is `SearchSelect` with groups, a description, a hint,
+`hintLabel` and `hintInTrigger`, filtered through `serverFilter` by core's `matchTimeZone`. A row
+is the city, the zone's generic name in the reader's language and the offset now ("UTC+01:00",
+U+2212 west of Greenwich), described as "Central European Time, currently UTC+01:00". The device's
+zone heads the list under "On this device". The trigger shows the city and the offset. Core adds
+`zoneLabel`, `zoneRegion`, `zoneOffset`, `deviceTimeZone`, `allTimeZones`, `timeZoneOptions`,
+`matchTimeZone`, `sameTimeZone` and `listedTimeZone`.
+
+Two ids are one zone when they canonicalise to one id (the runtime's own, read through a short map
+of the eight spellings engines disagree on, `Asia/Kolkata` and `Asia/Calcutta` among them): a
+stored id the list spells the other way is that row, chosen, never rewritten by reading it, and a
+new choice emits the id as listed. The list always holds `UTC` (V8's lists no form of it), so its
+"Other" group has a row. `''` is no zone. A closed field reads only its chosen zone; the whole list
+is built on the first opening and kept per language and hour, with one formatter per zone and
+language, and the search is dropped when the list closes.
+
+**Where it departs from the mockup.**
+
+- **Regions follow the page**: the device group, then the device's own region, then Europe and
+  America in the page's order, then the others alphabetically and "Other" last. A Berlin device
+  reads Europe then America, as drawn; a New York device reads America then Europe. Inside a region
+  the rows are ordered by offset, then by city, as the mockup's Europe group is.
+- **An offset typed without minutes finds every offset of that hour** (`+5` finds UTC+05:00 and
+  UTC+05:30).
+- **The language is the date families' rule** (spec 9.2): the prop, else the document's `lang`,
+  through `resolveDateLocale`, German for a tag `Intl` refuses; one rule for all five families.
+  The family writes the rule out rather than importing the date-picker directory, which is behind
+  a door (`pnpm proof` fails a barrel that reaches it), so a later default the date families'
+  seam sets does not reach the zone select.
+- **An unknown stored zone** is the search select's unavailable value: the id in italic with the
+  neutral tag.
+
+## DateTimePicker: the zone in the box (`stage-3d-additions.html`, "M6")
+
+Shipped in both packages with variant A and `showTimeZone?: 'auto' | 'always' | 'never'`, default
+`'auto'` (OD9): the box names the zone after the value when it is not the reader's own, in
+`--muted-foreground` at 12.5px, `aria-hidden`, with no tab stop. The input is described with "Times
+in Helsinki, UTC+02:00" (`dateTimeZone`), joined after a caller's `aria-describedby` and before an
+error's. The offset is read at the committed value, else now, so summer time is in it. `'always'`
+with no `timeZone` names the device's zone; a wall time and a zone the runtime refuses name none.
+
+**Where it departs from the mockup.**
+
+- **A narrow box shows the offset alone** ("UTC+2", the hour without `:00`). The zone takes at most
+  30% of the box (`max-w-[30%] shrink-0`, end-aligned) and is as wide as its content below that: one
+  grid track sized by an invisible copy of the city with a `5.4rem` floor, so a short zone (`UTC`)
+  takes 5.4rem, not 30%. A part filling that track is the container the city and the offset query:
+  the city from `@[5.4rem]` up, which is 30% of the 18rem box the mockup's city first fits in, and
+  it truncates. Neither the field nor the zone is a container: inline-size containment on anything
+  sized by its content (a table cell, a `w-fit` panel, the zone itself) sizes it to nothing.
+- **The zone's label truncates before the value does**: its share is capped, and the value keeps
+  the other 70% less the buttons. The mockup drew no box narrow enough to choose.
+- **"The reader's zone" is compared by zone, not by id** (`sameTimeZone`): `Asia/Kolkata` on a
+  device that reports `Asia/Calcutta` is the reader's own and names nothing.
+- **Contract.** The light ground is bare, so the plain `--muted-foreground` entries on the page and
+  on a card hold it (4.73 at worst). Two new pairs, dark only, read the dark ground, a 30%
+  `--input` wash: 7.04 6.95 7.23 over the page and 6.14 6.46 6.65 over a card (kingfisher,
+  graphite, noix), the gate's own figures; the mockup's 6.23 for kingfisher over a card is 6.14.
+
+A field whose zone is the reader's, or that has none, draws exactly the markup it drew before:
+`DateTimePicker.base.test.*` pins it, taken from the component before the change.

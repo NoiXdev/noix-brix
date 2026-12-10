@@ -153,6 +153,7 @@
   "entryPlaceholder": "Find an entry…",
   "typePlaceholder": "Choose a type…",
   "selectPlaceholder": "Select…",
+  "selectUnavailable": "Unavailable",
   "timePickerHour": "Hour",
   "timePickerMinute": "Minute",
   "timePickerChoose": "Choose a time",

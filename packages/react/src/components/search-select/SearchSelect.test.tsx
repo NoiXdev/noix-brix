@@ -1383,4 +1383,317 @@ describe('SearchSelect', () => {
             expect(trigger().textContent).toBe('Ines Kowalski');
         });
     });
+
+    describe('a mark, an unavailable value and the trigger hint', () => {
+        const statuses: SearchSelectOption[] = [
+            { value: 'bench', label: 'On the bench', colour: 'var(--primary)' },
+            { value: 'parts', label: 'Waiting for parts', colour: '#d97706' },
+            { value: 'ready', label: 'Ready for pick-up' },
+        ];
+        const optionRow = (value: string): HTMLElement =>
+            screen.getByTestId(`search-select-option-${value}`);
+        const markIn = (el: Element): HTMLElement | null =>
+            el.querySelector<HTMLElement>('[data-slot="search-select-mark"]');
+
+        it('draws a colour dot before the label in the row and in the trigger, hidden', () => {
+            setup({ value: 'parts', options: statuses });
+            const inTrigger = markIn(trigger())!;
+            expect(inTrigger.style.backgroundColor).toBe('rgb(217, 119, 6)');
+            expect(inTrigger.getAttribute('aria-hidden')).toBe('true');
+            expect([...inTrigger.classList]).toEqual(
+                expect.arrayContaining([
+                    'size-2.5',
+                    'rounded-full',
+                    'ring-1',
+                    'ring-foreground/15',
+                ]),
+            );
+            expect(inTrigger.nextElementSibling?.textContent).toBe('Waiting for parts');
+            open();
+            const dot = markIn(optionRow('parts'))!;
+            expect(dot.getAttribute('style')).toContain('background-color');
+            expect(dot.getAttribute('aria-hidden')).toBe('true');
+            expect([...optionRow('parts').classList]).toEqual(
+                expect.arrayContaining(['flex', 'items-start', 'gap-[9px]']),
+            );
+            expect(optionRow('parts').textContent).toBe('Waiting for parts');
+            expect(markIn(optionRow('ready'))).toBeNull();
+            expect(optionRow('ready').classList).not.toContain('gap-[9px]');
+        });
+
+        it('draws renderMark for the rows and the trigger, and it wins', () => {
+            const places: string[] = [];
+            setup({
+                value: 'parts',
+                options: statuses,
+                renderMark: (option, place) => {
+                    places.push(`${option.value}:${place}`);
+                    return option.value === 'ready' ? null : (
+                        <svg data-testid={`glyph-${option.value}`} />
+                    );
+                },
+            });
+            const inTrigger = markIn(trigger())!;
+            expect(inTrigger.querySelector('[data-testid="glyph-parts"]')).not.toBeNull();
+            expect(inTrigger.getAttribute('style')).toBeNull();
+            expect([...inTrigger.classList]).toEqual(
+                expect.arrayContaining(['shrink-0', 'text-muted-foreground']),
+            );
+            expect(places).toContain('parts:trigger');
+            open();
+            expect(places).toContain('bench:row');
+            const marks = optionRow('parts').querySelectorAll('[data-slot="search-select-mark"]');
+            expect(marks).toHaveLength(1);
+            expect(marks[0]!.getAttribute('aria-hidden')).toBe('true');
+            expect(marks[0]!.getAttribute('style')).toBeNull();
+            expect([...marks[0]!.classList]).toEqual(
+                expect.arrayContaining([
+                    'text-muted-foreground',
+                    'group-hover/option:text-foreground',
+                    'group-aria-selected/option:text-foreground',
+                    'group-data-active/option:text-accent-foreground',
+                ]),
+            );
+            expect(markIn(optionRow('ready'))).toBeNull();
+        });
+
+        it('marks a kept value as unavailable, in italic with a neutral tag before the clear button', () => {
+            setup({
+                value: 'jonas',
+                selectedLabel: 'Jonas Brandt',
+                selectedUnavailable: true,
+            });
+            const value = trigger().querySelector('span')!;
+            expect(value.textContent).toBe('Jonas Brandt');
+            expect([...value.classList]).toEqual(expect.arrayContaining(['italic', 'truncate']));
+            expect(value.classList).not.toContain('pr-6');
+            const tag = trigger().querySelector('[data-slot="search-select-unavailable"]')!;
+            expect(tag.textContent).toBe('Unavailable');
+            expect([...tag.classList]).toEqual(
+                expect.arrayContaining(['bg-muted', 'text-foreground', 'shrink-0', 'mr-6']),
+            );
+            expect(tag.classList).not.toContain('truncate');
+            expect(trigger().textContent).toBe('Jonas BrandtUnavailable');
+        });
+
+        it('names the tag from unavailableLabel or the contract, and leaves a held value alone', () => {
+            const own = setup({
+                value: 'jonas',
+                selectedLabel: 'Jonas Brandt',
+                selectedUnavailable: true,
+                unavailableLabel: 'Left the workshop',
+            });
+            expect(
+                own.container.querySelector('[data-slot="search-select-unavailable"]')!.textContent,
+            ).toBe('Left the workshop');
+            cleanup();
+            const german = render(
+                <UiLabelsProvider labels={{ selectUnavailable: 'Nicht verfügbar' }}>
+                    <SearchSelect
+                        value="jonas"
+                        options={options}
+                        selectedLabel="Jonas Brandt"
+                        selectedUnavailable
+                    />
+                </UiLabelsProvider>,
+            );
+            expect(
+                german.container.querySelector('[data-slot="search-select-unavailable"]')!
+                    .textContent,
+            ).toBe('Nicht verfügbar');
+            cleanup();
+            const held = setup({ value: 2, selectedUnavailable: true });
+            expect(
+                held.container.querySelector('[data-slot="search-select-unavailable"]'),
+            ).toBeNull();
+            expect(trigger().querySelector('span')!.classList).not.toContain('italic');
+        });
+
+        it('switches the description and the hint to --foreground on a hovered row', () => {
+            setup({
+                options: [
+                    { value: 'p', label: 'Disc rotor', description: 'Six-bolt', hint: 'DR-160' },
+                ],
+            });
+            open();
+            for (const slot of ['search-select-description', 'search-select-hint']) {
+                expect(document.querySelector(`[data-slot="${slot}"]`)!.classList).toContain(
+                    'group-hover/option:text-foreground',
+                );
+            }
+            expect(optionRow('p').classList).toContain('group/option');
+        });
+
+        it("draws a match's ancestors in the description's ink and its last segment in the row's", () => {
+            setup({
+                options: [
+                    {
+                        value: 'db',
+                        label: 'Drawer B',
+                        depth: 2,
+                        path: 'Workshop / Bench 2 / Drawer B',
+                    },
+                    { value: 'sr', label: 'Drawer room', depth: 0, path: 'Drawer room' },
+                ],
+            });
+            open();
+            type('drawer');
+            const ancestors = optionRow('db').querySelector('[data-slot="search-select-path"]')!;
+            expect(ancestors.textContent).toBe('Workshop / Bench 2 / ');
+            expect([...ancestors.classList]).toEqual(
+                expect.arrayContaining([
+                    'text-muted-foreground',
+                    'group-hover/option:text-foreground',
+                    'group-aria-selected/option:text-foreground',
+                    'group-data-active/option:text-accent-foreground',
+                ]),
+            );
+            expect(optionRow('db').classList).toContain('group/option');
+            expect(optionRow('db').textContent).toBe('Workshop / Bench 2 / Drawer B');
+            expect(optionRow('db').getAttribute('aria-label')).toBe(
+                'Workshop / Bench 2 / Drawer B',
+            );
+            expect(optionRow('sr').querySelector('[data-slot="search-select-path"]')).toBeNull();
+            expect(optionRow('sr').textContent).toBe('Drawer room');
+        });
+
+        it('stops the indent at four steps and starts a deeper row with a hidden marker', () => {
+            const deep = 'Workshop / Bench 2 / Drawer A / Box / Tray / Bag';
+            setup({
+                options: [
+                    {
+                        value: 'd4',
+                        label: 'Tray',
+                        depth: 4,
+                        path: 'Workshop / Bench 2 / Drawer A / Box / Tray',
+                    },
+                    { value: 'd6', label: 'Bag', depth: 6, path: deep },
+                ],
+            });
+            open();
+            expect(optionRow('d6').getAttribute('style')).toContain('padding-inline-start: 4.5rem');
+            expect(optionRow('d4').getAttribute('style')).toContain('padding-inline-start: 4.5rem');
+            const marker = optionRow('d6').querySelector('[data-slot="search-select-deeper"]')!;
+            expect(marker.getAttribute('aria-hidden')).toBe('true');
+            expect(marker.textContent).toBe('… / ');
+            expect(marker.classList).toContain('text-muted-foreground');
+            expect(optionRow('d6').getAttribute('aria-label')).toBe(deep);
+            expect(optionRow('d4').querySelector('[data-slot="search-select-deeper"]')).toBeNull();
+            type('bag');
+            expect(optionRow('d6').querySelector('[data-slot="search-select-deeper"]')).toBeNull();
+        });
+
+        it("describes a row by hintLabel in the hint's place, while the row shows the hint", () => {
+            setup({
+                options: [
+                    {
+                        value: 'Europe/Berlin',
+                        label: 'Berlin',
+                        description: 'Central European Time',
+                        hint: 'UTC+01:00',
+                        hintLabel: 'currently UTC+01:00',
+                    },
+                ],
+            });
+            open();
+            const row = screen.getByRole('option');
+            expect(row.querySelector('[data-slot="search-select-hint"]')!.textContent).toBe(
+                'UTC+01:00',
+            );
+            const described = row
+                .getAttribute('aria-describedby')!
+                .split(' ')
+                .map((id) => document.getElementById(id)!.textContent!.trim());
+            expect(described).toEqual(['Central European Time', 'currently UTC+01:00']);
+        });
+
+        it("draws the chosen option's hint in the trigger with hintInTrigger, before the clear button", () => {
+            const zones: SearchSelectOption[] = [
+                { value: 'b', label: 'Berlin', hint: 'UTC+01:00' },
+            ];
+            const on = setup({ value: 'b', options: zones, hintInTrigger: true });
+            const hint = trigger().querySelector('[data-slot="search-select-trigger-hint"]')!;
+            expect(hint.textContent).toBe('UTC+01:00');
+            expect([...hint.classList]).toEqual(
+                expect.arrayContaining([
+                    'shrink-0',
+                    'text-[11px]',
+                    'text-muted-foreground',
+                    'tabular-nums',
+                    'mr-6',
+                ]),
+            );
+            expect(trigger().querySelector('span')!.classList).not.toContain('pr-6');
+            on.unmount();
+            const off = setup({ value: 'b', options: zones });
+            expect(
+                off.container.querySelector('[data-slot="search-select-trigger-hint"]'),
+            ).toBeNull();
+            off.unmount();
+            const empty = setup({ value: null, options: zones, hintInTrigger: true });
+            expect(
+                empty.container.querySelector('[data-slot="search-select-trigger-hint"]'),
+            ).toBeNull();
+        });
+
+        it("keeps a consumer's ref: an object, a function, and one that returns a cleanup", () => {
+            const object = createRef<HTMLButtonElement>();
+            const fn = vi.fn();
+            const view = setup({ ref: object });
+            expect(object.current).toBe(trigger());
+            view.unmount();
+            expect(object.current).toBeNull();
+            const second = setup({ ref: fn });
+            expect(fn).toHaveBeenLastCalledWith(trigger());
+            second.unmount();
+            expect(fn).toHaveBeenLastCalledWith(null);
+            const cleanupFn = vi.fn();
+            const withCleanup = vi.fn(() => cleanupFn);
+            const third = setup({ ref: withCleanup });
+            expect(withCleanup).toHaveBeenCalledWith(trigger());
+            third.unmount();
+            expect(cleanupFn).toHaveBeenCalledTimes(1);
+            expect(withCleanup).not.toHaveBeenCalledWith(null);
+        });
+    });
+
+    describe('a held key and a composition', () => {
+        it('chooses and moves nothing while an input method composes', () => {
+            const { onValueChange } = setup();
+            open();
+            key('ArrowDown');
+            fireEvent.keyDown(search(), { key: 'ArrowDown', isComposing: true });
+            fireEvent.keyDown(search(), { key: 'ArrowDown', keyCode: 229 });
+            expect(document.querySelector('[data-active]')!.textContent).toBe('Ines Kowalski');
+            fireEvent.keyDown(search(), { key: 'Enter', isComposing: true });
+            fireEvent.keyDown(search(), { key: 'Enter', keyCode: 229 });
+            fireEvent.keyDown(search(), { key: 'Escape', isComposing: true });
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(hasSearch()).toBe(true);
+        });
+
+        it('closes on the first Escape only, and swallows the ones a held key repeats', () => {
+            setup();
+            open();
+            const repeated = new KeyboardEvent('keydown', {
+                key: 'Escape',
+                repeat: true,
+                bubbles: true,
+                cancelable: true,
+            });
+            act(() => {
+                search().dispatchEvent(repeated);
+            });
+            expect(repeated.defaultPrevented).toBe(true);
+            expect(hasSearch()).toBe(true);
+            key('Escape');
+            expect(hasSearch()).toBe(false);
+        });
+
+        it('does not open again from an arrow key a held key repeats', () => {
+            setup();
+            fireEvent.keyDown(trigger(), { key: 'ArrowDown', repeat: true });
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+        });
+    });
 });
