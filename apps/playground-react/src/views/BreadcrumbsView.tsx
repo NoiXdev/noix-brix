@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Badge, Breadcrumbs, Card, FormField, Input } from '@noix-dev/brix-react';
+import { Badge, Breadcrumbs, Card, FormField, Input, LinkDoorProvider } from '@noix-dev/brix-react';
 import type { BreadcrumbItem } from '@noix-dev/brix-react';
+import { BENCH_LINK_DOOR } from '../components/BenchLink';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { followRow, hrefFor } from '../lib/navigation';
@@ -33,6 +34,14 @@ const longLabel: BreadcrumbItem[] = [
 ];
 
 const single: BreadcrumbItem[] = [{ label: 'Workshop' }];
+
+// The same trail through a link door, whose component takes the destination in `href` and puts
+// the base in itself, so these paths carry none.
+const doorTrail: BreadcrumbItem[] = [
+    { label: 'Workshop', to: '/breadcrumbs' },
+    { label: 'Parts shelf', to: '/breadcrumbs' },
+    { label: 'Brake pads' },
+];
 
 /**
  * The folded menu is drawn only while it is open and is portalled to `document.body`, so without
@@ -120,6 +129,22 @@ export function BreadcrumbsView() {
                     >
                         <div className="border-border rounded-lg border px-4 py-2">
                             <Breadcrumbs items={trail} onNavigate={followRow} separator="/" />
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Through a link door"
+                        note="`LinkDoorProvider` hands every link to the application's own link
+                      component, here a stand-in whose address prop is `href`. The crumbs are drawn
+                      by that component, in the same look, and need no `onNavigate`."
+                    >
+                        <div
+                            className="border-border rounded-lg border px-4 py-2"
+                            data-testid="bc-door"
+                        >
+                            <LinkDoorProvider door={BENCH_LINK_DOOR}>
+                                <Breadcrumbs items={doorTrail} />
+                            </LinkDoorProvider>
                         </div>
                     </DemoBlock>
                 </>

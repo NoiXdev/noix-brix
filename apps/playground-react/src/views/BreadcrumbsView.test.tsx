@@ -26,6 +26,7 @@ describe('the breadcrumbs page', () => {
         // the page names a family the facts file knows.
         const text = container.textContent ?? '';
         expect(text).toContain('The full trail in a top bar');
+        expect(text).toContain('Through a link door');
         expect(text).toContain('Folded, cut, one level and narrow');
         expect(text).toContain("Above a record form's title");
         expect(text).toContain('Usage');
@@ -41,5 +42,12 @@ describe('the breadcrumbs page', () => {
         expect(
             folded.querySelector('[data-slot="breadcrumbs-more"]')!.getAttribute('aria-label'),
         ).toBe('More levels: 2');
+    });
+
+    it('draws the door demo through the stand-in link component', () => {
+        const { container } = render(<BreadcrumbsView />);
+        const links = [...container.querySelectorAll('[data-testid="bc-door"] [data-bench-link]')];
+        expect(links.map((link) => link.textContent)).toEqual(['Workshop', 'Parts shelf']);
+        expect(links[0]!.getAttribute('href')?.endsWith('/breadcrumbs')).toBe(true);
     });
 });

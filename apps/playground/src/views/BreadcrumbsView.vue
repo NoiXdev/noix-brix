@@ -2,6 +2,7 @@
 import { Badge, Breadcrumbs, Card, Input, FormField } from '@noix-dev/brix-vue';
 import type { BreadcrumbItem } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
+import BenchLinkDoor from '../components/BenchLinkDoor.vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
@@ -26,6 +27,13 @@ const longLabel: BreadcrumbItem[] = [
 ];
 
 const single: BreadcrumbItem[] = [{ label: 'Workshop' }];
+
+// The same trail through a link door, whose component takes the destination in `href`.
+const doorTrail: BreadcrumbItem[] = [
+    { label: 'Workshop', to: HERE },
+    { label: 'Parts shelf', to: HERE },
+    { label: 'Brake pads' },
+];
 
 const jobTitle = ref('Front suspension service');
 
@@ -113,6 +121,19 @@ const openStates: OpenState[] = [
                     <Breadcrumbs :items="trail">
                         <template #separator>/</template>
                     </Breadcrumbs>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Through a link door"
+                note="`provideLinkDoor` (or the `createLinkDoor` plugin) hands every link to the
+                      application's own link component, here a stand-in whose address prop is
+                      `href`. The crumbs are drawn by that component, in the same look."
+            >
+                <div class="border-border rounded-lg border px-4 py-2" data-testid="bc-door">
+                    <BenchLinkDoor>
+                        <Breadcrumbs :items="doorTrail" />
+                    </BenchLinkDoor>
                 </div>
             </DemoBlock>
         </template>
