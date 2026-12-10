@@ -106,18 +106,9 @@ describe('the catalogue', () => {
     });
 });
 
+// That the list counts the same families as the catalogue needs the real route table, so it is
+// asked in `routes.test.ts`, which loads that table at the top of the file.
 describe('the ported pages list', () => {
-    test('counts the same families as the catalogue does', async () => {
-        // Fails if `portedPaths.ts` and `routes.ts` disagree on which routes are families.
-        // The real route table is loaded here, so the fixture above is put aside.
-        vi.doUnmock('./routes');
-        vi.resetModules();
-        const { portedFamilyCount } = await import('./portedPaths');
-        const { portedCount } = await import('./catalogue');
-        expect(portedFamilyCount).toBe(portedCount);
-        expect(portedFamilyCount).toBeGreaterThan(0);
-    });
-
     test('imports nothing, so the Vue playground can compile it', () => {
         // A view import, a re-export or a dynamic import would pull JSX into the Vue application's build.
         const source = readFileSync(resolve(__dirname, 'portedPaths.ts'), 'utf8');

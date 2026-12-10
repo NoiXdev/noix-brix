@@ -589,15 +589,25 @@ describe('JsonViewer toolbar', () => {
             expect(summary(wrapper)).toBe('');
         });
 
-        it('says when it stopped at the result limit', async () => {
+        // The one case that draws a thousand lines. jsdom finds a node's place among its siblings
+        // by walking them, and the lines are inserted before the list's end anchor and removed one
+        // by one, so drawing and removing a thousand of them is quadratic there: measured, 3.5 s
+        // to draw the results and 2.7 s to unmount them unloaded, 11.6 s for the case with the
+        // React suite running beside it, and over 30 s with both playgrounds' suites as well. The
+        // document starts folded, so the lines it drew first are not removed again (1.4 s more),
+        // and the case unmounts its own wrapper, so the teardown falls under the case's timeout and
+        // not under the 10 s of a hook, which `--testTimeout` does not lift.
+        it('says when it stopped at the result limit', { timeout: 60_000 }, async () => {
             const stock = { parts: Array.from({ length: 1005 }, (_, i) => `P-${i}`) };
-            const wrapper = render({ value: stock, filterable: true });
+            const wrapper = render({ value: stock, filterable: true, initiallyCollapsed: 1 });
             await typed(wrapper, '.parts[]');
             expect(wrapper.get('[data-slot="json-viewer-notice"]').text()).toBe(
                 'Only the first 1000 results are shown.',
             );
             // The count is capped as the search's is, never a plain figure beside the notice.
             expect(summary(wrapper)).toBe('1000+ results');
+            mounted.splice(mounted.indexOf(wrapper), 1);
+            wrapper.unmount();
         });
 
         it('counts every match of a select over more items than the result limit', async () => {

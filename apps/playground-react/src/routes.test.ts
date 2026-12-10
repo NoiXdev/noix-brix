@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { portedCount } from './catalogue';
 import facts from './facts.generated.json';
-import { portedPages } from './portedPaths';
+import { portedFamilyCount, portedPages } from './portedPaths';
 import { routes } from './routes';
 
 /**
@@ -54,5 +55,15 @@ describe('the route table', () => {
         expect(portedPages).toEqual(
             routes.map(({ path, family }) => (family === undefined ? { path } : { path, family })),
         );
+    });
+
+    test('counts the same families in the ported pages list as the catalogue does', () => {
+        // Fails if `portedPaths.ts` and `routes.ts` disagree on which routes are families. It
+        // stands here, and not in the catalogue's suite, because it needs the real route table,
+        // which imports every view: loaded at the top of a file it is collected before any case,
+        // where the catalogue's suite, which mocks the table, loaded it inside the case (3.8 s
+        // unloaded, against the 5 s a case has).
+        expect(portedFamilyCount).toBe(portedCount);
+        expect(portedFamilyCount).toBeGreaterThan(0);
     });
 });

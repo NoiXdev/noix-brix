@@ -580,6 +580,22 @@ parse slice runs out`, in both suites). Not reproduced under 16 busy loops besid
 runs of each, before or after, which is why that case exists. A `RichEditor` case has also been
 seen to fail and recover without being diagnosed at all.
 
+The Vue `CodeEditor` suite's first case, "hands the mark its role rather than a resolved colour",
+failed again with "the editor never rendered its content element", and that one is diagnosed and
+fixed too. `flush` polls 50 zero-delay ticks, enough for a library already loaded and not for the
+first, cold dynamic import of it: reproduced on 2026-12-10 by running the Vue and the React suites
+at once, where it failed after 141 ms. Both suites now load the modules the component imports in a
+`beforeAll`, so the first case's import resolves from the module cache. In the same run the Vue
+`JsonViewer` case "says when it stopped at the result limit" failed in the same run (11.6 s) and
+fails alone under the default 5 s too: jsdom finds a node's place among its siblings by walking
+them, so drawing and removing a thousand sibling lines is quadratic there (3.5 s and 2.7 s
+unloaded; the removal ran in `afterEach`, under a hook's 10 s, which `--testTimeout` does not
+lift). The case now starts the document folded, unmounts its own wrapper and carries an explicit
+60 s timeout with that measurement: with both playgrounds' suites running beside it as well it took
+over 30 s. The React twin takes 1.4 s unloaded and timed out at 5 s in that run, so it carries the
+same timeout. Neither is fast under load: the cost is a thousand drawn lines, which only a
+windowed result list (see "JsonViewer" below) would take away.
+
 Under the load of a full `pnpm test`, the owner-decisions plan saw these fail once each and pass
 on the next run, with no cause established for any of them: the React `IconPicker` suite; in
 `packages/react/src/components/address-field/AddressField.test.tsx`, "Escape and a press outside
@@ -589,7 +605,10 @@ by name, and drives each open and shut", and the case of the same name in
 `ColourPickerView.test.tsx` beside it; the React playground's `IconPickerView.test.tsx`; and the
 Vue `CodeEditor` suite again (the colour case, fixed above). In a later full run under load,
 `apps/playground-react`'s `src/catalogue.test.ts` ("counts the same families as the catalogue
-does") timed out once at 5,112 ms and passed on the rerun. The suites named by file only were not recorded case by case. Treat
+does") timed out once at 5,112 ms and passed on the rerun; diagnosed on 2026-12-10, it loaded the
+real route table, which imports every view, inside the case (3.8 s unloaded), and now stands in
+`routes.test.ts`, which loads that table at the top of the file. The Vue playground's catalogue
+suite was named as flaky too; it takes 0.3 s, imports no view, and no cause was found. The suites named by file only were not recorded case by case. Treat
 a single red among them as a known hazard and rerun, and record the case if one recurs.
 
 **Repair:** for the cases above, catch each under a repeated run before guessing.

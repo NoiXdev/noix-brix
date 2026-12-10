@@ -597,7 +597,9 @@ describe('JsonViewer toolbar', () => {
             expect(summary(root)).toBe('');
         });
 
-        it('says when it stopped at the result limit', () => {
+        // The one case that draws a thousand lines: 1.4 s unloaded, and over the 5 s a case has
+        // with the Vue suite and the React playground's running beside it (measured 2026-12-10).
+        it('says when it stopped at the result limit', { timeout: 60_000 }, () => {
             const stock = { parts: Array.from({ length: 1005 }, (_, i) => `P-${i}`) };
             const { root } = view({ value: stock, filterable: true });
             type(root, '.parts[]');

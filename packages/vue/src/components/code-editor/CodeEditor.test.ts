@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, defineComponent, h, ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import CodeEditor from './CodeEditor.vue';
@@ -67,6 +67,22 @@ function mountEditor(props: InstanceType<typeof CodeEditor>['$props']): ReturnTy
     mounted.push(wrapper);
     return wrapper;
 }
+
+/**
+ * The modules the component imports when it mounts, loaded once before any case. `flush` polls a
+ * bounded number of ticks, which is time enough for a module already loaded and not for the first,
+ * cold import of the library: under a full run's load the first case to mount an editor ran out of
+ * ticks before the import arrived (141 ms, "the editor never rendered its content element").
+ * Loaded here, the first case's import resolves from the module cache as every later one does.
+ */
+beforeAll(async () => {
+    await Promise.all([
+        import('codemirror'),
+        import('@codemirror/state'),
+        import('@codemirror/view'),
+        import('./syntaxTheme'),
+    ]);
+});
 
 /**
  * The library is imported dynamically inside `onMounted`, so the view exists a few microtasks

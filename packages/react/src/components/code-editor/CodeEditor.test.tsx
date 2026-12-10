@@ -7,7 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ComponentProps, StrictMode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeEditor } from './CodeEditor';
 
 /**
@@ -91,6 +91,23 @@ function mountEditor(props: Props): {
         unmount: view.unmount,
     };
 }
+
+/**
+ * The modules the component imports when it mounts, loaded once before any case. `flush` polls a
+ * bounded number of ticks, which is time enough for a module already loaded and not for the first,
+ * cold import of the library: under a full run's load the Vue suite's first case to mount an editor
+ * ran out of ticks before the import arrived (141 ms, "the editor never rendered its content
+ * element"), and this suite has the same shape. Loaded here, the first case's import resolves from
+ * the module cache as every later one does.
+ */
+beforeAll(async () => {
+    await Promise.all([
+        import('codemirror'),
+        import('@codemirror/state'),
+        import('@codemirror/view'),
+        import('./syntaxTheme'),
+    ]);
+});
 
 /**
  * The library is imported dynamically inside the effect, so the view exists a few microtasks
