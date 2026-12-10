@@ -176,14 +176,14 @@ describe('SwitchField', () => {
             const wrapper = mountField({ description: 'Sent once.' });
             const row = wrapper.get('[data-slot="switch-field"]');
             expect(row.attributes('data-side')).toBe('end');
-            expect(row.classes()).toEqual(SWITCH_FIELD_ROW_END.split(' '));
+            expect(row.classes()).toEqual([...SWITCH_FIELD_ROW_END.split(' '), 'cursor-pointer']);
             wrapper.unmount();
         });
 
         it('draws the settings row with side end', () => {
             const wrapper = mountField({ side: 'end', description: 'Sent once.' });
             const row = wrapper.get('[data-slot="switch-field"]');
-            expect(row.classes()).toEqual(SWITCH_FIELD_ROW_END.split(' '));
+            expect(row.classes()).toEqual([...SWITCH_FIELD_ROW_END.split(' '), 'cursor-pointer']);
             expect(row.element.lastElementChild).toBe(control(wrapper).element);
             expect(control(wrapper).classes()).toEqual(
                 expect.arrayContaining(SWITCH_FIELD_CONTROL_END.split(' ')),
@@ -229,7 +229,19 @@ describe('SwitchField', () => {
                 disabledReason: 'Always on for warranty jobs.',
             });
             expect(wrapper.get('label').classes()).toContain('opacity-50');
-            expect(control(wrapper).classes()).toContain('opacity-50');
+            // The fade is on the track's colour and the thumb, never on the button that draws
+            // the focus ring, so a keyboard user lands on a ring at full strength.
+            expect(control(wrapper).classes()).not.toContain('opacity-50');
+            expect(control(wrapper).classes()).toEqual(
+                expect.arrayContaining([
+                    'bg-muted-foreground/50',
+                    'data-[state=checked]:bg-primary/50',
+                    '*:opacity-50',
+                    'focus-visible:ring-2',
+                    'focus-visible:ring-ring',
+                ]),
+            );
+            expect(control(wrapper).classes()).not.toContain('bg-muted-foreground');
             const reason = wrapper.get('[data-slot="switch-field-reason"]');
             expect(reason.classes()).toEqual(SWITCH_FIELD_REASON_END.split(' '));
             expect(reason.classes()).not.toContain('opacity-50');
@@ -258,6 +270,72 @@ describe('SwitchField', () => {
             await control(wrapper).trigger('click');
             expect(wrapper.emitted('update:modelValue')).toEqual([[true]]);
             wrapper.unmount();
+        });
+
+        it('draws a label-less row as a bare switch', () => {
+            const wrapper = mountField(
+                { label: undefined, modelValue: true },
+                { 'aria-label': 'Put rush jobs first' },
+            );
+            const row = wrapper.get('[data-slot="switch-field"]');
+            expect(row.classes()).toEqual(['inline-flex']);
+            expect(
+                control(wrapper)
+                    .classes()
+                    .filter((c) => c.startsWith('col-')),
+            ).toEqual([]);
+            expect(
+                control(wrapper)
+                    .classes()
+                    .filter((c) => c.startsWith('row-')),
+            ).toEqual([]);
+            wrapper.unmount();
+            const described = mountField(
+                { label: undefined, description: 'Rush jobs go first.' },
+                { 'aria-label': 'Put rush jobs first' },
+            );
+            expect(described.get('[data-slot="switch-field"]').classes()).toEqual(
+                SWITCH_FIELD_ROW_END.split(' '),
+            );
+            described.unmount();
+        });
+
+        it('lets a reason win over disabled: focusable, inert, described', async () => {
+            const wrapper = mountField({
+                disabled: true,
+                disabledReason: 'Always on for warranty jobs.',
+                modelValue: true,
+            });
+            const sw = control(wrapper);
+            expect(sw.attributes('disabled')).toBeUndefined();
+            expect(sw.attributes('aria-disabled')).toBe('true');
+            (sw.element as HTMLButtonElement).focus();
+            expect(document.activeElement).toBe(sw.element);
+            await sw.trigger('keydown', { key: ' ' });
+            await sw.trigger('keydown', { key: 'Enter' });
+            await sw.trigger('click');
+            await wrapper.get('label').trigger('click');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(sw.attributes('aria-checked')).toBe('true');
+            expect(descriptionOf(wrapper)).toBe('Always on for warranty jobs.');
+            expect(sw.classes()).not.toContain('opacity-50');
+            wrapper.unmount();
+            const plain = mountField({ disabled: true });
+            expect(control(plain).attributes('disabled')).toBeDefined();
+            plain.unmount();
+        });
+
+        it('draws the settings row with the pointer, and a disabled one without', () => {
+            const row = (props: Record<string, unknown>) => {
+                const wrapper = mountField(props);
+                const classes = wrapper.get('[data-slot="switch-field"]').classes();
+                wrapper.unmount();
+                return classes;
+            };
+            expect(row({})).toContain('cursor-pointer');
+            expect(row({ disabled: true })).toContain('cursor-not-allowed');
+            expect(row({ disabledReason: 'Always on.' })).toContain('cursor-not-allowed');
+            expect(row({ disabled: true })).not.toContain('cursor-pointer');
         });
 
         it('warns without a name', () => {

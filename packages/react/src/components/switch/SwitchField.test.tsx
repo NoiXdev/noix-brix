@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -222,14 +222,20 @@ describe('SwitchField', () => {
                 <SwitchField label="Text the customer" description="Sent once." />,
             );
             expect(row(container).getAttribute('data-side')).toBe('end');
-            expect(classes(row(container))).toEqual(SWITCH_FIELD_ROW_END.split(' '));
+            expect(classes(row(container))).toEqual([
+                ...SWITCH_FIELD_ROW_END.split(' '),
+                'cursor-pointer',
+            ]);
         });
 
         it('draws the settings row with side end', () => {
             const { container } = render(
                 <SwitchField side="end" label="Text the customer" description="Sent once." />,
             );
-            expect(classes(row(container))).toEqual(SWITCH_FIELD_ROW_END.split(' '));
+            expect(classes(row(container))).toEqual([
+                ...SWITCH_FIELD_ROW_END.split(' '),
+                'cursor-pointer',
+            ]);
             expect(row(container).lastElementChild).toBe(control());
             expect(classes(control())).toEqual(
                 expect.arrayContaining(SWITCH_FIELD_CONTROL_END.split(' ')),
@@ -281,7 +287,19 @@ describe('SwitchField', () => {
                 />,
             );
             expect(classes(container.querySelector('label')!)).toContain('opacity-50');
-            expect(classes(control())).toContain('opacity-50');
+            // The fade is on the track's colour and the thumb, never on the button that draws
+            // the focus ring, so a keyboard user lands on a ring at full strength.
+            expect(classes(control())).not.toContain('opacity-50');
+            expect(classes(control())).toEqual(
+                expect.arrayContaining([
+                    'bg-muted-foreground/50',
+                    'data-[state=checked]:bg-primary/50',
+                    '*:opacity-50',
+                    'focus-visible:ring-2',
+                    'focus-visible:ring-ring',
+                ]),
+            );
+            expect(classes(control())).not.toContain('bg-muted-foreground');
             const reason = container.querySelector('[data-slot="switch-field-reason"]')!;
             expect(classes(reason)).toEqual(SWITCH_FIELD_REASON_END.split(' '));
             expect(classes(description(container))).not.toContain('opacity-50');
@@ -314,6 +332,64 @@ describe('SwitchField', () => {
             expect(onValueChange).not.toHaveBeenCalled();
             fireEvent.click(control());
             expect(onValueChange.mock.calls).toEqual([[true]]);
+        });
+
+        it('draws a label-less row as a bare switch', () => {
+            const { container } = render(<SwitchField aria-label="Put rush jobs first" value />);
+            expect(classes(row(container))).toEqual(['inline-flex']);
+            expect(classes(control()).filter((c) => /^(col|row)-/.test(c))).toEqual([]);
+            cleanup();
+            const described = render(
+                <SwitchField aria-label="Put rush jobs first" description="Rush jobs go first." />,
+            );
+            expect(classes(row(described.container))).toEqual(SWITCH_FIELD_ROW_END.split(' '));
+        });
+
+        it('lets a reason win over disabled: focusable, inert, described', () => {
+            const onValueChange = vi.fn();
+            render(
+                <SwitchField
+                    label="Add the safety check to every job"
+                    disabled
+                    disabledReason="Always on for warranty jobs."
+                    value
+                    onValueChange={onValueChange}
+                />,
+            );
+            const sw = control() as HTMLButtonElement;
+            expect(sw.disabled).toBe(false);
+            expect(sw.getAttribute('aria-disabled')).toBe('true');
+            sw.focus();
+            expect(document.activeElement).toBe(sw);
+            fireEvent.keyDown(sw, { key: ' ' });
+            fireEvent.keyDown(sw, { key: 'Enter' });
+            fireEvent.click(sw);
+            fireEvent.click(screen.getByText('Add the safety check to every job'));
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(sw.getAttribute('aria-checked')).toBe('true');
+            expect(
+                screen.getByRole('switch', { description: 'Always on for warranty jobs.' }),
+            ).toBe(sw);
+            expect(classes(sw)).not.toContain('opacity-50');
+            cleanup();
+            render(<SwitchField label="Text the customer" disabled />);
+            expect((control() as HTMLButtonElement).disabled).toBe(true);
+        });
+
+        it('draws the settings row with the pointer, and a disabled one without', () => {
+            const rowOf = (element: ReactElement) => {
+                const { container, unmount } = render(element);
+                const list = classes(row(container));
+                unmount();
+                return list;
+            };
+            expect(rowOf(<SwitchField label="Text the customer" />)).toContain('cursor-pointer');
+            const off = rowOf(<SwitchField label="Text the customer" disabled />);
+            expect(off).toContain('cursor-not-allowed');
+            expect(off).not.toContain('cursor-pointer');
+            expect(
+                rowOf(<SwitchField label="Text the customer" disabledReason="Always on." />),
+            ).toContain('cursor-not-allowed');
         });
 
         it('warns without a name', () => {

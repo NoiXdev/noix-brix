@@ -42,5 +42,20 @@ export const SWITCH_FIELD_REASON = 'col-start-2 text-[12.5px] text-muted-foregro
 /** The reason in the settings row. */
 export const SWITCH_FIELD_REASON_END = 'col-start-1 text-[12.5px] text-muted-foreground';
 
-/** The switch of a row disabled with a reason, which is not natively disabled: the recipe's fade. */
-export const SWITCH_FIELD_FADED = 'cursor-not-allowed opacity-50';
+/**
+ * The switch of a row disabled with a reason, which is not natively disabled and stays
+ * focusable. The fade is the recipe's half, put on the track's colour and on the thumb rather
+ * than on the button as `opacity-50`, because the button draws the focus ring, and a halved ring
+ * is no indicator (CLAUDE.md, "Focus"): a keyboard user lands here to hear the reason.
+ */
+export const SWITCH_FIELD_FADED =
+    'cursor-not-allowed bg-muted-foreground/50 data-[state=checked]:bg-primary/50 *:opacity-50';
+
+/** A settings row with a label: a press anywhere on it toggles, as the page's pointer says. */
+export const SWITCH_FIELD_ROW_PRESS = 'cursor-pointer';
+
+/** A disabled settings row, with or without a reason. */
+export const SWITCH_FIELD_ROW_DISABLED = 'cursor-not-allowed';
+
+/** A row with no visible label, no description and no reason: the switch alone, no row. */
+export const SWITCH_FIELD_BARE = 'inline-flex';

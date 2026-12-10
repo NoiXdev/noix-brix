@@ -5,6 +5,7 @@ import { useControllableState } from '../../lib/useControllableState';
 import { Switch } from './Switch';
 import type { SwitchProps } from './Switch';
 import {
+    SWITCH_FIELD_BARE,
     SWITCH_FIELD_CONTROL_END,
     SWITCH_FIELD_DESCRIPTION,
     SWITCH_FIELD_DESCRIPTION_END,
@@ -15,7 +16,9 @@ import {
     SWITCH_FIELD_REASON,
     SWITCH_FIELD_REASON_END,
     SWITCH_FIELD_ROW,
+    SWITCH_FIELD_ROW_DISABLED,
     SWITCH_FIELD_ROW_END,
+    SWITCH_FIELD_ROW_PRESS,
     SWITCH_FIELD_SMALL,
 } from './switchClasses';
 
@@ -48,15 +51,18 @@ export type SwitchFieldProps = Omit<SwitchProps, 'className' | 'style'> & {
  * `aria-describedby`, joined after one a consumer passes, and a press on it toggles too.
  * Disabled, nothing toggles and the label fades. The keyboard is the switch's.
  *
- * `disabledReason` disables the row and says why: the switch is not `disabled` but
- * `aria-disabled="true"`, so it stays focusable and its description, which carries the reason,
- * is still read; every press is ignored, the label and the switch fade (`opacity-50`), and the
- * reason is drawn as a line after the description at full strength and joined to
- * `aria-describedby`.
+ * `disabledReason` disables the row and says why, and wins over `disabled` given beside it: the
+ * switch is not natively `disabled` but `aria-disabled="true"`, so it stays focusable and its
+ * description, which carries the reason, is still read; every press and key is ignored, the label
+ * fades (`opacity-50`) and the switch fades by its track's colour and its thumb, never by the
+ * button's own opacity, so its focus ring stays at full strength. The reason is drawn as a line
+ * after the description at full strength and joined to `aria-describedby`. `disabled` alone is
+ * the native, unfocusable state.
  *
  * `label` is optional for a switch named another way: with `aria-label` or `aria-labelledby`
  * (both land on the switch) the row draws no label and has no row press, so only the switch
- * toggles. A development build logs an error for a row with no name at all, and a warning for
+ * toggles; with no description and no reason either, it is the switch alone (`inline-flex`, no
+ * grid, no padding), for a card header's trailing slot. A development build logs an error for a row with no name at all, and a warning for
  * one with both `label` and `aria-label`, which are exclusive.
  *
  * `value`, `defaultValue` and `onValueChange` hold the state, as on `Switch`; left out, the row
@@ -87,6 +93,19 @@ export function SwitchField({
     const reasonId = useId();
     const switchId = id ?? fallbackId;
     const end = side !== 'start';
+    // A switch named another way, with nothing beside it: drawn as the switch alone.
+    const bare = !label && !description && !disabledReason;
+    const off = disabled || Boolean(disabledReason);
+    const rowClass = bare
+        ? cn(SWITCH_FIELD_BARE, className)
+        : !end
+          ? cn(SWITCH_FIELD_ROW, className)
+          : cn(
+                SWITCH_FIELD_ROW_END,
+                label && !off && SWITCH_FIELD_ROW_PRESS,
+                off && SWITCH_FIELD_ROW_DISABLED,
+                className,
+            );
     const describedBy =
         [
             consumerDescribedBy,
@@ -150,7 +169,8 @@ export function SwitchField({
         onValueChange: (next: boolean) => {
             if (!disabledReason) setModel(next);
         },
-        disabled,
+        // A reason wins over `disabled`: the switch stays focusable to say it.
+        disabled: disabled && !disabledReason,
         size,
         'aria-describedby': describedBy,
         ...(disabledReason ? { 'aria-disabled': true } : {}),
@@ -161,7 +181,7 @@ export function SwitchField({
         <div
             data-slot="switch-field"
             data-side={end ? 'end' : 'start'}
-            className={cn(end ? SWITCH_FIELD_ROW_END : SWITCH_FIELD_ROW, className)}
+            className={rowClass}
             style={style}
             onClick={onRowClick}
         >
@@ -209,7 +229,7 @@ export function SwitchField({
                 <Switch
                     {...switchProps}
                     className={cn(
-                        SWITCH_FIELD_CONTROL_END,
+                        !bare && SWITCH_FIELD_CONTROL_END,
                         size === 'sm' && SWITCH_FIELD_SMALL,
                         disabledReason && SWITCH_FIELD_FADED,
                     )}

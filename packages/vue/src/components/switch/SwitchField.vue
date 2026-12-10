@@ -7,6 +7,7 @@ import type { Listener } from '../../lib/consumerFirst';
 import { latchedModel } from '../../lib/latchedModel';
 import Switch from './Switch.vue';
 import {
+    SWITCH_FIELD_BARE,
     SWITCH_FIELD_CONTROL_END,
     SWITCH_FIELD_DESCRIPTION,
     SWITCH_FIELD_DESCRIPTION_END,
@@ -17,7 +18,9 @@ import {
     SWITCH_FIELD_REASON,
     SWITCH_FIELD_REASON_END,
     SWITCH_FIELD_ROW,
+    SWITCH_FIELD_ROW_DISABLED,
     SWITCH_FIELD_ROW_END,
+    SWITCH_FIELD_ROW_PRESS,
     SWITCH_FIELD_SMALL,
 } from './switchClasses';
 
@@ -34,15 +37,18 @@ defineOptions({ inheritAttrs: false });
  * `aria-describedby`, joined after one a consumer passes, and a press on it toggles too.
  * Disabled, nothing toggles and the label fades. The keyboard is the switch's.
  *
- * `disabledReason` disables the row and says why: the switch is not `disabled` but
- * `aria-disabled="true"`, so it stays focusable and its description, which carries the reason,
- * is still read; every press is ignored, the label and the switch fade (`opacity-50`), and the
- * reason is drawn as a line after the description at full strength and joined to
- * `aria-describedby`.
+ * `disabledReason` disables the row and says why, and wins over `disabled` given beside it: the
+ * switch is not natively `disabled` but `aria-disabled="true"`, so it stays focusable and its
+ * description, which carries the reason, is still read; every press and key is ignored, the label
+ * fades (`opacity-50`) and the switch fades by its track's colour and its thumb, never by the
+ * button's own opacity, so its focus ring stays at full strength. The reason is drawn as a line
+ * after the description at full strength and joined to `aria-describedby`. `disabled` alone is
+ * the native, unfocusable state.
  *
  * `label` is optional for a switch named another way: with `aria-label` or `aria-labelledby`
  * (both land on the switch) the row draws no label and has no row press, so only the switch
- * toggles. A development build logs an error for a row with no name at all, and a warning for
+ * toggles; with no description and no reason either, it is the switch alone (`inline-flex`, no
+ * grid, no padding), for a card header's trailing slot. A development build logs an error for a row with no name at all, and a warning for
  * one with both `label` and `aria-label`, which are exclusive.
  *
  * Without `modelValue` the row keeps its own state, starting off. `class` and `style` land on
@@ -97,6 +103,20 @@ const descriptionId = useId();
 const reasonId = useId();
 const switchId = computed(() => props.id ?? fallbackId);
 const end = computed(() => props.side !== 'start');
+/** A switch named another way, with nothing beside it: drawn as the switch alone. */
+const bare = computed(() => !props.label && !props.description && !props.disabledReason);
+
+const rowClass = computed(() => {
+    if (bare.value) return cn(SWITCH_FIELD_BARE, props.class);
+    if (!end.value) return cn(SWITCH_FIELD_ROW, props.class);
+    const off = props.disabled || Boolean(props.disabledReason);
+    return cn(
+        SWITCH_FIELD_ROW_END,
+        props.label && !off && SWITCH_FIELD_ROW_PRESS,
+        off && SWITCH_FIELD_ROW_DISABLED,
+        props.class,
+    );
+});
 
 /**
  * The row holds the value and hands it to the switch controlled, so that a press on a row
@@ -179,7 +199,7 @@ const rowAttrs = () => consumerFirst({}, { onClick: onRowClick as Listener });
         v-bind="rowAttrs()"
         data-slot="switch-field"
         :data-side="end ? 'end' : 'start'"
-        :class="cn(end ? SWITCH_FIELD_ROW_END : SWITCH_FIELD_ROW, props.class)"
+        :class="rowClass"
         :style="attrs.style as HTMLAttributes['style']"
     >
         <Switch
@@ -187,7 +207,7 @@ const rowAttrs = () => consumerFirst({}, { onClick: onRowClick as Listener });
             v-bind="switchAttrs"
             :id="switchId"
             :model-value="model.current.value"
-            :disabled="props.disabled"
+            :disabled="props.disabled && !props.disabledReason"
             :size="props.size"
             :class="
                 cn(
@@ -229,11 +249,11 @@ const rowAttrs = () => consumerFirst({}, { onClick: onRowClick as Listener });
             v-bind="switchAttrs"
             :id="switchId"
             :model-value="model.current.value"
-            :disabled="props.disabled"
+            :disabled="props.disabled && !props.disabledReason"
             :size="props.size"
             :class="
                 cn(
-                    SWITCH_FIELD_CONTROL_END,
+                    !bare && SWITCH_FIELD_CONTROL_END,
                     props.size === 'sm' && SWITCH_FIELD_SMALL,
                     props.disabledReason && SWITCH_FIELD_FADED,
                 )
