@@ -258,11 +258,11 @@ const LogRow = memo(function LogRow({
  * Following: while `follow` is true the view keeps to the tail. Scrolling away from it, PageUp,
  * ArrowUp or Home in the log, or walking the search asks for `false`; End, Follow and the Jump to
  * latest pill ask for `true`. Whether the reader scrolled away is read from the position, at each
- * scroll event and at each append: the view is away when it is more than 4px from the tail and not
- * where the family last put it, so the order of an append and a scroll event does not matter. A
- * log mounted without layout (a hidden panel) follows once it has one. Mounted paused, it counts
- * "N new" from the lines it was given. Other props land on the root, so a consumer's handlers sit
- * around the toolbar's controls and the log's own scroll and key handlers.
+ * scroll event and at each append before its lines are drawn: the view is away when it is more than
+ * 4px from the tail and not where the family last put it, so the order of an append and a scroll
+ * event does not matter. A log mounted without layout (a hidden panel) follows once it has one.
+ * Mounted paused, it counts "N new" from the lines it was given. Other props land on the root, so a
+ * consumer's handlers sit around the toolbar's controls and the log's own scroll and key handlers.
  *
  * Text: ANSI codes are decoded only with `ansi`; any other escape sequence and every control
  * character but tab is removed, a line feed inside a line is drawn as `↵`, and a colour ends with
@@ -310,6 +310,17 @@ export function LogViewer({
     // The length a pause found at an append counts its new lines from.
     const [pauseFrom, setPauseFrom] = useState<number | undefined>(undefined);
 
+    // Whether the reader has scrolled away from the tail: more than 4px from it, and not where the
+    // family last put the view. A log with no layout has no position to read.
+    const readerLeft = () => {
+        const el = scroller.current;
+        if (!el || el.clientHeight === 0) return false;
+        return (
+            Math.abs(el.scrollTop - placed.current) > 1 &&
+            el.scrollHeight - el.clientHeight - el.scrollTop > 4
+        );
+    };
+
     // State derived from props, set during render: a pause counts the lines that follow it, and a
     // shorter array, or one whose previous last entry changed, starts over.
     const [seenFollow, setSeenFollow] = useState(follow);
@@ -318,11 +329,22 @@ export function LogViewer({
         if (!follow) setPausedAt(pauseFrom ?? lines.length);
         setPauseFrom(undefined);
     }
-    const [seen, setSeen] = useState({ array: lines, length: lines.length, last: lines.at(-1) });
+    const [seen, setSeen] = useState({
+        array: lines,
+        length: lines.length,
+        last: lines.at(-1),
+        left: false,
+    });
     if (seen.array !== lines || seen.length !== lines.length) {
         const reset =
             lines.length < seen.length || (seen.length > 0 && lines[seen.length - 1] !== seen.last);
-        setSeen({ array: lines, length: lines.length, last: lines.at(-1) });
+        // Whether the reader had left, read from the position BEFORE the new lines commit, as the
+        // Vue family's pre-flush watcher reads it: after the commit the view is always more than
+        // 4px from the new tail, so a reader just off it, or a view the browser clamped when the
+        // viewport grew, would read as gone.
+        // eslint-disable-next-line react-hooks/refs -- a read of the laid-out page before the commit, which no effect can make
+        const left = !reset && follow && readerLeft();
+        setSeen({ array: lines, length: lines.length, last: lines.at(-1), left });
         if (reset) {
             // A query that still hits the new lines keeps a current hit, so the count is true.
             setCurrent(query !== '' && search && searchOf(lines, ansi, query).length > 0 ? 0 : -1);
@@ -390,17 +412,6 @@ export function LogViewer({
         measure();
     };
 
-    // Whether the reader has scrolled away from the tail: more than 4px from it, and not where the
-    // family last put the view. A log with no layout has no position to read.
-    const readerLeft = () => {
-        const el = scroller.current;
-        if (!el || el.clientHeight === 0) return false;
-        return (
-            Math.abs(el.scrollTop - placed.current) > 1 &&
-            el.scrollHeight - el.clientHeight - el.scrollTop > 4
-        );
-    };
-
     const toTail = () => {
         const el = scroller.current;
         if (el) place(el.scrollHeight - el.clientHeight);
@@ -424,7 +435,7 @@ export function LogViewer({
             (before.length > 0 && lines[before.length - 1] !== before.last);
         const grew = lines.length !== before.length && !over;
         drawn.current = { length: lines.length, last: lines.at(-1) };
-        if (follow && grew && readerLeft()) {
+        if (follow && grew && seen.left) {
             // The reader scrolled away before this append and its scroll event is not here yet.
             setPauseFrom(before.length);
             askFollow(false);

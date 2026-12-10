@@ -86,11 +86,11 @@ import {
  * Following: while `follow` is true the view keeps to the tail. Scrolling away from it, PageUp,
  * ArrowUp or Home in the log, or walking the search asks for `false`; End, Follow and the Jump to
  * latest pill ask for `true`. Whether the reader scrolled away is read from the position, at each
- * scroll event and at each append: the view is away when it is more than 4px from the tail and not
- * where the family last put it, so the order of an append and a scroll event does not matter. A
- * log mounted without layout (a hidden panel) follows once it has one. Mounted paused, it counts
- * "N new" from the lines it was given. Consumer listeners land on the root; the toolbar's controls
- * and the log's own scroll and key listeners sit inside it.
+ * scroll event and at each append before its lines are drawn: the view is away when it is more than
+ * 4px from the tail and not where the family last put it, so the order of an append and a scroll
+ * event does not matter. A log mounted without layout (a hidden panel) follows once it has one.
+ * Mounted paused, it counts "N new" from the lines it was given. Consumer listeners land on the
+ * root; the toolbar's controls and the log's own scroll and key listeners sit inside it.
  *
  * Text: ANSI codes are decoded only with `ansi`; any other escape sequence and every control
  * character but tab is removed, a line feed inside a line is drawn as `↵`, and a colour ends with

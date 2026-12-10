@@ -237,6 +237,79 @@ describe('LogViewer', () => {
             expect(onFollowChange.mock.calls).toEqual([[false]]);
         });
 
+        /**
+         * A box that lays out like a browser: 20px a drawn line, a viewport that can change, and a
+         * position clamped to the content. Its height is the DOM's, so it grows at the commit.
+         */
+        function laidOut(el: HTMLElement) {
+            let top = 0;
+            let client = 100;
+            const height = () => 20 * el.querySelectorAll('[data-slot="log-viewer-line"]').length;
+            const clamp = (value: number) => Math.max(0, Math.min(value, height() - client));
+            Object.defineProperty(el, 'scrollHeight', { configurable: true, get: height });
+            Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => client });
+            Object.defineProperty(el, 'scrollTop', {
+                configurable: true,
+                get: () => top,
+                set: (value: number) => (top = clamp(value)),
+            });
+            return {
+                resize(next: number) {
+                    client = next;
+                    top = clamp(top);
+                },
+            };
+        }
+        const numbered = (n: number) => Array.from({ length: n }, (_, i) => `Shelf row ${i + 1}`);
+
+        it('snaps a reader 2 to 4px off the tail back at an append, as Vue does', () => {
+            for (const off of [2, 3, 4]) {
+                const onFollowChange = vi.fn();
+                const { container, rerender } = view({ lines: numbered(20), onFollowChange });
+                const scroller = log(container);
+                laidOut(scroller);
+                rerender({ lines: numbered(21) });
+                expect(scroller.scrollTop).toBe(320);
+                scroller.scrollTop = 320 - off;
+                fireEvent.scroll(scroller);
+                rerender({ lines: numbered(22) });
+                expect(onFollowChange).not.toHaveBeenCalled();
+                expect(scroller.scrollTop).toBe(340);
+                cleanup();
+            }
+        });
+
+        it('keeps following at an append after the viewport grew', () => {
+            let resized: () => void = () => {};
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    constructor(callback: () => void) {
+                        resized = callback;
+                    }
+                    observe() {}
+                    disconnect() {}
+                },
+            );
+            const onFollowChange = vi.fn();
+            const { container, rerender } = view({ lines: numbered(20), onFollowChange });
+            const scroller = log(container);
+            const box = laidOut(scroller);
+            rerender({ lines: numbered(21) });
+            expect(scroller.scrollTop).toBe(320);
+            // A taller window: the browser clamps the position and fires a scroll event.
+            box.resize(150);
+            act(() => resized());
+            fireEvent.scroll(scroller);
+            expect(scroller.scrollTop).toBe(270);
+            rerender({ lines: numbered(22) });
+            expect(onFollowChange).not.toHaveBeenCalled();
+            expect(scroller.scrollTop).toBe(290);
+            rerender({ lines: numbered(23) });
+            expect(onFollowChange).not.toHaveBeenCalled();
+            expect(scroller.scrollTop).toBe(310);
+        });
+
         it('counts the new lines from the ones it was mounted with, when paused', () => {
             const { container, rerender } = view({ follow: false });
             const scroller = log(container);
