@@ -4872,9 +4872,6 @@ never read as saying anything about the scripts.
   across the table's own renders, and state read inside the caller's function (a `disabled`, an
   emptied list, a label from a ref) then never reached an open menu, because only the child that
   draws the slot re-rendered. Both packages pin those three cases.
-- **The React row's focus handler reads `event.currentTarget` inside a `setLastFocused`
-  updater** (`DataTable.tsx`, the body row's `onFocus`), which throws on `row.parentElement` when
-  the updater runs after the event; it is at the base and is left for its own change.
 - **`aria-haspopup="menu"` is new on a focusable row with a menu**, so a table that already
   passed `rowActions` and `rowActivatable` (or tree rows) renders that one attribute more; the
   shipped pins in `DataTable.tree.test.*` were updated for it and for nothing else.

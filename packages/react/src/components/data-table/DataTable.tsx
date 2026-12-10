@@ -1645,14 +1645,18 @@ export function DataTable<T>({
                                                             }
                                                             onFocus={(event) => {
                                                                 if (rowsFocusable) {
+                                                                    // Read before the updater: it may
+                                                                    // run in the render, after React
+                                                                    // has cleared `currentTarget`.
+                                                                    const element =
+                                                                        event.currentTarget;
                                                                     setLastFocused((prev) =>
                                                                         prev?.key === rowKey(row) &&
-                                                                        prev.row ===
-                                                                            event.currentTarget
+                                                                        prev.row === element
                                                                             ? prev
                                                                             : {
                                                                                   key: rowKey(row),
-                                                                                  row: event.currentTarget,
+                                                                                  row: element,
                                                                               },
                                                                     );
                                                                 }

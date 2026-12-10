@@ -2491,6 +2491,18 @@ describe('DataTable', () => {
                 expect(stops(view)).toEqual(['-1', '0']);
             });
 
+            it('keeps the row element when two focus moves land in one batch', () => {
+                // The second update of a batch is not computed eagerly: its updater runs in the
+                // render, after the event, when React has already cleared `currentTarget`.
+                const view = mountKeys();
+                act(() => {
+                    rowEls(view)[0]!.focus();
+                    rowEls(view)[1]!.focus();
+                });
+                expect(() => view.update({ rows: [bikes[0]!, bikes[2]!] })).not.toThrow();
+                expect(focused()).toBe('c');
+            });
+
             it('moves focus to the last row when the last row left', () => {
                 const view = mountKeys();
                 act(() => rowEls(view)[2]!.focus());
