@@ -622,7 +622,7 @@ export function MultiSelect({
     useClickOutside(rootRef, () => closeMenu(), open);
     // The package's `Dialog` hears Escape before this field's handler does; while the list is
     // open the key is cancelled first, so the dialog leaves it to the list.
-    useEscapeGuard(rootRef, open);
+    useEscapeGuard(rootRef, open, closeMenu);
 
     const consumerInvalid = rest['aria-invalid'];
     const invalid =

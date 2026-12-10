@@ -1,13 +1,13 @@
 import { cleanup, render } from '@testing-library/react';
 import { useRef } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useEscapeGuard } from './useEscapeGuard';
 
 afterEach(cleanup);
 
-function Probe({ active }: { active: boolean }) {
+function Probe({ active, close = () => undefined }: { active: boolean; close?: () => void }) {
     const ref = useRef<HTMLDivElement>(null);
-    useEscapeGuard(ref, active);
+    useEscapeGuard(ref, active, close);
     return (
         <div>
             <div ref={ref}>
@@ -43,7 +43,19 @@ describe('useEscapeGuard', () => {
     });
 
     it('leaves every key alone while it is not active', () => {
-        const { getByTestId } = render(<Probe active={false} />);
+        const close = vi.fn();
+        const { getByTestId } = render(<Probe active={false} close={close} />);
         expect(press(getByTestId('inside')).defaultPrevented).toBe(false);
+        expect(close).not.toHaveBeenCalled();
+    });
+
+    it('closes the list itself on the Escape it cancels, whatever the target inside', () => {
+        const close = vi.fn();
+        const { getByTestId } = render(<Probe active close={close} />);
+        press(getByTestId('outside'));
+        press(getByTestId('inside'), 'Enter');
+        expect(close).not.toHaveBeenCalled();
+        expect(press(getByTestId('inside')).defaultPrevented).toBe(true);
+        expect(close).toHaveBeenCalledTimes(1);
     });
 });

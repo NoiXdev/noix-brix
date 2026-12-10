@@ -36,6 +36,33 @@ function escapeOn(target: Element): void {
 const get = (testid: string): HTMLElement | null =>
     document.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
 
+function mountHost(initial: string | number | null = null) {
+    const open = ref(true);
+    const Host = defineComponent({
+        setup() {
+            const value = ref<string | number | null>(initial);
+            return () =>
+                h(
+                    Dialog,
+                    {
+                        open: open.value,
+                        title: 'Job',
+                        'onUpdate:open': (next: boolean) => (open.value = next),
+                    },
+                    () =>
+                        h(SearchSelect, {
+                            modelValue: value.value,
+                            options,
+                            'onUpdate:modelValue': (next: string | number | null) =>
+                                (value.value = next),
+                        }),
+                );
+        },
+    });
+    wrapper = mount(Host, { attachTo: document.body });
+    return open;
+}
+
 describe('SearchSelect inside a Dialog', () => {
     it('closes the list and keeps the dialog on one Escape, and closes it on the next', async () => {
         const open = ref(true);
@@ -74,6 +101,28 @@ describe('SearchSelect inside a Dialog', () => {
         expect(open.value).toBe(true);
 
         escapeOn(get('search-select-trigger')!);
+        await settle();
+        expect(open.value).toBe(false);
+    });
+
+    it('closes the list from the trigger after Clear, and leaves the next Escape to the dialog', async () => {
+        const open = mountHost(1);
+        await settle();
+        get('search-select-trigger')!.click();
+        await settle();
+        document.querySelector<HTMLElement>('[aria-label="Clear selection"]')!.click();
+        await settle();
+        const trigger = get('search-select-trigger')!;
+        expect(document.activeElement).toBe(trigger);
+        expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+        escapeOn(trigger);
+        await settle();
+
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(open.value).toBe(true);
+
+        escapeOn(trigger);
         await settle();
         expect(open.value).toBe(false);
     });

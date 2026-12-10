@@ -169,8 +169,9 @@ interface Placed {
  * highlighted enters at the last row), Home and End jump, Enter chooses the
  * highlighted entry, Escape closes, and Tab closes and carries on from the trigger. Inside the
  * package's `Dialog` one Escape closes the list and leaves the dialog open: while the list is
- * open an Escape aimed inside the root is cancelled from a capture-phase listener on `window`,
- * so a consumer's `onKeyDown` sees it already cancelled (`lib/useEscapeGuard.ts`). Whatever
+ * open an Escape aimed anywhere inside the root (the clear button too) closes it from a
+ * capture-phase listener on `window` and is cancelled, so a consumer's `onKeyDown` sees it
+ * already cancelled (`lib/useEscapeGuard.ts`). Whatever
  * closes it from the keyboard or from a click inside it puts focus back on the trigger, so the
  * keyboard is never left on a field that has just been removed.
  *
@@ -615,8 +616,8 @@ export function SearchSelect({
 
     useClickOutside(rootRef, () => closeMenu(), open);
     // The package's `Dialog` hears Escape before this field's handler does; while the list is
-    // open the key is cancelled first, so the dialog leaves it to the list.
-    useEscapeGuard(rootRef, open);
+    // open the guard cancels the key first and closes the list, from any target in the root.
+    useEscapeGuard(rootRef, open, () => closeMenu(true));
 
     // One row, drawn from two places: inside a group and in the unheaded run.
     function renderRow(option: SearchSelectOption, index: number) {

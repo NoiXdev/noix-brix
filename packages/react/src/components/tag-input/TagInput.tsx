@@ -696,7 +696,7 @@ export function TagInput({
     useClickOutside(rootRef, () => closeMenu(), open);
     // The package's `Dialog` hears Escape before this field's handler does; while the panel is
     // open the key is cancelled first, so the dialog leaves it to the panel.
-    useEscapeGuard(rootRef, panelOpen);
+    useEscapeGuard(rootRef, panelOpen, closeMenu);
 
     const consumerInvalid = rest['aria-invalid'];
     const invalid =

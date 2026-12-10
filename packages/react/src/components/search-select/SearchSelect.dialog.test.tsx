@@ -22,9 +22,9 @@ const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve
 /** Every open state the dialog asked for. */
 const asked: boolean[] = [];
 
-function Host() {
+function Host({ initial = null }: { initial?: string | number | null }) {
     const [open, setOpen] = useState(true);
-    const [value, setValue] = useState<string | number | null>(null);
+    const [value, setValue] = useState<string | number | null>(initial);
     const change = (next: boolean): void => {
         asked.push(next);
         setOpen(next);
@@ -58,6 +58,27 @@ describe('SearchSelect inside a Dialog', () => {
         expect(asked).toEqual([]);
 
         await escapeOn(screen.getByTestId('search-select-trigger'));
+        expect(asked).toEqual([false]);
+    });
+
+    it('closes the list from the trigger after Clear, and leaves the next Escape to the dialog', async () => {
+        asked.length = 0;
+        render(<Host initial={1} />);
+        await settle();
+        fireEvent.click(screen.getByTestId('search-select-trigger'));
+        await settle();
+        fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+        await settle();
+        const trigger = screen.getByTestId('search-select-trigger');
+        expect(document.activeElement).toBe(trigger);
+        expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+        await escapeOn(trigger);
+
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(asked).toEqual([]);
+
+        await escapeOn(trigger);
         expect(asked).toEqual([false]);
     });
 });

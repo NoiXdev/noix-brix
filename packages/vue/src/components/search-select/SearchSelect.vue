@@ -36,7 +36,8 @@ import type { SearchSelectOption } from './types';
  * while a value is chosen, a real clear button. Opening moves focus into the search field.
  * From there: ArrowDown and ArrowUp move and stop at the ends (ArrowUp with nothing
  * highlighted enters at the last row), Home and End jump, Enter chooses the
- * highlighted entry, Escape closes, and Tab closes and carries on from the trigger. Whatever
+ * highlighted entry, Escape closes (from anywhere in the field, the trigger and the clear button
+ * too), and Tab closes and carries on from the trigger. Whatever
  * closes it from the keyboard or from a click inside it puts focus back on the trigger, so the
  * keyboard is never left on a field that has just been removed.
  *
@@ -555,6 +556,17 @@ function onSearchKeydown(event: KeyboardEvent): void {
     }
 }
 
+/**
+ * An Escape anywhere else in the root while the list is open (the trigger after Clear, the clear
+ * button) closes the list and nothing else, as the search field's own Escape does.
+ */
+function onRootKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || !open.value) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenu(true);
+}
+
 function onTriggerKeydown(event: KeyboardEvent): void {
     if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !open.value) {
         event.preventDefault();
@@ -592,7 +604,12 @@ onClickOutside(root, () => closeMenu());
 </script>
 
 <template>
-    <div ref="root" data-slot="search-select" :class="cn('relative w-full', props.class)">
+    <div
+        ref="root"
+        data-slot="search-select"
+        :class="cn('relative w-full', props.class)"
+        @keydown="onRootKeydown"
+    >
         <!-- The trigger is a DIRECT child of the slot element, and has to stay one: the
              compact and dense height rules in `packages/tokens/src/density.css` select
              `[data-slot='search-select'] > button`, which is the shape five other slots
