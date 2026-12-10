@@ -1272,16 +1272,18 @@ two right-clicks, so this is a departure and not a limitation of the pattern.
 **Both departures are closed (stage 3c, `stage-3c-page-and-shell.html`, "Context menu").** The
 second right-click takes fix (2): a capture `contextmenu` listener on the document, installed while
 a row menu holds the one open slot (`claimRowMenu`), finds the registered target under the pointer
-(`registerMenuTarget`; the page is lifted out of `pointer-events: none` for that one hit test) and
-opens its menu at the point, closing the first; on the open menu's own target it moves the menu.
+(`registerMenuTarget`, by the targets' boxes in the topmost layer, so a target inside a dialog or a
+popover panel is found and one behind it is not; no engine style is touched) and opens its menu at
+the point, closing the first; on the open menu's own target it moves the menu.
 The right press that precedes it no longer dismisses the menu when it is aimed at a registered
 target, so the `contextmenu` still finds one open. The modal lock is unchanged. The browser's menu
-is settled for links, images, fields and a selection that reaches into the row: those keep it, in
+is settled for links, images, fields and a selection the right press went down in: those keep it, in
 `RowActions` (`keepsBrowserMenu`), the table's rows and `ContextMenu`; every other right-click in
 the row opens the row's menu. **Icons.** `icon` on an action draws a 14px glyph (`size-3.5 shrink-0
 opacity-80`) before the label, in a `flex items-center gap-2.5` group so a hint stays at the row's
 end; the mockup's 10px gap. The mockup's separators between rows are not drawn: the action model
-has none. A link row's `href` is drawn only when it is `http:`, `https:` or relative.
+has none. A link row's `href` is dropped only when it is a script address (`javascript:`, `data:`,
+`vbscript:`; core's `menuHref`); every other address stays live, as before.
 
 **Link actions.** An action with an `href` (`RowLinkAction`, beside the unchanged `RowAction`)
 is drawn as the menu row the breadcrumbs' folded rows already draw: `MenuItem` as-child over a
@@ -1437,7 +1439,8 @@ over a card entry, whose site names the family. Deviations from the drawing:
 
 - **The first row is focused on a pointer open too**, as row actions' panel does; the mockup draws
   nothing highlighted until the pointer moves. Changing it would change the shipped row actions.
-- **No separator.** The drawing's menu has none either; the model has no separator kind.
+- **No separator.** The drawing's menu has separators between groups of rows (`x-sep`); the
+  action model has no separator kind, so none is drawn. Whether to add one is the owner's.
 - **The keyboard opens at the target's start corner**, the right edge in a right-to-left page, so
   the panel opens along the reading direction.
 - **The Vue panel names itself** with `aria-label` when there is no kebab, because the kebab was

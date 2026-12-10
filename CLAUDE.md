@@ -1345,15 +1345,16 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Eleven kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **forty-two declarations**, out of
-the **ninety-eight** lines that grep prints. One more is a declaration but not of a focus ring: the
+the **one hundred** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other fifty-five are not declarations:
-fifty-three assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other fifty-seven are not declarations:
+fifty-five assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `DiffView` and `ResultWindow`, two in `JsonViewer`'s, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
 the pins that hold the picker drawn alone, three in `DataTable`'s, seven in its
 tree suite's, `DataTable.tree.test.ts`, where the pinned flat tables' snapshots carry the row ring,
+one inline snapshot each in its menu suite's, `DataTable.menu.test.ts`, and in `RowActions`',
 two in `CalendarView`'s, nine in the navigation counts suite's snapshots, two in the user
 menu's row-trigger suite, one, a snapshot, in the notification list's foot suite, and the base
 suites' pinned markup, three each in `ColourPicker.base.test.ts` and `SearchSelect.base.test.ts`
@@ -1499,13 +1500,13 @@ row's ring is measured on in invariant 3.
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **ninety-eight** lines: **forty-two**
+`grep -rn ring-inset packages/react/src` prints **one hundred** lines: **forty-two**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's fourteen, one each of the fourth to the eighth, the ninth's
 two, the tenth's six and the eleventh's one), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **fifty-two** lines in the suites, three of them in
-`DataTable.tree.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
+docblock in `AutoFillDialog.tsx`) and **fifty-four** lines in the suites, three of them in
+`DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx` and eleven in
 the base suites of the colour picker, the search select and the date-time picker (three, three and five). The counts above are the
 Vue package's; do not fold these into them.
@@ -1996,8 +1997,8 @@ code:
   every row the column draws, in the drawer and in every flyout panel (`docs/residuals.md`). A
   menu row it cancels (a folded crumb, a `UserMenu` link row) is closed by the family itself,
   because the menu library skips its own select on a cancelled click, and the `UserMenu` row
-  still calls `onSelect`. `RowActions` and `DataTable` take `onNavigate` the same way, for a
-  menu's link rows and the table's row links, and only for an in-app path with no `download`
+  still calls `onSelect`. `RowActions`, `ContextMenu` and `DataTable` take `onNavigate` the same
+  way, for a menu's link rows and the table's row links, and only for an in-app path with no `download`
   (`routesInApp` in `lib/linkPress.ts`; the Vue twin is `useAnchorDoor`).
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue

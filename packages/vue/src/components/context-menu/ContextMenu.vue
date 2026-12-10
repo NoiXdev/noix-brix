@@ -6,7 +6,17 @@ import {
     rowMenuPoint,
 } from '@noix-dev/brix-core';
 import { Primitive } from 'reka-ui';
-import { computed, Comment, onBeforeUnmount, ref, watch, type VNode } from 'vue';
+import {
+    computed,
+    Comment,
+    onBeforeUnmount,
+    onMounted,
+    onUpdated,
+    ref,
+    shallowRef,
+    watch,
+    type VNode,
+} from 'vue';
 import { useUiLabels } from '../../labels';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
 import { isLinkAction, type RowMenuAction } from '../row-actions/rowActions';
@@ -16,8 +26,15 @@ defineOptions({ inheritAttrs: false });
 
 /**
  * The row menu, on any element: a card in a grid, an item in a list. It draws no element of its
- * own. The one element of its default slot is the target, and the caller's attributes and
- * listeners land on it (`Primitive` as-child). A right-click on the target opens the row actions'
+ * own and changes nothing on the target but `data-menu-open`. The one element of its default slot
+ * is the target, and the caller's attributes and listeners land on it (`Primitive` as-child); a
+ * slot that swaps its element (a `v-if`, a new key) moves the menu to the new one.
+ *
+ * THE TARGET MUST BE REACHABLE. A right-click is a pointer's way in. A keyboard reaches the menu
+ * only through a target that takes focus (a `tabindex="0"`, a button, a link), with the
+ * ContextMenu key or Shift+F10, and iOS raises no `contextmenu` for a long press at all. So a
+ * target is focusable, or its actions are reachable elsewhere too (a button, the record's page);
+ * say so with `actionsElsewhere`. Without either, development warns once. A right-click on the target opens the row actions'
  * menu at the pointer, with that family's panel, rows, flip and shift, close on scroll and one
  * menu at a time; there is no kebab.
  *
@@ -53,6 +70,11 @@ const props = defineProps<{
     actions: RowMenuAction[];
     /** The menu's accessible name. Defaults to the contract's `tableActions`. */
     label?: string;
+    /**
+     * The actions are reachable elsewhere too, so a target that cannot take focus is not a dead
+     * end for a keyboard or for iOS. Silences the development warning, and changes nothing else.
+     */
+    actionsElsewhere?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -69,13 +91,17 @@ const labels = useUiLabels();
 const open = ref(false);
 const point = ref<{ x: number; y: number } | null>(null);
 const targetRef = ref<{ $el?: unknown } | null>(null);
-/** The element that held focus as the menu opened, for a target that cannot take it back. */
-let before: HTMLElement | null = null;
-
-const target = computed<HTMLElement | null>(() => {
+/**
+ * The slot's element, read after every render: a computed over the ref would keep the first
+ * element when the slot swaps it, because the ref object itself does not change.
+ */
+const target = shallowRef<HTMLElement | null>(null);
+function readTarget(): void {
     const el = targetRef.value?.$el;
-    return el instanceof HTMLElement ? el : null;
-});
+    target.value = el instanceof HTMLElement ? el : null;
+}
+onMounted(readTarget);
+onUpdated(readTarget);
 
 /** The actions, each command reporting its choice after its own handler. */
 const menuActions = computed<RowMenuAction[]>(() =>
@@ -93,10 +119,6 @@ const menuActions = computed<RowMenuAction[]>(() =>
 );
 
 function openAt(at: { x: number; y: number }): void {
-    if (!open.value) {
-        const active = document.activeElement;
-        before = active instanceof HTMLElement ? active : null;
-    }
     point.value = at;
     open.value = true;
 }
@@ -138,12 +160,24 @@ function onKeydown(event: KeyboardEvent): void {
     openAt(startOf(el));
 }
 
+// A target that cannot take focus gives none, and the menu hands focus back to what held it
+// before it first opened (the row actions' FOCUS BACK).
 function returnFocus(): HTMLElement | null {
     const el = target.value;
-    if (el !== null && el.isConnected && el.tabIndex >= 0) {
-        return el;
+    return el !== null && el.isConnected && el.tabIndex >= 0 ? el : null;
+}
+
+let warnedFocus = false;
+/** Development only: a target nothing can focus, with no word that its actions are elsewhere. */
+function warnUnreachable(el: HTMLElement): void {
+    if (process.env.NODE_ENV === 'production' || warnedFocus || props.actionsElsewhere) return;
+    if (el.tabIndex < 0) {
+        warnedFocus = true;
+        console.warn(
+            'ContextMenu: the target cannot take focus, so a keyboard and iOS cannot reach its menu. ' +
+                'Make it focusable, or reach the actions elsewhere too and pass `actionsElsewhere`.',
+        );
     }
-    return before !== null && before.isConnected ? before : null;
 }
 
 // Bound natively after the element's own listeners, so the caller's run first (ORDER).
@@ -154,6 +188,7 @@ watch(
         unbind?.();
         unbind = undefined;
         if (el === null) return;
+        warnUnreachable(el);
         el.addEventListener('contextmenu', onContextmenu);
         el.addEventListener('keydown', onKeydown);
         const unregister = registerMenuTarget(el, (at) => {

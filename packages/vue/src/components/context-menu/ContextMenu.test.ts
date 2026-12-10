@@ -1,7 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
-import { ContextMenu, Dialog, type RowMenuAction } from '../../index';
+import { ContextMenu, Dialog, PopoverPanel, type RowMenuAction } from '../../index';
 
 const mounted: VueWrapper[] = [];
 
@@ -156,6 +156,23 @@ describe('ContextMenu', () => {
         expect(landedX()).toBe(230);
     });
 
+    // Fails if: a key held down after it opened the menu opens it again.
+    it('opens once for a key that is pressed and then held', async () => {
+        mountCard({}, '<div data-testid="card" tabindex="0">Rear wheel</div>');
+        await settle();
+        card().focus();
+        keyOn(card(), { key: 'ContextMenu' });
+        await settle();
+        expect(panels()).toHaveLength(1);
+        const first = document.activeElement;
+        keyOn(document.activeElement!, { key: 'ContextMenu', repeat: true });
+        const repeat = keyOn(card(), { key: 'ContextMenu', repeat: true });
+        await settle();
+        expect(repeat.defaultPrevented).toBe(true);
+        expect(panels()).toHaveLength(1);
+        expect(document.activeElement).toBe(first);
+    });
+
     it('opens once for a held key, and not from a key on an element inside', async () => {
         mountCard(
             {},
@@ -217,6 +234,17 @@ describe('ContextMenu', () => {
         expect(panels()).toHaveLength(0);
     });
 
+    /** A second right-click on a page a modal menu made inert, at a point a target's box holds. */
+    const secondRightClick = async (x: number, y: number): Promise<MouseEvent> => {
+        document.documentElement.dispatchEvent(
+            new MouseEvent('pointerdown', { bubbles: true, button: 2, clientX: x, clientY: y }),
+        );
+        await flushPromises();
+        const event = contextOn(document.documentElement, x, y);
+        await settle();
+        return event;
+    };
+
     it('switches between two targets', async () => {
         mountCard({}, '<div data-testid="card">Front wheel</div>');
         mountCard(
@@ -224,28 +252,220 @@ describe('ContextMenu', () => {
             '<div data-testid="tube">Spare tube</div>',
         );
         await settle();
+        boxAt(card(), 0, 0);
+        boxAt(card('tube'), 0, 100);
         contextOn(card());
         await settle();
-        const tube = card('tube');
-        Object.defineProperty(document, 'elementFromPoint', {
-            configurable: true,
-            value: () => tube,
+        const event = await secondRightClick(150, 150);
+        expect(event.defaultPrevented).toBe(true);
+        expect(panels()).toHaveLength(1);
+        expect(labels()).toEqual(['Order more']);
+        expect(card('tube').getAttribute('data-menu-open')).toBe('');
+        expect(card().hasAttribute('data-menu-open')).toBe(false);
+    });
+
+    // Fails if: the move leaves the held press marked, so Escape drops focus to the body.
+    it('returns focus to the target after a second right-click on it moved the menu', async () => {
+        mountCard({}, '<div data-testid="card" tabindex="0">Rear wheel</div>');
+        await settle();
+        boxAt(card(), 0, 0);
+        card().focus();
+        contextOn(card(), 20, 20);
+        await settle();
+        await secondRightClick(150, 40);
+        expect(panels()).toHaveLength(1);
+        expect(landedX()).toBe(150);
+        keyOn(document.activeElement!, { key: 'Escape' });
+        await settle();
+        expect(document.activeElement).toBe(card());
+    });
+
+    // Fails if: after a switch, Escape drops focus to the body (the second menu took a row of the
+    // first as what held focus before it, and that row left with the first menu).
+    it.each([
+        ['a focusable target', true],
+        ['the element that held focus, for targets that cannot take it', false],
+    ])('returns focus after a switch to %s', async (_name, focusable) => {
+        const before = document.createElement('button');
+        before.type = 'button';
+        document.body.append(before);
+        const tab = focusable ? ' tabindex="0"' : '';
+        mountCard({}, `<div data-testid="card"${tab}>Front wheel</div>`);
+        mountCard({}, `<div data-testid="tube"${tab}>Spare tube</div>`);
+        await settle();
+        boxAt(card(), 0, 0);
+        boxAt(card('tube'), 0, 100);
+        before.focus();
+        contextOn(card());
+        await settle();
+        await secondRightClick(40, 120);
+        expect(card('tube').getAttribute('data-menu-open')).toBe('');
+        keyOn(document.activeElement!, { key: 'Escape' });
+        await settle();
+        expect(document.activeElement).toBe(focusable ? card('tube') : before);
+    });
+
+    // Fails if: a target inside a dialog cannot take the second right-click (the dialog's panel
+    // is inert too while the menu is open), or a target behind the dialog's scrim can.
+    it('switches between targets in a dialog, and not to one behind it', async () => {
+        const pageOpen = vi.fn();
+        const Host = defineComponent({
+            setup() {
+                const open = ref(true);
+                return () =>
+                    h('div', [
+                        h(
+                            ContextMenu,
+                            {
+                                actions: [
+                                    { label: 'Page action', handler: pageOpen, testid: 'page' },
+                                ],
+                            },
+                            () => h('div', { 'data-testid': 'page' }, 'Workshop'),
+                        ),
+                        h(
+                            Dialog,
+                            {
+                                open: open.value,
+                                'onUpdate:open': (v: boolean) => (open.value = v),
+                                title: 'Parts',
+                            },
+                            () => [
+                                h(ContextMenu, { actions: actions() }, () =>
+                                    h('div', { 'data-testid': 'card' }, 'Front wheel'),
+                                ),
+                                h(
+                                    ContextMenu,
+                                    {
+                                        actions: [
+                                            {
+                                                label: 'Order more',
+                                                handler: vi.fn(),
+                                                testid: 'order',
+                                            },
+                                        ],
+                                    },
+                                    () => h('div', { 'data-testid': 'tube' }, 'Spare tube'),
+                                ),
+                            ],
+                        ),
+                    ]);
+            },
         });
-        try {
-            document.documentElement.dispatchEvent(
-                new MouseEvent('pointerdown', { bubbles: true, button: 2 }),
-            );
-            await flushPromises();
-            const event = contextOn(document.documentElement, 220, 50);
-            await settle();
-            expect(event.defaultPrevented).toBe(true);
-            expect(panels()).toHaveLength(1);
-            expect(labels()).toEqual(['Order more']);
-            expect(tube.getAttribute('data-menu-open')).toBe('');
-            expect(card().hasAttribute('data-menu-open')).toBe(false);
-        } finally {
-            delete (document as unknown as Record<string, unknown>).elementFromPoint;
-        }
+        mounted.push(mount(Host, { attachTo: document.body }));
+        await settle();
+        vi.spyOn(card('page'), 'getBoundingClientRect').mockReturnValue({
+            x: 0,
+            y: 0,
+            left: 0,
+            top: 0,
+            right: 2000,
+            bottom: 2000,
+            width: 2000,
+            height: 2000,
+            toJSON: () => ({}),
+        } as DOMRect);
+        boxAt(card(), 300, 300);
+        boxAt(card('tube'), 300, 400);
+        contextOn(card(), 320, 320);
+        await settle();
+        expect(document.querySelector<HTMLElement>('[role="dialog"]')!.style.pointerEvents).toBe(
+            'none',
+        );
+        await secondRightClick(320, 420);
+        expect(labels()).toEqual(['Order more']);
+        expect(card('tube').getAttribute('data-menu-open')).toBe('');
+
+        const behind = await secondRightClick(50, 50);
+        expect(behind.defaultPrevented).toBe(false);
+        expect(card('page').hasAttribute('data-menu-open')).toBe(false);
+        expect(document.querySelector('[data-testid="page"][role="menuitem"]')).toBeNull();
+    });
+
+    // Fails if: a target inside a popover panel cannot take the second right-click.
+    it('switches between targets in a popover panel', async () => {
+        const Host = defineComponent({
+            setup() {
+                const open = ref(true);
+                return () =>
+                    h(
+                        PopoverPanel,
+                        { open: open.value, 'onUpdate:open': (v: boolean) => (open.value = v) },
+                        {
+                            trigger: () => h('button', { type: 'button' }, 'Parts'),
+                            panel: () => [
+                                h(ContextMenu, { actions: actions() }, () =>
+                                    h('div', { 'data-testid': 'card' }, 'Front wheel'),
+                                ),
+                                h(
+                                    ContextMenu,
+                                    {
+                                        actions: [
+                                            {
+                                                label: 'Order more',
+                                                handler: vi.fn(),
+                                                testid: 'order',
+                                            },
+                                        ],
+                                    },
+                                    () => h('div', { 'data-testid': 'tube' }, 'Spare tube'),
+                                ),
+                            ],
+                        },
+                    );
+            },
+        });
+        mounted.push(mount(Host, { attachTo: document.body }));
+        await settle();
+        boxAt(card(), 300, 300);
+        boxAt(card('tube'), 300, 400);
+        contextOn(card(), 320, 320);
+        await settle();
+        expect(panels()).toHaveLength(1);
+        await secondRightClick(320, 420);
+        expect(labels()).toEqual(['Order more']);
+        expect(card('tube').getAttribute('data-menu-open')).toBe('');
+    });
+
+    // Fails if: the target the slot draws is replaced (a v-if, a new key) and the new element
+    // keeps no menu.
+    it('follows the slot element when it is replaced', async () => {
+        const loaded = ref(false);
+        const Host = defineComponent({
+            setup: () => () =>
+                h(ContextMenu, { actions: actions() }, () =>
+                    loaded.value
+                        ? h('section', { key: 'card', 'data-testid': 'card' }, 'Front wheel')
+                        : h('div', { key: 'wait', 'data-testid': 'wait' }, 'Loading'),
+                ),
+        });
+        mounted.push(mount(Host, { attachTo: document.body }));
+        await settle();
+        loaded.value = true;
+        await settle();
+        const event = contextOn(card());
+        await settle();
+        expect(event.defaultPrevented).toBe(true);
+        expect(panels()).toHaveLength(1);
+        expect(card().getAttribute('data-menu-open')).toBe('');
+    });
+
+    // Fails if: a target nothing can focus gets no word in development, or a focusable one, or
+    // one whose caller says the actions are reachable elsewhere, gets one.
+    it('warns once in development when the target cannot take focus', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const wrapper = mountCard({}, '<div data-testid="card">Front wheel</div>');
+        await settle();
+        await wrapper.setProps({ label: 'Part actions' });
+        await settle();
+        const focus = warn.mock.calls.filter(([text]) => String(text).includes('focus'));
+        expect(focus).toHaveLength(1);
+        warn.mockClear();
+        mountCard({}, '<div data-testid="other" tabindex="0">Rear wheel</div>');
+        mountCard({ actionsElsewhere: true }, '<div data-testid="third">Spare tube</div>');
+        mountCard({}, '<button type="button" data-testid="fourth">Spare tube</button>');
+        await settle();
+        expect(warn.mock.calls.filter(([text]) => String(text).includes('focus'))).toHaveLength(0);
     });
 
     it('reports the chosen command after its handler', async () => {

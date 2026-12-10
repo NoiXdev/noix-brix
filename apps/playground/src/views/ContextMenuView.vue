@@ -83,10 +83,10 @@ const note = ref('Needs a new rim tape.');
         <template #form>
             <DemoBlock
                 title="Beside a field"
-                note="A field inside a target keeps the browser's menu, so paste still works there."
+                note="A field inside a target keeps the browser's menu, so paste still works there. The card takes focus itself, so the ContextMenu key and Shift+F10 reach its menu: a target is focusable, or its actions are reachable elsewhere too."
             >
                 <ContextMenu :actions="partMenu('Front wheel')">
-                    <Card :class="['max-w-sm p-4', HELD_WASH]">
+                    <Card tabindex="0" :class="['max-w-sm p-4', HELD_WASH]">
                         <FormField label="Workshop note">
                             <Input v-model="note" />
                         </FormField>

@@ -79,10 +79,10 @@ export function ContextMenuView() {
             form={
                 <DemoBlock
                     title="Beside a field"
-                    note="A field inside a target keeps the browser's menu, so paste still works there."
+                    note="A field inside a target keeps the browser's menu, so paste still works there. The card takes focus itself, so the ContextMenu key and Shift+F10 reach its menu: a target is focusable, or its actions are reachable elsewhere too."
                 >
                     <ContextMenu actions={partMenu('Front wheel')}>
-                        <Card className={`max-w-sm p-4 ${HELD_WASH}`}>
+                        <Card tabIndex={0} className={`max-w-sm p-4 ${HELD_WASH}`}>
                             <FormField label="Workshop note">
                                 {({ id }) => <Input id={id} value={note} onValueChange={setNote} />}
                             </FormField>

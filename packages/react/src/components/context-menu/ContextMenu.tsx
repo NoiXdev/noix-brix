@@ -34,6 +34,11 @@ export type ContextMenuProps = {
      * `href` is an in-app path; cancel the event and route. Unset, every link row is the browser's.
      */
     onNavigate?: LinkNavigate;
+    /**
+     * The actions are reachable elsewhere too, so a target that cannot take focus is not a dead
+     * end for a keyboard or for iOS. Silences the development warning, and changes nothing else.
+     */
+    actionsElsewhere?: boolean;
     /** The target: ONE element. */
     children: ReactElement;
 };
@@ -47,11 +52,17 @@ function startOf(el: HTMLElement): RowMenuPoint {
 
 /**
  * The row menu, on any element: a card in a grid, an item in a list. It draws no element of its
- * own. Its one child is the target, cloned with the part's handlers and state (`lib/Slot.tsx`):
+ * own and changes nothing on the target but `data-menu-open`. Its one child is the target, cloned with the part's handlers and state (`lib/Slot.tsx`):
  * the child's own handlers run first, its `ref` is kept (an object, a function, or one that
  * returns a cleanup), and its `className` and `style` stay. A right-click on the target opens the
  * row actions' menu at the pointer, with that family's panel, rows, flip and shift, close on
  * scroll and one menu at a time; there is no kebab. It imports no `radix-ui` of its own.
+ *
+ * THE TARGET MUST BE REACHABLE. A right-click is a pointer's way in. A keyboard reaches the menu
+ * only through a target that takes focus (a `tabIndex` of 0, a button, a link), with the
+ * ContextMenu key or Shift+F10, and iOS raises no `contextmenu` for a long press at all. So a
+ * target is focusable, or its actions are reachable elsewhere too (a button, the record's page);
+ * say so with `actionsElsewhere`. Without either, development warns once.
  *
  * OPENING. A right-click on the target opens the menu at the pointer, except on a link, an image,
  * a field or a selection inside it, where the browser's own menu stays and nothing is prevented
@@ -81,15 +92,20 @@ function startOf(el: HTMLElement): RowMenuPoint {
  *
  * NAMES. The panel is named by `label`, the contract's `tableActions` by default.
  */
-export function ContextMenu({ actions, label, onSelect, onNavigate, children }: ContextMenuProps) {
+export function ContextMenu({
+    actions,
+    label,
+    onSelect,
+    onNavigate,
+    actionsElsewhere = false,
+    children,
+}: ContextMenuProps) {
     const labels = useUiLabels();
     const [menu, setMenu] = useState<{ open: boolean; point: RowMenuPoint | null }>({
         open: false,
         point: null,
     });
     const target = useRef<HTMLElement | null>(null);
-    /** The element that held focus as the menu opened, for a target that cannot take it back. */
-    const before = useRef<HTMLElement | null>(null);
     const hasActions = actions.length > 0;
     const hasActionsNow = useRef(hasActions);
     useEffect(() => {
@@ -104,20 +120,34 @@ export function ContextMenu({ actions, label, onSelect, onNavigate, children }: 
     }, [children]);
 
     const openAt = useCallback((at: RowMenuPoint) => {
-        setMenu((current) => {
-            if (!current.open) {
-                const active = document.activeElement;
-                before.current = active instanceof HTMLElement ? active : null;
-            }
-            return { open: true, point: at };
-        });
+        setMenu({ open: true, point: at });
     }, []);
+
+    const elsewhereNow = useRef(actionsElsewhere);
+    useEffect(() => {
+        elsewhereNow.current = actionsElsewhere;
+    });
+    const warnedFocus = useRef(false);
 
     // The target is a target of the second right-click for as long as it is in the document.
     const register = useCallback(
         (node: HTMLElement | null) => {
             target.current = node;
             if (node === null) return;
+            // Development only: a target nothing can focus, with no word that its actions are
+            // elsewhere. Read in a microtask, after the commit has also run the caller's props.
+            if (process.env.NODE_ENV !== 'production') {
+                queueMicrotask(() => {
+                    if (warnedFocus.current || elsewhereNow.current || node.tabIndex >= 0) return;
+                    if (!node.isConnected) return;
+                    warnedFocus.current = true;
+                    console.warn(
+                        'ContextMenu: the target cannot take focus, so a keyboard and iOS cannot ' +
+                            'reach its menu. Make it focusable, or reach the actions elsewhere too ' +
+                            'and pass `actionsElsewhere`.',
+                    );
+                });
+            }
             const unregister = registerMenuTarget(node, (at) => {
                 if (!hasActionsNow.current) return false;
                 openAt(at);
@@ -161,11 +191,11 @@ export function ContextMenu({ actions, label, onSelect, onNavigate, children }: 
         openAt(startOf(el));
     }
 
+    // A target that cannot take focus gives none, and the menu hands focus back to what held it
+    // before it first opened (the row actions' FOCUS BACK).
     const returnFocus = useCallback((): HTMLElement | null => {
         const el = target.current;
-        if (el !== null && el.isConnected && el.tabIndex >= 0) return el;
-        const held = before.current;
-        return held !== null && held.isConnected ? held : null;
+        return el !== null && el.isConnected && el.tabIndex >= 0 ? el : null;
     }, []);
 
     /** The actions, each command reporting its choice after its own handler. */
