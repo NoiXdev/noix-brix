@@ -3332,6 +3332,15 @@ Object]`. A caller formats such a value first.
 - **The row menu is not a declared open state of the data-table page.** Its panel is the
   `MenuContent` the row-actions page opens and measures; the data-table page's `?dev` walk does not
   open it.
+- **No built-in "Open in new tab" or "Copy link" row actions for a table with `rowHref`.** Issue
+  40 asks for them as an option ("Optionally, ..."), after the link kind, which shipped
+  (`RowLinkAction`, and `Dropdown`'s `link` item). They are left out: a row link is a real anchor,
+  so the browser's own menu already opens it in a new tab and copies it, and a caller who wants the
+  two rows in the kebab builds them today from `rowHref` (a `RowLinkAction` with `target: '_blank'`
+  and a command that calls the clipboard). Built in, they would add two strings to the label
+  contract in both catalogues and a clipboard path with a failure to say, for a convenience.
+  Owner note: build them as an opt-in prop (off by default, markup unchanged) if a consumer asks
+  for more than the issue does.
 
 ## LineChart: what the work did not see
 
