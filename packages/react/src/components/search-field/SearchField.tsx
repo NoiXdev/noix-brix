@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type {
     ChangeEvent,
     ComponentPropsWithRef,
@@ -67,7 +67,9 @@ function setRef<T>(ref: Ref<T> | undefined, value: T | null): void {
  *
  * `onSearch` gets the query to run: `debounce` ms (250) after the last key, at once on Enter, and
  * at once with `''` when the text is cleared, by the clear button (which then focuses the field)
- * or by Escape. A search waiting for the debounce is dropped when the text is changed from
+ * or by Escape. A parent that answers the field's typing with a text of its own (the same text,
+ * or one it rewrote) gets the search with that text; one that refuses the change and keeps its
+ * text gets none. A search waiting for the debounce is dropped when the text is changed from
  * outside (a page's "Reset filters"), when the field is disabled or made read-only, and when it
  * unmounts, so it never runs a query the field no longer shows.
  *
@@ -113,8 +115,11 @@ export function SearchField({
     const inputRef = useRef<HTMLInputElement | null>(null);
     const boxRef = useRef<HTMLDivElement | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    // The text the search waiting for the debounce will run.
-    const pending = useRef<string | undefined>(undefined);
+    // The field's own change, until the render that answers it: the text before the key, and
+    // whether a parent owns the text (only then can it refuse).
+    const answering = useRef<{ before: string; owned: boolean } | null>(null);
+    // The text the last commit showed, so a commit can tell that the text moved.
+    const shown = useRef<string | undefined>(undefined);
     // The Escape the guard took to clear the field, so the box stops it there.
     const took = useRef<Event | null>(null);
     const composing = useRef(false);
@@ -133,30 +138,37 @@ export function SearchField({
     const cancel = () => {
         clearTimeout(timer.current);
         timer.current = undefined;
-        pending.current = undefined;
     };
-    // A search that waits for the debounce runs the text it was scheduled with. Once the field
-    // shows another text (the page reset it) or is out of use, that search is dropped.
-    useEffect(() => {
-        if (timer.current === undefined) return;
-        if (disabled || readOnly || pending.current !== current) {
-            clearTimeout(timer.current);
+    const schedule = (query: string) => {
+        cancel();
+        timer.current = setTimeout(() => {
             timer.current = undefined;
-            pending.current = undefined;
+            latestSearch.current?.(query);
+        }, debounce);
+    };
+    // Each commit: the render that answers the field's own change schedules the search with the
+    // text the parent settled on (an echo, a rewrite) and none for a refusal, which kept the text
+    // as it was. A text that moved otherwise (the page reset it) drops a waiting search, and so
+    // does the field going out of use.
+    useLayoutEffect(() => {
+        const answer = answering.current;
+        answering.current = null;
+        const moved = shown.current !== undefined && shown.current !== current;
+        shown.current = current;
+        if (disabled || readOnly) {
+            cancel();
+            return;
         }
+        if (answer) {
+            if (answer.owned && current === answer.before) return;
+            schedule(current);
+            return;
+        }
+        if (moved) cancel();
     });
     const searchNow = (query: string) => {
         cancel();
         latestSearch.current?.(query);
-    };
-    const schedule = (query: string) => {
-        cancel();
-        pending.current = query;
-        timer.current = setTimeout(() => {
-            timer.current = undefined;
-            pending.current = undefined;
-            latestSearch.current?.(query);
-        }, debounce);
     };
     const clear = () => {
         setCurrent('');
@@ -165,9 +177,17 @@ export function SearchField({
 
     const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
         onChange?.(event);
-        setCurrent(event.target.value);
         // An input method's text is searched when it is done, not on every step of it.
-        if (!composing.current) schedule(event.target.value);
+        if (!composing.current) {
+            const answer = { before: current, owned: value !== undefined };
+            answering.current = answer;
+            // A refusal the parent answers with no render leaves nothing to commit: the mark is
+            // let go after the event, so a later change from outside is not taken for an answer.
+            setTimeout(() => {
+                if (answering.current === answer) answering.current = null;
+            }, 0);
+        }
+        setCurrent(event.target.value);
     };
     const handleCompositionStart = (event: CompositionEvent<HTMLInputElement>) => {
         onCompositionStart?.(event);

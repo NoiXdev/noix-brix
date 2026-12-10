@@ -241,6 +241,62 @@ describe('SearchField', () => {
         expect(searches).toEqual([]);
     });
 
+    /** A field under a parent that answers its typing with `answer(typed, held)`. */
+    function answered(answer: (typed: string, held: string) => string) {
+        const searches: string[] = [];
+        const text = ref('');
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(SearchField, {
+                        label: 'Search parts',
+                        modelValue: text.value,
+                        'onUpdate:modelValue': (next: string) =>
+                            (text.value = answer(next, text.value)),
+                        onSearch: (query: string) => searches.push(query),
+                    }),
+            }),
+            { attachTo: document.body },
+        );
+        const input = wrapper.get('input').element as HTMLInputElement;
+        return { input, searches, text };
+    }
+
+    it('searches the text a parent echoes', async () => {
+        const { input, searches } = answered((typed) => typed);
+        await type(input, 'brake');
+        vi.advanceTimersByTime(250);
+        expect(searches).toEqual(['brake']);
+    });
+
+    it('searches the text a parent rewrites it to, once', async () => {
+        const { input, searches, text } = answered((typed) => typed.toUpperCase());
+        await type(input, 'brake');
+        expect(text.value).toBe('BRAKE');
+        vi.advanceTimersByTime(250);
+        expect(searches).toEqual(['BRAKE']);
+        vi.advanceTimersByTime(1000);
+        expect(searches).toEqual(['BRAKE']);
+    });
+
+    it('does not search when a parent refuses the change', async () => {
+        const { input, searches, text } = answered((_typed, held) => held);
+        await type(input, 'brake');
+        expect(text.value).toBe('');
+        vi.advanceTimersByTime(1000);
+        expect(searches).toEqual([]);
+    });
+
+    it('drops the search a rewrite waits with when the parent resets it', async () => {
+        const { input, searches, text } = answered((typed) => typed.toUpperCase());
+        await type(input, 'brake');
+        vi.advanceTimersByTime(100);
+        text.value = '';
+        await nextTick();
+        vi.advanceTimersByTime(1000);
+        expect(searches).toEqual([]);
+    });
+
     it('drops a pending search when the field is disabled', async () => {
         const { input, searches, set } = live();
         await type(input, 'brake');

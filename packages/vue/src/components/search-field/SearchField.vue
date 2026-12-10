@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { useVModel } from '@vueuse/core';
-import { computed, onBeforeUnmount, ref, useAttrs, watch, type HTMLAttributes } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    ref,
+    useAttrs,
+    watch,
+    type HTMLAttributes,
+} from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
@@ -27,7 +35,9 @@ import {
  *
  * `search` is the query to run: `debounce` ms (250) after the last key, at once on Enter, and at
  * once with `''` when the text is cleared, by the clear button (which then focuses the field) or
- * by Escape. A search waiting for the debounce is dropped when the text is changed from outside
+ * by Escape. A parent that answers the field's typing with a text of its own (the same text, or
+ * one it rewrote) gets the search with that text; one that refuses the change and keeps its text
+ * gets none. A search waiting for the debounce is dropped when the text is changed from outside
  * (a page's "Reset filters"), when the field is disabled or made read-only, and when it unmounts,
  * so it never runs a query the field no longer shows.
  *
@@ -103,20 +113,25 @@ const invalid = computed(() => attrs['aria-invalid'] as HTMLAttributes['aria-inv
 const isInvalid = computed(() => invalid.value !== undefined && String(invalid.value) !== 'false');
 
 let timer: ReturnType<typeof setTimeout> | undefined;
-// The text the search waiting for the debounce will run.
-let pending: string | undefined;
+let alive = true;
+// Above zero from the field's own `update:modelValue` to the end of the tick it is answered in:
+// a text arriving then is the parent's answer to the typing (an echo, a rewrite, a refusal), not
+// a change from outside.
+let answering = 0;
 function cancel(): void {
     clearTimeout(timer);
     timer = undefined;
-    pending = undefined;
 }
-onBeforeUnmount(cancel);
-// Once the field shows another text than the waiting search's (the page reset it), or is out of
-// use, that search is dropped.
+onBeforeUnmount(() => {
+    alive = false;
+    cancel();
+});
+// A text from outside while a search waits for the debounce (the page reset it) drops that
+// search, and so does the field going out of use.
 watch(
     () => modelValue.value ?? '',
-    (text) => {
-        if (timer !== undefined && text !== pending) cancel();
+    () => {
+        if (timer !== undefined && answering === 0) cancel();
     },
 );
 watch(
@@ -125,6 +140,18 @@ watch(
         if (off) cancel();
     },
 );
+
+/** The text the field holds once the parent answered: its prop when it owns it, else the own. */
+const settled = (): string =>
+    props.modelValue !== undefined ? props.modelValue : (modelValue.value ?? '');
+
+function schedule(query: string): void {
+    cancel();
+    timer = setTimeout(() => {
+        timer = undefined;
+        emit('search', query);
+    }, props.debounce);
+}
 
 function searchNow(query: string): void {
     cancel();
@@ -166,14 +193,20 @@ const own: Record<string, Listener> = {
         // The text model leaves the text alone while an input method composes, and dispatches a
         // plain `input` once it ends: that one carries the finished text.
         if ((event as InputEvent).isComposing) return;
-        const query = (event.target as HTMLInputElement).value;
-        cancel();
-        pending = query;
-        timer = setTimeout(() => {
-            timer = undefined;
-            pending = undefined;
-            emit('search', query);
-        }, props.debounce);
+        const typed = (event.target as HTMLInputElement).value;
+        // The model was emitted before this runs; a parent that owns the text has not answered
+        // yet, so its prop is still the text before the key.
+        const before = props.modelValue;
+        answering += 1;
+        void nextTick(() => {
+            answering -= 1;
+            if (!alive || props.disabled || props.readonly) return;
+            const now = settled();
+            // A refusal: the parent kept its text. The value did not change, so there is nothing
+            // to search, and a search an earlier key started still waits.
+            if (before !== undefined && now === before && now !== typed) return;
+            schedule(now);
+        });
     },
     onKeydown(event) {
         const key = event as KeyboardEvent;

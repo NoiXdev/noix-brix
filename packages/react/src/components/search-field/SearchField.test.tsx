@@ -226,6 +226,65 @@ describe('SearchField', () => {
         expect(searches).toEqual([]);
     });
 
+    /** A field under a parent that answers its typing with `answer(typed, held)`. */
+    function Answered({ answer }: { answer: (typed: string, held: string) => string }) {
+        const [text, setText] = useState('');
+        return (
+            <>
+                <SearchField
+                    label="Search parts"
+                    value={text}
+                    onValueChange={(next) => setText((held) => answer(next, held))}
+                    onSearch={(query) => searches.push(query)}
+                />
+                <output data-testid="text">{text}</output>
+                <button type="button" data-testid="reset" onClick={() => setText('')} />
+            </>
+        );
+    }
+
+    it('searches the text a parent echoes', () => {
+        const { container } = render(<Answered answer={(typed) => typed} />);
+        fireEvent.change(input(container), { target: { value: 'brake' } });
+        act(() => void vi.advanceTimersByTime(250));
+        expect(searches).toEqual(['brake']);
+    });
+
+    it('searches the text a parent rewrites it to, once', () => {
+        const { container } = render(<Answered answer={(typed) => typed.toUpperCase()} />);
+        fireEvent.change(input(container), { target: { value: 'brake' } });
+        expect(text(container)).toBe('BRAKE');
+        act(() => void vi.advanceTimersByTime(250));
+        expect(searches).toEqual(['BRAKE']);
+        act(() => void vi.advanceTimersByTime(1000));
+        expect(searches).toEqual(['BRAKE']);
+    });
+
+    it('does not search when a parent refuses the change', () => {
+        const { container } = render(<Answered answer={(_typed, held) => held} />);
+        fireEvent.change(input(container), { target: { value: 'brake' } });
+        expect(input(container).value).toBe('');
+        act(() => void vi.advanceTimersByTime(1000));
+        expect(searches).toEqual([]);
+    });
+
+    it('does not search a refusal when something renders the field afterwards', () => {
+        const { container, rerender } = render(<Answered answer={(_typed, held) => held} />);
+        fireEvent.change(input(container), { target: { value: 'brake' } });
+        rerender(<Answered answer={(_typed, held) => held} />);
+        act(() => void vi.advanceTimersByTime(1000));
+        expect(searches).toEqual([]);
+    });
+
+    it('drops the search a rewrite waits with when the parent resets it', () => {
+        const { container } = render(<Answered answer={(typed) => typed.toUpperCase()} />);
+        fireEvent.change(input(container), { target: { value: 'brake' } });
+        act(() => void vi.advanceTimersByTime(100));
+        fireEvent.click(container.querySelector('[data-testid="reset"]')!);
+        act(() => void vi.advanceTimersByTime(1000));
+        expect(searches).toEqual([]);
+    });
+
     it('drops a pending search when the field is disabled', () => {
         const { container, rerender } = render(<Live />);
         fireEvent.change(input(container), { target: { value: 'brake' } });
