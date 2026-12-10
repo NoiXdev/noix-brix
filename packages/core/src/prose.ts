@@ -3,8 +3,8 @@
  * change to it, for `Prose` and its `ProseTable` in both packages. It reads and writes the DOM, so
  * it runs in the browser only, after mount: nothing here is called on a server.
  *
- * - **A table gets a scroll box only in content that arrived as an HTML string** (`wrapTables`).
- *   There each `table` whose parent is not already a scroll box is put in a `div` with the scroll
+ * - **A table gets a scroll box only in content that arrived as an HTML string** (`wrapTables`,
+ *   a value or a getter asked on every pass). There each `table` whose parent is not already a scroll box is put in a `div` with the scroll
  *   box's `data-slot`, so a wide table scrolls inside its own box rather than widening the page.
  *   That is the one change to the content's structure, and it is made only where no framework
  *   placed the nodes: content a framework rendered is tracked node by node, and a moved node is
@@ -41,9 +41,11 @@ export interface ProseOptions {
     /**
      * Puts each table in a scroll box, and makes a box that overflows a stop. Only for content
      * that arrived as an HTML string, whose nodes no framework tracks; default `false`, which
-     * moves no node.
+     * moves no node. A getter is asked on every pass, at the moment the pass is about to touch
+     * the content, so a door that changes with the content is read as it stands then, never as
+     * it stood when the value was handed over.
      */
-    wrapTables?: boolean;
+    wrapTables?: boolean | (() => boolean);
 }
 
 /** The running enhancement of one container. */
@@ -203,7 +205,8 @@ export function enhanceProse(root: HTMLElement, options: ProseOptions): ProseEnh
     }
 
     function apply(): void {
-        const html = current.wrapTables === true;
+        const door = current.wrapTables;
+        const html = typeof door === 'function' ? door() === true : door === true;
         if (html) wrapTables();
         levelHeadings();
         stops.sync([...root.querySelectorAll(html ? `pre, [data-slot="${SCROLL_BOX}"]` : 'pre')]);

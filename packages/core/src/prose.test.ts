@@ -109,6 +109,29 @@ describe('enhanceProse', () => {
             expect(wrappers()).toHaveLength(0);
         });
 
+        it('reads a wrapTables getter on every pass, at the moment it touches the content', async () => {
+            // The door as a framework hands it over: asked when a pass runs, never captured.
+            let html = false;
+            root.innerHTML = '<table><tr><td>Rim</td></tr></table>';
+            enhancement = enhanceProse(root, { ...LABELS, wrapTables: () => html });
+            expect(wrappers()).toHaveLength(0);
+
+            // The content becomes a string, and the getter says so before the observer reads it.
+            html = true;
+            root.innerHTML = '<table><tr><td>Hub</td></tr></table>';
+            await mutationsRead();
+            expect(wrappers()).toHaveLength(1);
+
+            // And back: a table placed while the getter says no is left where it was put.
+            html = false;
+            root.innerHTML = '';
+            const placed = root.ownerDocument.createElement('table');
+            root.append(placed);
+            await mutationsRead();
+            expect(placed.parentElement).toBe(root);
+            expect(wrappers()).toHaveLength(0);
+        });
+
         it('leaves a box it did not make to that box, without wrapTables', () => {
             root.innerHTML =
                 '<div data-slot="prose-table"><table><tr><td>Hub</td></tr></table></div>';
