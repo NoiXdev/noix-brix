@@ -122,6 +122,15 @@
             "source": "brix"
           },
           {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with `true` when the list opens and with `false` when it closes, once each.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
             "name": "clearable",
             "type": "boolean",
             "required": false,

@@ -1238,7 +1238,7 @@ describe('SearchSelect', () => {
             const tag = trigger(wrapper).get('[data-slot="search-select-unavailable"]');
             expect(tag.text()).toBe('Unavailable');
             expect(tag.classes()).toEqual(
-                expect.arrayContaining(['bg-muted', 'text-foreground', 'shrink-0', 'mr-6']),
+                expect.arrayContaining(['bg-muted', 'text-foreground', 'shrink-0', 'me-6']),
             );
             expect(tag.classes()).not.toContain('truncate');
             // Part of the trigger's text, so the combobox is heard with it.
@@ -1402,7 +1402,7 @@ describe('SearchSelect', () => {
                     'text-[11px]',
                     'text-muted-foreground',
                     'tabular-nums',
-                    'mr-6',
+                    'me-6',
                 ]),
             );
             expect(trigger(wrapper).get('span').classes()).not.toContain('pr-6');
@@ -1453,6 +1453,43 @@ describe('SearchSelect', () => {
             const wrapper = mountInDocument();
             await trigger(wrapper).trigger('keydown', { key: 'ArrowDown', repeat: true });
             expect(trigger(wrapper).attributes('aria-expanded')).toBe('false');
+        });
+    });
+
+    describe('the fix wave', () => {
+        it('draws no comment node in a trigger given none of the new props', () => {
+            const wrapper = mountInDocument({ modelValue: 1 });
+            expect(trigger(wrapper).element.innerHTML).not.toContain('<!--');
+        });
+
+        it('asks the option-mark slot once per row and render', async () => {
+            const calls: string[] = [];
+            const wrapper = mount(SearchSelect, {
+                props: { modelValue: null, options },
+                attachTo: document.body,
+                slots: {
+                    'option-mark': (scope: {
+                        option: { value: string | number };
+                        place: string;
+                    }) => {
+                        calls.push(`${scope.option.value}:${scope.place}`);
+                        return h('svg');
+                    },
+                },
+            });
+            mounted.push(wrapper);
+            await openMenu(wrapper);
+            calls.length = 0;
+            await wrapper.findAll('[role="option"]')[1]!.trigger('mousemove');
+            const rows = wrapper.findAll('[role="option"]').length;
+            expect(calls.filter((c) => c.endsWith(':row'))).toHaveLength(rows);
+        });
+
+        it('emits the list opening and closing once each', async () => {
+            const wrapper = mountInDocument();
+            await openMenu(wrapper);
+            await search(wrapper).trigger('keydown', { key: 'Escape' });
+            expect(wrapper.emitted('update:open')).toEqual([[true], [false]]);
         });
     });
 });

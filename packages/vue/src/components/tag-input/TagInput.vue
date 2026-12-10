@@ -6,6 +6,7 @@ import type { CSSProperties, HTMLAttributes, Ref } from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
+import { takeListEscape } from '../../lib/escapeHold';
 import { useTextFieldModel } from '../../lib/textFieldModel';
 import { Chip } from '../chip';
 import type { SearchSelectOption } from '../search-select';
@@ -524,7 +525,11 @@ function onInputKeydown(event: Event): void {
     const input = key.target as HTMLInputElement;
     // An input method owns its keys: while it composes (Safari reports that by `keyCode` 229
     // only), and in the task of its `compositionend`, where Safari sends the confirming Enter.
-    if (key.isComposing || key.keyCode === 229 || justComposed) return;
+    if (key.isComposing || key.keyCode === 229 || justComposed) {
+        // An Escape that cancels a composition is the input method's: it closes no layer.
+        if (key.key === 'Escape' && panelOpen.value) takeListEscape(key, true);
+        return;
+    }
     if (props.separators.includes(key.key) && !isChord(key)) {
         key.preventDefault();
         if (!props.readonly) commitTerm();
@@ -566,10 +571,9 @@ function onInputKeydown(event: Event): void {
         }
         case 'Escape':
             // Consumed only while the panel is open, so a dialog around the field still hears it.
+            // A held key's repeats are swallowed until it is up (`lib/escapeHold.ts`).
             if (!panelOpen.value) return;
-            key.preventDefault();
-            key.stopPropagation();
-            closeMenu();
+            if (takeListEscape(key)) closeMenu();
             break;
         case 'Tab':
             if (open.value) closeMenu();
@@ -642,9 +646,7 @@ function onBoxKeydown(event: KeyboardEvent): void {
     if (target.tagName !== 'BUTTON') return;
     if (event.key === 'Escape' && panelOpen.value) {
         // A press on a chip can leave the panel open; Escape there closes it, and only it.
-        event.preventDefault();
-        event.stopPropagation();
-        closeMenu();
+        if (takeListEscape(event)) closeMenu();
         return;
     }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;

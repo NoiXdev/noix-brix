@@ -6,6 +6,7 @@ import type { CSSProperties, HTMLAttributes, Ref } from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
+import { takeListEscape } from '../../lib/escapeHold';
 import { useTextFieldModel } from '../../lib/textFieldModel';
 import { Chip } from '../chip';
 import { CheckIcon, ChevronDownIcon } from '../icon';
@@ -520,10 +521,9 @@ function onInputKeydown(event: Event): void {
             break;
         case 'Escape':
             // Consumed only while the list is open, so a dialog around a closed field still hears it.
+            // A held key's repeats are swallowed until it is up (`lib/escapeHold.ts`).
             if (!open.value) return;
-            key.preventDefault();
-            key.stopPropagation();
-            closeMenu();
+            if (takeListEscape(key)) closeMenu();
             break;
         case 'Tab':
             if (open.value) closeMenu();
@@ -572,9 +572,7 @@ function onBoxKeydown(event: KeyboardEvent): void {
     if (target.tagName !== 'BUTTON') return;
     if (event.key === 'Escape' && open.value) {
         // A press on a chip can leave the list open; Escape there closes it, and only it.
-        event.preventDefault();
-        event.stopPropagation();
-        closeMenu();
+        if (takeListEscape(event)) closeMenu();
         return;
     }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;

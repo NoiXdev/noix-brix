@@ -69,6 +69,8 @@ export type SearchSelectProps = Omit<
      * the list closes is dropped.
      */
     onSearch?: (term: string) => void;
+    /** Called with `true` when the list opens and with `false` when it closes, once each. */
+    onOpenChange?: (open: boolean) => void;
     /**
      * The options to choose from, each a `value` and a `label`, optionally disabled, described,
      * hinted, grouped and placed in a tree.
@@ -84,7 +86,9 @@ export type SearchSelectProps = Omit<
     selectedLabel?: string;
     /**
      * With a kept value no option holds, draws it as unavailable: the value in italic and a
-     * neutral tag before the clear button. A value an option holds is drawn as usual.
+     * neutral tag before the clear button. A value an option holds is drawn as usual. Give it
+     * with `selectedLabel`: the raw value is never drawn, so without a label the trigger reads
+     * the placeholder in italic with the tag.
      */
     selectedUnavailable?: boolean;
     /** The unavailable tag's words; the label contract's `selectUnavailable` when not given. */
@@ -94,7 +98,7 @@ export type SearchSelectProps = Omit<
     /**
      * A glyph before an option's label, in its row (`place` `'row'`) and in the closed trigger
      * (`'trigger'`), 16px, inked by the row's state. It wins over the option's `colour`; drawing
-     * nothing for an option (`null`, `false`) leaves it without a mark.
+     * nothing for an option (`null`, `false`) falls back to its colour dot, or to no mark.
      */
     renderMark?: (option: SearchSelectOption, place: 'row' | 'trigger') => ReactNode;
     /**
@@ -233,8 +237,9 @@ interface Placed {
  * **A mark before the label.** An option's `colour` draws a 10px dot, and `renderMark(option,
  * place)` (`place` being `'row'` or `'trigger'`) draws a 16px glyph, in the rows and in the closed
  * trigger alike; `renderMark` wins over the colour, and one that draws nothing for an option
- * leaves no mark. A mark is decoration and hidden from assistive technology: a colour or a glyph
- * that means something has to be said in the label or the description too.
+ * falls back to its colour dot, or to no mark without one. A mark is decoration and hidden
+ * from assistive technology: a colour or a glyph that means something has to be said in the
+ * label or the description too.
  *
  * **A tree deeper than four levels** keeps the fourth step and starts the row with a muted,
  * hidden "… / "; the row is still named by its path. While a term is typed, a match's ancestors
@@ -255,6 +260,7 @@ export function SearchSelect({
     onValueChange,
     onCreate,
     onSearch,
+    onOpenChange,
     options,
     id,
     placeholder = 'Select…',
@@ -332,19 +338,11 @@ export function SearchSelect({
     const clearRoom = clearable && model !== null;
     const trailing = unavailable || triggerHint !== undefined;
 
-    // The mark an option draws in `place`: the render prop's, else its colour dot, else none.
-    function markKind(option: SearchSelectOption, place: 'row' | 'trigger'): 'slot' | 'dot' | null {
-        if (hasContent(renderMark?.(option, place))) {
-            return 'slot';
-        }
-        return option.colour ? 'dot' : null;
-    }
-
-    // The mark itself, as a node, or `null`.
+    // The mark an option draws in `place`, as a node: the render prop's, else its colour dot, else
+    // `null`. The render prop is called once here, and what it drew is what the mark renders.
     function markOf(option: SearchSelectOption, place: 'row' | 'trigger'): ReactNode {
-        const kind = markKind(option, place);
-        if (kind === 'slot') {
-            const glyph = renderMark?.(option, place);
+        const glyph = renderMark?.(option, place);
+        if (hasContent(glyph)) {
             return (
                 <span
                     data-slot="search-select-mark"
@@ -357,7 +355,7 @@ export function SearchSelect({
                 </span>
             );
         }
-        if (kind === 'dot') {
+        if (option.colour) {
             return (
                 <span
                     data-slot="search-select-mark"
@@ -557,11 +555,18 @@ export function SearchSelect({
         // eslint-disable-next-line react-hooks/exhaustive-deps -- `rowId` is derived from `listId`
     }, [activeIndex, open, listId]);
 
+    // Whether the list is open as far as `onOpenChange` was told, read in the same event.
+    const listOpen = useRef(false);
+
     function openMenu(): void {
         if (disabled) {
             return;
         }
         setOpen(true);
+        if (!listOpen.current) {
+            listOpen.current = true;
+            onOpenChange?.(true);
+        }
         setTerm('');
         // Open over a value and the highlight starts on it, so the keyboard and the screen reader
         // begin where the choice is. A kept value no option holds highlights nothing.
@@ -576,6 +581,11 @@ export function SearchSelect({
     /** Closes the list. `restoreFocus` is for closes the keyboard or a click inside the list made. */
     function closeMenu(restoreFocus = false): void {
         setOpen(false);
+        // The guard and the field's own handler can both close on one Escape: say it once.
+        if (listOpen.current) {
+            listOpen.current = false;
+            onOpenChange?.(false);
+        }
         setTerm('');
         setActiveIndex(-1);
         if (restoreFocus) {
@@ -712,8 +722,8 @@ export function SearchSelect({
                 // this list and leaves the dialog (and what was typed in it) alone. This handler
                 // only runs while the list is open, so an Escape on a closed control still
                 // reaches whatever is outside.
-                // A held key repeats it: the first press closes the list and the repeats are
-                // swallowed (the guard cancels them), so holding Escape closes this one layer.
+                // A held key repeats it: the press closes the list and its repeats are swallowed
+                // until the key is up (`lib/useEscapeGuard.ts`), so holding Escape closes one layer.
                 event.preventDefault();
                 event.stopPropagation();
                 if (!event.repeat) closeMenu(true);
@@ -793,7 +803,7 @@ export function SearchSelect({
                     OPTION_ROW,
                     follows && OPTION_ROW_PARTS,
                     option.hint && OPTION_ROW_HINTED,
-                    markKind(option, 'row') !== null && OPTION_ROW_MARKED,
+                    mark !== null && OPTION_ROW_MARKED,
                     option.value === model && OPTION_ROW_CHOSEN,
                     option.disabled && OPTION_ROW_DISABLED,
                     index === activeIndex && OPTION_ROW_ACTIVE,
@@ -867,7 +877,7 @@ export function SearchSelect({
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 aria-controls={open ? listId : undefined}
-                className="flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40"
+                className="flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:focus-visible:ring-ring"
                 onClick={onTriggerClick}
                 onKeyDown={onTriggerKeyDown}
             >
@@ -888,7 +898,7 @@ export function SearchSelect({
                         data-slot="search-select-trigger-hint"
                         className={cn(
                             'shrink-0 text-[11px] text-muted-foreground tabular-nums',
-                            clearRoom && 'mr-6',
+                            clearRoom && 'me-6',
                         )}
                     >
                         {triggerHint}
@@ -902,7 +912,7 @@ export function SearchSelect({
                             BADGE_SHAPE,
                             stateToneClasses.neutral,
                             'shrink-0 font-semibold',
-                            clearRoom && 'mr-6',
+                            clearRoom && 'me-6',
                         )}
                     >
                         {unavailableLabel ?? labels.selectUnavailable}

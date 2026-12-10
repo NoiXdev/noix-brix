@@ -6,6 +6,7 @@ import { computed, h, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import type { CSSProperties, FunctionalComponent, HTMLAttributes, VNode, VNodeChild } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
+import { composingKey, takeListEscape } from '../../lib/escapeHold';
 import { BADGE_SHAPE, stateToneClasses } from '../badge';
 import { ChevronDownIcon, SearchIcon, XIcon } from '../icon';
 import {
@@ -71,8 +72,9 @@ import type { SearchSelectOption } from './types';
  * **A mark before the label.** An option's `colour` draws a 10px dot, and the `option-mark` slot
  * (`{ option, place }`, `place` being `'row'` or `'trigger'`) draws a 16px glyph, in the rows and
  * in the closed trigger alike; the slot wins over the colour, and a slot that draws nothing for an
- * option leaves no mark. A mark is decoration and hidden from assistive technology: a colour or a
- * glyph that means something has to be said in the label or the description too.
+ * option falls back to its colour dot, or to no mark without one. A mark is decoration and
+ * hidden from assistive technology: a colour or a glyph that means something has to be said in
+ * the label or the description too.
  *
  * **A tree deeper than four levels** keeps the fourth step and starts the row with a muted,
  * hidden "… / "; the row is still named by its path. While a term is typed, a match's ancestors
@@ -114,7 +116,9 @@ const props = withDefaults(
         emptyText?: string;
         /**
          * With a kept value no option holds, draws it as unavailable: the value in italic and a
-         * neutral tag before the clear button. A value an option holds is drawn as usual.
+         * neutral tag before the clear button. A value an option holds is drawn as usual. Give it
+         * with `selectedLabel`: the raw value is never drawn, so without a label the trigger reads
+         * the placeholder in italic with the tag.
          */
         selectedUnavailable?: boolean;
         /** The unavailable tag's words; the label contract's `selectUnavailable` when not given. */
@@ -162,13 +166,15 @@ const emit = defineEmits<{
      * the list closes is dropped.
      */
     (e: 'search', term: string): void;
+    /** `true` when the list opens and `false` when it closes, once each. */
+    (e: 'update:open', open: boolean): void;
 }>();
 
 const slots = defineSlots<{
     /**
      * A glyph before an option's label, in its row (`place` `'row'`) and in the closed trigger
      * (`'trigger'`), 16px, inked by the row's state. It wins over the option's `colour`; drawing
-     * nothing for an option leaves it without a mark.
+     * nothing for an option falls back to its colour dot, or to no mark without one.
      */
     'option-mark'?: (props: { option: SearchSelectOption; place: 'row' | 'trigger' }) => unknown;
     /** The arrow at the trigger's end. Defaults to the package's own chevron. */
@@ -237,13 +243,22 @@ const triggerHint = computed(() =>
 const clearRoom = computed(() => props.clearable && props.modelValue !== null);
 const trailing = computed(() => unavailable.value || triggerHint.value !== undefined);
 
-/** The mark an option draws in `place`: the slot's, else its colour dot, else none. */
-function markOf(option: SearchSelectOption, place: 'row' | 'trigger'): 'slot' | 'dot' | null {
-    const mark = slots['option-mark'];
-    if (mark && hasContent(() => mark({ option, place }) as never)) {
-        return 'slot';
+/** An option's mark: the slot's glyph with what it drew, its colour dot, or none. */
+type Mark = { kind: 'slot'; nodes: VNode[] } | { kind: 'dot' } | null;
+
+/**
+ * The mark an option draws in `place`: the slot's, else its colour dot, else none. The slot is
+ * called once here, and what it drew is what the mark renders, so a row asks it once per render.
+ */
+function markOf(option: SearchSelectOption, place: 'row' | 'trigger'): Mark {
+    const slot = slots['option-mark'];
+    if (slot) {
+        const nodes = slot({ option, place }) as VNode[];
+        if (hasContent(() => nodes)) {
+            return { kind: 'slot', nodes };
+        }
     }
-    return option.colour ? 'dot' : null;
+    return option.colour ? { kind: 'dot' } : null;
 }
 
 /** A non-empty trimmed term: matches are shown flat, by their path. */
@@ -325,13 +340,8 @@ function pathParts(option: SearchSelectOption): { ancestors: string; last: strin
 }
 
 /** A row whose parts follow its state: a second line, a hint, a mark, a marker or ancestors. */
-function followsState(option: SearchSelectOption): boolean {
-    return (
-        hasParts(option) ||
-        markOf(option, 'row') !== null ||
-        deeper(option) ||
-        pathParts(option) !== null
-    );
+function followsState(option: SearchSelectOption, mark: Mark): boolean {
+    return hasParts(option) || mark !== null || deeper(option) || pathParts(option) !== null;
 }
 
 /** The marker before a row deeper than the indent goes. */
@@ -377,12 +387,12 @@ function indentStyle(option: SearchSelectOption): CSSProperties | undefined {
 const [DefineRow, ReuseRow] = createReusableTemplate<{
     option: SearchSelectOption;
     index: number;
+    mark: Mark;
 }>({ inheritAttrs: false });
 
 /** The mark an option draws in `place`, as nodes: the slot's glyph, its colour dot, or none. */
-function markNodes(option: SearchSelectOption, place: 'row' | 'trigger'): VNodeChild[] {
-    const kind = markOf(option, place);
-    if (kind === 'slot') {
+function markNodes(option: SearchSelectOption, place: 'row' | 'trigger', mark: Mark): VNodeChild[] {
+    if (mark?.kind === 'slot') {
         return [
             h(
                 'span',
@@ -391,11 +401,11 @@ function markNodes(option: SearchSelectOption, place: 'row' | 'trigger'): VNodeC
                     'aria-hidden': 'true',
                     class: place === 'row' ? OPTION_MARK_GLYPH : 'shrink-0 text-muted-foreground',
                 },
-                slots['option-mark']!({ option, place }) as VNode[],
+                mark.nodes,
             ),
         ];
     }
-    if (kind === 'dot') {
+    if (mark?.kind === 'dot') {
         return [
             h('span', {
                 'data-slot': 'search-select-mark',
@@ -439,11 +449,12 @@ function textNodes(option: SearchSelectOption, tail = ''): VNodeChild[] {
  * What a row holds, without the comment node a template leaves for each part it does not have.
  * A label with parts ends in a space, which the row has always drawn.
  */
-const RowBody: FunctionalComponent<{ option: SearchSelectOption; index: number }> = ({
+const RowBody: FunctionalComponent<{ option: SearchSelectOption; index: number; mark: Mark }> = ({
     option,
     index,
+    mark: kind,
 }) => {
-    const mark = markNodes(option, 'row');
+    const mark = markNodes(option, 'row', kind);
     if (hasParts(option)) {
         const label = textNodes(option, ' ');
         if (option.description) {
@@ -489,11 +500,59 @@ const RowBody: FunctionalComponent<{ option: SearchSelectOption; index: number }
     }
     return textNodes(option);
 };
-RowBody.props = ['option', 'index'];
+RowBody.props = ['option', 'index', 'mark'];
 
-/** The chosen option's mark in the closed trigger, or nothing. */
-const TriggerMark: FunctionalComponent = () =>
-    chosenOption.value === undefined ? [] : markNodes(chosenOption.value, 'trigger');
+/**
+ * The chosen option's mark in the closed trigger, where the text starts, in the field's adornment
+ * ink, or nothing. The trigger's optional parts are drawn by render functions, so a trigger given
+ * none of them draws no comment node for each: it is the markup it drew before they arrived.
+ */
+const TriggerMark: FunctionalComponent = () => {
+    const option = chosenOption.value;
+    return option === undefined ? [] : markNodes(option, 'trigger', markOf(option, 'trigger'));
+};
+
+/**
+ * What follows the label in the closed trigger: the chosen option's hint, then the unavailable
+ * tag in the badge's gated neutral tone, which never truncates (the value does). Each keeps the
+ * clear button's room when it is the last before the chevron.
+ */
+const TriggerTrail: FunctionalComponent = () => {
+    const nodes: VNode[] = [];
+    if (triggerHint.value !== undefined) {
+        nodes.push(
+            h(
+                'span',
+                {
+                    'data-slot': 'search-select-trigger-hint',
+                    class: cn(
+                        'shrink-0 text-[11px] text-muted-foreground tabular-nums',
+                        clearRoom.value && 'me-6',
+                    ),
+                },
+                triggerHint.value,
+            ),
+        );
+    }
+    if (unavailable.value) {
+        nodes.push(
+            h(
+                'span',
+                {
+                    'data-slot': 'search-select-unavailable',
+                    class: cn(
+                        BADGE_SHAPE,
+                        stateToneClasses.neutral,
+                        'shrink-0 font-semibold',
+                        clearRoom.value && 'me-6',
+                    ),
+                },
+                props.unavailableLabel ?? labels.value.selectUnavailable,
+            ),
+        );
+    }
+    return nodes;
+};
 
 const showCreate = computed(() => {
     const value = term.value.trim();
@@ -593,6 +652,7 @@ function openMenu(): void {
     if (props.disabled) {
         return;
     }
+    if (!open.value) emit('update:open', true);
     open.value = true;
     term.value = '';
     // Open over a value and the highlight starts on it, so the keyboard and the screen reader
@@ -617,6 +677,7 @@ function closeMenu(restoreFocus = false): void {
     // A search still waiting is for a term that is gone: sent after a quick reopen it would
     // overtake `searchOnOpen`'s `''` and fill the list with the old term's answer.
     emitSearch.cancel();
+    if (open.value) emit('update:open', false);
     open.value = false;
     term.value = '';
     activeIndex.value = -1;
@@ -736,15 +797,10 @@ function confirmActive(): void {
     }
 }
 
-/** A key an input method is composing with, which belongs to the composition and not the list. */
-function composing(event: KeyboardEvent): boolean {
-    return event.isComposing || event.keyCode === 229;
-}
-
 function onSearchKeydown(event: KeyboardEvent): void {
-    if (composing(event)) {
+    if (composingKey(event)) {
         // An Escape that cancels a composition is the input method's: it closes no layer.
-        if (event.key === 'Escape') event.stopPropagation();
+        if (event.key === 'Escape') takeListEscape(event);
         return;
     }
     switch (event.key) {
@@ -780,11 +836,9 @@ function onSearchKeydown(event: KeyboardEvent): void {
             // this list and leaves the dialog (and what was typed in it) alone. This handler
             // only runs while the list is open, so an Escape on a closed control still
             // reaches whatever is outside.
-            // A held key repeats it: the first press closes the list and the repeats are swallowed,
-            // so holding Escape closes this one layer and not the dialog around it as well.
-            event.preventDefault();
-            event.stopPropagation();
-            if (!event.repeat) closeMenu(true);
+            // A held key repeats it: the press closes the list and its repeats are swallowed
+            // until the key is up (`lib/escapeHold.ts`), so holding Escape closes this one layer.
+            if (takeListEscape(event)) closeMenu(true);
             break;
         case 'Tab':
             // Focus goes back to the trigger first and the browser's own Tab then moves on from
@@ -800,9 +854,7 @@ function onSearchKeydown(event: KeyboardEvent): void {
  */
 function onRootKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Escape' || !open.value) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.repeat && !composing(event)) closeMenu(true);
+    if (takeListEscape(event)) closeMenu(true);
 }
 
 function onTriggerKeydown(event: KeyboardEvent): void {
@@ -870,11 +922,10 @@ onClickOutside(root, () => closeMenu());
             :aria-controls="open ? listId : undefined"
             :disabled="props.disabled"
             v-bind="$attrs"
-            class="flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40"
+            class="flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:focus-visible:ring-ring"
             @click="toggle"
             @keydown="onTriggerKeydown"
         >
-            <!-- The mark sits where the text starts, in the field's adornment ink. -->
             <TriggerMark />
             <span
                 :class="
@@ -888,33 +939,7 @@ onClickOutside(root, () => closeMenu());
             >
                 {{ shownLabel || props.placeholder }}
             </span>
-            <span
-                v-if="triggerHint !== undefined"
-                data-slot="search-select-trigger-hint"
-                :class="
-                    cn(
-                        'shrink-0 text-[11px] text-muted-foreground tabular-nums',
-                        clearRoom && 'mr-6',
-                    )
-                "
-            >
-                {{ triggerHint }}
-            </span>
-            <!-- The badge's gated neutral tone; it never truncates, the value does. -->
-            <span
-                v-if="unavailable"
-                data-slot="search-select-unavailable"
-                :class="
-                    cn(
-                        BADGE_SHAPE,
-                        stateToneClasses.neutral,
-                        'shrink-0 font-semibold',
-                        clearRoom && 'mr-6',
-                    )
-                "
-            >
-                {{ props.unavailableLabel ?? labels.selectUnavailable }}
-            </span>
+            <TriggerTrail />
             <span class="shrink-0 text-muted-foreground">
                 <slot name="chevron-icon">
                     <ChevronDownIcon />
@@ -974,7 +999,7 @@ onClickOutside(root, () => closeMenu());
                          `optionRowClasses.ts`. -->
                     <!-- One row, drawn from two places: inside a group and in the unheaded run. It is
                          defined here, where it is used, so the root stays one element. -->
-                    <DefineRow v-slot="{ option, index }">
+                    <DefineRow v-slot="{ option, index, mark }">
                         <li
                             :id="rowId(index)"
                             :data-testid="`search-select-option-${option.value}`"
@@ -988,9 +1013,9 @@ onClickOutside(root, () => closeMenu());
                             :class="
                                 cn(
                                     OPTION_ROW,
-                                    followsState(option) && OPTION_ROW_PARTS,
+                                    followsState(option, mark) && OPTION_ROW_PARTS,
                                     option.hint && OPTION_ROW_HINTED,
-                                    markOf(option, 'row') !== null && OPTION_ROW_MARKED,
+                                    mark !== null && OPTION_ROW_MARKED,
                                     option.value === props.modelValue && OPTION_ROW_CHOSEN,
                                     option.disabled && OPTION_ROW_DISABLED,
                                     index === activeIndex && OPTION_ROW_ACTIVE,
@@ -999,7 +1024,7 @@ onClickOutside(root, () => closeMenu());
                             @click="pick(option)"
                             @mousemove="!option.disabled && (activeIndex = index)"
                         >
-                            <RowBody :option="option" :index="index" />
+                            <RowBody :option="option" :index="index" :mark="mark" />
                         </li>
                     </DefineRow>
                     <template v-for="section in sections" :key="section.key">
@@ -1022,6 +1047,7 @@ onClickOutside(root, () => closeMenu());
                                     :key="row.option.value"
                                     :option="row.option"
                                     :index="row.index"
+                                    :mark="markOf(row.option, 'row')"
                                 />
                             </ul>
                         </li>
@@ -1031,6 +1057,7 @@ onClickOutside(root, () => closeMenu());
                                 :key="row.option.value"
                                 :option="row.option"
                                 :index="row.index"
+                                :mark="markOf(row.option, 'row')"
                             />
                         </template>
                     </template>

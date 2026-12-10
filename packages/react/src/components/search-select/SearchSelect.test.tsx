@@ -1470,7 +1470,7 @@ describe('SearchSelect', () => {
             const tag = trigger().querySelector('[data-slot="search-select-unavailable"]')!;
             expect(tag.textContent).toBe('Unavailable');
             expect([...tag.classList]).toEqual(
-                expect.arrayContaining(['bg-muted', 'text-foreground', 'shrink-0', 'mr-6']),
+                expect.arrayContaining(['bg-muted', 'text-foreground', 'shrink-0', 'me-6']),
             );
             expect(tag.classList).not.toContain('truncate');
             expect(trigger().textContent).toBe('Jonas BrandtUnavailable');
@@ -1620,7 +1620,7 @@ describe('SearchSelect', () => {
                     'text-[11px]',
                     'text-muted-foreground',
                     'tabular-nums',
-                    'mr-6',
+                    'me-6',
                 ]),
             );
             expect(trigger().querySelector('span')!.classList).not.toContain('pr-6');
@@ -1694,6 +1694,31 @@ describe('SearchSelect', () => {
             setup();
             fireEvent.keyDown(trigger(), { key: 'ArrowDown', repeat: true });
             expect(trigger().getAttribute('aria-expanded')).toBe('false');
+        });
+    });
+
+    describe('the fix wave', () => {
+        it('calls renderMark once per row and render', () => {
+            const calls: string[] = [];
+            setup({
+                renderMark: (o, place) => {
+                    calls.push(`${o.value}:${place}`);
+                    return <svg />;
+                },
+            });
+            open();
+            calls.length = 0;
+            fireEvent.mouseMove(option(2));
+            const rows = screen.getAllByRole('option').length;
+            expect(calls.filter((c) => c.endsWith(':row'))).toHaveLength(rows);
+        });
+
+        it('reports the list opening and closing once each', () => {
+            const onOpenChange = vi.fn();
+            setup({ onOpenChange });
+            open();
+            key('Escape');
+            expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
         });
     });
 });

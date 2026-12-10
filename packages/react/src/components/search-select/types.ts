@@ -31,7 +31,7 @@ export interface SearchSelectOption {
     /**
      * A colour dot before the label, in the row and in the closed trigger: any CSS colour, drawn
      * as given. It is decoration (`aria-hidden`), so a colour that means something must also be
-     * said in the label or the description. The `option-mark` slot wins over it.
+     * said in the label or the description. `renderMark` wins over it.
      */
     colour?: string;
     /**

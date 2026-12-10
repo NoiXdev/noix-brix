@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { compile } from 'tailwindcss';
 import { afterEach, describe, expect, it } from 'vitest';
 import MultiSelect from './multi-select/MultiSelect.vue';
+import SearchSelect from './search-select/SearchSelect.vue';
 import TagInput from './tag-input/TagInput.vue';
 
 /*
@@ -266,5 +267,48 @@ describe('the tag input box, compiled', () => {
         });
         const box = wrapper.get('[data-slot="tag-input-box"]').classes().join(' ');
         holdsTheRecipe(box, await compiled([box]));
+    });
+});
+
+/** A trigger that takes focus itself, in `state`. */
+function triggerScene(classes: string, state: State): Element {
+    const page = document.createElement('div');
+    if (state.dark) page.className = 'dark';
+    const el = page.appendChild(document.createElement('button'));
+    el.className = classes;
+    if (state.invalid) el.setAttribute('aria-invalid', 'true');
+    if (state.focused) el.setAttribute('data-fv', '');
+    return el;
+}
+
+describe('the search select trigger, compiled', () => {
+    it('draws the focus ring over the invalid halo under focus, and keeps the destructive edge', async () => {
+        wrapper = mount(SearchSelect, {
+            props: { modelValue: null, options: [] },
+            attrs: { 'aria-invalid': 'true' },
+        });
+        const trigger = wrapper.get('[data-testid="search-select-trigger"]').classes().join(' ');
+        const list = await compiled([trigger]);
+        for (const dark of [false, true]) {
+            const focusedInvalid = triggerScene(trigger, { invalid: true, focused: true, dark });
+            expectBoth(list, focusedInvalid, 'border-color', /var\(--color-destructive\)/);
+            expectBoth(list, focusedInvalid, '--tw-ring-shadow', RING_2);
+            expectBoth(list, focusedInvalid, '--tw-ring-color', /var\(--color-ring\)/);
+
+            const invalid = triggerScene(trigger, { invalid: true, dark });
+            expectBoth(list, invalid, 'border-color', /var\(--color-destructive\)/);
+            expectBoth(list, invalid, '--tw-ring-shadow', RING_3);
+            expectBoth(
+                list,
+                invalid,
+                '--tw-ring-color',
+                dark ? /var\(--color-destructive\) 40%/ : /var\(--color-destructive\) 20%/,
+            );
+
+            const focused = triggerScene(trigger, { focused: true, dark });
+            expectBoth(list, focused, 'border-color', /var\(--color-muted-foreground\)/);
+            expectBoth(list, focused, '--tw-ring-shadow', RING_2);
+            expectBoth(list, focused, '--tw-ring-color', /var\(--color-ring\)/);
+        }
     });
 });
