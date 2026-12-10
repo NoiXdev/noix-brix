@@ -28,6 +28,8 @@ export function PopoverPanelView() {
     const [stateOpen, setStateOpen] = useState(false);
     const [formOpen, setFormOpen] = useState(false);
     const [saved, setSaved] = useState('none yet');
+    const [benchOpen, setBenchOpen] = useState(false);
+    const [inPlaceOpen, setInPlaceOpen] = useState(false);
 
     function choose(name: string): void {
         setPicked(name);
@@ -45,52 +47,95 @@ export function PopoverPanelView() {
               focus to the trigger, and draws the panel four pixels below it in the popover
               roles. The pickers, the filter menu and the column menu are built on it."
             variants={
-                <DemoBlock
-                    title="A list of actions"
-                    note="The trigger is the consumer's own button, and it is also the anchor: the
+                <>
+                    <DemoBlock
+                        title="A list of actions"
+                        note="The trigger is the consumer's own button, and it is also the anchor: the
                       panel lands under it. The panel is named by its trigger, so give the
                       trigger a label that says what opens."
-                >
-                    <div className="flex items-center gap-3">
-                        <PopoverPanel
-                            open={menuOpen}
-                            onOpenChange={setMenuOpen}
-                            trigger={
-                                <Button variant="outline" aria-label="Open, Actions">
-                                    Actions
-                                </Button>
-                            }
-                            panel={
-                                <div className="grid w-44 gap-1">
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => choose('Rename')}
-                                    >
-                                        Rename
+                    >
+                        <div className="flex items-center gap-3">
+                            <PopoverPanel
+                                open={menuOpen}
+                                onOpenChange={setMenuOpen}
+                                trigger={
+                                    <Button variant="outline" aria-label="Open, Actions">
+                                        Actions
                                     </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => choose('Duplicate')}
-                                    >
-                                        Duplicate
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => choose('Archive')}
-                                    >
-                                        Archive
-                                    </Button>
-                                </div>
-                            }
-                        />
-                        <p className="text-muted-foreground text-sm">
-                            Chosen: <b className="text-foreground">{picked}</b>
-                        </p>
-                    </div>
-                </DemoBlock>
+                                }
+                                panel={
+                                    <div className="grid w-44 gap-1">
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => choose('Rename')}
+                                        >
+                                            Rename
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => choose('Duplicate')}
+                                        >
+                                            Duplicate
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => choose('Archive')}
+                                        >
+                                            Archive
+                                        </Button>
+                                    </div>
+                                }
+                            />
+                            <p className="text-muted-foreground text-sm">
+                                Chosen: <b className="text-foreground">{picked}</b>
+                            </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Drawn into a frame, or in place"
+                        note="`portalTarget` says where the panel is drawn: a selector or an element
+                      puts it there, `null` draws it where it is declared, and unset it goes to
+                      the page's body or to the target the application provided with
+                      `PortalTargetProvider`. The first panel lands in the framed bench below;
+                      the second stays beside its trigger, where a clipping ancestor would cut
+                      it off."
+                    >
+                        <div className="grid gap-3">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <PopoverPanel
+                                    open={benchOpen}
+                                    onOpenChange={setBenchOpen}
+                                    portalTarget="#repair-bench-frame"
+                                    trigger={<Button variant="outline">Parts on the bench</Button>}
+                                    panel={
+                                        <p className="w-52 text-sm">
+                                            Chain, cassette, two brake pads.
+                                        </p>
+                                    }
+                                />
+                                <PopoverPanel
+                                    open={inPlaceOpen}
+                                    onOpenChange={setInPlaceOpen}
+                                    portalTarget={null}
+                                    trigger={<Button variant="outline">Parts in place</Button>}
+                                    panel={
+                                        <p className="w-52 text-sm">Drawn beside its trigger.</p>
+                                    }
+                                />
+                            </div>
+                            <div
+                                id="repair-bench-frame"
+                                data-testid="repair-bench-frame"
+                                className="border-border relative ml-8 min-h-16 rounded-lg border border-dashed p-3"
+                            >
+                                <p className="text-muted-foreground text-xs">The repair bench</p>
+                            </div>
+                        </div>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock
@@ -198,6 +243,9 @@ rather than two padding classes fighting in the cascade. Everything else the eng
 
 \`aria-expanded\`, \`aria-controls\` and \`data-state\` on your trigger element are the shell's: a
 value you write there is dropped, so the trigger always says what the panel is doing.
+
+\`portalTarget\` moves the panel: a selector or an element draws it there, \`null\` in place.
+Unset, it reads the target a \`PortalTargetProvider\` above it names, else the body.
 
 It is on the root barrel: no subpath is needed.`}</code>
                     </pre>

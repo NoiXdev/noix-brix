@@ -21,4 +21,25 @@ describe('the popover panel page', () => {
                 .filter((b) => b.attributes('aria-label')?.endsWith(', Actions')),
         ).toHaveLength(1);
     });
+
+    it('draws one panel into the framed bench and one in place', async () => {
+        const page = mount(PopoverPanelView, { attachTo: document.body });
+        await flushPromises();
+        const press = async (label: string) => {
+            const trigger = page.findAll('button').find((b) => b.text() === label)!;
+            await trigger.trigger('click');
+            await flushPromises();
+        };
+        const frame = document.querySelector('[data-testid="repair-bench-frame"]')!;
+
+        await press('Parts on the bench');
+        expect(frame.textContent).toContain('Chain, cassette, two brake pads.');
+
+        await press('Parts in place');
+        const inPlace = [...document.querySelectorAll('[data-slot="popover-panel"]')].find((p) =>
+            p.textContent?.includes('Drawn beside its trigger.'),
+        )!;
+        expect(page.element.contains(inPlace)).toBe(true);
+        expect(frame.contains(inPlace)).toBe(false);
+    });
 });

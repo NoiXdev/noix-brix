@@ -58,4 +58,28 @@ describe('the popover panel page', () => {
         });
         expect(document.querySelector('[data-slot="popover-panel"]')).toBeNull();
     });
+
+    it('draws one panel into the framed bench and one in place', async () => {
+        const { container } = render(<PopoverPanelView />);
+        const press = async (label: string) => {
+            const trigger = [...container.querySelectorAll('button')].find(
+                (b) => b.textContent === label,
+            )!;
+            await act(async () => {
+                trigger.click();
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+        };
+        const frame = container.querySelector('[data-testid="repair-bench-frame"]')!;
+
+        await press('Parts on the bench');
+        expect(frame.textContent).toContain('Chain, cassette, two brake pads.');
+
+        await press('Parts in place');
+        const inPlace = [...document.querySelectorAll('[data-slot="popover-panel"]')].find((p) =>
+            p.textContent?.includes('Drawn beside its trigger.'),
+        )!;
+        expect(container.contains(inPlace)).toBe(true);
+        expect(frame.contains(inPlace)).toBe(false);
+    });
 });

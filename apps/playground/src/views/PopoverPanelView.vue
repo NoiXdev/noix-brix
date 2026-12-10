@@ -11,6 +11,8 @@ const menuOpen = ref(false);
 const stateOpen = ref(false);
 const formOpen = ref(false);
 const saved = ref('none yet');
+const benchOpen = ref(false);
+const inPlaceOpen = ref(false);
 
 function choose(name: string): void {
     picked.value = name;
@@ -75,6 +77,43 @@ const openStates: OpenState[] = [
                     <p class="text-muted-foreground text-sm">
                         Chosen: <b class="text-foreground">{{ picked }}</b>
                     </p>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Drawn into a frame, or in place"
+                note="`portal-target` says where the panel is drawn: a selector or an element
+                      puts it there, `null` draws it where it is declared, and unset it goes to
+                      the page's body or to the target the application provided with
+                      `createPortalTarget`. The first panel lands in the framed bench below;
+                      the second stays beside its trigger, where a clipping ancestor would cut
+                      it off."
+            >
+                <div class="grid gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <PopoverPanel v-model:open="benchOpen" portal-target="#repair-bench-frame">
+                            <template #trigger>
+                                <Button variant="outline">Parts on the bench</Button>
+                            </template>
+                            <template #panel>
+                                <p class="w-52 text-sm">Chain, cassette, two brake pads.</p>
+                            </template>
+                        </PopoverPanel>
+                        <PopoverPanel v-model:open="inPlaceOpen" :portal-target="null">
+                            <template #trigger>
+                                <Button variant="outline">Parts in place</Button>
+                            </template>
+                            <template #panel>
+                                <p class="w-52 text-sm">Drawn beside its trigger.</p>
+                            </template>
+                        </PopoverPanel>
+                    </div>
+                    <div
+                        id="repair-bench-frame"
+                        data-testid="repair-bench-frame"
+                        class="border-border relative ml-8 min-h-16 rounded-lg border border-dashed p-3"
+                    >
+                        <p class="text-muted-foreground text-xs">The repair bench</p>
+                    </div>
                 </div>
             </DemoBlock>
         </template>
@@ -173,6 +212,10 @@ rather than two padding classes fighting in the cascade. Everything else the eng
 
 `aria-expanded`, `aria-controls` and `data-state` on your trigger element are the shell's: a
 value you write there is dropped, so the trigger always says what the panel is doing.
+
+`portal-target` moves the panel: a selector or an element draws it there, `null` in place.
+Unset, it reads the application's target (`app.use(createPortalTarget('#frame'))`, or
+`providePortalTarget` for a subtree), else the body. Give a selector under server rendering.
 
 It is on the root barrel: no subpath is needed.</code></pre>
             </DemoBlock>
