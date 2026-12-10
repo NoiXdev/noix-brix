@@ -38,11 +38,27 @@ vi.mock('codemirror', async (importOriginal) => {
     return library.module;
 });
 
-/** `@codemirror/lint`, recorded as it is loaded: an editor given no diagnostics never loads it. */
-const { lintLoads } = vi.hoisted(() => ({ lintLoads: { count: 0 } }));
+/**
+ * `@codemirror/lint`, recorded as it is loaded: an editor given no diagnostics never loads it. Each
+ * `setDiagnostics` the family dispatches is counted too, so a case can say when it syncs.
+ */
+const { lintLoads, lintSyncs, lintBroken } = vi.hoisted(() => ({
+    lintLoads: { count: 0 },
+    lintSyncs: { count: 0 },
+    lintBroken: { value: false },
+}));
 vi.mock('@codemirror/lint', async (importOriginal) => {
     lintLoads.count += 1;
-    return importOriginal();
+    const real = await importOriginal<typeof import('@codemirror/lint')>();
+    return {
+        ...real,
+        setDiagnostics: (...args: Parameters<typeof real.setDiagnostics>) => {
+            // A stand-in for a library that arrives broken: the family's catch takes it.
+            if (lintBroken.value) throw new Error('the lint library is broken');
+            lintSyncs.count += 1;
+            return real.setDiagnostics(...args);
+        },
+    };
 });
 
 const mounted: ReturnType<typeof mount>[] = [];
@@ -1148,10 +1164,16 @@ describe('diagnostics, the problem list and the Tab hint', () => {
     });
 
     async function lintSettled(wrapper: ReturnType<typeof mount>): Promise<void> {
-        for (let attempt = 0; attempt < 100; attempt += 1) {
-            if (wrapper.element.querySelector('.cm-gutter-lint')) return;
+        await until(() => wrapper.element.querySelector('.cm-gutter-lint') !== null);
+    }
+
+    /** Polls on a real timer, and fails rather than returning quietly when the wait runs out. */
+    async function until(check: () => boolean, what = 'the condition'): Promise<void> {
+        for (let attempt = 0; attempt < 200; attempt += 1) {
+            if (check()) return;
             await new Promise((resolve) => setTimeout(resolve, 5));
         }
+        throw new Error(`${what} never held`);
     }
 
     it('never loads the lint library without diagnostics, and draws no list', async () => {
@@ -1172,7 +1194,8 @@ describe('diagnostics, the problem list and the Tab hint', () => {
         const gutters = [...wrapper.element.querySelectorAll('.cm-gutter')];
         expect(gutters[0]?.classList.contains('cm-gutter-lint')).toBe(true);
         expect(wrapper.element.querySelector('.cm-lint-marker-error')).not.toBeNull();
-        expect(wrapper.element.querySelector('.cm-lintRange-error')?.textContent).toBe('bkie:');
+        // The word that starts at the column, without the colon after it.
+        expect(wrapper.element.querySelector('.cm-lintRange-error')?.textContent).toBe('bkie');
     });
 
     it('lists each problem as a button named by line, column, severity and message', async () => {
@@ -1248,5 +1271,129 @@ describe('diagnostics, the problem list and the Tab hint', () => {
         await flush(wrapper);
         await wrapper.get('.cm-content').trigger('focusin');
         expect(wrapper.find('[data-slot="code-editor-tab-hint"]').exists()).toBe(false);
+        expect(wrapper.get('.cm-content').attributes('aria-describedby')).toBeUndefined();
+    });
+
+    it('syncs the marks when the diagnostics change by content, not when the text does', async () => {
+        const wrapper = mountEditor({ modelValue: SRC, diagnostics: [ERROR] });
+        await flush(wrapper);
+        await lintSettled(wrapper);
+        await until(() => lintSyncs.count > 0, 'the first sync');
+        const exposed = wrapper.vm as unknown as { view: EditorView | null };
+        const view = exposed.view!;
+        const after = lintSyncs.count;
+        // Typing, which echoes the new text through `modelValue`, is not a change of diagnostics.
+        view.dispatch({ changes: { from: 0, insert: '// ' } });
+        await wrapper.setProps({ modelValue: view.state.doc.toString() });
+        await settle();
+        expect(lintSyncs.count).toBe(after);
+        // The library mapped the mark through the edit: it is still on its word.
+        expect(wrapper.element.querySelector('.cm-lintRange-error')?.textContent).toBe('bkie');
+        // An equal array, written anew, is not a change either.
+        await wrapper.setProps({ diagnostics: [{ ...ERROR }] });
+        await settle();
+        expect(lintSyncs.count).toBe(after);
+        // A changed one is, and the view is the same object afterwards.
+        await wrapper.setProps({ diagnostics: [{ ...ERROR, message: 'Still unknown.' }] });
+        await until(() => lintSyncs.count === after + 1, 'the sync of a changed list');
+        expect(exposed.view).toBe(view);
+    });
+
+    it('caps the list and scrolls inside it, and draws the first 200 with one line for the rest', async () => {
+        const many = Array.from({ length: 250 }, (_, index) => ({
+            from: index % SRC.length,
+            severity: 'hint' as const,
+            message: `Problem ${index}`,
+        }));
+        const wrapper = mountEditor({ modelValue: SRC, height: '240px', diagnostics: many });
+        await flush(wrapper);
+        const list = wrapper.get('[data-slot="code-editor-problems"]');
+        expect(list.classes()).toContain('overflow-y-auto');
+        // A third of the box (jsdom folds the expression it is given).
+        expect(['calc(240px / 3)', 'calc(80px)']).toContain(
+            (list.element as HTMLElement).style.maxHeight,
+        );
+        expect(list.findAll('button')).toHaveLength(200);
+        expect(list.findAll('li').at(-1)!.text()).toBe('and 50 more');
+        expect(list.attributes('aria-label')).toBe('Problems: 250');
+        await wrapper.setProps({ height: undefined });
+        expect((list.element as HTMLElement).style.maxHeight).toBe('160px');
+    });
+
+    it('draws a problem row with an underlined message and no wash under the pointer', async () => {
+        const wrapper = mountEditor({ modelValue: SRC, diagnostics: [ERROR] });
+        await flush(wrapper);
+        const button = wrapper.get('[data-slot="code-editor-problems"] button');
+        expect(button.classes().some((name) => name.startsWith('hover:bg'))).toBe(false);
+        // The ring's gap is the surface the row sits on, not the page.
+        expect(button.classes()).toContain('focus-visible:ring-offset-(--code-surface)');
+        const message = button.findAll('span').at(-1)!;
+        expect(message.text()).toBe(ERROR.message);
+        expect(message.classes()).toContain('underline');
+    });
+
+    it('gives the Tab hint its room through the view theme, and draws it above the list', async () => {
+        const wrapper = mountEditor({ modelValue: SRC, tabHint: 'focus', diagnostics: [ERROR] });
+        await flush(wrapper);
+        const content = wrapper.get('.cm-content').element as HTMLElement;
+        const room = () =>
+            [...document.styleSheets]
+                .flatMap((sheet) => [...sheet.cssRules])
+                .filter(
+                    (rule): rule is CSSStyleRule =>
+                        rule instanceof CSSStyleRule &&
+                        rule.style.paddingBottom === '26px' &&
+                        content.matches(rule.selectorText),
+                );
+        await until(() => room().length > 0, 'the room rule');
+        // Kept for as long as the hint is on, focused or not, and taken away with it.
+        await wrapper.get('.cm-content').trigger('focusin');
+        const hint = wrapper.get('[data-slot="code-editor-tab-hint"]').element;
+        // Positioned against the editor's own area, which the list is not part of.
+        expect(hint.parentElement?.contains(wrapper.get('.cm-editor').element)).toBe(true);
+        expect(hint.parentElement?.contains(wrapper.get('ul').element)).toBe(false);
+        await wrapper.setProps({ tabHint: 'none' });
+        await until(() => room().length === 0, 'the room going');
+    });
+
+    it('describes the editor with the Tab hint words while the hint is on', async () => {
+        const wrapper = mountEditor({
+            modelValue: SRC,
+            tabHint: 'focus',
+            contentAttributes: { 'aria-describedby': 'field-hint' },
+        });
+        await flush(wrapper);
+        const ids = wrapper.get('.cm-content').attributes('aria-describedby')!.split(' ');
+        expect(ids[0]).toBe('field-hint');
+        const description = document.getElementById(ids[1]!);
+        expect(description?.textContent).toBe(
+            'Tab indents. Press Escape, then Tab, to leave the editor.',
+        );
+        expect(description?.classList.contains('sr-only')).toBe(true);
+        await wrapper.setProps({ tabHint: 'none' });
+        await settle();
+        expect(wrapper.get('.cm-content').attributes('aria-describedby')).toBe('field-hint');
+    });
+
+    it('says once that the lint library could not be loaded', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            const { createDiagnosticsSync } = await import('./diagnostics');
+            const reports: unknown[] = [];
+            const sync = createDiagnosticsSync((failure) => reports.push(failure));
+            lintBroken.value = true;
+            const wrapper = mountEditor({ modelValue: SRC });
+            await flush(wrapper);
+            const view = (wrapper.vm as unknown as { view: EditorView }).view;
+            sync.sync(view, []);
+            await until(() => reports.length > 0, 'the report');
+            // A later change finds the same broken library, and says nothing more.
+            sync.sync(view, []);
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            expect(reports).toHaveLength(1);
+        } finally {
+            lintBroken.value = false;
+            error.mockRestore();
+        }
     });
 });

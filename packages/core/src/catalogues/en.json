@@ -234,6 +234,8 @@
   "codeEditorWarning": "warning",
   "codeEditorHint": "hint",
   "codeEditorTabHintShort": "{tab} indents · {esc} then {tab} leaves",
+  "codeEditorTabHint": "Tab indents. Press Escape, then Tab, to leave the editor.",
+  "codeEditorProblemsMore": "and {count} more",
   "commentAttachments": "Attachments",
   "commentAttachmentName": "{name}, {size}",
   "tableEmpty": "No entries",

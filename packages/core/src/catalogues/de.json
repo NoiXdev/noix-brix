@@ -234,6 +234,8 @@
   "codeEditorWarning": "Warnung",
   "codeEditorHint": "Hinweis",
   "codeEditorTabHintShort": "{tab} rückt ein · {esc}, dann {tab} verlässt",
+  "codeEditorTabHint": "Tab rückt ein. Escape, dann Tab drücken, um den Editor zu verlassen.",
+  "codeEditorProblemsMore": "und {count} weitere",
   "commentAttachments": "Anhänge",
   "commentAttachmentName": "{name}, {size}",
   "tableEmpty": "Keine Einträge",

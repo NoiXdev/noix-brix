@@ -5,8 +5,8 @@ import {
     type ComponentProps,
     type Ref,
     useEffect,
+    useId,
     useImperativeHandle,
-    useMemo,
     useRef,
     useState,
 } from 'react';
@@ -16,11 +16,17 @@ import { useControllableState } from '../../lib/useControllableState';
 import {
     type CodeDiagnostic,
     createDiagnosticsSync,
+    createTabHintRoom,
+    diagnosticsKey,
     hintParts,
     keyChipClass,
+    PROBLEM_LIMIT,
     placeDiagnostics,
     problemButtonClass,
     problemListClass,
+    problemListMaxHeight,
+    problemMessageClass,
+    problemMoreClass,
     problemPlaceClass,
     severityInkClass,
     severityWord,
@@ -222,21 +228,30 @@ function minimumOf(
  * `view.dispatch`. `focus()` and `revealLine(line)` move the caret; `insertAtCursor(text)` writes.
  *
  * **WHEN THE LIBRARY DOES NOT ARRIVE.** `onLoadError` is still called; with `textFallback` the box
- * then draws a plain text area holding the same value, in the shipped text field's look, so the
- * text can still be read and edited. Tab in it is the browser's.
+ * then draws a plain text area holding the same value, on the code surface in the code ink inside
+ * the box's own edge, so the text can still be read and edited. Tab in it is the browser's.
  *
  * **DIAGNOSTICS.** `diagnostics` marks problems in the text: a cross, a triangle or a circle in a
  * 16px column before the line numbers, in `--syntax-invalid`, `--syntax-attribute` and
  * `--syntax-meta`, a wavy underline under the span in the same role, and the message in the
- * library's hover tooltip in the shipped tooltip's colours. Live, and `@codemirror/lint` is loaded
- * the first time it is given and never before. With at least one, a problem list at the foot of
- * the surface (`diagnosticsList`) names each, and a press moves the caret there; its count is said
- * politely when it changes.
+ * library's hover tooltip in the shipped tooltip's colours. `@codemirror/lint` is loaded the first
+ * time they are given and never before, so a caller who gives them installs it beside the five
+ * libraries above; an empty array is given, and loads it and draws the empty lint column, and a
+ * prop that goes back to `undefined` clears the marks and keeps the column. The marks are synced
+ * when the prop changes BY CONTENT (an equal array written inline, a new array on every render,
+ * is no change), never when the text does: between two lint runs the library maps them through
+ * the edits. With at least one, a problem list at the foot of the surface (`diagnosticsList`)
+ * names each, at most 200 and one line for the rest, in a cap of its own that scrolls (a third of
+ * a fixed or capped box, else 160px); a press moves the caret there and focuses the editor (in a
+ * `readonly` editor the content takes no focus, so the caret moves and the focus stays on the
+ * row). Its count is said politely when it changes.
  *
  * **THE TAB HINT.** `tabHint="focus"` draws, while the editor has the focus, a quiet line in the
- * surface's corner saying that Tab indents and how to leave. It is hidden from readers. The editor
- * does not take Tab itself (see `extensions`), so the hint is the caller's to turn on, with the
- * binding.
+ * editor's corner saying that Tab indents and how to leave, above the problem list, with 26px of
+ * room under the last line for as long as the prop is on. The drawn line is hidden from readers;
+ * the same words, from the label contract's `codeEditorTabHint`, are the content element's
+ * description (`aria-describedby`, after the caller's own). The editor does not take Tab itself
+ * (see `extensions`), so the hint is the caller's to turn on, with the binding.
  *
  * **`onValueChange` says the document changed, not that a person typed.** An external value
  * re-seeds the document and is echoed straight back out; a value equal to the document changes
@@ -287,11 +302,24 @@ export function CodeEditor({
         ...contentAttributes,
         ...(invalid ? { 'aria-invalid': 'true' } : {}),
     };
+    // The editor's content element also takes the Tab hint's words as a description, after the
+    // caller's own, while the hint is on. The text fallback takes `attributes` alone: Tab there is
+    // the browser's, so the words would not be true of it.
+    const tabHintId = `code-editor-tab-hint-${useId()}`;
+    const editorAttributes: Record<string, string> =
+        tabHint === 'focus'
+            ? {
+                  ...attributes,
+                  'aria-describedby': [attributes['aria-describedby'], tabHintId]
+                      .filter(Boolean)
+                      .join(' '),
+              }
+            : attributes;
 
     const { hostRef, viewRef, fallback, reveal, running } = useEditorView({
         value: current,
         readonly,
-        contentAttributes: attributes,
+        contentAttributes: editorAttributes,
         extensions,
         language,
         placeholder,
@@ -305,18 +333,39 @@ export function CodeEditor({
     const labels = useUiLabels();
     // True while the focus is inside the editor, for the Tab hint.
     const [focused, setFocused] = useState(false);
-    /** The diagnostics, placed in the current text. */
-    const placed = useMemo(() => placeDiagnostics(current, diagnostics), [current, diagnostics]);
+    // The diagnostics, placed in the text as it is when they change BY CONTENT: an equal array
+    // written inline is a new array on every render and no change. Not on every edit either:
+    // between two changes the library maps the marks through the edits.
+    const key = diagnosticsKey(diagnostics);
+    const [seen, setSeen] = useState(() => ({
+        key,
+        placed: placeDiagnostics(current, diagnostics),
+    }));
+    if (seen.key !== key) {
+        setSeen({
+            key,
+            placed: placeDiagnostics(running?.state.doc.toString() ?? current, diagnostics),
+        });
+    }
+    const placed = seen.placed;
     const given = diagnostics !== undefined;
     const [diagnosticsSync] = useState(() =>
         createDiagnosticsSync((error) => console.error(error)),
     );
+    const [tabHintRoom] = useState(createTabHintRoom);
     useEffect(() => {
         if (running !== null) diagnosticsSync.sync(running, given ? placed : undefined);
     }, [running, placed, given, diagnosticsSync]);
     useEffect(() => {
-        if (running !== null) return () => diagnosticsSync.forget(running);
-    }, [running, diagnosticsSync]);
+        if (running !== null) tabHintRoom.apply(running, tabHint === 'focus');
+    }, [running, tabHint, tabHintRoom]);
+    useEffect(() => {
+        if (running === null) return;
+        return () => {
+            diagnosticsSync.forget(running);
+            tabHintRoom.forget(running);
+        };
+    }, [running, diagnosticsSync, tabHintRoom]);
     /** What the polite region says: the problem count, when it changes. */
     const [announcement, setAnnouncement] = useState('');
     const [saidCount, setSaidCount] = useState(placed.length);
@@ -427,7 +476,6 @@ export function CodeEditor({
                 // records the deviation and carries every figure, in one place. The invalid edge is
                 // the control-state recipe's, at full strength, as `Input` draws it.
                 'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
-                tabHint === 'focus' && 'relative',
                 // With a fixed or capped height the list takes its room from the editor, which
                 // scrolls, rather than being cut off by the box.
                 listShown && 'flex flex-col',
@@ -464,14 +512,38 @@ export function CodeEditor({
                             (listShown
                                 ? 'min-h-0 flex-1'
                                 : '[height:inherit] [max-height:inherit]'),
-                        tabHint === 'focus' && focused && '[&_.cm-content]:pb-[26px]',
+                        // The hint is drawn against the editor's own area, so it sits above the list.
+                        tabHint === 'focus' && 'relative',
                     )}
                     onFocus={() => setFocused(true)}
                     onBlur={(event) => {
                         const next = event.relatedTarget;
                         setFocused(next instanceof Node && event.currentTarget.contains(next));
                     }}
-                />
+                >
+                    {/* The library appends its editor to this element; the hint is the one child
+                        drawn here, and it takes no room (absolute, no pointer). */}
+                    {tabHint === 'focus' && focused ? (
+                        <div
+                            aria-hidden="true"
+                            data-slot="code-editor-tab-hint"
+                            className={tabHintClass}
+                        >
+                            {hintParts(labels.codeEditorTabHintShort, {
+                                tab: 'Tab',
+                                esc: 'Esc',
+                            }).map((part, index) =>
+                                part.key ? (
+                                    <kbd key={index} className={keyChipClass}>
+                                        {part.text}
+                                    </kbd>
+                                ) : (
+                                    <span key={index}>{part.text}</span>
+                                ),
+                            )}
+                        </div>
+                    ) : null}
+                </div>
             ) : null}
             {listShown ? (
                 <ul
@@ -480,8 +552,9 @@ export function CodeEditor({
                         count: placed.length,
                     })}
                     className={problemListClass}
+                    style={{ maxHeight: problemListMaxHeight(height, maxHeight) }}
                 >
-                    {placed.map((entry, index) => (
+                    {placed.slice(0, PROBLEM_LIMIT).map((entry, index) => (
                         <li key={index}>
                             <button
                                 type="button"
@@ -522,25 +595,23 @@ export function CodeEditor({
                                 <span className={problemPlaceClass}>
                                     {entry.line}:{entry.column}
                                 </span>
-                                <span className="min-w-0">{entry.message}</span>
+                                <span className={problemMessageClass}>{entry.message}</span>
                             </button>
                         </li>
                     ))}
+                    {placed.length > PROBLEM_LIMIT ? (
+                        <li className={problemMoreClass}>
+                            {formatLabel(labels.codeEditorProblemsMore, {
+                                count: placed.length - PROBLEM_LIMIT,
+                            })}
+                        </li>
+                    ) : null}
                 </ul>
             ) : null}
-            {tabHint === 'focus' && focused && !fallback ? (
-                <div aria-hidden="true" data-slot="code-editor-tab-hint" className={tabHintClass}>
-                    {hintParts(labels.codeEditorTabHintShort, { tab: 'Tab', esc: 'Esc' }).map(
-                        (part, index) =>
-                            part.key ? (
-                                <kbd key={index} className={keyChipClass}>
-                                    {part.text}
-                                </kbd>
-                            ) : (
-                                <span key={index}>{part.text}</span>
-                            ),
-                    )}
-                </div>
+            {tabHint === 'focus' && !fallback ? (
+                <span id={tabHintId} className="sr-only">
+                    {labels.codeEditorTabHint}
+                </span>
             ) : null}
             {given ? (
                 <div role="status" aria-live="polite" className="sr-only">

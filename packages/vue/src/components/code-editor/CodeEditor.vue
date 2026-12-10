@@ -11,6 +11,7 @@ import {
     onMounted,
     ref,
     shallowRef,
+    useId,
     watch,
 } from 'vue';
 import { useUiLabels } from '../../labels';
@@ -18,11 +19,18 @@ import { cn } from '../../lib/cn';
 import {
     type CodeDiagnostic,
     createDiagnosticsSync,
+    createTabHintRoom,
+    diagnosticsKey,
     hintParts,
     keyChipClass,
+    PROBLEM_LIMIT,
     placeDiagnostics,
+    type PlacedDiagnostic,
     problemButtonClass,
     problemListClass,
+    problemListMaxHeight,
+    problemMessageClass,
+    problemMoreClass,
     problemPlaceClass,
     severityInkClass,
     severityWord,
@@ -70,21 +78,30 @@ import {
  * `view.dispatch`. `focus()` and `revealLine(line)` move the caret; `insertAtCursor(text)` writes.
  *
  * **WHEN THE LIBRARY DOES NOT ARRIVE.** `loadError` still fires; with `textFallback` the box then
- * draws a plain text area holding the same value, in the shipped text field's look, so the text
- * can still be read and edited. Tab in it is the browser's.
+ * draws a plain text area holding the same value, on the code surface in the code ink inside the
+ * box's own edge, so the text can still be read and edited. Tab in it is the browser's.
  *
  * **DIAGNOSTICS.** `diagnostics` marks problems in the text: a cross, a triangle or a circle in a
  * 16px column before the line numbers, in `--syntax-invalid`, `--syntax-attribute` and
  * `--syntax-meta`, a wavy underline under the span in the same role, and the message in the
- * library's hover tooltip in the shipped tooltip's colours. Live, and `@codemirror/lint` is loaded
- * the first time it is given and never before. With at least one, a problem list at the foot of
- * the surface (`diagnosticsList`) names each, and a press moves the caret there; its count is said
- * politely when it changes.
+ * library's hover tooltip in the shipped tooltip's colours. `@codemirror/lint` is loaded the first
+ * time they are given and never before, so a caller who gives them installs it beside the five
+ * libraries above; an empty array is given, and loads it and draws the empty lint column, and a
+ * prop that goes back to `undefined` clears the marks and keeps the column. The marks are synced
+ * when the prop changes BY CONTENT (an equal array written inline is no change), never when the
+ * text does: between two lint runs the library maps them through the edits. With at least one, a
+ * problem list at the foot of the surface (`diagnosticsList`) names each, at most 200 and one line
+ * for the rest, in a cap of its own that scrolls (a third of a fixed or capped box, else 160px);
+ * a press moves the caret there and focuses the editor (in a `readonly` editor the content takes
+ * no focus, so the caret moves and the focus stays on the row). Its count is said politely when it
+ * changes.
  *
  * **THE TAB HINT.** `tabHint="focus"` draws, while the editor has the focus, a quiet line in the
- * surface's corner saying that Tab indents and how to leave. It is hidden from readers. The editor
- * does not take Tab itself (see `extensions`), so the hint is the caller's to turn on, with the
- * binding.
+ * editor's corner saying that Tab indents and how to leave, above the problem list, with 26px of
+ * room under the last line for as long as the prop is on. The drawn line is hidden from readers;
+ * the same words, from the label contract's `codeEditorTabHint`, are the content element's
+ * description (`aria-describedby`, after the caller's own). The editor does not take Tab itself
+ * (see `extensions`), so the hint is the caller's to turn on, with the binding.
  *
  * **`update:modelValue` says the document changed, not that a person typed.** An external value
  * re-seeds the document and is echoed straight back out. It terminates, because the watch
@@ -238,9 +255,24 @@ function onHostFocusOut(event: FocusEvent): void {
     focused.value = next instanceof Node && host.value?.contains(next) === true;
 }
 
-/** The diagnostics, placed in the current text. */
-const placed = computed(() => placeDiagnostics(props.modelValue ?? '', props.diagnostics));
+/**
+ * The diagnostics, placed in the text as it is when they change by content. Not on every edit:
+ * between two changes the library maps the marks through the edits, and the list keeps the places
+ * the caller gave.
+ */
+const diagnosticsSeen = computed(() => diagnosticsKey(props.diagnostics));
+const placed = shallowRef<PlacedDiagnostic[]>(
+    placeDiagnostics(props.modelValue ?? '', props.diagnostics),
+);
+watch(diagnosticsSeen, () => {
+    placed.value = placeDiagnostics(
+        view.value?.state.doc.toString() ?? props.modelValue ?? '',
+        props.diagnostics,
+    );
+});
 const diagnosticsSync = createDiagnosticsSync((error) => console.error(error));
+const tabHintRoom = createTabHintRoom();
+const tabHintId = `code-editor-tab-hint-${useId()}`;
 const listShown = computed(
     () => !fallback.value && props.diagnosticsList && placed.value.length > 0,
 );
@@ -271,6 +303,9 @@ watch([view, placed], ([running]) => {
     if (running) {
         diagnosticsSync.sync(running, props.diagnostics === undefined ? undefined : placed.value);
     }
+});
+watch([view, () => props.tabHint], ([running, hint]) => {
+    if (running) tabHintRoom.apply(running, hint === 'focus');
 });
 // True while the update listener is propagating an edit of the editor's own, so the watch below
 // does not re-seed the document from the value that edit just produced. An identical write-back
@@ -314,6 +349,18 @@ function isLength(size: string | null | undefined): size is string {
     if (typeof size !== 'string') return false;
     const value = size.trim();
     return value !== '' && !/^[a-z-]+$/i.test(value);
+}
+
+/**
+ * What the editor's content element carries: the attributes above, and while the Tab hint is on
+ * its words as a description after the caller's own. The text fallback takes the attributes alone,
+ * because Tab there is the browser's and the words would not be true of it.
+ */
+function editorAttributesFor(): Record<string, string> {
+    const attributes = contentAttributesFor();
+    if (props.tabHint !== 'focus') return attributes;
+    const described = [attributes['aria-describedby'], tabHintId].filter(Boolean).join(' ');
+    return { ...attributes, 'aria-describedby': described };
 }
 
 /**
@@ -537,7 +584,7 @@ onMounted(async () => {
             View.lineWrapping,
             updateListener,
             editability.of(editableFor(props.readonly)),
-            attributes.of(View.contentAttributes.of(contentAttributesFor())),
+            attributes.of(View.contentAttributes.of(editorAttributesFor())),
             language.of(props.language ?? []),
             placeholderSlot.of(placeholderFor(props.placeholder)),
             lengthLimit.of(limitFor(props.maxLength)),
@@ -627,8 +674,8 @@ watch(
 // literal on every render — which is what `FormField`'s slot does on every keystroke — would
 // otherwise reconfigure the running view on each one.
 watch(
-    () => JSON.stringify(contentAttributesFor()),
-    () => applyContentAttributes?.(contentAttributesFor()),
+    () => JSON.stringify(editorAttributesFor()),
+    () => applyContentAttributes?.(editorAttributesFor()),
 );
 
 // By identity, as the docblock says: a grammar written inline is a new one on every render.
@@ -647,7 +694,10 @@ watch(
 
 onBeforeUnmount(() => {
     disposed = true;
-    if (view.value) diagnosticsSync.forget(view.value);
+    if (view.value) {
+        diagnosticsSync.forget(view.value);
+        tabHintRoom.forget(view.value);
+    }
     view.value?.destroy();
     view.value = null;
     applyReadonly = null;
@@ -767,7 +817,6 @@ defineExpose({
                 // records the deviation and carries every figure, in one place. The invalid edge is
                 // the control-state recipe's, at full strength, as `Input` draws it.
                 'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
-                props.tabHint === 'focus' && 'relative',
                 // With a fixed or capped height the list takes its room from the editor, which
                 // scrolls, rather than being cut off by the box.
                 listShown && 'flex flex-col',
@@ -799,19 +848,41 @@ defineExpose({
                     '[min-height:inherit]',
                     (props.height !== undefined || props.maxHeight !== undefined) &&
                         (listShown ? 'min-h-0 flex-1' : '[height:inherit] [max-height:inherit]'),
-                    props.tabHint === 'focus' && focused && '[&_.cm-content]:pb-[26px]',
+                    // The hint is drawn against the editor's own area, so it sits above the list.
+                    props.tabHint === 'focus' && 'relative',
                 )
             "
             @focusin="focused = true"
             @focusout="onHostFocusOut"
-        />
+        >
+            <!-- The library appends its editor to this element; the hint is the one child drawn
+                 here, and it takes no room (absolute, no pointer). -->
+            <div
+                v-if="props.tabHint === 'focus' && focused"
+                aria-hidden="true"
+                data-slot="code-editor-tab-hint"
+                :class="tabHintClass"
+            >
+                <template
+                    v-for="(part, index) in hintParts(labels.codeEditorTabHintShort, {
+                        tab: 'Tab',
+                        esc: 'Esc',
+                    })"
+                    :key="index"
+                >
+                    <kbd v-if="part.key" :class="keyChipClass">{{ part.text }}</kbd>
+                    <span v-else>{{ part.text }}</span>
+                </template>
+            </div>
+        </div>
         <ul
             v-if="listShown"
             data-slot="code-editor-problems"
             :aria-label="formatLabel(labels.codeEditorProblemsCount, { count: placed.length })"
             :class="problemListClass"
+            :style="{ maxHeight: problemListMaxHeight(props.height, props.maxHeight) }"
         >
-            <li v-for="(entry, index) in placed" :key="index">
+            <li v-for="(entry, index) in placed.slice(0, PROBLEM_LIMIT)" :key="index">
                 <button
                     type="button"
                     :class="problemButtonClass"
@@ -846,27 +917,20 @@ defineExpose({
                         <circle v-else cx="5" cy="5" r="4" fill="currentColor" />
                     </svg>
                     <span :class="problemPlaceClass">{{ entry.line }}:{{ entry.column }}</span>
-                    <span class="min-w-0">{{ entry.message }}</span>
+                    <span :class="problemMessageClass">{{ entry.message }}</span>
                 </button>
             </li>
+            <li v-if="placed.length > PROBLEM_LIMIT" :class="problemMoreClass">
+                {{
+                    formatLabel(labels.codeEditorProblemsMore, {
+                        count: placed.length - PROBLEM_LIMIT,
+                    })
+                }}
+            </li>
         </ul>
-        <div
-            v-if="props.tabHint === 'focus' && focused && !fallback"
-            aria-hidden="true"
-            data-slot="code-editor-tab-hint"
-            :class="tabHintClass"
-        >
-            <template
-                v-for="(part, index) in hintParts(labels.codeEditorTabHintShort, {
-                    tab: 'Tab',
-                    esc: 'Esc',
-                })"
-                :key="index"
-            >
-                <kbd v-if="part.key" :class="keyChipClass">{{ part.text }}</kbd>
-                <span v-else>{{ part.text }}</span>
-            </template>
-        </div>
+        <span v-if="props.tabHint === 'focus' && !fallback" :id="tabHintId" class="sr-only">
+            {{ labels.codeEditorTabHint }}
+        </span>
         <div
             v-if="props.diagnostics !== undefined"
             role="status"
