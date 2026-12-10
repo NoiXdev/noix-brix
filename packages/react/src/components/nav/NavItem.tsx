@@ -176,7 +176,8 @@ export function NavItem({
     // The row's name in the rail, where no label is drawn: the label, then the count.
     const railName = shown && text ? `${text}, ${spoken}` : text;
     const counted = shown ? count : 0;
-    useLayoutEffect(() => counts?.register(counted), [counts, counted]);
+    // A row with nothing to count adds nothing, and registering it would render the column again.
+    useLayoutEffect(() => (counted > 0 ? counts?.register(counted) : undefined), [counts, counted]);
 
     /**
      * THE WARNING FOR A RAIL ROW THAT HAS NO NAME, which is the one case where this component

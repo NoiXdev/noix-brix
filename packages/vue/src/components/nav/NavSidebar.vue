@@ -2,7 +2,7 @@
 import { createReusableTemplate } from '@vueuse/core';
 import { navCountTotal } from '@noix-dev/brix-core';
 import type { BreakpointName } from '@noix-dev/brix-core';
-import type { HTMLAttributes, Ref } from 'vue';
+import type { HTMLAttributes, Ref, StyleValue } from 'vue';
 import {
     computed,
     effectScope,
@@ -75,8 +75,8 @@ import { NAV_COLLAPSED, NAV_COUNTS, NAV_COUNT_CAP, NAV_FOLLOWED } from './navReg
  * takes `w-54 max-w-[85vw]` through the dialog's `class`, which merges after its edge map's
  * `w-[95vw]`, and `p-0 gap-0` so the column, not the dialog's padding, is what fills it. The
  * record draws no drawer, so it takes the menu's own width and invents no look. A drawer is
- * always the expanded column; `collapsed` is ignored there. It has no close button of its own
- * (`hide-close`): the scrim and Escape dismiss it.
+ * always the expanded column; `collapsed` is ignored there. Without `#brand` it has no close
+ * button of its own (`hide-close`): the scrim and Escape dismiss it.
  *
  * THE LANDMARK. The column is a `<nav>`. Several navigation landmarks on a page each need their
  * own accessible name, so pass `aria-label` (or `aria-labelledby`): attributes land on the
@@ -118,23 +118,35 @@ import { NAV_COLLAPSED, NAV_COUNTS, NAV_COUNT_CAP, NAV_FOLLOWED } from './navReg
  *
  * COUNTS. A row's `count` is drawn at its end (see `NavItem`); `countCap` caps the visible text of
  * every count in the column (`99+`), and the screen reader still hears the full number. The
- * column reports what waits in it as `update:waiting`, once on mount and whenever the sum changes:
- * the object door sums its nodes with core's `navCountTotal`, the markup door sums the counts its
- * mounted rows give. A markup drawer reports only while it is open, because a shut drawer mounts
- * no rows and its 0 would be false; a consumer whose drawer starts shut sums its own counts (or
- * passes `items`). `NavMenuButton` draws the total as a dot on the top bar's menu button.
+ * column reports what waits in it as `update:waiting`, on mount and whenever the sum CHANGES, and
+ * never a sum it cannot see whole. The object door sums its nodes with core's `navCountTotal`, from
+ * the data, so it reports from mount whether a drawer is open or shut. The markup door sums the
+ * counts its mounted rows give, and a shut markup drawer mounts no rows: A MARKUP DRAWER CANNOT
+ * FEED THE MENU BUTTON WHILE IT IS SHUT, which is when the button is seen. It says nothing while
+ * shut (never a 0, and never a figure older than the rows), reports once its rows are all in when
+ * it opens, and only if the total differs from what it said last. So a consumer of the markup door
+ * passes the total to `NavMenuButton` themselves (core's `navCountTotal` over their own data, or
+ * their own sum), or passes `items`. A rail group's rows moving into its flyout change nothing.
+ * `NavMenuButton` draws the total as a dot on the top bar's menu button.
  *
  * THE COMPLETE DRAWER. A `#brand` slot in a drawer draws a header row above the rows: the brand
  * and a ghost close button ("Close menu", from the label contract), which takes the focus when
- * the drawer opens and asks for `update:open(false)`. The panel is then `min(85vw, 288px)` wide
- * instead of the column's 216px. Outside a drawer `#brand` is not drawn. Without it the drawer is
- * today's.
+ * the drawer opens, whatever the brand holds, and asks for `update:open(false)`. The panel is then
+ * `min(85vw, 288px)` wide instead of the column's 216px. Outside a drawer `#brand` is not drawn.
+ * Without it the drawer is today's.
+ *
+ * A SIGN-OUT ROW in the footer is the consumer's, and the spec's recipe for it is a destructive
+ * `NavItem`: `class` `text-destructive hover:text-sidebar-accent-foreground`, which draws
+ * `--destructive` on `--sidebar` and the hover ink on the hover fill, both measured pairs. Neither
+ * door draws it, because it is an action and not a page.
  *
  * THE COLUMN AROUND THE `<nav>`. With a footer, or a complete drawer's header, the column is a
- * wrapper (`data-slot="nav-sidebar-column"`) that carries the column's classes and `class`; the
- * `<nav>` inside it holds the `#top` slot and the rows and scrolls, and the footer follows the
- * `<nav>`, because a user menu or a sign-out row is not navigation. Attributes still land on the
- * `<nav>`. Without either, the `<nav>` is the column, as it always was.
+ * wrapper (`data-slot="nav-sidebar-column"`) that carries the column's classes, `class` and
+ * `style`, so those two always land on the element that is the column; the `<nav>` inside it holds
+ * the `#top` slot and the rows and scrolls, and the footer follows the `<nav>`, because a user
+ * menu or a sign-out row is not navigation. Every other attribute still lands on the `<nav>`.
+ * Without either, the `<nav>` is the column, as it always was. Select the column by the wrapper's
+ * slot where it exists.
  *
  * `v-bind="$attrs"` comes before `data-slot` so a consumer attribute cannot overwrite the
  * selector anchor.
@@ -174,6 +186,11 @@ const props = defineProps<{
     closeAbove?: BreakpointName;
     /** How high a row's visible count may read: above it the count reads `cap+`. */
     countCap?: number;
+    /**
+     * The other half of `v-model:waiting`: the column reads nothing from it and writes it nowhere
+     * (it reports through `update:waiting`). Declared so that the binding is not an attribute.
+     */
+    waiting?: number;
     class?: HTMLAttributes['class'];
 }>();
 const emit = defineEmits<{
@@ -188,11 +205,20 @@ const emit = defineEmits<{
      * reaches that breakpoint.
      */
     'update:open': [boolean];
-    /** The sum of the counts in the column, on mount and whenever it changes. */
+    /**
+     * The sum of the counts in the column, on mount and whenever it changes; a shut markup drawer
+     * reports nothing (see COUNTS).
+     */
     'update:waiting': [number];
 }>();
 
 const attrs = useAttrs();
+// With a wrapper around the `<nav>`, `style` goes to the wrapper with `class`, so the two always
+// land on the element that is the column; every other attribute stays on the `<nav>`. A function
+// called on render, because attrs are not reactive.
+function navAttrs(): Record<string, unknown> {
+    return Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'style'));
+}
 
 // A function, called on every render: attrs are not reactive, and the element an
 // `aria-labelledby` points at is read from the document when the drawer is drawn.
@@ -236,6 +262,15 @@ watch(
     },
     { immediate: true, flush: 'sync' },
 );
+// A complete drawer opens on its close button, named, rather than on whatever the brand holds
+// first; a drawer without a brand keeps the dialog's own choice.
+const closeEl = shallowRef<{ $el: HTMLElement } | null>(null);
+function onOpenAutoFocus(event: Event): void {
+    const close = closeEl.value?.$el;
+    if (!branded.value || !(close instanceof HTMLElement)) return;
+    event.preventDefault();
+    close.focus();
+}
 function onCloseAutoFocus(event: Event): void {
     const request = closing;
     closing = null;
@@ -285,13 +320,27 @@ const waiting = computed(() =>
         ? navCountTotal(props.items)
         : rowCounts.value.reduce((sum, count) => sum + count.value, 0),
 );
-// A shut markup drawer has no rows mounted, so it says nothing rather than a false 0.
-const sees = computed(() => !!props.items || !props.drawer || !!props.open);
+// The `<nav>` while it is in the document: a markup drawer's rows are mounted exactly then. A
+// function ref, so that knowing it adds nothing to the markup.
+const navEl = shallowRef<Element | null>(null);
+function markNav(element: unknown): void {
+    navEl.value = element instanceof Element ? element : null;
+}
+// What was last reported, so that only a change is: a reopen that finds the same total says
+// nothing. A markup door reads its rows only while the `<nav>` is in the document, and a post
+// flush reads them once they have all registered, so neither a 0 nor a partial sum is said.
+let reported: number | null = null;
+function report(total: number): void {
+    if (total === reported) return;
+    reported = total;
+    emit('update:waiting', total);
+}
+function reportIfSeen(): void {
+    if (props.items || navEl.value !== null) report(waiting.value);
+}
 onMounted(() => {
-    if (sees.value) emit('update:waiting', waiting.value);
-    watch([waiting, sees], ([total, seen], [before, seenBefore]) => {
-        if (seen && (total !== before || !seenBefore)) emit('update:waiting', total);
-    });
+    reportIfSeen();
+    watch([waiting, navEl, () => !!props.items], reportIfSeen, { flush: 'post' });
 });
 const branded = computed(() => !!props.drawer && !!slots.brand);
 // A wrapper around the `<nav>` where something that is not navigation sits beside it.
@@ -314,6 +363,7 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
         <div
             v-if="framed"
             data-slot="nav-sidebar-column"
+            :style="$attrs.style as StyleValue"
             :class="
                 cn(
                     navSidebarClass,
@@ -328,6 +378,7 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
             <div v-if="branded" data-slot="nav-sidebar-head" :class="navDrawerHeadClass">
                 <slot name="brand" />
                 <Button
+                    ref="closeEl"
                     type="button"
                     variant="ghost"
                     size="icon-sm"
@@ -339,7 +390,8 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
                 </Button>
             </div>
             <nav
-                v-bind="$attrs"
+                :ref="markNav"
+                v-bind="navAttrs()"
                 data-slot="nav-sidebar"
                 :class="cn(navSidebarRowsClass, rail && navSidebarRailRowsClass)"
             >
@@ -351,6 +403,7 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
         </div>
         <nav
             v-else
+            :ref="markNav"
             v-bind="$attrs"
             data-slot="nav-sidebar"
             :class="
@@ -374,6 +427,7 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
         :aria-label="dialogName()"
         :class="cn(navDrawerPanelClass, branded && navDrawerBrandPanelClass)"
         @update:open="(value: boolean) => emit('update:open', value)"
+        @open-auto-focus="onOpenAutoFocus"
         @close-auto-focus="onCloseAutoFocus"
     >
         <ReuseColumn />

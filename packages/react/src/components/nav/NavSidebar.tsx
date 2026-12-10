@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ComponentProps, ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import { navCountTotal } from '@noix-dev/brix-core';
 import type { BreakpointName } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { useComposedRef } from '../../lib/Slot';
 import { Button } from '../button';
 import { XIcon } from '../icon';
 import { useBreakpoint } from '../../lib/useBreakpoint';
@@ -67,7 +68,10 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
     closeAbove?: BreakpointName;
     /** How high a row's visible count may read: above it the count reads `cap+`. */
     countCap?: number;
-    /** Called with the sum of the counts in the column, on mount and whenever it changes. */
+    /**
+     * Called with the sum of the counts in the column, on mount and whenever it changes; a shut
+     * markup drawer reports nothing (see COUNTS).
+     */
     onWaitingChange?: (total: number) => void;
     /** In a drawer, the brand drawn in the header row beside the close button (the Vue `#brand`). */
     brand?: ReactNode;
@@ -128,8 +132,8 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
  * trap and dismissal; Escape and a press on the scrim arrive here as `onOpenChange`. The panel
  * takes `w-54 max-w-[85vw]` through the dialog's `className`, which merges after its edge map's
  * `w-[95vw]`, and `p-0 gap-0` so the column, not the dialog's padding, is what fills it. A
- * drawer is always the expanded column; `collapsed` is ignored there. It has no close button of
- * its own (`hideClose`): the scrim and Escape dismiss it.
+ * drawer is always the expanded column; `collapsed` is ignored there. Without `brand` it has no
+ * close button of its own (`hideClose`): the scrim and Escape dismiss it.
  *
  * THE LANDMARK. The column is a `<nav>`. Several navigation landmarks on a page each need their
  * own accessible name, so pass `aria-label` (or `aria-labelledby`): DOM props land on the
@@ -167,22 +171,34 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
  *
  * COUNTS. A row's `count` is drawn at its end (see `NavItem`); `countCap` caps the visible text of
  * every count in the column (`99+`), and the screen reader still hears the full number. The
- * column reports what waits in it through `onWaitingChange`, once on mount and whenever the sum
- * changes: the object door sums its nodes with core's `navCountTotal`, the markup door sums the
- * counts its mounted rows give. A markup drawer reports only while it is open, because a shut
- * drawer mounts no rows and its 0 would be false; a consumer whose drawer starts shut sums its own
- * counts (or passes `items`). `NavMenuButton` draws the total as a dot on the menu button.
+ * column reports what waits in it through `onWaitingChange`, on mount and whenever the sum
+ * CHANGES, and never a sum it cannot see whole. The object door sums its nodes with core's
+ * `navCountTotal`, from the data, so it reports from mount whether a drawer is open or shut. The
+ * markup door sums the counts its mounted rows give, and a shut markup drawer mounts no rows: A
+ * MARKUP DRAWER CANNOT FEED THE MENU BUTTON WHILE IT IS SHUT, which is when the button is seen. It
+ * says nothing while shut (never a 0, and never a figure older than the rows), reports once its
+ * rows are all in when it opens, and only if the total differs from what it said last. So a
+ * consumer of the markup door passes the total to `NavMenuButton` themselves (core's
+ * `navCountTotal` over their own data, or their own sum), or passes `items`. A rail group's rows
+ * moving into its flyout change nothing. `NavMenuButton` draws the total as a dot on the menu
+ * button.
  *
  * THE COMPLETE DRAWER. `brand` in a drawer draws a header row above the rows: the brand and a
  * ghost close button ("Close menu", from the label contract), which takes the focus when the
- * drawer opens and asks for `onOpenChange(false)`. The panel is then `min(85vw, 288px)` wide
- * instead of the column's 216px. Outside a drawer `brand` is not drawn. Without it the drawer is
- * today's.
+ * drawer opens, whatever the brand holds, and asks for `onOpenChange(false)`. The panel is then
+ * `min(85vw, 288px)` wide instead of the column's 216px. Outside a drawer `brand` is not drawn.
+ * Without it the drawer is today's.
+ *
+ * A SIGN-OUT ROW in the footer is the consumer's, and the spec's recipe for it is a destructive
+ * `NavItem`: `className` `text-destructive hover:text-sidebar-accent-foreground`, which draws
+ * `--destructive` on `--sidebar` and the hover ink on the hover fill, both measured pairs. Neither
+ * door draws it, because it is an action and not a page.
  *
  * THE COLUMN AROUND THE `<nav>`. With a footer, or a complete drawer's header, the column is a
- * wrapper that carries the column's classes and `className`; the `<nav>` inside it holds `top`
- * and the rows and scrolls, and the footer follows the `<nav>`, because a user menu or a sign-out
- * row is not navigation. Props still land on the `<nav>`. Without either, the `<nav>` is the
+ * wrapper that carries the column's classes, `className` and `style`, so those two always land on
+ * the element that is the column; the `<nav>` inside it holds `top` and the rows and scrolls, and
+ * the footer follows the `<nav>`, because a user menu or a sign-out row is not navigation. Every
+ * other prop, the `ref` included, still lands on the `<nav>`. Without either, the `<nav>` is the
  * column, as it always was.
  *
  * The consumer's props are spread before `data-slot`, so they cannot overwrite the selector
@@ -205,7 +221,9 @@ export function NavSidebar({
     top,
     footer,
     className,
+    style,
     children,
+    ref,
     ...rest
 }: NavSidebarProps) {
     // The object door's groups' open state, keyed by node path (see NavNodes).
@@ -245,6 +263,7 @@ export function NavSidebar({
     const branded = !!drawer && brand !== undefined && brand !== null && brand !== false;
     // A wrapper around the `<nav>` where something that is not navigation sits beside it.
     const framed = footed || branded;
+    const closeRef = useRef<HTMLButtonElement>(null);
 
     // What waits in the column. The markup door's rows register their counts in a map the column
     // reads in its own layout effect, which runs after theirs in the same commit; a change bumps
@@ -269,16 +288,26 @@ export function NavSidebar({
     useEffect(() => {
         reportWaiting.current = onWaitingChange;
     });
+    // The `<nav>` while it is in the document: a markup drawer's rows are mounted exactly then, and
+    // its rows' layout effects have run by the time its ref is attached. In a drawer the ref's
+    // arrival renders the column again, because the drawer's content commits after the column.
+    const navMounted = useRef(false);
+    const markNav = useCallback(
+        (node: HTMLElement | null) => {
+            navMounted.current = node !== null;
+            if (drawer) setVersion((version) => version + 1);
+        },
+        [drawer],
+    );
+    const navRef = useComposedRef(ref as Ref<HTMLElement> | undefined, markNav);
+    // What was last reported, so that only a change is: a reopen that finds the same total says
+    // nothing. A markup door reads its rows only while the `<nav>` is in the document, after they
+    // have all registered, so neither a 0 nor a partial sum is said, and a shut drawer says nothing.
     const reported = useRef<number | null>(null);
-    // A shut markup drawer has no rows mounted, so it says nothing rather than a false 0.
-    const sees = !!items || !drawer || !!open;
     useLayoutEffect(() => {
-        if (!sees) {
-            reported.current = null;
-            return;
-        }
         let total = 0;
         if (items) total = navCountTotal(items);
+        else if (!navMounted.current) return;
         else for (const count of rowCounts.current.values()) total += count;
         if (reported.current === total) return;
         reported.current = total;
@@ -334,11 +363,13 @@ export function NavSidebar({
                     drawer && navSidebarDrawerFooteredClass,
                     className,
                 )}
+                style={style}
             >
                 {branded ? (
                     <div data-slot="nav-sidebar-head" className={navDrawerHeadClass}>
                         {brand}
                         <Button
+                            ref={closeRef}
                             type="button"
                             variant="ghost"
                             size="icon-sm"
@@ -352,6 +383,7 @@ export function NavSidebar({
                 ) : null}
                 <nav
                     {...rest}
+                    ref={navRef}
                     data-slot="nav-sidebar"
                     className={cn(navSidebarRowsClass, rail && navSidebarRailRowsClass)}
                 >
@@ -371,6 +403,8 @@ export function NavSidebar({
         return (
             <nav
                 {...rest}
+                ref={navRef}
+                style={style}
                 data-slot="nav-sidebar"
                 className={cn(
                     navSidebarClass,
@@ -404,6 +438,13 @@ export function NavSidebar({
                 aria-label={dialogName()}
                 className={cn(navDrawerPanelClass, branded && navDrawerBrandPanelClass)}
                 onOpenChange={(value) => onOpenChange?.(value)}
+                onOpenAutoFocus={(event) => {
+                    // A complete drawer opens on its close button, whatever the brand holds.
+                    const close = closeRef.current;
+                    if (!branded || close === null) return;
+                    event.preventDefault();
+                    close.focus();
+                }}
                 onCloseAutoFocus={(event) => {
                     const request = closing.current;
                     closing.current = null;

@@ -31,7 +31,7 @@ import {
     navRowDepthClass,
     navRowInteractiveClass,
 } from './navClasses';
-import { NAV_COLLAPSED, NAV_DEPTH, NAV_GROUP } from './navRegistry';
+import { NAV_COLLAPSED, NAV_COUNTS, NAV_DEPTH, NAV_GROUP } from './navRegistry';
 import type { NavEntry, NavGroupApi } from './navRegistry';
 
 /**
@@ -133,8 +133,72 @@ const own = computed<Readonly<NavEntry>>(() => ({
 const withdraw = parent?.register(own);
 onBeforeUnmount(() => withdraw?.());
 
+/**
+ * THE COUNTS INSIDE ARE ONE ENTRY OF THE COLUMN'S, held still while the rows change places. A rail
+ * group's rows leave the hidden kids container the moment its flyout opens, and the panel's arrive
+ * a few ticks later (its content is the engine's async component), so a sum taken in between is
+ * the column's without them: a total the menu button would show and take back. The group sums its
+ * own rows into one count and, from the flip of `flyoutOpen` until as many rows as before have
+ * registered again, gives the column the sum from before the flip. `HANDOVER_LIMIT_MS` ends a hold
+ * whose rows never come back (a slot that changed while it flew out), so it cannot stand forever.
+ */
+const counts = inject(NAV_COUNTS, null);
+const rowCounts = shallowReactive(new Map<number, Readonly<Ref<number>>>());
+let nextCount = 0;
+const summed = computed(() => {
+    let total = 0;
+    for (const count of rowCounts.values()) total += count.value;
+    return total;
+});
+// `arrived` counts the rows registered since the flip; the hold ends once all of them have and
+// none of the ones that left is still registered.
+const held = ref<{ total: number; rows: number; arrived: number } | null>(null);
+let holdTimer: ReturnType<typeof setTimeout> | undefined;
+function release(): void {
+    if (holdTimer !== undefined) clearTimeout(holdTimer);
+    holdTimer = undefined;
+    held.value = null;
+}
+function settleHold(): void {
+    const hold = held.value;
+    if (hold !== null && hold.arrived >= hold.rows && rowCounts.size <= hold.rows) release();
+}
+const groupCount = computed(() => held.value?.total ?? summed.value);
+if (counts !== null) {
+    provide(NAV_COUNTS, {
+        register(count) {
+            const id = nextCount++;
+            rowCounts.set(id, count);
+            if (held.value !== null) held.value.arrived++;
+            settleHold();
+            return () => {
+                rowCounts.delete(id);
+                settleHold();
+            };
+        },
+    });
+}
+const uncount = counts?.register(groupCount);
+onBeforeUnmount(() => {
+    release();
+    uncount?.();
+});
+
 const rowEl = ref<HTMLElement>();
 const flyoutOpen = ref(false);
+/** How long a count hold waits for its rows before it lets the sum through as it is. */
+const HANDOVER_LIMIT_MS = 1000;
+// Before the render that moves the rows: the sum and the number of rows to wait for.
+watch(
+    flyoutOpen,
+    () => {
+        if (counts === null || rowCounts.size === 0) return;
+        release();
+        held.value = { total: summed.value, rows: rowCounts.size, arrived: 0 };
+        holdTimer = setTimeout(release, HANDOVER_LIMIT_MS);
+    },
+    { flush: 'sync' },
+);
 // Whether the open now in flight is also to take focus into the panel. ArrowRight asks for that;
 // a pointer never does, or a hand crossing the column would take the keyboard with it.
 const enterOnOpen = ref(false);

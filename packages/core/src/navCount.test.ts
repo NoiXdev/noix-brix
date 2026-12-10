@@ -27,6 +27,11 @@ describe('navCountTotal', () => {
         ).toBe(5);
     });
 
+    // Fails if: a group's or a section's own count, which no row draws, is added to the total.
+    it('counts only what is drawn: a node with children adds its children, not its own count', () => {
+        expect(navCountTotal([{ count: 5, children: [{ count: 1 }] }, { count: 2 }])).toBe(3);
+    });
+
     it('is 0 for no rows', () => {
         expect(navCountTotal([])).toBe(0);
     });

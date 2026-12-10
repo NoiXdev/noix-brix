@@ -17,13 +17,14 @@ export function isNavCount(count: number | undefined): count is number {
 /**
  * What waits in a whole menu: the sum of every count a row draws, reaching into sections and
  * groups. A count of 0 or less, or one that is not a finite number, adds nothing, as it draws
- * nothing. The object door's form of the total a `NavSidebar` reports as `waiting`.
+ * nothing; nor does the `count` of a node that has `children` (a section or a group), which no
+ * row draws. The object door's form of the total a `NavSidebar` reports as `waiting`.
  */
 export function navCountTotal(nodes: readonly NavCountNode[]): number {
     let total = 0;
     for (const node of nodes) {
-        if (isNavCount(node.count)) total += node.count;
         if (node.children) total += navCountTotal(node.children);
+        else if (isNavCount(node.count)) total += node.count;
     }
     return total;
 }

@@ -463,10 +463,16 @@ const openStates: OpenState[] = [
                         <UserMenu
                             name="Pavel Idris"
                             secondary="pavel@example.org"
-                            side="top"
+                            trigger="row"
                             :items="[{ id: 'account', label: 'Account and security' }]"
-                            :leave="{ id: 'sign-out', label: 'Sign out' }"
                         />
+                        <NavItem
+                            to="/sign-out"
+                            class="text-destructive hover:text-sidebar-accent-foreground"
+                        >
+                            <template #icon><SignOutIcon /></template>
+                            Sign out
+                        </NavItem>
                     </template>
                 </NavSidebar>
             </DemoBlock>

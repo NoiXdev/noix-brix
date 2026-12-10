@@ -481,10 +481,16 @@ export function NavView() {
                                     <UserMenu
                                         name="Pavel Idris"
                                         secondary="pavel@example.org"
-                                        side="top"
+                                        trigger="row"
                                         items={[{ id: 'account', label: 'Account and security' }]}
-                                        leave={{ id: 'sign-out', label: 'Sign out' }}
                                     />
+                                    <NavItem
+                                        to={hrefFor('/sign-out')}
+                                        icon={<SignOutIcon />}
+                                        className="text-destructive hover:text-sidebar-accent-foreground"
+                                    >
+                                        Sign out
+                                    </NavItem>
                                 </>
                             }
                         />

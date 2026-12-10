@@ -191,7 +191,11 @@ describe('the navigation page', () => {
                 .querySelector('[data-testid="counted-rail"] [title="Messages"]')!
                 .getAttribute('aria-label'),
         ).toBe('Messages, 3 unread');
-        expect(byTestId('menu-button')!.getAttribute('aria-label')).toBe('Menu, 139 waiting');
+        const button = byTestId('menu-button')!;
+        expect(button.getAttribute('aria-label')).toBe('Menu');
+        expect(document.getElementById(button.getAttribute('aria-describedby')!)!.textContent).toBe(
+            '139 waiting',
+        );
 
         const states = declared.current!;
         await act(async () => {
@@ -201,6 +205,20 @@ describe('the navigation page', () => {
             .closest('[role="dialog"]')!
             .querySelector('[data-slot="nav-sidebar-head"]');
         expect(head?.textContent).toContain('Spoke & Chain');
+        // Reddened by: the drawer's user menu drawn as the avatar, or the sign-out row without the
+        // destructive recipe.
+        const footer = byTestId('nav-phone-drawer')!
+            .closest('[role="dialog"]')!
+            .querySelector('[data-slot="nav-sidebar-footer"]')!;
+        expect(footer.querySelector('[data-slot="user-menu-trigger"]')!.className).toContain(
+            'w-full',
+        );
+        const signOut = [...footer.querySelectorAll('[data-slot="nav-item"]')].find((row) =>
+            row.textContent?.includes('Sign out'),
+        )!;
+        expect(signOut.className.split(' ')).toEqual(
+            expect.arrayContaining(['text-destructive', 'hover:text-sidebar-accent-foreground']),
+        );
         await act(async () => {
             await states[1]!.close();
         });

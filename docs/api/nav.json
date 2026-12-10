@@ -282,9 +282,18 @@
             "description": "How high a row's visible count may read: above it the count reads `cap+`.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "waiting",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The other half of `v-model:waiting`: the column reads nothing from it and writes it nowhere (it reports through `update:waiting`). Declared so that the binding is not an attribute.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
-        "models": ["v-model:open", "v-model:collapsed"],
+        "models": ["v-model:open", "v-model:collapsed", "v-model:waiting"],
         "events": [
           {
             "name": "update:open",
@@ -301,7 +310,7 @@
           {
             "name": "update:waiting",
             "payload": "number",
-            "description": "The sum of the counts in the column, on mount and whenever it changes.",
+            "description": "The sum of the counts in the column, on mount and whenever it changes; a shut markup drawer reports nothing (see COUNTS).",
             "source": "brix"
           }
         ],
@@ -654,7 +663,7 @@
             "type": "(total: number) => void",
             "required": false,
             "default": null,
-            "description": "Called with the sum of the counts in the column, on mount and whenever it changes.",
+            "description": "Called with the sum of the counts in the column, on mount and whenever it changes; a shut markup drawer reports nothing (see COUNTS).",
             "kind": "callback",
             "source": "brix"
           },

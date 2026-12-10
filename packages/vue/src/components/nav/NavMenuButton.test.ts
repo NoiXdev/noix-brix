@@ -2,24 +2,38 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import NavMenuButton from './NavMenuButton.vue';
 
+function description(button: Element): string {
+    return (button.getAttribute('aria-describedby') ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((id) => document.getElementById(id)?.textContent?.trim() ?? `#${id}`)
+        .join(' ');
+}
+
 describe('NavMenuButton', () => {
     // Fails if: the dot is the only thing that says something waits, or the name says a number
     // nobody can see.
     it('names the menu button with the waiting count', () => {
-        const waiting = mount(NavMenuButton, { props: { waiting: 3 } });
+        const waiting = mount(NavMenuButton, {
+            props: { waiting: 3 },
+            attachTo: document.body,
+        });
         const button = waiting.get('button');
-        expect(button.attributes('aria-label')).toBe('Menu, 3 waiting');
+        expect(button.attributes('aria-label')).toBe('Menu');
+        expect(description(button.element)).toBe('3 waiting');
         expect(button.attributes('type')).toBe('button');
         const dot = button.get('[aria-hidden="true"].rounded-full');
         expect(dot.classes()).toEqual(
             expect.arrayContaining(['bg-destructive', 'ring-background', 'size-2']),
         );
+        waiting.unmount();
     });
 
     it('is named Menu and draws no dot when nothing waits', () => {
         for (const waiting of [undefined, 0, -1, Number.NaN]) {
             const button = mount(NavMenuButton, { props: { waiting } }).get('button');
             expect(button.attributes('aria-label')).toBe('Menu');
+            expect(button.attributes('aria-describedby')).toBeUndefined();
             expect(button.find('span[aria-hidden="true"]').exists()).toBe(false);
         }
     });
@@ -33,5 +47,25 @@ describe('NavMenuButton', () => {
         await wrapper.get('button').trigger('click');
         expect(pressed).toBe(1);
         expect(wrapper.get('button').attributes('aria-expanded')).toBe('false');
+    });
+
+    // Fails if: a consumer's name replaces what waits, or the component's name replaces the
+    // consumer's; the React button behaves the same.
+    it('keeps a consumer’s name and description beside what waits', () => {
+        const wrapper = mount(NavMenuButton, {
+            props: { waiting: 3 },
+            attrs: { 'aria-label': 'Workshop menu', 'aria-describedby': 'hint', type: 'submit' },
+            attachTo: document.body,
+        });
+        const hint = document.createElement('span');
+        hint.id = 'hint';
+        hint.textContent = 'Opens the menu';
+        document.body.append(hint);
+        const button = wrapper.get('button');
+        expect(button.attributes('aria-label')).toBe('Workshop menu');
+        expect(button.attributes('type')).toBe('button');
+        expect(description(button.element)).toBe('Opens the menu 3 waiting');
+        wrapper.unmount();
+        hint.remove();
     });
 });
