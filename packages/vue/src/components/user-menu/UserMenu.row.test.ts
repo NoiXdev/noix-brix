@@ -83,6 +83,26 @@ describe('UserMenu, the row trigger', () => {
         expect(button.find('svg').exists()).toBe(true);
     });
 
+    // Fails if: a consumer's description takes the secondary line out of the trigger's description.
+    it('keeps the secondary line beside a consumer’s description', () => {
+        const wrapper = mount(UserMenu, {
+            props: {
+                name: 'Pavel Idris',
+                secondary: 'pavel@example.org',
+                items,
+                leave,
+                trigger: 'row',
+            },
+            attrs: { 'aria-describedby': 'mine' },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        const ids = trigger(wrapper).attributes('aria-describedby')!.split(' ');
+        expect(ids[0]).toBe('mine');
+        expect(ids).toHaveLength(2);
+        expect(document.getElementById(ids[1]!)!.textContent).toBe('pavel@example.org');
+    });
+
     it('draws no description without a secondary line', () => {
         const button = trigger(mountMenu({ trigger: 'row', secondary: undefined }));
         expect(button.attributes('aria-describedby')).toBeUndefined();

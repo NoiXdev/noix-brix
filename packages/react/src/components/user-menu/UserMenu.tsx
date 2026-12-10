@@ -159,7 +159,8 @@ function initialsOf(name: string): string {
  * 28px avatar, the name, the quiet line and an up-down chevron, on `--sidebar` with
  * `--sidebar-accent` under the pointer and while the menu is open, and the navigation row's inset
  * focus ring (the button sits flush in the column, where an outset ring would clip). It is named
- * by `name` alone and described by `secondary`. Without `side` it opens upward. A column that
+ * by `name` alone and described by `secondary`, after a consumer's own `aria-describedby` ids,
+ * which are kept. Without `side` it opens upward. A column that
  * collapses to its rail passes `trigger="avatar"` while it is collapsed. The default is `avatar`.
  *
  * OUTSIDE LINKS. A link row whose `href` leaves the page's site (an `http` or `https` address on
@@ -213,7 +214,12 @@ export function UserMenu({
                     aria-label={name}
                     // A consumer's own description wins, as on the Vue trigger.
                     aria-describedby={
-                        rest['aria-describedby'] ?? (row && secondary ? secondaryId : undefined)
+                        [
+                            rest['aria-describedby']?.trim() ?? '',
+                            row && secondary ? secondaryId : '',
+                        ]
+                            .filter(Boolean)
+                            .join(' ') || undefined
                     }
                     className={cn(row ? ROW_TRIGGER_CLASS : AVATAR_TRIGGER_CLASS, className)}
                 >

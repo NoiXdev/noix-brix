@@ -90,6 +90,15 @@ describe('UserMenu, the row trigger', () => {
         expect(button.querySelector('svg')).not.toBeNull();
     });
 
+    // Fails if: a consumer's description takes the secondary line out of the trigger's description.
+    it('keeps the secondary line beside a consumer’s description', async () => {
+        await mountMenu({ trigger: 'row', 'aria-describedby': 'mine' } as Props);
+        const ids = trigger().getAttribute('aria-describedby')!.split(' ');
+        expect(ids[0]).toBe('mine');
+        expect(ids).toHaveLength(2);
+        expect(document.getElementById(ids[1]!)!.textContent).toBe('pavel@example.org');
+    });
+
     it('draws no description without a secondary line', async () => {
         await mountMenu({ trigger: 'row', secondary: undefined });
         expect(trigger().getAttribute('aria-describedby')).toBeNull();

@@ -83,7 +83,8 @@ import type { UserMenuItem } from './userMenuItem';
  * 28px avatar, the name, the quiet line and an up-down chevron, on `--sidebar` with
  * `--sidebar-accent` under the pointer and while the menu is open, and the navigation row's inset
  * focus ring (the button sits flush in the column, where an outset ring would clip). It is named
- * by `name` alone and described by `secondary`. Without `side` it opens upward, since a footer
+ * by `name` alone and described by `secondary`, after a consumer's own `aria-describedby` ids,
+ * which are kept. Without `side` it opens upward, since a footer
  * sits at the foot of the column. A column that collapses to its rail passes `trigger="avatar"`
  * while it is collapsed (the footer slot is handed `collapsed`). The default is `avatar`, today's
  * round trigger.
@@ -159,8 +160,19 @@ function hintClass(disabled: boolean | undefined): string {
 // consumer's handler before the engine's on it (`lib/EngineChild.vue`). The consumer's attributes
 // win every name but the three the family owns (`TRIGGER_OWNS`), as they did on the button, and
 // the consumer's class still comes first in the class list.
-const TRIGGER_OWNS = ['data-slot', 'aria-label', 'type'];
+// `aria-describedby` is the family's because it joins the consumer's ids with the secondary line's
+// (`describedBy`), so neither takes the other out.
+const TRIGGER_OWNS = ['data-slot', 'aria-label', 'aria-describedby', 'type'];
 const attrs = useAttrs();
+/** The consumer's description ids, then the row trigger's secondary line, space-separated. */
+function describedBy(): string | undefined {
+    const own = attrs['aria-describedby'];
+    const ids = [
+        typeof own === 'string' ? own.trim() : '',
+        props.trigger === 'row' && props.secondary ? secondaryId : '',
+    ];
+    return ids.filter(Boolean).join(' ') || undefined;
+}
 /** What the consumer passed, but its class, which the template writes ahead of the family's. */
 function consumerAttrs(): Record<string, unknown> {
     return Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class'));
@@ -219,7 +231,7 @@ const initials = computed(() =>
                 type="button"
                 data-slot="user-menu-trigger"
                 :aria-label="name"
-                :aria-describedby="row && secondary ? secondaryId : undefined"
+                :aria-describedby="describedBy()"
                 :class="[attrs.class, row ? ROW_TRIGGER_CLASS : AVATAR_TRIGGER_CLASS]"
             >
                 <template v-if="row">
