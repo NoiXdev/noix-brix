@@ -2802,6 +2802,25 @@ describe('ImageCropDialog', () => {
             expect(onApplyOriginal).not.toHaveBeenCalled();
         });
 
+        it('shows its hint under the buttons while the picture is turned or mirrored', async () => {
+            await openLoaded({ allowOriginal: true });
+            const hint = (): HTMLElement =>
+                document.getElementById(asIs()!.getAttribute('aria-describedby')!)!;
+            expect(hint().className).toBe('sr-only');
+            await press(need('crop-rotate-right'));
+            expect(hint().classList).not.toContain('sr-only');
+            expect([...hint().classList]).toEqual(
+                expect.arrayContaining(['text-muted-foreground', 'text-xs', 'basis-full']),
+            );
+            await press(need('crop-rotate-left'));
+            expect(hint().className).toBe('sr-only');
+            await press(need('crop-flip'));
+            expect(hint().classList).not.toContain('sr-only');
+            expect(describedText(asIs()!)).toBe(
+                'Keeps the whole picture, without turning or mirroring it.',
+            );
+        });
+
         it('draws no Use as is with a fixed ratio or with variants', async () => {
             const first = await openLoaded({ allowOriginal: true, aspectRatio: '1:1' });
             expect(asIs()).toBeUndefined();

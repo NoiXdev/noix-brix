@@ -213,7 +213,7 @@
         "name": "ImageCropDialog",
         "importPath": "@noix-dev/brix-react/image-crop-dialog",
         "peers": ["cropperjs"],
-        "description": "A modal that crops, rotates, flips and zooms an image and hands the result back as a File. Controlled: `open` and `src` in, `onApply` (with the cropped file) and `onCancel` out. Pressing Escape, the close button or Cancel all call `onCancel`; it never closes itself. `open` is a plain prop, as in the Vue family, which has no `update:open` either: there is no `onOpenChange` and no `defaultOpen`.",
+        "description": "",
         "domTarget": null,
         "props": [
           {

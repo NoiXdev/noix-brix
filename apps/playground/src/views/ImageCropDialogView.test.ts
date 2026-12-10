@@ -59,4 +59,18 @@ describe('the image crop dialog page', () => {
         await flushPromises();
         expect(at('crop-stage')).toBeNull();
     });
+
+    // Stage 3d: the whole picture, uncropped.
+    it('keeps the bench photo whole with Use as is', async () => {
+        mount(ImageCropDialogView, { attachTo: document.body });
+        await flushPromises();
+        [...document.querySelectorAll<HTMLButtonElement>('button')]
+            .find((b) => b.textContent?.trim() === 'Crop the bench photo')!
+            .click();
+        await flushPromises();
+        at('crop-original')!.click();
+        await flushPromises();
+        expect(at('crop-stage')).toBeNull();
+        expect(at('crop-whole-result')!.textContent).toContain('the original, uncropped');
+    });
 });

@@ -2469,7 +2469,9 @@ describe('ImageCropDialog', () => {
                 .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
                 .join(' ');
 
-        it('draws the footer it drew without the prop', async () => {
+        // The footer's markup without the prop is BASE's but for one `<!--v-if-->` between Cancel
+        // and Apply, the comment an unrendered `v-if` leaves; it is not drawn and read by nothing.
+        it('draws the footer it drew without the prop, beside the empty comment', async () => {
             await openLoaded();
             expect(need('crop-cancel').parentElement!.innerHTML).toMatchInlineSnapshot(`
               "<!-- The status stands left of the buttons through \`mr-auto\` in the footer's own
@@ -2479,7 +2481,7 @@ describe('ImageCropDialog', () => {
                                condense mode drops a whitespace-only text node that holds a newline
                                altogether, so the two statements rendered as one word ("...setNot set: ...").
                                An interpolation is not whitespace to that pass, so it survives. The suite
-                               reads the paragraph's own text, which is the only place that join is visible. --><!--v-if--><button data-v-cdad8139="" data-slot="button" data-variant="outline" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2" data-testid="crop-cancel">Cancel</button><button data-v-cdad8139="" data-slot="button" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2" data-testid="crop-apply">Apply</button>"
+                               reads the paragraph's own text, which is the only place that join is visible. --><!--v-if--><button data-v-cdad8139="" data-slot="button" data-variant="outline" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2" data-testid="crop-cancel">Cancel</button><!--v-if--><button data-v-cdad8139="" data-slot="button" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2" data-testid="crop-apply">Apply</button>"
             `);
         });
 
@@ -2535,6 +2537,25 @@ describe('ImageCropDialog', () => {
             ]);
             expect(wrapper.emitted('apply')).toBeUndefined();
             expect(wrapper.emitted('apply-original')).toBeUndefined();
+        });
+
+        it('shows its hint under the buttons while the picture is turned or mirrored', async () => {
+            await openLoaded({ allowOriginal: true });
+            const hint = (): HTMLElement =>
+                document.getElementById(asIs()!.getAttribute('aria-describedby')!)!;
+            expect(hint().className).toBe('sr-only');
+            await click('crop-rotate-right');
+            expect(hint().classList).not.toContain('sr-only');
+            expect([...hint().classList]).toEqual(
+                expect.arrayContaining(['text-muted-foreground', 'text-xs', 'basis-full']),
+            );
+            await click('crop-rotate-left');
+            expect(hint().className).toBe('sr-only');
+            await click('crop-flip');
+            expect(hint().classList).not.toContain('sr-only');
+            expect(describedText(asIs()!)).toBe(
+                'Keeps the whole picture, without turning or mirroring it.',
+            );
         });
 
         it('draws no Use as is with a fixed ratio or with variants', async () => {

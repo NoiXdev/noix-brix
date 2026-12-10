@@ -1430,15 +1430,16 @@ function createCropSession() {
  * Everything the footer says of variants waits for the picture, as the strip does: before the
  * load there are no rectangles to count, and a press then exports the one crop that is framed.
  *
- * USE AS IS. With `allowOriginal`, a free ratio (no `aspectRatio`, or one that cannot be read)
- * and no variants, the footer offers "Use as is" (`cropUseOriginal`) between Cancel and Apply,
- * described by a hidden sentence (`cropUseOriginalHint`). It finishes with the whole picture,
- * uncropped: `onApplyOriginal`, with no argument, because the caller already holds the file it
- * passed as `src` and nothing is rendered; with `output="rect"` it calls `onApplyRect` with the
- * whole picture instead, `x` and `y` 0, its natural size, no turn and no mirror, whatever the
- * person turned or mirrored on the stage. It never calls `onApply`. A second press inside half a
- * second is dropped, and the button is disabled while Apply is. With a fixed ratio or with
- * variants there is no button, since the whole picture is not a crop they allow.
+ * USE AS IS. With `allowOriginal`, a free ratio (no `aspectRatio`, or one that cannot be read) and
+ * no variants, the footer offers "Use as is" (`cropUseOriginal`) between Cancel and Apply,
+ * described by a sentence (`cropUseOriginalHint`) that is hidden, and shown as a muted line under
+ * the buttons while the picture is turned or mirrored, because that is what it drops. It finishes
+ * with the whole picture, uncropped: `onApplyOriginal`, with no argument, because the caller
+ * already holds the file it passed as `src` and nothing is rendered; with `output="rect"` it calls
+ * `onApplyRect` with the whole picture instead, `x` and `y` 0, its natural size, no turn and no
+ * mirror, whatever the person turned or mirrored on the stage. It never calls `onApply`. A second
+ * press inside half a second is dropped, and the button is disabled while Apply is. With a fixed
+ * ratio or with variants there is no button, since the whole picture is not a crop they allow.
  *
  * A RECTANGLE INSTEAD OF A FILE. With `output="rect"` Apply renders nothing: it calls
  * `onApplyRect` instead of `onApply`, with the crop in the original's own pixels (`toPixelRect`
@@ -1525,6 +1526,9 @@ function createCropSession() {
  * `Dialog` keeps its own `data-testid="dialog-close"` on the X; the other controls carry
  * `crop-*` ids.
  */
+/** "Use as is"'s hint while the picture is turned or mirrored: a line under the footer's buttons. */
+const ORIGINAL_HINT_SHOWN = 'text-muted-foreground order-last basis-full text-end text-xs';
+
 export function ImageCropDialog({
     open,
     src,
@@ -1754,7 +1758,17 @@ export function ImageCropDialog({
                     </Button>
                     {offerOriginal ? (
                         <>
-                            <span id={originalHintId} className="sr-only">
+                            {/* The hint is said to every reader, and shown while the picture is
+                                turned or mirrored, the one case where Use as is drops something
+                                the stage shows: a muted line of its own under the buttons. */}
+                            <span
+                                id={originalHintId}
+                                className={
+                                    state.rotate !== 0 || state.flip
+                                        ? ORIGINAL_HINT_SHOWN
+                                        : 'sr-only'
+                                }
+                            >
                                 {text.useOriginalHint}
                             </span>
                             <Button
