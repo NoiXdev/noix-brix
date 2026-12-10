@@ -18,38 +18,54 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
  * the first control, which is what the field's label should point at. `class` stays on the
  * outer box.
  *
+ * With `creatable`, the entry offers the combobox's quick-create row for a typed term that
+ * names no entry: `true` offers it for every type, a list of type values only for those types,
+ * and with no type chosen there is no row. Choosing it reports `create` with the type and the
+ * trimmed term; the component adds nothing and leaves the value alone, so a caller that creates
+ * the entry and chooses it passes `initialOption` for it, as the list does not hold it yet.
+ *
  * An entry's id is a number or a string, and the type follows what `search` answers with: a
  * caller whose search answers numbers gets numbers back. Ids compare with `===`.
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-    /**
-     * The type and the entry chosen, or `null` for none. `T` is the entry's id type, a number or
-     * a string, taken from what `search` answers with.
-     */
-    modelValue: { type: string; id: T } | null;
-    /** The types on offer in the first control, each a `value` and a `label`. */
-    types: { value: string; label: string }[];
-    /**
-     * Answers a search for entries of a type: called with the type and the text typed, it resolves
-     * to the matching entries.
-     */
-    search: (type: string, q: string) => Promise<{ id: T; label: string }[]>;
-    /** Placeholder for the type select. Overrides the label contract's `typePlaceholder`. */
-    placeholder?: string;
-    /** Placeholder for the entity Combobox, once a type is selected. */
-    entityPlaceholder?: string;
-    /** Accessible name of the entry combobox, which a `FormField` label cannot also name. */
-    entityLabel?: string;
-    /** Preloaded label for the current `modelValue`, so the Combobox doesn't render empty until a search runs (e.g. edit-form population). */
-    initialOption?: { id: T; label: string };
-}>();
+const props = withDefaults(
+    defineProps<{
+        /**
+         * The type and the entry chosen, or `null` for none. `T` is the entry's id type, a number or
+         * a string, taken from what `search` answers with.
+         */
+        modelValue: { type: string; id: T } | null;
+        /** The types on offer in the first control, each a `value` and a `label`. */
+        types: { value: string; label: string }[];
+        /**
+         * Answers a search for entries of a type: called with the type and the text typed, it resolves
+         * to the matching entries.
+         */
+        search: (type: string, q: string) => Promise<{ id: T; label: string }[]>;
+        /** Placeholder for the type select. Overrides the label contract's `typePlaceholder`. */
+        placeholder?: string;
+        /** Placeholder for the entity Combobox, once a type is selected. */
+        entityPlaceholder?: string;
+        /** Accessible name of the entry combobox, which a `FormField` label cannot also name. */
+        entityLabel?: string;
+        /** Preloaded label for the current `modelValue`, so the Combobox doesn't render empty until a search runs (e.g. edit-form population). */
+        initialOption?: { id: T; label: string };
+        /**
+         * Offers a quick-create row in the entry for a typed term that matches no entry exactly:
+         * `true` for every type, or the type values that offer it.
+         */
+        creatable?: boolean | readonly string[];
+    }>(),
+    { creatable: false },
+);
 const emit = defineEmits<{
     /**
      * The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared.
      */
     (e: 'update:modelValue', value: { type: string; id: T } | null): void;
+    /** The chosen type and the trimmed term, when the entry's quick-create row is chosen. */
+    (e: 'create', value: { type: string; term: string }): void;
 }>();
 
 const labels = useUiLabels();
@@ -127,6 +143,17 @@ async function onTypeChange(next: string): Promise<void> {
     await fetchOptions('');
 }
 
+// The row is the entry's, so it needs a type: with none chosen there is nothing to create.
+const entryCreatable = computed(() => {
+    if (type.value === '') return false;
+    const offered = props.creatable;
+    return offered === true || (Array.isArray(offered) && offered.includes(type.value));
+});
+
+function onCreate(term: string): void {
+    emit('create', { type: type.value, term });
+}
+
 // The inner combobox is handed `options`, which are `T`'s, but a generic component inside a
 // generic component reports its own constraint, so the id is narrowed back here.
 function onEntityChange(chosen: string | number | null): void {
@@ -180,7 +207,9 @@ defineSlots<{
                 :placeholder="entityPlaceholder ?? labels.entryPlaceholder"
                 :aria-label="entityLabel ?? labels.entryLabel"
                 :aria-invalid="ariaInvalid"
+                :creatable="entryCreatable"
                 @update:model-value="onEntityChange"
+                @create="onCreate"
                 @search="fetchOptions"
             >
                 <template v-if="$slots['clear-icon']" #clear-icon

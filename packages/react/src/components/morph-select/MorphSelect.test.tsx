@@ -775,4 +775,124 @@ describe('MorphSelect', () => {
             expect(screen.getAllByTestId('morph-type')).toHaveLength(2);
         });
     });
+    describe('the quick-create row for the entry', () => {
+        async function typedEntry(term: string): Promise<void> {
+            fireEvent.change(entry(), { target: { value: term } });
+            await act(() => new Promise<void>((resolve) => setTimeout(resolve, 300)));
+        }
+        const createRow = (): HTMLElement | null => screen.queryByTestId('combobox-create');
+        const search = () => vi.fn().mockResolvedValue([{ id: 7, label: 'Marta Lindqvist' }]);
+
+        it('offers it for every type, and reports the type with the trimmed term', async () => {
+            const onCreate = vi.fn();
+            const onValueChange = vi.fn();
+            render(
+                <MorphSelect
+                    value={null}
+                    types={types}
+                    search={search()}
+                    creatable
+                    onCreate={onCreate}
+                    onValueChange={onValueChange}
+                />,
+            );
+            await chooseType('Repair job');
+            const changes = onValueChange.mock.calls.length;
+            await typedEntry('  Job 4830: wheel build ');
+            expect(createRow()!.textContent).toContain('Create “Job 4830: wheel build”');
+            fireEvent.click(createRow()!);
+            expect(onCreate).toHaveBeenCalledTimes(1);
+            expect(onCreate).toHaveBeenCalledWith({ type: 'job', term: 'Job 4830: wheel build' });
+            expect(onValueChange).toHaveBeenCalledTimes(changes);
+        });
+
+        it('offers it only for the types listed', async () => {
+            const onCreate = vi.fn();
+            render(
+                <MorphSelect
+                    value={null}
+                    types={types}
+                    search={search()}
+                    creatable={['customer']}
+                    onCreate={onCreate}
+                />,
+            );
+            await chooseType('Repair job');
+            await typedEntry('Job 4830');
+            expect(createRow()).toBeNull();
+
+            await chooseType('Customer');
+            await typedEntry('Jonas Berg');
+            expect(createRow()).not.toBeNull();
+            fireEvent.keyDown(entry(), { key: 'End' });
+            fireEvent.keyDown(entry(), { key: 'Enter' });
+            expect(onCreate).toHaveBeenCalledWith({ type: 'customer', term: 'Jonas Berg' });
+        });
+
+        it('offers nothing while no type is chosen', async () => {
+            render(<MorphSelect value={null} types={types} search={search()} creatable />);
+            await typedEntry('Jonas Berg');
+            expect(createRow()).toBeNull();
+        });
+
+        it('offers nothing for an entry the list already holds', async () => {
+            render(<MorphSelect value={null} types={types} search={search()} creatable />);
+            await chooseType('Customer');
+            await typedEntry('marta lindqvist');
+            expect(createRow()).toBeNull();
+        });
+
+        it('does not hand creatable or onCreate to the type trigger', () => {
+            render(
+                <MorphSelect
+                    value={null}
+                    types={types}
+                    search={search()}
+                    creatable
+                    onCreate={vi.fn()}
+                />,
+            );
+            expect(typeTrigger().hasAttribute('creatable')).toBe(false);
+        });
+    });
+
+    /*
+     * The markup a morph select given no `creatable` draws, recorded from the code before the
+     * quick-create row arrived and held byte for byte. Ids are renamed in order of appearance,
+     * because they are not what a reader or a style sees.
+     */
+    describe('without creatable', () => {
+        function normalised(html: string): string {
+            let out = html;
+            const ids = [...out.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
+            [...new Set(ids)]
+                .sort((a, b) => b.length - a.length)
+                .forEach((id) => {
+                    out = out.replaceAll(id, `ID${ids.indexOf(id)}`);
+                });
+            return out;
+        }
+
+        it('draws both halves with no type chosen as before', () => {
+            const { container } = render(
+                <MorphSelect value={null} types={types} search={vi.fn()} />,
+            );
+            expect(normalised(container.innerHTML)).toMatchInlineSnapshot(
+                `"<div class="flex gap-2"><button type="button" role="combobox" aria-expanded="false" aria-autocomplete="none" dir="ltr" data-state="closed" data-placeholder="" data-testid="morph-type" data-slot="select-trigger" data-size="default" class="border-muted-foreground data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm transition-colors select-none focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:gap-1.5 [&amp;_svg:not([class*=size-])]:size-4 flex items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 w-44"><span data-slot="select-value" style="pointer-events: none;">Choose a type…</span><span class="text-muted-foreground pointer-events-none inline-flex" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="m6 9 6 6 6-6"></path></svg></span></button><div class="flex-1"><div data-slot="combobox" class="relative"><div data-slot="combobox-field" class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"><input aria-label="Entry" data-testid="combobox-input" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" placeholder="Find an entry…" class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" type="text" value=""></div></div></div></div>"`,
+            );
+        });
+
+        it('draws the entry list for a typed term as before', async () => {
+            const search = vi.fn().mockResolvedValue([{ id: 7, label: 'Marta Lindqvist' }]);
+            const { container } = render(
+                <MorphSelect value={null} types={types} search={search} />,
+            );
+            await chooseType('Customer');
+            fireEvent.change(entry(), { target: { value: 'Jonas Berg' } });
+            await act(() => new Promise<void>((resolve) => setTimeout(resolve, 300)));
+            expect(normalised(container.innerHTML)).toMatchInlineSnapshot(
+                `"<div class="flex gap-2"><button type="button" role="combobox" aria-expanded="false" aria-autocomplete="none" dir="ltr" data-state="closed" data-testid="morph-type" data-slot="select-trigger" data-size="default" class="border-muted-foreground data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm transition-colors select-none focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:gap-1.5 [&amp;_svg:not([class*=size-])]:size-4 flex items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 w-44"><span data-slot="select-value" style="pointer-events: none;">Customer</span><span class="text-muted-foreground pointer-events-none inline-flex" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="m6 9 6 6 6-6"></path></svg></span></button><div class="flex-1"><div data-slot="combobox" class="relative"><div data-slot="combobox-field" class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"><input aria-label="Entry" data-testid="combobox-input" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="true" placeholder="Find an entry…" class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" type="text" value="Jonas Berg" aria-controls="ID0"></div><ul id="ID0" role="listbox" tabindex="-1" class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border border-border bg-popover p-1 shadow-lg"><li id="ID1" data-slot="combobox-option" role="option" aria-selected="false" data-testid="combobox-option-7" class="cursor-pointer rounded px-2 py-1.5 text-sm">Marta Lindqvist</li></ul></div></div></div>"`,
+            );
+        });
+    });
 });

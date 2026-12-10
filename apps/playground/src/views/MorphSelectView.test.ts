@@ -14,4 +14,15 @@ describe('the morph select page', () => {
         expect((inputs[1]!.element as HTMLInputElement).value).toBe('Dev Patel');
         expect(page.text()).toContain('customer #cus_12');
     });
+
+    it('adds a created customer and chooses it', async () => {
+        const page = mount(MorphSelectView, { attachTo: document.body });
+        await flushPromises();
+        const field = page.findAllComponents({ name: 'MorphSelect' }).at(2)!;
+        field.vm.$emit('create', { type: 'customer', term: 'Alex Nakamura' });
+        await flushPromises();
+        expect(page.text()).toContain('customer #100');
+        const input = page.findAll('[data-testid="combobox-input"]')[2]!;
+        expect((input.element as HTMLInputElement).value).toBe('Alex Nakamura');
+    });
 });

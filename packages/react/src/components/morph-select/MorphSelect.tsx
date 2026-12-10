@@ -43,6 +43,13 @@ export type MorphSelectProps<T extends string | number = number> = Omit<
      * search runs (e.g. edit-form population).
      */
     initialOption?: Entry<T>;
+    /**
+     * Offers a quick-create row in the entry for a typed term that matches no entry exactly:
+     * `true` for every type, or the type values that offer it.
+     */
+    creatable?: boolean | readonly string[];
+    /** The chosen type and the trimmed term, when the entry's quick-create row is chosen. */
+    onCreate?: (value: { type: string; term: string }) => void;
     /** The glyph on the entry's clear button. Defaults to the package's own cross. */
     clearIcon?: ReactNode;
     /** Lands on the outer box. */
@@ -92,6 +99,12 @@ function seeded<T extends string | number>(
  * answer is used only while it is the latest request, so a type changed during an earlier search
  * never shows that search's entries, and an answer arriving after unmount writes nothing.
  *
+ * With `creatable`, the entry offers the combobox's quick-create row for a typed term that
+ * names no entry: `true` offers it for every type, a list of type values only for those types,
+ * and with no type chosen there is no row. Choosing it reports `onCreate` with the type and the
+ * trimmed term; the component adds nothing and leaves the value alone, so a caller that creates
+ * the entry and chooses it passes `initialOption` for it, as the list does not hold it yet.
+ *
  * An entry's id is a number or a string, and the type follows what `search` answers with: a
  * caller whose search answers numbers gets numbers back. Ids compare with `===`.
  */
@@ -105,6 +118,8 @@ export function MorphSelect<T extends string | number = number>({
     entityPlaceholder,
     entityLabel,
     initialOption,
+    creatable = false,
+    onCreate,
     clearIcon,
     className,
     style,
@@ -190,6 +205,11 @@ export function MorphSelect<T extends string | number = number>({
         }
     }
 
+    // The row is the entry's, so it needs a type: with none chosen there is nothing to create.
+    const entryCreatable =
+        type !== '' &&
+        (creatable === true || (Array.isArray(creatable) && creatable.includes(type)));
+
     function changeEntity(id: T | null): void {
         setEntityId(id);
         setModel(id === null ? null : { type, id });
@@ -218,6 +238,8 @@ export function MorphSelect<T extends string | number = number>({
                     aria-label={entityLabel ?? labels.entryLabel}
                     aria-invalid={rest['aria-invalid']}
                     clearIcon={clearIcon}
+                    creatable={entryCreatable}
+                    onCreate={(term) => onCreate?.({ type, term })}
                     onValueChange={changeEntity}
                     onSearch={(q) => void fetchOptions(q)}
                 />

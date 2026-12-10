@@ -19,8 +19,8 @@ describe('the morph select page', () => {
         expect(text).toContain('Starting empty, and starting on a value');
         expect(text).toContain('Focus, and your own wording');
         expect(text).toContain('Among its neighbours');
-        expect(container.querySelectorAll('[data-testid="morph-type"]').length).toBe(5);
-        expect(container.querySelectorAll('[data-testid="combobox-input"]').length).toBe(5);
+        expect(container.querySelectorAll('[data-testid="morph-type"]').length).toBe(6);
+        expect(container.querySelectorAll('[data-testid="combobox-input"]').length).toBe(6);
     });
 
     it('starts the edited field on its record, labelled without a search', () => {
@@ -53,5 +53,26 @@ describe('the morph select page', () => {
 
         const glyph = container.querySelector('[aria-label="Clear selection"] span[aria-hidden]');
         expect(glyph?.textContent).toBe('✕');
+    });
+
+    it('adds a created customer and chooses it', async () => {
+        const { container } = render(<MorphSelectView />);
+        const trigger = container.querySelectorAll<HTMLElement>('[data-testid="morph-type"]')[2]!;
+        fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        await wait(30);
+        const customer = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+            (el) => el.textContent?.trim() === 'Customer',
+        )!;
+        fireEvent.click(customer);
+        await wait(250);
+        const input = container.querySelectorAll<HTMLInputElement>(
+            '[data-testid="combobox-input"]',
+        )[2]!;
+        fireEvent.change(input, { target: { value: ' Alex Nakamura ' } });
+        await wait(500);
+        fireEvent.click(container.querySelector('[data-testid="combobox-create"]')!);
+        await wait(30);
+        expect(container.textContent).toContain('customer #100');
+        expect(input.value).toBe('Alex Nakamura');
     });
 });

@@ -5102,3 +5102,17 @@ the pins taken from the component before the change).
   options, so there is nothing to pass over on the way.
 - **After a create the field shows the value it had**, since the component does not change it;
   the caller that appends the new option and chooses it sees it in the field on the next render.
+
+`MorphSelect` composes that combobox for its entry, so its row is the combobox's row and is not
+restated. `creatable` is `true` (every type) or a list of type values (only those types offer the
+row), off by default, and with no type chosen the entry offers no row. Choosing it reports
+`create` (`onCreate`) with `{ type, term }`, the term trimmed; the value is left alone. Without
+`creatable` the markup is byte for byte what it was (`MorphSelect.test.*`, the pins taken before
+the change).
+
+- **A caller that chooses the created entry hands its label in through `initialOption`**, because
+  the entry's list is the last search's answer and does not hold the new entry yet; the
+  playgrounds' "Add a new customer" block does so.
+- **The morph select page declares no open state for the row.** The page declares none today,
+  reaching the entry's list means driving the type select first, and the row is the combobox's
+  own on the same `--popover` ground, whose page declares both of its states.

@@ -45,6 +45,26 @@ async function searchKeyed(type: string, q: string): Promise<{ id: string; label
     return (keyed[type] ?? []).filter((r) => r.label.toLowerCase().includes(q.toLowerCase()));
 }
 
+// Quick-create, for customers only: the page keeps what is created beside the shelf's records,
+// chooses it, and hands the field its label, since the last search did not hold it.
+const added = ref<{ id: number; label: string }[]>([]);
+async function searchWithAdded(type: string, q: string): Promise<{ id: number; label: string }[]> {
+    const found = await search(type, q);
+    const extra =
+        type === 'customer'
+            ? added.value.filter((r) => r.label.toLowerCase().includes(q.toLowerCase()))
+            : [];
+    return [...found, ...extra];
+}
+const related = ref<Related>(null);
+const createdOption = ref<{ id: number; label: string } | undefined>(undefined);
+function addCustomer(created: { type: string; term: string }): void {
+    const entry = { id: 100 + added.value.length, label: created.term };
+    added.value.push(entry);
+    createdOption.value = entry;
+    related.value = { type: created.type, id: entry.id };
+}
+
 const fresh = ref<Related>(null);
 const edited = ref<KeyedRelated>({ type: 'customer', id: 'cus_12' });
 const form = ref<Related>(null);
@@ -85,6 +105,27 @@ const formError = computed(() =>
                     <p class="text-muted-foreground text-xs">
                         Value: {{ fresh ? `${fresh.type} #${fresh.id}` : 'nothing' }} ·
                         {{ edited ? `${edited.type} #${edited.id}` : 'nothing' }}
+                    </p>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Add a new customer"
+                note="With creatable, the entry offers a name the list does not hold as a last, dashed
+                      row, here for customers only: choose Customer and type a new name. Choosing
+                      the row reports the type and the trimmed name; the field adds nothing itself.
+                      This page adds the customer and chooses it, handing the field its label."
+            >
+                <div class="grid max-w-xl gap-3">
+                    <MorphSelect
+                        v-model="related"
+                        :types="types"
+                        :search="searchWithAdded"
+                        :creatable="['customer']"
+                        :initial-option="createdOption"
+                        @create="addCustomer"
+                    />
+                    <p class="text-muted-foreground text-xs">
+                        Value: {{ related ? `${related.type} #${related.id}` : 'nothing' }}
                     </p>
                 </div>
             </DemoBlock>

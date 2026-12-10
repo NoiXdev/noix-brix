@@ -45,10 +45,35 @@ async function searchKeyed(type: string, q: string): Promise<{ id: string; label
     return (keyed[type] ?? []).filter((r) => r.label.toLowerCase().includes(q.toLowerCase()));
 }
 
+const CREATABLE_TYPES = ['customer'];
+
 const describe = (value: Related | KeyedRelated): string =>
     value ? `${value.type} #${value.id}` : 'nothing';
 
 export function MorphSelectView() {
+    // Quick-create, for customers only: the page keeps what is created beside the shelf's
+    // records, chooses it, and hands the field its label, since the last search did not hold it.
+    const [added, setAdded] = useState<{ id: number; label: string }[]>([]);
+    const searchWithAdded = async (
+        type: string,
+        q: string,
+    ): Promise<{ id: number; label: string }[]> => {
+        const found = await search(type, q);
+        const extra =
+            type === 'customer'
+                ? added.filter((r) => r.label.toLowerCase().includes(q.toLowerCase()))
+                : [];
+        return [...found, ...extra];
+    };
+    const [related, setRelated] = useState<Related>(null);
+    const [createdOption, setCreatedOption] = useState<{ id: number; label: string }>();
+    function addCustomer(created: { type: string; term: string }): void {
+        const entry = { id: 100 + added.length, label: created.term };
+        setAdded([...added, entry]);
+        setCreatedOption(entry);
+        setRelated({ type: created.type, id: entry.id });
+    }
+
     const [fresh, setFresh] = useState<Related>(null);
     const [edited, setEdited] = useState<KeyedRelated>({ type: 'customer', id: 'cus_12' });
     const [form, setForm] = useState<Related>(null);
@@ -67,32 +92,56 @@ export function MorphSelectView() {
               halves are keyboard-operable: the type is a select, the entry is a combobox that
               opens with the down arrow."
             variants={
-                <DemoBlock
-                    title="Starting empty, and starting on a value"
-                    note="The first has nothing chosen: pick a type and the list for it loads. The second
+                <>
+                    <DemoBlock
+                        title="Starting empty, and starting on a value"
+                        note="The first has nothing chosen: pick a type and the list for it loads. The second
                       is an edit form being filled in: it is given the record's label up front, so
                       it reads right before any search has run, and its records are keyed by
                       strings such as cus_12, which come back as they were given."
-                >
-                    <div className="grid max-w-xl gap-3">
-                        <MorphSelect
-                            value={fresh}
-                            onValueChange={setFresh}
-                            types={types}
-                            search={search}
-                        />
-                        <MorphSelect
-                            value={edited}
-                            onValueChange={setEdited}
-                            types={types}
-                            search={searchKeyed}
-                            initialOption={{ id: 'cus_12', label: 'Dev Patel' }}
-                        />
-                        <p className="text-muted-foreground text-xs">
-                            Value: {describe(fresh)} · {describe(edited)}
-                        </p>
-                    </div>
-                </DemoBlock>
+                    >
+                        <div className="grid max-w-xl gap-3">
+                            <MorphSelect
+                                value={fresh}
+                                onValueChange={setFresh}
+                                types={types}
+                                search={search}
+                            />
+                            <MorphSelect
+                                value={edited}
+                                onValueChange={setEdited}
+                                types={types}
+                                search={searchKeyed}
+                                initialOption={{ id: 'cus_12', label: 'Dev Patel' }}
+                            />
+                            <p className="text-muted-foreground text-xs">
+                                Value: {describe(fresh)} · {describe(edited)}
+                            </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Add a new customer"
+                        note="With creatable, the entry offers a name the list does not hold as a last, dashed
+                      row, here for customers only: choose Customer and type a new name. Choosing
+                      the row reports the type and the trimmed name; the field adds nothing itself.
+                      This page adds the customer and chooses it, handing the field its label."
+                    >
+                        <div className="grid max-w-xl gap-3">
+                            <MorphSelect
+                                value={related}
+                                onValueChange={setRelated}
+                                types={types}
+                                search={searchWithAdded}
+                                creatable={CREATABLE_TYPES}
+                                initialOption={createdOption}
+                                onCreate={addCustomer}
+                            />
+                            <p className="text-muted-foreground text-xs">
+                                Value: {describe(related)}
+                            </p>
+                        </div>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

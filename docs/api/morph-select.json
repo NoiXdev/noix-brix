@@ -82,6 +82,15 @@
             "description": "Preloaded label for the current `modelValue`, so the Combobox doesn't render empty until a search runs (e.g. edit-form population).",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "creatable",
+            "type": "boolean | readonly string[]",
+            "required": false,
+            "default": "false",
+            "description": "Offers a quick-create row in the entry for a typed term that matches no entry exactly: `true` for every type, or the type values that offer it.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -90,6 +99,12 @@
             "name": "update:modelValue",
             "payload": "value: { type: string; id: T } | null",
             "description": "The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared.",
+            "source": "brix"
+          },
+          {
+            "name": "create",
+            "payload": "value: { type: string; term: string }",
+            "description": "The chosen type and the trimmed term, when the entry's quick-create row is chosen.",
             "source": "brix"
           }
         ],
@@ -197,6 +212,24 @@
             "default": null,
             "description": "Preloaded label for the current `value`, so the Combobox doesn't render empty until a search runs (e.g. edit-form population).",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "creatable",
+            "type": "boolean | readonly string[]",
+            "required": false,
+            "default": "false",
+            "description": "Offers a quick-create row in the entry for a typed term that matches no entry exactly: `true` for every type, or the type values that offer it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCreate",
+            "type": "(value: { type: string; term: string }) => void",
+            "required": false,
+            "default": null,
+            "description": "The chosen type and the trimmed term, when the entry's quick-create row is chosen.",
+            "kind": "callback",
             "source": "brix"
           },
           {

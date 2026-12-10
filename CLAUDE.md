@@ -1395,7 +1395,7 @@ is a highlighted row inside a listbox, `ring-2 ring-inset ring-ring`.
 Six declarations of that second kind, across the rows of six families: `SelectItem`, the option row of
 `Combobox`, the option row and the quick-create row of `SearchSelect` (both declared in
 `search-select/optionRowClasses.ts`, and drawn by `MultiSelect` and the tag input's suggestions
-too, and the quick-create row by `Combobox` with `creatable`), `menu/menuClasses.ts`,
+too, and the quick-create row by `Combobox` with `creatable`, and so by `MorphSelect`'s entry), `menu/menuClasses.ts`,
 whose one declaration is drawn by both the split button's menu and row actions (the overlay
 slice added that one, and the recount with it), and the chosen row of `ResultWindow` (stage 3c,
 owner decision O3). An outset ring inside
@@ -1549,7 +1549,7 @@ aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indic
   against the page) to `--ring` (**3.28–13.38** against the page, **3.28–12.11** against a
   card). An outset gap here would read as a second focus ring beside the real one.
 - `SearchSelect`'s quick-create row (drawn from the same string by `MultiSelect` and, with
-  `creatable`, by `Combobox`) carries `border-primary/35`, which is a halved edge, the
+  `creatable`, by `Combobox` and `MorphSelect`'s entry) carries `border-primary/35`, which is a halved edge, the
   one thing **Invalid** below forbids. Measured against the row's own wash it is
   **1.69–2.53** (1.65–1.99 on the 10% highlight wash, 1.81–2.80 against the popover beyond the
   row). It stays because it is decoration on a row whose _text_ carries the state at

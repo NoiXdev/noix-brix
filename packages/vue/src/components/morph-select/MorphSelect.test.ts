@@ -546,4 +546,117 @@ describe('MorphSelect', () => {
             expect(typeof typeOnly).toBe('function');
         });
     });
+    describe('the quick-create row for the entry', () => {
+        // Real time, not fake timers: a faked clock runs ahead of the events' own time stamps,
+        // and Vue drops an event stamped before its listener was attached.
+        async function typedEntry(wrapper: ReturnType<typeof mount>, term: string) {
+            await wrapper.get('[data-testid="combobox-input"]').setValue(term);
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            await flushPromises();
+        }
+        const createRow = (wrapper: ReturnType<typeof mount>) =>
+            wrapper.find('[data-testid="combobox-create"]');
+        const search = () => vi.fn().mockResolvedValue([{ id: 7, label: 'Marta Lindqvist' }]);
+
+        it('offers it for every type, and reports the type with the trimmed term', async () => {
+            const wrapper = mountInDocument({
+                modelValue: null,
+                types,
+                search: search(),
+                creatable: true,
+            });
+            await chooseType(wrapper, 'Repair job');
+            await typedEntry(wrapper, '  Job 4830: wheel build ');
+            expect(createRow(wrapper).text()).toContain('Create “Job 4830: wheel build”');
+            const changes = wrapper.emitted('update:modelValue')!.length;
+            await createRow(wrapper).trigger('click');
+            expect(wrapper.emitted('create')).toEqual([
+                [{ type: 'job', term: 'Job 4830: wheel build' }],
+            ]);
+            expect(wrapper.emitted('update:modelValue')).toHaveLength(changes);
+        });
+
+        it('offers it only for the types listed', async () => {
+            const wrapper = mountInDocument({
+                modelValue: null,
+                types,
+                search: search(),
+                creatable: ['customer'],
+            });
+            await chooseType(wrapper, 'Repair job');
+            await typedEntry(wrapper, 'Job 4830');
+            expect(createRow(wrapper).exists()).toBe(false);
+
+            await chooseType(wrapper, 'Customer');
+            await typedEntry(wrapper, 'Jonas Berg');
+            expect(createRow(wrapper).exists()).toBe(true);
+            await wrapper.get('[data-testid="combobox-input"]').trigger('keydown', { key: 'End' });
+            await wrapper
+                .get('[data-testid="combobox-input"]')
+                .trigger('keydown', { key: 'Enter' });
+            expect(wrapper.emitted('create')).toEqual([[{ type: 'customer', term: 'Jonas Berg' }]]);
+        });
+
+        it('offers nothing while no type is chosen', async () => {
+            const wrapper = mountInDocument({
+                modelValue: null,
+                types,
+                search: search(),
+                creatable: true,
+            });
+            await typedEntry(wrapper, 'Jonas Berg');
+            expect(createRow(wrapper).exists()).toBe(false);
+        });
+
+        it('offers nothing for an entry the list already holds', async () => {
+            const wrapper = mountInDocument({
+                modelValue: null,
+                types,
+                search: search(),
+                creatable: true,
+            });
+            await chooseType(wrapper, 'Customer');
+            await typedEntry(wrapper, 'marta lindqvist');
+            expect(createRow(wrapper).exists()).toBe(false);
+        });
+    });
+
+    /*
+     * The markup a morph select given no `creatable` draws, recorded from the code before the
+     * quick-create row arrived and held byte for byte. Ids are renamed in order of appearance and
+     * comments are dropped, because neither is what a reader or a style sees.
+     */
+    describe('without creatable', () => {
+        function normalised(html: string): string {
+            let out = html.replace(/<!--[\s\S]*?-->/g, '');
+            const ids = [...out.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
+            [...new Set(ids)]
+                .sort((a, b) => b.length - a.length)
+                .forEach((id) => {
+                    out = out.replaceAll(id, `ID${ids.indexOf(id)}`);
+                });
+            return out;
+        }
+
+        it('draws both halves with no type chosen as before', () => {
+            const wrapper = mountInDocument({ modelValue: null, types, search: vi.fn() });
+            expect(normalised(wrapper.html({ raw: true }))).toMatchInlineSnapshot(
+                `"<div class="flex gap-2"><button data-slot="select-trigger" data-size="default" class="border-muted-foreground data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm transition-colors select-none focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:gap-1.5 [&amp;_svg:not([class*=size-])]:size-4 flex items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 w-44" data-testid="morph-type" role="combobox" type="button" aria-expanded="false" aria-required="false" aria-autocomplete="none" dir="ltr" data-state="closed" data-placeholder=""><span style="pointer-events: none;" data-placeholder="Choose a type…" data-slot="select-value">Choose a type…</span><span aria-hidden="true" class="text-muted-foreground pointer-events-none inline-flex"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="m6 9 6 6 6-6"></path></svg></span></button><div class="flex-1"><div data-slot="combobox" class="relative"><div data-slot="combobox-field" class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"><input aria-label="Entry" data-testid="combobox-input" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" placeholder="Find an entry…" class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" value=""></div></div></div></div>"`,
+            );
+        });
+
+        it('draws the entry list for a typed term as before', async () => {
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            const search = vi.fn().mockResolvedValue([{ id: 7, label: 'Marta Lindqvist' }]);
+            const wrapper = mountInDocument({ modelValue: null, types, search });
+            await chooseType(wrapper, 'Customer');
+            await wrapper.get('[data-testid="combobox-input"]').setValue('Jonas Berg');
+            vi.advanceTimersByTime(300);
+            await flushPromises();
+            vi.useRealTimers();
+            expect(normalised(wrapper.html({ raw: true }))).toMatchInlineSnapshot(
+                `"<div class="flex gap-2"><button data-slot="select-trigger" data-size="default" class="border-muted-foreground data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm transition-colors select-none focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:gap-1.5 [&amp;_svg:not([class*=size-])]:size-4 flex items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 w-44" data-testid="morph-type" role="combobox" type="button" aria-expanded="false" aria-required="false" aria-autocomplete="none" dir="ltr" data-state="closed"><span style="pointer-events: none;" data-slot="select-value">Customer</span><span aria-hidden="true" class="text-muted-foreground pointer-events-none inline-flex"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="m6 9 6 6 6-6"></path></svg></span></button><div class="flex-1"><div data-slot="combobox" class="relative"><div data-slot="combobox-field" class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"><input aria-label="Entry" data-testid="combobox-input" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="true" placeholder="Find an entry…" class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed" value="Jonas Berg" aria-controls="ID0"></div><ul id="ID0" role="listbox" tabindex="-1" class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border border-border bg-popover p-1 shadow-lg"><li id="ID1" data-slot="combobox-option" role="option" aria-selected="false" data-testid="combobox-option-7" class="cursor-pointer rounded px-2 py-1.5 text-sm">Marta Lindqvist</li></ul></div></div></div>"`,
+            );
+        });
+    });
 });
