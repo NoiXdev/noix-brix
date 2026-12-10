@@ -140,7 +140,15 @@ export {
     menuLabelClass,
 } from './components/menu';
 export { MorphSelect } from './components/morph-select';
-export { NavGroup, NavItem, NavSection, NavSidebar, type NavNode } from './components/nav';
+export {
+    NavGroup,
+    NavItem,
+    NavMenuButton,
+    NavSection,
+    NavSidebar,
+    type NavCountTone,
+    type NavNode,
+} from './components/nav';
 export { Pagination } from './components/pagination';
 export { PageHeader } from './components/page-header';
 export { PinField } from './components/pin-field';

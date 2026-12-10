@@ -1,8 +1,12 @@
 import { Fragment, isValidElement, use, useEffect, useLayoutEffect, useRef } from 'react';
 import type { AnchorHTMLAttributes, ElementType, MouseEvent, ReactNode, Ref } from 'react';
+import { isNavCount } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import { followsInPlace } from '../../lib/linkPress';
 import {
+    NAV_RAIL_NUMBER_MAX,
+    navCountClass,
+    navCountToneClass,
     navIconClass,
     navIconCurrentClass,
     navIconRailClass,
@@ -14,10 +18,22 @@ import {
     navRowCurrentClass,
     navRowDepthClass,
     navRowInteractiveClass,
+    navRailDotClass,
+    navRailDotToneClass,
+    navRailNumberClass,
 } from './navClasses';
 import { NAV_CHAIN } from './navChain';
 import { given } from './navNode';
-import { NAV_COLLAPSED, NAV_DEPTH, NAV_FOLLOWED, NAV_GROUP, NAV_NAVIGATE } from './navRegistry';
+import type { NavCountTone } from './navNode';
+import {
+    NAV_COLLAPSED,
+    NAV_COUNTS,
+    NAV_COUNT_CAP,
+    NAV_DEPTH,
+    NAV_FOLLOWED,
+    NAV_GROUP,
+    NAV_NAVIGATE,
+} from './navRegistry';
 import type { NavNavigate } from './navRegistry';
 
 export type NavItemProps = Omit<AnchorHTMLAttributes<HTMLElement>, 'children'> & {
@@ -31,6 +47,12 @@ export type NavItemProps = Omit<AnchorHTMLAttributes<HTMLElement>, 'children'> &
     label?: string;
     /** The leading glyph, a node (the Vue `#icon` slot). A row in a rail needs one. */
     icon?: ReactNode;
+    /** What waits behind the row, drawn at its end. 0 or less, or not a finite number, draws nothing. */
+    count?: number;
+    /** The count's tone. */
+    countTone?: NavCountTone;
+    /** What a screen reader hears for the count, in place of the number ("3 unread"). */
+    countLabel?: string;
     /**
      * Called for a primary press without modifier keys on a row that has `to` and no `target`
      * other than `_self`, after the consumer's own `onClick` and not at all when that prevented
@@ -93,6 +115,15 @@ const NAME_GRACE_MS = 1500;
  * by `current`, and a consumer able to overwrite it could mark a second current row in the same
  * menu. Pass `current` and `label`.
  *
+ * A COUNT (`count`, a finite number above 0) is drawn at the row's end: an opaque pill in the
+ * column, in `neutral` (`--foreground` on `--muted`) or `danger` (`--background` on
+ * `--destructive`). Its visible text is `aria-hidden` and capped by the column's `countCap`
+ * (`99+`); a screen reader hears `countLabel`, else the full number, from a visually hidden span
+ * after the label, so a capped count is read as the real one. In the rail a danger count up to
+ * `NAV_RAIL_NUMBER_MAX` (9) is a number on the icon and anything else a dot, and the row's
+ * `aria-label` carries the count after the label. A count of 0 or less, or one that is not a
+ * finite number, draws nothing and adds nothing to the column's `onWaitingChange`.
+ *
  * THE ICON BOX SIZES ITS DIRECT SVG CHILD (15px open, 16px in a rail, as the record does), so a
  * size class on that svg does not win. An svg nested deeper is not reached.
  *
@@ -110,6 +141,9 @@ export function NavItem({
     current,
     label,
     icon,
+    count,
+    countTone,
+    countLabel,
     onNavigate,
     className,
     children,
@@ -132,6 +166,17 @@ export function NavItem({
         () => group?.register({ label: text, current: isCurrent }),
         [group, text, isCurrent],
     );
+
+    const cap = use(NAV_COUNT_CAP);
+    const counts = use(NAV_COUNTS);
+    const shown = isNavCount(count);
+    const tone: NavCountTone = countTone ?? 'neutral';
+    // What a screen reader hears: the caller's words, else the full number, never the cap.
+    const spoken = shown ? (countLabel ?? String(count)) : '';
+    // The row's name in the rail, where no label is drawn: the label, then the count.
+    const railName = shown && text ? `${text}, ${spoken}` : text;
+    const counted = shown ? count : 0;
+    useLayoutEffect(() => counts?.register(counted), [counts, counted]);
 
     /**
      * THE WARNING FOR A RAIL ROW THAT HAS NO NAME, which is the one case where this component
@@ -192,7 +237,7 @@ export function NavItem({
             {...(to ? { href: to } : {})}
             data-slot="nav-item"
             aria-current={current ? 'page' : undefined}
-            aria-label={collapsed && to && text ? text : undefined}
+            aria-label={collapsed && to && text ? railName : undefined}
             title={collapsed && text ? text : undefined}
             className={cn(
                 navRowClass,
@@ -219,8 +264,27 @@ export function NavItem({
             {!collapsed ? (
                 <span className={navLabelClass}>{children}</span>
             ) : !to ? (
-                <span className="sr-only">{text}</span>
+                <span className="sr-only">{railName}</span>
             ) : null}
+            {!shown ? null : collapsed ? (
+                tone === 'danger' && count <= NAV_RAIL_NUMBER_MAX ? (
+                    <span aria-hidden="true" className={navRailNumberClass}>
+                        {String(count)}
+                    </span>
+                ) : (
+                    <span
+                        aria-hidden="true"
+                        className={cn(navRailDotClass, navRailDotToneClass[tone])}
+                    />
+                )
+            ) : (
+                <>
+                    <span aria-hidden="true" className={cn(navCountClass, navCountToneClass[tone])}>
+                        {cap !== undefined && count > cap ? `${cap}+` : String(count)}
+                    </span>
+                    <span className="sr-only">{spoken}</span>
+                </>
+            )}
         </Row>
     );
 }

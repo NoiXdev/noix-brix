@@ -149,6 +149,12 @@ export interface UiLabels {
     breadcrumbsLabel: string;
     /** The accessible name of a breadcrumb trail's "…" button; `{count}` is the number of levels it folds. */
     breadcrumbsMore: string;
+    /** The accessible name of the top bar's menu button that opens the navigation drawer. */
+    navMenu: string;
+    /** The menu button's name while rows in the menu carry counts; `{count}` is their sum. */
+    navMenuWaiting: string;
+    /** The accessible name of the close button in a navigation drawer's header. */
+    navCloseMenu: string;
     /** The hidden prefix of a done step's label in a stepper. Keep the trailing space. */
     stepperDone: string;
     /** The hidden prefix of the current step's label in a stepper. Keep the trailing space. */
@@ -1110,6 +1116,9 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     skeletonLoading: 'Loading…',
     breadcrumbsLabel: 'Breadcrumb',
     breadcrumbsMore: 'More levels: {count}',
+    navMenu: 'Menu',
+    navMenuWaiting: 'Menu, {count} waiting',
+    navCloseMenu: 'Close menu',
     stepperDone: 'Done: ',
     stepperCurrent: 'Current: ',
     stepperUpcoming: 'Upcoming: ',

@@ -51,3 +51,19 @@ export function followsInPlace(event: Event, router: boolean): boolean {
         event.currentTarget instanceof Element ? event.currentTarget.getAttribute('target') : null;
     return target === null || target === '' || target.toLowerCase() === '_self';
 }
+
+/** What a row's count adds to the column's `waiting` total. */
+export interface NavCountsApi {
+    /** A row announces its count; the returned function withdraws it. */
+    register(count: Readonly<Ref<number>>): () => void;
+}
+
+/**
+ * Provided by `NavSidebar` so the markup door's rows can tell it what waits behind them, which
+ * it reports as `update:waiting`. The object door sums its nodes with core's `navCountTotal`.
+ */
+export const NAV_COUNTS: InjectionKey<NavCountsApi> = Symbol('nav-counts');
+
+/** The column's `countCap`: above it a row's count reads `cap+`. */
+export const NAV_COUNT_CAP: InjectionKey<Readonly<Ref<number | undefined>>> =
+    Symbol('nav-count-cap');

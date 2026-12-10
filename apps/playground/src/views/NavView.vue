@@ -6,8 +6,10 @@ import {
     Input,
     NavGroup,
     NavItem,
+    NavMenuButton,
     NavSection,
     NavSidebar,
+    UserMenu,
 } from '@noix-dev/brix-vue';
 import type { NavNode } from '@noix-dev/brix-vue';
 import { defineComponent, h, nextTick, reactive, ref } from 'vue';
@@ -61,6 +63,52 @@ const SettingsIcon = glyph('M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8
 /** The footer column's glyphs: a rail prints no labels, so its rows and its footer row need one. */
 const JobIcon = glyph('M14 6l4 4-8 8H6v-4l8-8Z');
 const SignOutIcon = glyph('M10 4H5v16h5M14 8l4 4-4 4M18 12H9');
+/** The counted column's glyphs. */
+const TodayIcon = glyph('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4');
+const CustomerIcon = glyph('M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M5 20c0-4 3-6 7-6s7 2 7 6');
+const MessageIcon = glyph('M4 5h16v11H8l-4 4V5Z');
+const PartIcon = glyph('M4 8l8-4 8 4-8 4-8-4ZM4 8v8l8 4 8-4V8');
+const PriceIcon = glyph('M4 4h8l8 8-8 8-8-8V4ZM8 8h.01');
+const HoursIcon = glyph('M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2');
+
+/**
+ * The workshop column with counts: a neutral count on the current row, a neutral one on a resting
+ * row, a danger count up to nine (the rail draws it as a number), and a danger count capped at 99
+ * whose hidden text is the real number (the rail draws it as a dot).
+ */
+const counted: NavNode[] = [
+    { label: 'Today', to: '/today', icon: TodayIcon },
+    { label: 'Jobs', to: '/jobs', icon: JobIcon, count: 12, countLabel: '12 open' },
+    { label: 'Customers', to: '/customers', icon: CustomerIcon, count: 4 },
+    {
+        label: 'Messages',
+        to: '/messages',
+        icon: MessageIcon,
+        count: 3,
+        countTone: 'danger',
+        countLabel: '3 unread',
+    },
+    {
+        section: 'Shelf',
+        children: [
+            {
+                label: 'Parts',
+                to: '/parts',
+                icon: PartIcon,
+                count: 120,
+                countTone: 'danger',
+                countLabel: '120 to reorder',
+            },
+            { label: 'Price list', to: '/price-list', icon: PriceIcon },
+            { label: 'Opening hours', to: '/opening-hours', icon: HoursIcon },
+        ],
+    },
+];
+/** What the counted column reports waiting, which the menu button draws as its dot. */
+const waiting = ref(0);
+/** The complete drawer, opened by the menu button. */
+const phoneDrawerOpen = ref(false);
+const PHONE_DRAWER = 'nav-phone-drawer';
 
 /**
  * The menu the page draws, FOUR levels deep: a band, rows, a group, a group inside it, and one
@@ -226,6 +274,20 @@ const openStates: OpenState[] = [
         },
     },
     {
+        name: 'the complete drawer, from the menu button',
+        open: async () => {
+            if (phoneDrawerOpen.value) throw new Error('the complete drawer was already open');
+            phoneDrawerOpen.value = true;
+            await ticks();
+            await appears(PHONE_DRAWER, 'opening the complete drawer');
+        },
+        close: async () => {
+            phoneDrawerOpen.value = false;
+            await ticks();
+            await goes(PHONE_DRAWER, 'closing the complete drawer');
+        },
+    },
+    {
         name: 'the drawer over the page',
         open: async () => {
             if (drawerOpen.value) throw new Error('the drawer was already open');
@@ -333,6 +395,80 @@ const openStates: OpenState[] = [
                     :items="items"
                     current="/rims"
                 />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Counts on the rows, in the rail and on the menu button"
+                note="A count is an opaque pill at the row's end: neutral `--foreground` on
+                      `--muted`, danger `--background` on `--destructive`, so it reads the same on
+                      the column, a hovered row and the current row. `count-cap` caps what is
+                      drawn (Parts, 120, reads 99+) and a screen reader hears `count-label`. In
+                      the rail a danger count up to nine is a number on the icon and anything else
+                      a dot, and the row's name carries the count. The column reports the sum as
+                      `update:waiting`; the menu button draws it as a dot and says it."
+            >
+                <div class="flex flex-wrap items-start gap-3">
+                    <div
+                        data-testid="counted-column"
+                        class="border-border flex h-[340px] overflow-hidden rounded-xl border"
+                    >
+                        <NavSidebar
+                            aria-label="Workshop, with counts"
+                            :items="counted"
+                            current="/jobs"
+                            :count-cap="99"
+                            @update:waiting="(total: number) => (waiting = total)"
+                        />
+                    </div>
+                    <div
+                        data-testid="counted-rail"
+                        class="border-border flex h-[340px] overflow-hidden rounded-xl border"
+                    >
+                        <NavSidebar
+                            aria-label="Workshop, with counts, as a rail"
+                            collapsed
+                            :items="counted"
+                            current="/jobs"
+                            :count-cap="99"
+                        />
+                    </div>
+                    <div class="border-border flex items-center gap-2 rounded-xl border p-2">
+                        <NavMenuButton
+                            data-testid="menu-button"
+                            :waiting="waiting"
+                            :aria-expanded="phoneDrawerOpen"
+                            @click="phoneDrawerOpen = true"
+                        />
+                        <span class="text-sm font-bold">Spoke &amp; Chain</span>
+                    </div>
+                </div>
+                <NavSidebar
+                    v-model:open="phoneDrawerOpen"
+                    :data-testid="PHONE_DRAWER"
+                    aria-label="Main menu"
+                    drawer
+                    close-on-navigate
+                    close-above="md"
+                    :items="counted"
+                    current="/jobs"
+                    :count-cap="99"
+                >
+                    <template #brand>
+                        <span class="text-[15px] font-extrabold">Spoke &amp; Chain</span>
+                    </template>
+                    <template #footer>
+                        <p class="text-muted-foreground px-2 py-0.5 text-[11px]">
+                            Synced 2 min ago
+                        </p>
+                        <UserMenu
+                            name="Pavel Idris"
+                            secondary="pavel@example.org"
+                            side="top"
+                            :items="[{ id: 'account', label: 'Account and security' }]"
+                            :leave="{ id: 'sign-out', label: 'Sign out' }"
+                        />
+                    </template>
+                </NavSidebar>
             </DemoBlock>
 
             <DemoBlock

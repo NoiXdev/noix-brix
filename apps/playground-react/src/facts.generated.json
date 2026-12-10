@@ -600,14 +600,16 @@
     "tests": 1
   },
   "nav": {
-    "composes": {},
+    "composes": {
+      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+    },
     "deps": ["@noix-dev/brix-core", "radix-ui"],
-    "files": 18,
+    "files": 21,
     "fixed": 0,
-    "lines": 5450,
-    "roles": 17,
+    "lines": 6066,
+    "roles": 30,
     "source": "brix",
-    "tests": 6
+    "tests": 8
   },
   "notification-list": {
     "composes": {

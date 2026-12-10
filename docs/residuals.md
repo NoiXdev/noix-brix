@@ -2898,8 +2898,17 @@ Object]`. A caller formats such a value first.
 - **`SESSION_WARNING_MS` and the other constants keep their values and names**; a consumer who
   passes `warningMs` to the monitor passes it to `SessionDialogs` too, or the bar measures the
   default window. Nothing joins the two.
-- **The ended dialog's body slot and its "signed in again" state are not built** (provisional
-  decision); `endedText` replaces the reason sentence and nothing else.
+- **The ended dialog's body slot and its "signed in again" state are built** (stage 3c); this
+  bullet said they were not.
+- **A confirmation that never settles counts as failed after `confirmTimeoutMs`** (10 s by
+  default), read on the one-second tick, so it ends up to a second late; its late answer is
+  dropped, even an `expired` one, and the next question 10 seconds later decides.
+- **Whether "Sign out now" stays usable while the check is out is the owner's** (rest review F6):
+  today both buttons are disabled until the answer, its failure or the timeout.
+- **The failed-check line and the two status regions were not heard with a screen reader**; the
+  announcement rests on a polite region mounted empty before its words, in jsdom only.
+- **The contrast walk's new open state (the ended dialog while signing in) was not run in a
+  browser**; the failed-check line has no declared state (it needs a check that ends unanswered).
 - **Nothing was looked at in a browser.**
 
 ## Rich editor: what the stage 3 opt-ins left open
@@ -3689,6 +3698,13 @@ slot in a family another stream was editing at the time, so it waits for that st
   (`calendar-view-more`) keep their normal size under `touch`, and so do the toolbar's buttons, which carry no slot. The
   three slots exist and need only a rule and a case each. **Owner:** the touch follow-up, before
   the axis is called complete.
+- **`nav`, `user-menu`, `tabs` and `notification-list`'s stage-3 additions** (merged after the axis):
+  no rule names a navigation slot, so the rows (`nav-item`, 31px, 28px nested, 34 x 38 in the rail),
+  the group triggers (`nav-group-trigger`) and the count pill (16px) keep their size under `touch`,
+  as does the user menu's row trigger (`user-menu-trigger`, about 40px). The menu button, the
+  drawer's close button and the tabs' menu button are `Button`s and its rows `menu-item`s, which are
+  reached; the menu dot on the larger touch button is unseen. Recorded, not built. **Owner:** the
+  touch follow-up, before the axis is called complete.
 - **The select's and the menu's panels** are reached through their rows' own slots, so only
   while the attribute is on an ancestor of the portal target (the document root); set on a
   subtree, a portalled panel keeps its normal rows. That is the axis's shape, not a slot gap.
@@ -4414,3 +4430,49 @@ never read as saying anything about the scripts.
   (`pt-[max(1.5rem,env(safe-area-inset-top))]`), so the header can sit under a notch.
 - Parked: a result-window row's class attribute holds the shipped tokens in another order
   (`text-sm flex-col` where it read `flex-col rounded-md`); the render is the same.
+
+## Navigation counts: what the work did not see
+
+- **A markup drawer cannot feed the menu button while it is shut**, which is when the button is
+  seen: it mounts no rows. It says nothing while shut (never a 0 or a stale figure), reports once its
+  rows are in when it opens, and only a changed total. A markup consumer passes the button's
+  `waiting` themselves (`navCountTotal` over their data, or their own sum); the object door sums
+  its data from mount. Owner item (nav review F1): a hidden collector that mounts the rows of a
+  shut drawer was not built.
+- **A rail group holds its rows' sum while they move into its flyout** (Vue: the panel arrives a
+  few ticks after the rows leave the column); a hold whose rows never return ends after 1 s.
+- **Whether a shut group shows that something waits inside it** is the owner's (nav review): today
+  neither a shut column group nor a rail group trigger does, and the mockup draws no group.
+- **No `bdi` around the row trigger's name and e-mail** (an LTR address in an RTL page truncates at
+  the wrong end); the shipped identity block has the same.
+- **`countCap` of 0 or a fraction reads `0+` or `99.5+`**; nothing validates the cap.
+- **The contract `site` strings were not checked for the user menu's row trigger.**
+- **A user-menu link row's `href` goes through core's `safeHref`** (folded at the merge, both
+  packages): http, https and a relative path are drawn; `javascript:`, `data:text/html` and every
+  other scheme, `mailto:` and `tel:` included, draw the row with no `href`. Whether `mailto:` and
+  `tel:` should pass is the owner's (nav review, item 3); the helper's rule is shared with the file
+  upload and the comment attachment, so widening it widens theirs.
+- **The mockup's drawer close button is `--muted-foreground`**; the built one keeps the ghost
+  button's own ink (recorded in `docs/design/README.md`).
+- **Not seen in a browser.** The pill's 18px minimum, the rail's 15px number and 8px dot on their
+  2px rings, the drawer's 288px panel and its header rule are read from the class strings and the
+  suites; no browser has painted them and the `?dev` instrument was not run on either page.
+
+## Tabs and the notification list: parked from the whole-branch review
+
+- **The tabs menu is not walked.** It draws only below `md` and the contrast walk runs at the pane's
+  width, so no open state is declared for it on either page; its rows' hints and tick are unread.
+- **A fourth `--primary-on-wash` on `--accent-tint` site.** The untoned count inside the tabs menu
+  button (underline variant) is that pairing on the outline button's fill; CLAUDE.md names three.
+- **The wrapped strip's underline at each row's foot** is true by construction and seen in no
+  browser; "wraps instead of scrolling" asserts class names only, and pill + menu has no case.
+- **Vue draws the bar for the first client frame** of an `overflow="menu"` Tabs on a phone (the
+  breakpoint's `initial`); the panels are not remounted, the strip flashes once.
+- **The menu button's name does not say what it switches** ("Alerts, 3", not the list's label).
+- **The notification foot's "latest"** is the page's claim: it assumes `items` is the latest-first
+  window of the unread, which a narrowing filter chip makes false.
+- **`seeAll` goes with the foot sentence** (owner item): with no unread row listed the sentence is
+  not drawn, and the link to every notification with it, in both packages.
+- **An empty component description passes `api:check`**, which only compares the data with the
+  source. A guard would fail today on React `FrameSidebar` as well, whose description is empty, so
+  it was not added in the tabs fix round.

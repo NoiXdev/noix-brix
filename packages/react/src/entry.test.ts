@@ -95,6 +95,7 @@ describe('the root barrel', () => {
             'MultiSelect',
             'NavGroup',
             'NavItem',
+            'NavMenuButton',
             'NavSection',
             'NavSidebar',
             'NotificationList',

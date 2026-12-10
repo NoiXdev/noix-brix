@@ -10,7 +10,21 @@ import type { ReactNode } from 'react';
  */
 export type NavNode =
     | { section: string; accent?: string; children: NavNode[] }
-    | { label: string; to?: string; icon?: ReactNode; children?: NavNode[] };
+    | {
+          label: string;
+          to?: string;
+          icon?: ReactNode;
+          children?: NavNode[];
+          /** What waits behind a row: drawn at its end. A group's own count is not drawn. */
+          count?: number;
+          /** The count's tone: `neutral` (the default) or `danger`. */
+          countTone?: NavCountTone;
+          /** What a screen reader hears for the count, in place of the number. */
+          countLabel?: string;
+      };
+
+/** The two tones a navigation count takes. */
+export type NavCountTone = 'neutral' | 'danger';
 
 /**
  * A node prop that was passed: what a Vue slot's presence says. `false` is "not passed". Shared by

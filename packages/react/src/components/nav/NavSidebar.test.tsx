@@ -16,6 +16,8 @@ installDomShims();
 
 const COLUMN = '[data-slot="nav-sidebar"]';
 const ITEM = '[data-slot="nav-item"]';
+// The column around the `<nav>` when a footer (or a drawer's header) sits beside it.
+const FRAME = '[data-slot="nav-sidebar-column"]';
 
 function Icon() {
     return <svg data-testid="icon" />;
@@ -587,8 +589,9 @@ describe('NavSidebar', () => {
             expect(children).toEqual(['nav-section', 'nav-section']);
         });
 
-        // Fails if: the footer scrolls with the rows, or the rows stop scrolling.
-        it('pins a footer below the rows', () => {
+        // Fails if: the footer scrolls with the rows, or the rows stop scrolling, or the footer
+        // (a user menu, a sign-out row: not navigation) is drawn inside the `<nav>`.
+        it('pins a footer below the rows, after the nav', () => {
             const nav = get(
                 render(
                     <NavSidebar
@@ -597,13 +600,14 @@ describe('NavSidebar', () => {
                         footer={<b data-testid="sign-out">Sign out</b>}
                     />,
                 ).container,
-                COLUMN,
+                FRAME,
             );
             expect(classesOf(nav)).toContain('overflow-hidden');
             expect(classesOf(nav)).not.toContain('overflow-y-auto');
             const children = [...nav.children].map((el) => el.getAttribute('data-slot'));
-            expect(children).toEqual(['nav-sidebar-rows', 'nav-sidebar-footer']);
-            const rows = get(nav, '[data-slot="nav-sidebar-rows"]');
+            expect(children).toEqual(['nav-sidebar', 'nav-sidebar-footer']);
+            const rows = get(nav, COLUMN);
+            expect(rows.tagName).toBe('NAV');
             expect(classesOf(rows)).toEqual(
                 expect.arrayContaining(['min-h-0', 'flex-1', 'overflow-y-auto']),
             );
@@ -634,9 +638,9 @@ describe('NavSidebar', () => {
         it('hides the first separator in a rail with a footer', () => {
             const nav = get(
                 render(<NavSidebar collapsed items={MENU} footer={<i />} />).container,
-                COLUMN,
+                FRAME,
             );
-            const rows = get(nav, '[data-slot="nav-sidebar-rows"]');
+            const rows = get(nav, COLUMN);
             expect(classesOf(rows)).toContain(
                 '[&>[data-slot=nav-section]:not([data-slot=nav-section]~[data-slot=nav-section])>[data-slot=nav-section-rail-sep]]:hidden',
             );
@@ -663,7 +667,7 @@ describe('NavSidebar', () => {
         // jsdom lays nothing out, so the pinning itself is read in a browser.
         it('bounds the drawer column’s height when there is a footer, and only then', () => {
             render(<NavSidebar drawer open items={MENU} aria-label="Main" footer={<b />} />);
-            expect(get(document, COLUMN).classList.contains('h-full')).toBe(true);
+            expect(get(document, FRAME).classList.contains('h-full')).toBe(true);
             cleanup();
 
             render(<NavSidebar drawer open items={MENU} aria-label="Main" />);
@@ -673,7 +677,7 @@ describe('NavSidebar', () => {
             cleanup();
 
             render(<NavSidebar items={MENU} footer={<b />} />);
-            expect(get(document, COLUMN).classList.contains('h-full')).toBe(false);
+            expect(get(document, FRAME).classList.contains('h-full')).toBe(false);
         });
 
         // Fails if: the scroller starts at the column's top padding, so an outset focus ring on a
@@ -688,7 +692,7 @@ describe('NavSidebar', () => {
                         footer={<b />}
                     />,
                 );
-                const rows = get(document, '[data-slot="nav-sidebar-rows"]');
+                const rows = get(document, COLUMN);
                 expect(rows.classList.contains('-mt-2')).toBe(true);
                 expect(rows.classList.contains('pt-2')).toBe(true);
                 cleanup();

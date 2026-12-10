@@ -14,6 +14,8 @@ import type { NavNode } from './navNode';
 
 const COLUMN = '[data-slot="nav-sidebar"]';
 const ITEM = '[data-slot="nav-item"]';
+// The column around the `<nav>` when a footer (or a drawer's header) sits beside it.
+const FRAME = '[data-slot="nav-sidebar-column"]';
 
 const Icon = defineComponent({ render: () => h('svg', { 'data-testid': 'icon' }) });
 
@@ -486,20 +488,22 @@ describe('NavSidebar', () => {
             expect(children).toEqual(['nav-section', 'nav-section']);
         });
 
-        // Fails if: the footer scrolls with the rows, or the rows stop scrolling.
-        it('pins a footer below the rows', () => {
+        // Fails if: the footer scrolls with the rows, or the rows stop scrolling, or the footer
+        // (a user menu, a sign-out row: not navigation) is drawn inside the `<nav>`.
+        it('pins a footer below the rows, after the nav', () => {
             const nav = mount(NavSidebar, {
                 props: { items: MENU },
                 slots: {
                     top: () => h('i', { 'data-testid': 'search' }),
                     footer: () => h('b', { 'data-testid': 'sign-out' }, 'Sign out'),
                 },
-            }).get(COLUMN);
+            }).get(FRAME);
             expect(nav.classes()).toContain('overflow-hidden');
             expect(nav.classes()).not.toContain('overflow-y-auto');
             const children = [...nav.element.children].map((el) => el.getAttribute('data-slot'));
-            expect(children).toEqual(['nav-sidebar-rows', 'nav-sidebar-footer']);
-            const rows = nav.get('[data-slot="nav-sidebar-rows"]');
+            expect(children).toEqual(['nav-sidebar', 'nav-sidebar-footer']);
+            const rows = nav.get(COLUMN);
+            expect(rows.element.tagName).toBe('NAV');
             expect(rows.classes()).toEqual(
                 expect.arrayContaining(['min-h-0', 'flex-1', 'overflow-y-auto']),
             );
@@ -530,8 +534,8 @@ describe('NavSidebar', () => {
             const nav = mount(NavSidebar, {
                 props: { collapsed: true, items: MENU },
                 slots: { footer: () => h('i') },
-            }).get(COLUMN);
-            const rows = nav.get('[data-slot="nav-sidebar-rows"]');
+            }).get(FRAME);
+            const rows = nav.get(COLUMN);
             expect(rows.classes()).toContain(
                 '[&>[data-slot=nav-section]:not([data-slot=nav-section]~[data-slot=nav-section])>[data-slot=nav-section-rail-sep]]:hidden',
             );
@@ -565,7 +569,7 @@ describe('NavSidebar', () => {
                 attachTo: document.body,
             });
             await flushPromises();
-            expect(document.querySelector(COLUMN)!.classList.contains('h-full')).toBe(true);
+            expect(document.querySelector(FRAME)!.classList.contains('h-full')).toBe(true);
             footered.unmount();
 
             const plain = mount(NavSidebar, {
@@ -581,7 +585,7 @@ describe('NavSidebar', () => {
             const inPage = mount(NavSidebar, {
                 props: { items: MENU },
                 slots: { footer: () => h('b') },
-            }).get(COLUMN);
+            }).get(FRAME);
             expect(inPage.classes()).not.toContain('h-full');
         });
 
@@ -592,7 +596,7 @@ describe('NavSidebar', () => {
                 const rows = mount(NavSidebar, {
                     props: { items: MENU, collapsed },
                     slots: { top: () => h('i'), footer: () => h('b') },
-                }).get('[data-slot="nav-sidebar-rows"]');
+                }).get(COLUMN);
                 expect(rows.classes()).toEqual(expect.arrayContaining(['-mt-2', 'pt-2']));
             }
         });

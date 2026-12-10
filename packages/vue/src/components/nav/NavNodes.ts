@@ -59,7 +59,15 @@ export const NavNodes: FunctionalComponent<NavNodesProps> = (props) =>
         }
         return h(
             NavItem,
-            { key, to: node.to, current: node.to !== undefined && node.to === props.current },
+            {
+                key,
+                to: node.to,
+                current: node.to !== undefined && node.to === props.current,
+                // Passed only when given, so a node without a count renders today's row.
+                ...(node.count !== undefined ? { count: node.count } : {}),
+                ...(node.countTone !== undefined ? { countTone: node.countTone } : {}),
+                ...(node.countLabel !== undefined ? { countLabel: node.countLabel } : {}),
+            },
             { ...icon, default: () => node.label },
         );
     });

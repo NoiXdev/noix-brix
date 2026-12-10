@@ -58,7 +58,11 @@ describe('the navigation page', () => {
         expect(page.findComponent(FamilyPage).props('family')).toBe('nav');
         expect(
             (page.findComponent(FamilyPage).props('openStates') ?? []).map((s) => s.name),
-        ).toEqual(["the rail's cascade, two links deep", 'the drawer over the page']);
+        ).toEqual([
+            "the rail's cascade, two links deep",
+            'the complete drawer, from the menu button',
+            'the drawer over the page',
+        ]);
     });
 
     it('draws one menu through both doors: the same rows, the same disclosure, the same current page', async () => {
@@ -153,22 +157,22 @@ describe('the navigation page', () => {
         const states = await declared();
         expect(document.querySelector('[data-testid="nav-drawer"]')).toBeNull();
 
-        await states[1]!.open();
+        await states[2]!.open();
         const panel = document.querySelector('[role="dialog"]');
         const column = document.querySelector('[data-testid="nav-drawer"]');
         expect(panel).not.toBeNull();
         expect(panel!.contains(column)).toBe(true);
         expect(document.querySelectorAll('[data-testid="dialog-overlay"]')).toHaveLength(1);
 
-        await states[1]!.close();
+        await states[2]!.close();
         expect(document.querySelector('[data-testid="nav-drawer"]')).toBeNull();
     });
 
     it('pins a footer below thirty scrolling rows, and closes the drawer on navigation', async () => {
         // Reddened by: dropping the `#footer` slot, or `close-on-navigate` from the drawer.
         const page = await mountPage();
-        const column = page.get('[data-testid="footer-column"] [data-slot="nav-sidebar"]');
-        const rows = column.get('[data-slot="nav-sidebar-rows"]');
+        const column = page.get('[data-testid="footer-column"] [data-slot="nav-sidebar-column"]');
+        const rows = column.get('[data-slot="nav-sidebar"]');
         expect(rows.findAll('[data-slot="nav-item"]')).toHaveLength(30);
         const footer = column.get('[data-slot="nav-sidebar-footer"]');
         expect(footer.find('[data-slot="idle-timer"]').exists()).toBe(true);
@@ -178,7 +182,7 @@ describe('the navigation page', () => {
         expect(footer.find('[data-slot="nav-item"] svg').exists()).toBe(true);
 
         const states = await declared();
-        await states[1]!.open();
+        await states[2]!.open();
         const drawer = document.querySelector('[data-testid="nav-drawer"]')!;
         const row = drawer.querySelector<HTMLElement>('[data-slot="nav-item"][href]')!;
         const stop = (event: Event) => event.preventDefault();
@@ -187,6 +191,31 @@ describe('the navigation page', () => {
         document.removeEventListener('click', stop);
         await flushPromises();
         expect(document.querySelector('[data-testid="nav-drawer"]')).toBeNull();
+    });
+
+    it('draws the counts, says the total on the menu button and opens the complete drawer', async () => {
+        // Reddened by: dropping `count-cap`, the danger tone on Messages, the `update:waiting`
+        // binding or the drawer's `#brand`.
+        const page = await mountPage();
+        const parts = page
+            .findAll('[data-testid="counted-column"] [data-slot="nav-item"]')
+            .find((row) => row.text().includes('Parts'))!;
+        expect(parts.get('[aria-hidden="true"]').text()).toBe('99+');
+        expect(parts.get('.sr-only').text()).toBe('120 to reorder');
+        expect(
+            page.get('[data-testid="counted-rail"] [title="Messages"]').attributes('aria-label'),
+        ).toBe('Messages, 3 unread');
+        const button = page.get('[data-testid="menu-button"]');
+        expect(button.attributes('aria-label')).toBe('Menu, 139 waiting');
+
+        const states = await declared();
+        await states[1]!.open();
+        const drawer = document.querySelector('[data-testid="nav-phone-drawer"]')!;
+        const head = drawer
+            .closest('[role="dialog"]')!
+            .querySelector('[data-slot="nav-sidebar-head"]');
+        expect(head?.textContent).toContain('Spoke & Chain');
+        await states[1]!.close();
     });
 
     it('closes the drawer when the window widens past md', async () => {
@@ -204,7 +233,7 @@ describe('the navigation page', () => {
         }));
         try {
             const states = await declared();
-            await states[1]!.open();
+            await states[2]!.open();
             expect(document.querySelector('[data-testid="nav-drawer"]')).not.toBeNull();
             state.matches = true;
             for (const listener of [...listeners]) listener();

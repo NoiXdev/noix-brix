@@ -1,11 +1,19 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
+import { navCountTotal } from '@noix-dev/brix-core';
 import type { BreakpointName } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { Button } from '../button';
+import { XIcon } from '../icon';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { Dialog } from '../dialog';
 import { currentFocus, focusInDrawer, isShown } from './closeFocus';
 import {
+    navDrawerBrandPanelClass,
+    navDrawerCloseClass,
+    navDrawerHeadClass,
+    navDrawerPanelClass,
     navSidebarClass,
     navSidebarDrawerClass,
     navSidebarDrawerFooteredClass,
@@ -17,8 +25,14 @@ import {
 } from './navClasses';
 import type { NavNode } from './navNode';
 import { NavNodes } from './NavNodes';
-import { NAV_COLLAPSED, NAV_FOLLOWED, NAV_NAVIGATE } from './navRegistry';
-import type { NavNavigate } from './navRegistry';
+import {
+    NAV_COLLAPSED,
+    NAV_COUNTS,
+    NAV_COUNT_CAP,
+    NAV_FOLLOWED,
+    NAV_NAVIGATE,
+} from './navRegistry';
+import type { NavCountsApi, NavNavigate } from './navRegistry';
 
 export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
     // ADR 0017.
@@ -51,6 +65,12 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
      * the drawer is open. Absent, a widening window leaves the drawer as it is.
      */
     closeAbove?: BreakpointName;
+    /** How high a row's visible count may read: above it the count reads `cap+`. */
+    countCap?: number;
+    /** Called with the sum of the counts in the column, on mount and whenever it changes. */
+    onWaitingChange?: (total: number) => void;
+    /** In a drawer, the brand drawn in the header row beside the close button (the Vue `#brand`). */
+    brand?: ReactNode;
     /**
      * Delivered to every row the column draws, in the column, in the drawer and in every flyout
      * panel of the rail; a row's own `onNavigate` stands in for it. Called with the destination
@@ -119,9 +139,9 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
  *
  * A ROW IN THE RAIL NEEDS AN ICON (see `NavItem`): the rail prints no labels.
  *
- * THE FOOTER. `footer` is pinned below the rows and never scrolls: the `<nav>` stops scrolling,
- * `top` and the rows move into an inner scroller (`data-slot="nav-sidebar-rows"`) and the footer
- * sits below it in `data-slot="nav-sidebar-footer"`. Given as a function it is handed
+ * THE FOOTER. `footer` is pinned below the rows and never scrolls: the column becomes a wrapper
+ * that stops scrolling, the `<nav>` inside it holds `top` and the rows and scrolls, and the footer
+ * follows the `<nav>` (see "the column around the `<nav>`" below). Given as a function it is handed
  * `{ collapsed }`, like the children, so it can shrink with the rail, and it is drawn in a drawer
  * as well, below the rows. It draws no edge or ground of its own. Without it the column is drawn
  * as it always was, the `<nav>` its own scroller (see `navSidebarFooteredClass`). Pinning needs a
@@ -145,6 +165,26 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
  * consumer's to place when the opener is hidden at that breakpoint. Focus that was outside the
  * drawer is never moved.
  *
+ * COUNTS. A row's `count` is drawn at its end (see `NavItem`); `countCap` caps the visible text of
+ * every count in the column (`99+`), and the screen reader still hears the full number. The
+ * column reports what waits in it through `onWaitingChange`, once on mount and whenever the sum
+ * changes: the object door sums its nodes with core's `navCountTotal`, the markup door sums the
+ * counts its mounted rows give. A markup drawer reports only while it is open, because a shut
+ * drawer mounts no rows and its 0 would be false; a consumer whose drawer starts shut sums its own
+ * counts (or passes `items`). `NavMenuButton` draws the total as a dot on the menu button.
+ *
+ * THE COMPLETE DRAWER. `brand` in a drawer draws a header row above the rows: the brand and a
+ * ghost close button ("Close menu", from the label contract), which takes the focus when the
+ * drawer opens and asks for `onOpenChange(false)`. The panel is then `min(85vw, 288px)` wide
+ * instead of the column's 216px. Outside a drawer `brand` is not drawn. Without it the drawer is
+ * today's.
+ *
+ * THE COLUMN AROUND THE `<nav>`. With a footer, or a complete drawer's header, the column is a
+ * wrapper that carries the column's classes and `className`; the `<nav>` inside it holds `top`
+ * and the rows and scrolls, and the footer follows the `<nav>`, because a user menu or a sign-out
+ * row is not navigation. Props still land on the `<nav>`. Without either, the `<nav>` is the
+ * column, as it always was.
+ *
  * The consumer's props are spread before `data-slot`, so they cannot overwrite the selector
  * anchor.
  */
@@ -158,6 +198,9 @@ export function NavSidebar({
     current,
     closeOnNavigate,
     closeAbove,
+    countCap,
+    onWaitingChange,
+    brand,
     onNavigate,
     top,
     footer,
@@ -198,6 +241,49 @@ export function NavSidebar({
     }, [open]);
 
     const footed = footer !== undefined && footer !== null && footer !== false;
+    const labels = useUiLabels();
+    const branded = !!drawer && brand !== undefined && brand !== null && brand !== false;
+    // A wrapper around the `<nav>` where something that is not navigation sits beside it.
+    const framed = footed || branded;
+
+    // What waits in the column. The markup door's rows register their counts in a map the column
+    // reads in its own layout effect, which runs after theirs in the same commit; a change bumps
+    // `version` so the column renders, and reads again, even when only a row rendered.
+    const rowCounts = useRef(new Map<object, number>());
+    const [, setVersion] = useState(0);
+    const registry = useMemo<NavCountsApi>(
+        () => ({
+            register(count) {
+                const token = {};
+                rowCounts.current.set(token, count);
+                setVersion((version) => version + 1);
+                return () => {
+                    rowCounts.current.delete(token);
+                    setVersion((version) => version + 1);
+                };
+            },
+        }),
+        [],
+    );
+    const reportWaiting = useRef(onWaitingChange);
+    useEffect(() => {
+        reportWaiting.current = onWaitingChange;
+    });
+    const reported = useRef<number | null>(null);
+    // A shut markup drawer has no rows mounted, so it says nothing rather than a false 0.
+    const sees = !!items || !drawer || !!open;
+    useLayoutEffect(() => {
+        if (!sees) {
+            reported.current = null;
+            return;
+        }
+        let total = 0;
+        if (items) total = navCountTotal(items);
+        else for (const count of rowCounts.current.values()) total += count;
+        if (reported.current === total) return;
+        reported.current = total;
+        reportWaiting.current?.(total);
+    });
     const followed = drawer && open && closeOnNavigate ? () => onOpenChange?.(false) : undefined;
 
     const rows = (
@@ -224,46 +310,79 @@ export function NavSidebar({
         <NAV_COLLAPSED value={rail}>
             <NAV_NAVIGATE value={onNavigate}>
                 <NAV_FOLLOWED value={followed}>
-                    <nav
-                        {...rest}
-                        data-slot="nav-sidebar"
-                        className={cn(
-                            navSidebarClass,
-                            footed && navSidebarFooteredClass,
-                            rail && navSidebarRailClass,
-                            drawer && navSidebarDrawerClass,
-                            drawer && footed && navSidebarDrawerFooteredClass,
-                            className,
-                        )}
-                    >
-                        {footed ? (
-                            <>
-                                <div
-                                    data-slot="nav-sidebar-rows"
-                                    className={cn(
-                                        navSidebarRowsClass,
-                                        rail && navSidebarRailRowsClass,
-                                    )}
-                                >
-                                    {rows}
-                                </div>
-                                <div
-                                    data-slot="nav-sidebar-footer"
-                                    className={navSidebarFooterClass}
-                                >
-                                    {typeof footer === 'function'
-                                        ? footer({ collapsed: rail })
-                                        : footer}
-                                </div>
-                            </>
-                        ) : (
-                            rows
-                        )}
-                    </nav>
+                    <NAV_COUNTS value={registry}>
+                        <NAV_COUNT_CAP value={countCap}>
+                            {framed ? framedColumn() : plainColumn()}
+                        </NAV_COUNT_CAP>
+                    </NAV_COUNTS>
                 </NAV_FOLLOWED>
             </NAV_NAVIGATE>
         </NAV_COLLAPSED>
     );
+
+    // The column with something beside the `<nav>`: a wrapper carries the column's classes, the
+    // `<nav>` holds the rows and scrolls, and the header and the footer sit outside it.
+    function framedColumn() {
+        return (
+            <div
+                data-slot="nav-sidebar-column"
+                className={cn(
+                    navSidebarClass,
+                    navSidebarFooteredClass,
+                    rail && navSidebarRailClass,
+                    drawer && navSidebarDrawerClass,
+                    drawer && navSidebarDrawerFooteredClass,
+                    className,
+                )}
+            >
+                {branded ? (
+                    <div data-slot="nav-sidebar-head" className={navDrawerHeadClass}>
+                        {brand}
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            className={navDrawerCloseClass}
+                            aria-label={labels.navCloseMenu}
+                            onClick={() => onOpenChange?.(false)}
+                        >
+                            <XIcon />
+                        </Button>
+                    </div>
+                ) : null}
+                <nav
+                    {...rest}
+                    data-slot="nav-sidebar"
+                    className={cn(navSidebarRowsClass, rail && navSidebarRailRowsClass)}
+                >
+                    {rows}
+                </nav>
+                {footed ? (
+                    <div data-slot="nav-sidebar-footer" className={navSidebarFooterClass}>
+                        {typeof footer === 'function' ? footer({ collapsed: rail }) : footer}
+                    </div>
+                ) : null}
+            </div>
+        );
+    }
+
+    // The column as it always was: the `<nav>` is the column and scrolls itself.
+    function plainColumn() {
+        return (
+            <nav
+                {...rest}
+                data-slot="nav-sidebar"
+                className={cn(
+                    navSidebarClass,
+                    rail && navSidebarRailClass,
+                    drawer && navSidebarDrawerClass,
+                    className,
+                )}
+            >
+                {rows}
+            </nav>
+        );
+    }
 
     if (!drawer) return column;
     return (
@@ -283,7 +402,7 @@ export function NavSidebar({
                 edge="start"
                 hideClose
                 aria-label={dialogName()}
-                className="max-w-[85vw] w-54 gap-0 p-0"
+                className={cn(navDrawerPanelClass, branded && navDrawerBrandPanelClass)}
                 onOpenChange={(value) => onOpenChange?.(value)}
                 onCloseAutoFocus={(event) => {
                     const request = closing.current;

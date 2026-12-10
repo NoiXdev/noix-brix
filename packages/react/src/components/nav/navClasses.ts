@@ -183,10 +183,12 @@ export const navSidebarRailClass =
 /** In a drawer the column fills the panel, which is already the menu's own width. */
 export const navSidebarDrawerClass = 'min-h-full max-w-full';
 /**
- * A COLUMN WITH A FOOTER. The `<nav>` stops scrolling (`overflow-hidden`, read after
- * `navSidebarClass`, so `twMerge` drops its `overflow-y-auto`), the rows and the `top` slot move
- * into an inner scroller and the footer sits below it, where it never scrolls. Without a footer
- * none of these is drawn and the `<nav>` is its own scroller, as it always was.
+ * A COLUMN WITH A FOOTER (or a complete drawer's header). The column is a wrapper around the
+ * `<nav>` and stops scrolling (`overflow-hidden`, read after `navSidebarClass`, so `twMerge` drops
+ * its `overflow-y-auto`); the `<nav>` inside it holds the rows and the `top` slot and is the
+ * scroller (`navSidebarRowsClass`), and the footer follows it, where it never scrolls: a user
+ * menu or a sign-out row is not navigation. Without either none of these is drawn and the `<nav>`
+ * is the column and its own scroller, as it always was.
  *
  * THE SCROLLER TAKES THE COLUMN'S GUTTER BACK. A scroller clips both axes, and the current row's
  * bar hangs 8px outside the row's start edge (6px in the rail), into the column's padding. So the
@@ -258,3 +260,48 @@ export const navFlyoutClass =
  */
 export const navFlyoutTitleClass =
     'min-w-0 truncate px-2 pt-[5px] pb-1 text-[9.5px] font-extrabold tracking-[0.08em] text-muted-foreground uppercase';
+
+/**
+ * A ROW'S COUNT, in the column: an opaque pill at the row's end, so it reads the same on the
+ * column, on a hovered row and on the current row. Neutral is `--foreground` on `--muted` and
+ * danger `--background` on `--destructive`, both gated pairs; the neutral pill's own fill against
+ * the column is a recorded indicator (a faint tint is what it is for: the number is the content).
+ * Its text is `aria-hidden`; the row's name gets the count through a visually hidden span.
+ */
+export const navCountClass =
+    'ms-auto min-w-[18px] rounded-full px-[5px] text-center text-[10.5px] leading-4 font-bold tabular-nums';
+export const navCountToneClass = {
+    neutral: 'bg-muted text-foreground',
+    danger: 'bg-destructive text-background',
+} as const;
+
+/**
+ * IN THE RAIL a danger count up to `NAV_RAIL_NUMBER_MAX` is a 15px number on the icon; above it,
+ * and any neutral count, an 8px dot. Each sits on a 2px ring of the column, so it reads against
+ * the icon. Both marks are `aria-hidden`: the row's `aria-label` carries the count.
+ */
+export const NAV_RAIL_NUMBER_MAX = 9;
+export const navRailDotClass = 'absolute end-1.5 top-1 size-2 rounded-full ring-2 ring-sidebar';
+export const navRailDotToneClass = {
+    neutral: 'bg-muted-foreground',
+    danger: 'bg-destructive',
+} as const;
+export const navRailNumberClass =
+    'absolute end-px top-px min-w-[15px] rounded-full bg-destructive px-[3px] text-center text-[9px] leading-[13px] font-extrabold text-background ring-2 ring-sidebar';
+
+/**
+ * A COMPLETE DRAWER (one given `brand`): a header row of the brand and a close button above the
+ * rows, and a panel `min(85vw, 288px)` wide in place of the column's own 216px. The header spans
+ * the column's padding (`-mx-2 -mt-2`) so its rule reaches both edges, and gives the 8px back
+ * below it.
+ */
+export const navDrawerHeadClass =
+    '-mx-2 -mt-2 mb-2 flex shrink-0 items-center gap-2.5 border-b border-sidebar-border py-3 ps-3.5 pe-2';
+export const navDrawerCloseClass = 'ms-auto';
+export const navDrawerPanelClass = 'max-w-[85vw] w-54 gap-0 p-0';
+export const navDrawerBrandPanelClass = 'w-[min(85vw,288px)] max-w-none';
+
+/** The top bar's menu button and the dot it draws while something in the menu waits. */
+export const navMenuButtonClass = 'relative';
+export const navMenuDotClass =
+    'absolute end-[5px] top-[5px] size-2 rounded-full bg-destructive ring-2 ring-background';

@@ -48,3 +48,22 @@ export const NAV_NAVIGATE = createContext<NavNavigate | undefined>(undefined);
  * drawer that closes on navigation.
  */
 export const NAV_FOLLOWED = createContext<(() => void) | undefined>(undefined);
+
+/** What a row's count adds to the column's `waiting` total. */
+export interface NavCountsApi {
+    /**
+     * A row announces its count; the returned function withdraws it. A row whose count changes
+     * withdraws what it said and announces again.
+     */
+    register(count: number): () => void;
+}
+
+/**
+ * Provided by `NavSidebar` so the markup door's rows can tell it what waits behind them, which
+ * it reports through `onWaitingChange`. The object door sums its nodes with core's
+ * `navCountTotal`.
+ */
+export const NAV_COUNTS = createContext<NavCountsApi | null>(null);
+
+/** The column's `countCap`: above it a row's count reads `cap+`. */
+export const NAV_COUNT_CAP = createContext<number | undefined>(undefined);

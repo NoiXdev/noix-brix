@@ -3,7 +3,7 @@
   "family": "nav",
   "title": "Navigation",
   "group": "Structure & overlays",
-  "summary": "A navigation column of sections, groups and rows, as a full column, a narrow rail or a drawer.",
+  "summary": "A navigation column of sections, groups and rows, as a full column, a narrow rail or a drawer, and the top bar's button that opens the drawer.",
   "playground": {
     "vue": "/nav",
     "react": "/nav"
@@ -95,6 +95,33 @@
             "description": "The row's name, where its content is not plain text; required for such a row in a rail.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "count",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "What waits behind the row, drawn at its end. 0 or less, or not a finite number, draws nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "countTone",
+            "type": "NavCountTone",
+            "required": false,
+            "default": null,
+            "description": "The count's tone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "countLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What a screen reader hears for the count, in place of the number (\"3 unread\").",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -111,6 +138,28 @@
             "description": "The row's text, hidden in a rail."
           }
         ],
+        "exposed": []
+      },
+      {
+        "name": "NavMenuButton",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The top bar's menu button, which opens a `NavSidebar` drawer: a ghost icon button with the menu glyph. It owns no open state: bind `aria-expanded` and the click yourself, as for any button; attributes and listeners land on the button.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "waiting",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "What waits in the menu. Above 0 the button carries a dot and says the number.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
         "exposed": []
       },
       {
@@ -224,6 +273,15 @@
             "description": "In a drawer, ask for `update:open(false)` when the viewport reaches this breakpoint while the drawer is open. Absent, a widening window leaves the drawer as it is.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "countCap",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How high a row's visible count may read: above it the count reads `cap+`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:open", "v-model:collapsed"],
@@ -239,6 +297,12 @@
             "payload": "boolean",
             "description": "Asked for through the `toggle` the `#top` slot is handed; nothing inside the column toggles the rail.",
             "source": "brix"
+          },
+          {
+            "name": "update:waiting",
+            "payload": "number",
+            "description": "The sum of the counts in the column, on mount and whenever it changes.",
+            "source": "brix"
           }
         ],
         "slots": [
@@ -253,15 +317,20 @@
             "description": "The column's `NavSection`, `NavGroup` and `NavItem` rows, handed whether it is a rail. Not drawn when `items` is given."
           },
           {
+            "name": "brand",
+            "props": "",
+            "description": "In a drawer, the brand drawn in the header row beside the close button."
+          },
+          {
             "name": "footer",
             "props": "{ collapsed: boolean; }",
-            "description": "Pinned below the rows, outside their scroller, such as a sign-out row; handed whether the column is a rail."
+            "description": "Pinned below the rows, outside their scroller and after the `<nav>`, such as a sign-out row; handed whether the column is a rail."
           }
         ],
         "exposed": []
       }
     ],
-    "types": ["NavNode"],
+    "types": ["NavCountTone", "NavNode"],
     "example": "<script setup lang=\"ts\">\nimport { NavSidebar, type NavNode } from '@noix-dev/brix-vue';\n\nconst items: NavNode[] = [\n    { label: 'Repair jobs', to: '/jobs' },\n    { label: 'Parts', to: '/parts' },\n];\n</script>\n\n<template>\n    <NavSidebar aria-label=\"Workshop\" :items=\"items\" current=\"/jobs\" />\n</template>\n"
   },
   "react": {
@@ -380,6 +449,33 @@
             "source": "brix"
           },
           {
+            "name": "count",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "What waits behind the row, drawn at its end. 0 or less, or not a finite number, draws nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "countTone",
+            "type": "NavCountTone",
+            "required": false,
+            "default": null,
+            "description": "The count's tone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "countLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What a screen reader hears for the count, in place of the number (\"3 unread\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onNavigate",
             "type": "NavNavigate",
             "required": false,
@@ -395,6 +491,28 @@
             "default": null,
             "description": "The row's text, hidden in a rail.",
             "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "NavMenuButton",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The top bar's menu button, which opens a `NavSidebar` drawer: a ghost icon button with the menu glyph. It owns no open state: pass `aria-expanded` and `onClick` yourself, as for any button; props and the `ref` land on the button.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "waiting",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "What waits in the menu. Above 0 the button carries a dot and says the number.",
+            "kind": "prop",
             "source": "brix"
           }
         ],
@@ -523,6 +641,33 @@
             "source": "brix"
           },
           {
+            "name": "countCap",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How high a row's visible count may read: above it the count reads `cap+`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onWaitingChange",
+            "type": "(total: number) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the sum of the counts in the column, on mount and whenever it changes.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "brand",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "In a drawer, the brand drawn in the header row beside the close button (the Vue `#brand`).",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
             "name": "onNavigate",
             "type": "NavNavigate",
             "required": false,
@@ -565,7 +710,7 @@
         "exposed": []
       }
     ],
-    "types": ["NavNode"],
+    "types": ["NavCountTone", "NavNode"],
     "example": "import { NavSidebar, type NavNode } from '@noix-dev/brix-react';\n\nconst items: NavNode[] = [\n    { label: 'Repair jobs', to: '/jobs' },\n    { label: 'Parts', to: '/parts' },\n];\n\nexport function Example() {\n    return (\n        <NavSidebar\n            aria-label=\"Workshop\"\n            items={items}\n            current=\"/jobs\"\n            onNavigate={(to, event) => {\n                event.preventDefault();\n                window.history.pushState(null, '', to);\n            }}\n        />\n    );\n}\n"
   }
 }

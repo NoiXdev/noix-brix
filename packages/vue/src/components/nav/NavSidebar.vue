@@ -1,13 +1,31 @@
 <script setup lang="ts">
 import { createReusableTemplate } from '@vueuse/core';
+import { navCountTotal } from '@noix-dev/brix-core';
 import type { BreakpointName } from '@noix-dev/brix-core';
-import type { HTMLAttributes } from 'vue';
-import { computed, effectScope, provide, reactive, useAttrs, useSlots, watch } from 'vue';
+import type { HTMLAttributes, Ref } from 'vue';
+import {
+    computed,
+    effectScope,
+    onMounted,
+    provide,
+    reactive,
+    shallowRef,
+    useAttrs,
+    useSlots,
+    watch,
+} from 'vue';
+import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { Button } from '../button';
+import { XIcon } from '../icon';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { currentFocus, focusInDrawer, isShown } from './closeFocus';
 import { Dialog } from '../dialog';
 import {
+    navDrawerBrandPanelClass,
+    navDrawerCloseClass,
+    navDrawerHeadClass,
+    navDrawerPanelClass,
     navSidebarClass,
     navSidebarDrawerClass,
     navSidebarDrawerFooteredClass,
@@ -19,7 +37,7 @@ import {
 } from './navClasses';
 import type { NavNode } from './navNode';
 import { NavNodes } from './NavNodes';
-import { NAV_COLLAPSED, NAV_FOLLOWED } from './navRegistry';
+import { NAV_COLLAPSED, NAV_COUNTS, NAV_COUNT_CAP, NAV_FOLLOWED } from './navRegistry';
 
 /**
  * The navigation column, in three widths: 216px in the page, the 56px rail, and a drawer over
@@ -68,9 +86,10 @@ import { NAV_COLLAPSED, NAV_FOLLOWED } from './navRegistry';
  *
  * A ROW IN THE RAIL NEEDS AN ICON (see `NavItem`): the rail prints no labels.
  *
- * THE FOOTER. A `#footer` slot is pinned below the rows and never scrolls: the `<nav>` stops
- * scrolling, the `#top` slot and the rows move into an inner scroller
- * (`data-slot="nav-sidebar-rows"`) and the footer sits below it in `data-slot="nav-sidebar-footer"`.
+ * THE FOOTER. A `#footer` slot is pinned below the rows and never scrolls: the column becomes a
+ * wrapper that stops scrolling, the `<nav>` inside it holds the `#top` slot and the rows and
+ * scrolls, and the footer follows the `<nav>` in `data-slot="nav-sidebar-footer"` (see "the column
+ * around the `<nav>`" below).
  * It is handed `{ collapsed }`, like the default slot, so it can shrink with the rail, and it is
  * drawn in a drawer as well, below the rows. It draws no edge or ground of its own. Without it the
  * column is drawn as it always was, the `<nav>` its own scroller (see `navSidebarFooteredClass`).
@@ -97,6 +116,26 @@ import { NAV_COLLAPSED, NAV_FOLLOWED } from './navRegistry';
  * consumer's to place when the opener is hidden at that breakpoint. Focus that was outside the
  * drawer is never moved.
  *
+ * COUNTS. A row's `count` is drawn at its end (see `NavItem`); `countCap` caps the visible text of
+ * every count in the column (`99+`), and the screen reader still hears the full number. The
+ * column reports what waits in it as `update:waiting`, once on mount and whenever the sum changes:
+ * the object door sums its nodes with core's `navCountTotal`, the markup door sums the counts its
+ * mounted rows give. A markup drawer reports only while it is open, because a shut drawer mounts
+ * no rows and its 0 would be false; a consumer whose drawer starts shut sums its own counts (or
+ * passes `items`). `NavMenuButton` draws the total as a dot on the top bar's menu button.
+ *
+ * THE COMPLETE DRAWER. A `#brand` slot in a drawer draws a header row above the rows: the brand
+ * and a ghost close button ("Close menu", from the label contract), which takes the focus when
+ * the drawer opens and asks for `update:open(false)`. The panel is then `min(85vw, 288px)` wide
+ * instead of the column's 216px. Outside a drawer `#brand` is not drawn. Without it the drawer is
+ * today's.
+ *
+ * THE COLUMN AROUND THE `<nav>`. With a footer, or a complete drawer's header, the column is a
+ * wrapper (`data-slot="nav-sidebar-column"`) that carries the column's classes and `class`; the
+ * `<nav>` inside it holds the `#top` slot and the rows and scrolls, and the footer follows the
+ * `<nav>`, because a user menu or a sign-out row is not navigation. Attributes still land on the
+ * `<nav>`. Without either, the `<nav>` is the column, as it always was.
+ *
  * `v-bind="$attrs"` comes before `data-slot` so a consumer attribute cannot overwrite the
  * selector anchor.
  *
@@ -104,8 +143,9 @@ import { NAV_COLLAPSED, NAV_FOLLOWED } from './navRegistry';
  * handed whether the column is a rail and a `toggle` that asks for the other width.
  * @slot default { collapsed: boolean } - The column's `NavSection`, `NavGroup` and `NavItem` rows,
  * handed whether it is a rail. Not drawn when `items` is given.
- * @slot footer { collapsed: boolean } - Pinned below the rows, outside their scroller, such as a
- * sign-out row; handed whether the column is a rail.
+ * @slot footer { collapsed: boolean } - Pinned below the rows, outside their scroller and after the
+ * `<nav>`, such as a sign-out row; handed whether the column is a rail.
+ * @slot brand - - In a drawer, the brand drawn in the header row beside the close button.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -132,6 +172,8 @@ const props = defineProps<{
      * the drawer is open. Absent, a widening window leaves the drawer as it is.
      */
     closeAbove?: BreakpointName;
+    /** How high a row's visible count may read: above it the count reads `cap+`. */
+    countCap?: number;
     class?: HTMLAttributes['class'];
 }>();
 const emit = defineEmits<{
@@ -146,6 +188,8 @@ const emit = defineEmits<{
      * reaches that breakpoint.
      */
     'update:open': [boolean];
+    /** The sum of the counts in the column, on mount and whenever it changes. */
+    'update:waiting': [number];
 }>();
 
 const attrs = useAttrs();
@@ -220,6 +264,41 @@ watch(
     { immediate: true },
 );
 const slots = useSlots();
+const labels = useUiLabels();
+
+// What waits in the column: the markup door's mounted rows tell it, the object door is summed.
+provide(
+    NAV_COUNT_CAP,
+    computed(() => props.countCap),
+);
+const rowCounts = shallowRef<Readonly<Ref<number>>[]>([]);
+provide(NAV_COUNTS, {
+    register(count) {
+        rowCounts.value = [...rowCounts.value, count];
+        return () => {
+            rowCounts.value = rowCounts.value.filter((entry) => entry !== count);
+        };
+    },
+});
+const waiting = computed(() =>
+    props.items
+        ? navCountTotal(props.items)
+        : rowCounts.value.reduce((sum, count) => sum + count.value, 0),
+);
+// A shut markup drawer has no rows mounted, so it says nothing rather than a false 0.
+const sees = computed(() => !!props.items || !props.drawer || !!props.open);
+onMounted(() => {
+    if (sees.value) emit('update:waiting', waiting.value);
+    watch([waiting, sees], ([total, seen], [before, seenBefore]) => {
+        if (seen && (total !== before || !seenBefore)) emit('update:waiting', total);
+    });
+});
+const branded = computed(() => !!props.drawer && !!slots.brand);
+// A wrapper around the `<nav>` where something that is not navigation sits beside it.
+const framed = computed(() => !!slots.footer || branded.value);
+// Without the wrapper the `<nav>` is the column as it always was. Its `<template v-if="false" />`
+// stands where the footer's placeholder stood, so that column renders byte for byte the markup it
+// rendered before the wrapper existed.
 
 const [DefineColumn, ReuseColumn] = createReusableTemplate();
 const [DefineRows, ReuseRows] = createReusableTemplate();
@@ -232,31 +311,59 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
         <slot v-else :collapsed="rail" />
     </DefineRows>
     <DefineColumn>
+        <div
+            v-if="framed"
+            data-slot="nav-sidebar-column"
+            :class="
+                cn(
+                    navSidebarClass,
+                    navSidebarFooteredClass,
+                    rail && navSidebarRailClass,
+                    drawer && navSidebarDrawerClass,
+                    drawer && navSidebarDrawerFooteredClass,
+                    props.class,
+                )
+            "
+        >
+            <div v-if="branded" data-slot="nav-sidebar-head" :class="navDrawerHeadClass">
+                <slot name="brand" />
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    :class="navDrawerCloseClass"
+                    :aria-label="labels.navCloseMenu"
+                    @click="emit('update:open', false)"
+                >
+                    <XIcon />
+                </Button>
+            </div>
+            <nav
+                v-bind="$attrs"
+                data-slot="nav-sidebar"
+                :class="cn(navSidebarRowsClass, rail && navSidebarRailRowsClass)"
+            >
+                <ReuseRows />
+            </nav>
+            <div v-if="$slots.footer" data-slot="nav-sidebar-footer" :class="navSidebarFooterClass">
+                <slot name="footer" :collapsed="rail" />
+            </div>
+        </div>
         <nav
+            v-else
             v-bind="$attrs"
             data-slot="nav-sidebar"
             :class="
                 cn(
                     navSidebarClass,
-                    slots.footer && navSidebarFooteredClass,
                     rail && navSidebarRailClass,
                     drawer && navSidebarDrawerClass,
-                    drawer && slots.footer && navSidebarDrawerFooteredClass,
                     props.class,
                 )
             "
         >
-            <div
-                v-if="$slots.footer"
-                data-slot="nav-sidebar-rows"
-                :class="cn(navSidebarRowsClass, rail && navSidebarRailRowsClass)"
-            >
-                <ReuseRows />
-            </div>
-            <ReuseRows v-else />
-            <div v-if="$slots.footer" data-slot="nav-sidebar-footer" :class="navSidebarFooterClass">
-                <slot name="footer" :collapsed="rail" />
-            </div>
+            <ReuseRows />
+            <template v-if="false" />
         </nav>
     </DefineColumn>
     <Dialog
@@ -265,7 +372,7 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
         edge="start"
         hide-close
         :aria-label="dialogName()"
-        class="max-w-[85vw] w-54 gap-0 p-0"
+        :class="cn(navDrawerPanelClass, branded && navDrawerBrandPanelClass)"
         @update:open="(value: boolean) => emit('update:open', value)"
         @close-auto-focus="onCloseAutoFocus"
     >

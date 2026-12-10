@@ -4500,3 +4500,145 @@ drawn, with no empty line and no list (fix wave).
 - **The trigger is the page's `.x-trig`** with the keycaps one per key (`ms-auto` on the first,
   `ms-0.5` after it); its glyph and caps are hidden and its name is its label.
 - **Not built:** a section's "more results" link and commands (the page's "not shown").
+
+## Navigation: counts, the menu button and the complete drawer (`stage-3c-page-and-shell.html`, "Navigation")
+
+Counts A (opaque), two tones, the rail threshold 9 as a constant, the footer out of the `<nav>`
+and the complete drawer's width only with `brand` (owner decision O14, as the spec recommends). A
+row (`NavItem`, a row `NavNode`) takes `count`, `countTone` (`neutral` | `danger`) and
+`countLabel`; `NavSidebar` takes `countCap`, reports `update:waiting` (React `onWaitingChange`) and
+takes a `brand` slot (React `brand`); the new part `NavMenuButton` takes `waiting`. Core gains
+`navCountTotal` and `isNavCount` (`navCount.ts`). No contract entry: the count's inks, the dots and
+the neutral pill's fill are the ground commit's entries.
+
+**Where it departs from the mockup.**
+
+- **The drawer's header spans the column's padding** (`-mx-2 -mt-2 mb-2`): the shipped column pads
+  its rows by 8px where the mockup's column pads only its scroller, so the header reaches back over
+  that padding to draw its rule edge to edge, and gives the 8px back below it.
+- **The footer's status line and the wide user trigger are the page's own markup**, not parts of
+  the family; the row trigger is the user menu's (its own commit). The mockup's footer rule
+  (`border-top`) is not drawn: the shipped footer draws no edge (stream H).
+- **The rail's count name is "label, count"**, the mockup's form, with `countLabel` (else the
+  number) after the comma; the visible label's `title` stays the label alone.
+- **A footer moves the rows' scroller onto the `<nav>`**: with a footer or a complete drawer's
+  header, a wrapper (`nav-sidebar-column`) takes the column's classes and `class`, the `<nav>`
+  holds the rows and scrolls, and the footer and the header sit beside it. The inner scroller of
+  stream H (`nav-sidebar-rows`) is gone; no release carried it.
+- **The drawer's close button keeps the ghost button's own ink**, where the mockup writes it in
+  `--muted-foreground`: a ghost button's resting ink is the family's, and a second resting ink for
+  one site would be a variant of its own.
+- **A column row's name is the label and the count's hidden text in two spans** ("Messages" then
+  "3 unread"), where the mockup writes one string with a comma; the rail's `aria-label` has the
+  comma.
+- **The markup door cannot feed the menu button while its drawer is shut**; the object door sums
+  its data from mount. A markup consumer passes the button's `waiting` (fix wave, nav review F1).
+- **The phone drawer's footer on the playground page** draws the row trigger and a destructive
+  sign-out row (`text-destructive hover:text-sidebar-accent-foreground`, spec C66.7) where the
+  mockup draws the appearance switch, an account link and the sign-out row.
+
+## User menu: the row trigger and outside links
+
+Approved in the stage-3c mockup (`docs/design/stage-3c-page-and-shell.html`, the footer of the
+navigation column), owner decision O16.
+
+- `trigger="row"`: a 28px round avatar, the name at 13px semibold, the quiet line at 11px in
+  `--muted-foreground`, and an up-down chevron, on `--sidebar` with `--sidebar-accent` under the
+  pointer and while the menu is open. The quiet line takes `--sidebar-accent-foreground` on that
+  ground. Named by `name`, described by `secondary` after a consumer's own `aria-describedby` ids,
+  which are kept (fix wave). Opens upward when `side` is absent.
+- The inset focus ring is the navigation row's (the eighth kind of the inset exception).
+- A link row on another origin draws the external glyph (14px, 80% opacity) after its label,
+  hidden from assistive technology; a `_blank` link row adds ", opens in a new tab" in a hidden
+  span.
+- The appearance switch is a recipe (a `radio` row read from and applied through core), not a
+  prop.
+
+Deviations: the collapsed rail's avatar is the caller's choice (`trigger="avatar"` while the
+column is collapsed); the menu does not switch on its own. The quiet line's ink on
+`--sidebar-accent` (`--muted-foreground` replaced by `--sidebar-accent-foreground`) is not a new
+pairing: the nineteenth `pairs` entry measures it. The muted line on `--sidebar` at rest is the
+idle chip's recorded pairing's ink on the bare column, `--muted-foreground` on `--sidebar`, an
+enforced entry.
+
+## Notification list: the foot line and the phone panel
+
+Approved in the stage-3c mockup (`docs/design/stage-3c-page-and-shell.html`, "Notifications"),
+owner decision O15.
+
+- When `unreadCount` is larger than the unread rows listed, the panel ends with a foot line,
+  "Showing the latest 8 of 30 unread." (`notificationsShowing`), 12.5px `--muted-foreground` on
+  `--popover` (an enforced pair) under a `--border` rule, centred, and the `see-all` slot
+  (`seeAll` in React) after it with `ms-1`. It is not live; it is read with the panel. It is not
+  drawn while the list is loading, nor when no unread row is listed (an empty list included); with
+  one listed it is singular (`notificationsShowingOne`, fix wave). The German pair is impersonal,
+  as the rest of the catalogue ("Die neuesten 8 von 30 ungelesenen werden angezeigt.").
+- Below `sm` every panel is `calc(100vw - 16px)` wide and no taller than the room the engine
+  reports, and the panel takes `collisionPadding` 8, so it keeps 8px from each screen edge
+  wherever the bell sits (fix wave). Always applied, not behind a prop (O15): the classes change
+  the panel's markup on every bell, at every width, and only take effect on a phone; the padding
+  moves a desktop panel only when it is within 8px of an edge.
+
+Deviations: the foot assumes `items` is the latest-first window of the unread; under a chip that
+narrows the list, "latest" is the page's claim to keep true.
+
+## Tabs: toned counts, the wrapping strip and the menu on phones
+
+Approved in the stage-3c mockup (`docs/design/stage-3c-page-and-shell.html`, "Tabs"), owner
+decision O13.
+
+- `countTone` draws a count in the state tone (`stateToneClasses`) inside an opaque
+  `bg-background rounded-full` pill, in both variants, so each tone is its gated "wash over the
+  page" pair, also on the active pill's `--accent-tint`. Without `countTone` the count is today's
+  (O13: the default is not moved to `info`, so no shipped bar changes).
+- `overflow="wrap"`: the underline list drops `no-scrollbar overflow-x-auto -my-1 py-1` for
+  `flex-wrap`; the rule stays the non-scrolling parent's border. The triggers had no `-mb-px` to
+  keep: their underline already meets the rule.
+- `overflow="menu"`: below `menuBelow` (`md`) the bar is a full-width outline button (`w-full
+justify-between`, the default size) with the current label and its count at the start and a down
+  caret at the end, named "label, count text"; the menu is as wide as the button
+  (`min-w-(--reka-dropdown-menu-trigger-width)`). Rows are radio rows, or link rows for
+  `kind="links"`, each count as the hint as the bar draws it (`countLabel`, else the count, `99+`
+  above the cap), the full number read in its place; the current link row carries the radio row's
+  tick. A link row closes the menu as it is followed, also when the application cancels the click.
+- One tree at both widths (fix wave): the root stays the engine's tabs root and the panels its
+  panels; only the strip and the menu button swap, so crossing the breakpoint keeps a panel's typed
+  value and focus, and a phone mounts the active panel once. Below the breakpoint each panel keeps
+  `role="tabpanel"` and is named by the menu button (`aria-labelledby`). The stream's ruling "plain
+  regions below the breakpoint" is withdrawn: it remounted every panel on a resize.
+
+Deviations: where `matchMedia` is missing the bar is drawn, so the playgrounds' suites never see
+the menu branch; the component suites drive it with a stand-in. In Vue the bar is the first client
+frame and the menu replaces it on mount (`useBreakpoint`'s `initial`), without touching the panels.
+
+## Session: signing in again in place and the check at zero
+
+Approved in the stage-3c mockup (`docs/design/stage-3c-page-and-shell.html`, "Session"), owner
+decisions O12 and O18.
+
+- The ended dialog's body (Vue default slot, React `children`) sits under the reason in a
+  `grid gap-2.5` text column. With a body the footer draws "Sign out" (outline) beside the
+  primary; `signInForm` makes the primary `type="submit"` for the application's form.
+- The success state (`signedInAgain` with phase `active`): `bg-success/10 text-success-on-wash`
+  tile with `CircleCheckIcon`, `endedAgainTitle`, `endedAgainText`, one "Close" with focus.
+- The check at zero (`checking`): a 14px `Spinner` in `--primary` (the toast's enforced
+  `--primary` against `--popover` indicator) beside `warningChecking` in `--muted-foreground`, in
+  place of the countdown and bar; both buttons disabled, focus on the panel.
+- `busy` draws the primary through `Button` `loading` (O12, O18). In the warning it disables the
+  other button; in the ended dialog it is the mockup's "signing in" state: the primary busy (a
+  second press does not submit again) and "Sign out" `aria-disabled` at `opacity-50`, still
+  focusable, its press ignored. Escape and a press outside do nothing on either dialog.
+- `hideLogout` draws the warning with the primary alone.
+- A check that fails or times out (the monitor's `confirmTimeoutMs`, 10 s by default) ends with
+  the countdown at 0:00, the buttons usable again and `warningCheckFailed` under it in
+  `--destructive` (plain `--destructive` on `--popover`, an enforced pair). The mockup draws no
+  failed check; the line is the fix wave's ruling. A check answered `expired` is not a failure:
+  the warning stays checking through the logout it starts, until the ended dialog replaces it.
+
+Deviations: the checking line carries no live region (fix wave): it is read once, as the
+description of the panel that takes the focus. The failure and the success state are each said
+through a polite `sr-only` status region mounted empty before their words arrive (the failure's
+from the moment a check starts, the success state's while the ended dialog holds a body). The
+success state needs the application to keep the phase `active` and pass `signedInAgain`; the
+monitor's `reauthenticated()` does both, and the monitor clears `signedInAgain` when the phase
+leaves `active`, so a later warning and "Stay" do not open the success state again.

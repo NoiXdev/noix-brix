@@ -6,8 +6,10 @@ import {
     Input,
     NavGroup,
     NavItem,
+    NavMenuButton,
     NavSection,
     NavSidebar,
+    UserMenu,
 } from '@noix-dev/brix-react';
 import type { NavNode } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
@@ -68,6 +70,13 @@ const SettingsIcon = glyph('M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8
 /** The footer column's glyphs: a rail prints no labels, so its rows and its footer row need one. */
 const JobIcon = glyph('M14 6l4 4-8 8H6v-4l8-8Z');
 const SignOutIcon = glyph('M10 4H5v16h5M14 8l4 4-4 4M18 12H9');
+/** The counted column's glyphs. */
+const TodayIcon = glyph('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4');
+const CustomerIcon = glyph('M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M5 20c0-4 3-6 7-6s7 2 7 6');
+const MessageIcon = glyph('M4 5h16v11H8l-4 4V5Z');
+const PartIcon = glyph('M4 8l8-4 8 4-8 4-8-4ZM4 8v8l8 4 8-4V8');
+const PriceIcon = glyph('M4 4h8l8 8-8 8-8-8V4ZM8 8h.01');
+const HoursIcon = glyph('M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2');
 
 /**
  * The menu the page draws, FOUR levels deep: a band, rows, a group, a group inside it, and one
@@ -120,6 +129,7 @@ const accents = ['teal', 'amber', 'indigo'];
 
 const RAIL = 'nav-rail';
 const DRAWER = 'nav-drawer';
+const PHONE_DRAWER = 'nav-phone-drawer';
 
 /** Every flyout panel in the document, outermost first: the chain, as deep as it stands. */
 function flyouts(): HTMLElement[] {
@@ -184,6 +194,22 @@ const openStates: OpenState[] = [
         },
     },
     {
+        name: 'the complete drawer, from the menu button',
+        open: async () => {
+            if (document.querySelector(`[data-testid="${PHONE_DRAWER}"]`)) {
+                throw new Error('the complete drawer was already open');
+            }
+            need('menu-button').click();
+            await appears(PHONE_DRAWER, 'opening the complete drawer');
+        },
+        close: async () => {
+            need(PHONE_DRAWER).dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+            );
+            await goes(PHONE_DRAWER, 'closing the complete drawer');
+        },
+    },
+    {
         name: 'the drawer over the page',
         open: async () => {
             if (document.querySelector(`[data-testid="${DRAWER}"]`)) {
@@ -201,6 +227,40 @@ const openStates: OpenState[] = [
         },
     },
 ];
+
+/**
+ * The workshop column with counts: a neutral count on the current row, a neutral one on a resting
+ * row, a danger count up to nine (the rail draws it as a number), and a danger count capped at 99
+ * whose hidden text is the real number (the rail draws it as a dot).
+ */
+const counted: NavNode[] = basedNodes([
+    { label: 'Today', to: '/today', icon: <TodayIcon /> },
+    { label: 'Jobs', to: '/jobs', icon: <JobIcon />, count: 12, countLabel: '12 open' },
+    { label: 'Customers', to: '/customers', icon: <CustomerIcon />, count: 4 },
+    {
+        label: 'Messages',
+        to: '/messages',
+        icon: <MessageIcon />,
+        count: 3,
+        countTone: 'danger',
+        countLabel: '3 unread',
+    },
+    {
+        section: 'Shelf',
+        children: [
+            {
+                label: 'Parts',
+                to: '/parts',
+                icon: <PartIcon />,
+                count: 120,
+                countTone: 'danger',
+                countLabel: '120 to reorder',
+            },
+            { label: 'Price list', to: '/price-list', icon: <PriceIcon /> },
+            { label: 'Opening hours', to: '/opening-hours', icon: <HoursIcon /> },
+        ],
+    },
+]);
 
 /** Thirty repair jobs, more than the footer column's height holds, so its rows scroll. */
 const jobRows: NavNode[] = basedNodes([
@@ -226,6 +286,9 @@ export function NavView() {
     const [wheelsOpen, setWheelsOpen] = useState(false);
     /** The drawer is the consumer's state (ADR 0017), so it lives here. */
     const [drawerOpen, setDrawerOpen] = useState(false);
+    /** The complete drawer, opened by the menu button, and what the counted column reports. */
+    const [phoneDrawerOpen, setPhoneDrawerOpen] = useState(false);
+    const [waiting, setWaiting] = useState(0);
     /** The footer column's rail, so the footer can be seen shrinking with it. */
     const [footerRail, setFooterRail] = useState(false);
     /** The two rails of the band-separator demonstration, one with `top` and one without. */
@@ -343,6 +406,87 @@ export function NavView() {
                             items={items}
                             current={hrefFor('/rims')}
                             onNavigate={followRow}
+                        />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Counts on the rows, in the rail and on the menu button"
+                        note="A count is an opaque pill at the row's end: neutral `--foreground` on
+                      `--muted`, danger `--background` on `--destructive`, so it reads the same on
+                      the column, a hovered row and the current row. `countCap` caps what is
+                      drawn (Parts, 120, reads 99+) and a screen reader hears `countLabel`. In
+                      the rail a danger count up to nine is a number on the icon and anything else
+                      a dot, and the row's name carries the count. The column reports the sum
+                      through `onWaitingChange`; the menu button draws it as a dot and says it."
+                    >
+                        <div className="flex flex-wrap items-start gap-3">
+                            <div
+                                data-testid="counted-column"
+                                className="border-border flex h-[340px] overflow-hidden rounded-xl border"
+                            >
+                                <NavSidebar
+                                    aria-label="Workshop, with counts"
+                                    items={counted}
+                                    current={hrefFor('/jobs')}
+                                    countCap={99}
+                                    onWaitingChange={setWaiting}
+                                    onNavigate={followRow}
+                                />
+                            </div>
+                            <div
+                                data-testid="counted-rail"
+                                className="border-border flex h-[340px] overflow-hidden rounded-xl border"
+                            >
+                                <NavSidebar
+                                    aria-label="Workshop, with counts, as a rail"
+                                    collapsed
+                                    items={counted}
+                                    current={hrefFor('/jobs')}
+                                    countCap={99}
+                                    onNavigate={followRow}
+                                />
+                            </div>
+                            <div className="border-border flex items-center gap-2 rounded-xl border p-2">
+                                <NavMenuButton
+                                    data-testid="menu-button"
+                                    waiting={waiting}
+                                    aria-expanded={phoneDrawerOpen}
+                                    onClick={() => setPhoneDrawerOpen(true)}
+                                />
+                                <span className="text-sm font-bold">Spoke &amp; Chain</span>
+                            </div>
+                        </div>
+                        <NavSidebar
+                            open={phoneDrawerOpen}
+                            onOpenChange={setPhoneDrawerOpen}
+                            data-testid={PHONE_DRAWER}
+                            aria-label="Main menu"
+                            drawer
+                            closeOnNavigate
+                            closeAbove="md"
+                            items={counted}
+                            current={hrefFor('/jobs')}
+                            countCap={99}
+                            onNavigate={followRow}
+                            brand={
+                                <span className="text-[15px] font-extrabold">
+                                    Spoke &amp; Chain
+                                </span>
+                            }
+                            footer={
+                                <>
+                                    <p className="text-muted-foreground px-2 py-0.5 text-[11px]">
+                                        Synced 2 min ago
+                                    </p>
+                                    <UserMenu
+                                        name="Pavel Idris"
+                                        secondary="pavel@example.org"
+                                        side="top"
+                                        items={[{ id: 'account', label: 'Account and security' }]}
+                                        leave={{ id: 'sign-out', label: 'Sign out' }}
+                                    />
+                                </>
+                            }
                         />
                     </DemoBlock>
 

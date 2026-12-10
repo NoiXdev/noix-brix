@@ -676,7 +676,7 @@
             "kind": "hook",
             "signature": "(monitor: SessionMonitor) => SessionState",
             "value": null,
-            "description": "The monitor's `phase`, `reason` and `remainingMs`, read through `useSyncExternalStore`, so a component re-renders when one of them changes and stops listening when it unmounts. The object is the same one while none of the three changed. Starting and stopping the monitor stays the application's: this hook only reads it."
+            "description": "The monitor's `phase`, `reason`, `remainingMs`, `signedInAgain` and `confirming`, read through `useSyncExternalStore`, so a component re-renders when one of them changes and stops listening when it unmounts. The object is the same one while none of the five changed. Starting and stopping the monitor stays the application's: this hook only reads it."
           }
         ],
         "types": [
@@ -2344,6 +2344,29 @@
           }
         ],
         "types": ["PageButton"]
+      },
+      {
+        "id": "nav-count",
+        "title": "Nav count",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "isNavCount",
+            "kind": "function",
+            "signature": "(count: number | undefined) => count is number",
+            "value": null,
+            "description": "Whether a count is one a row draws: a finite number above 0."
+          },
+          {
+            "name": "navCountTotal",
+            "kind": "function",
+            "signature": "(nodes: readonly NavCountNode[]) => number",
+            "value": null,
+            "description": "What waits in a whole menu: the sum of every count a row draws, reaching into sections and groups. A count of 0 or less, or one that is not a finite number, adds nothing, as it draws nothing; nor does the `count` of a node that has `children` (a section or a group), which no row draws. The object door's form of the total a `NavSidebar` reports as `waiting`."
+          }
+        ],
+        "types": ["NavCountNode"]
       },
       {
         "id": "page-size",

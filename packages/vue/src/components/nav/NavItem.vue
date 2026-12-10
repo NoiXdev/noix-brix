@@ -14,11 +14,15 @@ import {
     useSlots,
     watch,
 } from 'vue';
+import { isNavCount } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import { useLinkDoor } from '../../lib/routerLink';
 import { NAV_CHAIN } from './navChain';
 import {
+    NAV_RAIL_NUMBER_MAX,
+    navCountClass,
+    navCountToneClass,
     navIconClass,
     navIconCurrentClass,
     navIconRailClass,
@@ -30,8 +34,20 @@ import {
     navRowCurrentClass,
     navRowDepthClass,
     navRowInteractiveClass,
+    navRailDotClass,
+    navRailDotToneClass,
+    navRailNumberClass,
 } from './navClasses';
-import { NAV_COLLAPSED, NAV_DEPTH, NAV_FOLLOWED, NAV_GROUP, followsInPlace } from './navRegistry';
+import type { NavCountTone } from './navNode';
+import {
+    NAV_COLLAPSED,
+    NAV_COUNTS,
+    NAV_COUNT_CAP,
+    NAV_DEPTH,
+    NAV_FOLLOWED,
+    NAV_GROUP,
+    followsInPlace,
+} from './navRegistry';
 import type { NavEntry } from './navRegistry';
 
 /**
@@ -80,6 +96,16 @@ import type { NavEntry } from './navRegistry';
  * the row bind a click listener of its own, and it runs after the consumer's (ADR 0025); a row
  * anywhere else binds none.
  *
+ * A COUNT (`count`, a finite number above 0) is drawn at the row's end: an opaque pill in the
+ * column, in `neutral` (`--foreground` on `--muted`) or `danger` (`--background` on
+ * `--destructive`). Its visible text is `aria-hidden` and capped by the column's `countCap`
+ * (`99+`); a screen reader hears `countLabel`, else the full number, from a visually hidden span
+ * after the label, so a capped count is read as the real one. In the rail a danger count up to
+ * `NAV_RAIL_NUMBER_MAX` (9) is a number on the icon and anything else a dot, and the row's
+ * `aria-label` carries the count after the label. A count of 0 or less, or one that is not a
+ * finite number, draws nothing and adds nothing to the column's `waiting`. No count, no markup:
+ * a row without one renders exactly what it rendered before counts existed.
+ *
  * @slot icon - - The leading glyph. A row in a rail needs one.
  * @slot default - - The row's text, hidden in a rail.
  */
@@ -92,6 +118,12 @@ const props = defineProps<{
     current?: boolean;
     /** The row's name, where its content is not plain text; required for such a row in a rail. */
     label?: string;
+    /** What waits behind the row, drawn at its end. 0 or less, or not a finite number, draws nothing. */
+    count?: number;
+    /** The count's tone. */
+    countTone?: NavCountTone;
+    /** What a screen reader hears for the count, in place of the number ("3 unread"). */
+    countLabel?: string;
     class?: HTMLAttributes['class'];
 }>();
 
@@ -142,6 +174,53 @@ function textOf(nodes: VNode[] | undefined): string {
 }
 
 const text = computed(() => (props.label ?? textOf(slots.default?.())).trim());
+
+const cap = inject(NAV_COUNT_CAP, ref(undefined));
+const shown = computed(() => isNavCount(props.count));
+const tone = computed<NavCountTone>(() => props.countTone ?? 'neutral');
+// What a screen reader hears: the caller's words, else the full number, never the cap.
+const spoken = computed(() => (shown.value ? (props.countLabel ?? String(props.count)) : ''));
+// The row's name in the rail, where no label is drawn: the label, then the count.
+const railName = computed(() =>
+    shown.value && text.value ? `${text.value}, ${spoken.value}` : text.value,
+);
+interface CountPart {
+    key: string;
+    class: string;
+    text?: string;
+    hidden?: boolean;
+}
+// The count's elements, drawn through a `v-for` so a row without a count renders no placeholder
+// comment and its markup stays what it was.
+const countParts = computed<CountPart[]>(() => {
+    if (!shown.value) return [];
+    const count = props.count!;
+    if (collapsed.value) {
+        if (tone.value === 'danger' && count <= NAV_RAIL_NUMBER_MAX) {
+            return [{ key: 'number', class: navRailNumberClass, text: String(count) }];
+        }
+        return [{ key: 'dot', class: cn(navRailDotClass, navRailDotToneClass[tone.value]) }];
+    }
+    const limit = cap.value;
+    const visible = limit !== undefined && count > limit ? `${limit}+` : String(count);
+    return [
+        { key: 'count', class: cn(navCountClass, navCountToneClass[tone.value]), text: visible },
+        { key: 'spoken', class: 'sr-only', text: spoken.value, hidden: false },
+    ];
+});
+
+const counts = inject(NAV_COUNTS, null);
+const counted = computed(() => (shown.value ? props.count! : 0));
+let uncount: (() => void) | undefined = counts?.register(counted);
+function uncountRow(): void {
+    uncount?.();
+    uncount = undefined;
+}
+onBeforeUnmount(uncountRow);
+onDeactivated(uncountRow);
+onActivated(() => {
+    uncount ??= counts?.register(counted);
+});
 
 const entry = computed<Readonly<NavEntry>>(() => ({
     label: text.value,
@@ -231,7 +310,7 @@ onBeforeUnmount(stopNameCheck);
         v-bind="bound()"
         data-slot="nav-item"
         :aria-current="current ? 'page' : undefined"
-        :aria-label="collapsed && to && text ? text : undefined"
+        :aria-label="collapsed && to && text ? railName : undefined"
         :title="collapsed && text ? text : undefined"
         :class="
             cn(
@@ -258,6 +337,10 @@ onBeforeUnmount(stopNameCheck);
             <slot name="icon" />
         </span>
         <span v-if="!collapsed" :class="navLabelClass"><slot /></span>
-        <span v-else-if="!to" class="sr-only">{{ text }}</span>
+        <span v-else-if="!to" class="sr-only">{{ railName }}</span>
+        <template v-for="part in countParts" :key="part.key">
+            <span v-if="part.hidden === false" :class="part.class">{{ part.text }}</span>
+            <span v-else aria-hidden="true" :class="part.class">{{ part.text }}</span>
+        </template>
     </component>
 </template>

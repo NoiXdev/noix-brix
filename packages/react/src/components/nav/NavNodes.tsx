@@ -68,6 +68,9 @@ export function NavNodes({ nodes, current, path, state, onStateChange }: NavNode
                 to={node.to}
                 current={node.to !== undefined && node.to === current}
                 icon={node.icon}
+                count={node.count}
+                countTone={node.countTone}
+                countLabel={node.countLabel}
             >
                 {node.label}
             </NavItem>
