@@ -717,6 +717,20 @@ describe('FileUpload', () => {
             expect(status(w)).toBe('Uploaded');
         });
 
+        it('keeps the press when the parent re-renders with a fresh object for the same file', async () => {
+            const w = mount(FileUpload, { props: { file: stored }, attachTo: document.body });
+            (removeButton(w).element as HTMLElement).focus();
+            await removeButton(w).trigger('click');
+            await w.setProps({ file: { ...stored } });
+            await settle(w);
+            expect(status(w)).toBe('');
+            await w.setProps({ file: null });
+            await settle(w);
+            expect(status(w)).toBe('rear-hub-crack.jpg removed');
+            expect(document.activeElement).toBe(zone(w).element);
+            w.unmount();
+        });
+
         it('leaves focus where the person put it while a slow delete runs', async () => {
             const note = document.createElement('input');
             document.body.appendChild(note);

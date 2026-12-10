@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { StrictMode, type ComponentProps, type ReactNode } from 'react';
 import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import de from '@noix-dev/brix-core/catalogues/de.json';
 import { cleanup, fireEvent, render } from '@testing-library/react';
@@ -906,6 +906,86 @@ describe('FileUpload', () => {
             const seen: (HTMLDivElement | null)[] = [];
             const second = render(<FileUpload ref={(el) => void seen.push(el)} />);
             expect(seen[0]).toBe(zoneOf(second.container));
+        });
+
+        describe("the consumer's ref, as React treats a plain one", () => {
+            it('keeps the cleanup a ref returns and calls it on detach, never with null', () => {
+                const calls: (HTMLDivElement | null | 'cleanup')[] = [];
+                const ref = (el: HTMLDivElement | null) => {
+                    calls.push(el);
+                    return () => void calls.push('cleanup');
+                };
+                const { container, unmount } = render(<FileUpload ref={ref} />);
+                const zone = zoneOf(container);
+                unmount();
+                expect(calls).toEqual([zone, 'cleanup']);
+            });
+
+            it('sets an object ref and clears it on unmount', () => {
+                const object = { current: null as HTMLDivElement | null };
+                const { container, unmount } = render(<FileUpload ref={object} />);
+                expect(object.current).toBe(zoneOf(container));
+                unmount();
+                expect(object.current).toBeNull();
+            });
+
+            it('calls a ref without a return with the element, then with null', () => {
+                const calls: (HTMLDivElement | null)[] = [];
+                const { container, unmount } = render(
+                    <FileUpload ref={(el) => void calls.push(el)} />,
+                );
+                const zone = zoneOf(container);
+                unmount();
+                expect(calls).toEqual([zone, null]);
+            });
+
+            it('detaches the old ref and attaches the new one when the ref is swapped', () => {
+                const first: (HTMLDivElement | null | 'cleanup')[] = [];
+                const second: (HTMLDivElement | null)[] = [];
+                const one = (el: HTMLDivElement | null) => {
+                    first.push(el);
+                    return () => void first.push('cleanup');
+                };
+                const two = (el: HTMLDivElement | null) => void second.push(el);
+                const { container, rerender, unmount } = render(<FileUpload ref={one} />);
+                const zone = zoneOf(container);
+                rerender(<FileUpload ref={two} />);
+                expect(first).toEqual([zone, 'cleanup']);
+                expect(second).toEqual([zone]);
+                unmount();
+                expect(second).toEqual([zone, null]);
+            });
+
+            it('leaves exactly one attachment under StrictMode, and none after unmount', () => {
+                let live = 0;
+                let last: HTMLDivElement | null = null;
+                const ref = (el: HTMLDivElement | null) => {
+                    expect(el).not.toBeNull();
+                    live += 1;
+                    last = el;
+                    return () => void (live -= 1);
+                };
+                const { container, unmount } = render(
+                    <StrictMode>
+                        <FileUpload ref={ref} />
+                    </StrictMode>,
+                );
+                expect(live).toBe(1);
+                expect(last).toBe(zoneOf(container));
+                unmount();
+                expect(live).toBe(0);
+            });
+        });
+
+        it('keeps the press when the parent re-renders with a fresh object for the same file', () => {
+            const { container, rerender } = render(<FileUpload file={stored} />);
+            removeButton(container).focus();
+            fireEvent.click(removeButton(container));
+            rerender(<FileUpload file={{ ...stored }} />);
+            expect(status(container)).toBe('');
+            rerender(<FileUpload file={null} />);
+            expect(status(container)).toBe('rear-hub-crack.jpg removed');
+            expect(document.activeElement).toBe(zoneOf(container));
         });
 
         it('still moves focus to its dropzone with a consumer ref', () => {

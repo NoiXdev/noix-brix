@@ -273,6 +273,11 @@ function focusIfHeld(): void {
 watch(
     () => [stored.value.map(storedKey), props.uploading === true] as const,
     ([keys, uploading], [before, wasUploading]) => {
+        // The source is a new array on every run, so it fires when the parent hands a fresh
+        // object for the same file; only a change of a key or of the busy flag counts.
+        const sameKeys =
+            keys.length === before.length && keys.every((key, index) => key === before[index]);
+        if (uploading === wasUploading && sameKeys) return;
         for (const key of [...guards.keys()]) {
             if (!keys.includes(key)) guards.delete(key);
         }

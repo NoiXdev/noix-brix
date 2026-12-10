@@ -203,12 +203,22 @@ export function FileUpload({
 
     const dropzoneRef = useRef<HTMLDivElement | null>(null);
     const rootRef = useRef<HTMLDivElement>(null);
-    /** The family's own handle and the consumer's `ref`, both set from one callback. */
+    /**
+     * The family's own handle and the consumer's `ref`, both set from one callback. It returns a
+     * cleanup, so React never calls it with `null`; the cleanup detaches the consumer's ref as
+     * React would detach it alone: through the cleanup that ref returned, else with `null`.
+     */
     const setDropzone = useCallback(
         (element: HTMLDivElement | null) => {
             dropzoneRef.current = element;
-            if (typeof ref === 'function') ref(element);
-            else if (ref) ref.current = element;
+            const cleanup = typeof ref === 'function' ? ref(element) : undefined;
+            if (ref && typeof ref !== 'function') ref.current = element;
+            return () => {
+                dropzoneRef.current = null;
+                if (typeof cleanup === 'function') cleanup();
+                else if (typeof ref === 'function') ref(null);
+                else if (ref) ref.current = null;
+            };
         },
         [ref],
     );
