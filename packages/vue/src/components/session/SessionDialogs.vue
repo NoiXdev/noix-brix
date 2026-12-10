@@ -50,7 +50,8 @@ import { Spinner } from '../spinner';
  * back to "Stay signed in" when `checking` ends with the warning still open. The line is said once,
  * as the description the focused panel reads; it carries no live region of its own. When `checking`
  * ends with the warning still at zero, the check failed (a rejection, or the monitor's
- * `confirmTimeoutMs` ran out): the buttons are usable again and `warningCheckFailed` is drawn under
+ * `confirmTimeoutMs` ran out; an `expired` answer keeps the monitor `confirming` through the
+ * logout it starts, so the warning stays checking until it ends): the buttons are usable again and `warningCheckFailed` is drawn under
  * the countdown and said through a polite status region, mounted empty when the check starts and
  * kept while the warning is open, so its words arrive into a region that was already there. `hideLogout` draws
  * the warning with "Stay signed in" alone (a kiosk's short warning).

@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
-import { h } from 'vue';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h } from 'vue';
+import { createSessionMonitor } from '../../lib/sessionMonitor';
 import SessionDialogs from './SessionDialogs.vue';
 
 const mounted: VueWrapper[] = [];
@@ -185,6 +186,14 @@ describe('SessionDialogs, the fix wave', () => {
         expect(byId('session-sign-in')!.hasAttribute('aria-busy')).toBe(false);
     });
 
+    it('focuses the panel of a warning mounted already checking', async () => {
+        const field = document.createElement('input');
+        document.body.append(field);
+        field.focus();
+        await show({ phase: 'warning', remainingMs: 0, checking: true });
+        expect(document.activeElement).toBe(byId('session-warning'));
+    });
+
     it('says once that it is checking, through the description', async () => {
         await show({ phase: 'warning', remainingMs: 0, checking: true });
         expect(byId('session-checking')!.getAttribute('role')).toBeNull();
@@ -219,5 +228,62 @@ describe('SessionDialogs, the fix wave', () => {
         await settle();
         expect(byId('session-ended')!.querySelector('[role="status"]')).toBe(region);
         expect(region.textContent).toContain('You are signed in again');
+    });
+});
+
+describe('SessionDialogs with the session monitor', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('stays checking while an expired answer signs out, and says no failure', async () => {
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+        vi.setSystemTime(new Date('2026-11-02T08:00:00Z'));
+        let answer!: (verdict: 'alive' | 'expired') => void;
+        let loggedOut!: () => void;
+        const data = new Map<string, string>();
+        const monitor = createSessionMonitor({
+            storageKey: 'brix.test.session',
+            signInAgain: () => {},
+            target: new EventTarget(),
+            storage: {
+                getItem: (key) => data.get(key) ?? null,
+                setItem: (key, value) => void data.set(key, value),
+            },
+            confirmExpiry: () => new Promise((resolve) => (answer = resolve)),
+            logout: () => new Promise<void>((resolve) => (loggedOut = resolve)),
+        });
+        const host = defineComponent({
+            setup: () => () =>
+                h(SessionDialogs, {
+                    phase: monitor.phase.value,
+                    remainingMs: monitor.remainingMs.value,
+                    reason: monitor.reason.value,
+                    checking: monitor.confirming.value,
+                    signedInAgain: monitor.signedInAgain.value,
+                }),
+        });
+        const settle = async () => {
+            await flushPromises();
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        };
+        mounted.push(mount(host, { attachTo: document.body }));
+        monitor.start(10);
+        vi.advanceTimersByTime(9 * 60_000);
+        await settle();
+        expect(byId('session-checking')).not.toBeNull();
+        answer('expired');
+        await settle();
+        expect(monitor.phase.value).toBe('warning');
+        expect(byId('session-checking')).not.toBeNull();
+        expect(byId('session-check-failed')).toBeNull();
+        for (const region of document.querySelectorAll('[role="status"]')) {
+            expect(region.textContent).toBe('');
+        }
+        loggedOut();
+        await settle();
+        expect(monitor.phase.value).toBe('ended');
+        expect(byId('session-check-failed')).toBeNull();
+        monitor.stop();
     });
 });

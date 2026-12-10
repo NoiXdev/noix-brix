@@ -103,7 +103,11 @@ export interface SessionMonitor {
      * in place, and `SessionDialogs` holds its success state while the phase is `active`.
      */
     signedInAgain: Readonly<Ref<boolean>>;
-    /** True while a `confirmExpiry` question is out, until its answer, its failure or `confirmTimeoutMs`. */
+    /**
+     * True while a `confirmExpiry` question is out, until its answer, its failure or
+     * `confirmTimeoutMs`; an `expired` answer keeps it true until the logout it starts has ended
+     * the session (or `stop()`/`start()`).
+     */
     confirming: Readonly<Ref<boolean>>;
     /** Phase is 'active' or 'warning'. Reactive: reads the phase. */
     running(): boolean;
@@ -323,8 +327,11 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             (verdict) => {
                 if (question !== mine) return;
                 asking = false;
-                confirming.value = false;
-                if (!running() || leaving || lastActivity + lifetimeMs - marginMs > now()) return;
+                const moot = !running() || leaving || lastActivity + lifetimeMs - marginMs > now();
+                // An `expired` answer stays checking through the logout it starts: the phase
+                // changing is what ends it (`finish`), so the warning never reads as a failure.
+                if (moot || verdict === 'alive') confirming.value = false;
+                if (moot) return;
                 if (verdict === 'alive') {
                     // Not `touch`: this tab saw no activity, so it has none to share.
                     lastActivity = now();
@@ -443,10 +450,8 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         lastMouseMove = -Infinity;
         staying = false;
         leaving = false;
-        asking = false;
-        confirming.value = false;
-        askAgainAt = 0;
-        question++;
+        // The question is forgotten where a session ends (`finish`, `stop`), not here: a start
+        // only ever follows one of them.
         generation++;
         reason.value = null;
         touch(at);
@@ -526,6 +531,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         phase.value = 'ended';
         reason.value = why;
         signedInAgain.value = false;
+        forgetQuestion();
         if (why !== 'elsewhere') {
             write(endedKey, { reason: why, at: now() });
         }
@@ -539,13 +545,18 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         teardown();
         staying = false;
         leaving = false;
-        asking = false;
-        askAgainAt = 0;
-        question++;
         generation++;
         phase.value = 'stopped';
         reason.value = null;
         signedInAgain.value = false;
+        forgetQuestion();
+    }
+
+    /** Drops the question out, its clock and its retry wait, so the next session asks afresh. */
+    function forgetQuestion(): void {
+        asking = false;
+        askAgainAt = 0;
+        question++;
         confirming.value = false;
     }
 

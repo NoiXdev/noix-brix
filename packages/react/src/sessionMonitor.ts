@@ -108,7 +108,11 @@ export interface SessionMonitor {
      * in place, and `SessionDialogs` holds its success state while the phase is `active`.
      */
     readonly signedInAgain: boolean;
-    /** True while a `confirmExpiry` question is out, until its answer, its failure or `confirmTimeoutMs`. */
+    /**
+     * True while a `confirmExpiry` question is out, until its answer, its failure or
+     * `confirmTimeoutMs`; an `expired` answer keeps it true until the logout it starts has ended
+     * the session (or `stop()`/`start()`).
+     */
     readonly confirming: boolean;
     /**
      * Calls `listener` whenever `phase`, `reason`, `remainingMs`, `signedInAgain` or `confirming`
@@ -405,8 +409,11 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             (verdict) => {
                 if (question !== mine) return;
                 asking = false;
-                set({ confirming: false });
-                if (!running() || leaving || lastActivity + lifetimeMs - marginMs > now()) return;
+                const moot = !running() || leaving || lastActivity + lifetimeMs - marginMs > now();
+                // An `expired` answer stays checking through the logout it starts: the phase
+                // changing is what ends it (`finish`), so the warning never reads as a failure.
+                if (moot || verdict === 'alive') set({ confirming: false });
+                if (moot) return;
                 if (verdict === 'alive') {
                     // Not `touch`: this tab saw no activity, so it has none to share.
                     lastActivity = now();
@@ -525,10 +532,8 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         lastMouseMove = -Infinity;
         staying = false;
         leaving = false;
-        asking = false;
-        set({ confirming: false });
-        askAgainAt = 0;
-        question++;
+        // The question is forgotten where a session ends (`finish`, `stop`), not here: a start
+        // only ever follows one of them.
         generation++;
         // Written directly: the update() below tells the subscribers, once (see `set`).
         reason = null;
@@ -606,7 +611,8 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         }
         teardown();
         leaving = false;
-        set({ phase: 'ended', reason: why, signedInAgain: false });
+        forgetQuestion();
+        set({ phase: 'ended', reason: why, signedInAgain: false, confirming: false });
         if (why !== 'elsewhere') {
             write(endedKey, { reason: why, at: now() });
         }
@@ -620,11 +626,19 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         teardown();
         staying = false;
         leaving = false;
+        generation++;
+        forgetQuestion();
+        set({ phase: 'stopped', reason: null, signedInAgain: false, confirming: false });
+    }
+
+    /**
+     * Drops the question out, its clock and its retry wait, so the next session asks afresh; the
+     * caller's own `set` clears `confirming` with the phase, in one notification.
+     */
+    function forgetQuestion(): void {
         asking = false;
         askAgainAt = 0;
         question++;
-        generation++;
-        set({ phase: 'stopped', reason: null, signedInAgain: false, confirming: false });
     }
 
     function reauthenticated(lifetime: number): void {

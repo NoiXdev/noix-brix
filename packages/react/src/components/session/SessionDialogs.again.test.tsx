@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'react';
 import { installDomShims } from '../../test/dom';
+import { createSessionMonitor, useSessionMonitor } from '../../sessionMonitor';
 import { SessionDialogs } from './SessionDialogs';
 
 installDomShims();
@@ -201,11 +202,72 @@ describe('SessionDialogs, the fix wave', () => {
     });
 
     it('announces the success state through a region that was there before it', async () => {
-        const { update } = await show({ phase: 'ended', reason: 'idle', children: signInBody });
+        const all = { remainingMs: 90_000, children: signInBody };
+        const view = render(<SessionDialogs phase="ended" reason="idle" {...all} />);
+        await settle();
         const region = byId('session-ended')!.querySelector('[role="status"]')!;
         expect(region.textContent).toBe('');
-        await update({ phase: 'active', signedInAgain: true });
+        view.rerender(<SessionDialogs phase="active" reason={null} signedInAgain {...all} />);
+        // The words wait a task, so a reader hears a region change rather than a new region.
+        expect(byId('session-ended')!.querySelector('[role="status"]')).toBe(region);
+        expect(region.textContent).toBe('');
+        await settle();
         expect(byId('session-ended')!.querySelector('[role="status"]')).toBe(region);
         expect(region.textContent).toContain('You are signed in again');
+    });
+});
+
+describe('SessionDialogs with the session monitor', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('stays checking while an expired answer signs out, and says no failure', async () => {
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+        vi.setSystemTime(new Date('2026-11-02T08:00:00Z'));
+        let answer!: (verdict: 'alive' | 'expired') => void;
+        let loggedOut!: () => void;
+        const data = new Map<string, string>();
+        const monitor = createSessionMonitor({
+            storageKey: 'brix.test.session',
+            signInAgain: () => {},
+            target: new EventTarget(),
+            storage: {
+                getItem: (key) => data.get(key) ?? null,
+                setItem: (key, value) => void data.set(key, value),
+            },
+            confirmExpiry: () => new Promise((resolve) => (answer = resolve)),
+            logout: () => new Promise<void>((resolve) => (loggedOut = resolve)),
+        });
+        function Host() {
+            const state = useSessionMonitor(monitor);
+            return (
+                <SessionDialogs
+                    phase={state.phase}
+                    remainingMs={state.remainingMs}
+                    reason={state.reason}
+                    checking={state.confirming}
+                    signedInAgain={state.signedInAgain}
+                />
+            );
+        }
+        render(<Host />);
+        act(() => monitor.start(10));
+        act(() => vi.advanceTimersByTime(9 * 60_000));
+        await settle();
+        expect(byId('session-checking')).not.toBeNull();
+        act(() => answer('expired'));
+        await settle();
+        expect(monitor.phase).toBe('warning');
+        expect(byId('session-checking')).not.toBeNull();
+        expect(byId('session-check-failed')).toBeNull();
+        for (const region of document.querySelectorAll('[role="status"]')) {
+            expect(region.textContent).toBe('');
+        }
+        act(() => loggedOut());
+        await settle();
+        expect(monitor.phase).toBe('ended');
+        expect(byId('session-check-failed')).toBeNull();
+        act(() => monitor.stop());
     });
 });

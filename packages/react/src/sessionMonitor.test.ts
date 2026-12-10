@@ -1340,6 +1340,24 @@ describe('createSessionMonitor, timings and optional requests', () => {
             await advance(30_000);
             expect(monitor.confirming).toBe(false);
             expect(confirmExpiry).toHaveBeenCalledOnce();
+            // A session that starts at zero asks at once: no question is left over to wait out.
+            monitor.start(1);
+            expect(confirmExpiry).toHaveBeenCalledTimes(2);
+            expect(monitor.confirming).toBe(true);
+        });
+
+        it('stays confirming through the logout an expired answer starts', async () => {
+            const { monitor, answers, logout } = asking();
+            let loggedOut!: () => void;
+            logout.mockImplementation(() => new Promise<void>((resolve) => (loggedOut = resolve)));
+            await zero();
+            answers[0]!.resolve('expired');
+            await flushPromises();
+            expect(logout).toHaveBeenCalledOnce();
+            expect(monitor.confirming).toBe(true);
+            loggedOut();
+            await flushPromises();
+            expect(monitor.confirming).toBe(false);
         });
 
         it('clears signedInAgain when the phase leaves active', async () => {
