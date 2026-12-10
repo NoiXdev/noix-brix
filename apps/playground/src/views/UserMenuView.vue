@@ -49,6 +49,13 @@ const fullItems = computed<UserMenuItem[]>(() => [
         target: '_blank',
     },
     {
+        kind: 'link',
+        id: 'statement',
+        label: 'Download statement',
+        href: '/statements/2026-11.pdf',
+        download: 'statement-2026-11.pdf',
+    },
+    {
         kind: 'radio',
         id: 'mode',
         label: 'Colour mode',
@@ -197,7 +204,8 @@ const openStates: OpenState[] = [
                       room for: it stands for a person's account and not for a record. The
                       leaving row is the destructive ink and sits behind its own separator.
                       Account goes through the router, Workshop hub is a plain link to another
-                      site, and Colour mode switches the mode through core."
+                      site, Download statement saves a file (`download`), and Colour mode switches
+                      the mode through core."
             >
                 <div class="flex items-center gap-4">
                     <div :data-testid="MEASURED">

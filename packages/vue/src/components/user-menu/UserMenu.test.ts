@@ -652,6 +652,74 @@ describe('UserMenu', () => {
             expect(row('parts').getAttribute('href')).toBe('/parts');
         });
 
+        const downloadItems: UserMenuItem[] = [
+            {
+                kind: 'link',
+                id: 'invoices',
+                label: 'All invoices',
+                href: '/exports/invoices.csv',
+                download: 'invoices.csv',
+            },
+            { kind: 'link', id: 'export', label: 'Export', to: '/export/jobs.csv', download: true },
+            {
+                kind: 'link',
+                id: 'blob',
+                label: 'This report',
+                href: 'blob:https://workshop.example.test/7',
+                download: true,
+            },
+            {
+                kind: 'link',
+                id: 'gone',
+                label: 'Old export',
+                href: '/exports/old.csv',
+                download: true,
+                disabled: true,
+            },
+        ];
+
+        // Fails if: a link row drops `download`, or draws it on a row nothing can follow.
+        it('draws download on a link row, and none on a disabled one', async () => {
+            const wrapper = mountMenu({ items: downloadItems });
+            await open(wrapper);
+            expect(row('invoices').getAttribute('download')).toBe('invoices.csv');
+            expect(row('invoices').getAttribute('href')).toBe('/exports/invoices.csv');
+            expect(row('export').getAttribute('download')).toBe('');
+            expect(row('blob').getAttribute('href')).toBe('blob:https://workshop.example.test/7');
+            expect(row('gone').hasAttribute('download')).toBe(false);
+            expect(row('gone').hasAttribute('href')).toBe(false);
+        });
+
+        // Fails if: a `to` row that saves a file is handed to the router, which cannot save it.
+        it('never routes a to row that downloads', async () => {
+            const RouterLink = defineComponent({
+                name: 'RouterLink',
+                props: { to: { type: String, required: true } },
+                setup(props, { slots, attrs }) {
+                    return () =>
+                        h('a', { ...attrs, href: `#router${props.to}` }, slots.default?.());
+                },
+            });
+            const wrapper = mount(UserMenu, {
+                props: { name: 'Noelia Hermann', items: downloadItems },
+                global: { components: { RouterLink } },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            await open(wrapper);
+            expect(row('export').getAttribute('href')).toBe('/export/jobs.csv');
+            expect(row('export').getAttribute('download')).toBe('');
+        });
+
+        // Fails if: a row without `download` gains the attribute.
+        it('draws no download on a link row that does not ask for one', async () => {
+            const wrapper = mountMenu({ items: linkItems });
+            await open(wrapper);
+            for (const id of ['account', 'hub', 'archive']) {
+                expect(row(id).hasAttribute('download'), id).toBe(false);
+            }
+        });
+
         const radioItems: UserMenuItem[] = [
             { id: 'profile', label: 'Profile' },
             {

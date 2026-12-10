@@ -76,7 +76,9 @@ import type { UserMenuItem } from './userMenuItem';
  * LINK AND RADIO ROWS (`UserMenuItem`). A `link` row is the menu row drawn as-child over an
  * anchor: `to` through the door the navigation row uses (`lib/routerLink.ts`), `href` always a
  * plain anchor whose address passes core's `safeHref` (http, https or a relative path; anything
- * else, `javascript:`, `mailto:` and `tel:` included, draws the row with no `href`). A `radio` row is a heading over a set of options, drawn with `MenuRadioGroup`,
+ * else, `javascript:`, `mailto:` and `tel:` included, draws the row with no `href`). A row with
+ * `download` draws the attribute (empty for `true`, the file name for a string), may also name a
+ * `blob:` address, and is a plain anchor even with `to`, because a router link cannot save a file. A `radio` row is a heading over a set of options, drawn with `MenuRadioGroup`,
  * `MenuLabel` and `MenuRadioItem`, and reports through `choose`. A row with no `kind` is today's
  * action row. `side` and `align` place the panel; they default to below the trigger, aligned to
  * its end, as before.
@@ -190,10 +192,20 @@ function linkOf(item: LinkRow): LinkDoor & { rel?: string } {
             ? 'noopener noreferrer'
             : undefined;
     if (item.disabled === true) return { is: 'a', bind: {}, rel };
-    if (item.to !== undefined) return { ...linkDoor(item.to), rel };
-    // An `href` from a record goes through core's rule: a refused address draws no destination.
-    const href = safeHref(item.href);
-    return { is: 'a', bind: href === null ? {} : { href }, rel };
+    const saves = item.download !== undefined && item.download !== false;
+    // A row that saves a file is a plain anchor: a router link cannot save one.
+    const download: Record<string, string> = saves
+        ? { download: item.download === true ? '' : String(item.download) }
+        : {};
+    if (item.to !== undefined) {
+        return saves
+            ? { is: 'a', bind: { href: item.to, ...download }, rel }
+            : { ...linkDoor(item.to), rel };
+    }
+    // An `href` from a record goes through core's rule: a refused address draws no destination,
+    // and a download may also be a `blob:` address.
+    const href = safeHref(item.href, saves ? 'download' : 'link');
+    return { is: 'a', bind: href === null ? {} : { href, ...download }, rel };
 }
 
 const labels = useUiLabels();

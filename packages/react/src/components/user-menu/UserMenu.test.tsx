@@ -757,6 +757,65 @@ describe('side and align, link rows and radio rows', () => {
         expect(row('parts').getAttribute('href')).toBe('/parts');
     });
 
+    const downloadItems: UserMenuItem[] = [
+        {
+            kind: 'link',
+            id: 'invoices',
+            label: 'All invoices',
+            href: '/exports/invoices.csv',
+            download: 'invoices.csv',
+        },
+        { kind: 'link', id: 'export', label: 'Export', to: '/export/jobs.csv', download: true },
+        {
+            kind: 'link',
+            id: 'blob',
+            label: 'This report',
+            href: 'blob:https://workshop.example.test/7',
+            download: true,
+        },
+        {
+            kind: 'link',
+            id: 'gone',
+            label: 'Old export',
+            href: '/exports/old.csv',
+            download: true,
+            disabled: true,
+        },
+    ];
+
+    // Fails if: a link row drops `download`, or draws it on a row nothing can follow.
+    it('draws download on a link row, and none on a disabled one', async () => {
+        await mountMenu({ items: downloadItems });
+        await open();
+        expect(row('invoices').getAttribute('download')).toBe('invoices.csv');
+        expect(row('invoices').getAttribute('href')).toBe('/exports/invoices.csv');
+        expect(row('export').getAttribute('download')).toBe('');
+        expect(row('blob').getAttribute('href')).toBe('blob:https://workshop.example.test/7');
+        expect(row('gone').hasAttribute('download')).toBe(false);
+        expect(row('gone').hasAttribute('href')).toBe(false);
+    });
+
+    // Fails if: a `to` row that saves a file is handed to onNavigate, which cannot save it.
+    it('never hands a to row that downloads to onNavigate', async () => {
+        const onNavigate = vi.fn<LinkNavigate>((_to, event) => event.preventDefault());
+        await mountMenu({ items: downloadItems, onNavigate });
+        await open();
+        const stop = (event: Event) => event.preventDefault();
+        window.addEventListener('click', stop);
+        await click(row('export'));
+        window.removeEventListener('click', stop);
+        expect(onNavigate).not.toHaveBeenCalled();
+    });
+
+    // Fails if: a row without `download` gains the attribute.
+    it('draws no download on a link row that does not ask for one', async () => {
+        await mountMenu({ items: linkItems });
+        await open();
+        for (const id of ['account', 'hub', 'archive']) {
+            expect(row(id).hasAttribute('download'), id).toBe(false);
+        }
+    });
+
     const radioItems: UserMenuItem[] = [
         { id: 'profile', label: 'Profile' },
         {

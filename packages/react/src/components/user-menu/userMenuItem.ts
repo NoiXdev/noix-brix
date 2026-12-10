@@ -6,6 +6,9 @@
  * give exactly one of `to`, an in-application path handed to `UserMenu`'s `onNavigate` (a plain
  * anchor without it), and `href`, which is always a plain anchor, for another origin. A `target` other than `_self` adds `rel="noopener noreferrer"`. Choosing it
  * follows it and still calls `onSelect`. A disabled link row draws no destination at all.
+ * `download` (`true` for the attribute with no value, a string for a file name) saves the file
+ * instead of opening it: such a row is a plain anchor even with `to`, its `href` may also be a
+ * `blob:` address, and a disabled row draws none.
  * It carries the same `data-slot` as an action row, the menu row's own, so a selector for the
  * menu's rows finds it too.
  *
@@ -22,6 +25,7 @@ export type UserMenuItem =
           to?: string;
           href?: string;
           target?: string;
+          download?: boolean | string;
           hint?: string;
           disabled?: boolean;
       }

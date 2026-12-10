@@ -54,10 +54,10 @@ export type UserMenuProps = Omit<
     /** Called with a `radio` row's id and the value of the option chosen in it. */
     onChoose?: (id: string, value: string) => void;
     /**
-     * Called for a primary press without modifier keys on a link row with `to` and no `target`
-     * other than `_self`, as the press reaches the row; cancel the event and route. A row it cancels
-     * still calls `onSelect` with its id, after `onNavigate`, and closes the menu, as a row the
-     * library chooses does. Not given, the row is a plain anchor. A row with `href` is never handed
+     * Called for a primary press without modifier keys on a link row with `to`, no `download` and
+     * no `target` other than `_self`, as the press reaches the row; cancel the event and route. A
+     * row it cancels still calls `onSelect` with its id, after `onNavigate`, and closes the menu,
+     * as a row the library chooses does. Not given, the row is a plain anchor. A row with `href` is never handed
      * to it. React-only, as `NavSidebar`'s is: the Vue rows hand `to` to the application's
      * registered `RouterLink`.
      */
@@ -91,11 +91,17 @@ function relOf(target: string | undefined): string | undefined {
 
 /**
  * A disabled link row draws no destination at all, so nothing can follow it. An `href` goes
- * through core's `safeHref`: a refused address (`javascript:`, `mailto:`, `tel:`) draws none.
+ * through core's `safeHref`: a refused address (`javascript:`, `mailto:`, `tel:`) draws none. A
+ * row that saves a file may also name a `blob:` address.
  */
 function hrefOf(item: LinkRow): string | undefined {
     if (item.disabled === true) return undefined;
-    return item.to ?? safeHref(item.href) ?? undefined;
+    return item.to ?? safeHref(item.href, saves(item) ? 'download' : 'link') ?? undefined;
+}
+
+/** Whether a link row saves a file: it is then a plain anchor, never handed to `onNavigate`. */
+function saves(item: LinkRow): boolean {
+    return item.download !== undefined && item.download !== false;
 }
 
 function initialsOf(name: string): string {
@@ -305,7 +311,7 @@ export function UserMenu({
                         );
                     }
                     if (item.kind === 'link') {
-                        const to = item.disabled === true ? undefined : item.to;
+                        const to = item.disabled === true || saves(item) ? undefined : item.to;
                         return (
                             <MenuItem
                                 key={item.id}
@@ -319,6 +325,13 @@ export function UserMenu({
                                     data-testid={`user-menu-${item.id}`}
                                     target={item.target}
                                     rel={relOf(item.target)}
+                                    download={
+                                        item.disabled === true || !saves(item)
+                                            ? undefined
+                                            : item.download === true
+                                              ? ''
+                                              : String(item.download)
+                                    }
                                     onClick={(event: MouseEvent<HTMLAnchorElement>) => {
                                         if (to === undefined || !onNavigate) return;
                                         if (event.defaultPrevented || !followsInPlace(event))
