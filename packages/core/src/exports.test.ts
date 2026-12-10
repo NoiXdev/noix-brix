@@ -161,6 +161,28 @@ describe('package exports', () => {
         expect(typeof barrel.formatShare).toBe('function');
     });
 
+    it('offers the calendar grid maths from the barrel', async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'addDays',
+            'calendarAgenda',
+            'calendarEventName',
+            'calendarEventTime',
+            'calendarIsAllDay',
+            'calendarLocale',
+            'calendarText',
+            'calendarMonth',
+            'calendarRange',
+            'calendarStep',
+            'calendarWeek',
+            'isoWeek',
+            'zonedDay',
+            'zonedMinutes',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+    });
+
     it('offers the toast clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.startToastClock).toBe('function');

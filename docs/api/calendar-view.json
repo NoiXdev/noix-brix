@@ -1,0 +1,344 @@
+{
+  "schema": 1,
+  "family": "calendar-view",
+  "title": "Calendar view",
+  "group": "Date & time",
+  "summary": "A read-only display of the caller's events: a month grid, a week of hours, or an agenda of the week's days.",
+  "playground": {
+    "vue": "/calendar-view",
+    "react": "/calendar-view"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/calendar-view",
+    "peers": ["@internationalized/date"],
+    "components": [
+      {
+        "name": "CalendarView",
+        "importPath": "@noix-dev/brix-vue/calendar-view",
+        "peers": ["@internationalized/date"],
+        "description": "A read-only display of the caller's events: a month grid, a week of hours, or an agenda of the week's days. The range is the caller's: `date` (any day in it) and `view` are models, Today, Previous, Next and the view switch ask for a new one, and `range-change` reports the first and last day on mount and whenever either changes. Creating or moving events is not offered.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "events",
+            "type": "CalendarEvent[]",
+            "required": true,
+            "default": null,
+            "description": "The caller's events, in any order; equal starts keep the order given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "view",
+            "type": "CalendarViewName",
+            "required": false,
+            "default": "undefined",
+            "description": "The view, as `v-model:view`; the month when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Any day of the range ('YYYY-MM-DD'), as `v-model:date`; today when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The zone every day is decided in (an IANA name); the runtime's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The language of headings, weekdays and times; see above for the order it is read in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": "undefined",
+            "description": "The first column of a week; the language's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekNumbers",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws ISO week numbers in the month and beside a week's title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hours",
+            "type": "[number, number]",
+            "required": false,
+            "default": "() => [0, 24]",
+            "description": "The week's first and last hour, 0 to 24. Events outside are clamped to the edge.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "number | string",
+            "required": false,
+            "default": "undefined",
+            "description": "The instant that is now, for tests and demos; the clock when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'h2'",
+            "description": "The level of the range title; day headings are one level below.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:view", "v-model:date"],
+        "events": [
+          {
+            "name": "update:view",
+            "payload": "view: CalendarViewName",
+            "description": "The view the reader asked for.",
+            "source": "brix"
+          },
+          {
+            "name": "update:date",
+            "payload": "date: string",
+            "description": "The day the reader asked for, any day of the range to show.",
+            "source": "brix"
+          },
+          {
+            "name": "range-change",
+            "payload": "range: CalendarRange",
+            "description": "The view's first and last day, on mount and whenever view or date changes.",
+            "source": "brix"
+          },
+          {
+            "name": "event-open",
+            "payload": "event: CalendarEvent",
+            "description": "The reader pressed an event, or Enter or Space on it.",
+            "source": "brix"
+          },
+          {
+            "name": "day-open",
+            "payload": "day: string",
+            "description": "Enter on a day; only offered when something listens.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "event-status",
+            "props": "{ event: CalendarEvent }",
+            "description": "The end of an agenda row: the caller's status badge, say."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["CalendarEvent", "CalendarRange", "CalendarViewName"],
+    "example": "<script setup lang=\"ts\">\nimport { CalendarView, type CalendarEvent } from '@noix-dev/brix-vue/calendar-view';\nimport { ref } from 'vue';\n\nconst date = ref('2026-12-09');\nconst events: CalendarEvent[] = [\n    { id: 1, title: 'Service, Mara Linden', start: '2026-12-08T09:00:00+01:00', tone: 'success' },\n    {\n        id: 2,\n        title: 'Wheel build',\n        start: '2026-12-09T11:30:00+01:00',\n        end: '2026-12-09T13:00:00+01:00',\n    },\n    { id: 3, title: 'Supplier visit', start: '2026-12-11', allDay: true, tone: 'info' },\n    { id: 4, title: 'Pick-up #1042', start: '2026-12-15T16:30:00+01:00' },\n];\n</script>\n\n<template>\n    <CalendarView v-model:date=\"date\" :events=\"events\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/calendar-view",
+    "peers": ["@internationalized/date", "react-aria", "react-stately"],
+    "components": [
+      {
+        "name": "CalendarView",
+        "importPath": "@noix-dev/brix-react/calendar-view",
+        "peers": ["@internationalized/date", "react-aria", "react-stately"],
+        "description": "A read-only display of the caller's events: a month grid, a week of hours, or an agenda of the week's days. The range is the caller's: `date` (any day in it) and `view` follow the fixed prop translation, Today, Previous, Next and the view switch ask for a new one, and `onRangeChange` reports the first and last day on mount and whenever either changes. Creating or moving events is not offered.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "events",
+            "type": "CalendarEvent[]",
+            "required": true,
+            "default": null,
+            "description": "The caller's events, in any order; equal starts keep the order given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "view",
+            "type": "CalendarViewName",
+            "required": false,
+            "default": null,
+            "description": "The view. Give it and the caller owns it; the month when neither it nor `defaultView` is given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultView",
+            "type": "CalendarViewName",
+            "required": false,
+            "default": "'month'",
+            "description": "The view to start on while the component keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onViewChange",
+            "type": "(view: CalendarViewName) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the view the reader asked for.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Any day of the range ('YYYY-MM-DD'). Give it and the caller owns it; today when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultDate",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The day to start on while the component keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onDateChange",
+            "type": "(date: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the day the reader asked for.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRangeChange",
+            "type": "(range: CalendarRange) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the view's first and last day, on mount and whenever view or date changes.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The zone every day is decided in (an IANA name); the runtime's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The language of headings, weekdays and times; see above for the order it is read in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": null,
+            "description": "The first column of a week; the language's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekNumbers",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws ISO week numbers in the month and beside a week's title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hours",
+            "type": "[number, number]",
+            "required": false,
+            "default": "[0, 24]",
+            "description": "The week's first and last hour, 0 to 24. Events outside are clamped to the edge.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "number | string",
+            "required": false,
+            "default": null,
+            "description": "The instant that is now, for tests and demos; the clock when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "Heading",
+            "required": false,
+            "default": "'h2'",
+            "description": "The level of the range title; day headings are one level below.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onEventOpen",
+            "type": "(event: CalendarEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when the reader presses an event, or Enter or Space on it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onDayOpen",
+            "type": "(day: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a day on Enter; the day takes Enter only when this is given.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "eventStatus",
+            "type": "ReactNode | ((scope: { event: CalendarEvent }) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "The end of an agenda row: a node, or a function of the event.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["CalendarEvent", "CalendarRange", "CalendarViewName"],
+    "example": "import { CalendarView, type CalendarEvent } from '@noix-dev/brix-react/calendar-view';\nimport { useState } from 'react';\n\nconst events: CalendarEvent[] = [\n    { id: 1, title: 'Service, Mara Linden', start: '2026-12-08T09:00:00+01:00', tone: 'success' },\n    {\n        id: 2,\n        title: 'Wheel build',\n        start: '2026-12-09T11:30:00+01:00',\n        end: '2026-12-09T13:00:00+01:00',\n    },\n    { id: 3, title: 'Supplier visit', start: '2026-12-11', allDay: true, tone: 'info' },\n    { id: 4, title: 'Pick-up #1042', start: '2026-12-15T16:30:00+01:00' },\n];\n\nexport function Example() {\n    const [date, setDate] = useState('2026-12-09');\n    return <CalendarView date={date} onDateChange={setDate} events={events} />;\n}\n"
+  }
+}

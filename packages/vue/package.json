@@ -9,6 +9,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./calendar-view": "./src/components/calendar-view/index.ts",
     "./chart": "./src/components/chart/index.ts",
     "./code-editor": "./src/components/code-editor/index.ts",
     "./comment-composer": "./src/components/comments/composer.ts",

@@ -173,6 +173,40 @@ export interface UiLabels {
     lineChartReadout: string;
     /** One part of a segmented bar as it is read; `{label}`, `{value}` (with its unit), `{share}`. */
     segmentedBarPart: string;
+    /** The calendar view's Today button, and the badge on today's agenda heading. */
+    calendarViewTodayLabel: string;
+    /** Read in a day cell's name on today, between the date and the count. */
+    calendarViewToday: string;
+    /** The calendar view's previous button in the month view. */
+    calendarViewPreviousMonth: string;
+    /** The calendar view's next button in the month view. */
+    calendarViewNextMonth: string;
+    /** The calendar view's previous button in the week and agenda views. */
+    calendarViewPreviousWeek: string;
+    /** The calendar view's next button in the week and agenda views. */
+    calendarViewNextWeek: string;
+    /** An ISO week number beside a week's title, and the week column's heading; `{n}` is the number. */
+    calendarViewWeekNumber: string;
+    /** The name of the calendar view's view switch. */
+    calendarViewViews: string;
+    /** The view switch's month option. */
+    calendarViewMonth: string;
+    /** The view switch's week option. */
+    calendarViewWeek: string;
+    /** The view switch's agenda option. */
+    calendarViewAgenda: string;
+    /** The time of an all-day event, in its name, the week's all-day row and the agenda. */
+    calendarViewAllDay: string;
+    /** The button of a crowded day that opens the rest; `{count}` is how many are not drawn. */
+    calendarViewMore: string;
+    /** Read in a day cell's name; `{count}` is the number of events, two or more. */
+    calendarViewEvents: string;
+    /** Read in a day cell's name when it holds one event. */
+    calendarViewEvent: string;
+    /** The title of an agenda with no events in its range. */
+    calendarViewEmptyTitle: string;
+    /** The text of an empty agenda; `{start}` and `{end}` are the range's first and last day. */
+    calendarViewEmptyText: string;
     /** The hidden word beside a stat tile's dash when it has no value. */
     statTileNoValue: string;
     /** What a loading stat tile announces; takes `{label}`, the tile's own label. */
@@ -1076,6 +1110,23 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     lineChartEmptyTitle: 'No data in this window',
     lineChartReadout: '{time}: {values}',
     segmentedBarPart: '{label}, {value}, {share}',
+    calendarViewTodayLabel: 'Today',
+    calendarViewToday: 'today',
+    calendarViewPreviousMonth: 'Previous month',
+    calendarViewNextMonth: 'Next month',
+    calendarViewPreviousWeek: 'Previous week',
+    calendarViewNextWeek: 'Next week',
+    calendarViewWeekNumber: 'Week {n}',
+    calendarViewViews: 'View',
+    calendarViewMonth: 'Month',
+    calendarViewWeek: 'Week',
+    calendarViewAgenda: 'Agenda',
+    calendarViewAllDay: 'All day',
+    calendarViewMore: '+{count} more',
+    calendarViewEvents: '{count} events',
+    calendarViewEvent: '1 event',
+    calendarViewEmptyTitle: 'Nothing planned',
+    calendarViewEmptyText: 'There are no events between {start} and {end}.',
     statTileNoValue: 'No data',
     statTileLoading: 'Loading {label}',
     statTileError: 'This figure could not be loaded',

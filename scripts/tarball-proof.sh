@@ -14,6 +14,8 @@
 #   @noix-dev/brix-vue/date-picker              the three date families, one subpath each: the doors that
 #   @noix-dev/brix-vue/date-range-picker        carry `@internationalized/date` (ADR 0014)
 #   @noix-dev/brix-vue/date-time-picker
+#   @noix-dev/brix-vue/calendar-view            the calendar view: a door because it IMPORTS the date
+#                                        picker's calendar, as the range picker does
 #   @noix-dev/brix-vue/image-crop-dialog        the cropper dialog and the image field built on it: the
 #   @noix-dev/brix-vue/image-upload             doors that carry `cropperjs` (ADR 0014)
 #   @noix-dev/brix-vue/chart                    the two bar charts: the door that carries `chart.js` and
@@ -55,6 +57,7 @@
 #   @noix-dev/brix-react/date-range-picker   that carry `react-aria`, `react-stately` and
 #   @noix-dev/brix-react/date-time-picker    `@internationalized/date` (ADR 0014), as the Vue three
 #                                        are doors for the date library alone
+#   @noix-dev/brix-react/calendar-view       the calendar view, a door for what it imports, as in Vue
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
@@ -395,6 +398,8 @@ import {
 import { DatePicker } from '@noix-dev/brix-vue/date-picker';
 import { DateRangePicker } from '@noix-dev/brix-vue/date-range-picker';
 import { DateTimePicker } from '@noix-dev/brix-vue/date-time-picker';
+// The calendar view reaches the date library only through the date picker's calendar.
+import { CalendarView } from '@noix-dev/brix-vue/calendar-view';
 // The two cropper families, through their own subpaths: the doors that carry `cropperjs`, which
 // is installed in this application (a declared dependency above); the scenario at the end does not
 // declare it.
@@ -452,6 +457,7 @@ createApp({
             h(DatePicker, { modelValue: '2026-11-27', 'aria-label': 'Due date' }),
             h(DateRangePicker, { from: '2026-11-01', to: '2026-11-30', 'aria-label': 'Period' }),
             h(DateTimePicker, { modelValue: '2026-11-27T09:30', 'aria-label': 'Appointment' }),
+            h(CalendarView, { events: [{ id: 1, title: 'Wheel build', start: '2026-11-27T09:30' }], date: '2026-11-27' }),
             // Both cropper doors, rendered for the reason the date fields are: used, so a bundler
             // resolves them. `src: null` keeps the dialog from touching the cropper at run time.
             h(ImageCropDialog, { open: false, src: null, onApply: () => {}, onCancel: () => {} }),
@@ -1132,6 +1138,8 @@ import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
 import { DatePicker, UntilDatePicker } from '@noix-dev/brix-react/date-picker';
 import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
 import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
+// The calendar view, which reaches the date libraries only through the date picker's calendar.
+import { CalendarView } from '@noix-dev/brix-react/calendar-view';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -1245,6 +1253,7 @@ createRoot(document.getElementById('app')).render(
         <UntilDatePicker defaultOpenEnd aria-label="Warranty end" />
         <DateRangePicker defaultFrom="2026-12-10" defaultTo="2026-12-14" aria-label="Workshop booking period" />
         <DateTimePicker defaultValue="2026-12-10T14:30:00Z" aria-label="Bike pickup date and time" />
+        <CalendarView events={[{ id: 1, title: 'Wheel build', start: '2026-12-10T09:30:00Z' }]} defaultDate="2026-12-10" />
     </UiLabelsProvider>,
 );
 JS
@@ -1471,6 +1480,8 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # the minifier keeps whole), and `date-time-picker-times` the time list's `data-testid` in
 # `components/date-time-picker/DateTimePicker.tsx`. The date picker's own `data-slot` would not do:
 # `date-picker` is written in nine shipped files, every one that names its directory included.
+# The calendar view's witness is its agenda day's `data-slot`, `calendar-view-agenda-day`, written
+# in `components/calendar-view/CalendarView.tsx` alone.
 REACT_DOOR_FAMILY_WITNESSES=(
     'maxBarThickness: 28|maxBarThickness:28|BarChart|chart'
     'give it a role in its color|give it a role in its color|StackedBarChart|chart'
@@ -1482,6 +1493,7 @@ REACT_DOOR_FAMILY_WITNESSES=(
     'until-date-picker|until-date-picker|UntilDatePicker|date-picker'
     'date-range-preset-|date-range-preset-|DateRangePicker|date-range-picker'
     'date-time-picker-times|date-time-picker-times|DateTimePicker|date-time-picker'
+    'calendar-view-agenda-day|calendar-view-agenda-day|CalendarView|calendar-view'
 )
 for entry in "${REACT_DOOR_FAMILY_WITNESSES[@]}"; do
     IFS='|' read -r source_form bundle_form family door <<<"$entry"
@@ -1740,7 +1752,7 @@ const noDoorFamilyFromBarrel = {
         // writes for one of them (the family imports the first two by subpath, so the stand-in's id
         // carries `react-aria/useCalendar` and the like, which the `[\/]` after the name matches).
         const dates = ids.filter((id) =>
-            /[\/]@noix-dev[\/]brix-react[\/].*[\/](date-picker|date-range-picker|date-time-picker)[\/]|(^|[\/\0:])(react-aria([\/?:]|$)|react-stately([\/?:]|$)|@internationalized[\/])/.test(id),
+            /[\/]@noix-dev[\/]brix-react[\/].*[\/](date-picker|date-range-picker|date-time-picker|calendar-view)[\/]|(^|[\/\0:])(react-aria([\/?:]|$)|react-stately([\/?:]|$)|@internationalized[\/])/.test(id),
         );
         if (dates.length > 0) {
             throw new Error(

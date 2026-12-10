@@ -4,6 +4,7 @@ export * from './appearanceBoot';
 export * from './blockDocument';
 export * from './breakpoints';
 export * from './buildStamp';
+export * from './calendarView';
 export * from './clipboard';
 export * from './colourPalette';
 export * from './cropVariant';

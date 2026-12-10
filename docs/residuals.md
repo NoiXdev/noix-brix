@@ -3683,6 +3683,12 @@ slot in a family another stream was editing at the time, so it waits for that st
   (`filter-bar-reset`, a text link) keep their normal size under `touch`; the pills' remove buttons
   are the `Chip`'s, already reached. The slots exist, so each needs only a rule and a case.
   **Owner:** the touch follow-up, before the axis is called complete.
+- **`calendar-view`** (stage 3, merged after the axis): no touch rule yet. The toolbar's buttons,
+  the day cells and week columns (`calendar-view-day`), the event rows, bars and hour blocks
+  (`calendar-view-event`, a month row 18px tall, **under 24px**) and "+n more"
+  (`calendar-view-more`) keep their normal size under `touch`, and so do the toolbar's buttons, which carry no slot. The
+  three slots exist and need only a rule and a case each. **Owner:** the touch follow-up, before
+  the axis is called complete.
 - **The select's and the menu's panels** are reached through their rows' own slots, so only
   while the attribute is on an ancestor of the portal target (the document root); set on a
   subtree, a portalled panel keeps its normal rows. That is the axis's shape, not a slot gap.
@@ -4311,3 +4317,67 @@ never read as saying anything about the scripts.
   effect follows `open` and the note's id; the Vue picker watches `open` only. Read from the code.
 - **Appearance picker: the readable pin covers four cases.** `groups: []`, one group and a reason
   without `disabled` were compared by hand at the review only; nothing holds them afterwards.
+
+## CalendarView: what the work did not see
+
+- **Not seen in a browser.** The grid, the joined bar pieces, the sticky heads, the now line and the
+  "+n more" panel are read from the class strings and the suites; no browser has painted them, and
+  the `?dev` instrument was not run on the pages.
+- **A bar's start edge is not measured.** It is the tone's role as a 3px start border beside the bar's own
+  10% wash of that role, and an indicator's ground is a bare role, so the contract has no spelling
+  for it. The title ink on the wash is the badge tones' entries.
+- **The focus ring on a tone wash is recorded, not enforced**: `--ring` on a bar's or a block's 10%
+  tone wash over a card reads 2.85 / 2.86 / 2.87 / 2.81 (info, success, warning, danger) in noix
+  light, under 3:1 there only (four unenforced indicators, spelled with the wash as the ink). An
+  owner item, in the ring bundle with the navigation row's 2.90. By hand and no entry: `--ring`
+  against the card 3.28, against the neutral bar's `--muted` 3.01, against a hovered row's 50%
+  `--muted` wash 3.15, all noix light at worst. An earlier revision said the card was an entry; it
+  never was.
+- **`--ring` on the bare card and on a hovered row, by hand** (gate maths, house order): against
+  `--card` 9.34 12.11 9.65 6.46 3.28 7.51; against the 50% `--muted` wash over it 8.95 11.14 9.25
+  6.02 3.15 6.97. Both clear 3:1, noix light by 0.28 and 0.15; neither is a contract entry.
+- **All-day events given as UTC midnights cover two days** in every zone but UTC (Los Angeles the
+  8th and 9th, Berlin, Tokyo and Kiritimati the 9th and 10th); both docblocks say to pass
+  date-only strings for all-day events.
+- **A month row is 18px tall**, under the 24px target and under the touch axis that is on `main`
+  since (the root's touch size does not reach `calendar-view-event`, `calendar-view-more` or
+  `calendar-view-day` here; whether it should is the merge's). Every event in a crowded day is still
+  reachable from "+n more", which is the only way to the rest of that day in the month.
+- **Phone width is not designed.** No rule switches the view or trims a month row below 640px; a
+  375px month cell is about 50px wide and draws a dot and a time with little of the title (the
+  title runs on over a bar's pieces). The mockup draws no phone state. Owner item.
+- **The week does not scroll to an hour on open**, so a range that starts at midnight opens with
+  the working hours and the now line below the fold.
+- **`en-US` hour labels are "12:00 AM" in the 52px hour column at 10.5px**; not seen in a browser.
+- **The week start is read as the date fields read it** since the fix wave (`weekStart`, else the
+  date defaults', else Monday), reversing the stream's ruling; `'locale'` gives the language's
+  week. An owner item if the language's week should be every date family's default.
+- **A timed event across midnight shorter than 24 hours is two blocks in the week**, split at
+  midnight and each named with its real start and end, and one item on its first day in the
+  month and the agenda, reversing the stream's ruling (a bar). 24 hours and longer is a bar.
+- **A bar's title runs on over its pieces** (the lead piece's label takes the inline size of the
+  pieces it joins; the later pieces are `static`, so the positioned lead paints its title over
+  their washes). The size is computed from the cell's padding and border, not measured, and has
+  not been seen in a browser; at a week row's end it is cut where the row ends.
+- **Forty events in one hour are forty slivers** in the week: blocks share the width in equal
+  columns with no cap and no "+n" (about 3px each on a desktop column). Parked.
+- **Clocks going back: two events at the same wall time an hour apart** (25 October, 02:30 CEST
+  and 02:30 CET) share column 0 of 1 and are drawn on top of each other. Parked.
+- **`day-open` has no pointer path**: Enter on a day calls it, a press on a day calls nothing, as
+  the spec has it.
+- **The agenda's status slot is inside the row's button**, so what it draws is not read (the name
+  carries `status`) and nothing interactive belongs in it; the docblocks of both packages say so.
+- **`calendarLocale('de_DE')` gives the runtime's language**, where the date fields fall back to
+  `de` for a refused tag (`docs/usage.md`): two fallbacks on one page for one bad tag. Both
+  packages read the language once per render and do not follow a later `lang` change.
+- **Core's public API took ten calendar names beyond the spec's list** (`addDays`, `zonedMinutes`,
+  `calendarRange`, `calendarStep`, `calendarLocale`, `calendarText`, `calendarIsAllDay`,
+  `calendarEventTime`, `calendarEventName`, and the fix wave's `calendarDate`), shared by both
+  packages. `addDays` is a general name for a barrel. Owner item: amend the spec's list or keep
+  them off the barrel.
+- **Today's agenda badge is neutral** (spec V9) where the mockup draws info. Owner item.
+- **The React door is regression-proven** (fix wave, 2026-12-10): with `CalendarView` exported
+  from the React barrel only, a whole `pnpm proof` run passed every Vue step, the React application
+  and the core-only build, and failed at the React bare application's graph check, which named
+  `calendar-view/index.ts`, `CalendarView.tsx`, `date-picker/CalendarPanel.tsx` and
+  `dateDefaults.ts`. Reverted with `git checkout` of the barrel.

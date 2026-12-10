@@ -113,6 +113,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Date range', 'date-range-picker'),
             shipped('Date + time', 'date-time-picker'),
             shipped('Time picker', 'time-picker'),
+            shipped('Calendar view', 'calendar-view'),
         ],
     },
     {

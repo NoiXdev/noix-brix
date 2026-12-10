@@ -124,6 +124,7 @@ pnpm add react-aria react-stately @internationalized/date
 import { DatePicker, UntilDatePicker } from '@noix-dev/brix-react/date-picker';
 import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
 import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
+import { CalendarView } from '@noix-dev/brix-react/calendar-view';
 ```
 
 An application that never imports the paths installs and builds without the library.
@@ -502,6 +503,16 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   any day waits for the day. A parent that stops giving `value` leaves the field as it is. It
   joins a `provideDateFieldGuard` guard like the other date fields. Attributes, `disabled` and
   the `ref` land on the input, `className` and `style` on the outer element.
+- `CalendarView`, from `@noix-dev/brix-react/calendar-view` (see "Families behind their own
+  path" above), with the types `CalendarEvent`, `CalendarViewName` and `CalendarRange`: a
+  read-only month grid, week of hours or agenda of the caller's `events` (`start`, `end`, `title`,
+  `allDay`, `tone`, `status`). `view` and `date` follow the prop translation (`onViewChange`,
+  `onDateChange`, `defaultView`, `defaultDate`), `onRangeChange` gets the first and last day on
+  mount and on every change, and `onEventOpen` and `onDayOpen` (Enter on a day, only when given)
+  report the reader's choice; `eventStatus` fills the end of an agenda row. Days are decided in
+  `timeZone`, words follow `locale` (else the document's `lang`) and the week starts where that
+  language starts it unless `weekStart` says otherwise; `weekNumbers`, `hours` and `now` adjust
+  the grid. A crowded month day draws two rows and "+n more", which opens the day's list.
 - `Comments`: `CommentMessage`, `CommentThread`, `isBlankBody`, `levelByKey`, `levelOptions`,
   `levelTone`, `narrowestLevel` and `toneInk`, with the types `CommentNode` and `CommentLevel`,
   and `CommentComposer` from `@noix-dev/brix-react/comment-composer` (see "Families behind their

@@ -1,0 +1,164 @@
+<script setup lang="ts">
+import { Badge, Card, FormField } from '@noix-dev/brix-vue';
+import { CalendarView } from '@noix-dev/brix-vue/calendar-view';
+import { DatePicker } from '@noix-dev/brix-vue/date-picker';
+import { ref } from 'vue';
+import DemoBlock from '../components/DemoBlock.vue';
+import FamilyPage from '../components/FamilyPage.vue';
+import { benchCalendar, benchNow } from '../fixtures/benchCalendar';
+
+const zone = 'Europe/Berlin';
+const monthDate = ref('2026-12-09');
+const weekDate = ref('2026-12-09');
+const agendaDate = ref('2026-12-09');
+const opened = ref('none yet');
+const jumpDate = ref('2026-12-09');
+</script>
+
+<template>
+    <FamilyPage
+        family="calendar-view"
+        crumb="Date & time · Calendar view"
+        title="Calendar view"
+        lead="A read-only month, week or agenda over the caller's events. One zone decides every
+              day, one language writes every word, and the range belongs to the caller."
+    >
+        <template #variants>
+            <DemoBlock
+                title="Month"
+                note="Three rows a day; a crowded day draws two and '+n more'. A span is one bar,
+                      drawn as a piece per day so each day holds its own copy. The arrow keys walk
+                      the days, Tab walks the active day's events."
+            >
+                <Card class="p-4">
+                    <CalendarView
+                        v-model:date="monthDate"
+                        :events="benchCalendar"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                        week-numbers
+                        data-testid="calendar-month"
+                        @event-open="(event) => (opened = event.title)"
+                    />
+                </Card>
+                <p class="text-muted-foreground mt-2 text-sm">Last opened: {{ opened }}</p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Week"
+                note="The hours from 7 to 19; overlapping jobs sit side by side and the now line
+                      marks 10:40. All-day bookings are bars above the hours."
+            >
+                <Card class="p-4">
+                    <CalendarView
+                        v-model:date="weekDate"
+                        view="week"
+                        :events="benchCalendar"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                        :hours="[7, 19]"
+                    />
+                </Card>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Agenda with status badges"
+                note="No grid: a heading per day that has events and a list of buttons, each with
+                      the caller's status at its end."
+            >
+                <Card class="p-4">
+                    <CalendarView
+                        v-model:date="agendaDate"
+                        view="agenda"
+                        :events="benchCalendar"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                    >
+                        <template #event-status="{ event }">
+                            <Badge v-if="event.status" :tone="event.tone ?? 'neutral'">
+                                {{ event.status }}
+                            </Badge>
+                        </template>
+                    </CalendarView>
+                </Card>
+            </DemoBlock>
+        </template>
+
+        <template #states>
+            <DemoBlock
+                title="An empty week"
+                note="The agenda of a week with nothing booked says so, with the range in words."
+            >
+                <Card class="p-4">
+                    <CalendarView
+                        view="agenda"
+                        date="2026-12-30"
+                        :events="[]"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                    />
+                </Card>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Sunday first"
+                note='`week-start="sun"` moves the first column; without it the week
+                      starts where the language starts it.'
+            >
+                <Card class="p-4">
+                    <CalendarView
+                        date="2026-12-09"
+                        :events="benchCalendar"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                        week-start="sun"
+                    />
+                </Card>
+            </DemoBlock>
+        </template>
+
+        <template #form>
+            <DemoBlock
+                title="Beside a date field"
+                note="The field and the calendar share one date: typing a day moves the range, and
+                      Previous and Next move the field."
+            >
+                <div class="grid gap-4">
+                    <FormField v-slot="{ id }" label="Go to day" class="w-64">
+                        <DatePicker :id="id" v-model="jumpDate" data-testid="calendar-jump" />
+                    </FormField>
+                    <Card class="p-4">
+                        <CalendarView
+                            v-model:date="jumpDate"
+                            :events="benchCalendar"
+                            :now="benchNow"
+                            :time-zone="zone"
+                            locale="en-GB"
+                        />
+                    </Card>
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #usage>
+            <DemoBlock title="Usage">
+                <pre
+                    class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
+                ><code>import { CalendarView, type CalendarEvent } from '@noix-dev/brix-vue/calendar-view';
+
+&lt;CalendarView v-model:date="date" v-model:view="view" :events="events"
+    time-zone="Europe/Berlin" @range-change="load" @event-open="open" /&gt;
+
+`events` are `{ id, start, end?, title, allDay?, tone?, status? }`. `range-change` gives the
+first and last day on mount and on every change, so the caller loads only what is shown.
+It is a door: the week start comes from the date fields' calendar, so install
+`@internationalized/date` as for the date fields.</code></pre>
+            </DemoBlock>
+        </template>
+    </FamilyPage>
+</template>

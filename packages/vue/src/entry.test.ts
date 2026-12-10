@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import * as calendarView from './components/calendar-view';
 import * as chart from './components/chart';
 import * as codeEditor from './components/code-editor';
 import * as commentComposer from './components/comments/composer';
@@ -375,5 +376,34 @@ describe('the comment composer door', () => {
         const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
         expect(barrel).toMatch(/CommentMessage/);
         expect(barrel).toMatch(/CommentThread/);
+    });
+});
+
+// The calendar view carries no library of its own. It reads the week start from the date picker
+// family (`../date-picker`), which carries `@internationalized/date`, so it is a door for what it
+// imports, as the range picker is, and declares no peer the date doors have not declared.
+describe('the calendar view door', () => {
+    it('exports exactly CalendarView on its subpath', () => {
+        expect(Object.keys(calendarView)).toEqual(['CalendarView']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./calendar-view']).toBe('./src/components/calendar-view/index.ts');
+    });
+
+    it('takes the week start from the date picker family and names no library itself', () => {
+        const source = readFileSync(
+            resolve(__dirname, 'components/calendar-view/CalendarView.vue'),
+            'utf8',
+        );
+        expect(source).toMatch(/from '\.\.\/date-picker\/CalendarPanel\.vue'/);
+        expect(source).not.toMatch(/from '(?:@internationalized\/date|reka-ui)'/);
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(source).not.toMatch(/calendar-?view/i);
+        expect(Object.keys(barrel)).not.toContain('CalendarView');
     });
 });

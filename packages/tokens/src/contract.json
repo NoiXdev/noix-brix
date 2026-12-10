@@ -676,7 +676,7 @@
       "over": "--card",
       "mix": 0.5,
       "min": 4.5,
-      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card"
+      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card; calendar-view/ — the time of an event row on its 50% --muted hover ground, over a card"
     },
     {
       "text": "--destructive",
@@ -886,6 +886,30 @@
       "over": "--card",
       "min": 4.5,
       "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a success state, plain on the card"
+    },
+    {
+      "text": "--foreground",
+      "on": "--muted",
+      "over": "--card",
+      "mix": 0.5,
+      "min": 4.5,
+      "site": "calendar-view/ — an event row's title on its 50% --muted hover ground, over a card (the month's rows, the agenda's rows); 13.13 at worst, graphite dark"
+    },
+    {
+      "text": "--foreground",
+      "on": "--muted",
+      "over": "--popover",
+      "mix": 0.5,
+      "min": 4.5,
+      "site": "calendar-view/ — an event's title on its 50% --muted hover ground in a crowded day's list, over the popover; 13.13 at worst, graphite dark"
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--muted",
+      "over": "--popover",
+      "mix": 0.5,
+      "min": 4.5,
+      "site": "calendar-view/ — an event's time on its 50% --muted hover ground in a crowded day's list, over the popover; 4.53 at worst, kingfisher light"
     }
   ],
   "indicators": [
@@ -1002,7 +1026,7 @@
       "modes": {
         "dark": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 \u2014 the inset ring marking today, on the popover surface the panel sits on"
+      "site": "date-picker/CalendarPanel.vue:211 \u2014 the inset ring marking today, on the popover surface the panel sits on; calendar-view/ \u2014 the same ring on today's number in a month cell and a week column, on a card, which is the popover's colour in every theme and mode"
     },
     {
       "ink": "--brand-alt-light",
@@ -1011,7 +1035,7 @@
       "modes": {
         "light": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 \u2014 the same ring in dark mode, which takes the lighter role"
+      "site": "date-picker/CalendarPanel.vue:211 \u2014 the same ring in dark mode, which takes the lighter role; calendar-view/ \u2014 the same ring on today's number in dark mode, on a card"
     },
     {
       "ink": "--brand-alt",
@@ -1175,7 +1199,7 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker); sortable-list/SortableList.vue — the picked-up row's 2px edge on a card"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker); sortable-list/SortableList.vue — the picked-up row's 2px edge on a card; calendar-view/ — an info event's 7px dot and the week's 2px now line with its 8px dot, on a card"
     },
     {
       "ink": "--primary",
@@ -1187,13 +1211,13 @@
       "ink": "--warning",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card"
     },
     {
       "ink": "--destructive",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card"
     },
     {
       "ink": "--success",
@@ -1205,13 +1229,13 @@
       "ink": "--success",
       "against": "--card",
       "min": 3,
-      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
+      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a success event's dot, on a card"
     },
     {
       "ink": "--muted-foreground",
       "against": "--card",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card"
+      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card"
     },
     {
       "ink": "--muted-foreground",
@@ -1345,6 +1369,50 @@
       "against": "--sidebar",
       "min": 3,
       "site": "status-dot/StatusDot.vue — the active dot (the `info` tone), in the build stamp's line at the foot of a navigation column; 5.51 at worst, noix light"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--ring",
+      "min": 3,
+      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the info tone, on its 10% wash of --primary over the card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round",
+      "enforced": false,
+      "why": "The calendar's bars and blocks take the inset `--ring` on their own tone wash. Under 3:1 in noix light only, where `--ring` is not `--primary`; every other theme and mode clears it with room. It is the same palette decision as the navigation row's ring on its filled row (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here. On a piece with a title the ring is a second cue beside the active day's own ring; on a later piece of a bar, which carries no text, it is the only one.",
+      "recorded": [2.85, 9.8]
+    },
+    {
+      "ink": "--success",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--ring",
+      "min": 3,
+      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the success tone, on its 10% wash of --success over the card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round",
+      "enforced": false,
+      "why": "The calendar's bars and blocks take the inset `--ring` on their own tone wash. Under 3:1 in noix light only, where `--ring` is not `--primary`; every other theme and mode clears it with room. It is the same palette decision as the navigation row's ring on its filled row (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here. On a piece with a title the ring is a second cue beside the active day's own ring; on a later piece of a bar, which carries no text, it is the only one.",
+      "recorded": [2.86, 10.14]
+    },
+    {
+      "ink": "--warning",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--ring",
+      "min": 3,
+      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the warning tone, on its 10% wash of --warning over the card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round",
+      "enforced": false,
+      "why": "The calendar's bars and blocks take the inset `--ring` on their own tone wash. Under 3:1 in noix light only, where `--ring` is not `--primary`; every other theme and mode clears it with room. It is the same palette decision as the navigation row's ring on its filled row (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here. On a piece with a title the ring is a second cue beside the active day's own ring; on a later piece of a bar, which carries no text, it is the only one.",
+      "recorded": [2.87, 10.03]
+    },
+    {
+      "ink": "--destructive",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--ring",
+      "min": 3,
+      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the danger tone, on its 10% wash of --destructive over the card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round",
+      "enforced": false,
+      "why": "The calendar's bars and blocks take the inset `--ring` on their own tone wash. Under 3:1 in noix light only, where `--ring` is not `--primary`; every other theme and mode clears it with room. It is the same palette decision as the navigation row's ring on its filled row (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here. On a piece with a title the ring is a second cue beside the active day's own ring; on a later piece of a bar, which carries no text, it is the only one.",
+      "recorded": [2.81, 10.66]
     }
   ]
 }

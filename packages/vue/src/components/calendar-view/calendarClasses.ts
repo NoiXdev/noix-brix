@@ -1,0 +1,204 @@
+/**
+ * The calendar view's class strings, as the approved page draws them (`stage-3a-data-views.html`,
+ * "CalendarView", month B). The React package restates every string unchanged.
+ */
+import { stateToneClasses, stateToneDotClasses, customToneClasses, type StateTone } from '../badge';
+
+/** The root: the toolbar above the view. */
+export const CALENDAR_ROOT = 'flex flex-col gap-3';
+
+export const CALENDAR_TOOLBAR = 'flex flex-wrap items-center gap-2';
+
+/** The range title, a heading. */
+export const CALENDAR_TITLE = 'mx-1.5 text-base font-bold tracking-[-0.01em]';
+
+/** "Week 50" beside a week's title. */
+export const CALENDAR_TITLE_WEEK = 'text-xs text-muted-foreground tabular-nums';
+
+/** The view switch, pushed to the end of the toolbar. */
+export const CALENDAR_SWITCH = 'ms-auto';
+
+/** The box every view draws in: the card's ground and the panel edge. */
+export const CALENDAR_BOX =
+    'overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 text-xs';
+
+/** The month's columns, without and with the week-number column. */
+export const CALENDAR_COLUMNS = 'grid grid-cols-7';
+export const CALENDAR_COLUMNS_WEEKS = 'grid grid-cols-[30px_repeat(7,minmax(0,1fr))]';
+
+/** The row of weekday names. */
+export const CALENDAR_HEAD = 'border-b border-border';
+export const CALENDAR_HEAD_CELL = 'px-2 py-[7px] text-[11.5px] font-semibold text-muted-foreground';
+
+/** One week of the month. */
+export const CALENDAR_WEEK = 'min-h-[108px] border-b border-border last:border-b-0';
+
+/** The ISO week number at the start of a week. */
+export const CALENDAR_WEEK_NUMBER =
+    'px-1.5 pt-[7px] text-[10.5px] text-muted-foreground tabular-nums';
+
+/**
+ * A day cell of the month. The cells touch, so focus is the inset ring: an outset ring would land
+ * on the neighbours.
+ */
+export const CALENDAR_DAY =
+    'grid min-w-0 grid-rows-[24px_repeat(3,20px)] content-start border-s border-border px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+/** The first day of a week when no week number stands before it. */
+export const CALENDAR_DAY_FIRST = 'border-s-0';
+
+/** The day number. */
+export const CALENDAR_DAY_NUMBER =
+    'ms-0.5 inline-grid h-[22px] min-w-[22px] place-items-center justify-self-start rounded-full px-1 text-xs font-semibold tabular-nums';
+
+/** A day of another month. */
+export const CALENDAR_DAY_NUMBER_OUTSIDE = 'font-medium text-muted-foreground';
+
+/** Today: the date picker's ring, exactly its string. */
+export const CALENDAR_TODAY_RING =
+    'shadow-[inset_0_0_0_1.5px_var(--brand-alt)] dark:shadow-[inset_0_0_0_1.5px_var(--brand-alt-light)]';
+
+/** A timed event's row in a month cell and in a crowded day's list. */
+export const CALENDAR_ROW =
+    'relative my-px flex min-w-0 items-center gap-[5px] rounded px-1.5 text-start text-[11.5px] leading-[18px] whitespace-nowrap text-foreground hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+/** The 7px dot of a row; the tone's dot class follows it. */
+export const CALENDAR_DOT = 'size-[7px] shrink-0 rounded-full';
+
+/** The time of a row. */
+export const CALENDAR_TIME = 'shrink-0 text-muted-foreground tabular-nums';
+
+/** The title of a row or a bar. */
+export const CALENDAR_LABEL = 'min-w-0 flex-1 truncate';
+
+/** One day's piece of an all-day or multi-day bar; the tone's wash and ink follow it. */
+export const CALENDAR_BAR =
+    'relative my-px flex min-h-[18px] min-w-0 items-center rounded px-1.5 text-start text-[11.5px] leading-[18px] font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+/** The 3px start edge, in the tone's role, on the day the event begins. */
+export const CALENDAR_EDGE = 'border-s-3 border-s-(color:--brix-tone-edge)';
+
+/** A piece that goes on from the day before or into the day after. */
+export const CALENDAR_BAR_FROM = 'rounded-s-none';
+export const CALENDAR_BAR_ON = 'rounded-e-none';
+
+/** A piece that joins its neighbour's, across the cell's padding and the border between. */
+export const CALENDAR_BAR_JOIN_BEFORE = '-ms-[5px]';
+export const CALENDAR_BAR_JOIN_AFTER = '-me-1';
+
+/** "+2 more". */
+export const CALENDAR_MORE =
+    'relative my-px justify-self-start rounded px-1.5 text-start text-[11.5px] leading-[18px] font-semibold text-primary-on-wash underline underline-offset-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+/** A crowded day's list in its panel. */
+export const CALENDAR_MORE_PANEL = 'w-64 p-2';
+export const CALENDAR_MORE_HEADING = 'px-1.5 pb-1 text-xs font-semibold';
+export const CALENDAR_MORE_LIST = 'grid gap-0.5';
+
+/** The week: the hour column beside the seven day columns, scrolling inside the box. */
+export const CALENDAR_WEEK_SCROLL = 'flex max-h-[30rem] overflow-y-auto';
+export const CALENDAR_HOURS = 'w-[52px] shrink-0';
+export const CALENDAR_HOURS_HEAD =
+    'sticky top-0 z-10 flex items-end justify-end border-b border-border bg-card px-1.5 pb-1.5 text-[10.5px] text-muted-foreground';
+export const CALENDAR_HOUR =
+    'h-10 -translate-y-1.5 px-1.5 text-end text-[10.5px] text-muted-foreground tabular-nums';
+export const CALENDAR_WEEK_GRID = 'grid min-w-0 flex-1 grid-cols-7';
+
+/** A day column of the week, focused as a whole with the inset ring. */
+export const CALENDAR_COLUMN =
+    'relative min-w-0 border-s border-border outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+/** The weekday, the day number and the all-day row, which stay while the hours scroll. */
+export const CALENDAR_COLUMN_HEAD = 'sticky top-0 z-10 bg-card';
+export const CALENDAR_COLUMN_DAY =
+    'h-9 border-b border-border px-2 py-[7px] text-[11.5px] font-semibold text-muted-foreground truncate';
+export const CALENDAR_COLUMN_NUMBER =
+    'ms-1 inline-grid h-[22px] min-w-[22px] place-items-center rounded-full text-xs text-foreground tabular-nums';
+export const CALENDAR_ALL_DAY = 'grid content-start border-b border-border px-1 py-[3px]';
+
+/** The hours of a day column, a line every hour. */
+export const CALENDAR_HOURS_BODY =
+    'relative bg-[repeating-linear-gradient(to_bottom,transparent_0_39px,var(--border)_39px_40px)]';
+
+/** A timed block of the week; the tone's wash and ink and the start edge follow it. */
+export const CALENDAR_BLOCK =
+    'absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+export const CALENDAR_BLOCK_TITLE = 'truncate font-bold';
+export const CALENDAR_BLOCK_TIME = 'truncate tabular-nums';
+
+/** The now line, 2px of `--primary` with an 8px dot, only in the week that holds today. */
+export const CALENDAR_NOW = 'pointer-events-none absolute inset-x-0 h-0.5 bg-primary';
+export const CALENDAR_NOW_DOT = 'absolute -start-1 -top-[3px] size-2 rounded-full bg-primary';
+
+/** The agenda. */
+export const CALENDAR_AGENDA =
+    'rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 px-4 pt-1.5 pb-3.5';
+export const CALENDAR_AGENDA_DAY = 'mt-3 mb-1.5 flex items-center gap-2 text-[12.5px] font-bold';
+export const CALENDAR_AGENDA_LIST = 'grid gap-0.5';
+
+/** An agenda row: it does not touch a neighbour, so it takes the recipe's outset ring. */
+export const CALENDAR_AGENDA_ROW =
+    'grid w-full grid-cols-[96px_10px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2 py-1.5 text-start text-[13px] text-foreground hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+export const CALENDAR_AGENDA_TIME = 'text-xs text-muted-foreground tabular-nums';
+export const CALENDAR_AGENDA_DOT = 'size-2 rounded-full';
+
+/** The polite line that repeats the title when the range changes. */
+export const CALENDAR_STATUS = 'sr-only';
+
+/** The role a tone's start edge and now dot are drawn in. */
+const EDGE_ROLE: Record<StateTone, string> = {
+    neutral: 'var(--muted-foreground)',
+    info: 'var(--primary)',
+    success: 'var(--success)',
+    warning: 'var(--warning)',
+    danger: 'var(--destructive)',
+};
+
+/** A caller's tone as the calendar draws it: a state tone or the badge's consumer pair. */
+export type CalendarTone = StateTone | { wash: string; ink: string };
+
+const ROLE = /^--[\w-]+$/;
+
+/** The wash and ink, the dot and the edge of an event's tone; `neutral` when none is usable. */
+export function toneParts(tone: CalendarTone | undefined): {
+    name: string;
+    wash: string;
+    dot: string;
+    style: Record<string, string>;
+} {
+    if (
+        typeof tone === 'object' &&
+        tone !== null &&
+        typeof tone.wash === 'string' &&
+        typeof tone.ink === 'string' &&
+        ROLE.test(tone.wash) &&
+        ROLE.test(tone.ink)
+    ) {
+        return {
+            name: 'custom',
+            wash: customToneClasses.tone,
+            dot: customToneClasses.dot,
+            style: {
+                '--brix-tone-wash': `var(${tone.wash})`,
+                '--brix-tone-ink': `var(${tone.ink})`,
+                '--brix-tone-edge': `var(${tone.wash})`,
+            },
+        };
+    }
+    if (typeof tone === 'string' && Object.hasOwn(stateToneClasses, tone)) return stateParts(tone);
+    return stateParts('neutral');
+}
+
+function stateParts(name: StateTone): {
+    name: string;
+    wash: string;
+    dot: string;
+    style: Record<string, string>;
+} {
+    return {
+        name,
+        wash: stateToneClasses[name],
+        dot: stateToneDotClasses[name],
+        style: { '--brix-tone-edge': EDGE_ROLE[name] },
+    };
+}

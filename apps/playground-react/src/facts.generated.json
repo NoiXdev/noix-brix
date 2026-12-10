@@ -99,6 +99,18 @@
     "source": "brix",
     "tests": 1
   },
+  "calendar-view": {
+    "composes": {
+      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 5,
+    "fixed": 0,
+    "lines": 1691,
+    "roles": 40,
+    "source": "brix",
+    "tests": 1
+  },
   "callout": {
     "composes": {
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2226, "roles": 0, "tests": 1 }

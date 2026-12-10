@@ -100,6 +100,7 @@ import SettingsRow from './components/settings/SettingsRow.vue';
 import PageHeader from './components/page-header/PageHeader.vue';
 import DetailLayout from './components/detail-layout/DetailLayout.vue';
 import SectionNav from './components/section-nav/SectionNav.vue';
+import CalendarView from './components/calendar-view/CalendarView.vue';
 import ColourPicker from './components/colour-picker/ColourPicker.vue';
 import IconPicker from './components/icon-picker/IconPicker.vue';
 import NotificationList from './components/notification-list/NotificationList.vue';
@@ -1972,6 +1973,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
         "The page form's root has no listener of its own. The overlay's hold (core's blockDocument) listens on window, and on the layer only after the consumer's listeners are bound.",
     'build-stamp': 'One paragraph with no listener.',
     button: 'A bare primitive element: no listener of its own, unless it is busy (GUARD_FIRST).',
+    'calendar-view':
+        "The root is a bare div: a consumer listener lands there alone. The grid's keydown, the day cells' focus and the event buttons' click and keydown are on internal elements no consumer listener reaches.",
     card: 'A bare div: no listener of its own, in the card or its parts.',
     containers: 'Box and Section are bare divs: no listener of their own.',
     'description-list':
@@ -2198,6 +2201,15 @@ describe('where a part has no own handler', () => {
         },
         'save-bar': { bar: () => h(SaveBar, { state: 'dirty', ...onAll(NO_OWN_EVENTS) }) },
         session: { idle: () => h(IdleTimer, { remainingMs: 1000, ...onAll(NO_OWN_EVENTS) }) },
+        'calendar-view': {
+            month: () =>
+                h(CalendarView, {
+                    events: [{ id: 1, title: 'Wheel build', start: '2026-12-09T11:30:00Z' }],
+                    date: '2026-12-09',
+                    timeZone: 'UTC',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
         'segmented-bar': {
             bar: () =>
                 h(SegmentedBar, {
@@ -2497,6 +2509,7 @@ describe('the families', () => {
             'blocking-screen',
             'build-stamp',
             'button',
+            'calendar-view',
             'card',
             'containers',
             'description-list',

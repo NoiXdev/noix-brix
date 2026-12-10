@@ -4320,3 +4320,56 @@ for six cases, by the SHA-256 and length of each case's HTML taken from the base
 for four (`rows`, the shut and the open popover, and the open `portal`, read from the whole body)
 by file snapshots generated from those sources, a tag to a line, so a failure prints a diff
 (`packages/*/snapshots/appearance-picker/`, outside the tarball).
+
+## CalendarView (`stage-3a-data-views.html`, "CalendarView")
+
+Shipped as a door in both packages, `@noix-dev/brix-vue/calendar-view` and
+`@noix-dev/brix-react/calendar-view` (owner decision O12): it reads the week-start rule from the
+date picker's calendar, which carries the date libraries, and declares no peer of its own. A
+read-only month grid, week of hours or agenda of the caller's events; the caller owns the range
+(`view`, `date`, the range event on mount and on every change). Core gains `calendarView.ts`: the
+grid maths (rows, bars, lanes, week columns, the agenda's days) and the text helpers, every day
+decided in one zone. Twenty labels (`calendarView…`), in English and German, three of them from
+the fix wave (a span's days, "continued", the name of "+n more"). Three contract pairs, the 50%
+`--muted` wash of a hovered row under its title over a card and a popover and under its time over a
+popover, and four recorded indicators from the fix wave, the inset ring on a bar's tone wash
+(2.81 to 2.87 in noix light); the other inks and indicators were entries already and their sites
+name the family.
+
+**Where it departs from the mockup.**
+
+- **A bar is drawn as one piece per day cell**, joined by negative margins, not one element over
+  the week. Each day of the grid then holds its own focusable copy, which is what a `gridcell`
+  owning its content and a Tab order that walks only the active day's events need. The title is
+  drawn once per week row, on the first piece, and runs on across the pieces it joins as the page
+  draws it (the fix wave): the later pieces are not positioned and carry no text, so the lead
+  piece's title paints over their washes; each keeps its own name, with "continued" after the
+  event's first day. The run-on width is computed from the cell's padding, not seen in a browser.
+  In the week's all-day row the column heads are sticky layers with the card's ground, so there
+  the run-on title is drawn in one layer after the seven columns, on the heads' own `z-10`, placed
+  by the same arithmetic and cut with an ellipsis at the bar's end; that is unseen as well. A
+  title takes no pointer events, so a press on a later piece is that piece's and makes its day
+  active.
+- **The start edge is a 3px start border with the padding given back** (`ps-[3px]`), where the
+  page draws an inset shadow; the text stands where the page puts it.
+- **A timed event that crosses midnight and is shorter than 24 hours is two blocks in the week**,
+  split at midnight and each named with the event's real start and end, and one item on its first
+  day in the month (the fix wave, reversing the stream's bar). One that began before the visible
+  range shows its part in range in all three views: the week its second block, the month and the
+  agenda one item on the range's first day (the second fix wave). Twenty-four hours or longer is a
+  bar. An event with no end, or with an end not after its start, lasts 30 minutes for layout and
+  prints its start alone; a date-only start is an all-day event, and an all-day event's instant end
+  is exclusive like any other.
+- **The first hour label is not raised into the head**, as the page has it; the others sit on
+  their line.
+- **The week's now line has no layer of its own**; only the sticky heads take `z-10`.
+- **Today's agenda badge is the neutral tone** (the spec), where the mockup draws it in info.
+- **The empty agenda takes the empty state's own glyph**, not the mockup's calendar glyph.
+- **The agenda's range is the week** of `date`.
+- **The week view's grid row is an element with `display: contents`**, so the seven columns stay
+  children of the grid's layout while the ARIA row holds them.
+- **The week starts where the date fields start it** (`weekStart`, else the date defaults', else
+  Monday), so one page has one week start (the fix wave, reversing the stream's language week);
+  `'locale'` gives the language's week.
+- **Every date is Gregorian and in the language's digits**, headings and day numbers alike.
+- **The week does not scroll itself to the first event or to now** on open; it opens at `hours[0]`.

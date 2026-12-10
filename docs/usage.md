@@ -17,11 +17,13 @@ calendar needs a third-party library. Import each from its own path:
 import { DatePicker } from '@noix-dev/brix-vue/date-picker';
 import { DateRangePicker } from '@noix-dev/brix-vue/date-range-picker';
 import { DateTimePicker } from '@noix-dev/brix-vue/date-time-picker';
+// The calendar view reads its week start from the date fields' calendar, so it is a door too.
+import { CalendarView } from '@noix-dev/brix-vue/calendar-view';
 ```
 
 `@internationalized/date` is an optional peer dependency of `@noix-dev/brix-vue`. If you
-render one of the three date fields, install it yourself
-(`pnpm add @internationalized/date`): the three subpaths rely on you declaring it.
+render one of the three date fields or the calendar view, install it yourself
+(`pnpm add @internationalized/date`): those subpaths rely on you declaring it.
 No other module of `@noix-dev/brix-vue` imports it. It is nonetheless present in your
 dependency tree when you declare nothing, transitively through `reka-ui`, which the
 rest of the components use, so do not read "optional" as "absent".
@@ -162,10 +164,12 @@ third-party calendar library:
 import { DatePicker, UntilDatePicker } from '@noix-dev/brix-react/date-picker';
 import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
 import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
+// The calendar view reads its week start from the date fields' calendar, so it is a door too.
+import { CalendarView } from '@noix-dev/brix-react/calendar-view';
 ```
 
 `react-aria` (`^3.54.0`), `react-stately` (`^3.52.0`) and `@internationalized/date` (`^3.12.4`)
-are optional peer dependencies of `@noix-dev/brix-react`. If you render a date field, install them
+are optional peer dependencies of `@noix-dev/brix-react`. If you render a date field or the calendar view, install them
 yourself. Nothing in the root barrel imports the paths or the libraries, so an application that
 never imports them installs and builds without them. The date fields take the same props as the Vue
 ones (`locale`, `format`, `weekStart`, and on the date and time field its zone, model and bounds)

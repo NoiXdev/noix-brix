@@ -1,0 +1,88 @@
+/** One booking, in the shape both packages' `CalendarEvent` takes. */
+interface BenchEvent {
+    id: string;
+    title: string;
+    start: string;
+    end?: string;
+    allDay?: boolean;
+    tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+    status?: string;
+}
+
+/** The instant the pages call now: Wednesday 9 December 2026, 10:40 in Berlin. */
+export const benchNow = '2026-12-09T10:40:00+01:00';
+
+/** The workshop's December: services, wheel builds, pick-ups and a bench out of use. */
+export const benchCalendar: BenchEvent[] = [
+    {
+        id: 'svc-mara',
+        title: 'Service, Mara Linden',
+        start: '2026-12-08T09:00:00+01:00',
+        end: '2026-12-08T10:30:00+01:00',
+        tone: 'success',
+        status: 'Done',
+    },
+    {
+        id: 'svc-jan',
+        title: 'Service, Jan Vogt',
+        start: '2026-12-09T08:30:00+01:00',
+        end: '2026-12-09T09:30:00+01:00',
+        tone: 'success',
+        status: 'Done',
+    },
+    {
+        id: 'wheel',
+        title: 'Wheel build #1042',
+        start: '2026-12-09T11:30:00+01:00',
+        end: '2026-12-09T13:00:00+01:00',
+        tone: 'info',
+        status: 'On the bench',
+    },
+    {
+        id: 'fitting',
+        title: 'Fitting, Ida Roth',
+        start: '2026-12-09T12:00:00+01:00',
+        end: '2026-12-09T13:30:00+01:00',
+    },
+    { id: 'pick-1042', title: 'Pick-up #1042', start: '2026-12-09T16:30:00+01:00' },
+    {
+        id: 'brakes',
+        title: 'Brake bleed #1045',
+        start: '2026-12-10T10:00:00+01:00',
+        end: '2026-12-10T11:00:00+01:00',
+        tone: 'warning',
+        status: 'Waiting for parts',
+    },
+    { id: 'supplier', title: 'Supplier visit', start: '2026-12-11', allDay: true, tone: 'info' },
+    {
+        id: 'bench-2',
+        title: 'Bench 2 out of use',
+        start: '2026-12-12',
+        end: '2026-12-15',
+        allDay: true,
+        tone: 'warning',
+    },
+    {
+        id: 'frame',
+        title: 'Frame check #1047',
+        start: '2026-12-14T14:00:00+01:00',
+        end: '2026-12-14T15:00:00+01:00',
+        tone: 'danger',
+        status: 'Crack found',
+    },
+    {
+        id: 'svc-ola',
+        title: 'Service, Ola Berg',
+        start: '2026-12-16T09:00:00+01:00',
+        end: '2026-12-16T10:00:00+01:00',
+    },
+    { id: 'stock', title: 'Stock count', start: '2026-12-21', allDay: true, tone: 'neutral' },
+    {
+        id: 'closed',
+        title: 'Workshop closed',
+        start: '2026-12-24',
+        end: '2026-12-27',
+        allDay: true,
+        tone: 'neutral',
+    },
+];

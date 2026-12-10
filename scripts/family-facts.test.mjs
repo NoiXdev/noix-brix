@@ -52,6 +52,7 @@ describe('familyFacts, over the real tree', () => {
             'breadcrumbs',
             'build-stamp',
             'button',
+            'calendar-view',
             'callout',
             'card',
             'change-diff',

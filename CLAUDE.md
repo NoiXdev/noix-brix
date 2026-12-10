@@ -103,8 +103,8 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **75**
-`pairs`, ink on a ground at 4.5:1, **58** `indicators`, a shape against what surrounds
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **78**
+`pairs`, ink on a ground at 4.5:1, **62** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -505,12 +505,32 @@ named as a site of the `syntax` entry, and the hint's line and the list's positi
 entry.
 
 **Three pairs arrived with the stat tile's toned value**, the seventy-third to the
-seventy-fifth and last of `pairs`: the value of a tile with `valueTone`, plain on `--card`, in `--warning-on-wash`
+seventy-fifth of `pairs`: the value of a tile with `valueTone`, plain on `--card`, in `--warning-on-wash`
 (7.96 10.74 7.96 10.03 7.96 10.28 in house order), `--destructive-on-wash` (5.51 6.24 6.57 5.83 5.69
 6.86, kingfisher light the thinnest) and `--success-on-wash` (7.68 11.76 7.68 10.98 7.68 11.26), all
 enforced at 4.5:1. The info tone's value is the retry link's entry and the neutral tone's muted value
 the tile's label entry, whose sites name it. The badge stays beside the value and carries the word.
 Figures are the gate's own, pair path, in all three themes and both dark preludes.
+
+**Three pairs arrived with the calendar view**, the seventy-sixth to the seventy-eighth and last of
+`pairs`, all on the 50% `--muted` wash a hovered event row takes: `--foreground`, the row's title,
+over a card and over a popover (the "+n more" panel), 18.96 15.79 17.07 13.13 16.72 13.55 in house
+order on both, graphite dark the thinnest; and `--muted-foreground`, the row's time, over a popover,
+4.53 6.36 5.37 6.70 5.33 7.07, kingfisher light with 0.03 of headroom. The time over a card is the
+table row's entry, the forty-ninth, whose site names the calendar too, as do the date picker's
+today ring, the stepper's `--primary` against a card (the info dot and the now line) and the
+state lines' dots. A bar's start edge, the tone role against the bar's own wash, has no spelling
+(an indicator's ground is a bare role) and is in `docs/residuals.md`.
+
+**Four indicators arrived with the calendar's fix wave**, the fifty-ninth to the sixty-second and last
+of `indicators`: the inset `--ring` of a bar or an hour block on its own 10% tone wash over a card,
+info, success, warning and danger, recorded and not enforced. They are spelled the other way round
+(the wash as the ink with `alpha` and `over`, the ring as the ground), because a ground is a bare
+role and a ratio reads the same either way. In house order the info entry reads 7.89 9.80 8.21 5.50
+2.85 6.36, and the four floors are 2.85, 2.86, 2.87 and 2.81, all **noix light**, under 3:1 there and
+nowhere else; they travel with the navigation-ring decision below. The same ring against the bare
+card (3.28), the neutral bar's `--muted` (3.01) and a hovered row's 50% `--muted` wash (3.15) clears
+3:1 by hand and is no entry. Figures are the gate's own, indicator path.
 
 #### Six pairings this system draws that nothing measures
 
@@ -680,7 +700,7 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 75 pairings
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 78 pairings
 over twenty inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
@@ -690,12 +710,12 @@ change diff's Show more button sit, plain on the page, where that button also si
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
 `--card-foreground` once, the stat tile's value on `--card`, `--primary-foreground`, `--warning-foreground`, `--success-on-wash` four times, over the page, over a card and over a popover and plain on a card, `--success-foreground`,
-`--muted-foreground`, whose eleven entries are the idle chip's resting ink over a sidebar,
+`--muted-foreground`, whose twelve entries are the idle chip's resting ink over a sidebar,
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
 card, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
-row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card, `--foreground` nine times, on `--muted`, on `--background`, on a card, on `--accent`, the paused
-chip's time and the copy field's value on the same two 40% washes, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, and a rich editor's selected table cell on a 10% `--primary` wash over the page, `--code-foreground` seven times, on
+row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card, and a hovered calendar row's time on a 50% wash over a popover, `--foreground` eleven times, on `--muted`, on `--background`, on a card, on `--accent`, the paused
+chip's time and the copy field's value on the same two 40% washes, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, a rich editor's selected table cell on a 10% `--primary` wash over the page, and a hovered calendar row's title on a 50% wash over a card and over a popover, `--code-foreground` seven times, on
 `--code-surface`, on a 10% wash of `--destructive` and of `--success` over it, where a diff
 marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
 a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and the current one, and on a 10% wash of itself, where the code editor's Tab hint draws a key chip,
@@ -704,7 +724,7 @@ latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`
 `--primary` four times, a link on the page and on a card, and the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, `--popover-foreground` once, the overlay's
 title on its `--popover` panel,
 `--destructive` five times, over the page, a card, a popover, the column and a board's tray, and
-`--destructive-on-wash`, which carries seven of the 75: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries seven of the 78: the resting wash over the page, over a card and over a
 popover, the hover wash over the page and over a card, an 8% wash over a card, and plain on a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -789,7 +809,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 75 entries and a gate that is
+Knowing this is the difference between a gate with 78 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -874,19 +894,21 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and eleven sites draw
-it** (re-derived on 2026-12-10, from the grep below; this paragraph said eight and had missed three,
-the board's card, the line chart's readout and the file upload's row, and six and seven before
-that): `card/Card.vue`, `appearance-picker/AppearancePicker.vue`, `select/SelectContent.vue`,
+**`--foreground/10` is the edge of every panel and card in the catalogue, and twelve sites draw
+it** (re-derived on 2026-12-10, from the grep below; this paragraph said eleven and had missed the
+calendar view, and eight, seven and six before that): `card/Card.vue`,
+`appearance-picker/AppearancePicker.vue`, `select/SelectContent.vue`,
 `dialog/DialogSurface.vue`, `menu/menuClasses.ts`, `date-picker/DateField.vue`, the small-screen
 sheet, which is a `--popover` panel like the Dialog's and so reads on the same pair,
 `stat-tile/StatTile.vue`, the tile's card, which is a card's edge like `Card`'s,
 `blocking-screen/BlockingScreen.vue`, the overlay's panel, which is the dialog's panel look over a
 darker scrim (that ground is not one of the two rows), `board/boardClasses.ts`, a board card,
-`chart/LineChart.vue`, the crosshair readout, a `--popover` panel, and `file-upload/readout.ts`,
-the stored file's row, a card. `grep -rn 'ring-foreground/10' packages/vue/src` is the whole list;
-it prints three more lines, a comment in `menuClasses.ts` and an assertion each in
-`dialog/Dialog.test.ts` and `blocking-screen/BlockingScreen.test.ts`. It
+`chart/LineChart.vue`, the crosshair readout, a `--popover` panel, `file-upload/readout.ts`,
+the stored file's row, a card, and `calendar-view/calendarClasses.ts`, the grid's box and the
+agenda's, two declarations that are a card's edge. `grep -rn 'ring-foreground/10' packages/vue/src`
+is the whole list; it prints fourteen more lines, a comment in `menuClasses.ts`, an assertion each
+in `dialog/Dialog.test.ts` and `blocking-screen/BlockingScreen.test.ts`, and eleven snapshot lines
+in `stat-tile/StatTile.test.ts`. It
 has **two** rows because it is a `ring-1`, which Tailwind paints as a box-shadow _outside_ the
 border box: the translucent ink therefore composites over whatever is behind the panel rather
 than over the panel, and is then read on both of its sides. In light mode `--background`,
@@ -1079,7 +1101,7 @@ an accent set all change the same utility at runtime.
 
 It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
-nine — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
+ten — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
 from the number written here before, because it was stale by three the first time anyone checked.
 `DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix-dev/brix-vue/date-picker`,
 `@noix-dev/brix-vue/date-range-picker` and `@noix-dev/brix-vue/date-time-picker`, and carry
@@ -1101,7 +1123,10 @@ its presets load with `import()` only for their prop (`@tiptap/extension-mention
 `@tiptap/suggestion`, `@tiptap/extension-table`, `@tiptap/extension-image` and `@tiptap/pm`), so an
 editor given no preset builds without them (the proof's plain editor applications). Proven, not argued:
 exporting it from `src/index.ts` on purpose reddens `pnpm proof` (measured 2026-12-02).
-`CommentMessage` and `CommentThread`, its siblings, reach no library and are in the barrel. ADR 0014 decides this and its
+`CommentMessage` and `CommentThread`, its siblings, reach no library and are in the barrel.
+`CalendarView` ships as `@noix-dev/brix-vue/calendar-view` and is a door of the same kind: it
+imports the week-start rule from `date-picker/CalendarPanel.vue`, which carries the date library,
+and declares no peer of its own. ADR 0014 decides this and its
 "Measured afterwards" note records what the split does and does not buy: `reka-ui` depends on the
 library directly, so it is in every consumer's tree, and a barrel that reached it would still
 build (the package manager links it beside `@noix-dev/brix-vue`). What the split gives is the declared
@@ -1126,7 +1151,8 @@ once listed here as planned — `rich-editor`, `code-editor`, `chart` — have a
 **The React package takes the same doors under the same names** (ADR 0014's two amendments of
 2026-12-08 and its amendment of 2026-12-09), and which of its families are doors is read from
 `packages/react/package.json`'s `exports` map, never from a count written here. Today that map
-names `image-crop-dialog` and `image-upload` (`cropperjs`, `^2.3.1`), `chart` (`chart.js`,
+names `calendar-view` (a door for the date libraries it reaches through `../date-picker`),
+`image-crop-dialog` and `image-upload` (`cropperjs`, `^2.3.1`), `chart` (`chart.js`,
 `^4.6.1`), `code-editor` (`codemirror`, `@codemirror/state`, `@codemirror/view`,
 `@codemirror/language` and `@lezer/highlight`, and `@codemirror/lint`, `^6.9.8`, which the
 diagnostics load with `import()` only when they are given), `rich-editor` (`@tiptap/core`, `@tiptap/starter-kit`
@@ -1137,7 +1163,8 @@ and `@internationalized/date`, `^3.12.4`; ADR 0026), every library declared in t
 places as in the Vue package and, where the Vue package declares it too, at the same range. Two of
 them carry no library of their own and are doors for what they import: `ImageUpload` imports the
 crop dialog, and `CommentComposer` imports the rich editor; the range and the date-and-time picker
-reach their libraries only through `../date-picker`, as in Vue. The React families drive their
+reach their libraries only through `../date-picker`, as in Vue, and so does `calendar-view`, which
+takes only the calendar's week-start rule and the private date defaults from there. The React families drive their
 libraries with no wrapping package, so nothing stands for `vue-chartjs` and `@tiptap/core` is
 declared where the Vue package declares `@tiptap/vue-3`; and the date doors declare `react-aria`
 and `react-stately`, which the Vue ones do not, because the React calendar is React Aria's where
@@ -1302,16 +1329,17 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Nine kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **thirty-four declarations**, out of
-the **sixty-one** lines that grep prints. One more is a declaration but not of a focus ring: the
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Ten kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **forty declarations**, out of
+the **sixty-nine** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other twenty-six are not declarations:
-twenty-four assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other twenty-eight are not declarations:
+twenty-six assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, and `DiffView`, two in `JsonViewer`'s, two in `TimePicker`'s, an assertion and
-an inline snapshot, three in `DataTable`'s and seven in its
-tree suite's, `DataTable.tree.test.ts`, where the pinned flat tables' snapshots carry the row ring)
+an inline snapshot, three in `DataTable`'s, seven in its
+tree suite's, `DataTable.tree.test.ts`, where the pinned flat tables' snapshots carry the row ring,
+and two in `CalendarView`'s)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
@@ -1432,16 +1460,26 @@ tailwind-merge). Both sit on every line of a region that scrolls on both axes, s
 would clip at its edges, and both draw the code ink, which the code-surface ring indicator
 measures; `--ring` reads under 3:1 against the surface in two light themes.
 
+**The tenth kind is six declarations in one family**: the calendar view's day cell, week column,
+event row, bar, hour block and "+n more" button (`calendar-view/calendarClasses.ts`). The month
+and the week are one `grid` whose cells sit edge to edge with a 1px rule between them and whose
+events fill a cell's width, so an outset ring and its gap would land on the next cell, and the
+week scrolls on its block axis, which clips the inline one too. The ink is `--ring` over the
+cell's or the row's own ground: the card, the 50% `--muted` wash of a hovered row, or a bar's 10%
+tone wash. **Only the tone washes are entries** (four recorded indicators, 2.81 to 2.87 at worst,
+noix light, in the owner's ring bundle); the card (3.28) and the hovered row's wash (3.15) are
+measured by hand and no entry names them. The agenda is no grid: its rows take the outset recipe.
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **sixty-six** lines: **thirty-four**
+`grep -rn ring-inset packages/react/src` prints **seventy-four** lines: **forty**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
-kind's five, the third kind's fourteen, one each of the fourth to the eighth, and the ninth's
-two), the board tray's over-limit edge, which is not a focus ring, **three**
+kind's five, the third kind's fourteen, one each of the fourth to the eighth, the ninth's
+two and the tenth's six), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **twenty-eight** lines in the suites, three of them in
-`DataTable.tree.test.tsx`. The counts above are the
+docblock in `AutoFillDialog.tsx`) and **thirty** lines in the suites, three of them in
+`DataTable.tree.test.tsx` and two in `CalendarView.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot

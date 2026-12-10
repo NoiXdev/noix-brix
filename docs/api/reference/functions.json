@@ -1391,6 +1391,122 @@
         "types": ["Build"]
       },
       {
+        "id": "calendar-view",
+        "title": "Calendar view",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "addDays",
+            "kind": "function",
+            "signature": "(day: string, n: number) => string",
+            "value": null,
+            "description": "`day` moved by `n` days, on the calendar (never 23 or 25 hours)."
+          },
+          {
+            "name": "calendarAgenda",
+            "kind": "function",
+            "signature": "<E extends CalendarEventLike>(date: string, weekStart: number, events: readonly E[], timeZone?: string) => { day: string; events: E[]; }[]",
+            "value": null,
+            "description": "The agenda of `date`'s week: each day that has events, with its events (all-day and multi-day ones first, on every day they cover, then the timed ones in start order). Days without events are left out."
+          },
+          {
+            "name": "calendarEventName",
+            "kind": "function",
+            "signature": "(event: CalendarEventLike & { title: string; status?: string; }, text: CalendarText, allDay: string) => string",
+            "value": null,
+            "description": "An event's accessible name: its start time (the all-day word for an all-day event), its title and the caller's status, joined with \", \" and the status left out when there is none."
+          },
+          {
+            "name": "calendarEventTime",
+            "kind": "function",
+            "signature": "(event: CalendarEventLike, text: CalendarText, allDay: string) => string",
+            "value": null,
+            "description": "An event's time as the week and the agenda print it: the all-day word, its start and end (\"09:00–10:30\"), or its start alone when it has no end or its end is not after its start."
+          },
+          {
+            "name": "calendarIsAllDay",
+            "kind": "function",
+            "signature": "(event: CalendarEventLike) => boolean",
+            "value": null,
+            "description": "Whether an event is drawn as all-day: it says so, or its start is a plain day."
+          },
+          {
+            "name": "calendarLocale",
+            "kind": "function",
+            "signature": "(given?: string) => string",
+            "value": null,
+            "description": "The language the calendar writes in: `given` (the caller's prop, a default, or the document's `lang`, in that order, which the component reads) when `Intl` accepts it, else the runtime's own default language. One rule for headings, weekday names and times."
+          },
+          {
+            "name": "calendarMonth",
+            "kind": "function",
+            "signature": "<E extends CalendarEventLike>(date: string, weekStart: number, events: readonly E[], timeZone?: string, rows?: number) => MonthWeek<E>[]",
+            "value": null,
+            "description": "The month view of `date`: the weeks that cover its month, from `weekStart` (0 is Sunday). Per week, the bars of all-day and multi-day events in lanes (an event across weeks is a bar in each, with `continuesBefore` and `continuesAfter`), and per day its timed events in start order (equal starts in the order given) and what fits `rows` rows: when the day holds more, the last row is left for \"+n more\". A timed event that ends on a later day than it begins is a bar."
+          },
+          {
+            "name": "calendarRange",
+            "kind": "function",
+            "signature": "(view: CalendarViewKind, date: string, weekStart: number) => { start: string; end: string; }",
+            "value": null,
+            "description": "The first and last day a view shows for `date`: the weeks that cover its month, or its week from `weekStart` (0 is Sunday) for the week and the agenda."
+          },
+          {
+            "name": "calendarStep",
+            "kind": "function",
+            "signature": "(view: CalendarViewKind, date: string, n: number) => string",
+            "value": null,
+            "description": "The `date` `n` ranges away: the same day `n` months on for the month view (the month's last day when it has fewer), `n` weeks on for the week and the agenda."
+          },
+          {
+            "name": "calendarText",
+            "kind": "function",
+            "signature": "(locale: string, timeZone?: string) => CalendarText",
+            "value": null,
+            "description": "The words of `locale` for days and times. Days are written in UTC (they are calendar days), and times in `timeZone`, the runtime's own when none is given or `Intl` refuses it."
+          },
+          {
+            "name": "calendarWeek",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The week view of `date`: its seven days from `weekStart`, the all-day row (bars, the lanes they take, and each day's pieces) and the timed blocks. A block is placed by the minutes its zone's wall clock shows; blocks that overlap, directly or through one another, share their group's width in equal columns, each taking the first column free at its start (no cascade)."
+          },
+          {
+            "name": "isoWeek",
+            "kind": "function",
+            "signature": "(day: string) => number",
+            "value": null,
+            "description": "The ISO 8601 week number of `day`: weeks start on Monday and week 1 holds a Thursday."
+          },
+          {
+            "name": "zonedDay",
+            "kind": "function",
+            "signature": "(instant: string | number, timeZone?: string) => string",
+            "value": null,
+            "description": "The day ('YYYY-MM-DD') an instant falls on in `timeZone`, the runtime's own zone when none is given or `Intl` refuses it. A plain day is returned as it is, whatever the zone. `''` for an instant `Date` cannot read."
+          },
+          {
+            "name": "zonedMinutes",
+            "kind": "function",
+            "signature": "(instant: string | number, timeZone?: string) => number",
+            "value": null,
+            "description": "The minutes after midnight that `timeZone`'s wall clock shows at an instant (the runtime's own zone when none is given). On the day the clocks go back, two instants an hour apart can show the same minutes. `NaN` for an instant `Date` cannot read."
+          }
+        ],
+        "types": [
+          "CalendarBar",
+          "CalendarDay",
+          "CalendarDayRow",
+          "CalendarEventLike",
+          "CalendarText",
+          "CalendarTimedBlock",
+          "CalendarViewKind",
+          "MonthWeek"
+        ]
+      },
+      {
         "id": "clipboard",
         "title": "Clipboard",
         "family": null,
