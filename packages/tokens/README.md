@@ -45,10 +45,16 @@ and `data-brix-page-density` for pages, both on the root element, where the valu
 
 The touch size is neither: `data-brix-control-size="touch"` is an application's setting for a
 screen used by finger, on the root or on a subtree, and `normal` sets no attribute either. It
-gives every control the stylesheet reaches a hit target of at least 48 x 48 CSS pixels and 18px
-type (ADR 0027 in the repository). Each size is a minimum, so a larger control stays larger, and
-beside a page density the touch size keeps its sizes: density then changes only the spacing
-between things.
+gives the controls the stylesheet reaches 18px type and, for buttons, fields, option rows, chips
+and tabs, a hit target of at least 48 x 48 CSS pixels (ADR 0027 in the repository). Seven parts it
+reaches stay under 48 by the approved scale: a chip's remove button (32 x 32), the checkbox
+(28 x 28) and a bare switch (56 x 32), whose 48px target is the label row beside them, a segmented
+choice's option (44 high in a 50px track), a date field's two icon buttons and the combobox's
+clear button (48 x 46), and the search select's clear button (16 wide, under 24px, a known defect).
+The header of `src/control-size.css` and `tests/control-size-targets.test.ts` list them with their
+figures. Every size is a minimum, so a larger control stays larger, except three exact ones: the
+switch (56 x 32), its thumb (28px) and a radio circle (28px). Beside a page density the touch size
+keeps its sizes: density then changes only the spacing between things.
 
 A theme names a font family in `--font-sans` and nothing fetches it. For the
 shortcut, `@import '@noix-dev/brix-tokens/fonts.css'` fetches the family the shipped

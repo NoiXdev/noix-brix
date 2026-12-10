@@ -444,7 +444,7 @@ and the unknown state's ring are the navigation's rail-dot entries, the forty-fi
 forty-third, whose sites name the family. In house order the fine dot (`--success`)
 reads 5.25 9.32 5.16 8.71 5.22 8.93, the slow one (`--warning`) 4.81 9.61 4.72 8.98 4.78 9.21, the
 down one (`--destructive`) 4.70 6.24 6.18 5.83 5.42 6.86, the unknown state's hollow ring
-(`--muted-foreground`) 4.53 6.91 5.26 7.20 5.28 7.61 and the active dot (`--primary`) 8.95 12.11
+(`--muted-foreground`) 4.54 6.93 5.26 7.20 5.28 7.61 and the active dot (`--primary`) 8.95 12.11
 9.07 6.46 5.51 7.51. On the page and a card the same five were entries already, and their sites
 name the family. The words carry the state; the dot is the second cue, and the ring's shape the
 third for the unknown state.

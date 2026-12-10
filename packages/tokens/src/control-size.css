@@ -18,8 +18,14 @@
    (`h-8`, `text-sm`, `px-2.5` …), the utilities layer outranks every layer a rule
    here could sit in, and only an unlayered rule beats them, without `!important`.
    No `!important` is used. Every target's size is a minimum, so a larger control
-   stays larger. Beside a page density, touch wins the size: density keeps only the
-   spacing between things (the last block below, and ADR 0027).
+   stays larger, except three exact sizes: the switch (56 x 32) and its thumb (28px),
+   whose travel is computed from them, and a radio circle (28px). Not every reached part
+   is 48 x 48: a chip's remove button (32), the checkbox (28), a bare switch (32 high),
+   a segmented option (44 high), a date field's icon buttons and the combobox's clear
+   button (46 high) and the search select's clear button (16 wide) stay under it, each
+   in `tests/control-size-targets.test.ts`'s `UNDER` with its figure. Beside a page
+   density, touch wins the size: density keeps only the spacing between things (the
+   last block below, and ADR 0027).
 
    Every rule addresses a part by its `data-slot`, or by a structural step from a slot
    where the part has none: `> div` and `> div > input|button` for the date fields' box,
