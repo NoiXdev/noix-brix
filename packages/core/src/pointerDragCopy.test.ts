@@ -164,6 +164,20 @@ describe('dragCopyOf', () => {
         expect(video.querySelector('track')).toBeNull();
     });
 
+    it('copies a prefixed attribute a framework set without a namespace', () => {
+        // A framework writes `xmlns:xlink` and `xml:space` on an icon with `setAttribute`, which
+        // leaves them in no namespace; set again by namespace, such a name throws.
+        const source = document.createElement('div');
+        source.innerHTML = '<svg viewBox="0 0 4 4"><path d="M0 0h4"></path></svg>';
+        const icon = source.querySelector('svg')!;
+        icon.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+        icon.setAttribute('xml:space', 'preserve');
+        const copy = dragCopyOf(source).querySelector('svg')!;
+        expect(copy.getAttribute('xmlns:xlink')).toBe('http://www.w3.org/1999/xlink');
+        expect(copy.getAttribute('xml:space')).toBe('preserve');
+        expect(copy.getAttribute('viewBox')).toBe('0 0 4 4');
+    });
+
     it('carries no script', () => {
         const source = document.createElement('div');
         source.innerHTML = '<span>Hub</span><script>window.brixRan = true;</script>';

@@ -959,7 +959,8 @@ function copyElement(source: Element): Element | null {
         const name = attribute.name.toLowerCase();
         if (COPY_STRIPPED.has(name) || name.startsWith('on')) continue;
         if (media && COPY_MEDIA_STRIPPED.has(name)) continue;
-        copy.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
+        // The node, cloned: a name set in no namespace (`xmlns:xlink`) cannot be set by name.
+        copy.setAttributeNode(attribute.cloneNode() as Attr);
     }
     if (source instanceof HTMLImageElement && source.complete)
         copy.setAttribute('loading', 'eager');
