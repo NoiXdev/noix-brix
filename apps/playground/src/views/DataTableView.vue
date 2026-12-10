@@ -31,6 +31,7 @@ import {
 import { computed, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
+import { DuplicateGlyph, EditGlyph, OpenGlyph, RemoveGlyph } from '../lib/menuGlyphs';
 import { bays, jobsInBay } from '../fixtures/bays';
 import { stageOptions, STAGE_FOLD } from '../fixtures/stageFilter';
 import {
@@ -132,12 +133,23 @@ const menuRows = repairJobs.slice(0, 4);
 const menuDone = ref('nothing yet');
 const cancelling = ref<RepairJob | null>(null);
 const jobMenu = (job: RepairJob): RowMenuAction[] => [
-    { label: 'Mark as ready', handler: () => (menuDone.value = `ready ${job.id}`) },
-    { label: 'Open job card', href: jobHref(job) },
-    { label: 'Cancel job', danger: true, handler: () => (cancelling.value = job) },
+    { label: 'Open', href: jobHref(job), icon: OpenGlyph },
+    {
+        label: 'Edit',
+        hint: 'E',
+        icon: EditGlyph,
+        handler: () => (menuDone.value = `edit ${job.id}`),
+    },
+    {
+        label: 'Duplicate',
+        icon: DuplicateGlyph,
+        handler: () => (menuDone.value = `duplicate ${job.id}`),
+    },
+    { label: 'Archive', handler: () => (menuDone.value = `archive ${job.id}`) },
+    { label: 'Delete', danger: true, icon: RemoveGlyph, handler: () => (cancelling.value = job) },
 ];
 function confirmCancel(): void {
-    menuDone.value = `cancelled ${cancelling.value?.id ?? ''}`;
+    menuDone.value = `deleted ${cancelling.value?.id ?? ''}`;
     cancelling.value = null;
 }
 
@@ -653,9 +665,10 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                 title="Right-click a row"
                 note="Each row has a menu: the kebab at its end, a right-click anywhere on the row,
                       or, on a focused row, the menu key or Shift+F10. On the tag link and on
-                      selected text the browser's own menu stays. Closed, the menu gives focus back
-                      to the row it was opened from; cancelling a job asks first, and the dialog
-                      gives focus back to the row too."
+                      selected text the browser's own menu stays. While a row's menu is open the
+                      row keeps its wash, and a right-click on another row switches to that row's
+                      menu at once. Closed, the menu gives focus back to the row it was opened from;
+                      deleting a job asks first, and the dialog gives focus back to the row too."
             >
                 <div :data-testid="ROW_MENU" class="max-w-xl">
                     <Card class="gap-0 py-3">
@@ -684,9 +697,9 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                     </p>
                     <ConfirmDialog
                         :open="cancelling !== null"
-                        title="Cancel this job?"
+                        title="Delete this job?"
                         :description="`${cancelling?.id ?? ''} goes off the bench.`"
-                        confirm-label="Cancel job"
+                        confirm-label="Delete job"
                         tone="danger"
                         @update:open="(open: boolean) => !open && (cancelling = null)"
                         @confirm="confirmCancel"

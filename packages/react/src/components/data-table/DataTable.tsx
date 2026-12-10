@@ -7,7 +7,7 @@ import { useControllableState } from '../../lib/useControllableState';
 import { routesInApp, type LinkNavigate } from '../../lib/linkPress';
 import { Checkbox } from '../checkbox';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
-import type { RowMenuAction } from '../row-actions/rowAction';
+import { registerMenuTarget, type RowMenuAction } from '../row-actions/rowAction';
 import {
     Table,
     TableBody,
@@ -364,6 +364,12 @@ function settleFocus(tbody: Element, index: number, toKey: SelectionKey | null):
 // 4.53 / 6.36 / 5.37 / 6.70 / 5.33 / 7.07 (kingfisher, graphite, noix; light then dark), measured
 // with `packages/tokens/src/contrast.ts`.
 const SELECTED_ROW_WASH = 'data-[state=selected]:bg-muted/50';
+
+// THE TARGET ROW. While a row's menu is open the row holds the wash it has under the pointer, so
+// it stays clear which row the menu is for; a chosen row's own wash is the same fill. Written on
+// the row only while its menu is open, beside `data-menu-open`, so a resting row's class list is
+// the one it always had.
+const MENU_OPEN_ROW_WASH = 'data-[menu-open]:bg-muted/50';
 
 // The focus ring of an activatable row is the control-state recipe's inset form, for the reason
 // `SortableHead` gives: the table's box scrolls sideways and clips the inline axis, so an outset
@@ -1135,6 +1141,26 @@ export function DataTable<T>({
         setRowMenu((prev) => (prev !== null && prev.key === key ? { ...prev, point } : prev));
     }
 
+    /**
+     * The body rows with a menu, each registered as a target of the second right-click
+     * (`registerMenuTarget`): with any row menu open, a right-click on one of them opens its menu
+     * at the point in one gesture. Taken from the drawn rows after every commit, so a row that
+     * leaves, or whose menu empties, is taken back out with the commit that changed it.
+     */
+    useLayoutEffect(() => {
+        const table = rootEl.current?.querySelector('table');
+        if (!table) return;
+        const releases: (() => void)[] = [];
+        for (const tr of table.querySelectorAll<HTMLElement>('tr[data-testid="data-table-row"]')) {
+            if (tr.closest('table') !== table) continue;
+            const key = tr.getAttribute('data-row-key');
+            const row = rows.find((each) => String(rowKey(each)) === key);
+            if (row === undefined || menuActions(row).length === 0) continue;
+            releases.push(registerMenuTarget(tr, (point) => openRowMenu(row, point, tr)));
+        }
+        return () => releases.forEach((release) => release());
+    });
+
     function menuReturn(row: T): (() => HTMLElement | null) | undefined {
         const held = isMenuOf(row) ? (rowMenu?.row ?? null) : null;
         return rowsFocusable && held !== null ? () => (held.isConnected ? held : null) : undefined;
@@ -1460,6 +1486,17 @@ export function DataTable<T>({
                                                                 : undefined
                                                         }
                                                         {...treeRowProps(row)}
+                                                        data-menu-open={
+                                                            isMenuOf(row) && rowMenu!.open
+                                                                ? ''
+                                                                : undefined
+                                                        }
+                                                        aria-haspopup={
+                                                            rowsFocusable &&
+                                                            menuActions(row).length > 0
+                                                                ? 'menu'
+                                                                : undefined
+                                                        }
                                                         className={cn(
                                                             rowActivatable && 'cursor-pointer',
                                                             rowsFocusable && ROW_FOCUS_RING,
@@ -1467,6 +1504,9 @@ export function DataTable<T>({
                                                                 isExpanded(row) &&
                                                                 'border-b-0',
                                                             hasSelection && SELECTED_ROW_WASH,
+                                                            isMenuOf(row) &&
+                                                                rowMenu!.open &&
+                                                                MENU_OPEN_ROW_WASH,
                                                         )}
                                                         onClick={(event) => onRowClick(event, row)}
                                                         onContextMenu={(event) =>

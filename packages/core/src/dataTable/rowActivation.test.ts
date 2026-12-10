@@ -141,6 +141,7 @@ describe('opensRowMenu', () => {
     // Fails if: the row's menu covers the browser's own on a link or a field.
     it.each([
         ['a link', '<td><a href="/jobs/1"><span>W-1</span></a></td>', 'span'],
+        ['an image', '<td><img alt="Front wheel" src="data:,"></td>', 'img'],
         ['an input', '<td><input></td>', 'input'],
         ['a textarea', '<td><textarea></textarea></td>', 'textarea'],
         ['a select', '<td><select></select></td>', 'select'],

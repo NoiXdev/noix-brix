@@ -21,7 +21,7 @@ import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
 import { Checkbox } from '../checkbox';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
-import type { RowMenuAction } from '../row-actions/rowActions';
+import { registerMenuTarget, type RowMenuAction } from '../row-actions/rowActions';
 import {
     Table,
     TableBody,
@@ -822,6 +822,12 @@ const pageKeys = computed<SelectionKey[]>(() => {
 // with `packages/tokens/src/contrast.ts`.
 const SELECTED_ROW_WASH = 'data-[state=selected]:bg-muted/50';
 
+// THE TARGET ROW. While a row's menu is open the row holds the wash it has under the pointer, so
+// it stays clear which row the menu is for; a chosen row's own wash is the same fill. Written on
+// the row only while its menu is open, beside `data-menu-open`, so a resting row's class list is
+// the one it always had.
+const MENU_OPEN_ROW_WASH = 'data-[menu-open]:bg-muted/50';
+
 // The focus ring of an activatable row is the control-state recipe's inset form, for the reason
 // `SortableHead` gives: the table's box scrolls sideways and clips the inline axis, so an outset
 // ring and its gap would be cut off at the first and the last column. Its ink is `--ring`, drawn
@@ -1035,6 +1041,50 @@ function onMenuPoint(row: T, point: { x: number; y: number } | null): void {
         rowMenu.value = { ...rowMenu.value!, point };
     }
 }
+
+/**
+ * The body rows with a menu, each registered as a target of the second right-click
+ * (`registerMenuTarget`): with any row menu open, a right-click on one of them opens its menu at
+ * the point in one gesture. Keyed by row key; a row whose element changes or whose menu empties
+ * is taken back out.
+ */
+const menuTargets = new Map<string | number, { element: Element; release: () => void }>();
+
+function rowByKey(key: string | number): T | undefined {
+    return props.rows.find((row) => props.rowKey(row) === key);
+}
+
+function menuTarget(ref: unknown, row: T): void {
+    const key = props.rowKey(row);
+    const element =
+        ref instanceof Element
+            ? ref
+            : ref !== null && typeof ref === 'object' && '$el' in ref
+              ? ((ref as { $el: unknown }).$el as Element)
+              : null;
+    const wanted = element instanceof Element && menuActions(row).length > 0 ? element : null;
+    const held = menuTargets.get(key);
+    if (held?.element === wanted) {
+        return;
+    }
+    held?.release();
+    menuTargets.delete(key);
+    if (wanted !== null) {
+        const release = registerMenuTarget(wanted, (point) => {
+            const current = rowByKey(key);
+            if (current === undefined || menuActions(current).length === 0) {
+                return false;
+            }
+            openRowMenu(current, point, wanted as HTMLElement);
+        });
+        menuTargets.set(key, { element: wanted, release });
+    }
+}
+
+onBeforeUnmount(() => {
+    menuTargets.forEach((held) => held.release());
+    menuTargets.clear();
+});
 
 function menuReturn(row: T): (() => HTMLElement | null) | undefined {
     const held = isMenuOf(row) ? rowMenu.value!.row : null;
@@ -1489,6 +1539,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                         <template v-if="section.key === null || !collapsed.has(section.key)">
                             <template v-for="row in section.rows" :key="rowKey(row)">
                                 <TableRow
+                                    :ref="(el) => menuTarget(el, row)"
                                     data-testid="data-table-row"
                                     :data-body-row="rowsFocusable ? '' : undefined"
                                     :data-row-key="rowKey(row)"
@@ -1497,12 +1548,19 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     "
                                     :tabindex="rowTabindex(row)"
                                     v-bind="treeRowAttrs(row)"
+                                    :data-menu-open="menuOpen(row) ? '' : undefined"
+                                    :aria-haspopup="
+                                        rowsFocusable && menuActions(row).length > 0
+                                            ? 'menu'
+                                            : undefined
+                                    "
                                     :class="
                                         cn(
                                             rowActivatable && 'cursor-pointer',
                                             rowsFocusable && ROW_FOCUS_RING,
                                             hasExpansion && isExpanded(row) && 'border-b-0',
                                             hasSelection && SELECTED_ROW_WASH,
+                                            menuOpen(row) && MENU_OPEN_ROW_WASH,
                                         )
                                     "
                                     @click="onRowClick($event, row)"

@@ -1315,9 +1315,13 @@ cell keeps the cell's own ink and gains the underline on hover and the recipe's 
 `FOOTER` in `DataTable` holds that choice in one constant (its figures are in
 `docs/residuals.md`). **The row menu** is `RowActionsMenu` inside a `row-actions` span in the
 trailing cell, so the density rules for a kebab in a table cell reach it unchanged. Its right-click
-leaves the browser's menu on links, fields, editable text and selected text, which `RowActions`
-does not, and it inherits the departure recorded above: with a menu open, a right-click on another
-row only closes it.
+leaves the browser's menu on links, images, fields, editable text and selected text, as `RowActions`
+now does too, and a right-click on another row while a menu is open switches to that row's menu
+(the departure recorded above, closed in stage 3c). **The target row** (stage 3c, alternative A):
+while a row's menu is open, however it was opened, the `tr` carries `data-menu-open` and
+`data-[menu-open]:bg-muted/50`, the wash it has under the pointer, both only while the menu is
+open, so a resting row's class list is unchanged. A focusable row whose menu is not empty carries
+`aria-haspopup="menu"`; that is the one change to a table that already passed `rowActions`.
 
 ## The file families: what stage 3 adds without a mockup
 

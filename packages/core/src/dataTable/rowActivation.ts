@@ -66,9 +66,9 @@ function selectionReaches(target: Element, scope: Node): boolean {
 
 /**
  * Whether a right-click on a body row should open the row's own menu rather than the browser's:
- * false when the event's target sits inside an `a`, `input`, `textarea`, `select` or
+ * false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or
  * `[contenteditable]`, or while the document holds a selection that is not collapsed and reaches
- * into the row, so the browser's menu stays on links, fields and selected text. False for an
+ * into the row, so the browser's menu stays on links, images, fields and selected text. False for an
  * event whose target is not an element. `row` is the row element, which a React caller passes
  * for the reason `isRowActivationTarget` gives.
  *
@@ -79,7 +79,7 @@ export function opensRowMenu(event: Event, row: Node): boolean {
     const target = event.target;
     if (
         !(target instanceof Element) ||
-        target.closest('a, input, textarea, select, [contenteditable]') !== null
+        target.closest('a, img, input, textarea, select, [contenteditable]') !== null
     ) {
         return false;
     }

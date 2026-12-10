@@ -27,6 +27,7 @@ import {
 import type { DataTableColumn, RowAction, RowMenuAction, TableSort } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
+import { DuplicateGlyph, EditGlyph, OpenGlyph, RemoveGlyph } from '../lib/menuGlyphs';
 import { STAGE_FOLD, stageOptions } from '../fixtures/stageFilter';
 import { pointerHighlight } from '../lib/pointerHighlight';
 import { bays, jobsInBay } from '../../../playground/src/fixtures/bays';
@@ -453,9 +454,15 @@ export function DataTableView() {
     const [menuDone, setMenuDone] = useState('nothing yet');
     const [cancelling, setCancelling] = useState<RepairJob | null>(null);
     const jobMenu = (job: RepairJob): RowMenuAction[] => [
-        { label: 'Mark as ready', handler: () => setMenuDone(`ready ${job.id}`) },
-        { label: 'Open job card', href: jobHref(job) },
-        { label: 'Cancel job', danger: true, handler: () => setCancelling(job) },
+        { label: 'Open', href: jobHref(job), icon: OpenGlyph },
+        { label: 'Edit', hint: 'E', icon: EditGlyph, handler: () => setMenuDone(`edit ${job.id}`) },
+        {
+            label: 'Duplicate',
+            icon: DuplicateGlyph,
+            handler: () => setMenuDone(`duplicate ${job.id}`),
+        },
+        { label: 'Archive', handler: () => setMenuDone(`archive ${job.id}`) },
+        { label: 'Delete', danger: true, icon: RemoveGlyph, handler: () => setCancelling(job) },
     ];
     // The playground has no router of its own for these: it shows where a route would go.
     const route = (to: string, event: MouseEvent<HTMLAnchorElement>): void => {
@@ -808,7 +815,7 @@ export function DataTableView() {
                     </DemoBlock>
                     <DemoBlock
                         title="Right-click a row"
-                        note="Each row has a menu: the kebab at its end, a right-click anywhere on the row, or, on a focused row, the menu key or Shift+F10. On the tag link and on selected text the browser's own menu stays. Closed, the menu gives focus back to the row it was opened from; cancelling a job asks first, and the dialog gives focus back to the row too."
+                        note="Each row has a menu: the kebab at its end, a right-click anywhere on the row, or, on a focused row, the menu key or Shift+F10. On the tag link and on selected text the browser's own menu stays. While a row's menu is open the row keeps its wash, and a right-click on another row switches to that row's menu at once. Closed, the menu gives focus back to the row it was opened from; deleting a job asks first, and the dialog gives focus back to the row too."
                     >
                         <div data-testid={ROW_MENU} className="max-w-xl">
                             <Card className="gap-0 py-3">
@@ -831,15 +838,15 @@ export function DataTableView() {
                             </p>
                             <ConfirmDialog
                                 open={cancelling !== null}
-                                title="Cancel this job?"
+                                title="Delete this job?"
                                 description={`${cancelling?.id ?? ''} goes off the bench.`}
-                                confirmLabel="Cancel job"
+                                confirmLabel="Delete job"
                                 tone="danger"
                                 onOpenChange={(open) => {
                                     if (!open) setCancelling(null);
                                 }}
                                 onConfirm={() => {
-                                    setMenuDone(`cancelled ${cancelling?.id ?? ''}`);
+                                    setMenuDone(`deleted ${cancelling?.id ?? ''}`);
                                     setCancelling(null);
                                 }}
                             />
