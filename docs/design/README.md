@@ -1272,9 +1272,11 @@ two right-clicks, so this is a departure and not a limitation of the pattern.
 **Both departures are closed (stage 3c, `stage-3c-page-and-shell.html`, "Context menu").** The
 second right-click takes fix (2): a capture `contextmenu` listener on the document, installed while
 a row menu holds the one open slot (`claimRowMenu`), finds the registered target under the pointer
-(`registerMenuTarget`, by the targets' boxes in the topmost layer, so a target inside a dialog or a
-popover panel is found and one behind it is not; no engine style is touched) and opens its menu at
-the point, closing the first; on the open menu's own target it moves the menu.
+(`registerMenuTarget`, among the targets of the topmost layer, so a target inside a dialog or a
+popover panel is found and one behind it is not; the browser is asked what it draws at the point,
+with that layer's `pointer-events` lifted for the one call and restored in the same task, and the
+boxes are read only where there is no hit test) and opens its menu at the point, closing the first;
+on the open menu's own target it moves the menu.
 The right press that precedes it no longer dismisses the menu when it is aimed at a registered
 target, so the `contextmenu` still finds one open. The modal lock is unchanged. The browser's menu
 is settled for links, images, fields and a selection the right press went down in: those keep it, in

@@ -368,6 +368,220 @@ describe('the second right-click', () => {
     });
 });
 
+// The same right-click where the platform hit-tests (`elementsFromPoint`): the target is the one
+// the browser finds at the point, with the top layer lifted for that one call, never a box that
+// merely lies under it. jsdom has no hit test, so each case says what a browser would find.
+describe('the second right-click, asked of the browser', () => {
+    const asked: { body: string; layer: string; lower: string }[] = [];
+
+    /** What the browser finds at the point, topmost first; recorded with the inline values then. */
+    function findsAt(hits: () => Element[], layer?: HTMLElement, lower?: HTMLElement): void {
+        Object.defineProperty(document, 'elementsFromPoint', {
+            configurable: true,
+            value: () => {
+                asked.push({
+                    body: document.body.style.pointerEvents,
+                    layer: layer?.style.pointerEvents ?? '',
+                    lower: lower?.style.pointerEvents ?? '',
+                });
+                return hits();
+            },
+        });
+    }
+
+    afterEach(() => {
+        asked.length = 0;
+        delete (document as { elementsFromPoint?: unknown }).elementsFromPoint;
+    });
+
+    function openMenu(close = vi.fn()): () => void {
+        releases.push(claimRowMenu(close));
+        return close;
+    }
+
+    const $ = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+
+    // Fails if: a row scrolled out of its box, whose box lies under a toolbar, opens its menu
+    // and takes the browser's menu from a right-click on the toolbar.
+    it('opens nothing on a toolbar over a row scrolled out of its box', () => {
+        document.body.innerHTML = `
+            <div data-testid="toolbar">Bench <button>Filter</button></div>
+            <div data-testid="scroller" style="overflow: auto">
+                <div data-testid="hidden">Front wheel</div>
+                <div data-testid="shown">Rear wheel</div>
+            </div>`;
+        boxAt($('toolbar'), 0, 0, 400, 100);
+        boxAt($('scroller'), 0, 100, 400, 200);
+        boxAt($('hidden'), 0, 40, 400, 40);
+        boxAt($('shown'), 0, 120, 400, 40);
+        const openHidden = vi.fn();
+        register($('hidden'), openHidden);
+        register($('shown'));
+        openMenu();
+        document.body.style.pointerEvents = 'none';
+        findsAt(() => [$('toolbar'), document.body, document.documentElement]);
+        const right = new MouseEvent('pointerdown', { button: 2, clientX: 50, clientY: 60 });
+        document.documentElement.dispatchEvent(right);
+        expect(pressSwitchesMenu(new CustomEvent('x', { detail: { originalEvent: right } }))).toBe(
+            false,
+        );
+        const event = contextmenu(document.documentElement, 50, 60);
+        expect(openHidden).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    // Fails if: a row under a sticky header is found by its box through the header.
+    it('opens nothing on a sticky header over a row', () => {
+        document.body.innerHTML = `
+            <table><thead data-testid="head"><tr><th data-testid="th">Customer</th></tr></thead>
+            <tbody><tr data-testid="row"><td>Mara Linden</td></tr></tbody></table>`;
+        boxAt($('th'), 0, 0, 400, 40);
+        boxAt($('row'), 0, 20, 400, 40);
+        const openRow = vi.fn();
+        register($('row'), openRow);
+        openMenu();
+        document.body.style.pointerEvents = 'none';
+        findsAt(() => [$('th'), $('head'), document.body]);
+        const event = contextmenu(document.documentElement, 200, 30);
+        expect(openRow).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    // Fails if: of two targets whose boxes both hold the point, the one registered first wins
+    // over the one drawn on top.
+    for (const order of ['hidden first', 'card first'] as const) {
+        it(`opens the topmost of two overlapping targets (${order})`, () => {
+            document.body.innerHTML = `
+                <div data-testid="scroller" style="overflow: auto">
+                    <div data-testid="hidden">Front wheel</div>
+                </div>
+                <div data-testid="card"><span data-testid="title">Spare tube</span></div>`;
+            boxAt($('scroller'), 0, 100, 400, 200);
+            boxAt($('hidden'), 0, 40, 400, 40);
+            boxAt($('card'), 0, 20, 400, 80);
+            const openHidden = vi.fn();
+            const openCard = vi.fn();
+            if (order === 'hidden first') {
+                register($('hidden'), openHidden);
+                register($('card'), openCard);
+            } else {
+                register($('card'), openCard);
+                register($('hidden'), openHidden);
+            }
+            openMenu();
+            document.body.style.pointerEvents = 'none';
+            findsAt(() => [$('title'), $('card'), document.body]);
+            const event = contextmenu(document.documentElement, 50, 60);
+            expect(openCard).toHaveBeenCalledWith({ x: 50, y: 60 });
+            expect(openHidden).not.toHaveBeenCalled();
+            expect(event.defaultPrevented).toBe(true);
+        });
+    }
+
+    // Fails if: the hit test runs with the page still inert, or leaves the lift behind it.
+    it('lifts the top layer for the one call and restores every value after it', () => {
+        document.body.innerHTML = `
+            <div data-testid="lower" role="dialog"><div data-testid="behind">Front wheel</div></div>
+            <div data-testid="dialog" role="dialog"><div data-testid="c">Spare tube</div></div>`;
+        const openC = vi.fn();
+        const openBehind = vi.fn();
+        register($('behind'), openBehind);
+        register($('c'), openC);
+        openMenu();
+        document.body.style.pointerEvents = 'none';
+        $('lower').style.pointerEvents = 'none';
+        $('dialog').style.pointerEvents = 'none';
+        findsAt(() => [$('c'), $('dialog'), document.body], $('dialog'), $('lower'));
+        contextmenu(document.documentElement, 120, 110);
+        expect(openC).toHaveBeenCalledWith({ x: 120, y: 110 });
+        expect(asked).toEqual([{ body: 'auto', layer: 'auto', lower: 'none' }]);
+        expect(document.body.style.pointerEvents).toBe('none');
+        expect($('lower').style.pointerEvents).toBe('none');
+        expect($('dialog').style.pointerEvents).toBe('none');
+        // jsdom keeps no priority on this property, so the priority's restore is read, not pinned.
+    });
+
+    // Fails if: a hit test that throws leaves the page lifted.
+    it('restores the values when the hit test throws', () => {
+        document.body.innerHTML = `<div data-testid="a">Front wheel</div>`;
+        register($('a'));
+        openMenu();
+        document.body.style.pointerEvents = 'none';
+        Object.defineProperty(document, 'elementsFromPoint', {
+            configurable: true,
+            value: () => {
+                throw new Error('no layout');
+            },
+        });
+        const right = new MouseEvent('pointerdown', { button: 2, clientX: 10, clientY: 10 });
+        expect(() =>
+            pressSwitchesMenu(new CustomEvent('x', { detail: { originalEvent: right } })),
+        ).toThrow('no layout');
+        expect(document.body.style.pointerEvents).toBe('none');
+    });
+
+    // Fails if: a row behind a dialog's scrim is switched to through the hit test, or the
+    // dialog's own row is not.
+    it("keeps a row behind the dialog inert and opens the dialog's own", () => {
+        document.body.innerHTML = `
+            <div data-testid="a">Front wheel</div>
+            <div data-testid="dialog" role="dialog"><div data-testid="c">Spare tube</div></div>`;
+        const openA = vi.fn();
+        const openC = vi.fn();
+        register($('a'), openA);
+        register($('c'), openC);
+        openMenu();
+        document.body.style.pointerEvents = 'none';
+        $('dialog').style.pointerEvents = 'none';
+        // Where the scrim does not catch the point, the browser finds the row behind it.
+        findsAt(() => [$('a'), document.body]);
+        const outside = contextmenu(document.documentElement, 20, 20);
+        expect(openA).not.toHaveBeenCalled();
+        expect(outside.defaultPrevented).toBe(false);
+        findsAt(() => [$('c'), $('dialog'), document.body]);
+        contextmenu(document.documentElement, 120, 110);
+        expect(openC).toHaveBeenCalledTimes(1);
+    });
+
+    // Fails if: a link the browser finds in the target is not left its own menu.
+    it("leaves the browser's menu on a link the hit test finds in the target", () => {
+        document.body.innerHTML = `<div data-testid="a">Front wheel <a data-testid="link" href="/parts/7">spec</a></div>`;
+        const openA = vi.fn();
+        register($('a'), openA);
+        const close = openMenu();
+        document.body.style.pointerEvents = 'none';
+        findsAt(() => [$('link'), $('a'), document.body]);
+        const event = contextmenu(document.documentElement, 10, 10);
+        expect(openA).not.toHaveBeenCalled();
+        expect(close).toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    // Without a hit test (a DOM that lays nothing out), the box test holds the point to every
+    // ancestor that clips: fails if a row scrolled out of its box is found by its own box alone.
+    it('holds the box test to the clipping ancestors where there is no hit test', () => {
+        document.body.innerHTML = `
+            <div data-testid="scroller" style="overflow-y: auto">
+                <div data-testid="hidden">Front wheel</div>
+                <div data-testid="shown">Rear wheel</div>
+            </div>`;
+        boxAt($('scroller'), 0, 100, 400, 200);
+        boxAt($('hidden'), 0, 40, 400, 40);
+        boxAt($('shown'), 0, 120, 400, 40);
+        const openHidden = vi.fn();
+        const openShown = vi.fn();
+        register($('hidden'), openHidden);
+        register($('shown'), openShown);
+        openMenu();
+        document.body.style.pointerEvents = 'none';
+        const event = contextmenu(document.documentElement, 50, 60);
+        expect(openHidden).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(false);
+        contextmenu(document.documentElement, 50, 130);
+        expect(openShown).toHaveBeenCalledWith({ x: 50, y: 130 });
+    });
+});
+
 describe('the one open menu', () => {
     it('closes the menu that held the slot, and says which holds it', () => {
         const first = vi.fn();

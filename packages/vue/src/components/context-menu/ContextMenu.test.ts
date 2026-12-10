@@ -427,6 +427,88 @@ describe('ContextMenu', () => {
         expect(card('tube').getAttribute('data-menu-open')).toBe('');
     });
 
+    // Where the platform hit-tests, the second right-click goes to what the browser draws at the
+    // point, never to a target whose box merely lies under it. jsdom has no hit test, so each
+    // case says what a browser finds there.
+    describe('asked of the browser', () => {
+        afterEach(() => {
+            delete (document as { elementsFromPoint?: unknown }).elementsFromPoint;
+        });
+
+        const findsAt = (hits: () => Element[]): void => {
+            Object.defineProperty(document, 'elementsFromPoint', {
+                configurable: true,
+                value: hits,
+            });
+        };
+
+        function overlay(testid: string, text: string): HTMLElement {
+            const el = document.createElement('div');
+            el.dataset.testid = testid;
+            el.textContent = text;
+            document.body.append(el);
+            return el;
+        }
+
+        // Fails if: a card scrolled out of view under a toolbar opens its menu from a right-click
+        // on the toolbar, and takes the browser's menu from it.
+        it('opens nothing from a toolbar over a target scrolled out of view', async () => {
+            mountCard({}, '<div data-testid="card">Front wheel</div>');
+            mountCard({}, '<div data-testid="tube">Spare tube</div>');
+            await settle();
+            const toolbar = overlay('toolbar', 'Bench');
+            boxAt(card(), 0, 0);
+            boxAt(card('tube'), 0, 100);
+            contextOn(card('tube'), 20, 120);
+            await settle();
+            findsAt(() => [toolbar, document.body]);
+            const event = await secondRightClick(40, 40);
+            expect(event.defaultPrevented).toBe(false);
+            expect(panels()).toHaveLength(0);
+            expect(card().hasAttribute('data-menu-open')).toBe(false);
+        });
+
+        // Fails if: a target under a sticky header is found through the header.
+        it('opens nothing from a sticky header over a target', async () => {
+            mountCard({}, '<div data-testid="card">Front wheel</div>');
+            mountCard({}, '<div data-testid="tube">Spare tube</div>');
+            await settle();
+            const header = overlay('header', 'Customer');
+            boxAt(card(), 0, 0);
+            boxAt(card('tube'), 0, 100);
+            contextOn(card('tube'), 20, 120);
+            await settle();
+            findsAt(() => [header, document.body]);
+            const event = await secondRightClick(40, 10);
+            expect(event.defaultPrevented).toBe(false);
+            expect(panels()).toHaveLength(0);
+            expect(card().hasAttribute('data-menu-open')).toBe(false);
+        });
+
+        // Fails if: of two targets whose boxes hold the point, the one registered first wins
+        // over the one the browser draws on top.
+        it('opens the topmost of two overlapping targets', async () => {
+            mountCard({}, '<div data-testid="card">Front wheel</div>');
+            mountCard(
+                { actions: [{ label: 'Order more', handler: vi.fn(), testid: 'order' }] },
+                '<div data-testid="tube">Spare tube</div>',
+            );
+            mountCard({}, '<div data-testid="rim">Rim tape</div>');
+            await settle();
+            boxAt(card(), 0, 0);
+            boxAt(card('tube'), 0, 0);
+            boxAt(card('rim'), 0, 200);
+            contextOn(card('rim'), 20, 220);
+            await settle();
+            findsAt(() => [card('tube'), document.body]);
+            const event = await secondRightClick(40, 40);
+            expect(event.defaultPrevented).toBe(true);
+            expect(labels()).toEqual(['Order more']);
+            expect(card('tube').getAttribute('data-menu-open')).toBe('');
+            expect(card().hasAttribute('data-menu-open')).toBe(false);
+        });
+    });
+
     // Fails if: the target the slot draws is replaced (a v-if, a new key) and the new element
     // keeps no menu.
     it('follows the slot element when it is replaced', async () => {

@@ -116,8 +116,10 @@ export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
  * The modal menu sets `pointer-events: none` on the body, so the row never hears that press; the
  * row is registered as a menu target instead (`@noix-dev/brix-core`'s `registerMenuTarget`), and a
  * capture listener on the document, there only while a menu is open, finds the target under the
- * pointer by its box, among the targets of the topmost layer (a dialog's, when the menu was opened
- * in one), so a row behind a dialog's scrim stays inert. The menu keeps its modal lock. That
+ * pointer among the targets of the topmost layer (a dialog's, when the menu was opened in one), so
+ * a row behind a dialog's scrim stays inert: it asks the browser what it draws at the point, with
+ * that layer live for the one call, so a toolbar, a sticky header or a row scrolled out of view is
+ * never mistaken for the row behind it. The menu keeps its modal lock. That
  * listener runs ahead of a consumer's `contextmenu` handler and ignores its prevented default. A consumer's `ref` on the row is kept: the row's
  * own registration is composed with it (an object, a function, or one that returns a cleanup).
  *

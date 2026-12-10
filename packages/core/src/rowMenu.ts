@@ -130,8 +130,9 @@ function isPageRoot(node: EventTarget | null): boolean {
 
 /**
  * Whether the browser's menu belongs at `point` in `target`, for a press whose element under the
- * pointer is `hit`, or is unknown (`null`, a page made inert by a modal menu): then the target
- * itself and the links, images and fields inside it are read by their boxes.
+ * pointer is `hit`, or is unknown (`null`, a page made inert by a modal menu where the document has
+ * no hit test): then the target itself and the links, images and fields inside it are read by
+ * their boxes.
  */
 function keepsAt(hit: Element | null, target: Element, point: MenuTargetPoint | null): boolean {
     if (hit !== null) {
@@ -242,14 +243,96 @@ function innermost(entries: Iterable<MenuTarget>): MenuTarget | null {
     return found;
 }
 
+/** Whether an element clips what overflows it on either axis. */
+function clips(element: Element): boolean {
+    const view = element.ownerDocument.defaultView;
+    if (view === null) return false;
+    const style = view.getComputedStyle(element);
+    return [style.overflowX, style.overflowY, style.overflow].some(
+        (value) => value !== '' && value !== 'visible',
+    );
+}
+
+/**
+ * Whether an element's box holds the point, and the box of every ancestor that clips it does too
+ * (a row scrolled out of its scroller keeps a box that lies over whatever is drawn there). An
+ * ancestor with no box (not laid out) is not read.
+ */
+function shownAt(element: Element, point: MenuTargetPoint): boolean {
+    if (!boxHolds(element, point)) return false;
+    const root = element.ownerDocument.documentElement;
+    for (
+        let node = element.parentElement;
+        node !== null && node !== root;
+        node = node.parentElement
+    ) {
+        if (!clips(node)) continue;
+        const box = node.getBoundingClientRect();
+        if ((box.width > 0 || box.height > 0) && !holds(box, point)) return false;
+    }
+    return true;
+}
+
+/**
+ * What the browser draws topmost at the point within `layer`, asked with the page made live for
+ * that one call: `pointer-events: auto` is written inline on the body and on `layer` and each of
+ * its ancestors, `elementsFromPoint` is called, and every value is put back as it was (value and
+ * priority) in the same task, whatever the call does. Nothing is painted and no event runs in
+ * between, so the engines' own values are what remains. A layer under the top one keeps its own
+ * `none` and is not found. `undefined` where the document has no hit test (a DOM that lays nothing
+ * out).
+ */
+function hitAt(layer: Element, point: MenuTargetPoint): Element | null | undefined {
+    const doc = layer.ownerDocument as Document & {
+        elementsFromPoint?: (x: number, y: number) => Element[];
+    };
+    if (typeof doc.elementsFromPoint !== 'function') {
+        return undefined;
+    }
+    const lifted: { style: CSSStyleDeclaration; value: string; priority: string }[] = [];
+    const lift = (node: Element): void => {
+        if (!(node instanceof HTMLElement)) return;
+        const style = node.style;
+        lifted.push({
+            style,
+            value: style.getPropertyValue('pointer-events'),
+            priority: style.getPropertyPriority('pointer-events'),
+        });
+        style.setProperty('pointer-events', 'auto', 'important');
+    };
+    const body = doc.body;
+    try {
+        for (
+            let node: Element | null = layer;
+            node !== null && node !== body;
+            node = node.parentElement
+        ) {
+            lift(node);
+        }
+        if (body !== null) lift(body);
+        return doc.elementsFromPoint(point.x, point.y)[0] ?? null;
+    } finally {
+        for (const { style, value, priority } of lifted.reverse()) {
+            if (value === '') {
+                style.removeProperty('pointer-events');
+            } else {
+                style.setProperty('pointer-events', value, priority);
+            }
+        }
+    }
+}
+
 /**
  * The registered target a press or a right-click is aimed at, and the element under the pointer
- * when the event knows it. A modal menu makes the page inert (`pointer-events: none` on the body
- * and on every layer under the menu), so the event reaches the root element, not the row it was
- * aimed at, and a hit test (`elementFromPoint`) would skip every inert layer. The target is then
- * found by geometry: among the targets in the topmost layer under the menu (a dialog's panel when
- * the menu was opened in one, else the page), the innermost whose box holds the point. A target
- * outside that layer (a row behind a dialog's scrim) stays inert.
+ * when it is known. A modal menu makes the page inert (`pointer-events: none` on the body and on
+ * every layer under the menu), so the event reaches the root element, not the row it was aimed at.
+ * The topmost layer under the menu that holds a target is chosen first (a dialog's panel when the
+ * menu was opened in one, else the page); a target outside it (a row behind a dialog's scrim)
+ * stays inert. Then the browser is asked what it draws at the point with that layer live
+ * (`hitAt`), and the innermost target of the layer holding that element is the one: a toolbar or
+ * a sticky header over a row, a row scrolled out of view and the lower of two overlapping targets
+ * are never found. Only where there is no hit test is the target found by its box, held to every
+ * ancestor that clips it, the innermost whose box holds the point.
  */
 function targetAt(event: MouseEvent): { entry: MenuTarget; hit: Element | null } | null {
     const hit = event.target;
@@ -268,9 +351,17 @@ function targetAt(event: MouseEvent): { entry: MenuTarget; hit: Element | null }
             top = layer;
         }
     }
-    const entry = innermost(
-        live.filter((each) => layers.get(each) === top && boxHolds(each.element, point)),
-    );
+    if (top === null) {
+        return null;
+    }
+    const inTop = live.filter((each) => layers.get(each) === top);
+    const found = hitAt(top, point);
+    if (found !== undefined) {
+        const entry =
+            found === null ? null : innermost(inTop.filter((each) => each.element.contains(found)));
+        return entry === null ? null : { entry, hit: found };
+    }
+    const entry = innermost(inTop.filter((each) => shownAt(each.element, point)));
     return entry === null ? null : { entry, hit: null };
 }
 
