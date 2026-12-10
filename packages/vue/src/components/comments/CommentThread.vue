@@ -174,13 +174,15 @@ const commentCount = (entries: readonly CommentThreadEntry[]): number =>
 const answersOf = (comment: CommentNode): CommentNode[] =>
     (comment.answers ?? []).filter((answer) => !isCommentEvent(answer as CommentThreadEntry));
 
-/** One row per entry shown, a comment or an event, keyed by its id. */
+/**
+ * One row per entry shown, a comment or an event, keyed by its kind and its id: the two usually
+ * come from two tables with their own counters, so comment 5 and event 5 is the normal case.
+ */
 const rows = computed(() =>
-    shown.value.map(
-        (entry): { key: string | number; comment?: CommentNode; event?: CommentEvent } =>
-            isCommentEvent(entry)
-                ? { key: entry.id, event: entry }
-                : { key: entry.id, comment: entry },
+    shown.value.map((entry): { key: string; comment?: CommentNode; event?: CommentEvent } =>
+        isCommentEvent(entry)
+            ? { key: `event-${entry.id}`, event: entry }
+            : { key: `comment-${entry.id}`, comment: entry },
     ),
 );
 

@@ -42,7 +42,7 @@ export interface CommentNode {
  */
 export interface CommentEvent {
     kind: 'event';
-    /** Keys its item; a comment and an event sharing an id is the caller's error. */
+    /** Keys its item, among the events: a comment may carry the same id. */
     id: string | number;
     /** What happened, after the actor: "changed the status". */
     text: string;

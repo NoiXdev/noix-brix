@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h } from 'vue';
 import CommentAttachment from './CommentAttachment.vue';
 import CommentAttachments from './CommentAttachments.vue';
+import { isAttachmentHref, isAttachmentPreview } from './attachmentUrl';
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -80,5 +81,60 @@ describe('CommentAttachments and CommentAttachment', () => {
         expect(wrapper.findAll('a')).toHaveLength(3);
         expect(wrapper.findAll('img')).toHaveLength(1);
         wrapper.unmount();
+    });
+
+    it('opens in a target with rel noopener noreferrer, and marks a download', () => {
+        const wrapper = list([
+            { name: 'a.pdf', href: '/a.pdf', target: '_blank', download: 'a.pdf' },
+            { name: 'b.pdf', href: '/b.pdf' },
+        ]);
+        const [opened, plain] = wrapper.findAll('a');
+        expect(opened!.attributes('target')).toBe('_blank');
+        expect(opened!.attributes('rel')).toBe('noopener noreferrer');
+        expect(opened!.attributes('download')).toBe('a.pdf');
+        expect(plain!.attributes('target')).toBeUndefined();
+        expect(plain!.attributes('rel')).toBeUndefined();
+        expect(plain!.attributes('download')).toBeUndefined();
+        wrapper.unmount();
+    });
+
+    it('reads the size once, in the link, and takes a null size as unknown', () => {
+        const wrapper = list([
+            { name: 'a.pdf', href: '/a.pdf', size: 84_000 },
+            { name: 'b.pdf', href: 'javascript:void 0', size: 2_000 },
+            { name: 'c.pdf', href: '/c.pdf', size: null },
+        ]);
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const [linked, unlinked, unknown] = wrapper.findAll('li');
+        // The link's name already says the size, so the drawn size is not read again.
+        expect(linked!.get('a').attributes('aria-label')).toBe('a.pdf, 84 kB');
+        expect(linked!.findAll('span').at(-1)!.attributes('aria-hidden')).toBe('true');
+        // With no link the drawn size is the only place it is said.
+        expect(unlinked!.findAll('span').at(-1)!.attributes('aria-hidden')).toBeUndefined();
+        expect(unknown!.text()).toBe('c.pdf');
+        expect(unknown!.get('a').attributes('aria-label')).toBe('c.pdf');
+        wrapper.unmount();
+    });
+});
+
+describe('the attachment address rule', () => {
+    it.each([
+        ['JavaScript:alert(1)', false],
+        ['\u0001javascript:alert(1)', false],
+        ['  javascript:alert(1)', false],
+        ['jav\tascript:alert(1)', false],
+        ['java\nscript:alert(1)', false],
+        ['vbscript:x', false],
+        ['HTTPS://cdn.test/a', true],
+        ['/files/a.pdf', true],
+        ['files/a.pdf', true],
+    ])('a link to %j is drawn: %s', (written, drawn) => {
+        expect(isAttachmentHref(written)).toBe(drawn);
+    });
+
+    it('takes a picture from blob: and data:image/, never from data:text/html', () => {
+        expect(isAttachmentPreview('BLOB:https://app.test/1')).toBe(true);
+        expect(isAttachmentPreview('data:image/png;base64,AA')).toBe(true);
+        expect(isAttachmentPreview('data:text/html,<b>x</b>')).toBe(false);
     });
 });

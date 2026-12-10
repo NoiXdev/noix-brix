@@ -10,12 +10,16 @@ type CommentAttachmentProps = Omit<ComponentProps<'li'>, 'children'> & {
     name: string;
     /** Where the file is opened or downloaded. */
     href: string;
-    /** The file's size in bytes. */
-    size?: number;
+    /** The file's size in bytes; `null` (an unknown size in a JSON payload) draws none. */
+    size?: number | null;
     /** A picture of the file, drawn at 28px; null or not given draws the file glyph. */
     previewUrl?: string | null;
     /** The file's media type, given to the link as its `type`. */
     type?: string;
+    /** Where the link opens (`_blank`, a frame's name); drawn with `rel="noopener noreferrer"`. */
+    target?: string;
+    /** Marks the link as a download, with the name to save under; `''` keeps the address's. */
+    download?: string;
 };
 
 const NAME_CLASS = 'min-w-0 truncate font-semibold';
@@ -34,6 +38,11 @@ const NAME_CLASS = 'min-w-0 truncate font-semibold';
  * `data:image/` value; anything else is not drawn (the name stays as text, the glyph replaces the
  * picture) and a development warning names it.
  *
+ * **Opening it elsewhere.** `target` opens the link in another browsing context and always carries
+ * `rel="noopener noreferrer"` with it; `download` marks it as a download, with the file name to
+ * save under (`''` keeps the address's own). Neither is set by default, so a press opens the file
+ * in the same tab.
+ *
  * Attributes and `className` land on the item.
  */
 export function CommentAttachment({
@@ -42,6 +51,8 @@ export function CommentAttachment({
     size,
     previewUrl,
     type,
+    target,
+    download,
     className,
     ...rest
 }: CommentAttachmentProps) {
@@ -49,7 +60,7 @@ export function CommentAttachment({
     const safeHref = isAttachmentHref(href);
     const given = previewUrl !== undefined && previewUrl !== null && previewUrl !== '';
     const preview = given && isAttachmentPreview(previewUrl) ? previewUrl : undefined;
-    const sizeText = size === undefined ? undefined : formatBytes(size);
+    const sizeText = size === undefined || size === null ? undefined : formatBytes(size);
     const linkName =
         sizeText === undefined
             ? name
@@ -90,6 +101,9 @@ export function CommentAttachment({
                 <a
                     href={href}
                     type={type}
+                    target={target}
+                    rel={target === undefined ? undefined : 'noopener noreferrer'}
+                    download={download}
                     aria-label={linkName}
                     className={cn(
                         NAME_CLASS,
@@ -101,8 +115,12 @@ export function CommentAttachment({
             ) : (
                 <span className={cn(NAME_CLASS, 'text-foreground')}>{name}</span>
             )}
+            {/* The link's name already says the size, so the drawn one is not read twice. */}
             {sizeText !== undefined ? (
-                <span className="text-muted-foreground shrink-0 text-[11px] tabular-nums">
+                <span
+                    aria-hidden={safeHref ? 'true' : undefined}
+                    className="text-muted-foreground shrink-0 text-[11px] tabular-nums"
+                >
                     {sizeText}
                 </span>
             ) : null}

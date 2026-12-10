@@ -609,6 +609,27 @@ describe('CommentThread: events', () => {
         expect(count({ filterEvents: true, filterLevel: 'private' })).toBe(2);
     });
 
+    it('keys a comment and an event that share an id apart', () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            const comment: CommentNode = { id: 5, author: 'Mara Linden' };
+            const event: CommentEvent = { kind: 'event', id: 5, text: 'Quote sent' };
+            const view = render(<CommentThread comments={[comment, event]} />);
+            const item = () =>
+                view.container.querySelector(
+                    '[data-slot="comment-thread-list"] > li:not([data-slot])',
+                );
+            const before = item();
+            view.rerender(<CommentThread comments={[event, comment]} />);
+            expect(item()).toBe(before);
+            expect(error.mock.calls.some((call) => String(call[0]).includes('same key'))).toBe(
+                false,
+            );
+        } finally {
+            error.mockRestore();
+        }
+    });
+
     it('skips an answer that is an event', () => {
         const root = at({
             comments: [

@@ -590,6 +590,22 @@ describe('CommentThread: events', () => {
         expect(count({ filterEvents: true, filterLevel: 'private' })).toBe(2);
     });
 
+    it('keys a comment and an event that share an id apart', async () => {
+        const comment: CommentNode = { id: 5, author: 'Mara Linden' };
+        const event: CommentEvent = { kind: 'event', id: 5, text: 'Quote sent' };
+        const wrapper = mount(CommentThread, { props: { comments: [comment, event] } });
+        const item = () =>
+            wrapper.get('[data-slot="comment-thread-list"] > li:not([data-slot])').element;
+        const before = item();
+        // With one key for both, a reordering patches the comment's item into the event's in place
+        // instead of moving it.
+        await wrapper.setProps({ comments: [event, comment] });
+        expect(item()).toBe(before);
+        expect(wrapper.get('[data-slot="comment-thread-list"] > li').attributes('data-slot')).toBe(
+            'comment-thread-event',
+        );
+    });
+
     it('skips an answer that is an event', () => {
         const comments = [
             { ...COMMENTS[1]!, answers: [EVENT as unknown as CommentNode, COMMENTS[0]!] },

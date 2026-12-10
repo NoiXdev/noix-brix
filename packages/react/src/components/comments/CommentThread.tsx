@@ -275,7 +275,9 @@ export function CommentThread({
                     {shown.map((entry) => {
                         if (isCommentEvent(entry)) {
                             return (
-                                <li key={entry.id} data-slot="comment-thread-event">
+                                // Keyed by kind and id: comment 5 and event 5 come from two
+                                // tables with their own counters, which is the normal case.
+                                <li key={`event-${entry.id}`} data-slot="comment-thread-event">
                                     {eventSlot ? (
                                         eventSlot({ event: entry })
                                     ) : (
@@ -294,7 +296,7 @@ export function CommentThread({
                             (answer) => !isCommentEvent(answer as CommentThreadEntry),
                         );
                         return (
-                            <li key={entry.id}>
+                            <li key={`comment-${entry.id}`}>
                                 {message(
                                     entry,
                                     false,

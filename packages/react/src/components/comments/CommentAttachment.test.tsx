@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CommentAttachment } from './CommentAttachment';
 import { CommentAttachments } from './CommentAttachments';
+import { isAttachmentHref, isAttachmentPreview } from './attachmentUrl';
 
 afterEach(() => {
     cleanup();
@@ -78,5 +79,63 @@ describe('CommentAttachments and CommentAttachment', () => {
         ]);
         expect(root.querySelectorAll('a')).toHaveLength(3);
         expect(root.querySelectorAll('img')).toHaveLength(1);
+    });
+
+    it('opens in a target with rel noopener noreferrer, and marks a download', () => {
+        const root = list([
+            { name: 'a.pdf', href: '/a.pdf', target: '_blank', download: 'a.pdf' },
+            { name: 'b.pdf', href: '/b.pdf' },
+        ]);
+        const [opened, plain] = [...root.querySelectorAll('a')];
+        expect(opened!.getAttribute('target')).toBe('_blank');
+        expect(opened!.getAttribute('rel')).toBe('noopener noreferrer');
+        expect(opened!.getAttribute('download')).toBe('a.pdf');
+        expect(opened!.closest('li')!.getAttribute('target')).toBeNull();
+        expect(plain!.getAttribute('target')).toBeNull();
+        expect(plain!.getAttribute('rel')).toBeNull();
+        expect(plain!.getAttribute('download')).toBeNull();
+    });
+
+    it('reads the size once, in the link, and takes a null size as unknown', () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const root = list([
+            { name: 'a.pdf', href: '/a.pdf', size: 84_000 },
+            { name: 'b.pdf', href: 'javascript:void 0', size: 2_000 },
+            { name: 'c.pdf', href: '/c.pdf', size: null },
+        ]);
+        const [linked, unlinked, unknown] = [...root.querySelectorAll('li')];
+        // The link's name already says the size, so the drawn size is not read again.
+        expect(linked!.querySelector('a')!.getAttribute('aria-label')).toBe('a.pdf, 84 kB');
+        expect([...linked!.querySelectorAll('span')].at(-1)!.getAttribute('aria-hidden')).toBe(
+            'true',
+        );
+        // With no link the drawn size is the only place it is said.
+        expect(
+            [...unlinked!.querySelectorAll('span')].at(-1)!.getAttribute('aria-hidden'),
+        ).toBeNull();
+        expect(unknown!.textContent).toBe('c.pdf');
+        expect(unknown!.querySelector('a')!.getAttribute('aria-label')).toBe('c.pdf');
+    });
+});
+
+describe('the attachment address rule', () => {
+    it.each([
+        ['JavaScript:alert(1)', false],
+        ['\u0001javascript:alert(1)', false],
+        ['  javascript:alert(1)', false],
+        ['jav\tascript:alert(1)', false],
+        ['java\nscript:alert(1)', false],
+        ['vbscript:x', false],
+        ['HTTPS://cdn.test/a', true],
+        ['/files/a.pdf', true],
+        ['files/a.pdf', true],
+    ])('a link to %j is drawn: %s', (written, drawn) => {
+        expect(isAttachmentHref(written)).toBe(drawn);
+    });
+
+    it('takes a picture from blob: and data:image/, never from data:text/html', () => {
+        expect(isAttachmentPreview('BLOB:https://app.test/1')).toBe(true);
+        expect(isAttachmentPreview('data:image/png;base64,AA')).toBe(true);
+        expect(isAttachmentPreview('data:text/html,<b>x</b>')).toBe(false);
     });
 });

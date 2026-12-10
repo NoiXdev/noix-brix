@@ -19,18 +19,27 @@ import { isAttachmentHref, isAttachmentPreview } from './attachmentUrl';
  * relative path, and `previewUrl` as a picture when it is one of those, `blob:` or a
  * `data:image/` value; anything else is not drawn (the name stays as text, the glyph replaces the
  * picture) and a development warning names it.
+ *
+ * **Opening it elsewhere.** `target` opens the link in another browsing context and always carries
+ * `rel="noopener noreferrer"` with it; `download` marks it as a download, with the file name to
+ * save under (`''` keeps the address's own). Neither is set by default, so a press opens the file
+ * in the same tab.
  */
 const props = defineProps<{
     /** The file's name, shown and read. */
     name: string;
     /** Where the file is opened or downloaded. */
     href: string;
-    /** The file's size in bytes. */
-    size?: number;
+    /** The file's size in bytes; `null` (an unknown size in a JSON payload) draws none. */
+    size?: number | null;
     /** A picture of the file, drawn at 28px; null or not given draws the file glyph. */
     previewUrl?: string | null;
     /** The file's media type, given to the link as its `type`. */
     type?: string;
+    /** Where the link opens (`_blank`, a frame's name); drawn with `rel="noopener noreferrer"`. */
+    target?: string;
+    /** Marks the link as a download, with the name to save under; `''` keeps the address's. */
+    download?: string;
     class?: string;
 }>();
 
@@ -45,7 +54,9 @@ const preview = computed(() =>
         ? props.previewUrl
         : undefined,
 );
-const sizeText = computed(() => (props.size === undefined ? undefined : formatBytes(props.size)));
+const sizeText = computed(() =>
+    props.size === undefined || props.size === null ? undefined : formatBytes(props.size),
+);
 const linkName = computed(() =>
     sizeText.value === undefined
         ? props.name
@@ -91,6 +102,9 @@ const NAME_CLASS = 'min-w-0 truncate font-semibold';
             v-if="safeHref"
             :href="props.href"
             :type="props.type"
+            :target="props.target"
+            :rel="props.target === undefined ? undefined : 'noopener noreferrer'"
+            :download="props.download"
             :aria-label="linkName"
             :class="
                 cn(
@@ -101,8 +115,10 @@ const NAME_CLASS = 'min-w-0 truncate font-semibold';
             >{{ props.name }}</a
         >
         <span v-else :class="cn(NAME_CLASS, 'text-foreground')">{{ props.name }}</span>
+        <!-- The link's name already says the size, so the drawn one is not read twice. -->
         <span
             v-if="sizeText !== undefined"
+            :aria-hidden="safeHref ? 'true' : undefined"
             class="text-muted-foreground shrink-0 text-[11px] tabular-nums"
             >{{ sizeText }}</span
         >
