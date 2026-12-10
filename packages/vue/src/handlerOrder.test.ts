@@ -87,6 +87,8 @@ import UserMenu from './components/user-menu/UserMenu.vue';
 import PopoverPanel from './components/popover-panel/PopoverPanel.vue';
 import RelativeTime from './components/relative-time/RelativeTime.vue';
 import StatusDot from './components/status-dot/StatusDot.vue';
+import Prose from './components/prose/Prose.vue';
+import ProseTable from './components/prose/ProseTable.vue';
 import Tooltip from './components/tooltip/Tooltip.vue';
 import Breadcrumbs from './components/breadcrumbs/Breadcrumbs.vue';
 import Stepper from './components/stepper/Stepper.vue';
@@ -2010,6 +2012,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
     keycap: 'A span of kbd elements: no listener of its own.',
     'page-header':
         "Divs, a heading and a link drawn through the door; a consumer's listener lands on the wrapper, which has none of its own.",
+    prose: 'A bare div around the content, and a bare div around a table: no listener of its own.',
     'record-avatar':
         'A div with an image or initials: no listener on the element a consumer reaches.',
     'save-bar':
@@ -2218,6 +2221,10 @@ describe('where a part has no own handler', () => {
         icon: { star: () => h(StarIcon, onAll(NO_OWN_EVENTS)) },
         keycap: { keycap: () => h(Keycap, { keys: ['a'], ...onAll(NO_OWN_EVENTS) }) },
         'page-header': { header: () => h(PageHeader, { title: 'x', ...onAll(NO_OWN_EVENTS) }) },
+        prose: {
+            prose: () => h(Prose, onAll(NO_OWN_EVENTS), () => h('p', 'x')),
+            'prose-table': () => h(ProseTable, onAll(NO_OWN_EVENTS), () => h('table')),
+        },
         'record-avatar': {
             avatar: () => h(RecordAvatar, { initials: 'AB', ...onAll(NO_OWN_EVENTS) }),
         },
@@ -2548,6 +2555,7 @@ describe('the families', () => {
             'json-viewer',
             'keycap',
             'page-header',
+            'prose',
             'record-avatar',
             'result-window',
             'save-bar',

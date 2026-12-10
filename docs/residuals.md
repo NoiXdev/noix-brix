@@ -4716,3 +4716,42 @@ never read as saying anything about the scripts.
   5.4rem. That painted result is unseen too (jsdom pins the classes only), and so are a field in a
   table cell and one in a `w-fit` popover panel, where the zone adds its city's
   width (a percentage cap does not bind while the box sizes itself).
+
+## Prose: what the container leaves open
+
+- **A bare child table does not scroll in its own box.** Prose moves no node a framework placed,
+  so a table given as a child is boxed only when the consumer writes `ProseTable` around it; a bare
+  one is drawn as a plain table and, when wide, overflows the container. Whether the children door
+  takes that shape (the part) or a raw `data-slot` wrapper is the owner's.
+- **Tables read differently in the editor and in Prose**: bordered cells on a 50% `--muted` head
+  in the editor, the mockup's frame and row rules in Prose. Which look both should take is the
+  owner's; the mockup's stands in Prose for now, `nowrap` cells included, so a cell holding a
+  sentence never wraps there.
+- **The editor itself is not right-to-left safe**: its list indent and quote rule are physical, and
+  pinned so; Prose restates those three logically.
+- **h5 and h6 have no margins of their own** (the editor and the mockup draw none); an offset level
+  of 5 or 6 takes the `h4` look.
+- **A caption is drawn as the browser draws it**, centred, in the body ink.
+- **The ring room is the host's.** A stop's ring is drawn outside its box, which clips only its own
+  content; a host that clips the container with no padding cuts the ring.
+- **Not seen in a browser**: the scroll boxes, the stop and its ring, the density rhythm and RTL
+  were measured in jsdom and in the compiled CSS only, not painted.
+- **The offset look wins a tie by emission order** (parked): `[&_[data-level='2']]:mt-5` and
+  `[&>:first-child]:mt-0` weigh the same, and Tailwind emits the second later today, so an offset
+  `h1` that opens the content is flush. Nothing pins the order: a cascade test in both orders, or
+  a deeper selector, would.
+- **A stop overwrites what the content brought** (parked): a `tabindex`, `role` or `aria-label`
+  on an overflowing `pre` is overwritten, and deleted once it fits; with an offset, the content's
+  own `aria-level` is overwritten and then removed. Only offset 0 leaves the content's own alone.
+- **Every change re-reads the whole content** (parked): each pass runs three `querySelectorAll`
+  over the subtree (two without the HTML door) and reads `scrollWidth` of every block, and text
+  changes are observed. Fine for stored text, poor for content streamed into the container; a
+  pass coalesced to one frame would close it.
+- **Contract sites** (parked, for the ground stream): only the two `--primary` link pairs name
+  `prose/`; the body and heading inks, `--foreground` on `--muted`, the quote and marker ink, the
+  code block's text pair (which a link in a code block now takes too) and the mention's wash pairs
+  do not. The design record lists them.
+- **The parity limit**: the editor's use of the three shared rules is another directory's
+  constant and is not compared in the `rich-editor` family; the strings are compared in `prose`,
+  where `Prose` draws them, and the editor's pins hold its use. Its table rules are its own and
+  compared in `rich-editor`.

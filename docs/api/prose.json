@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "family": "prose",
+  "title": "Prose",
+  "group": "Display",
+  "summary": "A container that draws stored text as the rich editor draws it.",
+  "playground": {
+    "vue": "/prose",
+    "react": "/prose"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Prose",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A container that draws content the application did not write as components (rendered Markdown, a changelog, a description stored as HTML) the way the rich editor draws it. **It does not sanitise.** The content is drawn as given: HTML from anywhere a person can write to must be cleaned by the application before it reaches `v-html`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "headingOffset",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "Added to every heading's level, for what it is announced and drawn as. 0 to 5.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The content to draw."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Prose } from '@noix-dev/brix-vue';\n\n// Stored HTML, cleaned by the application before it gets here: Prose does not sanitise.\nconst note = '<h1>Wheel truing stand</h1><p>Keep the gauge arms <b>clean and dry</b>.</p>';\n</script>\n\n<template>\n    <Prose :heading-offset=\"1\" v-html=\"note\" />\n    <Prose>\n        <h2>Customer note</h2>\n        <p>Collects on Friday after 16:00.</p>\n    </Prose>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Prose",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A container that draws content the application did not write as components (rendered Markdown, a changelog, a description stored as HTML) the way the rich editor draws it. **It does not sanitise.** The content is drawn as given: HTML from anywhere a person can write to must be cleaned by the application before it reaches `dangerouslySetInnerHTML`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "headingOffset",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "Added to every heading's level, for what it is announced and drawn as. 0 to 5.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { Prose } from '@noix-dev/brix-react';\n\n// Stored HTML, cleaned by the application before it gets here: Prose does not sanitise.\nconst note = '<h1>Wheel truing stand</h1><p>Keep the gauge arms <b>clean and dry</b>.</p>';\n\nexport function Example() {\n    return (\n        <>\n            <Prose headingOffset={1} dangerouslySetInnerHTML={{ __html: note }} />\n            <Prose>\n                <h2>Customer note</h2>\n                <p>Collects on Friday after 16:00.</p>\n            </Prose>\n        </>\n    );\n}\n"
+  }
+}

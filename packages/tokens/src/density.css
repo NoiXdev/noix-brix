@@ -74,7 +74,9 @@
      fields and the tab bar are shared with pages of other shapes, which never carry it.
 
    The hooks are `data-slot`s on the elements (page-head, page-identity, record-avatar,
-   status-band, tabs-list/-trigger, record-fields, collab-block, form-section, form-field).
+   status-band, tabs-list/-trigger, record-fields, collab-block, form-section, form-field,
+   prose). Prose's block margins are restated with its first and last block kept flush, because
+   an unlayered margin outranks the utility that sets them against the padding.
    Only ever smaller than normal: where an element is already small it is left alone.
 
    Unlayered for the same reason as the table rules above: the elements carry Tailwind
@@ -283,6 +285,23 @@
     [data-slot='form-field']
     [role='alert'] {
     font-size: 0.75rem;
+}
+
+[data-brix-page-density='compact'] [data-brix-page-shape] [data-slot='prose'] {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+[data-brix-page-density='compact']
+    [data-brix-page-shape]
+    [data-slot='prose']
+    :is(p, ul, ol, blockquote, pre, [data-slot='prose-table']) {
+    margin-block: 0.5rem;
+}
+[data-brix-page-density='compact'] [data-brix-page-shape] [data-slot='prose'] > :first-child {
+    margin-top: 0;
+}
+[data-brix-page-density='compact'] [data-brix-page-shape] [data-slot='prose'] > :last-child {
+    margin-bottom: 0;
 }
 
 [data-brix-page-density='dense'] [data-brix-page-shape] [data-slot='page-head'] {
@@ -494,6 +513,23 @@
     [data-slot='form-field']
     [role='alert'] {
     font-size: 0.75rem;
+}
+
+[data-brix-page-density='dense'] [data-brix-page-shape] [data-slot='prose'] {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+[data-brix-page-density='dense']
+    [data-brix-page-shape]
+    [data-slot='prose']
+    :is(p, ul, ol, blockquote, pre, [data-slot='prose-table']) {
+    margin-block: 0.375rem;
+}
+[data-brix-page-density='dense'] [data-brix-page-shape] [data-slot='prose'] > :first-child {
+    margin-top: 0;
+}
+[data-brix-page-density='dense'] [data-brix-page-shape] [data-slot='prose'] > :last-child {
+    margin-bottom: 0;
 }
 
 @media (min-width: 1280px) {

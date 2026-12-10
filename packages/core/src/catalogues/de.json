@@ -561,5 +561,7 @@
   "saveBarSave": "Speichern",
   "saveBarSaveClose": "Speichern und schließen",
   "saveBarDiscard": "Verwerfen",
-  "saveBarRetry": "Erneut versuchen"
+  "saveBarRetry": "Erneut versuchen",
+  "proseTable": "Tabelle",
+  "proseCode": "Code"
 }

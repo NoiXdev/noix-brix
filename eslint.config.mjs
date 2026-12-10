@@ -108,6 +108,17 @@ export default tseslint.config(
         rules: { 'vue/multi-word-component-names': 'off' },
     },
     {
+        // `v-html` on `Prose` is that family's documented way in for stored HTML: the content
+        // falls through to the container, which renders nothing of its own over it, and the
+        // family's suite pins it. The two files that show it hold a fixed string, so the XSS
+        // warning has nothing to say there; everywhere else both rules stay as they are.
+        files: ['packages/vue/examples/prose.vue', 'apps/playground/src/views/ProseView.vue'],
+        rules: {
+            'vue/no-v-text-v-html-on-component': ['error', { allow: ['Prose'] }],
+            'vue/no-v-html': 'off',
+        },
+    },
+    {
         // A suite declares the throwaway components it needs to mount — a parent that
         // provides labels, a host that renders two pickers — and they belong beside the
         // test that mounts them, not in files of their own. The rule is about a component

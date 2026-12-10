@@ -158,6 +158,10 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   only, and `neutral` is a hollow ring. `state` replaces the word; `title` adds a tooltip and makes
   the item a tab stop. Nothing animates and nothing is announced.
 - `Keycap`: a keyboard shortcut drawn as one key cap per key, with a plus between them.
+- `Prose`: a container that draws stored text (rendered Markdown, a description kept as HTML)
+  as the rich editor draws it, from `children` or `dangerouslySetInnerHTML`. It does not
+  sanitise. Each table scrolls in a box of its own, a block that overflows is a named focus stop,
+  and `headingOffset` moves every heading's level without replacing it.
 - `Chip`: a small rounded label in three kinds. `static` and `removable` take one of the five
   semantic tones (`tone`); a removable chip has a remove button that asks through `onRemove` and
   hands focus on to its neighbour when it goes; `toggle` is a filter button with `pressed`,

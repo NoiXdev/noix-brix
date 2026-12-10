@@ -199,6 +199,7 @@ export {
     menuLabelClass,
 } from './components/menu';
 export { PinField } from './components/pin-field';
+export { Prose } from './components/prose';
 export { DurationField } from './components/duration-field';
 export { MoneyField } from './components/money-field';
 export { Combobox } from './components/combobox';

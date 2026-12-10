@@ -335,6 +335,14 @@ describe('ui labels', () => {
         ).toBe('Leaves the house. Everyone involved sees this comment.');
     });
 
+    it('ships the stored text container’s two names in both languages', async () => {
+        expect(DEFAULT_UI_LABELS.proseTable).toBe('Table');
+        expect(DEFAULT_UI_LABELS.proseCode).toBe('Code');
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.proseTable).toBe('Tabelle');
+        expect(de.proseCode).toBe('Code');
+    });
+
     it('ships the blocking screen wording in both languages, the countdown as a template', async () => {
         expect(DEFAULT_UI_LABELS.blockingRetry).toBe('Try now');
         expect(DEFAULT_UI_LABELS.blockingReconnecting).toBe('Reconnecting…');

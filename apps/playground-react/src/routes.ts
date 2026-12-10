@@ -9,6 +9,7 @@ import { StepperView } from './views/StepperView';
 import { ButtonView } from './views/ButtonView';
 import { BuildStampView } from './views/BuildStampView';
 import { StatusDotView } from './views/StatusDotView';
+import { ProseView } from './views/ProseView';
 import { CardView } from './views/CardView';
 import { ChartView } from './views/ChartView';
 import { SegmentedBarView } from './views/SegmentedBarView';
@@ -135,6 +136,7 @@ export const routes: FamilyRoute[] = [
     { path: '/button', family: 'button', view: ButtonView },
     { path: '/build-stamp', family: 'build-stamp', view: BuildStampView },
     { path: '/status-dot', family: 'status-dot', view: StatusDotView },
+    { path: '/prose', family: 'prose', view: ProseView },
     { path: '/callout', family: 'callout', view: CalloutView },
     { path: '/card', family: 'card', view: CardView },
     { path: '/chart', family: 'chart', view: ChartView },

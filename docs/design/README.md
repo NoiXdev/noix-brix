@@ -4806,3 +4806,75 @@ with no `timeZone` names the device's zone; a wall time and a zone the runtime r
 
 A field whose zone is the reader's, or that has none, draws exactly the markup it drew before:
 `DateTimePicker.base.test.*` pins it, taken from the component before the change.
+
+## Prose (`stage-3c-page-and-shell.html`, "Prose")
+
+Shipped in both packages as the family `prose` (`Prose` and `ProseTable`; no props type is exported
+by name, as the house rule says), in the barrel,
+with core's `enhanceProse` doing the work after mount. Owner decision O8 as recommended: one rules
+module, `prose/contentRules.ts`, read by both families and exported from no barrel (the editor
+imports it from `prose/`, ADR 0014's amendment of 2026-12-10); the link ink is
+`--primary`, held by the enforced `--primary` pairs on the page and on a card; no sanitising, and
+the docblock and the docs page say so in their first paragraph. The content is the default slot
+(React `children`), or stored HTML through `v-html` (React `dangerouslySetInnerHTML`) on the
+component, which falls through to the container. There is no HTML string prop and so no
+sanitiser: this system still draws HTML nowhere of its own. Vue's `essential` lint preset flags
+`v-html` on a component; a consumer allows `Prose` in that rule, as this repository does for its
+example and page.
+
+- **No node the framework placed moves.** `enhanceProse` wraps tables only with `wrapTables`,
+  which `Prose` hands it as a getter for the HTML door, read from what the consumer passed
+  (`innerHTML` in Vue's attributes, `dangerouslySetInnerHTML` in React's props) and asked on every
+  pass, at the moment core is about to touch the content. Vue has written the new attributes
+  before it patches; React writes what the getter reads in a layout effect, in the commit that
+  changed the DOM and before the observer's microtask. So stored HTML that arrives after mount is
+  boxed, and a swap from stored HTML to children in the same position, in an update from a timer
+  or a transition, leaves React's table where React put it. A child table's scroll box is the
+  part `ProseTable`, written by the consumer, which makes its own box a stop through core's
+  `enhanceProseTable`; a bare child table is drawn as a plain table. The review's sequences (a
+  node before a child table, a removed table, one inserted before another, a keyed swap) and the
+  door's (late HTML, string to undefined to string, string to children to string, outside `act`
+  in React) are pinned in both packages, with an error boundary in React. In Vue the switch
+  between the two doors is `v-if` and `v-else`, two instances: one instance switched between
+  `v-html` and slot children fails inside Vue itself, with or without Prose.
+
+- **The editor's rules, restated by import**: `RICH_CONTENT_RULES`, `RICH_MENTION_RULES` and
+  `RICH_IMAGE_RULES`, so a stored mention and a picture read as the editor drew them.
+- **The additions, the mockup's**: `h4` at 14px bold; a code block on `--code-surface` in
+  `--code-foreground`, 10px radius, 12.5px, scrolling inline; a table in a scroll box with a 1px
+  `--border` ring, 8px radius, a `--muted` head row at weight 600, `--border` row rules, 13px,
+  `nowrap` cells; the container at 14px, line height 1.625, `max-width: 72ch`.
+- **The offset look**: `data-level` 2 and 3 take the editor's `h2` and `h3`; 4 to 6 take `h4`.
+- **The focus stop**: the focus recipe (full strength, with the gap) as descendant variants on a
+  `pre` or a scroll box, drawn only while `enhanceProse` makes it a stop.
+- **Density**: `[data-slot='prose']` under a page shape, compact 13px at 1.5 with 8px block
+  margins, dense 13px at 1.45 with 6px, the first and last block kept flush, and no margin on a
+  paragraph in a table cell (the block list is a `:where`, so both outrank it).
+- **A table the editor stored** holds a `<p>` in every cell; Prose draws it with no margin
+  (`[&_:is(td,th)>p]:my-0`), so its rows are the mockup's height.
+- **A link in a code block** takes the block's `--code-foreground` (`[&_pre_a]:text-inherit`),
+  underlined: `--primary` on `--code-surface` reads 1.92 / 1.74 / 2.96 in the three light modes.
+  The ink rests on the enforced pair of the snippet's text, `--code-foreground` on
+  `--code-surface`, 14.11 at worst (graphite). The editor has no such defect: its code block
+  takes no marks and draws no code surface.
+
+Every ink it draws is an entry already, on the page and on a card: the body, headings, table cells
+and a caption `--foreground` (on `--background`, on `--card`); a link `--primary` (the two plain
+`--primary` pairs); inline code and the head row `--foreground` on `--muted`; the quote and the
+list marker `--muted-foreground` (on the page, on a card); the code block `--code-foreground` on
+`--code-surface`; the mention chip `--primary-on-wash` on its 10% `--primary` wash (over the page,
+over a card). The stop's ring is `--ring` with the page-coloured gap; the box's frame and the row
+rules are `--border`, recorded under 3:1 like every resting edge. No contract entry was added.
+
+**Where it departs from the mockup.**
+
+- **Logical sides.** The editor's list indent and quote rule are physical (`pl-5`, `border-l-2`,
+  `pl-3`) and pinned there; Prose draws those three as `ps-5`, `border-s-2` and `ps-3`, so the
+  spec's right-to-left promise holds. The head cells are `text-start`.
+- **Long words wrap** (`overflow-wrap: break-word`), and the container takes `min-width: 0`.
+- **The table is the mockup's, not the editor's.** The editor's tables (preset `tables`) draw
+  bordered cells on a 50% `--muted` head; Prose draws the mockup's frame and rules. The mockup
+  says the editor would take Prose's look if it gained tables; it gained them first, with a look
+  of its own, so stored tables read differently in the two (`docs/residuals.md`).
+- **A link has no 2px radius** (the mockup's `a`), because the editor's link rule has none.
+- **A caption is not styled**: the mockup draws none.

@@ -121,6 +121,12 @@ export const routes = [
         component: () => import('./views/StatusDotView.vue'),
     },
     {
+        path: '/prose',
+        name: 'prose',
+        meta: { nav: 'Prose' },
+        component: () => import('./views/ProseView.vue'),
+    },
+    {
         path: '/update-notice',
         name: 'update-notice',
         meta: { nav: 'Update notice' },

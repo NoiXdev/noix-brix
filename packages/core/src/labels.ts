@@ -1013,6 +1013,10 @@ export interface UiLabels {
     moneyFieldAtLeast: string;
     /** Text a `MoneyField` cannot read as an amount; `{example}` is 12.50 in the field's own form. */
     moneyFieldUnreadable: string;
+    /** The name of a table in `Prose` that scrolls inline and has no caption of its own. */
+    proseTable: string;
+    /** The name of a code block in `Prose` that scrolls inline. */
+    proseCode: string;
     /** The name of the rich editor's mention list, a listbox under the caret while a mention is typed. */
     editorMentionList: string;
     /** The quiet line at the foot of the mention list, drawn and not announced. */
@@ -1623,6 +1627,8 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     moneyFieldAtMost: 'At most {amount}.',
     moneyFieldAtLeast: 'At least {amount}.',
     moneyFieldUnreadable: 'Type an amount such as {example}.',
+    proseTable: 'Table',
+    proseCode: 'Code',
     editorMentionList: 'Suggestions',
     editorMentionHint: '↑ ↓ to choose · Enter to insert',
     editorMentionCount: '{count} suggestions',

@@ -102,6 +102,7 @@ describe('familyFacts, over the real tree', () => {
             'pagination',
             'pin-field',
             'popover-panel',
+            'prose',
             'radio-group',
             'rating',
             'record-avatar',

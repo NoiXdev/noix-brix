@@ -27,6 +27,7 @@ export * from './pageSize';
 export * from './panelFocus';
 export * from './pointerDrag';
 export * from './postalAddress';
+export * from './prose';
 export * from './reachability';
 export * from './relativeTime';
 export * from './reorder';

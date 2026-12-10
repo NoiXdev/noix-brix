@@ -107,6 +107,7 @@ describe('the root barrel', () => {
             'Pagination',
             'PinField',
             'PopoverPanel',
+            'Prose',
             'RadioGroup',
             'Rating',
             'RecordAvatar',
@@ -667,7 +668,11 @@ describe('the comment composer door', () => {
         expect(reached).not.toContain('components/comments/composer.ts');
         expect(reached).not.toContain('components/comments/CommentComposer.tsx');
         const under = (directory: string) => reached.filter((file) => file.startsWith(directory));
-        expect(under('components/rich-editor/')).toEqual([]);
+        // The one module of the editor's directory the barrel may reach: its content rules, which
+        // import nothing and which `Prose` draws (CLAUDE.md, invariant 9).
+        expect(under('components/rich-editor/')).toEqual([
+            'components/rich-editor/contentRules.ts',
+        ]);
         expect(under('components/chart/')).toEqual([]);
         expect(under('components/code-editor/')).toEqual([]);
         expect(under('components/date-picker/')).toEqual([]);

@@ -2520,6 +2520,22 @@
         "types": ["AddressFieldPart", "AddressOptions", "PostalAddress", "PostalAddressPart"]
       },
       {
+        "id": "prose",
+        "title": "Prose",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "enhanceProse",
+            "kind": "function",
+            "signature": "(root: HTMLElement, options: ProseOptions) => ProseEnhancement",
+            "value": null,
+            "description": "Puts each table in `root` in a scroll box, writes a heading offset's `aria-level` and `data-level`, and makes a scroll box or code block that overflows a named focus stop: now, and after every change of the content until `destroy`. Call it in the browser, once the container is in the document; `Prose` calls it for you."
+          }
+        ],
+        "types": ["ProseEnhancement", "ProseOptions"]
+      },
+      {
         "id": "reachability",
         "title": "Reachability",
         "family": null,

@@ -321,6 +321,31 @@ describe('density CSS', () => {
         });
     });
 
+    it('sets the rhythm of stored text under a page shape only, keeping its first and last block flush', () => {
+        // Prose: compact 13px at line height 1.5 with 8px block margins, dense 13px at 1.45
+        // with 6px; the first and last block stay against the container's padding.
+        const levels: Array<[string, string, string]> = [
+            ['compact', '1.5', '0.5rem'],
+            ['dense', '1.45', '0.375rem'],
+        ];
+        for (const [level, leading, margin] of levels) {
+            const prose = `[data-brix-page-density='${level}'] [data-brix-page-shape] [data-slot='prose']`;
+            const at = (prelude: string, body: string) =>
+                expect(css, prelude).toContain(`${prelude} { ${body} }`);
+            at(prose, `font-size: 0.8125rem; line-height: ${leading};`);
+            at(
+                `${prose} :is(p, ul, ol, blockquote, pre, [data-slot='prose-table'])`,
+                `margin-block: ${margin};`,
+            );
+            at(`${prose} > :first-child`, 'margin-top: 0;');
+            at(`${prose} > :last-child`, 'margin-bottom: 0;');
+        }
+        const unshaped = selectors().filter(
+            (s) => s.includes("[data-slot='prose']") && !s.includes('[data-brix-page-shape]'),
+        );
+        expect(unshaped).toEqual([]);
+    });
+
     it('hits the first child of the collaboration block, whatever it is', () => {
         const sel = selectors().filter((s) => s.includes("[data-slot='collab-block'] >"));
         expect(sel.length).toBeGreaterThan(0);

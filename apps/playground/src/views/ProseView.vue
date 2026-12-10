@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import { Button, Card, CardContent, FormField, Input, Prose } from '@noix-dev/brix-vue';
+import { ref } from 'vue';
+import DemoBlock from '../components/DemoBlock.vue';
+import FamilyPage from '../components/FamilyPage.vue';
+
+// A README as an application would store it, drawn through `v-html` with its `h1` offset by one.
+const readme = [
+    '<h1>Wheel truing stand</h1>',
+    '<p>The stand holds wheels from 16 to 29 inches. Read the <a href="#safety">safety notes</a> ',
+    'before the first use, and keep the gauge arms <s>oiled</s> clean and dry.</p>',
+    '<h2>Setting up</h2>',
+    '<ol><li>Fit the wheel with the axle in both jaws.</li>',
+    '<li>Close the gauge to 1 mm from the rim.</li>',
+    '<li>Spin the wheel and listen for the <code>tick</code> of a high spot.</li></ol>',
+    '<blockquote>Tighten in quarter turns. A spoke that takes more than a full turn is a spoke ',
+    'to replace.</blockquote>',
+    '<ul><li>Rim brake wheels: true to 0.5 mm.</li><li>Disc wheels: true to 1 mm.</li></ul>',
+    '<hr><h3>Tension table</h3>',
+    '<table><thead><tr><th>Rim</th><th>Spokes</th><th>Front (kgf)</th>',
+    '<th>Rear, drive side (kgf)</th><th>Rear, other side (kgf)</th><th>Gauge</th></tr></thead>',
+    '<tbody><tr><td>700c road</td><td>28</td><td>100–120</td><td>120–130</td><td>60–75</td>',
+    '<td>2.0 mm</td></tr><tr><td>29in trail</td><td>32</td><td>90–110</td><td>110–120</td>',
+    '<td>65–80</td><td>2.0 mm</td></tr></tbody></table>',
+    '<pre><code>stand set --gauge 1.0 --rim 700c\nstand zero</code></pre>',
+].join('');
+
+const name = ref('');
+
+const narrow = [
+    '<p>Spoke tension for the common rims:</p>',
+    '<table><thead><tr><th>Rim</th><th>Spokes</th><th>Front (kgf)</th>',
+    '<th>Rear, drive side (kgf)</th></tr></thead><tbody><tr><td>700c road</td><td>28</td>',
+    '<td>100–120</td><td>120–130</td></tr></tbody></table>',
+    '<pre><code>stand set --gauge 1.0 --rim 700c --log ./truing.log</code></pre>',
+].join('');
+</script>
+
+<template>
+    <FamilyPage
+        family="prose"
+        crumb="Display · Prose"
+        title="Prose"
+        lead="A container that draws stored text, rendered Markdown or a description kept as HTML,
+              the way the rich editor draws it. It does not sanitise: what reaches it is drawn as
+              given."
+    >
+        <template #variants>
+            <DemoBlock
+                title="On a card"
+                note="A README through v-html with an offset of one: its h1 is announced and drawn as a level 2, and the h3 as a level 4. The table and the code block scroll inside the container when they are wider than it; switch the page density in the appearance picker to see the rhythm tighten, since the card carries the page-shape marker."
+            >
+                <Card data-brix-page-shape class="max-w-3xl">
+                    <CardContent>
+                        <Prose :heading-offset="1" v-html="readme" />
+                    </CardContent>
+                </Card>
+            </DemoBlock>
+            <DemoBlock
+                title="On the page"
+                note="The same container with no card, its content as the default slot. The link is the editor's --primary, underlined, and keeps the browser's behaviour."
+            >
+                <Prose>
+                    <h3>Customer note</h3>
+                    <p>
+                        Collects on <b>Friday</b> after 16:00. Prefers a text message:
+                        <a href="tel:+442079460181">+44 20 7946 0181</a>.
+                    </p>
+                    <ul>
+                        <li>Keep the old chain, she wants it back.</li>
+                        <li>Quote before replacing the cassette.</li>
+                    </ul>
+                </Prose>
+            </DemoBlock>
+        </template>
+
+        <template #states>
+            <DemoBlock
+                title="At 375px"
+                note="The table and the code block scroll on their own, the page does not. Each is a focus stop while it overflows, named by its caption or by the label contract (Table, Code), so the arrows scroll it."
+            >
+                <div class="border-border w-[375px] max-w-full rounded-lg border p-4">
+                    <Prose v-html="narrow" />
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #form>
+            <DemoBlock
+                title="Above a form's fields"
+                note="The workshop's terms, kept as stored text, read before the customer signs for the job."
+            >
+                <form class="grid max-w-md gap-3" @submit.prevent>
+                    <Prose>
+                        <h3>Before we start</h3>
+                        <p>
+                            We quote before any part is replaced. A wheel left for more than
+                            <b>30 days</b> after it is ready is stored at a charge.
+                        </p>
+                    </Prose>
+                    <FormField v-slot="{ id }" label="Your name">
+                        <Input :id="id" v-model="name" />
+                    </FormField>
+                    <Button type="submit" size="sm" class="justify-self-start">Accept</Button>
+                </form>
+            </DemoBlock>
+        </template>
+    </FamilyPage>
+</template>
