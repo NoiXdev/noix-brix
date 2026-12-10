@@ -121,17 +121,21 @@ const named = (text: string, name: string) => (name ? `${text}: ${name}` : text)
  * that took the removed one's place, else the row above, else the add button; both are announced.
  *
  * A row whose controls are all empty (`isEmpty`) stays on screen and out of the value unless
- * `keepEmpty`. The rows are a draft of their own, each under a key that follows the row, and a
- * value from the caller is reconciled with them (core's `reconcileDrafts`): with as many rows as
- * the drafts hold, by position, so an echo of the field's own value, copied or not, keeps every
- * key, the focus and an empty row on screen; with rows added or removed, by content, so the rows
- * the caller kept keep their keys and an empty row goes. A value equal to one the field emitted
- * and the caller has not rendered yet is an echo and changes nothing, and a caller's array changed
- * in place is read again on its next render. `min` and `max` disable the remove and the add
- * buttons. `reorder` draws a handle before each row with the sortable list's keyboard, words and
- * instruction line; the carry belongs to the row's key and a held key acts once. With both `parse`
- * and `format`, a switch offers a text view, whose text is kept while it does not parse and locks
- * the rows view; without `label` the switch and the text take the field's `aria-labelledby`.
+ * `keepEmpty`. Controlled, the value is the truth: the rows show what the caller holds, so a
+ * caller that caps or refuses a change shows its own value at once. A value the rows already draw
+ * (an echo, copied or not) changes nothing, and keeps every key, the focus and an empty row; any
+ * other is reconciled (core's `reconcileDrafts`), which only decides the keys that survive: by
+ * position for as many rows, by content for rows added or removed, where an empty row goes and
+ * its focus moves to the add button. A caller that echoes late therefore resets what was typed
+ * since, as any controlled field does. A caller's array changed in place is read again on its
+ * next render.
+ *
+ * `min` and `max` disable the remove and the add buttons. `reorder` draws a handle before each
+ * row with the sortable list's keyboard, words and instruction line; the carry belongs to the
+ * row's key, a held Space or Enter acts once, and while a row is carried an Escape from anywhere
+ * in the rows, a field included, puts it back. With both `parse` and `format`, a switch offers a
+ * text view, whose text is kept while it does not parse and locks the rows view; without `label`
+ * the switch and the text take the field's `aria-labelledby`.
  */
 export function RepeatableRows<T>({
     value,
@@ -175,29 +179,25 @@ export function RepeatableRows<T>({
     const [text, setText] = useState('');
     const [textError, setTextError] = useState<string | null>(null);
 
-    // A value from the caller is read element by element against the last one seen, so a new
-    // array equal to it changes nothing and an array changed in place is seen on its next render.
-    const [seen, setSeen] = useState<readonly T[] | undefined>(() => value?.slice());
-    const [unanswered, setUnanswered] = useState<readonly T[][]>([]);
-    if (value !== undefined && (seen === undefined || !sameRows(value, seen))) {
-        setSeen(value.slice());
-        const echo = unanswered.findIndex((sent) => sameRows(sent, value));
-        if (echo >= 0) {
-            // The field's own value coming back; an older one is not taken over a newer draft.
-            setUnanswered(unanswered.slice(echo + 1));
-            if (echo === unanswered.length - 1) {
-                const next = reconcileDrafts(drafts, value, inValue, newKey);
-                if (next !== drafts) setDrafts(next);
-            }
-        } else {
-            setUnanswered([]);
-            const next = reconcileDrafts(drafts, value, inValue, newKey);
-            if (next !== drafts) {
-                setDrafts(next);
-                // The caller changed the rows while the text view is shown: the text follows.
-                if (view === 'text' && textError === null) setText(format!(valueOf(next)));
-            }
-        }
+    // The value is the truth: the rows show what the caller holds, read element by element on
+    // every render, so an array changed in place is seen too. A value the rows already draw
+    // changes nothing; any other is reconciled (core's `reconcileDrafts`), which only decides the
+    // keys that survive. The keys a value dropped are kept for the focus to leave them.
+    const [dropped, setDropped] = useState<{ keys: number[] } | null>(null);
+    const draws =
+        value === undefined ||
+        sameRows(valueOf(drafts), value) ||
+        sameRows(
+            drafts.map((draft) => draft.value),
+            value,
+        );
+    if (!draws) {
+        const next = reconcileDrafts(drafts, value, inValue, newKey);
+        setDrafts(next);
+        const gone = drafts.filter((draft) => !next.some((entry) => entry.key === draft.key));
+        if (gone.length > 0) setDropped({ keys: gone.map((draft) => draft.key) });
+        // The caller changed the rows while the text view is shown: the text follows.
+        if (view === 'text' && textError === null) setText(format!(valueOf(next)));
     }
 
     const [carryState, setCarry] = useState<Carry | null>(null);
@@ -221,10 +221,9 @@ export function RepeatableRows<T>({
     const commit = (list: Draft<T>[]) => {
         draftsRef.current = list;
         setDrafts(list);
-        const next = valueOf(list);
-        // Only a controlled field hears its value back; the last few unanswered are kept.
-        if (value !== undefined) setUnanswered((was) => [...was.slice(-7), next]);
-        onValueChange?.(next);
+        // A controlled field shows what the caller answers: a value it caps, refuses or has not
+        // given yet is drawn on the next render.
+        onValueChange?.(valueOf(list));
     };
 
     /** Reads the drafts the last change left, so two updates in one handler both stay. */
@@ -489,8 +488,18 @@ export function RepeatableRows<T>({
     // While a row is carried, an Escape aimed inside the rows is cancelled before a dialog
     // around them sees it (core's `carryEscapeGuard`).
     const guard = useRef<CarryEscapeGuard | null>(null);
+    const onGuardEscape = useRef<(event: globalThis.KeyboardEvent) => void>(() => {});
+    useLayoutEffect(() => {
+        onGuardEscape.current = (event) => {
+            const current = carryRef.current;
+            if (current !== null) cancel(current, event.target === handleOf(current.key));
+        };
+    });
     useEffect(() => {
-        const made = carryEscapeGuard(() => root.current);
+        const made = carryEscapeGuard(
+            () => root.current,
+            (event) => onGuardEscape.current(event),
+        );
         guard.current = made;
         return () => {
             made.dispose();
@@ -506,14 +515,39 @@ export function RepeatableRows<T>({
     // The carried row leaving the drafts ends the carry, and says so.
     if (carryState !== null && carry === null) {
         setCarry(null);
-        say(
-            formatLabel(labels.sortableListCancelled, {
-                label: carryState.label,
-                position: carryState.from + 1,
-                count: drafts.length,
-            }),
-        );
+        say(formatLabel(labels.sortableListRemoved, { label: carryState.label }));
     }
+
+    // The row that holds the focus, so a focus whose row a value dropped goes to the add button.
+    const focusedRow = useRef<string | null>(null);
+    useEffect(() => {
+        const element = root.current;
+        if (element === null) return;
+        const onIn = (event: FocusEvent) => {
+            const row =
+                event.target instanceof Element
+                    ? event.target.closest<HTMLElement>('[data-slot="repeatable-rows-row"]')
+                    : null;
+            focusedRow.current = row?.dataset.row ?? null;
+        };
+        const onOut = (event: FocusEvent) => {
+            const next = event.relatedTarget;
+            if (next instanceof Node && !element.contains(next)) focusedRow.current = null;
+        };
+        element.addEventListener('focusin', onIn);
+        element.addEventListener('focusout', onOut);
+        return () => {
+            element.removeEventListener('focusin', onIn);
+            element.removeEventListener('focusout', onOut);
+        };
+    }, []);
+    useLayoutEffect(() => {
+        if (dropped === null || focusedRow.current === null) return;
+        if (!dropped.keys.some((key) => String(key) === focusedRow.current)) return;
+        focusedRow.current = null;
+        const lost = document.activeElement;
+        if (lost === null || lost === document.body || !lost.isConnected) addButton()?.focus();
+    }, [dropped]);
 
     // The text view.
 

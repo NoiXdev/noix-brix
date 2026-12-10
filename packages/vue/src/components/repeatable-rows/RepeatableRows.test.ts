@@ -508,7 +508,43 @@ describe('RepeatableRows', () => {
         value.value = value.value.filter((part) => part.name !== 'Inner tube');
         await flushPromises();
         expect(rows()).toHaveLength(2);
-        expect(live()).toMatch(/^Cancelled\. Inner tube/);
+        expect(live()).toBe('Inner tube was removed.');
+    });
+
+    it('ends a carry on an Escape from a field of the carried row, and the next is the dialog’s', async () => {
+        const open = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        Dialog,
+                        {
+                            open: open.value,
+                            title: 'Parts',
+                            description: 'The parts of the job.',
+                            'onUpdate:open': (next: boolean) => (open.value = next),
+                        },
+                        () => h(Host, { rowsProps: { reorder: true } }),
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        emitted.length = 0;
+        await flushPromises();
+        await wait(20);
+        byName('Reorder row 1: Brake pads').focus();
+        await press(document.activeElement!, ' ');
+        await press(document.activeElement!, 'ArrowDown');
+        // A key sent to a field of the carried row while the handle keeps the focus.
+        const escape = await press(byName('Part, row 2'), 'Escape');
+        expect(escape.defaultPrevented).toBe(true);
+        expect(document.querySelector('[aria-pressed="true"]')).toBeNull();
+        expect(live()).toBe('Cancelled. Brake pads is back at position 1 of 3.');
+        expect(open.value).toBe(true);
+        await press(byName('Part, row 1'), 'Escape');
+        expect(open.value).toBe(false);
+        expect(emitted).toHaveLength(0);
     });
 
     it('submits no form around it', async () => {
@@ -588,12 +624,117 @@ describe('RepeatableRows', () => {
         expect(text.value).toBe('Chain');
     });
 
+    /** A parent that decides what the field holds: `answer` is the value it keeps for a change. */
+    async function parent(answer: (next: Part[], was: Part[]) => Part[] | null, start = PARTS) {
+        const value = ref(start.slice());
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        RepeatableRows<Part>,
+                        {
+                            modelValue: value.value,
+                            columns: COLUMNS,
+                            create: () => ({ name: '', qty: '' }),
+                            rowLabel: (row: Part) => row.name,
+                            isEmpty: (row: Part) => row.name === '' && row.qty === '',
+                            'onUpdate:modelValue': (next: Part[]) => {
+                                const kept = answer(next, value.value);
+                                if (kept !== null) value.value = kept;
+                            },
+                        },
+                        {
+                            row: ({ row, update, field }: RowApi) =>
+                                h(Input, {
+                                    ...field('name'),
+                                    modelValue: row.name,
+                                    'onUpdate:modelValue': (name: string | number) =>
+                                        update({ ...row, name: String(name) }),
+                                }),
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        return value;
+    }
+    const names = () =>
+        [
+            ...document.querySelectorAll<HTMLInputElement>(
+                '[data-slot="repeatable-rows-row"] input',
+            ),
+        ].map((input) => input.value);
+
+    it('shows what a parent that caps the rows keeps, at once', async () => {
+        await parent((next) => next.slice(0, 2), PARTS.slice(1));
+        await click(byName('Add a row'));
+        await type(byName('Part, row 3') as HTMLInputElement, 'Saddle');
+        expect(names()).toEqual(['Chain', 'Inner tube']);
+    });
+
+    it('shows its own value when the parent refuses a change', async () => {
+        await parent(() => null, PARTS.slice(1));
+        await type(byName('Part, row 1') as HTMLInputElement, 'Chain, 11-speed');
+        expect(names()).toEqual(['Chain', 'Inner tube']);
+        await click(byName('Add a row'));
+        await type(byName('Part, row 3') as HTMLInputElement, 'Saddle');
+        expect(names()).toEqual(['Chain', 'Inner tube']);
+    });
+
+    it('changes nothing for an echo equal to what it draws: keys, focus and the empty row', async () => {
+        await parent((next) => next.map((row) => ({ ...row })));
+        await click(byName('Add a row'));
+        const keys = rows().map((row) => row.dataset.row);
+        const field = byName('Part, row 2') as HTMLInputElement;
+        field.focus();
+        await type(field, 'Chain, 11-speed');
+        expect(rows().map((row) => row.dataset.row)).toEqual(keys);
+        expect(document.activeElement).toBe(field);
+        expect(rows()).toHaveLength(4);
+    });
+
+    it('resets what was typed since when the parent echoes late, as a controlled field does', async () => {
+        const value = await parent(() => null);
+        const field = byName('Part, row 2') as HTMLInputElement;
+        field.focus();
+        await type(field, 'Chain, 11-speed');
+        // Nothing came back yet: the field shows the parent's value.
+        expect(field.value).toBe('Chain');
+        value.value = value.value.map((row, at) =>
+            at === 1 ? { ...row, name: 'Chain, 11-speed' } : row,
+        );
+        await flushPromises();
+        expect((byName('Part, row 2') as HTMLInputElement).value).toBe('Chain, 11-speed');
+    });
+
+    it('keeps a key for each of two identical rows', async () => {
+        await parent((next) => next, [PARTS[1]!, { ...PARTS[1]! }]);
+        const [first, second] = rows().map((row) => row.dataset.row);
+        await click(byName('Remove row 1: Chain'));
+        expect(rows().map((row) => row.dataset.row)).toEqual([second]);
+        expect(first).not.toBe(second);
+    });
+
+    it('moves the focus to the add button when a server add drops the focused empty row', async () => {
+        const value = await parent((next) => next);
+        await click(byName('Add a row'));
+        expect(document.activeElement).toBe(byName('Part, row 4'));
+        value.value = [...value.value, { name: 'Saddle', qty: '1' }];
+        await flushPromises();
+        await wait();
+        expect(names()).toEqual(['Brake pads', 'Chain', 'Inner tube', 'Saddle']);
+        expect(document.activeElement).toBe(byName('Add a row'));
+    });
+
     it('focuses the first control a new row can take', async () => {
-        const wrapper = mount(RepeatableRows<Part>, {
+        const wrapper: VueWrapper = mount(RepeatableRows<Part>, {
             props: {
                 modelValue: [],
                 columns: COLUMNS,
                 create: () => ({ name: '', qty: '' }),
+                'onUpdate:modelValue': (next: Part[]) => wrapper.setProps({ modelValue: next }),
             },
             slots: {
                 row: ({ field }: { field: (key: string) => RepeatableRowsField }) => [

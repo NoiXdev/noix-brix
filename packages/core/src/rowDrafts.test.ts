@@ -53,6 +53,22 @@ describe('reconcileDrafts', () => {
         expect(edited[0]!.value.quantity).toBe(3);
     });
 
+    it('returns the very drafts for a copied echo, and takes an empty row in the value as given', () => {
+        expect(reconcileDrafts(drafts, [{ ...chain }, { ...pads }], inValue, keys())).toBe(drafts);
+        // A value that holds a row the field counts as empty is drawn as it is, row for row.
+        const given = reconcileDrafts(drafts, [chain, { ...empty }], inValue, keys());
+        expect(given.map((draft) => draft.value.part)).toEqual(['Chain', '']);
+    });
+
+    it('matches two identical rows to two drafts, one each', () => {
+        const twins: RowDraft<Part>[] = [
+            { key: 1, value: chain },
+            { key: 2, value: { ...chain } },
+        ];
+        const next = reconcileDrafts(twins, [chain, { ...chain }, pads], inValue, keys());
+        expect(next.map((draft) => draft.key)).toEqual([1, 2, 100]);
+    });
+
     it('builds new drafts for rows it has never held', () => {
         expect(reconcileDrafts([], [tube], inValue, keys())).toEqual([{ key: 100, value: tube }]);
     });

@@ -31,18 +31,17 @@ export function sameRow(a: unknown, b: unknown): boolean {
 }
 
 /**
- * The drafts for a value handed in from outside, keeping every key it can. The drafts that are in
- * the value (`inValue`; an empty row a list keeps out of its value is not) are matched to it:
+ * The drafts for a value handed in from outside, keeping every key it can. It decides which keys
+ * survive, never whether the value is shown: the result always draws `value`. The drafts that are
+ * in the value (`inValue`; an empty row a list keeps out of its value is not) are matched to it:
  *
- * - with as many rows as before, by position, so an edit in place keeps its row's key, and when
- *   every row is the same row (`sameRow`) the very `drafts` are returned, which is how an echo of
- *   the list's own value, copied or not, changes nothing;
- * - with a row more or fewer, by content, in order: each row takes the key of the first draft not
- *   yet taken that holds the same row, and a row no draft holds gets a new key from `nextKey`.
- *
- * A draft that is not in the value (an empty row on screen) keeps its place in the first case and
- * is dropped in the second: a value with rows added or removed is the caller's, and it is what the
- * rows show.
+ * - with as many rows as before and none that `inValue` refuses, by position, so an edit in place
+ *   keeps its row's key and an empty draft keeps its place; when every row is the same row
+ *   (`sameRow`, so a copy counts) the very `drafts` are returned;
+ * - otherwise by content, in order: each row takes the key of the first draft not yet taken that
+ *   holds the same row (so two identical rows keep two keys), and a row no draft holds gets a new
+ *   key from `nextKey`. An empty draft is dropped here: a value with rows added or removed is the
+ *   caller's, and it is what the rows show.
  */
 export function reconcileDrafts<T>(
     drafts: RowDraft<T>[],
@@ -51,8 +50,8 @@ export function reconcileDrafts<T>(
     nextKey: () => number,
 ): RowDraft<T>[] {
     const kept = drafts.filter((draft) => inValue(draft.value));
-    if (kept.length === value.length) {
-        if (kept.every((draft, index) => draft.value === value[index])) return drafts;
+    if (kept.length === value.length && value.every(inValue)) {
+        if (kept.every((draft, index) => sameRow(draft.value, value[index]))) return drafts;
         let at = 0;
         return drafts.map((draft) =>
             inValue(draft.value) ? { key: draft.key, value: value[at++]! } : draft,

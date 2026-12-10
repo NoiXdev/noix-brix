@@ -535,7 +535,33 @@ describe('RepeatableRows', () => {
         await act(async () => caller.remove());
         await settle();
         expect(rows()).toHaveLength(2);
-        expect(live()).toMatch(/^Cancelled\. Inner tube/);
+        expect(live()).toBe('Inner tube was removed.');
+    });
+
+    it('ends a carry on an Escape from a field of the carried row, and the next is the dialog’s', async () => {
+        function InDialog() {
+            const [open, setOpen] = useState(true);
+            return (
+                <Dialog open={open} onOpenChange={setOpen} title="Parts" description="The parts.">
+                    <Host reorder />
+                </Dialog>
+            );
+        }
+        emitted.length = 0;
+        render(<InDialog />);
+        await settle();
+        await focus(byName('Reorder row 1: Brake pads'));
+        await press(document.activeElement!, ' ');
+        await press(document.activeElement!, 'ArrowDown');
+        // A key sent to a field of the carried row while the handle keeps the focus.
+        const escape = await press(byName('Part, row 2'), 'Escape');
+        expect(escape.defaultPrevented).toBe(true);
+        expect(document.querySelector('[aria-pressed="true"]')).toBeNull();
+        expect(live()).toBe('Cancelled. Brake pads is back at position 1 of 3.');
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        await press(byName('Part, row 1'), 'Escape');
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        expect(emitted).toHaveLength(0);
     });
 
     it('submits no form around it', async () => {
@@ -625,6 +651,119 @@ describe('RepeatableRows', () => {
         await act(async () => caller.set());
         await settle();
         expect((byName('Parts as text') as HTMLTextAreaElement).value).toBe('Chain');
+    });
+
+    /** A parent that decides what the field holds: `answer` is the value it keeps for a change. */
+    function parent(answer: (next: Part[]) => Part[] | null, start = PARTS) {
+        const caller: { set: (next: Part[]) => void; value: Part[] } = {
+            set: () => {},
+            value: start,
+        };
+        function Parent() {
+            const [value, setValue] = useState(start);
+            useEffect(() => {
+                caller.set = setValue;
+                caller.value = value;
+            }, [value]);
+            return (
+                <RepeatableRows<Part>
+                    value={value}
+                    columns={COLUMNS}
+                    create={() => ({ name: '', qty: '' })}
+                    rowLabel={(row) => row.name}
+                    isEmpty={(row) => row.name === '' && row.qty === ''}
+                    onValueChange={(next) => {
+                        const kept = answer(next);
+                        if (kept !== null) setValue(kept);
+                    }}
+                    renderRow={(row, { update, field }) => (
+                        <Input
+                            {...field('name')}
+                            value={row.name}
+                            onValueChange={(name) => update({ ...row, name })}
+                        />
+                    )}
+                />
+            );
+        }
+        render(<Parent />);
+        return caller;
+    }
+    const names = () =>
+        [
+            ...document.querySelectorAll<HTMLInputElement>(
+                '[data-slot="repeatable-rows-row"] input',
+            ),
+        ].map((input) => input.value);
+
+    it('shows what a parent that caps the rows keeps, at once', async () => {
+        parent((next) => next.slice(0, 2), PARTS.slice(1));
+        await settle();
+        await click(byName('Add a row'));
+        await type(byName('Part, row 3') as HTMLInputElement, 'Saddle');
+        expect(names()).toEqual(['Chain', 'Inner tube']);
+    });
+
+    it('shows its own value when the parent refuses a change', async () => {
+        parent(() => null, PARTS.slice(1));
+        await settle();
+        await type(byName('Part, row 1') as HTMLInputElement, 'Chain, 11-speed');
+        expect(names()).toEqual(['Chain', 'Inner tube']);
+        await click(byName('Add a row'));
+        await type(byName('Part, row 3') as HTMLInputElement, 'Saddle');
+        expect(names()).toEqual(['Chain', 'Inner tube']);
+    });
+
+    it('changes nothing for an echo equal to what it draws: keys, focus and the empty row', async () => {
+        parent((next) => next.map((row) => ({ ...row })));
+        await settle();
+        await click(byName('Add a row'));
+        const keys = rows().map((row) => row.dataset.row);
+        const field = byName('Part, row 2') as HTMLInputElement;
+        await focus(field);
+        await type(field, 'Chain, 11-speed');
+        expect(rows().map((row) => row.dataset.row)).toEqual(keys);
+        expect(document.activeElement).toBe(field);
+        expect(rows()).toHaveLength(4);
+    });
+
+    it('resets what was typed since when the parent echoes late, as a controlled field does', async () => {
+        const caller = parent(() => null);
+        await settle();
+        const field = byName('Part, row 2') as HTMLInputElement;
+        await focus(field);
+        await type(field, 'Chain, 11-speed');
+        // Nothing came back yet: the field shows the parent's value.
+        expect(field.value).toBe('Chain');
+        await act(async () =>
+            caller.set(
+                caller.value.map((row, at) =>
+                    at === 1 ? { ...row, name: 'Chain, 11-speed' } : row,
+                ),
+            ),
+        );
+        await settle();
+        expect((byName('Part, row 2') as HTMLInputElement).value).toBe('Chain, 11-speed');
+    });
+
+    it('keeps a key for each of two identical rows', async () => {
+        parent((next) => next, [PARTS[1]!, { ...PARTS[1]! }]);
+        await settle();
+        const [first, second] = rows().map((row) => row.dataset.row);
+        await click(byName('Remove row 1: Chain'));
+        expect(rows().map((row) => row.dataset.row)).toEqual([second]);
+        expect(first).not.toBe(second);
+    });
+
+    it('moves the focus to the add button when a server add drops the focused empty row', async () => {
+        const caller = parent((next) => next);
+        await settle();
+        await click(byName('Add a row'));
+        expect(document.activeElement).toBe(byName('Part, row 4'));
+        await act(async () => caller.set([...caller.value, { name: 'Saddle', qty: '1' }]));
+        await settle();
+        expect(names()).toEqual(['Brake pads', 'Chain', 'Inner tube', 'Saddle']);
+        expect(document.activeElement).toBe(byName('Add a row'));
     });
 
     it('focuses the first control a new row can take', async () => {

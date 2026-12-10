@@ -50,16 +50,20 @@ import type {
  * that took the removed one's place, else the row above, else the add button; both are announced.
  *
  * A row whose controls are all empty (`isEmpty`) stays on screen and out of the value unless
- * `keepEmpty`. The rows are a draft of their own, each under a key that follows the row, and a
- * value from the caller is reconciled with them (core's `reconcileDrafts`): with as many rows as
- * the drafts hold, by position, so an echo of the field's own value, copied or not, keeps every
- * key, the focus and an empty row on screen; with rows added or removed, by content, so the rows
- * the caller kept keep their keys and an empty row goes. A change the caller makes to its own
- * array in place is drawn too. `min` and `max` disable the remove and the add buttons. `reorder`
- * draws a handle before each row with the sortable list's keyboard, words and instruction line;
- * the carry belongs to the row's key and a held key acts once. With both `parse` and `format`, a
- * switch offers a text view, whose text is kept while it does not parse and locks the rows view;
- * without `label` the switch and the text take the field's `aria-labelledby`.
+ * `keepEmpty`. The value is the truth: the rows show what the caller holds, so a caller that caps
+ * or refuses a change shows its own value at once. A value the rows already draw (an echo, copied
+ * or not) changes nothing, and keeps every key, the focus and an empty row; any other is
+ * reconciled (core's `reconcileDrafts`), which only decides the keys that survive: by position
+ * for as many rows, by content for rows added or removed, where an empty row goes and its focus
+ * moves to the add button. A caller that echoes late therefore resets what was typed since, as
+ * any controlled field does. A change the caller makes to its own array in place is drawn too.
+ *
+ * `min` and `max` disable the remove and the add buttons. `reorder` draws a handle before each
+ * row with the sortable list's keyboard, words and instruction line; the carry belongs to the
+ * row's key, a held Space or Enter acts once, and while a row is carried an Escape from anywhere
+ * in the rows, a field included, puts it back. With both `parse` and `format`, a switch offers a
+ * text view, whose text is kept while it does not parse and locks the rows view; without `label`
+ * the switch and the text take the field's `aria-labelledby`.
  */
 const props = withDefaults(
     defineProps<{
@@ -141,30 +145,50 @@ const valueOf = (list: readonly Draft[]) => list.map((draft) => draft.value).fil
 
 const attrs = useAttrs();
 const drafts = shallowRef<Draft[]>(seed(props.modelValue));
-let lastEmitted: readonly T[] | null = null;
+const sameRows = (a: readonly T[], b: readonly T[]) =>
+    a.length === b.length && a.every((row, index) => sameRow(row, b[index]));
+/** Whether the rows on screen already draw `value`, with or without their empty rows. */
+const draws = (list: readonly Draft[], value: readonly T[]) =>
+    sameRows(valueOf(list), value) ||
+    sameRows(
+        list.map((draft) => draft.value),
+        value,
+    );
+
+/**
+ * The value is the truth: the rows show what the caller holds. A value they already draw changes
+ * nothing; any other is reconciled (core's `reconcileDrafts`), which only decides the keys that
+ * survive. A focus whose row went with it goes to the add button.
+ */
+function follow(value: readonly T[]): void {
+    if (draws(drafts.value, value)) return;
+    const next = reconcileDrafts(drafts.value, value, inValue, newKey);
+    const focused = document.activeElement?.closest<HTMLElement>(
+        '[data-slot="repeatable-rows-row"]',
+    );
+    const lost =
+        focused != null &&
+        root.value?.contains(focused) === true &&
+        !next.some((draft) => String(draft.key) === focused.dataset.row);
+    drafts.value = next;
+    // The caller changed the rows while the text view is shown: the text follows them.
+    if (view.value === 'text' && textError.value === null) {
+        text.value = props.format!(valueOf(next));
+    }
+    if (lost) {
+        void nextTick(() => {
+            if (document.activeElement === document.body) addButton()?.focus();
+        });
+    }
+}
 // Read element by element, so a parent's `push` or `splice` on its own array is seen as well.
-watch(
-    () => props.modelValue.slice(),
-    (value) => {
-        const echo =
-            lastEmitted !== null &&
-            lastEmitted.length === value.length &&
-            lastEmitted.every((row, index) => sameRow(row, value[index]));
-        const next = reconcileDrafts(drafts.value, value, inValue, newKey);
-        if (next === drafts.value) return;
-        drafts.value = next;
-        // The caller changed the rows while the text view is shown: the text follows them.
-        if (!echo && view.value === 'text' && textError.value === null) {
-            text.value = props.format!(valueOf(next));
-        }
-    },
-);
+watch(() => props.modelValue.slice(), follow);
 
 function commit(list: Draft[]): void {
     drafts.value = list;
-    const value = valueOf(list);
-    lastEmitted = value;
-    emit('update:modelValue', value);
+    emit('update:modelValue', valueOf(list));
+    // Once the caller has answered: a value it capped, refused or has not given yet is shown.
+    void nextTick(() => follow(props.modelValue));
 }
 
 /**
@@ -194,7 +218,10 @@ const shown = computed(() => {
 watch(
     () => carry.value !== null && carried.value === null,
     (gone) => {
-        if (gone) cancel(false);
+        const current = carry.value;
+        if (!gone || current === null) return;
+        carry.value = null;
+        say(formatLabel(labels.value.sortableListRemoved, { label: current.label }));
     },
 );
 
@@ -460,9 +487,16 @@ function onHandleBlur(draft: Draft): void {
     }, 0);
 }
 
-// While a row is carried, an Escape aimed inside the rows is cancelled before a dialog around
-// them sees it (core's `carryEscapeGuard`).
-const guard = carryEscapeGuard(() => root.value);
+// While a row is carried, an Escape from anywhere inside the rows, a field of a row included,
+// ends the carry and is hidden from a dialog around them (core's `carryEscapeGuard`); the next
+// Escape is the dialog's.
+const guard = carryEscapeGuard(
+    () => root.value,
+    (event) => {
+        const current = carry.value;
+        if (current !== null) cancel(event.target === handleOf(current.key));
+    },
+);
 watch(
     () => carry.value !== null,
     (carrying) => (carrying ? guard.arm() : guard.disarm()),
