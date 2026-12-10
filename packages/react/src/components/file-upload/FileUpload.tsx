@@ -1,11 +1,16 @@
 import {
+    displayFileName,
+    fileIsImage,
     fileTooLarge,
     fileTypeLabel,
+    formatBytes,
     formatLabel,
     formatMegabytes,
     MAX_UPLOAD_BYTES,
+    safeHref,
 } from '@noix-dev/brix-core';
 import {
+    useCallback,
     useEffect,
     useRef,
     useState,
@@ -18,6 +23,7 @@ import {
 } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { createConfirmGuard, type ConfirmGuard } from '../../lib/confirmGuard';
 import { nodeOr } from '../../lib/slotContent';
 import { Button } from '../button';
 import { FilePreview } from '../file-preview';
@@ -38,6 +44,7 @@ import {
     READOUT_NAME,
     READOUT_ROW,
     READOUT_SUB,
+    rowKeys,
     storedKey,
     UPLOAD_SPINNER,
 } from './readout';
@@ -122,9 +129,24 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
  * shown as a card row above the dropzone: a small preview (decorative, `alt=""`: the name beside
  * it says what it is), the name, its type and size, "Open" in a new tab and "Download" when it
  * has an address, `actions`, and a remove button that calls `onRemove` with the file. The
- * component deletes nothing: once the caller drops the file, focus moves to the dropzone and the
- * status says `uploadRemoved`. While one is stored the dropzone is slim and, without `multiple`,
- * its headline is `replaceLabel` (the contract's `uploadReplace`) and its glyph the upload arrow.
+ * component deletes nothing: once the caller drops the file the status says `uploadRemoved`, and
+ * focus moves to the dropzone if it was still in the field (or nowhere); a press the caller
+ * declines is forgotten at the next change of the stored files, and a file replaced by another
+ * is not announced as removed. Remove follows the field: `disabled`, `loading` and `uploading`
+ * disable it, while Open and Download stay. While one is stored the dropzone is slim and, without
+ * `multiple`, its headline is `replaceLabel` (the contract's `uploadReplace`) and its glyph the
+ * upload arrow.
+ *
+ * ADDRESSES. `url`, `downloadUrl` and `previewUrl` come from a record, so each is drawn only when
+ * core's `safeHref` lets it through: http, https or a relative path, a download also `blob:`, a
+ * picture also `blob:` and `data:image/`. Anything else draws no link (the name stays as text) or
+ * no picture (the type stands in its place), with a warning in development. Open carries
+ * `target="_blank" rel="noopener noreferrer"`; so does Download, beside `download` with the
+ * file's name, so a cross-origin address the browser will not save opens beside the form rather
+ * than in place of it. The thumbnail spins only while `previewUrl` is `null`, which says a
+ * picture is on its way, and the row's second line then says so; with no `previewUrl`, or one
+ * that fails to load, the type stands in its place at once. The name is shown without the
+ * characters that reorder text, isolated, and whole in its `title`.
  *
  * ICONS. Both glyphs are node props (ADR 0013): `icon` is the plus in the dropzone and
  * `warningIcon` the triangle before each refusal message.
@@ -163,6 +185,7 @@ export function FileUpload({
     icon,
     warningIcon,
     className,
+    ref,
     onClick,
     onKeyDown,
     onDragOver,
@@ -178,7 +201,17 @@ export function FileUpload({
     /** One message per file of the last pick that was too large. */
     const [tooLarge, setTooLarge] = useState<string[]>([]);
 
-    const dropzoneRef = useRef<HTMLDivElement>(null);
+    const dropzoneRef = useRef<HTMLDivElement | null>(null);
+    const rootRef = useRef<HTMLDivElement>(null);
+    /** The family's own handle and the consumer's `ref`, both set from one callback. */
+    const setDropzone = useCallback(
+        (element: HTMLDivElement | null) => {
+            dropzoneRef.current = element;
+            if (typeof ref === 'function') ref(element);
+            else if (ref) ref.current = element;
+        },
+        [ref],
+    );
 
     /** The stored files shown above the dropzone: `files` with `multiple`, else `file`. */
     const stored: readonly StoredFile[] =
@@ -203,7 +236,11 @@ export function FileUpload({
      */
     const [seen, setSeen] = useState({ keys, busy });
     const [announced, setAnnounced] = useState<string | null>(null);
-    /** The file whose remove button was pressed, until the caller drops it. */
+    /**
+     * The file whose remove button was pressed, until the caller answers: it is forgotten at the
+     * next change of the stored files or the busy flag, whether the file left, was replaced, or
+     * was kept.
+     */
     const [removing, setRemoving] = useState<StoredFile | null>(null);
     /** Counts the removals carried out, so the effect below moves focus once per removal. */
     const [removals, setRemovals] = useState(0);
@@ -212,10 +249,14 @@ export function FileUpload({
         if (busy && !seen.busy) next = null;
         const gained = keys.some((key) => !seen.keys.includes(key));
         if (gained && (busy || seen.busy)) next = labels.uploadDone;
-        if (removing !== null && !keys.includes(storedKey(removing))) {
-            next = formatLabel(labels.uploadRemoved, { name: removing.name });
+        if (removing !== null) {
+            // Without `multiple` a file that leaves as another arrives was replaced, not removed.
+            const left = !keys.includes(storedKey(removing)) && (multiple === true || !gained);
+            if (left) {
+                next = formatLabel(labels.uploadRemoved, { name: removing.name });
+                setRemovals(removals + 1);
+            }
             setRemoving(null);
-            setRemovals(removals + 1);
         }
         setSeen({ keys, busy });
         if (next !== announced) setAnnounced(next);
@@ -223,20 +264,66 @@ export function FileUpload({
     const statusText = announced ?? (uploading ? uploadingText : '');
 
     // Focus is the one part that has to touch the document, so it is the one part in an effect.
+    // It moves only when the field was holding it: the removed row took it with it (so it is on
+    // `body`), or it is still inside the field. Focus the person put elsewhere stays there.
     useEffect(() => {
-        if (removals > 0) dropzoneRef.current?.focus();
+        if (removals === 0) return;
+        const active = document.activeElement;
+        if (active === null || active === document.body || rootRef.current?.contains(active)) {
+            dropzoneRef.current?.focus();
+        }
     }, [removals]);
+
+    // The addresses this field will not draw, said once per address in development.
+    const refused = stored.flatMap((entry) =>
+        [
+            entry.url !== undefined && safeHref(entry.url) === null ? entry.url : null,
+            entry.downloadUrl !== undefined && safeHref(entry.downloadUrl, 'download') === null
+                ? entry.downloadUrl
+                : null,
+            entry.previewUrl != null && safeHref(entry.previewUrl, 'picture') === null
+                ? entry.previewUrl
+                : null,
+        ].filter((url): url is string => url !== null),
+    );
+    const refusedKey = refused.join('\n');
+    useEffect(() => {
+        if (process.env.NODE_ENV === 'production' || refusedKey === '') return;
+        for (const url of refusedKey.split('\n')) {
+            console.warn(`[brix] FileUpload: "${url}" is not drawn as a link or a picture.`);
+        }
+    }, [refusedKey]);
 
     function details(entry: StoredFile): string {
         return [
             fileTypeLabel(entry.name, entry.type),
-            entry.size != null ? formatMegabytes(entry.size) : null,
+            entry.size != null ? formatBytes(entry.size) : null,
         ]
             .filter((part) => part !== null)
             .join(' · ');
     }
 
+    /**
+     * One guard per stored file, so a double press on one Remove is handed on once; a file that
+     * leaves takes its guard with it, so the same file stored again can be removed at once.
+     */
+    const guards = useRef(new Map<string, ConfirmGuard>());
+    const keysKey = keys.join('\n');
+    useEffect(() => {
+        const held = keysKey.split('\n');
+        for (const key of [...guards.current.keys()]) {
+            if (!held.includes(key)) guards.current.delete(key);
+        }
+    }, [keysKey]);
     function remove(entry: StoredFile): void {
+        const key = storedKey(entry);
+        let guard = guards.current.get(key);
+        if (guard === undefined) {
+            guard = createConfirmGuard();
+            guards.current.set(key, guard);
+        }
+        if (!guard.take()) return;
+        setAnnounced(null);
         setRemoving(entry);
         onRemove?.(entry);
     }
@@ -290,6 +377,7 @@ export function FileUpload({
         if (isInactive) {
             return;
         }
+        setAnnounced(null);
         inputRef.current?.click();
     }
 
@@ -354,80 +442,97 @@ export function FileUpload({
     }
 
     return (
-        <div>
+        <div ref={rootRef}>
             {stored.length > 0 ? (
                 <ul className={READOUT_LIST}>
-                    {stored.map((entry, index) => (
-                        <li key={`${index}:${storedKey(entry)}`} className={READOUT_ROW}>
-                            <FilePreview
-                                previewUrl={entry.previewUrl ?? null}
-                                hasFile
-                                name={entry.name}
-                                type={entry.type}
-                                size="sm"
-                                alt=""
-                                label={labels.uploadPreviewPending}
-                                aria-hidden="true"
-                            />
-                            <div className={READOUT_META}>
-                                <span className={READOUT_NAME}>{entry.name}</span>
-                                <span className={READOUT_SUB}>
-                                    {details(entry) !== '' ? <span>{details(entry)}</span> : null}
-                                    {entry.url ? (
-                                        // `noopener` is what keeps the new tab from reaching this
-                                        // page, which is the rule's concern; `noreferrer` would also
-                                        // drop the Referer a caller's file server may check, and
-                                        // the Vue family writes `noopener` alone.
-                                        // eslint-disable-next-line react/jsx-no-target-blank -- see above
-                                        <a
-                                            href={entry.url}
-                                            target="_blank"
-                                            rel="noopener"
-                                            aria-label={formatLabel(labels.uploadOpenName, {
-                                                name: entry.name,
-                                            })}
-                                            className={READOUT_LINK}
-                                        >
-                                            <ExternalLinkIcon className="size-3" />
-                                            {labels.uploadOpen}
-                                        </a>
-                                    ) : null}
-                                    {(entry.downloadUrl ?? entry.url) ? (
-                                        <a
-                                            href={entry.downloadUrl ?? entry.url}
-                                            download
-                                            aria-label={formatLabel(labels.uploadDownloadName, {
-                                                name: entry.name,
-                                            })}
-                                            className={READOUT_LINK}
-                                        >
-                                            <DownloadIcon className="size-3" />
-                                            {labels.uploadDownload}
-                                        </a>
-                                    ) : null}
-                                </span>
-                            </div>
-                            <div className={READOUT_ACTIONS}>
-                                {actions?.(entry)}
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    aria-label={formatLabel(labels.uploadRemoveName, {
-                                        name: entry.name,
-                                    })}
-                                    onClick={() => remove(entry)}
-                                >
-                                    <Trash2Icon />
-                                </Button>
-                            </div>
-                        </li>
-                    ))}
+                    {stored.map((entry, index) => {
+                        const openUrl = safeHref(entry.url);
+                        const downloadUrl = safeHref(entry.downloadUrl ?? entry.url, 'download');
+                        const pictureUrl = safeHref(entry.previewUrl, 'picture');
+                        // A picture is on its way only while `previewUrl` is `null` and the file
+                        // may be one; the frame spins then, and the second line says so.
+                        const pending =
+                            entry.previewUrl === null &&
+                            fileIsImage(entry.name, entry.type) !== false;
+                        const shownName = displayFileName(entry.name);
+                        return (
+                            <li key={rowKeys(stored)[index]} className={READOUT_ROW}>
+                                <FilePreview
+                                    previewUrl={pictureUrl}
+                                    hasFile
+                                    settled={!pending}
+                                    name={entry.name}
+                                    type={entry.type}
+                                    size="sm"
+                                    alt=""
+                                    label={labels.uploadPreviewPending}
+                                    aria-hidden="true"
+                                />
+                                <div className={READOUT_META}>
+                                    <span className={READOUT_NAME} title={shownName}>
+                                        <bdi>{shownName}</bdi>
+                                    </span>
+                                    <span className={READOUT_SUB}>
+                                        {pending ? (
+                                            <span>{labels.uploadPreviewPending}</span>
+                                        ) : null}
+                                        {details(entry) !== '' ? (
+                                            <span>{details(entry)}</span>
+                                        ) : null}
+                                        {openUrl !== null ? (
+                                            <a
+                                                href={openUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                aria-label={formatLabel(labels.uploadOpenName, {
+                                                    name: entry.name,
+                                                })}
+                                                className={READOUT_LINK}
+                                            >
+                                                <ExternalLinkIcon className="size-3" />
+                                                {labels.uploadOpen}
+                                            </a>
+                                        ) : null}
+                                        {downloadUrl !== null ? (
+                                            <a
+                                                href={downloadUrl}
+                                                download={shownName}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                aria-label={formatLabel(labels.uploadDownloadName, {
+                                                    name: entry.name,
+                                                })}
+                                                className={READOUT_LINK}
+                                            >
+                                                <DownloadIcon className="size-3" />
+                                                {labels.uploadDownload}
+                                            </a>
+                                        ) : null}
+                                    </span>
+                                </div>
+                                <div className={READOUT_ACTIONS}>
+                                    {actions?.(entry)}
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        disabled={isInactive}
+                                        aria-label={formatLabel(labels.uploadRemoveName, {
+                                            name: entry.name,
+                                        })}
+                                        onClick={() => remove(entry)}
+                                    >
+                                        <Trash2Icon />
+                                    </Button>
+                                </div>
+                            </li>
+                        );
+                    })}
                 </ul>
             ) : null}
             <div
                 {...rest}
-                ref={dropzoneRef}
+                ref={setDropzone}
                 role="button"
                 tabIndex={0}
                 aria-disabled={isInactive}

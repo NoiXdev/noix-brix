@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import {
+    displayFileName,
+    fileIsImage,
     fileTooLarge,
     fileTypeLabel,
+    formatBytes,
     formatLabel,
     formatMegabytes,
     MAX_UPLOAD_BYTES,
+    safeHref,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import type { HTMLAttributes } from 'vue';
-import { computed, nextTick, ref, useAttrs, watch } from 'vue';
+import { computed, nextTick, ref, useAttrs, watch, watchEffect } from 'vue';
 import { cn } from '../../lib/cn';
+import { createConfirmGuard, type ConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
 import { FilePreview } from '../file-preview';
 import {
@@ -29,6 +34,7 @@ import {
     READOUT_NAME,
     READOUT_ROW,
     READOUT_SUB,
+    rowKeys,
     storedKey,
     UPLOAD_SPINNER,
 } from './readout';
@@ -64,9 +70,24 @@ import type { StoredFile } from './readout';
  * shown as a card row above the dropzone: a small preview (decorative, `alt=""`: the name beside
  * it says what it is), the name, its type and size, "Open" in a new tab and "Download" when it
  * has an address, the `actions` slot, and a remove button that emits `remove` with the file. The
- * component deletes nothing: once the caller drops the file, focus moves to the dropzone and the
- * status says `uploadRemoved`. While one is stored the dropzone is slim and, without `multiple`,
- * its headline is `replaceLabel` (the contract's `uploadReplace`) and its glyph the upload arrow.
+ * component deletes nothing: once the caller drops the file the status says `uploadRemoved`, and
+ * focus moves to the dropzone if it was still in the field (or nowhere); a press the caller
+ * declines is forgotten at the next change of the stored files, and a file replaced by another
+ * is not announced as removed. Remove follows the field: `disabled`, `loading` and `uploading`
+ * disable it, while Open and Download stay. While one is stored the dropzone is slim and, without
+ * `multiple`, its headline is `replaceLabel` (the contract's `uploadReplace`) and its glyph the
+ * upload arrow.
+ *
+ * ADDRESSES. `url`, `downloadUrl` and `previewUrl` come from a record, so each is drawn only when
+ * core's `safeHref` lets it through: http, https or a relative path, a download also `blob:`, a
+ * picture also `blob:` and `data:image/`. Anything else draws no link (the name stays as text) or
+ * no picture (the type stands in its place), with a warning in development. Open carries
+ * `target="_blank" rel="noopener noreferrer"`; so does Download, beside `download` with the
+ * file's name, so a cross-origin address the browser will not save opens beside the form rather
+ * than in place of it. The thumbnail spins only while `previewUrl` is `null`, which says a
+ * picture is on its way, and the row's second line then says so; with no `previewUrl`, or one
+ * that fails to load, the type stands in its place at once. The name is shown without the
+ * characters that reorder text, isolated, and whole in its `title`.
  *
  * ICONS. Both glyphs sit behind named slots (ADR 0013): `icon` is the plus in the dropzone and
  * `warning-icon` the triangle before each refusal message.
@@ -142,6 +163,7 @@ const isDragging = ref(false);
 const tooLarge = ref<string[]>([]);
 
 const dropzoneRef = ref<HTMLElement>();
+const rootRef = ref<HTMLElement>();
 
 /** The stored files shown above the dropzone: `files` with `multiple`, else `file`. */
 const stored = computed<readonly StoredFile[]>(() => {
@@ -170,34 +192,101 @@ const shownLabel = computed(() => {
  */
 const announced = ref<string | null>(null);
 const statusText = computed(() => announced.value ?? (props.uploading ? uploadingText.value : ''));
-/** The file whose remove button was pressed, until the caller drops it. */
+/**
+ * The file whose remove button was pressed, until the caller answers: it is forgotten at the next
+ * change of the stored files or the busy flag, whether the file left, was replaced, or was kept.
+ */
 const removing = ref<StoredFile | null>(null);
 
 function details(file: StoredFile): string {
-    return [
-        fileTypeLabel(file.name, file.type),
-        file.size != null ? formatMegabytes(file.size) : null,
-    ]
+    return [fileTypeLabel(file.name, file.type), file.size != null ? formatBytes(file.size) : null]
         .filter((part) => part !== null)
         .join(' · ');
 }
 
+/** What one stored file's row draws: the addresses it may use and whether a picture is coming. */
+function rowOf(file: StoredFile) {
+    return {
+        openUrl: safeHref(file.url),
+        downloadUrl: safeHref(file.downloadUrl ?? file.url, 'download'),
+        pictureUrl: safeHref(file.previewUrl, 'picture'),
+        // A picture is on its way only while `previewUrl` is `null` and the file may be one; the
+        // frame spins then, and the second line says so.
+        pending: file.previewUrl === null && fileIsImage(file.name, file.type) !== false,
+        shownName: displayFileName(file.name),
+    };
+}
+const rows = computed(() => {
+    const keys = rowKeys(stored.value);
+    return stored.value.map((file, index) => ({ file, key: keys[index]!, ...rowOf(file) }));
+});
+
+if (process.env.NODE_ENV !== 'production') {
+    watchEffect(() => {
+        for (const file of stored.value) {
+            const refused = [
+                file.url !== undefined && safeHref(file.url) === null ? file.url : null,
+                file.downloadUrl !== undefined && safeHref(file.downloadUrl, 'download') === null
+                    ? file.downloadUrl
+                    : null,
+                file.previewUrl != null && safeHref(file.previewUrl, 'picture') === null
+                    ? file.previewUrl
+                    : null,
+            ];
+            for (const url of refused) {
+                if (url !== null) {
+                    console.warn(
+                        `[brix] FileUpload: "${url}" is not drawn as a link or a picture.`,
+                    );
+                }
+            }
+        }
+    });
+}
+
+/**
+ * One guard per stored file, so a double press on one Remove is emitted once; a file that leaves
+ * takes its guard with it, so the same file stored again can be removed at once.
+ */
+const guards = new Map<string, ConfirmGuard>();
 function remove(file: StoredFile): void {
+    const key = storedKey(file);
+    let guard = guards.get(key);
+    if (guard === undefined) {
+        guard = createConfirmGuard();
+        guards.set(key, guard);
+    }
+    if (!guard.take()) return;
+    announced.value = null;
     removing.value = file;
     emit('remove', file);
+}
+
+/** Focus moves only when the field was holding it, or nothing was: never out of another field. */
+function focusIfHeld(): void {
+    const active = document.activeElement;
+    if (active === null || active === document.body || rootRef.value?.contains(active)) {
+        dropzoneRef.value?.focus();
+    }
 }
 
 watch(
     () => [stored.value.map(storedKey), props.uploading === true] as const,
     ([keys, uploading], [before, wasUploading]) => {
+        for (const key of [...guards.keys()]) {
+            if (!keys.includes(key)) guards.delete(key);
+        }
         if (uploading && !wasUploading) announced.value = null;
         const gained = keys.some((key) => !before.includes(key));
         if (gained && (uploading || wasUploading)) announced.value = labels.value.uploadDone;
         const gone = removing.value;
-        if (gone !== null && !keys.includes(storedKey(gone))) {
+        if (gone !== null) {
             removing.value = null;
-            announced.value = formatLabel(labels.value.uploadRemoved, { name: gone.name });
-            void nextTick(() => dropzoneRef.value?.focus());
+            // Without `multiple` a file that leaves as another arrives was replaced, not removed.
+            if (!keys.includes(storedKey(gone)) && (props.multiple || !gained)) {
+                announced.value = formatLabel(labels.value.uploadRemoved, { name: gone.name });
+                void nextTick(focusIfHeld);
+            }
         }
     },
 );
@@ -266,6 +355,7 @@ function openPicker(): void {
     if (isInactive()) {
         return;
     }
+    announced.value = null;
     inputRef.value?.click();
 }
 
@@ -306,42 +396,46 @@ function onChange(event: Event): void {
 </script>
 
 <template>
-    <div>
+    <div ref="rootRef">
         <ul v-for="(list, at) in readoutLists" :key="at" :class="READOUT_LIST">
-            <li
-                v-for="(entry, index) in list"
-                :key="`${index}:${storedKey(entry)}`"
-                :class="READOUT_ROW"
-            >
+            <li v-for="row in rows" :key="row.key" :class="READOUT_ROW">
                 <FilePreview
-                    :preview-url="entry.previewUrl ?? null"
+                    :preview-url="row.pictureUrl"
                     has-file
-                    :name="entry.name"
-                    :type="entry.type"
+                    :settled="!row.pending"
+                    :name="row.file.name"
+                    :type="row.file.type"
                     size="sm"
                     alt=""
                     :label="labels.uploadPreviewPending"
                     aria-hidden="true"
                 />
                 <div :class="READOUT_META">
-                    <span :class="READOUT_NAME">{{ entry.name }}</span>
+                    <span :class="READOUT_NAME" :title="row.shownName"
+                        ><bdi>{{ row.shownName }}</bdi></span
+                    >
                     <span :class="READOUT_SUB">
-                        <span v-if="details(entry) !== ''">{{ details(entry) }}</span>
+                        <span v-if="row.pending">{{ labels.uploadPreviewPending }}</span>
+                        <span v-if="details(row.file) !== ''">{{ details(row.file) }}</span>
                         <a
-                            v-if="entry.url"
-                            :href="entry.url"
+                            v-if="row.openUrl !== null"
+                            :href="row.openUrl"
                             target="_blank"
-                            rel="noopener"
-                            :aria-label="formatLabel(labels.uploadOpenName, { name: entry.name })"
+                            rel="noopener noreferrer"
+                            :aria-label="
+                                formatLabel(labels.uploadOpenName, { name: row.file.name })
+                            "
                             :class="READOUT_LINK"
                             ><ExternalLinkIcon class="size-3" />{{ labels.uploadOpen }}</a
                         >
                         <a
-                            v-if="entry.downloadUrl ?? entry.url"
-                            :href="entry.downloadUrl ?? entry.url"
-                            download
+                            v-if="row.downloadUrl !== null"
+                            :href="row.downloadUrl"
+                            :download="row.shownName"
+                            target="_blank"
+                            rel="noopener noreferrer"
                             :aria-label="
-                                formatLabel(labels.uploadDownloadName, { name: entry.name })
+                                formatLabel(labels.uploadDownloadName, { name: row.file.name })
                             "
                             :class="READOUT_LINK"
                             ><DownloadIcon class="size-3" />{{ labels.uploadDownload }}</a
@@ -349,13 +443,14 @@ function onChange(event: Event): void {
                     </span>
                 </div>
                 <div :class="READOUT_ACTIONS">
-                    <slot name="actions" :file="entry" />
+                    <slot name="actions" :file="row.file" />
                     <Button
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        :aria-label="formatLabel(labels.uploadRemoveName, { name: entry.name })"
-                        @click="remove(entry)"
+                        :disabled="isInactive()"
+                        :aria-label="formatLabel(labels.uploadRemoveName, { name: row.file.name })"
+                        @click="remove(row.file)"
                     >
                         <Trash2Icon />
                     </Button>

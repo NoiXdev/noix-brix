@@ -732,7 +732,7 @@ describe('FileUpload', () => {
             expect(open.textContent).toBe('Open');
             expect(open.getAttribute('href')).toBe('/files/7');
             expect(open.getAttribute('target')).toBe('_blank');
-            expect(open.getAttribute('rel')).toBe('noopener');
+            expect(open.getAttribute('rel')).toBe('noopener noreferrer');
             const download = getByRole('link', { name: 'Download rear-hub-crack.jpg' });
             expect(download.getAttribute('href')).toBe('/files/7');
             expect(download.hasAttribute('download')).toBe(true);
@@ -752,7 +752,7 @@ describe('FileUpload', () => {
 
         it('says the type and the size, and cuts a long name', () => {
             const { container } = render(<FileUpload file={stored} />);
-            expect(container.textContent).toContain('JPG · 2 MB');
+            expect(container.textContent).toContain('JPG · 1.2 MB');
             expect(container.querySelector('.truncate')!.textContent).toBe('rear-hub-crack.jpg');
         });
 
@@ -881,6 +881,219 @@ describe('FileUpload', () => {
             const { container, rerender } = render(<FileUpload uploading />);
             rerender(<FileUpload uploading={false} />);
             expect(status(container).textContent).toBe('');
+        });
+    });
+
+    describe('the stored file, after the review', () => {
+        const stored = {
+            name: 'rear-hub-crack.jpg',
+            size: 1_200_000,
+            type: 'image/jpeg',
+            url: '/files/7',
+            previewUrl: '/thumbs/7',
+        };
+        const other = { name: 'quote-job-1042.pdf', type: 'application/pdf', url: '/files/8' };
+        const status = (c: HTMLElement): string =>
+            c.querySelector<HTMLElement>('[data-slot="file-upload-status"]')!.textContent ?? '';
+        const removeButton = (c: HTMLElement, name = stored.name): HTMLButtonElement =>
+            c.querySelector<HTMLButtonElement>(`button[aria-label="Remove ${name}"]`)!;
+
+        it("keeps a consumer's object ref and callback ref on the dropzone", () => {
+            const object = { current: null as HTMLDivElement | null };
+            const { container, unmount } = render(<FileUpload ref={object} />);
+            expect(object.current).toBe(zoneOf(container));
+            unmount();
+            const seen: (HTMLDivElement | null)[] = [];
+            const second = render(<FileUpload ref={(el) => void seen.push(el)} />);
+            expect(seen[0]).toBe(zoneOf(second.container));
+        });
+
+        it('still moves focus to its dropzone with a consumer ref', () => {
+            const object = { current: null as HTMLDivElement | null };
+            const { container, rerender } = render(<FileUpload ref={object} file={stored} />);
+            fireEvent.click(removeButton(container));
+            rerender(<FileUpload ref={object} file={null} />);
+            expect(document.activeElement).toBe(zoneOf(container));
+        });
+
+        it('announces nothing for a file stored at mount, or one replaced without uploading', () => {
+            const { container, rerender } = render(<FileUpload file={stored} />);
+            expect(status(container)).toBe('');
+            rerender(<FileUpload file={other} />);
+            expect(status(container)).toBe('');
+        });
+
+        it('says nothing of a removal when the caller keeps the file and later replaces it', () => {
+            const { container, rerender } = render(<FileUpload file={stored} />);
+            fireEvent.click(removeButton(container));
+            rerender(<FileUpload file={other} />);
+            expect(status(container)).toBe('');
+            expect(document.activeElement).not.toBe(zoneOf(container));
+        });
+
+        it('forgets the press once the caller keeps the file past the next change', () => {
+            const { container, rerender } = render(<FileUpload file={stored} />);
+            fireEvent.click(removeButton(container));
+            rerender(<FileUpload file={stored} uploading />);
+            rerender(<FileUpload file={other} />);
+            expect(status(container)).toBe('Uploaded');
+            rerender(<FileUpload file={null} />);
+            expect(status(container)).toBe('Uploaded');
+        });
+
+        it('leaves focus where the person put it while a slow delete runs', () => {
+            const { container, rerender } = render(
+                <>
+                    <FileUpload file={stored} />
+                    <input aria-label="Note" />
+                </>,
+            );
+            fireEvent.click(removeButton(container));
+            const note = container.querySelector<HTMLInputElement>('input[aria-label="Note"]')!;
+            note.focus();
+            rerender(
+                <>
+                    <FileUpload file={null} />
+                    <input aria-label="Note" />
+                </>,
+            );
+            expect(document.activeElement).toBe(note);
+            expect(status(container)).toBe('rear-hub-crack.jpg removed');
+        });
+
+        it('moves focus to the dropzone when focus was still in the field', () => {
+            const { container, rerender } = render(<FileUpload multiple files={[stored, other]} />);
+            fireEvent.click(removeButton(container));
+            removeButton(container, other.name).focus();
+            rerender(<FileUpload multiple files={[other]} />);
+            expect(document.activeElement).toBe(zoneOf(container));
+        });
+
+        it('opens and downloads beside the form, and downloads under the stored name', () => {
+            const { container } = render(<FileUpload file={stored} />);
+            const download = container.querySelector('a[download]')!;
+            expect(download.getAttribute('download')).toBe('rear-hub-crack.jpg');
+            expect(download.getAttribute('target')).toBe('_blank');
+            expect(download.getAttribute('rel')).toBe('noopener noreferrer');
+        });
+
+        it('draws no link and no picture for an address it does not trust, and warns', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const { container } = render(
+                <FileUpload
+                    file={{
+                        name: 'rear-hub-crack.jpg',
+                        url: 'javascript:alert(1)',
+                        downloadUrl: 'data:text/html,<p>x</p>',
+                        previewUrl: 'javascript:alert(2)',
+                    }}
+                />,
+            );
+            expect(container.querySelectorAll('a')).toHaveLength(0);
+            expect(container.querySelector('img')).toBeNull();
+            expect(container.querySelector('li')!.textContent).toContain('rear-hub-crack.jpg');
+            expect(warn).toHaveBeenCalled();
+            warn.mockRestore();
+        });
+
+        it('downloads a blob address and shows a data picture, but opens neither', () => {
+            const { container } = render(
+                <FileUpload
+                    file={{
+                        name: 'rear-hub-crack.jpg',
+                        url: 'blob:https://app.example/1',
+                        previewUrl: 'data:image/png;base64,AAAA',
+                    }}
+                />,
+            );
+            const links = container.querySelectorAll('a');
+            expect(links).toHaveLength(1);
+            expect(links[0]!.hasAttribute('download')).toBe(true);
+            expect(container.querySelector('img')!.getAttribute('src')).toBe(
+                'data:image/png;base64,AAAA',
+            );
+        });
+
+        it('never spins for a stored picture with no thumbnail, or one that fails', () => {
+            const { container, rerender } = render(
+                <FileUpload file={{ name: 'rear-hub-crack.jpg', url: '/files/7' }} />,
+            );
+            const row = (): HTMLElement => container.querySelector('li')!;
+            expect(row().querySelector('.animate-spin')).toBeNull();
+            expect(row().firstElementChild!.textContent).toBe('JPG');
+            rerender(<FileUpload file={{ name: 'backup', type: 'application/octet-stream' }} />);
+            expect(row().querySelector('.animate-spin')).toBeNull();
+            rerender(<FileUpload file={stored} />);
+            fireEvent.error(row().querySelector('img')!);
+            expect(row().querySelector('.animate-spin')).toBeNull();
+            expect(row().firstElementChild!.textContent).toBe('JPG');
+        });
+
+        it('says the picture is on its way in the second line while previewUrl is null', () => {
+            const { container } = render(<FileUpload file={{ ...stored, previewUrl: null }} />);
+            const row = container.querySelector('li')!;
+            expect(row.querySelector('.animate-spin')).not.toBeNull();
+            expect(row.textContent).toContain('Creating preview…');
+        });
+
+        it('refuses Remove while disabled, loading or uploading, and keeps Open and Download', () => {
+            for (const flag of ['disabled', 'loading', 'uploading'] as const) {
+                const onRemove = vi.fn();
+                const { container, unmount } = render(
+                    <FileUpload file={stored} onRemove={onRemove} {...{ [flag]: true }} />,
+                );
+                const button = removeButton(container);
+                expect(button.disabled).toBe(true);
+                expect(button.className).toContain('disabled:opacity-50');
+                fireEvent.click(button);
+                expect(onRemove).not.toHaveBeenCalled();
+                expect(container.querySelectorAll('a')).toHaveLength(2);
+                unmount();
+            }
+        });
+
+        it('says the size in decimal units, as the page does', () => {
+            const { container } = render(
+                <FileUpload file={{ name: 'quote-job-1042.pdf', size: 84_000 }} />,
+            );
+            expect(container.textContent).toContain('PDF · 84 kB');
+        });
+
+        it('isolates the name, keeps its extension in place, and shows it whole on hover', () => {
+            const { container } = render(
+                <FileUpload file={{ name: 'photo‮gpj.exe', url: '/files/9' }} />,
+            );
+            const name = container.querySelector('.truncate')!;
+            expect(name.querySelector('bdi')!.textContent).toBe('photogpj.exe');
+            expect(name.getAttribute('title')).toBe('photogpj.exe');
+            expect(name.textContent).not.toContain('‮');
+        });
+
+        it('says a second removal of the same name again', () => {
+            const { container, rerender } = render(<FileUpload file={stored} />);
+            fireEvent.click(removeButton(container));
+            rerender(<FileUpload file={null} />);
+            expect(status(container)).toBe('rear-hub-crack.jpg removed');
+            rerender(<FileUpload file={stored} />);
+            fireEvent.click(removeButton(container));
+            expect(status(container)).toBe('');
+            rerender(<FileUpload file={null} />);
+            expect(status(container)).toBe('rear-hub-crack.jpg removed');
+        });
+
+        it('keeps the rows below when the first one is dropped', () => {
+            const { container, rerender } = render(<FileUpload multiple files={[stored, other]} />);
+            const second = container.querySelectorAll('li')[1];
+            rerender(<FileUpload multiple files={[other]} />);
+            expect(container.querySelectorAll('li')[0]).toBe(second);
+        });
+
+        it('hands on one press of a double press on Remove', () => {
+            const onRemove = vi.fn();
+            const { container } = render(<FileUpload file={stored} onRemove={onRemove} />);
+            fireEvent.click(removeButton(container));
+            fireEvent.click(removeButton(container));
+            expect(onRemove).toHaveBeenCalledTimes(1);
         });
     });
 });

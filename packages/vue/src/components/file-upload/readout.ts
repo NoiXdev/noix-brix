@@ -2,7 +2,7 @@
 export interface StoredFile {
     /** The file's name, shown in full or cut with an ellipsis. */
     name: string;
-    /** Its size in bytes, shown in whole megabytes, rounded up. */
+    /** Its size in bytes, shown in decimal units (`84 kB`, `1.2 MB`). */
     size?: number;
     /** Its MIME type, shown as a word (`application/pdf` is `PDF`). */
     type?: string;
@@ -10,7 +10,10 @@ export interface StoredFile {
     url?: string;
     /** Where it downloads from; `url` when left out. */
     downloadUrl?: string;
-    /** Its thumbnail, or `null` while there is none yet. */
+    /**
+     * Its thumbnail; `null` while one is on its way (the frame spins and the row says so), and
+     * left out when none is coming (the type stands in its place).
+     */
     previewUrl?: string | null;
 }
 
@@ -44,4 +47,18 @@ export const DROPZONE_SLIM = 'px-3.5 py-2.5';
 /** A key for a stored file, to tell whether the caller still holds it. */
 export function storedKey(file: StoredFile): string {
     return `${file.name}\u0000${file.url ?? ''}`;
+}
+
+/**
+ * A key per row that stays with its file: the stored key, and a count only for a second file of
+ * the same name and address, so dropping the first row does not re-mount the rows below it.
+ */
+export function rowKeys(files: readonly StoredFile[]): string[] {
+    const seen = new Map<string, number>();
+    return files.map((file) => {
+        const key = storedKey(file);
+        const count = seen.get(key) ?? 0;
+        seen.set(key, count + 1);
+        return count === 0 ? key : `${key}\u0000${count}`;
+    });
 }

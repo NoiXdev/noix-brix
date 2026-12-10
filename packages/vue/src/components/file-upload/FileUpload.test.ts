@@ -517,7 +517,7 @@ describe('FileUpload', () => {
             expect(open.text()).toBe('Open');
             expect(open.attributes('href')).toBe('/files/7');
             expect(open.attributes('target')).toBe('_blank');
-            expect(open.attributes('rel')).toBe('noopener');
+            expect(open.attributes('rel')).toBe('noopener noreferrer');
             const download = w.get('a[aria-label="Download rear-hub-crack.jpg"]');
             expect(download.attributes('href')).toBe('/files/7');
             expect(download.attributes()).toHaveProperty('download');
@@ -535,7 +535,7 @@ describe('FileUpload', () => {
 
         it('says the type and the size, and cuts a long name', () => {
             const w = mount(FileUpload, { props: { file: stored } });
-            expect(w.text()).toContain('JPG · 2 MB');
+            expect(w.text()).toContain('JPG · 1.2 MB');
             expect(w.find('.truncate').text()).toBe('rear-hub-crack.jpg');
         });
 
@@ -669,6 +669,198 @@ describe('FileUpload', () => {
             const w = mount(FileUpload, { props: { uploading: true } });
             await w.setProps({ uploading: false });
             expect(status(w).text()).toBe('');
+        });
+    });
+
+    describe('the stored file, after the review', () => {
+        const stored = {
+            name: 'rear-hub-crack.jpg',
+            size: 1_200_000,
+            type: 'image/jpeg',
+            url: '/files/7',
+            previewUrl: '/thumbs/7',
+        };
+        const other = { name: 'quote-job-1042.pdf', type: 'application/pdf', url: '/files/8' };
+        const zone = (w: VueWrapper) => w.get('[role="button"]');
+        const status = (w: VueWrapper): string => w.get('[data-slot="file-upload-status"]').text();
+        const removeButton = (w: VueWrapper, name = stored.name) =>
+            w.get(`button[aria-label="Remove ${name}"]`);
+        const settle = async (w: VueWrapper): Promise<void> => {
+            await w.vm.$nextTick();
+            await w.vm.$nextTick();
+        };
+
+        it('announces nothing for a file stored at mount, or one replaced without uploading', async () => {
+            const w = mount(FileUpload, { props: { file: stored } });
+            expect(status(w)).toBe('');
+            await w.setProps({ file: other });
+            expect(status(w)).toBe('');
+        });
+
+        it('says nothing of a removal when the caller keeps the file and later replaces it', async () => {
+            const w = mount(FileUpload, { props: { file: stored }, attachTo: document.body });
+            await removeButton(w).trigger('click');
+            await w.setProps({ file: other });
+            await settle(w);
+            expect(status(w)).toBe('');
+            expect(document.activeElement).not.toBe(zone(w).element);
+            w.unmount();
+        });
+
+        it('forgets the press once the caller keeps the file past the next change', async () => {
+            const w = mount(FileUpload, { props: { file: stored } });
+            await removeButton(w).trigger('click');
+            await w.setProps({ file: stored, uploading: true });
+            await w.setProps({ file: other, uploading: false });
+            expect(status(w)).toBe('Uploaded');
+            await w.setProps({ file: null });
+            expect(status(w)).toBe('Uploaded');
+        });
+
+        it('leaves focus where the person put it while a slow delete runs', async () => {
+            const note = document.createElement('input');
+            document.body.appendChild(note);
+            const w = mount(FileUpload, { props: { file: stored }, attachTo: document.body });
+            await removeButton(w).trigger('click');
+            note.focus();
+            await w.setProps({ file: null });
+            await settle(w);
+            expect(document.activeElement).toBe(note);
+            expect(status(w)).toBe('rear-hub-crack.jpg removed');
+            w.unmount();
+            note.remove();
+        });
+
+        it('moves focus to the dropzone when focus was still in the field', async () => {
+            const w = mount(FileUpload, {
+                props: { multiple: true, files: [stored, other] },
+                attachTo: document.body,
+            });
+            await removeButton(w).trigger('click');
+            (removeButton(w, other.name).element as HTMLElement).focus();
+            await w.setProps({ files: [other] });
+            await settle(w);
+            expect(document.activeElement).toBe(zone(w).element);
+            w.unmount();
+        });
+
+        it('opens and downloads beside the form, and downloads under the stored name', () => {
+            const w = mount(FileUpload, { props: { file: stored } });
+            const download = w.get('a[download]');
+            expect(download.attributes('download')).toBe('rear-hub-crack.jpg');
+            expect(download.attributes('target')).toBe('_blank');
+            expect(download.attributes('rel')).toBe('noopener noreferrer');
+        });
+
+        it('draws no link and no picture for an address it does not trust, and warns', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const w = mount(FileUpload, {
+                props: {
+                    file: {
+                        name: 'rear-hub-crack.jpg',
+                        url: 'javascript:alert(1)',
+                        downloadUrl: 'data:text/html,<p>x</p>',
+                        previewUrl: 'javascript:alert(2)',
+                    },
+                },
+            });
+            expect(w.findAll('a')).toHaveLength(0);
+            expect(w.find('img').exists()).toBe(false);
+            expect(w.get('li').text()).toContain('rear-hub-crack.jpg');
+            expect(warn).toHaveBeenCalled();
+            warn.mockRestore();
+        });
+
+        it('downloads a blob address and shows a data picture, but opens neither', () => {
+            const w = mount(FileUpload, {
+                props: {
+                    file: {
+                        name: 'rear-hub-crack.jpg',
+                        url: 'blob:https://app.example/1',
+                        previewUrl: 'data:image/png;base64,AAAA',
+                    },
+                },
+            });
+            const links = w.findAll('a');
+            expect(links).toHaveLength(1);
+            expect(links[0]!.attributes()).toHaveProperty('download');
+            expect(w.get('img').attributes('src')).toBe('data:image/png;base64,AAAA');
+        });
+
+        it('never spins for a stored picture with no thumbnail, or one that fails', async () => {
+            const w = mount(FileUpload, {
+                props: { file: { name: 'rear-hub-crack.jpg', url: '/files/7' } },
+            });
+            const row = () => w.get('li');
+            expect(row().find('.animate-spin').exists()).toBe(false);
+            expect(row().element.firstElementChild!.textContent!.trim()).toBe('JPG');
+            await w.setProps({ file: { name: 'backup', type: 'application/octet-stream' } });
+            expect(row().find('.animate-spin').exists()).toBe(false);
+            await w.setProps({ file: stored });
+            await row().get('img').trigger('error');
+            expect(row().find('.animate-spin').exists()).toBe(false);
+            expect(row().element.firstElementChild!.textContent!.trim()).toBe('JPG');
+        });
+
+        it('says the picture is on its way in the second line while previewUrl is null', () => {
+            const w = mount(FileUpload, { props: { file: { ...stored, previewUrl: null } } });
+            expect(w.get('li').find('.animate-spin').exists()).toBe(true);
+            expect(w.get('li').text()).toContain('Creating preview…');
+        });
+
+        it('refuses Remove while disabled, loading or uploading, and keeps Open and Download', async () => {
+            for (const flag of ['disabled', 'loading', 'uploading'] as const) {
+                const w = mount(FileUpload, { props: { file: stored, [flag]: true } });
+                const button = removeButton(w);
+                expect((button.element as HTMLButtonElement).disabled).toBe(true);
+                expect(button.classes()).toContain('disabled:opacity-50');
+                await button.trigger('click');
+                expect(w.emitted('remove')).toBeUndefined();
+                expect(w.findAll('a')).toHaveLength(2);
+            }
+        });
+
+        it('says the size in decimal units, as the page does', () => {
+            const w = mount(FileUpload, {
+                props: { file: { name: 'quote-job-1042.pdf', size: 84_000 } },
+            });
+            expect(w.text()).toContain('PDF · 84 kB');
+        });
+
+        it('isolates the name, keeps its extension in place, and shows it whole on hover', () => {
+            const w = mount(FileUpload, {
+                props: { file: { name: 'photo‮gpj.exe', url: '/files/9' } },
+            });
+            const name = w.get('.truncate');
+            expect(name.get('bdi').text()).toBe('photogpj.exe');
+            expect(name.attributes('title')).toBe('photogpj.exe');
+            expect(name.text()).not.toContain('‮');
+        });
+
+        it('says a second removal of the same name again', async () => {
+            const w = mount(FileUpload, { props: { file: stored } });
+            await removeButton(w).trigger('click');
+            await w.setProps({ file: null });
+            expect(status(w)).toBe('rear-hub-crack.jpg removed');
+            await w.setProps({ file: stored });
+            await removeButton(w).trigger('click');
+            expect(status(w)).toBe('');
+            await w.setProps({ file: null });
+            expect(status(w)).toBe('rear-hub-crack.jpg removed');
+        });
+
+        it('keeps the rows below when the first one is dropped', async () => {
+            const w = mount(FileUpload, { props: { multiple: true, files: [stored, other] } });
+            const second = w.findAll('li')[1]!.element;
+            await w.setProps({ files: [other] });
+            expect(w.findAll('li')[0]!.element).toBe(second);
+        });
+
+        it('emits one press of a double press on Remove', async () => {
+            const w = mount(FileUpload, { props: { file: stored } });
+            await removeButton(w).trigger('click');
+            await removeButton(w).trigger('click');
+            expect(w.emitted('remove')).toHaveLength(1);
         });
     });
 });
