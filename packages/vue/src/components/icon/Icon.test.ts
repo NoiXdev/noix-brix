@@ -18,10 +18,7 @@ import SearchIcon from './SearchIcon.vue';
 import StarIcon from './StarIcon.vue';
 import TriangleAlertIcon from './TriangleAlertIcon.vue';
 import XIcon from './XIcon.vue';
-import ExternalLinkIcon from './ExternalLinkIcon.vue';
-import DownloadIcon from './DownloadIcon.vue';
 import UploadIcon from './UploadIcon.vue';
-import Trash2Icon from './Trash2Icon.vue';
 import ZoomInIcon from './ZoomInIcon.vue';
 import ZoomOutIcon from './ZoomOutIcon.vue';
 import RotateCcwIcon from './RotateCcwIcon.vue';
@@ -80,10 +77,7 @@ const ICONS = [
     ['SearchIcon', SearchIcon],
     ['StarIcon', StarIcon],
     ['XIcon', XIcon],
-    ['ExternalLinkIcon', ExternalLinkIcon],
-    ['DownloadIcon', DownloadIcon],
     ['UploadIcon', UploadIcon],
-    ['Trash2Icon', Trash2Icon],
     ['PlusIcon', PlusIcon],
     ['EllipsisIcon', EllipsisIcon],
     ['ArrowUpRightIcon', ArrowUpRightIcon],

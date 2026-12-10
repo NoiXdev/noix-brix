@@ -766,6 +766,16 @@ describe('FileUpload', () => {
             expect(download.attributes('rel')).toBe('noopener noreferrer');
         });
 
+        it('names a file whose name is empty once its controls are dropped through the labels', async () => {
+            const nameless = { name: '\u202E\u200F', url: '/files/9' };
+            const w = mount(FileUpload, { props: { file: nameless } });
+            expect(w.get('li').text()).toContain('File');
+            expect(w.get('a[download]').attributes('download')).toBe('File');
+            await w.get('button[aria-label="Remove File"]').trigger('click');
+            await w.setProps({ file: null });
+            expect(status(w)).toBe('File removed');
+        });
+
         it('draws no link and no picture for an address it does not trust, and warns', () => {
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
             const w = mount(FileUpload, {

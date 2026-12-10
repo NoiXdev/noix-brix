@@ -196,6 +196,9 @@ export function FileUpload({
     ...rest
 }: FileUploadProps) {
     const labels = useUiLabels();
+    /** The name the row's controls and the status say: the file's own, unless nothing of it shows. */
+    const spokenName = (name: string): string =>
+        displayFileName(name, '') === '' ? labels.uploadUnnamed : name;
     const inputRef = useRef<HTMLInputElement>(null);
     const [isDragging, setIsDragging] = useState(false);
     /** One message per file of the last pick that was too large. */
@@ -263,7 +266,7 @@ export function FileUpload({
             // Without `multiple` a file that leaves as another arrives was replaced, not removed.
             const left = !keys.includes(storedKey(removing)) && (multiple === true || !gained);
             if (left) {
-                next = formatLabel(labels.uploadRemoved, { name: removing.name });
+                next = formatLabel(labels.uploadRemoved, { name: spokenName(removing.name) });
                 setRemovals(removals + 1);
             }
             setRemoving(null);
@@ -465,6 +468,7 @@ export function FileUpload({
                             entry.previewUrl === null &&
                             fileIsImage(entry.name, entry.type) !== false;
                         const shownName = displayFileName(entry.name, labels.uploadUnnamed);
+                        const spoken = spokenName(entry.name);
                         return (
                             <li key={rowKeys(stored)[index]} className={READOUT_ROW}>
                                 <FilePreview
@@ -495,7 +499,7 @@ export function FileUpload({
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 aria-label={formatLabel(labels.uploadOpenName, {
-                                                    name: entry.name,
+                                                    name: spoken,
                                                 })}
                                                 className={READOUT_LINK}
                                             >
@@ -510,7 +514,7 @@ export function FileUpload({
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 aria-label={formatLabel(labels.uploadDownloadName, {
-                                                    name: entry.name,
+                                                    name: spoken,
                                                 })}
                                                 className={READOUT_LINK}
                                             >
@@ -528,7 +532,7 @@ export function FileUpload({
                                         size="icon-sm"
                                         disabled={isInactive}
                                         aria-label={formatLabel(labels.uploadRemoveName, {
-                                            name: entry.name,
+                                            name: spoken,
                                         })}
                                         onClick={() => remove(entry)}
                                     >

@@ -204,6 +204,11 @@ function details(file: StoredFile): string {
         .join(' · ');
 }
 
+/** The name the row's controls and the status say: the file's own, unless nothing of it shows. */
+function spokenName(name: string): string {
+    return displayFileName(name, '') === '' ? labels.value.uploadUnnamed : name;
+}
+
 /** What one stored file's row draws: the addresses it may use and whether a picture is coming. */
 function rowOf(file: StoredFile) {
     return {
@@ -214,6 +219,7 @@ function rowOf(file: StoredFile) {
         // frame spins then, and the second line says so.
         pending: file.previewUrl === null && fileIsImage(file.name, file.type) !== false,
         shownName: displayFileName(file.name, labels.value.uploadUnnamed),
+        spokenName: spokenName(file.name),
     };
 }
 const rows = computed(() => {
@@ -289,7 +295,9 @@ watch(
             removing.value = null;
             // Without `multiple` a file that leaves as another arrives was replaced, not removed.
             if (!keys.includes(storedKey(gone)) && (props.multiple || !gained)) {
-                announced.value = formatLabel(labels.value.uploadRemoved, { name: gone.name });
+                announced.value = formatLabel(labels.value.uploadRemoved, {
+                    name: spokenName(gone.name),
+                });
                 void nextTick(focusIfHeld);
             }
         }
@@ -428,7 +436,7 @@ function onChange(event: Event): void {
                             target="_blank"
                             rel="noopener noreferrer"
                             :aria-label="
-                                formatLabel(labels.uploadOpenName, { name: row.file.name })
+                                formatLabel(labels.uploadOpenName, { name: row.spokenName })
                             "
                             :class="READOUT_LINK"
                             ><ExternalLinkIcon class="size-3" />{{ labels.uploadOpen }}</a
@@ -440,7 +448,7 @@ function onChange(event: Event): void {
                             target="_blank"
                             rel="noopener noreferrer"
                             :aria-label="
-                                formatLabel(labels.uploadDownloadName, { name: row.file.name })
+                                formatLabel(labels.uploadDownloadName, { name: row.spokenName })
                             "
                             :class="READOUT_LINK"
                             ><DownloadIcon class="size-3" />{{ labels.uploadDownload }}</a
@@ -454,7 +462,7 @@ function onChange(event: Event): void {
                         variant="ghost"
                         size="icon-sm"
                         :disabled="isInactive()"
-                        :aria-label="formatLabel(labels.uploadRemoveName, { name: row.file.name })"
+                        :aria-label="formatLabel(labels.uploadRemoveName, { name: row.spokenName })"
                         @click="remove(row.file)"
                     >
                         <Trash2Icon />

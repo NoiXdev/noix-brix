@@ -1057,6 +1057,16 @@ describe('FileUpload', () => {
             expect(download.getAttribute('rel')).toBe('noopener noreferrer');
         });
 
+        it('names a file whose name is empty once its controls are dropped through the labels', () => {
+            const nameless = { name: '\u202E\u200F', url: '/files/9' };
+            const { container, rerender } = render(<FileUpload file={nameless} />);
+            expect(container.querySelector('li')!.textContent).toContain('File');
+            expect(container.querySelector('a[download]')!.getAttribute('download')).toBe('File');
+            fireEvent.click(removeButton(container, 'File'));
+            rerender(<FileUpload file={null} />);
+            expect(status(container)).toBe('File removed');
+        });
+
         it('draws no link and no picture for an address it does not trust, and warns', () => {
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
             const { container } = render(
