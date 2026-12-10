@@ -56,7 +56,11 @@ import {
  * most 200 tags; the parts after those are not read, and the announcement says how many. A single
  * part, from a paste or from text that arrived with a separator in it (a phone's comma), is
  * committed and announced as the keys commit it. Tab and blur do not commit, unless
- * `commitOnBlur`. The family trims and does nothing else: `normalise(tag)` runs before
+ * `commitOnTab` or `commitOnBlur`. With `commitOnTab` a plain Tab chooses the highlighted suggestion
+ * or commits the text, as Enter does, and is cancelled only when a tag was added, so focus stays for
+ * the next one; a Tab that added nothing moves on, and a blur it causes judges nothing again. A
+ * held Tab's repeats, a Tab with a modifier and one while an input method composes commit nothing.
+ * The family trims and does nothing else: `normalise(tag)` runs before
  * `validate(tag)`, and lowercasing is the caller's, in either. Neither may throw: a throw leaves
  * the text and the tags as they were.
  *
@@ -106,6 +110,11 @@ const props = withDefaults(
         caseSensitive?: boolean;
         /** Commits the text when the input loses focus. */
         commitOnBlur?: boolean;
+        /**
+         * Commits the text, or chooses the highlighted suggestion, on a plain Tab, as Enter does.
+         * The Tab is cancelled only when a tag was added; otherwise focus moves on.
+         */
+        commitOnTab?: boolean;
         /** The most tags the field holds. At the limit the input is read only. */
         max?: number;
         /** Draws a tag with the chip's lock and no remove button. */
@@ -135,6 +144,7 @@ const props = withDefaults(
         normalise: undefined,
         caseSensitive: false,
         commitOnBlur: false,
+        commitOnTab: false,
         max: undefined,
         isLocked: undefined,
         lockedReason: undefined,
@@ -187,6 +197,11 @@ const status = ref('');
 const marked = ref<string | null>(null);
 /** True through the task of a `compositionend`, so the key that confirmed it is not taken. */
 let justComposed = false;
+/**
+ * True through the task of a Tab that judged the text or a suggestion and added nothing, so the
+ * blur that Tab causes does not judge again (one refusal, one announcement per keystroke).
+ */
+let tabJudged = false;
 let markTimer: ReturnType<typeof setTimeout> | undefined;
 
 const atMax = computed(() => props.max !== undefined && props.modelValue.length >= props.max);
@@ -509,6 +524,30 @@ function choose(option: SearchSelectOption): void {
     }
 }
 
+/**
+ * A plain Tab with `commitOnTab`: chooses the highlighted suggestion, else commits the text, as
+ * Enter does. Answers whether a tag was added; only then is the Tab cancelled.
+ */
+function commitTab(key: KeyboardEvent): boolean {
+    if (key.shiftKey || key.ctrlKey || key.metaKey || key.altKey || key.repeat) return false;
+    if (shut.value) return false;
+    const option =
+        panelOpen.value && activeIndex.value >= 0 ? shown.value[activeIndex.value] : undefined;
+    const text = option !== undefined ? String(option.value) : term.value;
+    if (option === undefined && text.trim() === '') return false;
+    if (option?.disabled) return false;
+    if (commit(text)) {
+        term.value = '';
+        closeMenu();
+        return true;
+    }
+    tabJudged = true;
+    setTimeout(() => {
+        tabJudged = false;
+    }, 0);
+    return false;
+}
+
 /** The next keystroke clears a refusal and the duplicate's line. */
 function clearNotes(): void {
     setRefusal(null);
@@ -576,6 +615,7 @@ function onInputKeydown(event: Event): void {
             if (takeListEscape(key)) closeMenu();
             break;
         case 'Tab':
+            if (props.commitOnTab && commitTab(key)) key.preventDefault();
             if (open.value) closeMenu();
             break;
         case 'Backspace': {
@@ -637,6 +677,11 @@ function onCompositionend(): void {
 }
 
 function onBlur(): void {
+    // The Tab that caused this blur already judged the text; it is not judged twice.
+    if (tabJudged) {
+        tabJudged = false;
+        return;
+    }
     if (props.commitOnBlur && !props.readonly && term.value.trim() !== '') commitTerm();
 }
 

@@ -84,6 +84,15 @@
             "source": "brix"
           },
           {
+            "name": "commitOnTab",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Commits the text, or chooses the highlighted suggestion, on a plain Tab, as Enter does. The Tab is cancelled only when a tag was added; otherwise focus moves on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "max",
             "type": "number",
             "required": false,
@@ -319,6 +328,15 @@
             "required": false,
             "default": "false",
             "description": "Commits the text when the input loses focus.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "commitOnTab",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Commits the text, or chooses the highlighted suggestion, on a plain Tab, as Enter does. The Tab is cancelled only when a tag was added; otherwise focus moves on.",
             "kind": "prop",
             "source": "brix"
           },

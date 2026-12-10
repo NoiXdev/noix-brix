@@ -646,4 +646,199 @@ describe('TagInput', () => {
             expect(submitted).toBe(0);
         });
     });
+    describe('commitOnTab', () => {
+        const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+        const benchRule = (tag: string) =>
+            tag === 'wheel-true' ? 'That job is not on this bench.' : undefined;
+
+        async function press(el: Element, key: string, init: KeyboardEventInit = {}) {
+            const event = new KeyboardEvent('keydown', {
+                key,
+                bubbles: true,
+                cancelable: true,
+                ...init,
+            });
+            el.dispatchEvent(event);
+            await nextTick();
+            await nextTick();
+            return event;
+        }
+
+        const panel = (wrapper: VueWrapper) => wrapper.find('[data-slot="tag-input-panel"]');
+
+        it('is off by default: Tab closes the panel and commits nothing', async () => {
+            const { wrapper, changes, input } = render({ suggestions });
+            await type(wrapper, 'wh', 'ArrowDown');
+            expect(panel(wrapper).exists()).toBe(true);
+            const tab = await press(input().element, 'Tab');
+            expect(tab.defaultPrevented).toBe(false);
+            expect(changes).toEqual([]);
+            expect(panel(wrapper).exists()).toBe(false);
+            expect(input().element.value).toBe('wh');
+        });
+
+        it('chooses the highlighted suggestion, as Enter does, and keeps focus', async () => {
+            const { wrapper, changes, input } = render({ suggestions, commitOnTab: true });
+            await type(wrapper, 'wh', 'ArrowDown');
+            await input().trigger('keydown', { key: 'ArrowDown' });
+            const tab = await press(input().element, 'Tab');
+            expect(tab.defaultPrevented).toBe(true);
+            expect(changes).toEqual([['wheel-build']]);
+            expect(input().element.value).toBe('');
+            expect(panel(wrapper).exists()).toBe(false);
+        });
+
+        it('commits the typed text, as Enter does, with no suggestion highlighted', async () => {
+            const { wrapper, changes, input } = render({
+                suggestions,
+                commitOnTab: true,
+                validate,
+                normalise: (tag: string) => tag.toLowerCase(),
+            });
+            await type(wrapper, ' Wh ');
+            expect(panel(wrapper).exists()).toBe(true);
+            const tab = await press(input().element, 'Tab');
+            expect(tab.defaultPrevented).toBe(true);
+            expect(changes).toEqual([['wh']]);
+            expect(input().element.value).toBe('');
+            expect(panel(wrapper).exists()).toBe(false);
+            expect(wrapper.get('[role="status"]').text()).toBe('Tag wh added');
+        });
+
+        it('lets Tab move on when nothing was added, and still says why', async () => {
+            vi.useFakeTimers();
+            const { wrapper, changes, refusals, input } = render({
+                modelValue: ['warranty'],
+                commitOnTab: true,
+                validate,
+            });
+            const el = input().element;
+            expect((await press(el, 'Tab')).defaultPrevented).toBe(false);
+            await type(wrapper, 'Rush!');
+            expect((await press(el, 'Tab')).defaultPrevented).toBe(false);
+            expect(refusals).toEqual(['Tags take lowercase letters, digits and dashes.']);
+            expect(el.value).toBe('Rush!');
+            await type(wrapper, 'warranty');
+            expect((await press(el, 'Tab')).defaultPrevented).toBe(false);
+            expect(wrapper.get('[data-slot="tag-input-status"]').text()).toBe(
+                'warranty is already a tag.',
+            );
+            const chip = wrapper.findAll('[data-slot="tag-input-chips"] li')[0]!.element
+                .firstElementChild!;
+            expect(chip.className).toContain('motion-safe:ring-warning');
+            expect(el.value).toBe('warranty');
+            expect(changes).toEqual([]);
+        });
+
+        it('lets Tab move on when the field is read only, disabled or full', async () => {
+            for (const props of [{ readonly: true }, { disabled: true }, { max: 1 }]) {
+                const { wrapper, changes, input } = render({
+                    modelValue: ['warranty'],
+                    commitOnTab: true,
+                    ...props,
+                });
+                await type(wrapper, 'brakes');
+                expect((await press(input().element, 'Tab')).defaultPrevented).toBe(false);
+                expect(changes).toEqual([]);
+            }
+        });
+
+        it('cancels only the Tab that added: the field full after it lets the next one go', async () => {
+            const { wrapper, changes, input } = render({ commitOnTab: true, max: 1 });
+            await type(wrapper, 'brakes');
+            expect((await press(input().element, 'Tab')).defaultPrevented).toBe(true);
+            expect(changes).toEqual([['brakes']]);
+            expect((await press(input().element, 'Tab')).defaultPrevented).toBe(false);
+        });
+
+        it('takes no repeat, no modified Tab and no Tab while an input method composes', async () => {
+            const { wrapper, changes, input } = render({ commitOnTab: true });
+            await type(wrapper, 'brakes');
+            const el = input().element;
+            for (const init of [
+                { repeat: true },
+                { shiftKey: true },
+                { ctrlKey: true },
+                { metaKey: true },
+                { altKey: true },
+                { isComposing: true },
+                { keyCode: 229 },
+            ]) {
+                expect((await press(el, 'Tab', init)).defaultPrevented).toBe(false);
+            }
+            expect(changes).toEqual([]);
+            expect(el.value).toBe('brakes');
+            el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+            expect((await press(el, 'Tab')).defaultPrevented).toBe(false);
+            expect(changes).toEqual([]);
+            await wait();
+            expect((await press(el, 'Tab')).defaultPrevented).toBe(true);
+            expect(changes).toEqual([['brakes']]);
+        });
+
+        it('keeps focus with commitOnBlur when the Tab added, and judges once when it did not', async () => {
+            const { wrapper, changes, refusals, input } = render({
+                suggestions,
+                commitOnTab: true,
+                commitOnBlur: true,
+                validate: benchRule,
+            });
+            const el = input().element;
+            await type(wrapper, 'brakes');
+            expect((await press(el, 'Tab')).defaultPrevented).toBe(true);
+            expect(changes).toEqual([['brakes']]);
+
+            // A refused row: the blur that follows in the same keystroke commits nothing more.
+            await type(wrapper, 'wh', 'ArrowDown');
+            expect((await press(el, 'Tab')).defaultPrevented).toBe(false);
+            await input().trigger('blur');
+            expect(refusals).toEqual(['That job is not on this bench.']);
+            expect(changes).toEqual([['brakes']]);
+            expect(el.value).toBe('wh');
+
+            // A later blur, in a keystroke of its own, follows its own rule again.
+            await wait();
+            await input().trigger('blur');
+            expect(changes.at(-1)).toEqual(['brakes', 'wh']);
+        });
+
+        it('refuses once in a keystroke whose Tab and blur both judge the text', async () => {
+            const { wrapper, refusals, input } = render({
+                commitOnTab: true,
+                commitOnBlur: true,
+                validate,
+            });
+            await type(wrapper, 'Rush!');
+            const watched: string[] = [];
+            const live = wrapper.get('[role="status"]').element;
+            const observer = new MutationObserver(() => {
+                if (live.textContent) watched.push(live.textContent);
+            });
+            observer.observe(live, { childList: true, characterData: true, subtree: true });
+            expect((await press(input().element, 'Tab')).defaultPrevented).toBe(false);
+            await input().trigger('blur');
+            expect(refusals).toEqual(['Tags take lowercase letters, digits and dashes.']);
+            await type(wrapper, 'warranty', 'Enter');
+            await nextTick();
+            await type(wrapper, 'warranty');
+            await press(input().element, 'Tab');
+            await input().trigger('blur');
+            await nextTick();
+            await nextTick();
+            observer.disconnect();
+            expect(watched.filter((said) => said === 'warranty is already a tag.')).toHaveLength(1);
+        });
+
+        it("runs a consumer's keydown first", async () => {
+            const seen: boolean[] = [];
+            const { wrapper, input } = render({
+                commitOnTab: true,
+                onKeydown: (event: KeyboardEvent) => seen.push(event.defaultPrevented),
+            });
+            await type(wrapper, 'brakes');
+            const tab = await press(input().element, 'Tab');
+            expect(seen).toEqual([false]);
+            expect(tab.defaultPrevented).toBe(true);
+        });
+    });
 });

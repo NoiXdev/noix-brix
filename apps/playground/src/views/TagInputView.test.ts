@@ -15,12 +15,13 @@ describe('the tag input page', () => {
         for (const title of [
             'Job tags',
             'Suggestions',
+            'Tab adds a tag',
             'Paste and the limit',
             'Disabled and read only',
             'Required, with the refusal as the error',
         ])
             expect(text).toContain(title);
-        expect(page.findAll('[data-slot="tag-input"]')).toHaveLength(7);
+        expect(page.findAll('[data-slot="tag-input"]')).toHaveLength(8);
         expect(
             page
                 .findAll('[data-slot="tag-input-input"]')
@@ -38,6 +39,21 @@ describe('the tag input page', () => {
         expect(page.text()).toContain('Tags take lowercase letters, digits and dashes.');
         await input.setValue('Rear Brake!x');
         expect(page.text()).not.toContain('Tags take lowercase letters, digits and dashes.');
+    });
+
+    it('adds a tag on Tab in the field that commits on Tab, and keeps the Tab', async () => {
+        const page = mount(TagInputView, { attachTo: document.body });
+        await flushPromises();
+
+        const input = page.get('#tag-input-tab');
+        await input.setValue('brake-bleed');
+        const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        input.element.dispatchEvent(tab);
+        await flushPromises();
+        expect(tab.defaultPrevented).toBe(true);
+        expect((input.element as HTMLInputElement).value).toBe('');
+        const field = input.element.closest('[data-slot="tag-input"]')!;
+        expect(field.textContent).toContain('brake-bleed');
     });
 
     it('declares the open suggestions as a state, and opens and shuts it', async () => {

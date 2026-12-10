@@ -72,6 +72,11 @@ export type TagInputProps = Omit<
     caseSensitive?: boolean;
     /** Commits the text when the input loses focus. */
     commitOnBlur?: boolean;
+    /**
+     * Commits the text, or chooses the highlighted suggestion, on a plain Tab, as Enter does. The
+     * Tab is cancelled only when a tag was added; otherwise focus moves on.
+     */
+    commitOnTab?: boolean;
     /** The most tags the field holds. At the limit the input is read only. */
     max?: number;
     /** Draws a tag with the chip's lock and no remove button. */
@@ -139,7 +144,11 @@ function hasParts(option: SearchSelectOption): boolean {
  * most 200 tags; the parts after those are not read, and the announcement says how many. A single
  * part, from a paste or from text that arrived with a separator in it (a phone's comma), is
  * committed and announced as the keys commit it. Tab and blur do not commit, unless
- * `commitOnBlur`. The family trims and does nothing else: `normalise(tag)` runs before
+ * `commitOnTab` or `commitOnBlur`. With `commitOnTab` a plain Tab chooses the highlighted suggestion
+ * or commits the text, as Enter does, and is cancelled only when a tag was added, so focus stays for
+ * the next one; a Tab that added nothing moves on, and a blur it causes judges nothing again. A
+ * held Tab's repeats, a Tab with a modifier and one while an input method composes commit nothing.
+ * The family trims and does nothing else: `normalise(tag)` runs before
  * `validate(tag)`, and lowercasing is the caller's, in either. Neither may throw: a throw leaves
  * the text and the tags as they were.
  *
@@ -182,6 +191,7 @@ export function TagInput({
     normalise,
     caseSensitive = false,
     commitOnBlur = false,
+    commitOnTab = false,
     max,
     isLocked,
     lockedReason,
@@ -242,6 +252,9 @@ export function TagInput({
     // While an input method composes, and through the task of its `compositionend`.
     const composing = useRef(false);
     const justComposed = useRef(false);
+    // True through the task of a Tab that judged the text or a suggestion and added nothing, so
+    // the blur that Tab causes does not judge again (one refusal, one announcement per keystroke).
+    const tabJudged = useRef(false);
     const markTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const announceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(
@@ -527,6 +540,31 @@ export function TagInput({
         commitText(String(option.value));
     }
 
+    /**
+     * A plain Tab with `commitOnTab`: chooses the highlighted suggestion, else commits the text,
+     * as Enter does. Answers whether a tag was added; only then is the Tab cancelled.
+     */
+    function commitTab(event: KeyboardEvent<HTMLInputElement>): boolean {
+        if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.repeat) {
+            return false;
+        }
+        if (shut) return false;
+        const option = panelOpen && active >= 0 ? shown[active] : undefined;
+        const text = option !== undefined ? String(option.value) : term;
+        if (option === undefined && text.trim() === '') return false;
+        if (option?.disabled) return false;
+        if (commit(text)) {
+            setTerm('');
+            closeMenu();
+            return true;
+        }
+        tabJudged.current = true;
+        setTimeout(() => {
+            tabJudged.current = false;
+        }, 0);
+        return false;
+    }
+
     /** The next keystroke clears a refusal and the duplicate's line. */
     function clearNotes(): void {
         setRefusal(null);
@@ -592,6 +630,7 @@ export function TagInput({
                 closeMenu();
                 break;
             case 'Tab':
+                if (commitOnTab && commitTab(event)) event.preventDefault();
                 if (open) closeMenu();
                 break;
             case 'Backspace': {
@@ -674,6 +713,11 @@ export function TagInput({
 
     function onInputBlur(event: FocusEvent<HTMLInputElement>): void {
         onBlur?.(event);
+        // The Tab that caused this blur already judged the text; it is not judged twice.
+        if (tabJudged.current) {
+            tabJudged.current = false;
+            return;
+        }
         if (commitOnBlur && !readonly && term.trim() !== '') commitText(term);
     }
 

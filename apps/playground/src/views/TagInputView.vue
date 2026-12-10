@@ -24,6 +24,9 @@ const known: SearchSelectOption[] = [
     { value: 'rush', label: 'rush' },
 ];
 const suggested = ref<string[]>(['warranty']);
+const tabbed = ref<string[]>(['e-bike']);
+/** The field whose Tab commits, so the page's test can find it. */
+const TAB_FIELD = 'tag-input-tab';
 
 const pasted = ref<string[]>(['warranty']);
 const pasteRefusal = ref<string | null>(null);
@@ -121,6 +124,25 @@ const openStates: OpenState[] = [
                 <div class="max-w-md">
                     <FormField :id="FIELD" v-slot="{ attrs }" label="Job tags">
                         <TagInput v-bind="attrs" v-model="suggested" :suggestions="known" />
+                    </FormField>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Tab adds a tag"
+                note="With `commit-on-tab`, Tab adds the text as typed, or the suggestion the arrows picked, and keeps the caret
+                      here for the next tag. A Tab that adds nothing, on empty text, a refusal or a
+                      duplicate, moves on as usual, so the keyboard is never held."
+            >
+                <div class="max-w-md">
+                    <FormField :id="TAB_FIELD" v-slot="{ attrs }" label="Parts on the bench">
+                        <TagInput
+                            v-bind="attrs"
+                            v-model="tabbed"
+                            :suggestions="known"
+                            :validate="validate"
+                            commit-on-tab
+                        />
                     </FormField>
                 </div>
             </DemoBlock>

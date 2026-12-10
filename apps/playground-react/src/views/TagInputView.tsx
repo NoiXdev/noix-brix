@@ -28,6 +28,8 @@ const known: SearchSelectOption[] = [
  * `pointerHighlight` gives.
  */
 const FIELD = 'tag-input-suggestions';
+/** The field whose Tab commits, so the page's test can find it. */
+const TAB_FIELD = 'tag-input-tab';
 
 /** Long enough for React to have committed what the last event set. */
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 8));
@@ -73,6 +75,7 @@ export function TagInputView() {
     const [jobTags, setJobTags] = useState<string[]>(['booked-online', 'warranty', 'e-bike']);
     const [jobRefusal, setJobRefusal] = useState<string | null>(null);
     const [suggested, setSuggested] = useState<string[]>(['warranty']);
+    const [tabbed, setTabbed] = useState<string[]>(['e-bike']);
     const [pasted, setPasted] = useState<string[]>(['warranty']);
     const [pasteRefusal, setPasteRefusal] = useState<string | null>(null);
     const [full, setFull] = useState<string[]>(['warranty', 'tubeless', 'rush']);
@@ -134,6 +137,27 @@ export function TagInputView() {
                                         value={suggested}
                                         onValueChange={setSuggested}
                                         suggestions={known}
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Tab adds a tag"
+                        note="With `commitOnTab`, Tab adds the text as typed, or the suggestion the arrows picked, and keeps the caret
+                      here for the next tag. A Tab that adds nothing, on empty text, a refusal or a
+                      duplicate, moves on as usual, so the keyboard is never held."
+                    >
+                        <div className="max-w-md">
+                            <FormField id={TAB_FIELD} label="Parts on the bench">
+                                {({ attrs }) => (
+                                    <TagInput
+                                        {...attrs}
+                                        value={tabbed}
+                                        onValueChange={setTabbed}
+                                        suggestions={known}
+                                        validate={validate}
+                                        commitOnTab
                                     />
                                 )}
                             </FormField>

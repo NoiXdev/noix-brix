@@ -3446,6 +3446,15 @@ and the same compiled cascade suite. And these rulings:
 - **The duplicate's mark holds the tag, not its place**, so a value that changes within the 1.2 s
   does not move the ring to another chip.
 
+**Tab commits, opt-in (`commitOnTab`, `commit-on-tab`).** The page's "Tab leaves the text
+uncommitted" stays the default. With the prop a plain Tab chooses the highlighted suggestion, else
+commits the text, exactly as Enter does, and is cancelled only when a tag was added, so focus stays
+in the input; a Tab that adds nothing (empty text, a refusal, a duplicate, a field read only,
+disabled or full) moves on, so it never holds the keyboard. A held Tab's repeats, Shift, Ctrl, Meta
+or Alt with it, and a Tab while an input method composes commit nothing. With `commitOnBlur` too,
+the blur a Tab that added nothing causes judges nothing again: one refusal, one announcement. No
+look changes.
+
 ## Timeline (`stage-3a-data-views.html`, "Timeline")
 
 Shipped in both packages as the family `timeline` (`Timeline`, `TimelineEntry`, types

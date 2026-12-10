@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TagInputView } from './TagInputView';
 
@@ -14,6 +14,7 @@ describe('the tag input page', () => {
         for (const title of [
             'Job tags',
             'Suggestions',
+            'Tab adds a tag',
             'Paste and the limit',
             'Disabled and read only',
             'Required, with the refusal as the error',
@@ -23,6 +24,20 @@ describe('the tag input page', () => {
             container.querySelectorAll<HTMLInputElement>('input[type="text"]'),
         );
         expect(inputs.map((input) => input.placeholder)).toContain('3 of 3 tags');
+    });
+
+    it('adds a tag on Tab in the field that commits on Tab, and keeps the Tab', () => {
+        const { container } = render(<TagInputView />);
+
+        const input = container.querySelector<HTMLInputElement>('#tag-input-tab')!;
+        fireEvent.change(input, { target: { value: 'brake-bleed' } });
+        const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        act(() => {
+            input.dispatchEvent(tab);
+        });
+        expect(tab.defaultPrevented).toBe(true);
+        expect(input.value).toBe('');
+        expect(input.closest('[data-slot="tag-input"]')?.textContent).toContain('brake-bleed');
     });
 
     it('hands a refusal to the form field and takes it away on the next keystroke', () => {
