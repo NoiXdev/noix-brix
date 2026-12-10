@@ -518,12 +518,21 @@ function onOpened(): void {
             <span
                 data-slot="date-time-zone"
                 aria-hidden="true"
-                class="text-muted-foreground @container w-[30%] min-w-0 shrink-0 truncate pe-1 text-end text-[12.5px] whitespace-nowrap"
+                class="text-muted-foreground grid max-w-[30%] min-w-0 shrink-0 grid-cols-[minmax(0,auto)] pe-1 text-end text-[12.5px] whitespace-nowrap"
             >
-                <span data-zone-part="city" class="hidden @[5.4rem]:inline">{{
-                    zoneParts.city
-                }}</span>
-                <span data-zone-part="offset" class="@[5.4rem]:hidden">{{ zoneParts.short }}</span>
+                <span
+                    data-zone-part="size"
+                    class="invisible col-start-1 row-start-1 h-0 min-w-[5.4rem] overflow-hidden"
+                    >{{ zoneParts.city }}</span
+                >
+                <span class="@container col-start-1 row-start-1 min-w-0 truncate">
+                    <span data-zone-part="city" class="hidden @[5.4rem]:inline">{{
+                        zoneParts.city
+                    }}</span>
+                    <span data-zone-part="offset" class="@[5.4rem]:hidden">{{
+                        zoneParts.short
+                    }}</span>
+                </span>
             </span>
             <span :id="zoneId" class="sr-only">{{
                 formatLabel(labels.dateTimeZone, { city: zoneParts.city, offset: zoneParts.offset })

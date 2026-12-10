@@ -551,13 +551,22 @@ export function DateTimePicker({
                         <span
                             data-slot="date-time-zone"
                             aria-hidden="true"
-                            className="text-muted-foreground @container w-[30%] min-w-0 shrink-0 truncate pe-1 text-end text-[12.5px] whitespace-nowrap"
+                            className="text-muted-foreground grid max-w-[30%] min-w-0 shrink-0 grid-cols-[minmax(0,auto)] pe-1 text-end text-[12.5px] whitespace-nowrap"
                         >
-                            <span data-zone-part="city" className="hidden @[5.4rem]:inline">
+                            {/* Sizes the zone: the city, at least the width the city is drawn from. */}
+                            <span
+                                data-zone-part="size"
+                                className="invisible col-start-1 row-start-1 h-0 min-w-[5.4rem] overflow-hidden"
+                            >
                                 {zoneParts.city}
                             </span>
-                            <span data-zone-part="offset" className="@[5.4rem]:hidden">
-                                {zoneParts.short}
+                            <span className="@container col-start-1 row-start-1 min-w-0 truncate">
+                                <span data-zone-part="city" className="hidden @[5.4rem]:inline">
+                                    {zoneParts.city}
+                                </span>
+                                <span data-zone-part="offset" className="@[5.4rem]:hidden">
+                                    {zoneParts.short}
+                                </span>
                             </span>
                         </span>
                         <span id={zoneId} className="sr-only">

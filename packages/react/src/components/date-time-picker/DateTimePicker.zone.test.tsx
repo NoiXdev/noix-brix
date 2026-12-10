@@ -110,17 +110,42 @@ describe('DateTimePicker shows its zone when it is not the reader’s', () => {
         expect(zone!.querySelector('[tabindex]')).toBeNull();
         expect(zone!.hasAttribute('tabindex')).toBe(false);
         // The field is no container: a shrink-to-fit field (a table cell, a w-fit panel) would
-        // size to nothing. The zone takes a fixed share of the box and queries that.
+        // size to nothing. Nor is the zone, which is as wide as its content up to 30% of the box;
+        // the part inside it that fills that width is what the city and the offset query.
         expect(box.className).not.toContain('@container');
-        expect(zone!.className).toContain('@container');
-        expect(zone!.className).toContain('w-[30%]');
+        expect(zone!.className.split(/\s+/)).not.toContain('@container');
         expect(zone!.className).toContain('shrink-0');
+        expect(
+            zone!.querySelector('[data-zone-part="city"]')!.parentElement!.className.split(/\s+/),
+        ).toContain('@container');
         expect(zone!.querySelector('[data-zone-part="city"]')!.className).toContain(
             '@[5.4rem]:inline',
         );
         expect(zone!.querySelector('[data-zone-part="offset"]')!.className).toContain(
             '@[5.4rem]:hidden',
         );
+    });
+
+    it('takes at most 30% of the box, and less for a short zone', () => {
+        const { zone } = render({ timeZone: 'UTC' });
+        const classes = zone!.className.split(/\s+/);
+        expect(classes).toContain('max-w-[30%]');
+        expect(classes).not.toContain('w-[30%]');
+        // One grid track, as wide as the sizer asks and no wider than the cap allows.
+        expect(classes).toContain('grid');
+        expect(classes).toContain('grid-cols-[minmax(0,auto)]');
+        const sizer = zone!.querySelector('[data-zone-part="size"]')!;
+        expect(sizer.textContent).toBe('UTC');
+        // The city's threshold is the sizer's floor, so a short city is still drawn as a city.
+        expect(sizer.className.split(/\s+/)).toEqual(
+            expect.arrayContaining(['invisible', 'h-0', 'min-w-[5.4rem]']),
+        );
+        // The visible part truncates inside the track, before the value does.
+        const shown = zone!.querySelector('[data-zone-part="city"]')!.parentElement!;
+        expect(shown.className.split(/\s+/)).toEqual(
+            expect.arrayContaining(['truncate', 'min-w-0']),
+        );
+        expect(zone!.querySelector('[data-zone-part="city"]')!.textContent).toBe('UTC');
     });
 
     it('says nothing for the reader’s own zone under its other spelling', () => {

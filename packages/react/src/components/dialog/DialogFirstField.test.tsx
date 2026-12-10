@@ -34,6 +34,7 @@ import {
     TagInput,
     Textarea,
     TimePicker,
+    TimeZoneSelect,
 } from '../../index';
 import { CodeEditor } from '../code-editor';
 import { CommentComposer } from '../comments/composer';
@@ -95,6 +96,11 @@ const families: [string, () => ReactElement, string][] = [
     [
         'SearchSelect',
         () => <SearchSelect value={null} options={options} name="bench" aria-label="Bench" />,
+        '[data-slot="search-select"] > button',
+    ],
+    [
+        'TimeZoneSelect',
+        () => <TimeZoneSelect value={null} aria-label="Workshop zone" />,
         '[data-slot="search-select"] > button',
     ],
     [

@@ -33,6 +33,7 @@ import {
     TagInput,
     Textarea,
     TimePicker,
+    TimeZoneSelect,
 } from '../../index';
 import { CodeEditor } from '../code-editor';
 import { CommentComposer } from '../comments/composer';
@@ -95,6 +96,11 @@ const families: [string, () => VNode, string][] = [
     [
         'SearchSelect',
         () => h(SearchSelect, { modelValue: null, options, name: 'bench', 'aria-label': 'Bench' }),
+        '[data-slot="search-select"] > button',
+    ],
+    [
+        'TimeZoneSelect',
+        () => h(TimeZoneSelect, { modelValue: null, 'aria-label': 'Workshop zone' }),
         '[data-slot="search-select"] > button',
     ],
     [
