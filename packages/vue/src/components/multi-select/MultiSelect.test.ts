@@ -574,5 +574,46 @@ describe('MultiSelect', () => {
             expect((await press(button, 'Escape')).defaultPrevented).toBe(true);
             expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
         });
+
+        it('closes the list from a chip on one Escape inside a Dialog, and the dialog next', async () => {
+            const open = ref(true);
+            const Host = defineComponent({
+                setup() {
+                    const value = ref<string[]>(['mara']);
+                    return () =>
+                        h(
+                            Dialog,
+                            {
+                                open: open.value,
+                                title: 'Job',
+                                'onUpdate:open': (next: boolean) => (open.value = next),
+                            },
+                            () =>
+                                h(MultiSelect, {
+                                    modelValue: value.value,
+                                    options: mechanics,
+                                    'onUpdate:modelValue': (next: string[]) => (value.value = next),
+                                }),
+                        );
+                },
+            });
+            mounted.push(mount(Host, { attachTo: document.body }));
+            await wait(20);
+            const input = () =>
+                document.querySelector<HTMLInputElement>('[data-slot="multi-select-input"]')!;
+            await press(input(), 'ArrowDown');
+            expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+            const chip = document.querySelector<HTMLButtonElement>(
+                '[aria-label="Remove Mara Linden"]',
+            )!;
+            chip.focus();
+            await press(chip, 'Escape');
+            await wait(20);
+            expect(document.querySelector('[role="listbox"]')).toBeNull();
+            expect(open.value).toBe(true);
+            await press(chip, 'Escape');
+            await wait(20);
+            expect(open.value).toBe(false);
+        });
     });
 });

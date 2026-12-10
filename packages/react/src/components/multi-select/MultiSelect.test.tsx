@@ -593,5 +593,41 @@ describe('MultiSelect', () => {
             expect(onValueChange).toHaveBeenCalledWith([]);
             expect(screen.getByRole('button', { name: 'Remove Mara Linden' })).toBeTruthy();
         });
+
+        it('closes the list from a chip on one Escape inside a Dialog, and the dialog next', async () => {
+            const asked: boolean[] = [];
+            function InDialog() {
+                const [open, setOpen] = useState(true);
+                const [value, setValue] = useState<string[]>(['mara']);
+                return (
+                    <Dialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            asked.push(next);
+                            setOpen(next);
+                        }}
+                        title="Job"
+                    >
+                        <MultiSelect value={value} onValueChange={setValue} options={mechanics} />
+                    </Dialog>
+                );
+            }
+            mount(<InDialog />);
+            await wait(20);
+            const input = () =>
+                document.querySelector<HTMLInputElement>('[data-slot="multi-select-input"]')!;
+            press(input(), 'ArrowDown');
+            await wait(20);
+            expect(screen.getByRole('listbox')).toBeTruthy();
+            const chip = screen.getByRole('button', { name: 'Remove Mara Linden' });
+            act(() => chip.focus());
+            press(chip, 'Escape');
+            await wait(20);
+            expect(screen.queryByRole('listbox')).toBeNull();
+            expect(asked).toEqual([]);
+            press(chip, 'Escape');
+            await wait(20);
+            expect(asked).toEqual([false]);
+        });
     });
 });
