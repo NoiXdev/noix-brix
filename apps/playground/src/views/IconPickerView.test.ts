@@ -40,4 +40,16 @@ describe('the icon picker page', () => {
         expect(found).toEqual(['🚴']);
         page.unmount();
     });
+
+    it('draws a picker inside a form field with one label, named by the field', async () => {
+        const page = mount(IconPickerView, { attachTo: document.body });
+        await flushPromises();
+        const label = [...document.querySelectorAll('label')].find((el) =>
+            el.textContent?.startsWith('Mechanic symbol'),
+        )!;
+        const control = document.getElementById(label.htmlFor)!;
+        expect(control.getAttribute('aria-invalid')).toBe('true');
+        expect(control.getAttribute('aria-label')).toBe('Choose a symbol, Mechanic symbol');
+        expect(page.text().split('Mechanic symbol').length - 1).toBe(1);
+    });
 });

@@ -2,10 +2,11 @@
 import { resolveGroupOrder, searchIcons } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import type { IconEntry, IconGroup, UiLabels } from '@noix-dev/brix-core';
-import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch, watchEffect } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { ChevronDownIcon, SearchIcon, XIcon } from '../icon';
+import { injectFormField, provideNoFormField } from '../form-field/formFieldContext';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
 
@@ -124,6 +125,18 @@ import { PopoverPanel } from '../popover-panel';
  *
  *   --muted-foreground on --popover:  4.73 6.91 5.60 7.20 5.54 7.61
  *   --input on --popover (not drawn): 1.26 1.57 1.28 1.50 1.26 1.66
+ *
+ * INSIDE A `FormField` the field draws the label, the hint, the required marker and the error,
+ * and the picker draws none of its own: its `label`, `hint`, `error` and `required` are ignored
+ * there, and a development build warns once when one of them is given. The trigger takes the
+ * field's wiring (its `id`, which the field's label points at, `aria-describedby`, `aria-invalid`
+ * and `aria-required`) and keeps naming itself by its own `aria-label`, now
+ * "Choose a symbol, " and the field's label: an `aria-labelledby` would outrank it and drop
+ * the action from the panel's name.
+ * The field box carries `aria-invalid` too and draws the focus ring over the error's halo, a
+ * field's `disabled` disables the picker, and nothing inside the picker reads the field. A
+ * consumer `id` gives way to the field's. Alone, the picker is exactly what it was, and a focused
+ * invalid box still draws the halo over the ring (`docs/residuals.md`).
  *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`) land on the trigger, except that an
  * `aria-label` passed that way does NOT win: the composed name is what the panel inherits, so a
@@ -244,6 +257,29 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
+/** The surrounding `FormField`, read once and hidden from everything inside the picker. */
+const field = injectFormField();
+provideNoFormField();
+const fieldWiring = computed(() => field?.value ?? null);
+/**
+ * Inside a field its label, required and disabled hold; the picker's own label and required do
+ * not.
+ */
+const label = computed(() => (fieldWiring.value ? fieldWiring.value.label : props.label));
+const required = computed(() => (fieldWiring.value ? fieldWiring.value.required : props.required));
+const disabled = computed(() => props.disabled || Boolean(fieldWiring.value?.disabled));
+
+let warnedInField = false;
+watchEffect(() => {
+    if (warnedInField || !fieldWiring.value || process.env.NODE_ENV === 'production') return;
+    if (!props.label && !props.hint && !props.error && !props.required) return;
+    warnedInField = true;
+    console.warn(
+        'Warning: an `IconPicker` inside a `FormField` was given its own `label`, ' +
+            '`hint`, `error` or `required`.\n\nThe field draws those; the picker ignores ' +
+            'its own. Give them to the field.',
+    );
+});
 const contract = useUiLabels();
 
 const text = computed(
@@ -263,7 +299,7 @@ const text = computed(
  * `aria-label`, not an `aria-labelledby` pointing at the label: see the docblock.
  */
 const triggerName = computed(() =>
-    props.label ? `${text.value.iconPickerChoose}, ${props.label}` : text.value.iconPickerChoose,
+    label.value ? `${text.value.iconPickerChoose}, ${label.value}` : text.value.iconPickerChoose,
 );
 
 /** Cells in a row. Fixed rather than measured, so a vertical move is arithmetic and not geometry. */
@@ -273,7 +309,7 @@ const fallbackId = useId();
 // A function for the reason `triggerAttrs` is one: a `computed` over `attrs` goes stale in production, and
 // a stale id leaves the label pointing at an element that no longer exists.
 function fieldId(): string {
-    return (attrs.id as string | undefined) ?? fallbackId;
+    return fieldWiring.value?.id ?? (attrs.id as string | undefined) ?? fallbackId;
 }
 const hintId = `${useId()}-hint`;
 const errorId = `${useId()}-error`;
@@ -450,13 +486,23 @@ function describedBy(): string | undefined {
         [
             triggerAttrs()['aria-describedby'],
             valueId,
-            props.hint ? hintId : null,
-            props.error ? errorId : null,
+            fieldWiring.value ? fieldWiring.value.describedBy : null,
+            !fieldWiring.value && props.hint ? hintId : null,
+            !fieldWiring.value && props.error ? errorId : null,
         ]
             .filter(Boolean)
             .join(' ') || undefined
     );
 }
+
+/**
+ * Inside a field the box carries `aria-invalid` itself, and a focused invalid box draws the focus
+ * ring in place of the error's halo: one variant deeper than the halo's `has-[…]` (and its `dark:`
+ * twin), so it wins in either rule order, with the recipe's gap restated beside it, while the
+ * halo's destructive border stays.
+ */
+const FIELD_FOCUS_OVER_HALO =
+    'aria-invalid:focus-within:ring-2 aria-invalid:focus-within:ring-ring aria-invalid:focus-within:ring-offset-2 aria-invalid:focus-within:ring-offset-background dark:aria-invalid:focus-within:ring-ring';
 </script>
 
 <template>
@@ -465,33 +511,37 @@ function describedBy(): string | undefined {
         :class="cn('grid gap-1.5', props.class)"
         :style="attrs.style as never"
     >
-        <Label v-if="props.label" :for="fieldId()">
+        <Label v-if="!fieldWiring && props.label" :for="fieldId()">
             {{ props.label }}
             <span v-if="props.required" aria-hidden="true" class="text-destructive">*</span>
         </Label>
         <!-- The field box is the `input` slot: it is what a page's density settings size. -->
         <div
             data-slot="input"
+            :aria-invalid="fieldWiring?.invalid ? 'true' : undefined"
             :class="
                 cn(
                     'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
                     'focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2',
                     'has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 dark:has-[button[aria-invalid=true]]:ring-destructive/40 has-[button[aria-invalid=true]]:ring-3',
-                    props.disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
+                    disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
+                    fieldWiring && FIELD_FOCUS_OVER_HALO,
                 )
             "
         >
-            <PopoverPanel v-model:open="open" :disabled="props.disabled">
+            <PopoverPanel v-model:open="open" :disabled="disabled">
                 <template #trigger>
                     <button
                         v-bind="triggerAttrs()"
                         :id="fieldId()"
                         type="button"
                         :aria-label="triggerName"
-                        :aria-required="props.required || undefined"
+                        :aria-required="required || undefined"
                         :aria-describedby="describedBy()"
                         :aria-invalid="
-                            props.error ? 'true' : (triggerAttrs()['aria-invalid'] as never)
+                            (fieldWiring ? fieldWiring.invalid : props.error)
+                                ? 'true'
+                                : (triggerAttrs()['aria-invalid'] as never)
                         "
                         class="flex h-full w-full min-w-0 items-center gap-2 rounded-lg bg-transparent px-2.5 text-left text-base outline-none disabled:pointer-events-none md:text-sm"
                     >
@@ -606,14 +656,19 @@ function describedBy(): string | undefined {
             </PopoverPanel>
         </div>
         <p
-            v-if="props.hint"
+            v-if="!fieldWiring && props.hint"
             :id="hintId"
             data-testid="icon-picker-hint"
             class="text-muted-foreground text-xs"
         >
             {{ props.hint }}
         </p>
-        <p v-if="props.error" :id="errorId" role="alert" class="text-destructive text-sm">
+        <p
+            v-if="!fieldWiring && props.error"
+            :id="errorId"
+            role="alert"
+            class="text-destructive text-sm"
+        >
             {{ props.error }}
         </p>
     </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { remapIconGroups } from '@noix-dev/brix-core';
-import { Button, IconPicker } from '@noix-dev/brix-react';
+import { Button, FormField, IconPicker } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
@@ -60,6 +60,7 @@ const openStates: OpenState[] = [
 ];
 
 export function IconPickerView() {
+    const [mechanicSymbol, setMechanicSymbol] = useState('');
     const [chosen, setChosen] = useState('🏆');
     const [empty, setEmpty] = useState('');
     // A symbol the catalogue does not hold, so the panel puts it in a group of its own on top.
@@ -155,37 +156,64 @@ export function IconPickerView() {
                 </DemoBlock>
             }
             form={
-                <DemoBlock
-                    title="Symbols in a form"
-                    note="The field carries its own label and hint."
-                >
-                    <form
-                        className="grid max-w-xl gap-3"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            setSaved('Saved');
-                        }}
+                <>
+                    <DemoBlock
+                        title="Symbols in a form"
+                        note="The field carries its own label and hint."
                     >
-                        <IconPicker
-                            value={badge}
-                            onValueChange={setBadge}
-                            label="Badge"
-                            hint="Shown beside the title."
-                        />
-                        <IconPicker value={sign} onValueChange={setSign} label="Sign" />
-                        <div className="flex items-center gap-2">
-                            <Button type="submit">Save</Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setSaved('Cancelled')}
+                        <form
+                            className="grid max-w-xl gap-3"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                setSaved('Saved');
+                            }}
+                        >
+                            <IconPicker
+                                value={badge}
+                                onValueChange={setBadge}
+                                label="Badge"
+                                hint="Shown beside the title."
+                            />
+                            <IconPicker value={sign} onValueChange={setSign} label="Sign" />
+                            <div className="flex items-center gap-2">
+                                <Button type="submit">Save</Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setSaved('Cancelled')}
+                                >
+                                    Cancel
+                                </Button>
+                            </div>
+                            <p className="text-muted-foreground text-xs">Last action: {saved}</p>
+                        </form>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Inside a form field"
+                        note="Inside a `FormField` the field draws the label, the hint, the marker and the
+                      error, and the picker draws none of its own: it takes the field's wiring,
+                      and its trigger is named after the field's label."
+                    >
+                        <div className="grid max-w-xl gap-3">
+                            <FormField
+                                label="Mechanic symbol"
+                                hint="Shown beside the mechanic on the board."
+                                required
+                                error={
+                                    mechanicSymbol ? undefined : 'Choose a symbol for the mechanic.'
+                                }
                             >
-                                Cancel
-                            </Button>
+                                {() => (
+                                    <IconPicker
+                                        value={mechanicSymbol}
+                                        onValueChange={setMechanicSymbol}
+                                        className="w-64"
+                                    />
+                                )}
+                            </FormField>
                         </div>
-                        <p className="text-muted-foreground text-xs">Last action: {saved}</p>
-                    </form>
-                </DemoBlock>
+                    </DemoBlock>
+                </>
             }
             usage={
                 <DemoBlock title="Usage">

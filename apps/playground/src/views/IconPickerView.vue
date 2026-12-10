@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { remapIconGroups } from '@noix-dev/brix-core';
-import { Button, IconPicker } from '@noix-dev/brix-vue';
+import { Button, FormField, IconPicker } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
 import { closePicker, inside, openPicker } from '../lib/popoverDrive';
 
+const mechanicSymbol = ref('');
 const chosen = ref('🏆');
 const empty = ref('');
 /** A symbol the catalogue does not hold, so the panel puts it in a group of its own on top. */
@@ -145,6 +146,23 @@ const openStates: OpenState[] = [
                     </div>
                     <p class="text-muted-foreground text-xs">Last action: {{ saved }}</p>
                 </form>
+            </DemoBlock>
+            <DemoBlock
+                title="Inside a form field"
+                note="Inside a `FormField` the field draws the label, the hint, the marker and the
+                      error, and the picker draws none of its own: it takes the field's wiring,
+                      and its trigger is named after the field's label."
+            >
+                <div class="grid max-w-xl gap-3">
+                    <FormField
+                        label="Mechanic symbol"
+                        hint="Shown beside the mechanic on the board."
+                        required
+                        :error="mechanicSymbol ? undefined : 'Choose a symbol for the mechanic.'"
+                    >
+                        <IconPicker v-model="mechanicSymbol" class="w-64" />
+                    </FormField>
+                </div>
             </DemoBlock>
         </template>
 

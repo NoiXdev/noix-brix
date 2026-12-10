@@ -7,6 +7,7 @@ import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { ChevronDownIcon, SearchIcon, XIcon } from '../icon';
+import { FormFieldContext, useFormFieldContext } from '../form-field/formFieldContext';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
 
@@ -120,6 +121,15 @@ interface Section {
     heading: string;
     cells: { entry: IconEntry; index: number }[];
 }
+
+/**
+ * Inside a field the box carries `aria-invalid` itself, and a focused invalid box draws the focus
+ * ring in place of the error's halo: one variant deeper than the halo's `has-[…]` (and its `dark:`
+ * twin), so it wins in either rule order, with the recipe's gap restated beside it, while the
+ * halo's destructive border stays.
+ */
+const FIELD_FOCUS_OVER_HALO =
+    'aria-invalid:focus-within:ring-2 aria-invalid:focus-within:ring-ring aria-invalid:focus-within:ring-offset-2 aria-invalid:focus-within:ring-offset-background dark:aria-invalid:focus-within:ring-ring';
 
 /**
  * A symbol field: the chosen symbol in the field, and a panel with a search field above the
@@ -251,6 +261,18 @@ interface Section {
  *   --muted-foreground on --popover:  4.73 6.91 5.60 7.20 5.54 7.61
  *   --input on --popover (not drawn): 1.26 1.57 1.28 1.50 1.26 1.66
  *
+ * INSIDE A `FormField` the field draws the label, the hint, the required marker and the error,
+ * and the picker draws none of its own: its `label`, `hint`, `error` and `required` are ignored
+ * there, and a development build warns once when one of them is given. The trigger takes the
+ * field's wiring (its `id`, which the field's label points at, `aria-describedby`, `aria-invalid`
+ * and `aria-required`) and keeps naming itself by its own `aria-label`, now
+ * "Choose a symbol, " and the field's label: an `aria-labelledby` would outrank it and drop
+ * the action from the panel's name.
+ * The field box carries `aria-invalid` too and draws the focus ring over the error's halo, a
+ * field's `disabled` disables the picker, and nothing inside the picker reads the field. A
+ * consumer `id` gives way to the field's. Alone, the picker is exactly what it was, and a focused
+ * invalid box still draws the halo over the ring (`docs/residuals.md`).
+ *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`, handlers, the ref) land on the trigger;
  * `className` and `style` on the outer element. The trigger's own `type`, `aria-label`,
  * `aria-required`, `aria-describedby` and `aria-invalid` come after the consumer's props, so an
@@ -266,9 +288,9 @@ export function IconPicker({
     value,
     defaultValue,
     onValueChange,
-    label,
-    required = false,
-    disabled = false,
+    label: ownLabel,
+    required: ownRequired = false,
+    disabled: ownDisabled = false,
     error,
     hint,
     labels,
@@ -288,6 +310,25 @@ export function IconPicker({
     ...rest
 }: IconPickerProps) {
     const contract = useUiLabels();
+    // The surrounding `FormField`; the picker renders its own parts outside it (below).
+    const field = useFormFieldContext();
+    // Inside a field its label, required and disabled hold; the picker's own label and required
+    // do not.
+    const label = field ? field.label : ownLabel;
+    const required = field ? field.required : ownRequired;
+    const disabled = ownDisabled || Boolean(field?.disabled);
+    const warnedInField = useRef(false);
+    const ownGiven = Boolean(ownLabel || hint || error || ownRequired);
+    useEffect(() => {
+        if (warnedInField.current || !field || !ownGiven || process.env.NODE_ENV === 'production')
+            return;
+        warnedInField.current = true;
+        console.warn(
+            'Warning: an `IconPicker` inside a `FormField` was given its own `label`, ' +
+                '`hint`, `error` or `required`.\n\nThe field draws those; the picker ignores ' +
+                'its own. Give them to the field.',
+        );
+    }, [field, ownGiven]);
     const text = {
         ...Object.fromEntries(LABEL_KEYS.map((key) => [key, contract[key]])),
         // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
@@ -310,7 +351,7 @@ export function IconPicker({
     const triggerName = label ? `${text.iconPickerChoose}, ${label}` : text.iconPickerChoose;
 
     const generated = useId();
-    const fieldId = id ?? generated;
+    const fieldId = field?.id ?? id ?? generated;
     const hintId = `${generated}-hint`;
     const errorId = `${generated}-error`;
     const valueId = `${generated}-value`;
@@ -455,179 +496,195 @@ export function IconPicker({
     }
 
     const describedBy =
-        [consumerDescribedBy, valueId, hint ? hintId : null, error ? errorId : null]
+        (field
+            ? [consumerDescribedBy, valueId, field.describedBy]
+            : [consumerDescribedBy, valueId, hint ? hintId : null, error ? errorId : null]
+        )
             .filter(Boolean)
             .join(' ') || undefined;
 
     return (
-        <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
-            {label ? (
-                <Label htmlFor={fieldId}>
-                    {label}
-                    {required ? (
-                        <span aria-hidden="true" className="text-destructive">
-                            *
-                        </span>
-                    ) : null}
-                </Label>
-            ) : null}
-            {/* The field box is the `input` slot: it is what a page's density settings size. */}
-            <div
-                data-slot="input"
-                className={cn(
-                    'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
-                    'focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2',
-                    'has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 dark:has-[button[aria-invalid=true]]:ring-destructive/40 has-[button[aria-invalid=true]]:ring-3',
-                    disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
-                )}
-            >
-                <PopoverPanel
-                    open={open}
-                    onOpenChange={changeOpen}
-                    disabled={disabled}
-                    trigger={
-                        <button
-                            {...rest}
-                            id={fieldId}
-                            type="button"
-                            aria-label={triggerName}
-                            aria-required={required || undefined}
-                            aria-describedby={describedBy}
-                            aria-invalid={error ? 'true' : consumerInvalid}
-                            className="flex h-full w-full min-w-0 items-center gap-2 rounded-lg bg-transparent px-2.5 text-left text-base outline-none disabled:pointer-events-none md:text-sm"
-                        >
-                            <span
-                                id={valueId}
-                                className={cn(
-                                    'flex-1 truncate',
-                                    isEmpty ? 'text-muted-foreground' : 'text-lg leading-none',
-                                )}
-                            >
-                                {isEmpty ? text.iconPickerNone : stored}
+        // The field's wiring stops at this picker: nothing inside it reads the field.
+        <FormFieldContext value={null}>
+            <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
+                {!field && label ? (
+                    <Label htmlFor={fieldId}>
+                        {label}
+                        {required ? (
+                            <span aria-hidden="true" className="text-destructive">
+                                *
                             </span>
-                            {nodeOr(
-                                chevronIcon,
-                                <ChevronDownIcon className="text-muted-foreground" />,
-                            )}
-                        </button>
-                    }
-                    panel={
-                        <div className="w-[296px] max-w-full">
-                            <div className="border-muted-foreground bg-background focus-within:ring-ring mx-0.5 mb-2 mt-0.5 flex h-8 items-center gap-2 rounded-[calc(var(--radius)-4px)] border px-2 focus-within:ring-2 focus-within:ring-inset">
-                                {nodeOr(
-                                    searchIcon,
-                                    <SearchIcon className="text-muted-foreground size-3.5 flex-none" />,
-                                )}
-                                <input
-                                    value={query}
-                                    type="text"
-                                    role="combobox"
-                                    aria-autocomplete="list"
-                                    aria-expanded="true"
-                                    autoComplete="off"
-                                    spellCheck={false}
-                                    aria-controls={listId}
-                                    aria-activedescendant={
-                                        active >= 0 && flat[active] ? optionId(active) : undefined
-                                    }
-                                    aria-label={text.iconPickerSearch}
-                                    placeholder={text.iconPickerSearch}
-                                    className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none"
-                                    onChange={(event) => {
-                                        // The first result is where the keyboard lands, so Enter right
-                                        // after typing picks what was searched for. With no result there
-                                        // is nothing at the index, and Enter does nothing.
-                                        setQuery(event.target.value);
-                                        setActive(0);
-                                    }}
-                                    onKeyDown={onSearchKeyDown}
-                                />
-                            </div>
-                            {/* `tabIndex={-1}`: a scroller with nothing focusable in it is a tab stop in some browsers. */}
-                            <div
-                                id={listId}
-                                ref={list}
-                                role="listbox"
-                                tabIndex={-1}
-                                aria-label={text.iconPickerChoose}
-                                className="max-h-[230px] overflow-auto p-0.5 outline-none"
-                            >
-                                {sections.length === 0 ? (
-                                    <p className="text-muted-foreground px-1 py-6 text-center text-sm">
-                                        {text.noMatches}
-                                    </p>
-                                ) : null}
-                                {/*
-                                    A group is named by its heading. The heading and the grid are layout,
-                                    and a plain element between a listbox and its options is not a valid
-                                    owned child, so both are presentational; the name still reads from
-                                    the heading's text.
-                                */}
-                                {sections.map((section, place) => (
-                                    <div
-                                        key={section.key}
-                                        role="group"
-                                        className="mt-3 first:mt-0"
-                                        aria-labelledby={headingId(place)}
-                                    >
-                                        <p
-                                            id={headingId(place)}
-                                            role="presentation"
-                                            className="text-muted-foreground mx-0.5 mb-1 mt-0.5 text-xs font-semibold"
-                                        >
-                                            {section.heading}
-                                        </p>
-                                        <div
-                                            role="presentation"
-                                            className="grid grid-cols-[repeat(6,2.75rem)] gap-0.5"
-                                        >
-                                            {section.cells.map((cell) => (
-                                                <div
-                                                    id={optionId(cell.index)}
-                                                    key={`i:${cell.index}`}
-                                                    role="option"
-                                                    aria-selected={cell.entry.symbol === stored}
-                                                    data-active={
-                                                        cell.index === active ? 'true' : undefined
-                                                    }
-                                                    className="hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:outline-ring grid size-11 cursor-pointer place-items-center rounded-[calc(var(--radius)-6px)] text-xl leading-none select-none aria-selected:outline-2 aria-selected:-outline-offset-2 data-active:ring-foreground data-active:ring-2 data-active:ring-inset"
-                                                    onMouseDown={(event) => event.preventDefault()}
-                                                    onClick={() => pick(cell.entry.symbol)}
-                                                >
-                                                    {cell.entry.symbol}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                            <button
-                                type="button"
-                                aria-pressed={isEmpty}
-                                className="text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:text-foreground focus-visible:ring-ring mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset aria-pressed:font-semibold"
-                                onClick={() => pick('')}
-                            >
-                                {nodeOr(clearIcon, <XIcon className="size-3.5 flex-none" />)}
-                                {text.iconPickerNone}
-                            </button>
-                        </div>
-                    }
-                />
-            </div>
-            {hint ? (
-                <p
-                    id={hintId}
-                    data-testid="icon-picker-hint"
-                    className="text-muted-foreground text-xs"
+                        ) : null}
+                    </Label>
+                ) : null}
+                {/* The field box is the `input` slot: it is what a page's density settings size. */}
+                <div
+                    data-slot="input"
+                    aria-invalid={field?.invalid ? 'true' : undefined}
+                    className={cn(
+                        'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
+                        'focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2',
+                        'has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 dark:has-[button[aria-invalid=true]]:ring-destructive/40 has-[button[aria-invalid=true]]:ring-3',
+                        disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
+                        field && FIELD_FOCUS_OVER_HALO,
+                    )}
                 >
-                    {hint}
-                </p>
-            ) : null}
-            {error ? (
-                <p id={errorId} role="alert" className="text-destructive text-sm">
-                    {error}
-                </p>
-            ) : null}
-        </div>
+                    <PopoverPanel
+                        open={open}
+                        onOpenChange={changeOpen}
+                        disabled={disabled}
+                        trigger={
+                            <button
+                                {...rest}
+                                id={fieldId}
+                                type="button"
+                                aria-label={triggerName}
+                                aria-required={required || undefined}
+                                aria-describedby={describedBy}
+                                aria-invalid={
+                                    (field ? field.invalid : error) ? 'true' : consumerInvalid
+                                }
+                                className="flex h-full w-full min-w-0 items-center gap-2 rounded-lg bg-transparent px-2.5 text-left text-base outline-none disabled:pointer-events-none md:text-sm"
+                            >
+                                <span
+                                    id={valueId}
+                                    className={cn(
+                                        'flex-1 truncate',
+                                        isEmpty ? 'text-muted-foreground' : 'text-lg leading-none',
+                                    )}
+                                >
+                                    {isEmpty ? text.iconPickerNone : stored}
+                                </span>
+                                {nodeOr(
+                                    chevronIcon,
+                                    <ChevronDownIcon className="text-muted-foreground" />,
+                                )}
+                            </button>
+                        }
+                        panel={
+                            <div className="w-[296px] max-w-full">
+                                <div className="border-muted-foreground bg-background focus-within:ring-ring mx-0.5 mb-2 mt-0.5 flex h-8 items-center gap-2 rounded-[calc(var(--radius)-4px)] border px-2 focus-within:ring-2 focus-within:ring-inset">
+                                    {nodeOr(
+                                        searchIcon,
+                                        <SearchIcon className="text-muted-foreground size-3.5 flex-none" />,
+                                    )}
+                                    <input
+                                        value={query}
+                                        type="text"
+                                        role="combobox"
+                                        aria-autocomplete="list"
+                                        aria-expanded="true"
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                        aria-controls={listId}
+                                        aria-activedescendant={
+                                            active >= 0 && flat[active]
+                                                ? optionId(active)
+                                                : undefined
+                                        }
+                                        aria-label={text.iconPickerSearch}
+                                        placeholder={text.iconPickerSearch}
+                                        className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none"
+                                        onChange={(event) => {
+                                            // The first result is where the keyboard lands, so Enter right
+                                            // after typing picks what was searched for. With no result there
+                                            // is nothing at the index, and Enter does nothing.
+                                            setQuery(event.target.value);
+                                            setActive(0);
+                                        }}
+                                        onKeyDown={onSearchKeyDown}
+                                    />
+                                </div>
+                                {/* `tabIndex={-1}`: a scroller with nothing focusable in it is a tab stop in some browsers. */}
+                                <div
+                                    id={listId}
+                                    ref={list}
+                                    role="listbox"
+                                    tabIndex={-1}
+                                    aria-label={text.iconPickerChoose}
+                                    className="max-h-[230px] overflow-auto p-0.5 outline-none"
+                                >
+                                    {sections.length === 0 ? (
+                                        <p className="text-muted-foreground px-1 py-6 text-center text-sm">
+                                            {text.noMatches}
+                                        </p>
+                                    ) : null}
+                                    {/*
+                                        A group is named by its heading. The heading and the grid are layout,
+                                        and a plain element between a listbox and its options is not a valid
+                                        owned child, so both are presentational; the name still reads from
+                                        the heading's text.
+                                    */}
+                                    {sections.map((section, place) => (
+                                        <div
+                                            key={section.key}
+                                            role="group"
+                                            className="mt-3 first:mt-0"
+                                            aria-labelledby={headingId(place)}
+                                        >
+                                            <p
+                                                id={headingId(place)}
+                                                role="presentation"
+                                                className="text-muted-foreground mx-0.5 mb-1 mt-0.5 text-xs font-semibold"
+                                            >
+                                                {section.heading}
+                                            </p>
+                                            <div
+                                                role="presentation"
+                                                className="grid grid-cols-[repeat(6,2.75rem)] gap-0.5"
+                                            >
+                                                {section.cells.map((cell) => (
+                                                    <div
+                                                        id={optionId(cell.index)}
+                                                        key={`i:${cell.index}`}
+                                                        role="option"
+                                                        aria-selected={cell.entry.symbol === stored}
+                                                        data-active={
+                                                            cell.index === active
+                                                                ? 'true'
+                                                                : undefined
+                                                        }
+                                                        className="hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:outline-ring grid size-11 cursor-pointer place-items-center rounded-[calc(var(--radius)-6px)] text-xl leading-none select-none aria-selected:outline-2 aria-selected:-outline-offset-2 data-active:ring-foreground data-active:ring-2 data-active:ring-inset"
+                                                        onMouseDown={(event) =>
+                                                            event.preventDefault()
+                                                        }
+                                                        onClick={() => pick(cell.entry.symbol)}
+                                                    >
+                                                        {cell.entry.symbol}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <button
+                                    type="button"
+                                    aria-pressed={isEmpty}
+                                    className="text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:text-foreground focus-visible:ring-ring mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset aria-pressed:font-semibold"
+                                    onClick={() => pick('')}
+                                >
+                                    {nodeOr(clearIcon, <XIcon className="size-3.5 flex-none" />)}
+                                    {text.iconPickerNone}
+                                </button>
+                            </div>
+                        }
+                    />
+                </div>
+                {!field && hint ? (
+                    <p
+                        id={hintId}
+                        data-testid="icon-picker-hint"
+                        className="text-muted-foreground text-xs"
+                    >
+                        {hint}
+                    </p>
+                ) : null}
+                {!field && error ? (
+                    <p id={errorId} role="alert" className="text-destructive text-sm">
+                        {error}
+                    </p>
+                ) : null}
+            </div>
+        </FormFieldContext>
     );
 }
