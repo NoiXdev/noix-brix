@@ -535,7 +535,8 @@ export function MultiSelect({
                 break;
             case 'Escape':
                 // Consumed only while the list is open, so a dialog around a closed field hears it.
-                if (!open) return;
+                // One an input method composes with is the composition's, and closes nothing.
+                if (!open || event.nativeEvent.isComposing || event.keyCode === 229) return;
                 event.preventDefault();
                 event.stopPropagation();
                 closeMenu();
