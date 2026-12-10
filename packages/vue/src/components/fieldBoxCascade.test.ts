@@ -1,9 +1,15 @@
 import { mount } from '@vue/test-utils';
 import { compile } from 'tailwindcss';
+import ColourPicker from './colour-picker/ColourPicker.vue';
 import { afterEach, describe, expect, it } from 'vitest';
+import { defineComponent, h } from 'vue';
+import { FormField } from './form-field';
+import PinField from './pin-field/PinField.vue';
+import IconPicker from './icon-picker/IconPicker.vue';
 import MultiSelect from './multi-select/MultiSelect.vue';
 import SearchSelect from './search-select/SearchSelect.vue';
 import TagInput from './tag-input/TagInput.vue';
+import TimePicker from './time-picker/TimePicker.vue';
 
 /*
  * The field box of the multi select (and the tag input, which restates its string) draws its
@@ -158,9 +164,15 @@ function specificity(selector: string): number {
     return score;
 }
 
-/** States the DOM cannot hold are attributes: a focus-visible and a hovered element. */
+/**
+ * States the DOM cannot hold are attributes: a focus-visible and a hovered element, and a box
+ * whose descendant is focused (`focus-within`, which the pickers' boxes draw).
+ */
 const asAttributes = (selector: string): string =>
-    selector.replace(/(?<!\\):focus-visible/g, '[data-fv]').replace(/(?<!\\):hover/g, '[data-hv]');
+    selector
+        .replace(/(?<!\\):focus-visible/g, '[data-fv]')
+        .replace(/(?<!\\):focus-within/g, ':has([data-fv])')
+        .replace(/(?<!\\):hover/g, '[data-hv]');
 
 /** The value the cascade gives `property` on `el`, with the rules in the given order. */
 function resolve(el: Element, property: string, list: Rule[]): string | undefined {
@@ -199,20 +211,30 @@ interface State {
     dark?: boolean;
 }
 
-/** A box carrying the rendered classes, with its input, in `state`. */
-function scene(box: string, state: State): Element {
+/**
+ * A box carrying the rendered classes, with its control (an input unless named), in `state`. An
+ * invalid scene marks the control as well as the box, as a field-wired picker does.
+ */
+function sceneOf(box: string, state: State, control = 'input'): Element {
     const page = document.createElement('div');
     if (state.dark) page.className = 'dark';
     const el = page.appendChild(document.createElement('div'));
     el.className = box;
     if (state.invalid) el.setAttribute('aria-invalid', 'true');
-    const input = el.appendChild(document.createElement('input'));
+    const input = el.appendChild(document.createElement(control));
+    if (state.invalid) input.setAttribute('aria-invalid', 'true');
     if (state.focused) input.setAttribute('data-fv', '');
     return el;
 }
 
 /** The states every field box is held to, light and dark. */
-function holdsTheRecipe(box: string, list: Rule[]): void {
+function holdsTheRecipe(
+    box: string,
+    list: Rule[],
+    control = 'input',
+    scene: (classes: string, state: State) => Element = (classes, state) =>
+        sceneOf(classes, state, control),
+): void {
     for (const dark of [false, true]) {
         const focusedInvalid = scene(box, { invalid: true, focused: true, dark });
         expectBoth(list, focusedInvalid, 'border-color', /var\(--color-destructive\)/);
@@ -235,6 +257,30 @@ function holdsTheRecipe(box: string, list: Rule[]): void {
 
         expectBoth(list, scene(box, { dark }), 'border-color', /var\(--color-muted-foreground\)/);
     }
+}
+
+/** A PIN box that is its own control: the input carries the classes and the state. */
+function selfScene(classes: string, state: State): Element {
+    const page = document.createElement('div');
+    if (state.dark) page.className = 'dark';
+    const el = page.appendChild(document.createElement('input'));
+    el.className = classes;
+    if (state.invalid) el.setAttribute('aria-invalid', 'true');
+    if (state.focused) el.setAttribute('data-fv', '');
+    return el;
+}
+
+/** A drawn PIN box after the one input lying over the row, which is the peer that takes focus. */
+function peerScene(classes: string, state: State): Element {
+    const page = document.createElement('div');
+    if (state.dark) page.className = 'dark';
+    const input = page.appendChild(document.createElement('input'));
+    input.className = 'peer';
+    if (state.focused) input.setAttribute('data-fv', '');
+    const el = page.appendChild(document.createElement('span'));
+    el.className = classes;
+    if (state.invalid) el.setAttribute('aria-invalid', 'true');
+    return el;
 }
 
 /** Each property in both orders: equal, and the expected value. */
@@ -310,5 +356,78 @@ describe('the search select trigger, compiled', () => {
             expectBoth(list, focused, '--tw-ring-shadow', RING_2);
             expectBoth(list, focused, '--tw-ring-color', /var\(--color-ring\)/);
         }
+    });
+});
+
+describe('the time picker box inside a form field, compiled', () => {
+    it('keeps the destructive edge under focus and draws the focus ring for the halo', async () => {
+        wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(FormField, { label: 'Pick-up time', error: 'Choose a time' }, () =>
+                        h(TimePicker),
+                    ),
+            }),
+        );
+        const box = wrapper.get('[data-slot="input"]').classes().join(' ');
+        holdsTheRecipe(box, await compiled([box]));
+    });
+});
+
+describe('the colour picker box inside a form field, compiled', () => {
+    it('keeps the destructive edge under focus and draws the focus ring for the halo', async () => {
+        wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(FormField, { label: 'Frame colour', error: 'Choose a colour' }, () =>
+                        h(ColourPicker),
+                    ),
+            }),
+        );
+        const box = wrapper.get('[data-slot="input"]').classes().join(' ');
+        holdsTheRecipe(box, await compiled([box]), 'button');
+    });
+});
+
+describe('the icon picker box inside a form field, compiled', () => {
+    it('keeps the destructive edge under focus and draws the focus ring for the halo', async () => {
+        wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(FormField, { label: 'Mechanic symbol', error: 'Choose a symbol' }, () =>
+                        h(IconPicker),
+                    ),
+            }),
+        );
+        const box = wrapper.get('[data-slot="input"]').classes().join(' ');
+        holdsTheRecipe(box, await compiled([box]), 'button');
+    });
+});
+
+describe('the PIN boxes inside a form field, compiled', () => {
+    it('keeps the destructive edge under focus on every box', async () => {
+        wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(FormField, { label: 'Workshop PIN', error: 'Enter the PIN' }, () =>
+                        h(PinField, { length: 4 }),
+                    ),
+            }),
+        );
+        const box = wrapper.findAll('input')[1]!.classes().join(' ');
+        holdsTheRecipe(box, await compiled([box]), 'input', selfScene);
+    });
+
+    it('keeps it on the box the one input lights', async () => {
+        wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(FormField, { label: 'Workshop PIN', error: 'Enter the PIN' }, () =>
+                        h(PinField, { length: 4, variant: 'single' }),
+                    ),
+            }),
+        );
+        const box = wrapper.get('[data-pin-box]').classes().join(' ');
+        holdsTheRecipe(box, await compiled([box]), 'input', peerScene);
     });
 });

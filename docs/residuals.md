@@ -343,6 +343,25 @@ answer for a header that must stay fixed. The rule costs nothing in the package 
 exactly that header. The owner's decision, today, is neither: no prop is added until a real
 consuming application needs one, so that the API does not grow ahead of a need.
 
+### What the self-labelled controls inside a `FormField` left open
+
+The four controls that draw their own label (`TimePicker`, `ColourPicker`, `IconPicker`,
+`PinField`) take a surrounding `FormField`'s wiring and draw no label, hint, marker or error of
+their own there; alone each is pinned to the markup it drew before (`<Name>.field.test.*`).
+
+- **Alone, a focused invalid box still draws the error's halo over the focus ring.** The box's
+  halo is `has-[…[aria-invalid=true]]:ring-3`, which outranks `focus-within:ring-2` by
+  specificity, so a keyboard user on an invalid picker sees the halo and the destructive edge and
+  no focus ring. Inside a field the box carries `aria-invalid` and one class string more, which
+  puts the ring back (`fieldBoxCascade.test.*`); alone it is unchanged, because the picker drawn
+  alone is pinned byte for byte. Closing it alone is the same class string on the box, the
+  owner's call.
+- **The native `required` is not set inside a field.** `FormField`'s `attrs` leave it out so that
+  the browser's own validation is opt-in; the picker inside a field follows them and carries
+  `aria-required` only. Alone, `required` still sets both.
+- **A consumer `id` gives way to the field's inside a field**, because the field's label points at
+  the field's id. The id is not warned about.
+
 ## Tokens and themes
 
 ### Accent sets are measured by no gate

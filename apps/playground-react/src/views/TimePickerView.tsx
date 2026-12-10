@@ -49,6 +49,7 @@ export function TimePickerView() {
     const [benchStart, setBenchStart] = useState('');
     const [collection, setCollection] = useState('16:30');
     const [dropOff, setDropOff] = useState('08:15');
+    const [handOver, setHandOver] = useState('');
 
     const [start, setStart] = useState('');
     const [finish, setFinish] = useState('');
@@ -171,40 +172,65 @@ export function TimePickerView() {
                 </DemoBlock>
             }
             form={
-                <DemoBlock
-                    title="Two times in a form"
-                    note="The field carries its own label and hint, so it sits in a form without a
+                <>
+                    <DemoBlock
+                        title="Two times in a form"
+                        note="The field carries its own label and hint, so it sits in a form without a
                       `FormField` around it."
-                >
-                    <form
-                        className="grid max-w-xl gap-3"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            setSaved('Saved');
-                        }}
                     >
-                        <TimePicker
-                            value={start}
-                            onValueChange={setStart}
-                            label="Starts"
-                            hint="Local time."
-                            required
-                        />
-                        <TimePicker value={finish} onValueChange={setFinish} label="Ends" />
-                        <FormField label="Note">{({ id }) => <Input id={id} />}</FormField>
-                        <div className="flex items-center gap-2">
-                            <Button type="submit">Save</Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setSaved('Cancelled')}
+                        <form
+                            className="grid max-w-xl gap-3"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                setSaved('Saved');
+                            }}
+                        >
+                            <TimePicker
+                                value={start}
+                                onValueChange={setStart}
+                                label="Starts"
+                                hint="Local time."
+                                required
+                            />
+                            <TimePicker value={finish} onValueChange={setFinish} label="Ends" />
+                            <FormField label="Note">{({ id }) => <Input id={id} />}</FormField>
+                            <div className="flex items-center gap-2">
+                                <Button type="submit">Save</Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setSaved('Cancelled')}
+                                >
+                                    Cancel
+                                </Button>
+                            </div>
+                            <p className="text-muted-foreground text-xs">Last action: {saved}</p>
+                        </form>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Inside a form field"
+                        note="Inside a `FormField` the field draws the label, the hint, the marker and the
+                      error, and the picker draws none of its own: it takes the field's wiring,
+                      and its clock button is named after the field's label."
+                    >
+                        <div className="grid max-w-xl gap-3">
+                            <FormField
+                                label="Hand-over time"
+                                hint="When the customer collects the bike."
+                                required
+                                error={handOver ? undefined : 'Say when the bike is collected.'}
                             >
-                                Cancel
-                            </Button>
+                                {() => (
+                                    <TimePicker
+                                        value={handOver}
+                                        onValueChange={setHandOver}
+                                        className="w-64"
+                                    />
+                                )}
+                            </FormField>
                         </div>
-                        <p className="text-muted-foreground text-xs">Last action: {saved}</p>
-                    </form>
-                </DemoBlock>
+                    </DemoBlock>
+                </>
             }
             usage={
                 <DemoBlock title="Usage">

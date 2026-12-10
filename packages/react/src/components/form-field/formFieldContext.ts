@@ -9,9 +9,17 @@ import type { FormFieldSlotProps } from './FormField';
  * control that reads it renders its own descendants inside `<FormFieldContext value={null}>`, so
  * the wiring reaches one control and no deeper.
  */
-export const FormFieldContext = createContext<FormFieldSlotProps | null>(null);
+export const FormFieldContext = createContext<FormFieldContextValue | null>(null);
 
-/** The surrounding field's wiring, or `null` outside a `FormField`. */
-export function useFormFieldContext(): FormFieldSlotProps | null {
+/**
+ * The field's argument and the label's text: a control that names a trigger after its field
+ * (`TimePicker`'s "Choose a time, Pick-up time") needs the words, not only the label's id.
+ */
+export interface FormFieldContextValue extends FormFieldSlotProps {
+    label: string | undefined;
+}
+
+/** The surrounding field's wiring and label, or `null` outside a `FormField`. */
+export function useFormFieldContext(): FormFieldContextValue | null {
     return useContext(FormFieldContext);
 }

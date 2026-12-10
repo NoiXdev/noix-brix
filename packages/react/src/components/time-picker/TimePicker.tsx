@@ -19,6 +19,7 @@ import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { ClockIcon } from '../icon';
+import { FormFieldContext, useFormFieldContext } from '../form-field/formFieldContext';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
 
@@ -77,6 +78,15 @@ type Column = 'hour' | 'minute';
 const FALLBACK_HOUR = '08';
 /** Up and Down by this many rows is about what a column shows at once. */
 const PAGE = 6;
+
+/**
+ * Inside a field the box carries `aria-invalid` itself, and a focused invalid box draws the focus
+ * ring in place of the error's halo: one variant deeper than the halo's `has-[…]` (and its `dark:`
+ * twin), so it wins in either rule order, with the recipe's gap restated beside it, while the
+ * halo's destructive border stays.
+ */
+const FIELD_FOCUS_OVER_HALO =
+    'aria-invalid:focus-within:ring-2 aria-invalid:focus-within:ring-ring aria-invalid:focus-within:ring-offset-2 aria-invalid:focus-within:ring-offset-background dark:aria-invalid:focus-within:ring-ring';
 
 /** The calendar footer's button string, restated (`date-picker/CalendarPanel.tsx`). */
 const FOOTER_BUTTON =
@@ -207,6 +217,18 @@ const HOURS = hourOptions();
  * `timePickerChoose`, `timePickerClear`, `timePickerDone`); `labels` overrides member by member
  * and the rest keep the contract's.
  *
+ * INSIDE A `FormField` the field draws the label, the hint, the required marker and the error,
+ * and the picker draws none of its own: its `label`, `hint`, `error` and `required` are ignored
+ * there, and a development build warns once when one of them is given. The input takes the field's
+ * wiring (its `id`, `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required`; the
+ * native `required` stays off, as `FormField`'s own attributes leave it), the field box carries
+ * `aria-invalid` too, a field's `disabled` disables the picker, a required field draws no Clear,
+ * and the clock button is named "Choose a time, " and the field's label. The field's wiring stops
+ * here: nothing inside the picker reads it. A consumer `id` gives way to the field's, which is
+ * what its label points at. Alone, the picker is exactly what it was. Inside a field a focused
+ * invalid box draws the focus ring over the error's halo, and keeps its destructive edge; alone it
+ * draws the halo over the ring, as it always has (`docs/residuals.md`).
+ *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`, handlers, the ref) land on the input;
  * `className` and `style` on the outer element. The input's own `type`, `inputMode`,
  * `autoComplete`, `value`, `placeholder`, `required`, `disabled`, `aria-invalid` and
@@ -224,10 +246,10 @@ export function TimePicker({
     value,
     defaultValue,
     onValueChange,
-    label,
+    label: ownLabel,
     placeholder,
-    required = false,
-    disabled = false,
+    required: ownRequired = false,
+    disabled: ownDisabled = false,
     error,
     hint,
     minuteStep = 15,
@@ -245,6 +267,23 @@ export function TimePicker({
     ...rest
 }: TimePickerProps) {
     const contract = useUiLabels();
+    // The surrounding `FormField`; the picker renders its own parts outside it (below).
+    const field = useFormFieldContext();
+    // Inside a field its label, required and disabled hold; the picker's own label and required
+    // do not.
+    const label = field ? field.label : ownLabel;
+    const required = field ? field.required : ownRequired;
+    const disabled = ownDisabled || Boolean(field?.disabled);
+    const warned = useRef(false);
+    const ownGiven = Boolean(ownLabel || hint || error || ownRequired);
+    useEffect(() => {
+        if (warned.current || !field || !ownGiven || process.env.NODE_ENV === 'production') return;
+        warned.current = true;
+        console.warn(
+            'Warning: a `TimePicker` inside a `FormField` was given its own `label`, `hint`, `error` or ' +
+                '`required`.\n\nThe field draws those; the picker ignores its own. Give them to the field.',
+        );
+    }, [field, ownGiven]);
     const text: TimePickerLabels = {
         timePickerHour: contract.timePickerHour,
         timePickerMinute: contract.timePickerMinute,
@@ -278,7 +317,7 @@ export function TimePicker({
     const triggerName = label ? `${text.timePickerChoose}, ${label}` : text.timePickerChoose;
 
     const generated = useId();
-    const fieldId = id ?? generated;
+    const fieldId = field?.id ?? id ?? generated;
     const hintId = `${generated}-hint`;
     const errorId = `${generated}-error`;
     const hourHeadingId = `${generated}-hour`;
@@ -498,192 +537,210 @@ export function TimePicker({
     }
 
     const describedBy =
-        [consumerDescribedBy, hint ? hintId : null, error ? errorId : null]
+        (field
+            ? [consumerDescribedBy, field.describedBy]
+            : [consumerDescribedBy, hint ? hintId : null, error ? errorId : null]
+        )
             .filter(Boolean)
             .join(' ') || undefined;
+    /** `'true'` while an error shows: the field's inside a field, the picker's own alone. */
+    const invalid = (field ? field.invalid : Boolean(error)) ? 'true' : consumerInvalid;
+    /** Inside a field only: alone none of these is drawn, so the input is what it was. */
+    const fieldInputProps = field
+        ? {
+              'aria-labelledby': rest['aria-labelledby'] ?? field.attrs['aria-labelledby'],
+              'aria-required': field.attrs['aria-required'] ?? rest['aria-required'],
+          }
+        : {};
 
     return (
-        <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
-            {label ? (
-                <Label htmlFor={fieldId}>
-                    {label}
-                    {required ? (
-                        <span aria-hidden="true" className="text-destructive">
-                            *
-                        </span>
-                    ) : null}
-                </Label>
-            ) : null}
-            {/* The field box is the `input` slot: it is what a page's density settings size. */}
-            <div
-                ref={fieldBox}
-                data-slot="input"
-                className={cn(
-                    'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
-                    'focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2',
-                    'has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]]:ring-destructive/20 dark:has-[input[aria-invalid=true]]:ring-destructive/40 has-[input[aria-invalid=true]]:ring-3',
-                    disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
-                )}
-            >
-                <input
-                    {...rest}
-                    id={fieldId}
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={typed}
-                    placeholder={placeholder}
-                    required={required}
-                    disabled={disabled}
-                    aria-invalid={error ? 'true' : consumerInvalid}
-                    aria-describedby={describedBy}
-                    className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent pr-9 pl-2.5 text-base tabular-nums outline-none disabled:cursor-not-allowed md:text-sm"
-                    onChange={onInputChange}
-                    onKeyDown={onInputKeyDown}
-                    onBlur={onInputBlur}
-                />
-                <PopoverPanel
-                    open={open}
-                    onOpenChange={changeOpen}
-                    disabled={disabled}
-                    align="end"
-                    onCloseAutoFocus={onCloseAutoFocus}
-                    trigger={
-                        /*
-                         * An inset focus ring, and why: the field box draws its own outset focus ring
-                         * (2px, with a 2px offset) as soon as the input OR this button holds
-                         * focus, and this button sits flush on the box's right edge, so its own
-                         * outset ring would land on those same 4px. The inset ring says which of
-                         * the two has it, inside the box.
-                         */
-                        <button
-                            type="button"
-                            aria-label={triggerName}
-                            disabled={disabled}
-                            className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none"
-                        >
-                            {nodeOr(clockIcon, <ClockIcon />)}
-                        </button>
-                    }
-                    panel={
-                        <>
-                            <div className="flex w-44 gap-2">
-                                <div className="flex min-w-0 flex-1 flex-col">
-                                    <p
-                                        id={hourHeadingId}
-                                        className="text-muted-foreground mb-1 px-1 text-xs font-medium"
-                                    >
-                                        {text.timePickerHour}
-                                    </p>
-                                    <div
-                                        ref={setHourList}
-                                        role="listbox"
-                                        aria-labelledby={hourHeadingId}
-                                        className="relative flex max-h-44 flex-col gap-0.5 overflow-auto pr-0.5"
-                                    >
-                                        {HOURS.map((hour) => (
-                                            <button
-                                                key={hour}
-                                                type="button"
-                                                role="option"
-                                                data-value={hour}
-                                                aria-selected={chosenHour === hour}
-                                                tabIndex={
-                                                    tabStop.column === 'hour' &&
-                                                    tabStop.value === hour
-                                                        ? 0
-                                                        : -1
-                                                }
-                                                className={OPTION}
-                                                onClick={() => pickHour(hour)}
-                                                onKeyDown={(event) =>
-                                                    onOptionKeyDown(event, 'hour', hour)
-                                                }
-                                            >
-                                                {hour}
-                                            </button>
-                                        ))}
+        // The field's wiring stops at this picker: nothing inside it reads the field.
+        <FormFieldContext value={null}>
+            <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
+                {!field && label ? (
+                    <Label htmlFor={fieldId}>
+                        {label}
+                        {required ? (
+                            <span aria-hidden="true" className="text-destructive">
+                                *
+                            </span>
+                        ) : null}
+                    </Label>
+                ) : null}
+                {/* The field box is the `input` slot: it is what a page's density settings size. */}
+                <div
+                    ref={fieldBox}
+                    data-slot="input"
+                    aria-invalid={field?.invalid ? 'true' : undefined}
+                    className={cn(
+                        'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
+                        'focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2',
+                        'has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]]:ring-destructive/20 dark:has-[input[aria-invalid=true]]:ring-destructive/40 has-[input[aria-invalid=true]]:ring-3',
+                        disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
+                        field && FIELD_FOCUS_OVER_HALO,
+                    )}
+                >
+                    <input
+                        {...rest}
+                        id={fieldId}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        value={typed}
+                        placeholder={placeholder}
+                        {...fieldInputProps}
+                        required={!field && required}
+                        disabled={disabled}
+                        aria-invalid={invalid}
+                        aria-describedby={describedBy}
+                        className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent pr-9 pl-2.5 text-base tabular-nums outline-none disabled:cursor-not-allowed md:text-sm"
+                        onChange={onInputChange}
+                        onKeyDown={onInputKeyDown}
+                        onBlur={onInputBlur}
+                    />
+                    <PopoverPanel
+                        open={open}
+                        onOpenChange={changeOpen}
+                        disabled={disabled}
+                        align="end"
+                        onCloseAutoFocus={onCloseAutoFocus}
+                        trigger={
+                            /*
+                             * An inset focus ring, and why: the field box draws its own outset focus ring
+                             * (2px, with a 2px offset) as soon as the input OR this button holds
+                             * focus, and this button sits flush on the box's right edge, so its own
+                             * outset ring would land on those same 4px. The inset ring says which of
+                             * the two has it, inside the box.
+                             */
+                            <button
+                                type="button"
+                                aria-label={triggerName}
+                                disabled={disabled}
+                                className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none"
+                            >
+                                {nodeOr(clockIcon, <ClockIcon />)}
+                            </button>
+                        }
+                        panel={
+                            <>
+                                <div className="flex w-44 gap-2">
+                                    <div className="flex min-w-0 flex-1 flex-col">
+                                        <p
+                                            id={hourHeadingId}
+                                            className="text-muted-foreground mb-1 px-1 text-xs font-medium"
+                                        >
+                                            {text.timePickerHour}
+                                        </p>
+                                        <div
+                                            ref={setHourList}
+                                            role="listbox"
+                                            aria-labelledby={hourHeadingId}
+                                            className="relative flex max-h-44 flex-col gap-0.5 overflow-auto pr-0.5"
+                                        >
+                                            {HOURS.map((hour) => (
+                                                <button
+                                                    key={hour}
+                                                    type="button"
+                                                    role="option"
+                                                    data-value={hour}
+                                                    aria-selected={chosenHour === hour}
+                                                    tabIndex={
+                                                        tabStop.column === 'hour' &&
+                                                        tabStop.value === hour
+                                                            ? 0
+                                                            : -1
+                                                    }
+                                                    className={OPTION}
+                                                    onClick={() => pickHour(hour)}
+                                                    onKeyDown={(event) =>
+                                                        onOptionKeyDown(event, 'hour', hour)
+                                                    }
+                                                >
+                                                    {hour}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div className="flex min-w-0 flex-1 flex-col">
+                                        <p
+                                            id={minuteHeadingId}
+                                            className="text-muted-foreground mb-1 px-1 text-xs font-medium"
+                                        >
+                                            {text.timePickerMinute}
+                                        </p>
+                                        <div
+                                            ref={setMinuteList}
+                                            role="listbox"
+                                            aria-labelledby={minuteHeadingId}
+                                            className="relative flex max-h-44 flex-col gap-0.5 overflow-auto pr-0.5"
+                                        >
+                                            {minutes.map((minute) => (
+                                                <button
+                                                    key={minute}
+                                                    type="button"
+                                                    role="option"
+                                                    data-value={minute}
+                                                    aria-selected={chosenMinute === minute}
+                                                    tabIndex={
+                                                        tabStop.column === 'minute' &&
+                                                        tabStop.value === minute
+                                                            ? 0
+                                                            : -1
+                                                    }
+                                                    className={OPTION}
+                                                    onClick={() => pickMinute(minute)}
+                                                    onKeyDown={(event) =>
+                                                        onOptionKeyDown(event, 'minute', minute)
+                                                    }
+                                                >
+                                                    {minute}
+                                                </button>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
-                                <div className="flex min-w-0 flex-1 flex-col">
-                                    <p
-                                        id={minuteHeadingId}
-                                        className="text-muted-foreground mb-1 px-1 text-xs font-medium"
-                                    >
-                                        {text.timePickerMinute}
-                                    </p>
-                                    <div
-                                        ref={setMinuteList}
-                                        role="listbox"
-                                        aria-labelledby={minuteHeadingId}
-                                        className="relative flex max-h-44 flex-col gap-0.5 overflow-auto pr-0.5"
-                                    >
-                                        {minutes.map((minute) => (
+                                {footer ? (
+                                    <div className="border-border mt-2 flex items-center justify-between border-t pt-2">
+                                        {required ? null : (
                                             <button
-                                                key={minute}
                                                 type="button"
-                                                role="option"
-                                                data-value={minute}
-                                                aria-selected={chosenMinute === minute}
-                                                tabIndex={
-                                                    tabStop.column === 'minute' &&
-                                                    tabStop.value === minute
-                                                        ? 0
-                                                        : -1
-                                                }
-                                                className={OPTION}
-                                                onClick={() => pickMinute(minute)}
-                                                onKeyDown={(event) =>
-                                                    onOptionKeyDown(event, 'minute', minute)
-                                                }
+                                                className={cn(
+                                                    FOOTER_BUTTON,
+                                                    'text-muted-foreground hover:text-foreground',
+                                                )}
+                                                onClick={clearFromFooter}
                                             >
-                                                {minute}
+                                                {text.timePickerClear}
                                             </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                            {footer ? (
-                                <div className="border-border mt-2 flex items-center justify-between border-t pt-2">
-                                    {required ? null : (
+                                        )}
                                         <button
                                             type="button"
-                                            className={cn(
-                                                FOOTER_BUTTON,
-                                                'text-muted-foreground hover:text-foreground',
-                                            )}
-                                            onClick={clearFromFooter}
+                                            className={cn(FOOTER_BUTTON, 'text-primary ms-auto')}
+                                            onClick={closeToInput}
                                         >
-                                            {text.timePickerClear}
+                                            {text.timePickerDone}
                                         </button>
-                                    )}
-                                    <button
-                                        type="button"
-                                        className={cn(FOOTER_BUTTON, 'text-primary ms-auto')}
-                                        onClick={closeToInput}
-                                    >
-                                        {text.timePickerDone}
-                                    </button>
-                                </div>
-                            ) : null}
-                        </>
-                    }
-                />
+                                    </div>
+                                ) : null}
+                            </>
+                        }
+                    />
+                </div>
+                {!field && hint ? (
+                    <p
+                        id={hintId}
+                        data-testid="time-picker-hint"
+                        className="text-muted-foreground text-xs"
+                    >
+                        {hint}
+                    </p>
+                ) : null}
+                {!field && error ? (
+                    <p id={errorId} role="alert" className="text-destructive text-sm">
+                        {error}
+                    </p>
+                ) : null}
             </div>
-            {hint ? (
-                <p
-                    id={hintId}
-                    data-testid="time-picker-hint"
-                    className="text-muted-foreground text-xs"
-                >
-                    {hint}
-                </p>
-            ) : null}
-            {error ? (
-                <p id={errorId} role="alert" className="text-destructive text-sm">
-                    {error}
-                </p>
-            ) : null}
-        </div>
+        </FormFieldContext>
     );
 }

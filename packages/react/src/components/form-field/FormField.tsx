@@ -230,7 +230,7 @@ export function FormField({
                     ) : null}
                 </Label>
             ) : null}
-            <FormFieldContext value={field}>{children(field)}</FormFieldContext>
+            <FormFieldContext value={{ ...field, label }}>{children(field)}</FormFieldContext>
             {showsHint ? (
                 <p
                     id={hintId}

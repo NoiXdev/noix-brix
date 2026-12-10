@@ -20,6 +20,7 @@ const saved = ref('none yet');
 const benchStart = ref('');
 const collection = ref('16:30');
 const dropOff = ref('08:15');
+const handOver = ref('');
 
 /**
  * What the page hands the contrast instrument on top of the resting page. The panel is
@@ -145,6 +146,23 @@ const openStates: OpenState[] = [
                     </div>
                     <p class="text-muted-foreground text-xs">Last action: {{ saved }}</p>
                 </form>
+            </DemoBlock>
+            <DemoBlock
+                title="Inside a form field"
+                note="Inside a `FormField` the field draws the label, the hint, the marker and the
+                      error, and the picker draws none of its own: it takes the field's wiring,
+                      and its clock button is named after the field's label."
+            >
+                <div class="grid max-w-xl gap-3">
+                    <FormField
+                        label="Hand-over time"
+                        hint="When the customer collects the bike."
+                        required
+                        :error="handOver ? undefined : 'Say when the bike is collected.'"
+                    >
+                        <TimePicker v-model="handOver" class="w-64" />
+                    </FormField>
+                </div>
             </DemoBlock>
         </template>
 

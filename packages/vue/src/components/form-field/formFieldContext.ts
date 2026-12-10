@@ -12,11 +12,19 @@ import type { FormFieldSlotProps } from './types';
  * A module-level `Symbol`, not `Symbol.for`: provider and reader are in this one package, so
  * two copies of the package would each have their field and their controls together.
  */
-export const FORM_FIELD_CONTEXT: InjectionKey<ComputedRef<FormFieldSlotProps> | null> =
+/**
+ * The slot props and the label's text: a control that names a trigger after its field
+ * (`TimePicker`'s "Choose a time, Pick-up time") needs the words, not only the label's id.
+ */
+export interface FormFieldContextValue extends FormFieldSlotProps {
+    label: string | undefined;
+}
+
+export const FORM_FIELD_CONTEXT: InjectionKey<ComputedRef<FormFieldContextValue> | null> =
     Symbol('brix.form-field');
 
-/** The surrounding field's slot props, or `null` outside a `FormField`. */
-export function injectFormField(): ComputedRef<FormFieldSlotProps> | null {
+/** The surrounding field's slot props and label, or `null` outside a `FormField`. */
+export function injectFormField(): ComputedRef<FormFieldContextValue> | null {
     return inject(FORM_FIELD_CONTEXT, null);
 }
 

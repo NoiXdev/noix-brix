@@ -7,9 +7,10 @@ import {
     parseTypedTime,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch, watchEffect } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import { injectFormField, provideNoFormField } from '../form-field/formFieldContext';
 import { ClockIcon } from '../icon';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
@@ -113,6 +114,18 @@ const READ_TYPED_TIMES = true;
  * `timePickerChoose`, `timePickerClear`, `timePickerDone`); `labels` overrides member by member
  * and the rest keep the contract's.
  *
+ * INSIDE A `FormField` the field draws the label, the hint, the required marker and the error,
+ * and the picker draws none of its own: its `label`, `hint`, `error` and `required` are ignored
+ * there, and a development build warns once when one of them is given. The input takes the field's
+ * wiring (its `id`, `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required`; the
+ * native `required` stays off, as `FormField`'s own attributes leave it), the field box carries
+ * `aria-invalid` too, a field's `disabled` disables the picker, a required field draws no Clear,
+ * and the clock button is named "Choose a time, " and the field's label. The field's wiring stops
+ * here: nothing inside the picker reads it. A consumer `id` gives way to the field's, which is
+ * what its label points at. Alone, the picker is exactly what it was. Inside a field a focused
+ * invalid box draws the focus ring over the error's halo, and keeps its destructive edge; alone it
+ * draws the halo over the ring, as it always has (`docs/residuals.md`).
+ *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`) land on the input; `class` and `style` on
  * the outer element. The outer element, its label and the field box carry the `form-field`,
  * `label` and `input` slots, so a page's density settings reach this field as they reach every
@@ -177,6 +190,25 @@ const emit = defineEmits<{
 
 const attrs = useAttrs();
 const contract = useUiLabels();
+/** The surrounding `FormField`, read once and hidden from everything inside the picker. */
+const field = injectFormField();
+provideNoFormField();
+const fieldWiring = computed(() => field?.value ?? null);
+/** Inside a field its label, required and disabled hold; the picker's own label and required do not. */
+const label = computed(() => (fieldWiring.value ? fieldWiring.value.label : props.label));
+const required = computed(() => (fieldWiring.value ? fieldWiring.value.required : props.required));
+const disabled = computed(() => props.disabled || Boolean(fieldWiring.value?.disabled));
+
+let warned = false;
+watchEffect(() => {
+    if (warned || !fieldWiring.value || process.env.NODE_ENV === 'production') return;
+    if (!props.label && !props.hint && !props.error && !props.required) return;
+    warned = true;
+    console.warn(
+        'Warning: a `TimePicker` inside a `FormField` was given its own `label`, `hint`, `error` or ' +
+            '`required`.\n\nThe field draws those; the picker ignores its own. Give them to the field.',
+    );
+});
 
 const text = computed<TimePickerLabels>(() => ({
     timePickerHour: contract.value.timePickerHour,
@@ -197,7 +229,7 @@ const text = computed<TimePickerLabels>(() => ({
  * carried across.
  */
 const triggerName = computed(() =>
-    props.label ? `${text.value.timePickerChoose}, ${props.label}` : text.value.timePickerChoose,
+    label.value ? `${text.value.timePickerChoose}, ${label.value}` : text.value.timePickerChoose,
 );
 
 /** The hour a column's tab stop starts on when nothing is chosen. */
@@ -206,7 +238,9 @@ const FALLBACK_HOUR = '08';
 const PAGE = 6;
 
 const fallbackId = useId();
-const fieldId = computed(() => (attrs.id as string | undefined) ?? fallbackId);
+const fieldId = computed(
+    () => fieldWiring.value?.id ?? (attrs.id as string | undefined) ?? fallbackId,
+);
 const hintId = `${useId()}-hint`;
 const errorId = `${useId()}-error`;
 const hourHeadingId = useId();
@@ -470,18 +504,45 @@ const inputAttrs = computed(() =>
 );
 const describedBy = computed(
     () =>
-        [
-            inputAttrs.value['aria-describedby'],
-            props.hint ? hintId : null,
-            props.error ? errorId : null,
-        ]
+        (fieldWiring.value
+            ? [inputAttrs.value['aria-describedby'], fieldWiring.value.describedBy]
+            : [
+                  inputAttrs.value['aria-describedby'],
+                  props.hint ? hintId : null,
+                  props.error ? errorId : null,
+              ]
+        )
             .filter(Boolean)
             .join(' ') || undefined,
 );
+/** `'true'` while an error shows: the field's inside a field, the picker's own alone. */
+const invalid = computed(() =>
+    (fieldWiring.value ? fieldWiring.value.invalid : Boolean(props.error))
+        ? 'true'
+        : (inputAttrs.value['aria-invalid'] as never),
+);
+/** Inside a field only: alone none of these is drawn, so the input is what it was. */
+const fieldInputAttrs = computed((): Record<string, string | undefined> => {
+    if (!fieldWiring.value) return {};
+    const own = inputAttrs.value as Record<string, string | undefined>;
+    return {
+        'aria-labelledby': own['aria-labelledby'] ?? fieldWiring.value.attrs['aria-labelledby'],
+        'aria-required': fieldWiring.value.attrs['aria-required'] ?? own['aria-required'],
+    };
+});
 
 /** The calendar footer's button string, restated (`date-picker/CalendarPanel.vue`). */
 const FOOTER_BUTTON =
     'hover:bg-primary/10 rounded-md px-1.5 py-1 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50';
+
+/**
+ * Inside a field the box carries `aria-invalid` itself, and a focused invalid box draws the focus
+ * ring in place of the error's halo: one variant deeper than the halo's `has-[…]` (and its `dark:`
+ * twin), so it wins in either rule order, with the recipe's gap restated beside it, while the
+ * halo's destructive border stays.
+ */
+const FIELD_FOCUS_OVER_HALO =
+    'aria-invalid:focus-within:ring-2 aria-invalid:focus-within:ring-ring aria-invalid:focus-within:ring-offset-2 aria-invalid:focus-within:ring-offset-background dark:aria-invalid:focus-within:ring-ring';
 
 const OPTION =
     'text-foreground hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:hover:bg-primary block w-full rounded-[calc(var(--radius)-6px)] px-2 py-[5px] text-left text-sm tabular-nums transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold';
@@ -493,24 +554,26 @@ const OPTION =
         :class="cn('grid gap-1.5', props.class)"
         :style="attrs.style as never"
     >
-        <Label v-if="props.label" :for="fieldId">
+        <Label v-if="!fieldWiring && props.label" :for="fieldId">
             {{ props.label }}
             <span v-if="props.required" aria-hidden="true" class="text-destructive">*</span>
         </Label>
         <!-- The field box is the `input` slot: it is what a page's density settings size. -->
         <div
             data-slot="input"
+            :aria-invalid="fieldWiring?.invalid ? 'true' : undefined"
             :class="
                 cn(
                     'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
                     'focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2',
                     'has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]]:ring-destructive/20 dark:has-[input[aria-invalid=true]]:ring-destructive/40 has-[input[aria-invalid=true]]:ring-3',
-                    props.disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
+                    disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
+                    fieldWiring && FIELD_FOCUS_OVER_HALO,
                 )
             "
         >
             <input
-                v-bind="inputAttrs"
+                v-bind="{ ...inputAttrs, ...fieldInputAttrs }"
                 :id="fieldId"
                 ref="inputEl"
                 type="text"
@@ -518,9 +581,9 @@ const OPTION =
                 autocomplete="off"
                 :value="typed"
                 :placeholder="props.placeholder"
-                :required="props.required"
-                :disabled="props.disabled"
-                :aria-invalid="props.error ? 'true' : (inputAttrs['aria-invalid'] as never)"
+                :required="!fieldWiring && props.required"
+                :disabled="disabled"
+                :aria-invalid="invalid as never"
                 :aria-describedby="describedBy"
                 class="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent pr-9 pl-2.5 text-base tabular-nums outline-none disabled:cursor-not-allowed md:text-sm"
                 @input="onInput"
@@ -529,7 +592,7 @@ const OPTION =
             />
             <PopoverPanel
                 v-model:open="open"
-                :disabled="props.disabled"
+                :disabled="disabled"
                 align="end"
                 @close-auto-focus="onCloseAutoFocus"
             >
@@ -544,7 +607,7 @@ const OPTION =
                     <button
                         type="button"
                         :aria-label="triggerName"
-                        :disabled="props.disabled"
+                        :disabled="disabled"
                         class="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none"
                     >
                         <slot name="clock-icon"><ClockIcon /></slot>
@@ -622,7 +685,7 @@ const OPTION =
                         class="border-border mt-2 flex items-center justify-between border-t pt-2"
                     >
                         <button
-                            v-if="!props.required"
+                            v-if="!required"
                             type="button"
                             :class="
                                 cn(FOOTER_BUTTON, 'text-muted-foreground hover:text-foreground')
@@ -643,14 +706,19 @@ const OPTION =
             </PopoverPanel>
         </div>
         <p
-            v-if="props.hint"
+            v-if="!fieldWiring && props.hint"
             :id="hintId"
             data-testid="time-picker-hint"
             class="text-muted-foreground text-xs"
         >
             {{ props.hint }}
         </p>
-        <p v-if="props.error" :id="errorId" role="alert" class="text-destructive text-sm">
+        <p
+            v-if="!fieldWiring && props.error"
+            :id="errorId"
+            role="alert"
+            class="text-destructive text-sm"
+        >
             {{ props.error }}
         </p>
     </div>

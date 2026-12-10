@@ -136,7 +136,10 @@ const slotProps = computed<FormFieldSlotProps>(() => {
     };
 });
 
-provide(FORM_FIELD_CONTEXT, slotProps);
+provide(
+    FORM_FIELD_CONTEXT,
+    computed(() => ({ ...slotProps.value, label: props.label })),
+);
 
 const labels = useUiLabels();
 /**

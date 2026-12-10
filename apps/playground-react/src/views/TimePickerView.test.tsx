@@ -45,6 +45,22 @@ describe('the time picker page', () => {
         }
     });
 
+    it('draws a picker inside a form field with one label, named by the field', () => {
+        const { container } = render(<TimePickerView />);
+        const label = [...container.querySelectorAll('label')].find((el) =>
+            el.textContent?.startsWith('Hand-over time'),
+        )!;
+        const input = document.getElementById(label.htmlFor) as HTMLInputElement;
+        expect(input.getAttribute('aria-labelledby')).toBe(label.id);
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect((container.textContent ?? '').split('Hand-over time').length - 1).toBe(1);
+        expect(
+            triggers(container).filter(
+                (b) => b.getAttribute('aria-label') === 'Choose a time, Hand-over time',
+            ),
+        ).toHaveLength(1);
+    });
+
     it('reads a dotted time in the bench start field on blur', () => {
         const { container } = render(<TimePickerView />);
         const field = [...container.querySelectorAll('label')].find(
