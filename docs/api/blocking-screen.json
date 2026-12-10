@@ -57,6 +57,15 @@
             "source": "brix"
           },
           {
+            "name": "statusSpinner",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the 14px spinner before `status`, as beside \"Trying again in 12 s\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "tone",
             "type": "'warning' | 'neutral' | 'info'",
             "required": false,
@@ -70,7 +79,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Draws the 28px spinner in the action's place, so the action cannot be pressed twice.",
+            "description": "A check is running. The action stays mounted (give its `Button` `loading`); without an action, the 28px spinner is drawn in its place.",
             "kind": "prop",
             "source": "brix"
           },
@@ -117,7 +126,7 @@
           {
             "name": "action",
             "props": "",
-            "description": "The control that acts now, such as \"Try now\". The spinner replaces it while `busy`."
+            "description": "The control that acts now, such as \"Try now\". Kept while `busy`: give it `loading`."
           },
           {
             "name": "logo",
@@ -180,6 +189,15 @@
             "source": "brix"
           },
           {
+            "name": "statusSpinner",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the 14px spinner before `status`, as beside \"Trying again in 12 s\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "tone",
             "type": "'warning' | 'neutral' | 'info'",
             "required": false,
@@ -193,7 +211,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Draws the 28px spinner in the action's place, so the action cannot be pressed twice.",
+            "description": "A check is running. The action stays mounted (give its `Button` `loading`); without an action, the 28px spinner is drawn in its place.",
             "kind": "prop",
             "source": "brix"
           },
@@ -238,7 +256,7 @@
             "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "The control that acts now, such as \"Try now\". The spinner replaces it while `busy`.",
+            "description": "The control that acts now, such as \"Try now\". Kept while `busy`: give it `loading`.",
             "kind": "render",
             "source": "brix"
           },

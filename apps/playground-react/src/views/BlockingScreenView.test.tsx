@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BlockingScreenView } from './BlockingScreenView';
 
@@ -22,9 +23,24 @@ describe('the blocking screen page', () => {
         expect(text).toContain('Over a form with unsaved input');
     });
 
-    it('counts down, retries and recovers through the store', async () => {
+    it('keeps Try now, busy, while a probe runs', async () => {
         vi.useFakeTimers();
         const { container } = render(<BlockingScreenView />);
+        act(() => fireEvent.click(button(container, 'Lose the connection')));
+        const tryNow = button(container, 'Try now');
+        await act(() => vi.advanceTimersByTimeAsync(3000));
+        expect(button(container, 'Try now')).toBe(tryNow);
+        expect(tryNow.getAttribute('aria-busy')).toBe('true');
+    });
+
+    it('counts down, retries and recovers through the store, in StrictMode', async () => {
+        vi.useFakeTimers();
+        // The store is held in state: StrictMode's second effect must find it still working.
+        const { container } = render(
+            <StrictMode>
+                <BlockingScreenView />
+            </StrictMode>,
+        );
         act(() => fireEvent.click(button(container, 'Lose the connection')));
         expect(container.textContent).toContain('Trying again in 3 s');
 

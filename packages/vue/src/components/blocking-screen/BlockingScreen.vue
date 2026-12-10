@@ -19,15 +19,21 @@
  * whatever arrives later with it; Escape is taken before a dialog or a menu under it can close;
  * Tab wraps inside the panel; there is no close button. It lifts only when the caller lifts it
  * (`open` false, or unmounting it). Focus moves to the first control of the `action` slot, or to
- * the panel when there is none (and while `busy` hides the action), and on lifting returns to the
- * element that had it.
+ * the panel when there is none, once, when the overlay is put up, and on lifting returns to the
+ * element that had it. Nothing the caller changes while it is up moves the focus (a probe that
+ * starts and fails every few seconds would otherwise have the alertdialog read again each time);
+ * only a focus that has left the panel altogether is brought back. The layer takes the pointer
+ * back (`pointer-events-auto`) from a modal dialog, menu or select under it, whose engine sets
+ * `pointer-events: none` on the body.
  *
  * **The parts.** A 44px tile in `tone` (`info` by default, `warning` for a lost connection,
- * `neutral` while reconnecting), with its glyph standing still; a `logo` slot drawn in the tile's
- * place, above the title (an image in it is capped at 40px high); the title; `message`; `status`,
- * a line such as "Expected back at 14:00" or "Trying again in 12 s" that is never live; and the
- * `action` slot. `busy` puts the 28px spinner in the action's place, in `--primary`, so the
- * action cannot be pressed twice.
+ * `neutral` while reconnecting, its glyph in `--muted-foreground`), with its glyph standing still;
+ * a `logo` slot drawn in the tile's place, above the title (an image in it is capped at 40px
+ * high); the title; `message`; `status`, a line such as "Expected back at 14:00" or "Trying again
+ * in 12 s" that is never live, with the 14px spinner before it under `statusSpinner`; and the
+ * `action` slot. **`busy` keeps the action mounted**: a check is running, so give the action's
+ * `Button` `loading` (it stays focusable and refuses the press, which is what "cannot be pressed
+ * twice" needs). Without an action, `busy` draws the 28px spinner in its place, in `--primary`.
  *
  * **What is announced.** `announce` is written into a polite `status` region that exists before
  * it has text, visually hidden: the caller passes "Reconnecting…" when a retry starts and
@@ -37,7 +43,8 @@
  * lifted. Keep the component mounted with `open` false for that.
  *
  * Consumer attributes and the class land on the root: the `main` in the page form, the layer in
- * the overlay form.
+ * the overlay form. The component renders two roots in both forms (the status region and the
+ * screen), so a `<Transition>` or `v-show` on it does nothing: put it on an element around it.
  */
 import { blockDocument, type BlockedDocument } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue';
@@ -59,9 +66,14 @@ const props = withDefaults(
         message?: string;
         /** A line under the message, such as a countdown. Never announced. */
         status?: string;
+        /** Draws the 14px spinner before `status`, as beside "Trying again in 12 s". */
+        statusSpinner?: boolean;
         /** The tile's tone, drawn when no `logo` slot is given. */
         tone?: 'warning' | 'neutral' | 'info';
-        /** Draws the 28px spinner in the action's place, so the action cannot be pressed twice. */
+        /**
+         * A check is running. The action stays mounted (give its `Button` `loading`); without an
+         * action, the 28px spinner is drawn in its place.
+         */
         busy?: boolean;
         /** Written into a polite status region that exists before it has text. */
         announce?: string;
@@ -76,6 +88,7 @@ const props = withDefaults(
         titleAs: undefined,
         message: undefined,
         status: undefined,
+        statusSpinner: false,
         tone: 'info',
         busy: false,
         announce: undefined,
@@ -86,7 +99,7 @@ const props = withDefaults(
 );
 
 defineSlots<{
-    /** The control that acts now, such as "Try now". The spinner replaces it while `busy`. */
+    /** The control that acts now, such as "Try now". Kept while `busy`: give it `loading`. */
     action?: () => unknown;
     /** A logo drawn in the tile's place, above the title. */
     logo?: () => unknown;
@@ -103,26 +116,38 @@ const overlay = computed(() => props.mode === 'overlay');
 const heading = computed(() => props.titleAs ?? (overlay.value ? 'h2' : 'h1'));
 
 const ROOT_PAGE = 'bg-background grid min-h-svh place-items-center content-center p-6 text-center';
-const ROOT_OVERLAY = 'fixed inset-0 z-70 grid place-items-center p-5';
+const ROOT_OVERLAY = 'pointer-events-auto fixed inset-0 z-70 grid place-items-center p-5';
 const SCRIM = 'absolute inset-0 bg-black/55 backdrop-blur-[3px]';
-const CONTENT_PAGE = 'grid max-w-[44ch] justify-items-center gap-2';
+const CONTENT_PAGE = 'grid justify-items-center';
 const CONTENT_OVERLAY =
     'bg-popover text-popover-foreground ring-foreground/10 relative grid w-[380px] max-w-full justify-items-center gap-2 rounded-2xl px-6 pt-7 pb-6 text-center shadow-xl ring-1 focus:outline-none';
-const TILE = 'mb-1 grid size-11 place-items-center rounded-xl [&_svg]:size-5';
+const TILE = 'grid size-11 place-items-center rounded-xl [&_svg]:size-5';
+const TILE_PAGE = 'mb-2';
+const TILE_OVERLAY = 'mb-1';
+/** The tile's tones: the semantic tones, but the quiet state's glyph is the secondary ink. */
+const TILE_TONES = {
+    warning: stateToneClasses.warning,
+    info: stateToneClasses.info,
+    neutral: 'bg-muted text-muted-foreground',
+} as const;
 const LOGO =
     'font-heading mb-3.5 flex items-center gap-2 text-[17px] font-extrabold [&_img]:max-h-10';
 const TITLE_PAGE = 'text-foreground text-[22px] font-bold';
 const TITLE_OVERLAY = 'text-[17px] font-bold';
-const MESSAGE_PAGE = 'text-muted-foreground mt-1.5 text-sm';
+const MESSAGE_PAGE = 'text-muted-foreground mt-1.5 max-w-[44ch] text-sm';
 const MESSAGE_OVERLAY = 'text-muted-foreground max-w-[36ch] text-[13.5px]';
 const STATUS_PAGE = 'text-muted-foreground mt-3.5 text-[12.5px] tabular-nums';
 const STATUS_OVERLAY = 'text-muted-foreground text-[12.5px] tabular-nums';
-const ACTION = 'mt-2.5 flex gap-2';
+const STATUS_SPINNING = 'inline-flex items-center gap-2';
+const ACTION_PAGE = 'mt-3.5 flex gap-2';
+const ACTION_OVERLAY = 'mt-2.5 flex gap-2';
 const BUSY = 'size-7 text-primary';
+const STATUS_ARC = 'text-primary';
 
 // Slot presence is read per render: `useSlots()` is not reactive.
 const hasLogo = () => hasContent(slots.logo);
-const hasAction = () => props.busy || hasContent(slots.action);
+const hasOwnAction = () => hasContent(slots.action);
+const hasAction = () => props.busy || hasOwnAction();
 
 let hold: BlockedDocument | null = null;
 function release(): void {
@@ -141,10 +166,16 @@ watch(
     },
     { immediate: true, flush: 'post' },
 );
-// The action leaves while busy and comes back after: focus follows it, never to the body.
+// Nothing a probe changes moves the focus; only a focus that left the panel (the caller took
+// its control away) is brought back, and never while the focus is still inside.
 watch(
-    () => props.busy,
-    () => hold?.focusInside(),
+    () => [props.busy, props.status, props.title],
+    () => {
+        const active = document.activeElement;
+        if (hold && panel.value && !(active instanceof Node && panel.value.contains(active))) {
+            hold.focusInside();
+        }
+    },
     { flush: 'post' },
 );
 onBeforeUnmount(release);
@@ -194,7 +225,7 @@ onBeforeUnmount(release);
                 <span
                     v-else
                     data-slot="blocking-screen-tile"
-                    :class="cn(TILE, stateToneClasses[props.tone])"
+                    :class="cn(TILE, overlay ? TILE_OVERLAY : TILE_PAGE, TILE_TONES[props.tone])"
                 >
                     <WifiOffIcon v-if="props.tone === 'warning'" />
                     <LoaderCircleIcon v-else-if="props.tone === 'neutral'" />
@@ -218,13 +249,23 @@ onBeforeUnmount(release);
                 <p
                     v-if="props.status"
                     data-slot="blocking-screen-status"
-                    :class="overlay ? STATUS_OVERLAY : STATUS_PAGE"
+                    :class="
+                        cn(
+                            overlay ? STATUS_OVERLAY : STATUS_PAGE,
+                            props.statusSpinner && STATUS_SPINNING,
+                        )
+                    "
                 >
+                    <Spinner v-if="props.statusSpinner" size="sm" :class="STATUS_ARC" />
                     {{ props.status }}
                 </p>
-                <div v-if="hasAction()" data-slot="blocking-screen-action" :class="ACTION">
-                    <Spinner v-if="props.busy" :class="BUSY" />
-                    <slot v-else name="action" />
+                <div
+                    v-if="hasAction()"
+                    data-slot="blocking-screen-action"
+                    :class="overlay ? ACTION_OVERLAY : ACTION_PAGE"
+                >
+                    <slot v-if="hasOwnAction()" name="action" />
+                    <Spinner v-else :class="BUSY" />
                 </div>
             </div>
         </component>

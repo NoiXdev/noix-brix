@@ -1,7 +1,10 @@
+import { createReachability } from '@noix-dev/brix-core';
 import { act, cleanup, render } from '@testing-library/react';
+import { StrictMode, useEffect, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stateToneClasses } from '../badge';
+import { Button } from '../button';
 import { BlockingScreen } from './BlockingScreen';
 
 const ROOT = '[data-slot="blocking-screen"]';
@@ -38,14 +41,16 @@ describe('BlockingScreen, the page form', () => {
             ),
         );
         expect(classes('[data-slot="blocking-screen-content"]')).toEqual(
-            'grid max-w-[44ch] justify-items-center gap-2'.split(' '),
+            // No gap: the page form's joints are its parts' own margins, as the page draws them.
+            'grid justify-items-center'.split(' '),
         );
         const title = at('[data-slot="blocking-screen-title"]')!;
         expect(title.tagName).toBe('H1');
         expect(title.textContent).toBe('Back shortly');
         expect([...title.classList]).toEqual('text-foreground text-[22px] font-bold'.split(' '));
+        // The 44ch measure is the message's, at its own 14px.
         expect(classes('[data-slot="blocking-screen-message"]')).toEqual(
-            'text-muted-foreground mt-1.5 text-sm'.split(' '),
+            'text-muted-foreground mt-1.5 max-w-[44ch] text-sm'.split(' '),
         );
         const status = at('[data-slot="blocking-screen-status"]')!;
         expect(status.textContent).toBe('Expected back at 14:00');
@@ -77,7 +82,8 @@ describe('BlockingScreen, the page form', () => {
             view.unmount();
             return found;
         };
-        const base = 'mb-1 grid size-11 place-items-center rounded-xl [&_svg]:size-5'.split(' ');
+        // 8px under the tile in the page form, where nothing else spaces the parts.
+        const base = 'grid size-11 place-items-center rounded-xl [&_svg]:size-5 mb-2'.split(' ');
 
         const info = tile();
         expect(info.classes).toEqual([...base, ...stateToneClasses.info.split(' ')]);
@@ -86,7 +92,9 @@ describe('BlockingScreen, the page form', () => {
         expect(warning.classes).toEqual([...base, ...stateToneClasses.warning.split(' ')]);
         expect(warning.html).toContain(WIFI_OFF);
         const neutral = tile('neutral');
-        expect(neutral.classes).toEqual([...base, ...stateToneClasses.neutral.split(' ')]);
+        // The quiet state's glyph is the page's secondary ink, a graphic on --muted, not the
+        // neutral tone's text ink, which would make it the loudest of the three tiles.
+        expect(neutral.classes).toEqual([...base, 'bg-muted', 'text-muted-foreground']);
         expect(neutral.html).not.toContain('animate-');
     });
 
@@ -103,26 +111,45 @@ describe('BlockingScreen, the page form', () => {
         expect(logo.nextElementSibling?.getAttribute('data-slot')).toBe('blocking-screen-title');
     });
 
-    it('replaces the action with the spinner while busy', () => {
+    it('keeps the action mounted while busy, for its own loading state', () => {
         const action = <button type="button">Try now</button>;
         const view = page({ action });
         const actionPart = () => at('[data-slot="blocking-screen-action"]')!;
-        expect([...actionPart().classList]).toEqual('mt-2.5 flex gap-2'.split(' '));
-        expect(actionPart().querySelector('button')?.textContent).toBe('Try now');
-        expect(actionPart().querySelector('[data-slot="spinner"]')).toBeNull();
+        expect([...actionPart().classList]).toEqual('mt-3.5 flex gap-2'.split(' '));
+        const button = actionPart().querySelector('button');
 
         view.rerender(<BlockingScreen title="Back shortly" action={action} busy />);
-        expect(actionPart().querySelector('button')).toBeNull();
-        const spinner = actionPart().querySelector('[data-slot="spinner"]')!;
+        // The same control, never swapped out: a focused "Try now" keeps the focus.
+        expect(actionPart().querySelector('button')).toBe(button);
+        expect(actionPart().querySelector('[data-slot="spinner"]')).toBeNull();
+    });
+
+    it('draws the spinner while busy without an action', () => {
+        page({ busy: true });
+        const spinner = at('[data-slot="blocking-screen-action"] [data-slot="spinner"]')!;
         expect([...spinner.classList]).toContain('size-7');
         expect([...spinner.classList]).toContain('text-primary');
         expect([...spinner.classList]).not.toContain('size-4');
         expect(spinner.getAttribute('aria-hidden')).toBe('true');
     });
 
-    it('draws the spinner while busy without an action', () => {
-        page({ busy: true });
-        expect(at('[data-slot="blocking-screen-action"] [data-slot="spinner"]')).not.toBeNull();
+    it('draws the small spinner before the status line when asked', () => {
+        const view = page({ status: 'Trying again in 12 s', statusSpinner: true });
+        const status = at('[data-slot="blocking-screen-status"]')!;
+        expect([...status.classList]).toEqual(
+            'text-muted-foreground mt-3.5 text-[12.5px] tabular-nums inline-flex items-center gap-2'.split(
+                ' ',
+            ),
+        );
+        const spinner = status.querySelector('[data-slot="spinner"]')!;
+        expect([...spinner.classList]).toContain('size-3.5');
+        expect([...spinner.classList]).toContain('text-primary');
+        expect(status.textContent).toBe('Trying again in 12 s');
+        expect(status.hasAttribute('role')).toBe(false);
+        expect(spinner.getAttribute('aria-hidden')).toBe('true');
+        view.unmount();
+        page({ status: 'Expected back at 14:00' });
+        expect(at('[data-slot="spinner"]')).toBeNull();
     });
 
     it('announces through a status that exists first', () => {
@@ -182,7 +209,7 @@ describe('BlockingScreen, the overlay form', () => {
         expect(root.parentElement?.parentElement).toBe(document.body);
         expect(root.dataset.mode).toBe('overlay');
         expect([...root.classList]).toEqual(
-            'fixed inset-0 z-70 grid place-items-center p-5'.split(' '),
+            'pointer-events-auto fixed inset-0 z-70 grid place-items-center p-5'.split(' '),
         );
         expect(classes('[data-slot="blocking-screen-scrim"]')).toEqual(
             'absolute inset-0 bg-black/55 backdrop-blur-[3px]'.split(' '),
@@ -250,12 +277,75 @@ describe('BlockingScreen, the overlay form', () => {
         expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    it('moves the focus to the panel while busy, and back to the action after', () => {
-        const view = overlay();
-        view.update({ busy: true });
-        expect(document.activeElement).toBe(at('[data-slot="blocking-screen-content"]'));
-        view.update({ busy: false });
-        expect(document.activeElement?.textContent).toBe('Try now');
+    it('can be pressed over a modal layer that took the pointer from the body', () => {
+        // Radix (and reka) write this while a modal dialog, menu or select is open, and give
+        // `auto` back only to their own layers.
+        document.body.style.pointerEvents = 'none';
+        overlay();
+        expect(at(ROOT)!.classList).toContain('pointer-events-auto');
+        document.body.style.pointerEvents = '';
+    });
+
+    it('moves the focus zero times over three automatic probes, in StrictMode', async () => {
+        vi.useFakeTimers();
+        function Wired() {
+            // Held in state and driven by an effect, which StrictMode runs twice.
+            const [store] = useState(() =>
+                createReachability({
+                    // The server takes 400 ms to fail, so each check is drawn.
+                    probe: () => new Promise((resolve) => setTimeout(() => resolve(false), 400)),
+                }),
+            );
+            const [checking, setChecking] = useState(false);
+            useEffect(() => {
+                const leave = store.subscribe(() => setChecking(store.status === 'checking'));
+                store.start();
+                store.lost();
+                return () => {
+                    leave();
+                    store.stop();
+                };
+            }, [store]);
+            return (
+                <BlockingScreen
+                    mode="overlay"
+                    tone="warning"
+                    title="Connection lost"
+                    status="Trying again in 12 s"
+                    busy={checking}
+                    // Once per attempt: set as a probe starts, cleared while waiting.
+                    announce={checking ? 'Reconnecting…' : ''}
+                    action={<Button loading={checking}>Try now</Button>}
+                />
+            );
+        }
+        try {
+            render(
+                <StrictMode>
+                    <Wired />
+                </StrictMode>,
+            );
+            const button = document.activeElement;
+            expect(button?.textContent).toContain('Try now');
+            const moves = vi.fn();
+            document.addEventListener('focusin', moves, true);
+            const region = at(ANNOUNCE)!;
+            const said: string[] = [];
+            const watcher = new MutationObserver(() => said.push(region.textContent ?? ''));
+            watcher.observe(region, { childList: true, characterData: true, subtree: true });
+
+            for (const wait of [3000, 400, 6000, 400, 12_000, 400]) {
+                await act(() => vi.advanceTimersByTimeAsync(wait));
+            }
+            watcher.disconnect();
+            document.removeEventListener('focusin', moves, true);
+            expect(moves).not.toHaveBeenCalled();
+            expect(document.activeElement).toBe(button);
+            expect(said.filter((text) => text === 'Reconnecting…')).toHaveLength(3);
+            expect(at('[data-slot="blocking-screen-status"]')!.closest('[aria-live]')).toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('keeps the status after it lifts', () => {

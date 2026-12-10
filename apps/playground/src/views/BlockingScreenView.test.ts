@@ -20,6 +20,19 @@ describe('the blocking screen page', () => {
         expect(text).toContain('Over a form with unsaved input');
     });
 
+    it('keeps Try now, busy, while a probe runs', async () => {
+        vi.useFakeTimers();
+        const page = mount(BlockingScreenView, { attachTo: document.body });
+        await flushPromises();
+        const named = (label: string) =>
+            page.findAll('button').find((button) => button.text() === label)!;
+        await named('Lose the connection').trigger('click');
+        const tryNow = named('Try now').element;
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(named('Try now').element).toBe(tryNow);
+        expect(tryNow.getAttribute('aria-busy')).toBe('true');
+    });
+
     it('counts down, retries and recovers through the store', async () => {
         vi.useFakeTimers();
         const page = mount(BlockingScreenView, { attachTo: document.body });

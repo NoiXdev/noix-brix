@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createReachability, DEFAULT_UI_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { BlockingScreen, Button, FormField, Input } from '@noix-dev/brix-vue';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
@@ -36,6 +36,7 @@ const stopListening = reachability.subscribe(() => {
     now.value = Date.now();
 });
 const tick = setInterval(() => (now.value = Date.now()), 250);
+onMounted(() => reachability.start());
 onBeforeUnmount(() => {
     stopListening();
     reachability.stop();
@@ -176,8 +177,8 @@ const openStates: OpenState[] = [
                 title="Connection lost, wired to the store"
                 note="Core's reachability store with a fake server that answers from its third
                       probe. The countdown is the store's retryAt and is never announced; while a
-                      probe runs the spinner takes the action's place, and the status region says
-                      Reconnecting and, once, Connected."
+                      probe runs Try now stays where it is, busy, so the focus never moves, and the
+                      status region says Reconnecting and, once, Connected."
             >
                 <div class="grid gap-3">
                     <div class="flex flex-wrap items-center gap-3">
@@ -201,11 +202,16 @@ const openStates: OpenState[] = [
                         :title="status === 'online' ? 'Connected' : 'Connection lost'"
                         message="The workshop server cannot be reached. Nothing you typed is lost."
                         :status="countdown"
+                        :status-spinner="countdown !== undefined"
                         :busy="status === 'checking'"
                         :announce="announce"
                     >
-                        <template v-if="status === 'offline'" #action>
-                            <Button type="button" @click="reachability.retry()">
+                        <template v-if="status !== 'online'" #action>
+                            <Button
+                                type="button"
+                                :loading="status === 'checking'"
+                                @click="reachability.retry()"
+                            >
                                 {{ labels.blockingRetry }}
                             </Button>
                         </template>
@@ -240,11 +246,12 @@ const openStates: OpenState[] = [
                             ? undefined
                             : formatLabel(labels.blockingRetryIn, { seconds: 12 })
                     "
+                    :status-spinner="!overlayBusy"
                     :busy="overlayBusy"
                     :announce="overlayAnnounce"
                 >
                     <template #action>
-                        <Button type="button" @click="retryOverlay">
+                        <Button type="button" :loading="overlayBusy" @click="retryOverlay">
                             {{ labels.blockingRetry }}
                         </Button>
                     </template>
@@ -257,13 +264,14 @@ const openStates: OpenState[] = [
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
                 ><code>const reachability = createReachability({
-  probe: () =&gt; fetch('/up', { method: 'HEAD' }).then((response) =&gt; response.ok),
+  probe: (signal) =&gt; fetch('/up', { method: 'HEAD', signal }).then((response) =&gt; response.ok),
 });
-// a failed request, or the browser's offline event: reachability.lost()
+// start() on mount, stop() on unmount; a failed request or the offline event: lost()
 
 &lt;BlockingScreen mode="overlay" :open="status !== 'online'" tone="warning"
   title="Connection lost" :busy="status === 'checking'" :announce="announce"&gt;
-  &lt;template #action&gt;&lt;Button @click="reachability.retry()"&gt;Try now&lt;/Button&gt;&lt;/template&gt;
+  &lt;template #action&gt;&lt;Button :loading="status === 'checking'"
+    @click="reachability.retry()"&gt;Try now&lt;/Button&gt;&lt;/template&gt;
 &lt;/BlockingScreen&gt;</code></pre>
             </DemoBlock>
         </template>

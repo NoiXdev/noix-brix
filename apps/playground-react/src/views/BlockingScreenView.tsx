@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { createReachability, DEFAULT_UI_LABELS, formatLabel } from '@noix-dev/brix-core';
-import type { Reachability } from '@noix-dev/brix-core';
 import { BlockingScreen, Button, FormField, Input } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -15,51 +14,54 @@ const labels = DEFAULT_UI_LABELS;
  * shortens it.
  */
 function useFakeReachability() {
-    const probes = useRef(0);
-    // Built in the effect, not in state: StrictMode runs an effect's cleanup once on mount, and
-    // a store stopped there would stay stopped.
-    const [store, setStore] = useState<Reachability | null>(null);
     const [announce, setAnnounce] = useState('');
+    // Created once and held in state; the effect starts and stops it, so StrictMode's second
+    // effect finds it as the first left it. The fake server's probe count lives beside it.
+    const [fake] = useState(() => {
+        let probes = 0;
+        const store = createReachability({
+            probe: () =>
+                new Promise<boolean>((resolve) => {
+                    probes += 1;
+                    setTimeout(() => resolve(probes >= 3), 800);
+                }),
+            onRecover: () => setAnnounce(labels.blockingConnected),
+        });
+        return { store, probes: () => probes, reset: () => (probes = 0) };
+    });
+    const { store } = fake;
     const [snapshot, setSnapshot] = useState({
-        status: 'online' as Reachability['status'],
-        retryAt: null as number | null,
+        status: store.status,
+        retryAt: store.retryAt,
         probes: 0,
         now: 0,
     });
     useEffect(() => {
-        const created = createReachability({
-            probe: () =>
-                new Promise<boolean>((resolve) => {
-                    probes.current += 1;
-                    setTimeout(() => resolve(probes.current >= 3), 800);
-                }),
-            onRecover: () => setAnnounce(labels.blockingConnected),
-        });
         const read = () =>
             setSnapshot({
-                status: created.status,
-                retryAt: created.retryAt,
-                probes: probes.current,
+                status: store.status,
+                retryAt: store.retryAt,
+                probes: fake.probes(),
                 now: Date.now(),
             });
-        const leave = created.subscribe(() => {
-            if (created.status === 'checking') setAnnounce(labels.blockingReconnecting);
+        const leave = store.subscribe(() => {
+            if (store.status === 'checking') setAnnounce(labels.blockingReconnecting);
             read();
         });
         const tick = setInterval(read, 250);
-        setStore(created);
+        store.start();
         return () => {
             leave();
-            created.stop();
+            store.stop();
             clearInterval(tick);
         };
-    }, []);
+    }, [fake, store]);
     const lose = () => {
-        probes.current = 0;
+        fake.reset();
         setAnnounce('');
-        store?.lost();
+        store.lost();
     };
-    const retry = () => store?.retry();
+    const retry = () => store.retry();
     return { announce, lose, retry, ...snapshot };
 }
 
@@ -194,8 +196,8 @@ export function BlockingScreenView() {
                     title="Connection lost, wired to the store"
                     note="Core's reachability store with a fake server that answers from its third
                       probe. The countdown is the store's retryAt and is never announced; while a
-                      probe runs the spinner takes the action's place, and the status region says
-                      Reconnecting and, once, Connected."
+                      probe runs Try now stays where it is, busy, so the focus never moves, and the
+                      status region says Reconnecting and, once, Connected."
                 >
                     <div className="grid gap-3">
                         <div className="flex flex-wrap items-center gap-3">
@@ -222,14 +224,19 @@ export function BlockingScreenView() {
                             title={status === 'online' ? 'Connected' : 'Connection lost'}
                             message="The workshop server cannot be reached. Nothing you typed is lost."
                             status={countdown}
+                            statusSpinner={countdown !== undefined}
                             busy={status === 'checking'}
                             announce={reachability.announce}
                             action={
-                                status === 'offline' ? (
-                                    <Button type="button" onClick={reachability.retry}>
+                                status === 'online' ? undefined : (
+                                    <Button
+                                        type="button"
+                                        loading={status === 'checking'}
+                                        onClick={reachability.retry}
+                                    >
                                         {labels.blockingRetry}
                                     </Button>
-                                ) : undefined
+                                )
                             }
                         />
                     </div>
@@ -272,10 +279,11 @@ export function BlockingScreenView() {
                                 ? undefined
                                 : formatLabel(labels.blockingRetryIn, { seconds: 12 })
                         }
+                        statusSpinner={!overlayBusy}
                         busy={overlayBusy}
                         announce={overlayAnnounce}
                         action={
-                            <Button type="button" onClick={retryOverlay}>
+                            <Button type="button" loading={overlayBusy} onClick={retryOverlay}>
                                 {labels.blockingRetry}
                             </Button>
                         }
@@ -285,14 +293,15 @@ export function BlockingScreenView() {
             usage={
                 <DemoBlock title="Usage">
                     <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
-                        <code>{`const reachability = createReachability({
-  probe: () => fetch('/up', { method: 'HEAD' }).then((response) => response.ok),
-});
-// a failed request, or the browser's offline event: reachability.lost()
+                        <code>{`const [reachability] = useState(() => createReachability({
+  probe: (signal) => fetch('/up', { method: 'HEAD', signal }).then((response) => response.ok),
+}));
+// start() on mount, stop() on cleanup; a failed request or the offline event: lost()
 
 <BlockingScreen mode="overlay" open={status !== 'online'} tone="warning"
   title="Connection lost" busy={status === 'checking'} announce={announce}
-  action={<Button onClick={() => reachability.retry()}>Try now</Button>} />`}</code>
+  action={<Button loading={status === 'checking'} onClick={() => reachability.retry()}>
+    Try now</Button>} />`}</code>
                     </pre>
                 </DemoBlock>
             }
