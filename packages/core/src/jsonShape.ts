@@ -64,3 +64,12 @@ export function childrenOf(shape: Shape): [string | number, unknown][] {
     }
     return [];
 }
+
+/**
+ * A caller's `limit` as a count: absent or not a number, `fallback`; under 0, 0; otherwise its
+ * whole part. So a negative limit never slices from the end and a `NaN` never lifts the bound.
+ */
+export function countLimit(limit: number | undefined, fallback: number): number {
+    if (typeof limit !== 'number' || Number.isNaN(limit)) return fallback;
+    return Math.max(0, Math.floor(limit));
+}

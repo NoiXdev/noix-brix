@@ -225,6 +225,53 @@ describe('evaluateJsonFilter', () => {
         expect(small.truncated).toBe(true);
     });
 
+    it('reads a limit that is not a count as a count, never slicing from the end', () => {
+        const many = { parts: Array.from({ length: 10 }, (_, i) => i) };
+        const run = (limit: number) =>
+            evaluateJsonFilter(program('.parts[]'), many, { limit }).results.map((r) => r.value);
+        expect(run(-1)).toEqual([]);
+        expect(run(2.7)).toEqual([0, 1]);
+        expect(run(Number.NaN)).toHaveLength(10);
+        // A limit that is not a number leaves the work bound where it is.
+        const huge = Array.from({ length: JSON_FILTER_WORK_LIMIT + 1 }, (_, i) => i);
+        const out = evaluateJsonFilter(program('.[] | select(. == 100000)'), huge, {
+            limit: Number.NaN,
+        });
+        expect(out.truncated).toBe(true);
+        expect(out.results).toEqual([]);
+    });
+
+    it('leaves a hole in a sparse array out of .[], .., keys and length, as the viewer does', () => {
+        // eslint-disable-next-line no-sparse-arrays
+        const rack = { bikes: ['Roadster', , 'Tourer', ,] };
+        expect(values('.bikes[]', rack)).toEqual(['Roadster', 'Tourer']);
+        expect(evaluateJsonFilter(program('.bikes[]'), rack).results.map((r) => r.path)).toEqual([
+            ['bikes', 0],
+            ['bikes', 2],
+        ]);
+        const keys = values('.bikes | keys', rack)[0] as unknown[];
+        expect(keys).toEqual([0, 2]);
+        expect(Object.keys(keys)).toHaveLength(2);
+        expect(values('.bikes | length', rack)).toEqual([2]);
+        expect(values('.bikes | .. | select(. == null)', rack)).toEqual([]);
+        // An index still reads a hole, as null.
+        expect(values('.bikes[1]', rack)).toEqual([null]);
+    });
+
+    it('stops iterating a long array at the work limit', () => {
+        const long = new Array<number>(JSON_FILTER_WORK_LIMIT * 5).fill(1);
+        const seen = new Proxy(long, {
+            has(target, key) {
+                reads += 1;
+                return Reflect.has(target, key);
+            },
+        });
+        let reads = 0;
+        const out = evaluateJsonFilter(program('.[]'), seen);
+        expect(out.truncated).toBe(true);
+        expect(reads).toBeLessThanOrEqual(JSON_FILTER_WORK_LIMIT + 1);
+    });
+
     it('caps the final output only: a step before it sees every item', () => {
         const parts = Array.from({ length: 2000 }, (_, i) => ({
             name: `Part ${i}`,

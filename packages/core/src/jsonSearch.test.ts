@@ -68,6 +68,22 @@ describe('jsonSearch', () => {
         expect(jsonSearch(many, 'chain', { limit: 2 })).toHaveLength(2);
     });
 
+    it('reads a limit that is not a count as a count', () => {
+        const many = Array.from({ length: 10 }, () => 'chain');
+        expect(jsonSearch(many, 'chain', { limit: -1 })).toEqual([]);
+        expect(jsonSearch(many, 'chain', { limit: 2.7 })).toHaveLength(2);
+        expect(jsonSearch(many, 'chain', { limit: Number.NaN })).toHaveLength(10);
+    });
+
+    it('searches no hole of a sparse array, and keeps the items their index', () => {
+        // eslint-disable-next-line no-sparse-arrays
+        const rack = ['Roadster', , 'Tourer'];
+        expect(jsonSearch(rack, 'null')).toEqual([]);
+        expect(jsonSearch(rack, 'tourer')).toEqual([
+            { path: [2], part: 'value', start: 1, end: 7 },
+        ]);
+    });
+
     it('never loops on a cycle and goes no deeper than the viewer draws', () => {
         const loop: Record<string, unknown> = { name: 'loop' };
         loop.self = loop;

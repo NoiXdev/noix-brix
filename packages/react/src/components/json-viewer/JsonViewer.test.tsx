@@ -542,6 +542,19 @@ describe('JsonViewer toolbar', () => {
             expect(summary(root)).toBe('1 result');
         });
 
+        it('leaves a hole in a sparse array out of a filter, as out of the drawing', () => {
+            // eslint-disable-next-line no-sparse-arrays
+            const rack = { bikes: ['Roadster', , 'Tourer'] };
+            const { root } = view({ value: rack, filterable: true });
+            type(root, '.bikes[]');
+            expect(summary(root)).toBe('2 results');
+            type(root, '.bikes | length');
+            expect(summary(root)).toBe('1 result');
+            const region = q(root, '[data-slot="json-viewer-region"]')!;
+            expect(region.textContent).toContain('2');
+            expect(region.textContent).not.toContain('3');
+        });
+
         it('draws several results as a list', () => {
             const { root } = view({ value: workshop, filterable: true });
             type(root, '.tasks[] | select(.minutes > 20) | .title');

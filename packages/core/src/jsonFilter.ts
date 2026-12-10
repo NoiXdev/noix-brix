@@ -13,6 +13,7 @@
  * with the position it starts at.
  */
 import type { JsonPath } from './jsonLines';
+import { countLimit } from './jsonShape';
 
 /** Why an expression could not be read. A stable code: a component maps it to its own wording. */
 export type JsonFilterErrorReason =
@@ -478,7 +479,10 @@ export interface JsonFilterOptions {
      * whatever its operator, `not` and `or` included.
      */
     isMasked?: (path: JsonPath, value: unknown) => boolean;
-    /** The most results in the output; `JSON_FILTER_RESULT_LIMIT` by default. */
+    /**
+     * The most results in the output; `JSON_FILTER_RESULT_LIMIT` by default, and when it is not a
+     * number. Under 0 it is 0; a fraction is cut to its whole part.
+     */
     limit?: number;
 }
 
@@ -490,6 +494,13 @@ export interface JsonFilterOutput {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** The indexes of an array's items that are there: a hole in a sparse array is left out. */
+function presentIndexes(v: readonly unknown[]): number[] {
+    const out: number[] = [];
+    for (let index = 0; index < v.length; index++) if (index in v) out.push(index);
+    return out;
+}
 
 /** A value as JSON reads it: `undefined` is `null`. */
 const plain = (value: unknown): unknown => (value === undefined ? null : value);
@@ -525,15 +536,16 @@ const MASKED = Symbol('masked');
  * of anything but an object or `null`, an index of anything but an array or `null`, iteration of
  * anything but an array or an object, `keys` of anything but those two, `length` of a boolean; a
  * condition that misses is false. As in jq, an absent key, and an index past the end, give `null`,
- * and `null` gives `null` for a field or an index and `0` for its length. Masks: see
- * `JsonFilterOptions.isMasked`.
+ * and `null` gives `null` for a field or an index and `0` for its length. A hole in a sparse
+ * array is left out of `.[]`, `..`, `keys` and `length`, as the viewer leaves it out; an index
+ * still reads one, as `null`. Masks: see `JsonFilterOptions.isMasked`.
  */
 export function evaluateJsonFilter(
     program: JsonFilterProgram,
     value: unknown,
     options: JsonFilterOptions = {},
 ): JsonFilterOutput {
-    const limit = options.limit ?? JSON_FILTER_RESULT_LIMIT;
+    const limit = countLimit(options.limit, JSON_FILTER_RESULT_LIMIT);
     const work = Math.max(limit, JSON_FILTER_WORK_LIMIT);
     const isMasked = options.isMasked ?? (() => false);
     const masked = (item: JsonFilterResult) =>
@@ -640,9 +652,14 @@ export function evaluateJsonFilter(
             if (step.kind === 'iterate') {
                 let full = false;
                 if (Array.isArray(v)) {
-                    v.forEach((entry, index) => {
-                        if (!full && !push(child(item, index, plain(entry)))) full = true;
-                    });
+                    // A hole is left out, as the viewer leaves it out; the walk stops at the bound.
+                    for (let index = 0; index < v.length; index++) {
+                        if (!(index in v)) continue;
+                        if (!push(child(item, index, plain(v[index])))) {
+                            full = true;
+                            break;
+                        }
+                    }
                 } else if (isRecord(v)) {
                     for (const [key, entry] of Object.entries(v)) {
                         if (!push(child(item, key, plain(entry)))) {
@@ -656,7 +673,7 @@ export function evaluateJsonFilter(
             }
             if (step.kind === 'keys') {
                 const keys = Array.isArray(v)
-                    ? v.map((_, index) => index)
+                    ? presentIndexes(v)
                     : isRecord(v)
                       ? Object.keys(v).sort()
                       : undefined;
@@ -670,7 +687,7 @@ export function evaluateJsonFilter(
                     : typeof v === 'string'
                       ? [...v].length
                       : Array.isArray(v)
-                        ? v.length
+                        ? presentIndexes(v).length
                         : typeof v === 'number'
                           ? Math.abs(v)
                           : isRecord(v)

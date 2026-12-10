@@ -3,7 +3,7 @@
  * viewer's toolbar in both component packages.
  */
 import type { JsonPath } from './jsonLines';
-import { JSON_DRAWN_DEPTH, childrenOf, shapeOf } from './jsonShape';
+import { JSON_DRAWN_DEPTH, childrenOf, countLimit, shapeOf } from './jsonShape';
 import { logSearch } from './logView';
 
 /** The most hits `jsonSearch` returns by default; a list this long may have been cut there. */
@@ -24,7 +24,10 @@ export interface JsonSearchHit {
 export interface JsonSearchOptions {
     /** Whether the value at a path is never drawn: its key is searched, its value never. */
     isMasked?: (path: JsonPath, value: unknown) => boolean;
-    /** The most hits returned, the first ones; `JSON_SEARCH_LIMIT` by default. */
+    /**
+     * The most hits returned, the first ones; `JSON_SEARCH_LIMIT` by default, and when it is not a
+     * number. Under 0 it is 0; a fraction is cut to its whole part.
+     */
     limit?: number;
 }
 
@@ -56,7 +59,7 @@ export function jsonSearch(
 ): JsonSearchHit[] {
     const hits: JsonSearchHit[] = [];
     if (query === '') return hits;
-    const limit = options.limit ?? JSON_SEARCH_LIMIT;
+    const limit = countLimit(options.limit, JSON_SEARCH_LIMIT);
     const isMasked = options.isMasked ?? (() => false);
     const onStack = new Set<unknown>();
     const stack: Frame[] = [];

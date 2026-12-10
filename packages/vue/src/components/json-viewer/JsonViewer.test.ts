@@ -535,6 +535,18 @@ describe('JsonViewer toolbar', () => {
             expect(summary(wrapper)).toBe('1 result');
         });
 
+        it('leaves a hole in a sparse array out of a filter, as out of the drawing', async () => {
+            // eslint-disable-next-line no-sparse-arrays
+            const rack = { bikes: ['Roadster', , 'Tourer'] };
+            const wrapper = render({ value: rack, filterable: true });
+            await typed(wrapper, '.bikes[]');
+            expect(summary(wrapper)).toBe('2 results');
+            await typed(wrapper, '.bikes | length');
+            expect(summary(wrapper)).toBe('1 result');
+            expect(wrapper.get('[data-slot="json-viewer-region"]').text()).toContain('2');
+            expect(wrapper.get('[data-slot="json-viewer-region"]').text()).not.toContain('3');
+        });
+
         it('draws several results as a list', async () => {
             const wrapper = render({ value: workshop, filterable: true });
             await typed(wrapper, '.tasks[] | select(.minutes > 20) | .title');
