@@ -102,9 +102,9 @@
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }
     },
     "deps": [],
-    "files": 3,
+    "files": 4,
     "fixed": 0,
-    "lines": 548,
+    "lines": 688,
     "roles": 2,
     "source": "brix",
     "tests": 1

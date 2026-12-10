@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import type { ComponentProps, MouseEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { hasContent, nodeOr } from '../../lib/slotContent';
+import { CALLOUT_SIZE } from './sizes';
 import { stateToneClasses, stateToneEdgeClasses, type StateTone } from '../badge';
 import {
     CircleAlertIcon,
@@ -31,6 +33,8 @@ export type CalloutProps = Omit<ComponentProps<'div'>, 'title'> & {
     dismissible?: boolean;
     /** The reader pressed the dismiss control. Nothing has been hidden. */
     onDismiss?: (event: MouseEvent<HTMLButtonElement>) => void;
+    /** `md` (default), `lg` for a page's lead message, `display` for a screen read from afar. */
+    size?: 'md' | 'lg' | 'display';
 };
 
 const GLYPH = {
@@ -74,6 +78,13 @@ const GLYPH = {
  * document: the caller moves it somewhere sensible. The control is named by the label contract's
  * `dismiss` key.
  *
+ * Three sizes. `md` (the default) is 13px type and an 18px glyph. `lg` is 15px, a 20px glyph and
+ * 8px between paragraphs: a page's lead message. `display` is for a screen read from a distance:
+ * the title at 28px in the heading face, the body at 22px, a 32px glyph and 12px between
+ * paragraphs; it draws no actions and no dismiss control (a wall screen is not touched), with a
+ * development warning when either is given. The banner takes no size: it is drawn at `md`, with a
+ * development warning. The inks do not change with the size.
+ *
  * Paragraphs in the body are 6px apart (`[&_p+p]:mt-1.5`); a body of one paragraph is unchanged.
  *
  * A link in the body or the actions takes the callout's ink. The rule skips what `Button` draws
@@ -89,13 +100,36 @@ export function Callout({
     actions,
     dismissible = false,
     onDismiss,
+    size: askedSize = 'md',
     className,
     children,
     ...rest
 }: CalloutProps) {
     const labels = useUiLabels();
     const banner = variant === 'banner';
+    // The size drawn: a banner takes none.
+    const size = banner ? 'md' : askedSize;
+    const display = size === 'display';
     const Glyph = GLYPH[tone];
+    const withActions = hasContent(actions);
+
+    useEffect(() => {
+        if (process.env.NODE_ENV === 'production') return;
+        if (banner && askedSize !== 'md') {
+            console.warn(
+                'Warning: `Callout` takes no size in the `banner` variant.\n\n' +
+                    'The banner is drawn at `md`. Leave `size` out, or use the `inline` variant.',
+            );
+        }
+        if (display && (withActions || dismissible)) {
+            console.warn(
+                'Warning: `Callout` draws no actions and no dismiss control at the `display` size.\n\n' +
+                    'A screen read from a distance is not touched: remove them, or use `lg`.',
+            );
+        }
+        // Once per mount, as the Vue family's `onMounted`.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     return (
         <div
@@ -110,13 +144,18 @@ export function Callout({
                 banner
                     ? 'items-center rounded-none border-x-0 border-t-0 px-4 py-[9px]'
                     : 'rounded-lg px-3.5 py-3',
+                CALLOUT_SIZE.root[size],
                 className,
             )}
         >
             {!hideIcon && (
                 <span
                     data-slot="callout-icon"
-                    className={cn('mt-px shrink-0 [&_svg]:size-[18px]', banner && 'mt-0')}
+                    className={cn(
+                        'mt-px shrink-0 [&_svg]:size-[18px]',
+                        banner && 'mt-0',
+                        CALLOUT_SIZE.icon[size],
+                    )}
                 >
                     {nodeOr(icon, <Glyph />)}
                 </span>
@@ -129,7 +168,10 @@ export function Callout({
                 )}
             >
                 {hasContent(title) && (
-                    <Title data-slot="callout-title" className="block font-bold">
+                    <Title
+                        data-slot="callout-title"
+                        className={cn('block font-bold', CALLOUT_SIZE.title[size])}
+                    >
                         {title}
                     </Title>
                 )}
@@ -139,12 +181,13 @@ export function Callout({
                         className={cn(
                             'not-first:mt-0.5 [&_p+p]:mt-1.5',
                             banner && 'not-first:mt-0',
+                            CALLOUT_SIZE.body[size],
                         )}
                     >
                         {children}
                     </div>
                 )}
-                {hasContent(actions) && (
+                {withActions && !display && (
                     <div
                         data-slot="callout-actions"
                         className={cn('mt-2.5 flex flex-wrap items-center gap-3', banner && 'mt-0')}
@@ -153,7 +196,7 @@ export function Callout({
                     </div>
                 )}
             </div>
-            {dismissible && (
+            {dismissible && !display && (
                 <button
                     type="button"
                     data-slot="callout-dismiss"

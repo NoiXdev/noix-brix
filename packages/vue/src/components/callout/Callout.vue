@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots } from 'vue';
+import { computed, onMounted, useAttrs, useSlots } from 'vue';
 import { useUiLabels } from '../../labels';
 import { type ClassValue, cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
+import { type CalloutSize, CALLOUT_SIZE } from './sizes';
 import { stateToneClasses, stateToneEdgeClasses, type StateTone } from '../badge';
 import {
     CircleAlertIcon,
@@ -46,6 +47,13 @@ import {
  * document: the caller moves it somewhere sensible. The control is named by the label contract's
  * `dismiss` key.
  *
+ * Three sizes. `md` (the default) is 13px type and an 18px glyph. `lg` is 15px, a 20px glyph and
+ * 8px between paragraphs: a page's lead message. `display` is for a screen read from a distance:
+ * the title at 28px in the heading face, the body at 22px, a 32px glyph and 12px between
+ * paragraphs; it draws no actions and no dismiss control (a wall screen is not touched), with a
+ * development warning when either is given. The banner takes no size: it is drawn at `md`, with a
+ * development warning. The inks do not change with the size.
+ *
  * Paragraphs in the body are 6px apart (`[&_p+p]:mt-1.5`); a body of one paragraph is unchanged.
  *
  * A link in the body or the actions takes the callout's ink. The rule skips what `Button` draws
@@ -75,6 +83,8 @@ const props = withDefaults(
         hideIcon?: boolean;
         /** Draw a dismiss control. The family holds no state: it only emits `dismiss`. */
         dismissible?: boolean;
+        /** `md` (default), `lg` for a page's lead message, `display` for a screen read from afar. */
+        size?: 'md' | 'lg' | 'display';
     }>(),
     {
         tone: 'info',
@@ -83,6 +93,7 @@ const props = withDefaults(
         titleAs: 'div',
         hideIcon: false,
         dismissible: false,
+        size: 'md',
     },
 );
 defineEmits<{
@@ -91,6 +102,9 @@ defineEmits<{
 }>();
 
 const banner = computed(() => props.variant === 'banner');
+/** The size drawn: a banner takes none. */
+const size = computed<CalloutSize>(() => (banner.value ? 'md' : props.size));
+const display = computed(() => size.value === 'display');
 // A part is drawn only when it holds something: a slot that renders nothing, whitespace or
 // comments (a `v-if="false"` child) leaves no empty strip behind, as in the React package.
 // Plain functions called in the template, never a `computed`: `useSlots()` is not reactive, so a
@@ -98,6 +112,22 @@ const banner = computed(() => props.variant === 'banner');
 const hasTitle = () => hasContent(slots.title) || Boolean(props.title);
 const hasBody = () => hasContent(slots.default);
 const hasActions = () => hasContent(slots.actions);
+
+onMounted(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    if (banner.value && props.size !== 'md') {
+        console.warn(
+            'Warning: `Callout` takes no size in the `banner` variant.\n\n' +
+                'The banner is drawn at `md`. Leave `size` out, or use the `inline` variant.',
+        );
+    }
+    if (display.value && (hasActions() || props.dismissible)) {
+        console.warn(
+            'Warning: `Callout` draws no actions and no dismiss control at the `display` size.\n\n' +
+                'A screen read from a distance is not touched: remove them, or use `lg`.',
+        );
+    }
+});
 </script>
 
 <template>
@@ -114,6 +144,7 @@ const hasActions = () => hasContent(slots.actions);
                 banner
                     ? 'items-center rounded-none border-x-0 border-t-0 px-4 py-[9px]'
                     : 'rounded-lg px-3.5 py-3',
+                CALLOUT_SIZE.root[size],
                 attrs.class as ClassValue,
             )
         "
@@ -121,7 +152,9 @@ const hasActions = () => hasContent(slots.actions);
         <span
             v-if="!props.hideIcon"
             data-slot="callout-icon"
-            :class="cn('mt-px shrink-0 [&_svg]:size-[18px]', banner && 'mt-0')"
+            :class="
+                cn('mt-px shrink-0 [&_svg]:size-[18px]', banner && 'mt-0', CALLOUT_SIZE.icon[size])
+            "
         >
             <slot name="icon">
                 <InfoIcon v-if="props.tone === 'info'" />
@@ -144,19 +177,25 @@ const hasActions = () => hasContent(slots.actions);
                 :is="props.titleAs"
                 v-if="hasTitle()"
                 data-slot="callout-title"
-                class="block font-bold"
+                :class="cn('block font-bold', CALLOUT_SIZE.title[size])"
             >
                 <slot name="title">{{ props.title }}</slot>
             </component>
             <div
                 v-if="hasBody()"
                 data-slot="callout-body"
-                :class="cn('not-first:mt-0.5 [&_p+p]:mt-1.5', banner && 'not-first:mt-0')"
+                :class="
+                    cn(
+                        'not-first:mt-0.5 [&_p+p]:mt-1.5',
+                        banner && 'not-first:mt-0',
+                        CALLOUT_SIZE.body[size],
+                    )
+                "
             >
                 <slot />
             </div>
             <div
-                v-if="hasActions()"
+                v-if="hasActions() && !display"
                 data-slot="callout-actions"
                 :class="cn('mt-2.5 flex flex-wrap items-center gap-3', banner && 'mt-0')"
             >
@@ -164,7 +203,7 @@ const hasActions = () => hasContent(slots.actions);
             </div>
         </div>
         <button
-            v-if="props.dismissible"
+            v-if="props.dismissible && !display"
             type="button"
             data-slot="callout-dismiss"
             :aria-label="labels.dismiss"

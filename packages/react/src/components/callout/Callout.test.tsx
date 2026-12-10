@@ -306,3 +306,98 @@ describe('Callout as it was', () => {
         expect(part(container, 'callout-body')!.className).toContain('[&_p+p]:mt-1.5');
     });
 });
+
+describe('Callout sizes', () => {
+    afterEach(() => vi.restoreAllMocks());
+    const sized = (props: Record<string, unknown>, withActions = false) =>
+        render(
+            <Callout
+                title="Bench 2 is closed today"
+                {...props}
+                actions={withActions ? <a href="#map">See the map</a> : undefined}
+            >
+                <p>The truing stand is being recalibrated.</p>
+                <p>Two.</p>
+            </Callout>,
+        ).container;
+    const classes = (element: Element | null) => element!.className.split(' ');
+
+    // Fails if: a size does not reach the part that carries it.
+    it('draws lg and display', () => {
+        const lg = sized({ size: 'lg' });
+        expect(classes(root(lg))).toEqual(
+            expect.arrayContaining(['text-[15px]', 'leading-normal', 'px-4.5', 'py-4', 'gap-3.5']),
+        );
+        expect(classes(root(lg))).not.toContain('text-[13px]');
+        expect(classes(part(lg, 'callout-icon'))).toContain('[&_svg]:size-5');
+        expect(classes(part(lg, 'callout-body'))).toContain('[&_p+p]:mt-2');
+        cleanup();
+
+        const display = sized({ size: 'display' });
+        expect(classes(root(display))).toEqual(
+            expect.arrayContaining([
+                'text-[22px]',
+                'leading-[1.4]',
+                'rounded-[14px]',
+                'px-7',
+                'py-6',
+            ]),
+        );
+        expect(classes(part(display, 'callout-title'))).toEqual(
+            expect.arrayContaining(['font-heading', 'text-[28px]', 'font-bold']),
+        );
+        expect(classes(part(display, 'callout-icon'))).toContain('[&_svg]:size-8');
+        expect(classes(part(display, 'callout-body'))).toContain('[&_p+p]:mt-3');
+        expect(classes(part(display, 'callout-body'))).not.toContain('[&_p+p]:mt-1.5');
+    });
+
+    // Fails if: a wall screen draws controls nobody can press, or says nothing about dropping them.
+    it('draws no actions and no dismiss at display, with one warning', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const display = sized({ size: 'display', dismissible: true }, true);
+        expect(part(display, 'callout-actions')).toBeNull();
+        expect(part(display, 'callout-dismiss')).toBeNull();
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('`display`');
+    });
+
+    // Fails if: a display callout with nothing to drop warns all the same.
+    it('warns about nothing at display without actions or dismiss', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        sized({ size: 'display' });
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    // Fails if: a banner grows, or takes a size without a word.
+    it('draws a banner at md, with one warning', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const banner = sized({ size: 'lg', variant: 'banner' });
+        expect(classes(root(banner))).toContain('text-[13px]');
+        expect(classes(root(banner))).not.toContain('text-[15px]');
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('`banner`');
+    });
+
+    // Fails if: md draws anything but the callout without a size.
+    it('draws md as the callout without a size', () => {
+        const md = sized({ size: 'md' }).innerHTML;
+        cleanup();
+        expect(md).toBe(sized({}).innerHTML);
+    });
+
+    // Fails if: the root stops forwarding a consumer's ref.
+    it("keeps a consumer's ref", () => {
+        let node: HTMLDivElement | null = null;
+        render(
+            <Callout
+                size="display"
+                ref={(element) => {
+                    node = element;
+                }}
+            >
+                Body
+            </Callout>,
+        );
+        expect((node as unknown as HTMLElement).getAttribute('data-slot')).toBe('callout');
+    });
+});

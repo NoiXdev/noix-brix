@@ -73,6 +73,15 @@
             "description": "Draw a dismiss control. The family holds no state: it only emits `dismiss`.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'md' | 'lg' | 'display'",
+            "required": false,
+            "default": "'md'",
+            "description": "`md` (default), `lg` for a page's lead message, `display` for a screen read from afar.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -203,6 +212,15 @@
             "default": null,
             "description": "The reader pressed the dismiss control. Nothing has been hidden.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'md' | 'lg' | 'display'",
+            "required": false,
+            "default": "'md'",
+            "description": "`md` (default), `lg` for a page's lead message, `display` for a screen read from afar.",
+            "kind": "prop",
             "source": "brix"
           }
         ],

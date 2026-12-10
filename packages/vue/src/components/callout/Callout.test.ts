@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { createCommentVNode, defineComponent, h, nextTick, ref } from 'vue';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { provideUiLabels } from '../../labels';
 import { stateToneClasses, stateToneEdgeClasses } from '../badge';
 import Callout from './Callout.vue';
@@ -361,5 +361,77 @@ describe('Callout as it was', () => {
             slots: { default: () => [h('p', 'One.'), h('p', 'Two.')] },
         });
         expect(slot(wrapper, 'callout-body').classes()).toContain('[&_p+p]:mt-1.5');
+    });
+});
+
+describe('Callout sizes', () => {
+    afterEach(() => vi.restoreAllMocks());
+    const sized = (props: Record<string, unknown>, withActions = false) =>
+        mount(Callout, {
+            props: { title: 'Bench 2 is closed today', ...props },
+            slots: {
+                default: () => [h('p', 'The truing stand is being recalibrated.'), h('p', 'Two.')],
+                ...(withActions ? { actions: () => h('a', { href: '#map' }, 'See the map') } : {}),
+            },
+        });
+
+    // Fails if: a size does not reach the part that carries it.
+    it('draws lg and display', () => {
+        const lg = sized({ size: 'lg' });
+        expect(lg.classes()).toEqual(
+            expect.arrayContaining(['text-[15px]', 'leading-normal', 'px-4.5', 'py-4', 'gap-3.5']),
+        );
+        expect(lg.classes()).not.toContain('text-[13px]');
+        expect(slot(lg, 'callout-icon').classes()).toContain('[&_svg]:size-5');
+        expect(slot(lg, 'callout-body').classes()).toContain('[&_p+p]:mt-2');
+
+        const display = sized({ size: 'display' });
+        expect(display.classes()).toEqual(
+            expect.arrayContaining([
+                'text-[22px]',
+                'leading-[1.4]',
+                'rounded-[14px]',
+                'px-7',
+                'py-6',
+            ]),
+        );
+        expect(slot(display, 'callout-title').classes()).toEqual(
+            expect.arrayContaining(['font-heading', 'text-[28px]', 'font-bold']),
+        );
+        expect(slot(display, 'callout-icon').classes()).toContain('[&_svg]:size-8');
+        expect(slot(display, 'callout-body').classes()).toContain('[&_p+p]:mt-3');
+        expect(slot(display, 'callout-body').classes()).not.toContain('[&_p+p]:mt-1.5');
+    });
+
+    // Fails if: a wall screen draws controls nobody can press, or says nothing about dropping them.
+    it('draws no actions and no dismiss at display, with one warning', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const display = sized({ size: 'display', dismissible: true }, true);
+        expect(slot(display, 'callout-actions').exists()).toBe(false);
+        expect(slot(display, 'callout-dismiss').exists()).toBe(false);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('`display`');
+    });
+
+    // Fails if: a display callout with nothing to drop warns all the same.
+    it('warns about nothing at display without actions or dismiss', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        sized({ size: 'display' });
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    // Fails if: a banner grows, or takes a size without a word.
+    it('draws a banner at md, with one warning', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const banner = sized({ size: 'lg', variant: 'banner' });
+        expect(banner.classes()).toContain('text-[13px]');
+        expect(banner.classes()).not.toContain('text-[15px]');
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('`banner`');
+    });
+
+    // Fails if: md draws anything but the callout without a size.
+    it('draws md as the callout without a size', () => {
+        expect(sized({ size: 'md' }).html({ raw: true })).toBe(sized({}).html({ raw: true }));
     });
 });

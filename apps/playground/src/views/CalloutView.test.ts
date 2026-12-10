@@ -46,4 +46,17 @@ describe('the callout page', () => {
         await button.trigger('click');
         expect(page.find('[role="status"] [data-slot="callout"]').exists()).toBe(true);
     });
+
+    it('draws the three sizes, the display one without actions', async () => {
+        const page = mount(CalloutView, { attachTo: document.body });
+        await flushPromises();
+        const callouts = page.findAll('[data-demo="callout-sizes"] [data-slot="callout"]');
+        expect(callouts.map((callout) => callout.classes().includes('text-[15px]'))).toEqual([
+            false,
+            true,
+            false,
+        ]);
+        expect(callouts[2]!.classes()).toContain('text-[22px]');
+        expect(callouts[2]!.find('[data-slot="callout-actions"]').exists()).toBe(false);
+    });
 });

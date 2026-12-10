@@ -100,6 +100,27 @@ function announce(): void {
                     </div>
                 </div>
             </DemoBlock>
+            <DemoBlock
+                title="Three sizes"
+                note="`md` is the default. `lg` is a page's lead message. `display` is for a screen
+                      read from across the workshop: the title at 28px, the body at 22px, and no
+                      actions or dismiss, because nobody touches a wall screen."
+            >
+                <div class="grid gap-4" data-demo="callout-sizes">
+                    <Callout tone="info" title="Pick-ups move to the side door">
+                        <p>From Monday, collect finished bikes at the side door on Mill Lane.</p>
+                        <template #actions><a href="#sizes">See the map</a></template>
+                    </Callout>
+                    <Callout size="lg" tone="info" title="Pick-ups move to the side door">
+                        <p>From Monday, collect finished bikes at the side door on Mill Lane.</p>
+                        <template #actions><a href="#sizes">See the map</a></template>
+                    </Callout>
+                    <Callout size="display" tone="warning" title="Bench 2 is closed today">
+                        <p>The truing stand is being recalibrated.</p>
+                        <p>Wheel jobs go to bench 4 until 17:00.</p>
+                    </Callout>
+                </div>
+            </DemoBlock>
         </template>
 
         <template #states>
