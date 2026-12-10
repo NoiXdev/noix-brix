@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { stateToneClasses, stateToneDotClasses } from '../badge';
 import Timeline from './Timeline.vue';
+import TimelineRow from './TimelineRow.vue';
 import type { TimelineItem } from './timelineItem';
 
 class Observer {
@@ -416,6 +417,28 @@ describe('Timeline', () => {
         } finally {
             document.documentElement.lang = '';
         }
+    });
+
+    it('draws one entry through its private row, with the slots its key names', () => {
+        const forward = {
+            icon: () => null,
+            action: ({ item }: { item: TimelineItem }) => `did ${item.text}`,
+            body: () => 'never drawn',
+        };
+        const wrapper = mount(TimelineRow, {
+            props: {
+                item: items[0]!,
+                density: 'comfortable',
+                grouped: false,
+                slotKey: 'a',
+                forward,
+            },
+        });
+        mounted.push(wrapper);
+        expect(wrapper.get('[data-slot="timeline-action"]').text()).toBe(
+            'did commented on Job #1042',
+        );
+        expect(wrapper.find('[data-slot="timeline-body"]').exists()).toBe(false);
     });
 
     describe('re-rendering', () => {

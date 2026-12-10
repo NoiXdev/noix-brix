@@ -1,24 +1,13 @@
 <script setup lang="ts">
 import { formatLabel, timelineDayHeading, timelineDays } from '@noix-dev/brix-core';
-import {
-    computed,
-    defineComponent,
-    h,
-    nextTick,
-    type PropType,
-    ref,
-    useAttrs,
-    useId,
-    useSlots,
-    watch,
-} from 'vue';
+import { computed, nextTick, ref, useAttrs, useId, useSlots, watch } from 'vue';
 import { useUiLabels } from '../../labels';
 import { type ClassValue, cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { Button } from '../button';
 import { EmptyState, Skeleton, SkeletonGroup } from '../empty-state';
 import { ClockIcon } from '../icon';
-import TimelineEntry from './TimelineEntry.vue';
+import TimelineRow, { type TimelineForward } from './TimelineRow.vue';
 import {
     TIMELINE_DAY,
     TIMELINE_ENTRY,
@@ -247,52 +236,11 @@ watch(
 
 /** Which of the three entry slots the caller passes; a change draws every entry again. */
 const slotKey = () => `${slots.icon ? 'i' : ''}${slots.action ? 'a' : ''}${slots.body ? 'b' : ''}`;
-type EntryScope = { item: TimelineItem };
-const forward = {
-    icon: (scope: EntryScope) => slots.icon?.(scope),
-    action: (scope: EntryScope) => slots.action?.(scope),
-    body: (scope: EntryScope) => slots.body?.(scope),
+const forward: TimelineForward = {
+    icon: (scope) => slots.icon?.(scope),
+    action: (scope) => slots.action?.(scope),
+    body: (scope) => slots.body?.(scope),
 };
-
-/**
- * One entry, drawn again only when its props change. Forwarding the slots in the template makes
- * them dynamic, which draws every entry again on any render of the timeline; here the slots are
- * functions that read the timeline's slots when called, so only a change of `slotKey` asks for a
- * new render.
- */
-const TimelineRow = defineComponent({
-    props: {
-        item: { type: Object as PropType<TimelineItem>, required: true },
-        density: { type: String as PropType<TimelineDensity>, required: true },
-        timeZone: { type: String, default: undefined },
-        locale: { type: String, default: undefined },
-        now: {
-            type: [Date, Number, String] as PropType<Date | number | string>,
-            default: undefined,
-        },
-        grouped: { type: Boolean, required: true },
-        slotKey: { type: String, required: true },
-    },
-    setup(row) {
-        return () =>
-            h(
-                TimelineEntry,
-                {
-                    item: row.item,
-                    density: row.density,
-                    timeZone: row.timeZone,
-                    locale: row.locale,
-                    now: row.now,
-                    grouped: row.grouped,
-                },
-                {
-                    ...(slots.icon ? { icon: forward.icon } : {}),
-                    ...(slots.action ? { action: forward.action } : {}),
-                    ...(slots.body ? { body: forward.body } : {}),
-                },
-            );
-    },
-});
 </script>
 
 <template>
@@ -361,6 +309,7 @@ const TimelineRow = defineComponent({
                         :now="props.now"
                         :grouped="day.heading !== null"
                         :slot-key="slotKey()"
+                        :forward="forward"
                     />
                 </li>
             </ol>
