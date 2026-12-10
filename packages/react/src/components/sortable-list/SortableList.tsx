@@ -2,6 +2,7 @@ import {
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
+    dragCopyOf,
     formatLabel,
     isHeldCarryKey,
     moveItem,
@@ -63,6 +64,8 @@ export type SortableListProps<T extends SortableItem> = Omit<
 
 /** Appended to a line that is the same as the last one, so the live region still changes. */
 const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+/** How long the pointer rests on one target before a pointer drag says it. */
+const POINTER_REST_MS = 300;
 
 /**
  * The item being carried, its label and where it started, and where it is now, told by its
@@ -103,9 +106,12 @@ const idOf = (item: SortableItem) => item.id;
  * after 4px of travel, a finger after a 250 ms press held still, so the list still scrolls under
  * a finger. The row stays where it was as a ghost at 40%, a copy drawn as the lifted row follows
  * the pointer, and a 2px drop line marks where it lands; the drop lands there, nothing passes a
- * fixed item, and the nearest scroller scrolls near its edge. The drag is the same carry as the
+ * fixed item, and the nearest scroller scrolls near its edge. The copy is a picture of the row,
+ * cloned once when the drag begins without its ids and names: `renderItem` is not called for it,
+ * and a canvas or a video in the row is not pictured. The drag is the same carry as the
  * keyboard's: it is said in the same words, drops in the same `onReorder`, and puts the focus on
- * the handle the same way. Escape, a release out of reach and the drag being cut off (the pointer
+ * the handle the same way; a place is said once the pointer has rested on it for 300 ms, the
+ * pick-up, the drop and a cancel at once. Escape, a release out of reach and the drag being cut off (the pointer
  * cancelled, the window left) put the item back; Escape is consumed, so a surrounding dialog or
  * popover panel stays open and the next Escape is theirs. A press on the handle that does not
  * move is a press, as it was; the click a drop's release fires is swallowed.
@@ -132,6 +138,7 @@ export function SortableList<T extends SortableItem>({
     const root = useRef<HTMLDivElement | null>(null);
     const list = useRef<HTMLUListElement | null>(null);
     const copy = useRef<HTMLLIElement | null>(null);
+    const copyHost = useRef<HTMLDivElement | null>(null);
     /** The pointer drag, for the calls made before it is declared below. */
     const dragRef = useRef<FamilyPointerDrag | null>(null);
     const [carryState, setCarryState] = useState<Carry | null>(null);
@@ -165,9 +172,25 @@ export function SortableList<T extends SortableItem>({
     /** Where the last carried item the caller removed was, for the focus that went with it. */
     const [removedAt, setRemovedAt] = useState<CarryPlace | null>(null);
 
+    const restTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const stopRest = () => {
+        clearTimeout(restTimer.current);
+        restTimer.current = undefined;
+    };
     /** Writes a line to the live region; the same line twice is still a change, so it is read again. */
     const say = (text: string) =>
         setAnnouncement((previous) => (previous === text ? `${text}${NO_BREAK_SPACE}` : text));
+    /**
+     * Says a pointer drag's target once the pointer has rested on it, not on every row it crosses;
+     * a drop, a cancel or a new carry stops it, and a drag that ended meanwhile says nothing.
+     */
+    const sayAtRest = (text: string) => {
+        stopRest();
+        restTimer.current = setTimeout(() => {
+            if (carryRef.current?.by === 'pointer') say(text);
+        }, POINTER_REST_MS);
+    };
+    useEffect(() => stopRest, []);
 
     // The carried item leaving the caller's items ends the carry, and says so.
     if (carryState !== null && carriedItem === undefined) {
@@ -255,6 +278,7 @@ export function SortableList<T extends SortableItem>({
     };
 
     const lift = (item: T, index: number, by: Carry['by'] = 'key', place?: CarryPlace) => {
+        stopRest();
         const home = carryPlaceOf(items, index, idOf);
         setCarry({ id: item.id, label: item.label, from: index, place: place ?? home, home, by });
         say(
@@ -267,6 +291,7 @@ export function SortableList<T extends SortableItem>({
     };
 
     const drop = (current: Carry, focus: boolean) => {
+        stopRest();
         setCarry(null);
         // The order the carry drops, from the caller's current items.
         const item = items.find((entry) => entry.id === current.id);
@@ -293,6 +318,7 @@ export function SortableList<T extends SortableItem>({
     };
 
     function cancel(current: Carry, focus: boolean): void {
+        stopRest();
         setCarry(null);
         // A pointer drag ends with it; the engine's own outcome then finds no carry to end.
         if (current.by === 'pointer') dragRef.current?.cancel();
@@ -412,7 +438,7 @@ export function SortableList<T extends SortableItem>({
     /** The carried item's place follows the drop line, said as the keys say a move. */
     const followPointer = (current: Carry, target: DragTarget) => {
         setCarry({ ...current, place: placeOf(current.id, target) });
-        say(
+        sayAtRest(
             formatLabel(labels.sortableListMoved, {
                 position: target.index + 1,
                 count: items.length,
@@ -507,8 +533,10 @@ export function SortableList<T extends SortableItem>({
         else if (place.before !== null) dropLine = { id: place.before, edge: 'before' };
     }
     // The copy under the pointer: the row's rect at the press, moved by the pointer's travel.
-    const { origin, translate } = drag.state;
+    // It follows every state the engine publishes, a re-measure after a scroll included.
+    const dragState = drag.state;
     useLayoutEffect(() => {
+        const { origin, translate } = dragState;
         const element = copy.current;
         const anchor = list.current;
         if (element === null || anchor === null || origin === null) return;
@@ -516,7 +544,16 @@ export function SortableList<T extends SortableItem>({
         element.style.left = `${origin.left - box.left + translate.x}px`;
         element.style.top = `${origin.top - box.top + translate.y}px`;
         element.style.width = `${origin.width}px`;
-    }, [origin, translate, pointerDragging]);
+        element.style.height = `${origin.height}px`;
+    }, [dragState, pointerDragging]);
+    // The copy's content: a picture of the dragged row's, cloned once when the copy appears
+    // (core's `dragCopyOf`), never `renderItem` called a second time.
+    const copiedId = pointerDragging ? (carry?.id ?? null) : null;
+    useLayoutEffect(() => {
+        const host = copyHost.current;
+        const source = copiedId === null ? null : rowOf(copiedId)?.querySelector(':scope > div');
+        if (host !== null && source != null) host.replaceChildren(...dragCopyOf(source).childNodes);
+    }, [copiedId]);
 
     return (
         <div
@@ -649,14 +686,7 @@ export function SortableList<T extends SortableItem>({
                         <span className={SORTABLE_FIXED}>
                             <GripVerticalIcon />
                         </span>
-                        <div className={SORTABLE_CONTENT}>
-                            {renderItem
-                                ? renderItem(carriedItem, {
-                                      index: items.indexOf(carriedItem),
-                                      lifted: true,
-                                  })
-                                : carriedItem.label}
-                        </div>
+                        <div ref={copyHost} className={SORTABLE_CONTENT} />
                     </li>
                 ) : null}
             </ul>

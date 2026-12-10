@@ -3,6 +3,7 @@ import {
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
+    dragCopyOf,
     formatLabel,
     isHeldCarryKey,
     moveItem,
@@ -60,9 +61,12 @@ import {
  * after 4px of travel, a finger after a 250 ms press held still, so the list still scrolls under
  * a finger. The row stays where it was as a ghost at 40%, a copy drawn as the lifted row follows
  * the pointer, and a 2px drop line marks where it lands; the drop lands there, nothing passes a
- * fixed item, and the nearest scroller scrolls near its edge. The drag is the same carry as the
+ * fixed item, and the nearest scroller scrolls near its edge. The copy is a picture of the row,
+ * cloned once when the drag begins without its ids and names: the `item` slot is not rendered a
+ * second time, and a canvas or a video in it is not pictured. The drag is the same carry as the
  * keyboard's: it is said in the same words, drops in the same `reorder`, and puts the focus on the
- * handle the same way. Escape, a release out of reach and the drag being cut off (the pointer
+ * handle the same way; a place is said once the pointer has rested on it for 300 ms, the pick-up,
+ * the drop and a cancel at once. Escape, a release out of reach and the drag being cut off (the pointer
  * cancelled, the window left) put the item back; Escape is consumed, so a surrounding dialog or
  * popover panel stays open and the next Escape is theirs. A press on the handle that does not
  * move is a press, as it was; the click a drop's release fires is swallowed.
@@ -150,7 +154,21 @@ const NO_BREAK_SPACE = String.fromCharCode(0xa0);
 const announcement = ref('');
 /** Writes a line to the live region; the same line twice is still a change, so it is read again. */
 function say(text: string): void {
+    stopRest();
     announcement.value = announcement.value === text ? `${text}${NO_BREAK_SPACE}` : text;
+}
+
+/** How long the pointer rests on one target before a pointer drag says it. */
+const POINTER_REST_MS = 300;
+let restTimer: ReturnType<typeof setTimeout> | undefined;
+/** Says a pointer drag's target once the pointer has rested on it, not on every row it crosses. */
+function sayAtRest(text: string): void {
+    stopRest();
+    restTimer = setTimeout(() => say(text), POINTER_REST_MS);
+}
+function stopRest(): void {
+    clearTimeout(restTimer);
+    restTimer = undefined;
 }
 
 // The carried item leaving the caller's items ends the carry, and says so.
@@ -396,7 +414,10 @@ watch(
     () => carry.value?.by === 'key',
     (carrying) => (carrying ? guard.arm() : guard.disarm()),
 );
-onBeforeUnmount(() => guard.dispose());
+onBeforeUnmount(() => {
+    guard.dispose();
+    stopRest();
+});
 
 /** Whether two targets name the same place. */
 const sameTarget = (a: DragTarget | null, b: DragTarget | null) =>
@@ -419,7 +440,7 @@ function followPointer(id: string, target: DragTarget): void {
     if (current?.by !== 'pointer' || current.id !== id) return;
     const others = props.items.filter((item) => item.id !== id);
     carry.value = { ...current, place: carryPlaceOfTarget(others, target, idOf) };
-    say(
+    sayAtRest(
         formatLabel(labels.value.sortableListMoved, {
             position: target.index + 1,
             count: props.items.length,
@@ -516,8 +537,24 @@ const copyStyle = computed(() => {
         left: `${origin.left - box.left + translate.x}px`,
         top: `${origin.top - box.top + translate.y}px`,
         width: `${origin.width}px`,
+        height: `${origin.height}px`,
     };
 });
+
+/**
+ * The copy's content: a picture of the dragged row's, cloned once when the copy appears (core's
+ * `dragCopyOf`), never the `item` slot rendered a second time.
+ */
+const copyHost = ref<HTMLElement | null>(null);
+watch(
+    copyHost,
+    (host) => {
+        const id = carry.value?.id;
+        const source = id === undefined ? undefined : rowOf(id)?.querySelector(':scope > div');
+        if (host !== null && source != null) host.replaceChildren(...dragCopyOf(source).childNodes);
+    },
+    { flush: 'post' },
+);
 
 function rowClass(item: T, index: number): string {
     const carried = carry.value?.id === item.id;
@@ -630,15 +667,7 @@ function rowClass(item: T, index: number): string {
                 :style="copyStyle"
             >
                 <span :class="SORTABLE_FIXED"><GripVerticalIcon /></span>
-                <div :class="SORTABLE_CONTENT">
-                    <slot
-                        name="item"
-                        :item="carried"
-                        :index="props.items.indexOf(carried)"
-                        :lifted="true"
-                        >{{ carried.label }}</slot
-                    >
-                </div>
+                <div ref="copyHost" :class="SORTABLE_CONTENT" />
             </li>
         </ul>
         <span :id="`${uid}-instructions`" class="sr-only">{{

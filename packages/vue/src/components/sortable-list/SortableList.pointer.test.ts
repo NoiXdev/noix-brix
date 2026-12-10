@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { defineComponent, h, ref, type PropType } from 'vue';
+import { defineComponent, h, nextTick, onMounted, ref, type PropType } from 'vue';
 import Dialog from '../dialog/Dialog.vue';
 import SortableList from './SortableList.vue';
 import type { SortableItem } from './sortableItem';
@@ -199,6 +199,8 @@ describe('SortableList by pointer', () => {
         expect(document.activeElement).toBe(handle('Lube chain'));
         // The rows do not move while a pointer drags.
         expect(order()).toEqual(['frame', 'wheels', 'lube', 'brakes', 'ride']);
+        // A place is said once the pointer has rested on it.
+        await wait(320);
         expect(liveText()).toBe('Position 4 of 5.');
         expect(document.querySelector('[data-slot="sortable-list-hint"]')).toBeNull();
         await releaseAt(10, 250);
@@ -421,6 +423,242 @@ describe('SortableList by pointer', () => {
         document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
         await releaseAt(10, 250);
         expect(reordered).toEqual([]);
+        await wait();
+        escape();
+        await flushPromises();
+        await wait(20);
+        expect(open.value).toBe(false);
+    });
+});
+
+describe('SortableList by pointer: the copy is a picture, not a second render', () => {
+    let mounts = 0;
+    /** A row a caller renders: a field with an id and a name, and a radio of one group. */
+    const Probe = defineComponent({
+        props: { id: { type: String, required: true } },
+        setup(props) {
+            onMounted(() => (mounts += 1));
+            return () =>
+                h('span', [
+                    h('label', { for: `part-${props.id}` }, 'Part'),
+                    h('input', { id: `part-${props.id}`, name: `part-${props.id}` }),
+                    h('input', { type: 'radio', name: 'main', value: props.id }),
+                ]);
+        },
+    });
+
+    async function makeProbed() {
+        mounts = 0;
+        reordered.length = 0;
+        layOut();
+        const items = ref(STEPS.slice());
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        SortableList,
+                        {
+                            items: items.value,
+                            label: 'Repair checklist',
+                            onReorder: (next: SortableItem[]) => {
+                                reordered.push(next);
+                                items.value = next;
+                            },
+                        },
+                        { item: ({ item }: { item: SortableItem }) => h(Probe, { id: item.id }) },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        return wrapper;
+    }
+
+    const duplicates = (attribute: string) => {
+        const values = [...document.querySelectorAll(`[${attribute}]`)].map((element) =>
+            element.getAttribute(attribute),
+        );
+        return values.filter((value, index) => values.indexOf(value) !== index);
+    };
+
+    it('mounts the caller’s content once per row through a drag start, its moves and the drop', async () => {
+        await makeProbed();
+        expect(mounts).toBe(5);
+        await pressAt(handle('Lube chain'), 10, 200);
+        await moveTo(10, 250);
+        await moveTo(10, 290);
+        expect(copy()).not.toBeNull();
+        expect(mounts).toBe(5);
+        await releaseAt(10, 290);
+        expect(mounts).toBe(5);
+    });
+
+    it('puts no id and no name in the document twice while it drags', async () => {
+        await makeProbed();
+        const named = document.querySelectorAll('[name]').length;
+        await pressAt(handle('Lube chain'), 10, 200);
+        await moveTo(10, 250);
+        expect(copy()?.textContent).toContain('Part');
+        expect(copy()?.querySelectorAll('input')).toHaveLength(2);
+        expect(duplicates('id')).toEqual([]);
+        expect(document.querySelectorAll('[name]')).toHaveLength(named);
+        expect(copy()?.querySelector('[id], [name], [for]')).toBeNull();
+        await releaseAt(10, 250);
+    });
+
+    it('keeps a checked radio of the source checked through the drag and the drop, and draws it so', async () => {
+        await makeProbed();
+        const radio = () => row('lube').querySelector<HTMLInputElement>('[type="radio"]')!;
+        radio().checked = true;
+        await pressAt(handle('Lube chain'), 10, 200);
+        await moveTo(10, 250);
+        expect(copy()?.querySelector<HTMLInputElement>('[type="radio"]')?.checked).toBe(true);
+        expect(radio().checked).toBe(true);
+        await releaseAt(10, 250);
+        await wait();
+        expect(order()).toEqual(['frame', 'wheels', 'brakes', 'lube', 'ride']);
+        expect(radio().checked).toBe(true);
+    });
+
+    it('is as tall as the row it pictures', async () => {
+        await make();
+        await pressAt(handle('Lube chain'), 10, 200);
+        await moveTo(10, 250);
+        expect(copy()?.style.height).toBe('40px');
+        expect(copy()?.textContent).toContain('Lube chain');
+    });
+});
+
+describe('SortableList by pointer: what it says while the pointer travels', () => {
+    // Faked once the list is mounted: mounting waits on a real timer.
+    const fake = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    afterEach(() => vi.useRealTimers());
+    const rest = async (ms: number) => {
+        vi.advanceTimersByTime(ms);
+        await nextTick();
+    };
+    const PICKED = 'Lube chain picked up, position 3 of 5.';
+
+    it('says a target once the pointer has rested on it for 300 ms, and not on the way', async () => {
+        await make();
+        fake();
+        await pressAt(handle('Lube chain'), 10, 200);
+        // The first dragging move is already past a neighbour: the pick-up is still said.
+        await moveTo(10, 250);
+        expect(liveText()).toBe(PICKED);
+        await rest(299);
+        expect(liveText()).toBe(PICKED);
+        await moveTo(10, 290);
+        await rest(299);
+        expect(liveText()).toBe(PICKED);
+        await rest(1);
+        expect(liveText()).toBe('Position 5 of 5.');
+    });
+
+    it('says the drop at once, and no target after it', async () => {
+        await make();
+        fake();
+        await pressAt(handle('Lube chain'), 10, 200);
+        await moveTo(10, 250);
+        await releaseAt(10, 250);
+        expect(liveText()).toBe('Lube chain dropped at position 4 of 5.');
+        await rest(400);
+        expect(liveText()).toBe('Lube chain dropped at position 4 of 5.');
+    });
+
+    it('says a cancel at once, and no target after it', async () => {
+        await make();
+        fake();
+        await pressAt(handle('Lube chain'), 10, 200);
+        await moveTo(10, 250);
+        window.dispatchEvent(pointer('pointercancel', 10, 250));
+        await flushPromises();
+        expect(liveText()).toBe('Cancelled. Lube chain is back at position 3 of 5.');
+        await rest(400);
+        expect(liveText()).toBe('Cancelled. Lube chain is back at position 3 of 5.');
+    });
+
+    it('leaves no timer behind when it unmounts mid-drag', async () => {
+        const wrapper = await make();
+        fake();
+        await pressAt(handle('Lube chain'), 10, 200);
+        await moveTo(10, 250);
+        const pending = vi.getTimerCount();
+        mounted.splice(mounted.indexOf(wrapper), 1);
+        wrapper.unmount();
+        // The place it would have said goes with it; what is left is not the list's.
+        expect(vi.getTimerCount()).toBe(pending - 1);
+    });
+
+    it('says every step of a keyboard carry at once, as before', async () => {
+        await make();
+        fake();
+        handle('Lube chain').focus();
+        const key = (k: string) =>
+            document.activeElement!.dispatchEvent(
+                new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }),
+            );
+        key(' ');
+        await nextTick();
+        key('ArrowDown');
+        await nextTick();
+        expect(liveText()).toBe('Position 4 of 5.');
+        key(' ');
+        await nextTick();
+    });
+});
+
+describe('SortableList by pointer: Escape on a press that is not a drag yet, in a dialog', () => {
+    it('keeps the dialog open through the held key, lifts nothing, and a fresh Escape closes it', async () => {
+        layOut();
+        const open = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        Dialog,
+                        {
+                            open: open.value,
+                            title: 'Checklist',
+                            description: 'Put the steps in order.',
+                            'onUpdate:open': (value: boolean) => (open.value = value),
+                        },
+                        () => h(Host),
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await flushPromises();
+        await wait(20);
+        const escape = (repeat = false) =>
+            (document.activeElement ?? document.body).dispatchEvent(
+                new KeyboardEvent('keydown', {
+                    key: 'Escape',
+                    repeat,
+                    bubbles: true,
+                    cancelable: true,
+                }),
+            );
+        await pressAt(handle('Lube chain'), 10, 200);
+        escape();
+        await flushPromises();
+        await wait(20);
+        expect(open.value).toBe(true);
+        expect(liveText()).toBe('');
+        escape(true);
+        escape(true);
+        await flushPromises();
+        await wait(20);
+        expect(open.value).toBe(true);
+        // The release and its click: the press ended, so nothing is picked up.
+        window.dispatchEvent(pointer('pointerup', 10, 200));
+        handle('Lube chain').click();
+        await flushPromises();
+        expect(handle('Lube chain').getAttribute('aria-pressed')).toBe('false');
+        expect(liveText()).toBe('');
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
         await wait();
         escape();
         await flushPromises();

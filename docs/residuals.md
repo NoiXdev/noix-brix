@@ -3898,11 +3898,22 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 - **The dragged row's DOM node is never moved during a drag** (the rows stay in the caller's
   order and only a line moves), as ADR 0028's recipe asks; a parent that reorders the items under
   a drag does move it, which may drop the pointer capture in a browser. Not seen in a browser.
-- **Every new place under the pointer is announced**, in the keys' words ("Position N of M."),
-  so a quick drag across many rows queues one line per row in a polite region. Not heard with a
-  real screen reader.
-- **An Escape while a press is held but not yet a drag is consumed silently** by the engine: the
-  press ends, nothing was picked up, and nothing is said.
+- **A place under the pointer is announced once the pointer has rested on it for 300 ms**, in the
+  keys' words ("Position N of M."); the pick-up, the drop and a cancel are said at once, so a
+  quick drag across many rows says its pick-up and its last place, not one line per row. A
+  keyboard carry still says every step. Not heard with a real screen reader.
+- **An Escape while a press is held but not yet a drag is consumed** by the engine: the press
+  ends, nothing was picked up, nothing is said, the release clicks nothing, and the key's held
+  repeats are hidden until its keyup, so a held Escape does not close a dialog around the list.
+  Pinned in a real `Dialog` in both packages; not tried in a browser.
+- **The copy under the pointer is a picture, not a second render** (core's `dragCopyOf`): a clone
+  of the row's content taken once when the drag begins, with every id, name and id reference
+  taken off and the typed values and choices set from the source, so the slot is mounted once.
+  A canvas or a video in a row is copied empty, and a control's state that lives outside its DOM
+  (a combobox's open list) is drawn as its DOM was at the drag's start. Seen in jsdom only.
+- **The pick-up line could be lost to the first move's line in the same tick** (review F10):
+  with the rest above, the move is said 300 ms later and the pick-up line survives; parked as
+  the review asked, since nothing was heard with a real screen reader.
 - **The focus is put back after every move.** A keyed re-render moves the row's DOM node, which
   drops the focus in a browser; the list focuses the handle (or the move button) again after the
   render. A screen reader may therefore read the handle's name again beside the live region. Not
