@@ -48,6 +48,12 @@ import type { Notification, NotificationFilter } from './notifications';
  *   is only shown when loading or empty and is visually hidden otherwise.
  * - **`cap` has no default.** The two sources chose different caps, which is why it is a prop;
  *   without it the count reads in full, and with it an unread count above `cap` reads `cap+`.
+ * - **The foot line says how many more are unread.** When `unreadCount` is larger than the
+ *   unread rows listed, the panel ends with "Showing the latest 8 of 30 unread."
+ *   (`notificationsShowing`), not live, and the `see-all` content after it, such as a link to every
+ *   notification. Without `unreadCount` there is no foot.
+ * - **The panel fits a phone.** Below the `sm` breakpoint it is the viewport less 8px a side and
+ *   no taller than the room the engine reports, on every bell (owner decision O15).
  * - **The row slot is how a row gets its content.** `Notification` carries only `id` and
  *   `readAt`, so the family has nothing of its own to show: without the slot a row draws nothing
  *   visible, and development warns.
@@ -150,6 +156,8 @@ defineSlots<{
     bell?: () => unknown;
     /** The mark-one-read glyph. Defaults to the package's own tick. */
     check?: () => unknown;
+    /** After the foot line's sentence: a way to every notification, such as a "See all" link. */
+    'see-all'?: () => unknown;
 }>();
 
 const labels = useUiLabels();
@@ -219,6 +227,19 @@ const statusText = computed(() => {
     return formatLabel(labels.value.notificationsCount, { count: props.items.length });
 });
 
+/**
+ * The foot line, when the application's `unreadCount` is larger than the unread rows listed: the
+ * panel then says how many of how many it shows. Not live: it is read with the panel.
+ */
+const footParts = computed<string[]>(() => {
+    const given = props.unreadCount;
+    if (given === undefined || given === null || state.value === 'loading') return [];
+    const listed = props.items.filter((item) => item.readAt === null).length;
+    return unread.value > listed
+        ? [formatLabel(labels.value.notificationsShowing, { shown: listed, total: unread.value })]
+        : [];
+});
+
 // By position, never by the consumer's id: an id may hold whitespace, which would split an
 // `aria-describedby` token list, and two ids can differ only by it.
 const openId = (index: number): string => `${uid}-open-${index}`;
@@ -247,7 +268,11 @@ function openRow(item: Notification): void {
 </script>
 
 <template>
-    <PopoverPanel v-model:open="open" align="end" class="w-96 p-0">
+    <PopoverPanel
+        v-model:open="open"
+        align="end"
+        class="w-96 p-0 max-sm:w-[calc(100vw-16px)] max-sm:max-h-(--reka-popover-content-available-height)"
+    >
         <template #trigger>
             <button
                 type="button"
@@ -365,6 +390,15 @@ function openRow(item: Notification): void {
                     </button>
                 </li>
             </ul>
+            <p
+                v-for="sentence in footParts"
+                :key="sentence"
+                data-testid="notification-foot"
+                class="border-border text-muted-foreground border-t px-3 py-2.5 text-center text-[12.5px]"
+            >
+                {{ sentence
+                }}<span v-if="slots['see-all']" class="ms-1"><slot name="see-all" /></span>
+            </p>
         </template>
     </PopoverPanel>
 </template>

@@ -65,6 +65,8 @@ export interface UiLabels {
     notificationsLoading: string;
     /** Announced when loading ends and there are rows; `{count}` is the number of rows. */
     notificationsCount: string;
+    /** The notification panel's foot line when more are unread than it lists: `{shown}` and `{total}`. */
+    notificationsShowing: string;
     /** The result window's visually hidden dialog title. */
     resultWindowName: string;
     /** The result window's search field accessible name. */
@@ -1078,6 +1080,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     notificationsEmpty: 'No notifications',
     notificationsLoading: 'Loading notifications',
     notificationsCount: 'Notifications: {count}',
+    notificationsShowing: 'Showing the latest {shown} of {total} unread.',
     resultWindowName: 'Search and jump to',
     resultWindowField: 'Search',
     resultWindowPlaceholder: 'Type to search',

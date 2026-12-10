@@ -37,6 +37,17 @@ describe('the notification list page', () => {
         expect(trigger.getAttribute('aria-label')).toContain('42');
     });
 
+    it('ends the thirty-unread panel with the foot line and See all', async () => {
+        // Reddened by: dropping `unreadCount={30}` or `seeAll` from the block.
+        render(<NotificationListView />);
+        await settle();
+        fireEvent.click(byTestid('notifications-foot')!.querySelector('button')!);
+        await settle();
+        const foot = byTestid('notification-foot')!;
+        expect(foot.textContent).toContain('Showing the latest 8 of 30 unread.');
+        expect(foot.querySelector('a')!.textContent).toBe('See all');
+    });
+
     it('renders its sections', () => {
         const { container } = render(<NotificationListView />);
         const text = container.textContent ?? '';

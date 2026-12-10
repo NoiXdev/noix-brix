@@ -177,6 +177,11 @@
             "name": "check",
             "props": "",
             "description": "The mark-one-read glyph. Defaults to the package's own tick."
+          },
+          {
+            "name": "see-all",
+            "props": "",
+            "description": "After the foot line's sentence: a way to every notification, such as a \"See all\" link."
           }
         ],
         "exposed": []
@@ -383,6 +388,15 @@
             "required": false,
             "default": null,
             "description": "The mark-one-read glyph. Falls back as `bell` does.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "seeAll",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "After the foot line's sentence: a way to every notification, such as a \"See all\" link.",
             "kind": "render",
             "source": "brix"
           }

@@ -268,6 +268,7 @@
   "notificationsEmpty": "Keine Benachrichtigungen",
   "notificationsLoading": "Benachrichtigungen werden geladen",
   "notificationsCount": "Benachrichtigungen: {count}",
+  "notificationsShowing": "Die neuesten {shown} von {total} ungelesenen.",
   "resultWindowName": "Suchen und springen zu",
   "resultWindowField": "Suche",
   "resultWindowPlaceholder": "Suchbegriff eingeben",

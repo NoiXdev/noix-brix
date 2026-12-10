@@ -610,12 +610,12 @@
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 1005,
-    "roles": 25,
+    "lines": 1120,
+    "roles": 27,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "page-header": {
     "composes": {},

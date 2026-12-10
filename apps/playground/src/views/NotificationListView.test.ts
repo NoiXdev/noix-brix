@@ -27,6 +27,18 @@ describe('the notification list page', () => {
         expect(trigger.attributes('aria-label')).toContain('42');
     });
 
+    it('ends the thirty-unread panel with the foot line and See all', async () => {
+        // Reddened by: dropping `:unread-count="30"` or the `see-all` slot from the block.
+        const page = mount(NotificationListView, { attachTo: document.body });
+        await flushPromises();
+        await page.get('[data-testid="notifications-foot"] button').trigger('click');
+        await flushPromises();
+        const foot = document.querySelector('[data-testid="notification-foot"]')!;
+        expect(foot.textContent).toContain('Showing the latest 8 of 30 unread.');
+        expect(foot.querySelector('a')!.textContent).toBe('See all');
+        page.unmount();
+    });
+
     it('declares the three open states the contrast walk drives', async () => {
         const page = mount(NotificationListView, { attachTo: document.body });
         await flushPromises();

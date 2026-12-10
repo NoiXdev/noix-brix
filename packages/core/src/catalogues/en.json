@@ -268,6 +268,7 @@
   "notificationsEmpty": "No notifications",
   "notificationsLoading": "Loading notifications",
   "notificationsCount": "Notifications: {count}",
+  "notificationsShowing": "Showing the latest {shown} of {total} unread.",
   "resultWindowName": "Search and jump to",
   "resultWindowField": "Search",
   "resultWindowPlaceholder": "Type to search",

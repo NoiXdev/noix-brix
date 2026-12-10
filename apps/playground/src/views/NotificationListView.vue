@@ -22,6 +22,18 @@ const seed = (): Entry[] => [
     },
 ];
 
+/** Eight unread rows of thirty, for the foot line. */
+const latest: (Notification & { title: string })[] = [
+    { id: 'latest-0', title: 'Job #1042 is ready for pick-up', readAt: null },
+    { id: 'latest-1', title: 'Mara Linden replied to the quote', readAt: null },
+    { id: 'latest-2', title: 'Chain, 11-speed is below its reorder level', readAt: null },
+    { id: 'latest-3', title: 'Job #1039 is waiting for parts', readAt: null },
+    { id: 'latest-4', title: 'Tobias Wren booked a service for Friday', readAt: null },
+    { id: 'latest-5', title: 'Inner tubes, 28-inch arrived', readAt: null },
+    { id: 'latest-6', title: 'Job #1037 was paid', readAt: null },
+    { id: 'latest-7', title: 'Quote 318 expires tomorrow', readAt: null },
+];
+
 const entries = ref<Entry[]>(seed());
 const filter = ref('unread');
 const log = ref('nothing yet');
@@ -202,6 +214,32 @@ const openStates: OpenState[] = [
                         :cap="9"
                     >
                         <template #row="{ item }">{{ item.id }}</template>
+                    </NotificationList>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="The latest eight of thirty unread"
+                note="The server says 30 are unread and the page lists the eight latest. The panel
+                      ends with a foot line that says so, and the page's See all link after it.
+                      Below the small breakpoint the panel is the screen's width less 8px a side."
+            >
+                <div data-testid="notifications-foot">
+                    <NotificationList
+                        :items="latest"
+                        :filters="[]"
+                        active-filter="all"
+                        :unread-count="30"
+                    >
+                        <template #row="{ item }">{{
+                            (item as (typeof latest)[number]).title
+                        }}</template>
+                        <template #see-all
+                            ><a
+                                href="/notification-list"
+                                class="text-primary-on-wash font-medium underline-offset-2 hover:underline"
+                                >See all</a
+                            ></template
+                        >
                     </NotificationList>
                 </div>
             </DemoBlock>
