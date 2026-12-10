@@ -6,8 +6,10 @@
  *
  * Getters, not reactive state: a component reads `status` and `retryAt` inside a `subscribe`
  * listener, as the update check is read. `retryAt` is a time on the store's clock (`now`,
- * `Date.now` by default), so a countdown is the caller's: `Math.ceil((retryAt - now()) / 1000)`
- * on a timer of its own, printed with the `blockingRetryIn` label. The countdown is never live.
+ * `Date.now` by default), so a countdown is the caller's:
+ * `Math.max(0, Math.ceil((retryAt - now()) / 1000))` on a timer of its own (a hidden tab's timer
+ * fires late, and the figure must not go below 0), printed with the `blockingRetryIn` label. The
+ * countdown is never live.
  */
 
 export type ReachabilityStatus = 'online' | 'offline' | 'checking';
@@ -15,13 +17,21 @@ export type ReachabilityStatus = 'online' | 'offline' | 'checking';
 export interface ReachabilityOptions {
     /**
      * Asks the server whether it can be reached. Resolving `true` is recovery; `false`, a
-     * rejection or a throw are a failed probe. Never called twice at once.
+     * rejection or a throw are a failed probe. Never called twice at once. It is handed a signal
+     * that aborts when the probe runs out of time (`probeTimeoutMs`) or the store stops: pass it
+     * to `fetch`, so a request that will never be read is cancelled.
      */
-    probe: () => Promise<boolean>;
-    /** The first wait after `lost()`, and the wait again after a recovery; 3000 ms. */
+    probe: (signal: AbortSignal) => Promise<boolean>;
+    /** The first wait after `lost()`, and the wait again after a recovery; 3000 ms, at least 100. */
     minDelayMs?: number;
     /** The longest wait between two probes, which the doubling stops at; 30000 ms. */
     maxDelayMs?: number;
+    /**
+     * How long a probe may take before it counts as failed; 10000 ms. A request on a half-open
+     * connection or behind a captive portal can hang for minutes, and a store that waited for it
+     * would stay `checking` with nothing scheduled. An answer after the limit is ignored.
+     */
+    probeTimeoutMs?: number;
     /** Called once when a probe answers `true` after the connection was lost. */
     onRecover?: () => void;
     /** The clock `retryAt` is read on; `Date.now`. */
@@ -37,14 +47,30 @@ export interface Reachability {
     lost(): void;
     /** Probe now, cancelling the scheduled one. Nothing while online or while a probe runs. */
     retry(): void;
-    /** Cancel the scheduled probe for good; a probe in flight changes nothing when it answers. */
+    /**
+     * Pause: cancel the scheduled probe and abort one in flight, whose answer is then ignored. A
+     * check that was running settles to `offline`. Nothing is ended for good: `lost()` and
+     * `retry()` still act, and `start()` schedules the probe again.
+     */
     stop(): void;
+    /**
+     * Resume after `stop()`: while `offline` with nothing scheduled, schedule the probe after the
+     * wait the store had reached. Nothing in any other state, so calling it on mount is safe.
+     */
+    start(): void;
     /** Be told after every change of `status` or `retryAt`. Returns the unsubscribe. */
     subscribe(listener: () => void): () => void;
 }
 
 const MIN_DELAY_MS = 3000;
 const MAX_DELAY_MS = 30_000;
+const PROBE_TIMEOUT_MS = 10_000;
+/** The shortest wait the store keeps, so a probe that fails at once cannot spin. */
+const DELAY_FLOOR_MS = 100;
+
+/** A finite, positive figure, or the default. */
+const figure = (value: number | undefined, fallback: number) =>
+    value !== undefined && Number.isFinite(value) ? value : fallback;
 
 /**
  * A reachability store. `lost()` from `online` moves to `offline` and schedules a probe after
@@ -52,19 +78,29 @@ const MAX_DELAY_MS = 30_000;
  * default); `retry()` probes at once, and a failed retry doubles the wait as a scheduled probe
  * does. A probe that answers `true` moves to `online`, resets the wait to `minDelayMs` and calls
  * `onRecover` once. Nothing is probed while online: the store does not watch a working
- * connection, the application reports the loss.
+ * connection, the application reports the loss. It adds no listener of its own to the page, so
+ * `stop()` has nothing more to release than its timer and its probe.
+ *
+ * Every client that lost the server at the same moment probes on the same schedule; a caller
+ * that serves many readers spreads its probe (a random delay inside `probe`).
+ *
+ * In a component, create the store once (React state, a Vue `setup`) and call `start()` on mount
+ * and `stop()` on unmount: StrictMode's second effect then finds the store as the first left it.
  */
 export function createReachability(options: ReachabilityOptions): Reachability {
     const { probe, onRecover } = options;
     const now = options.now ?? Date.now;
-    const minDelay = Math.max(0, options.minDelayMs ?? MIN_DELAY_MS);
-    const maxDelay = Math.max(minDelay, options.maxDelayMs ?? MAX_DELAY_MS);
+    const minDelay = Math.max(DELAY_FLOOR_MS, figure(options.minDelayMs, MIN_DELAY_MS));
+    const maxDelay = Math.max(minDelay, figure(options.maxDelayMs, MAX_DELAY_MS));
+    const probeTimeout = Math.max(0, figure(options.probeTimeoutMs, PROBE_TIMEOUT_MS));
 
     let status: ReachabilityStatus = 'online';
     let retryAt: number | null = null;
     let delay = minDelay;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    let stopped = false;
+    /** The probe in flight: its controller, and the run it belongs to. */
+    let running: AbortController | null = null;
+    let runs = 0;
     const listeners = new Set<() => void>();
 
     function notify(): void {
@@ -91,25 +127,43 @@ export function createReachability(options: ReachabilityOptions): Reachability {
     }
 
     async function run(): Promise<void> {
-        if (stopped || status === 'checking') return;
+        if (status === 'checking') return;
         clearTimer();
         status = 'checking';
         retryAt = null;
+        const mine = ++runs;
+        const controller = new AbortController();
+        running = controller;
         notify();
 
+        let limit: ReturnType<typeof setTimeout> | undefined;
+        const timedOut = new Promise<false>((resolve) => {
+            limit = setTimeout(() => {
+                controller.abort();
+                resolve(false);
+            }, probeTimeout);
+        });
         let reached = false;
         try {
-            reached = (await probe()) === true;
+            reached = (await Promise.race([probe(controller.signal), timedOut])) === true;
         } catch {
             reached = false;
         }
-        if (stopped) return;
+        clearTimeout(limit);
+        // Stopped, or a later run took over: this answer is no longer the store's.
+        if (mine !== runs) return;
+        running = null;
 
         if (reached) {
             status = 'online';
             delay = minDelay;
             notify();
-            onRecover?.();
+            try {
+                onRecover?.();
+            } catch {
+                // The application's error, not the store's: it must not become an unhandled
+                // rejection inside the store's own run.
+            }
             return;
         }
         delay = Math.min(delay * 2, maxDelay);
@@ -124,19 +178,28 @@ export function createReachability(options: ReachabilityOptions): Reachability {
             return retryAt;
         },
         lost() {
-            if (stopped || status !== 'online') return;
+            if (status !== 'online') return;
             delay = minDelay;
             schedule();
         },
         retry() {
-            if (stopped || status !== 'offline') return;
+            if (status !== 'offline') return;
             void run();
         },
         stop() {
-            stopped = true;
+            const busy = running !== null || timer !== null;
             clearTimer();
+            runs++;
+            running?.abort();
+            running = null;
+            if (status === 'checking') status = 'offline';
+            if (!busy && retryAt === null) return;
             retryAt = null;
             notify();
+        },
+        start() {
+            if (status !== 'offline' || timer !== null || running !== null) return;
+            schedule();
         },
         subscribe(listener) {
             listeners.add(listener);

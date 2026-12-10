@@ -150,6 +150,57 @@ describe('blockDocument', () => {
         }
     });
 
+    it('holds until the last of two holds is released, in either order', async () => {
+        const first = layer('<button>Try now</button>');
+        const a = blockDocument(first.panel);
+        const second = layer('<button>Sign in</button>');
+        const b = blockDocument(second.panel);
+        await Promise.resolve();
+        // The later hold is the one on top: its layer is reachable, the earlier one's is not.
+        expect(second.top.hasAttribute('inert')).toBe(false);
+        expect(first.top.hasAttribute('inert')).toBe(true);
+        expect(app.hasAttribute('inert')).toBe(true);
+        expect(document.activeElement?.textContent).toBe('Sign in');
+
+        a.release();
+        await Promise.resolve();
+        expect(app.hasAttribute('inert')).toBe(true);
+        expect(second.top.hasAttribute('inert')).toBe(false);
+        expect(document.activeElement?.textContent).toBe('Sign in');
+
+        b.release();
+        expect(app.hasAttribute('inert')).toBe(false);
+        expect(first.top.hasAttribute('inert')).toBe(false);
+    });
+
+    it('gives the earlier hold its layer back when the later one lifts', async () => {
+        const first = layer('<button>Try now</button>');
+        const a = blockDocument(first.panel);
+        const second = layer('<button>Sign in</button>');
+        const b = blockDocument(second.panel);
+        await Promise.resolve();
+
+        // Only the hold on top keeps the keyboard: Tab wraps in its panel, not in the other.
+        const signIn = second.panel.querySelector('button')!;
+        key(signIn, 'Tab');
+        expect(document.activeElement).toBe(signIn);
+
+        b.release();
+        expect(first.top.hasAttribute('inert')).toBe(false);
+        expect(app.hasAttribute('inert')).toBe(true);
+        expect(document.activeElement?.textContent).toBe('Try now');
+        a.release();
+        expect(app.hasAttribute('inert')).toBe(false);
+    });
+
+    it('gives the focus back without scrolling', () => {
+        const { panel } = layer('<button>Try now</button>');
+        const blocked = blockDocument(panel);
+        const focus = vi.spyOn(opener, 'focus');
+        blocked.release();
+        expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
     it('focuses inside again on request', () => {
         const { panel } = layer('<button>Try now</button>');
         const blocked = blockDocument(panel);

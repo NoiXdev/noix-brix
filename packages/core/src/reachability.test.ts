@@ -185,6 +185,140 @@ describe('createReachability', () => {
         expect(probe).toHaveBeenCalledTimes(1);
     });
 
+    it('settles a stopped check to offline and ignores its late answer', async () => {
+        let answer: (value: boolean) => void = () => {};
+        let signal: AbortSignal | undefined;
+        const probe = vi.fn((given: AbortSignal) => {
+            signal = given;
+            return new Promise<boolean>((resolve) => (answer = resolve));
+        });
+        const store = createReachability({ probe });
+        store.lost();
+        store.retry();
+        store.stop();
+        expect(store.status).toBe('offline');
+        expect(store.retryAt).toBeNull();
+        expect(signal?.aborted).toBe(true);
+        answer(true);
+        await settle();
+        expect(store.status).toBe('offline');
+    });
+
+    it('starts again after a stop, which is what StrictMode does to an effect', async () => {
+        const probe = queuedProbe(false, true);
+        const onRecover = vi.fn();
+        // Held in state and driven by an effect: start on mount, stop on cleanup, twice.
+        const store = createReachability({ probe, onRecover });
+        store.start();
+        store.stop();
+        store.start();
+
+        store.lost();
+        expect(store.status).toBe('offline');
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(probe).toHaveBeenCalledTimes(1);
+        await settle();
+        expect(store.retryAt! - Date.now()).toBe(6000);
+
+        // Stopped while offline, nothing runs; started again, the wait it had is scheduled.
+        store.stop();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(probe).toHaveBeenCalledTimes(1);
+        store.start();
+        expect(store.retryAt! - Date.now()).toBe(6000);
+        await vi.advanceTimersByTimeAsync(6000);
+        await settle();
+        expect(store.status).toBe('online');
+        expect(onRecover).toHaveBeenCalledTimes(1);
+    });
+
+    it('answers lost and retry after a stop', async () => {
+        const probe = queuedProbe(false);
+        const store = createReachability({ probe });
+        store.stop();
+        store.lost();
+        expect(store.status).toBe('offline');
+        expect(store.retryAt! - Date.now()).toBe(3000);
+        store.stop();
+        store.retry();
+        expect(probe).toHaveBeenCalledTimes(1);
+        await settle();
+        expect(store.status).toBe('offline');
+    });
+
+    it('counts a probe that never answers as failed, and hands it a signal that aborts', async () => {
+        let signal: AbortSignal | undefined;
+        let answer: (value: boolean) => void = () => {};
+        const probe = vi.fn((given: AbortSignal) => {
+            signal = given;
+            return new Promise<boolean>((resolve) => (answer = resolve));
+        });
+        const store = createReachability({ probe });
+        store.lost();
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(store.status).toBe('checking');
+        expect(signal?.aborted).toBe(false);
+
+        await vi.advanceTimersByTimeAsync(9999);
+        expect(store.status).toBe('checking');
+        await vi.advanceTimersByTimeAsync(1);
+        expect(signal?.aborted).toBe(true);
+        expect(store.status).toBe('offline');
+        expect(store.retryAt! - Date.now()).toBe(6000);
+
+        // The answer that comes after the limit is not the store's any more.
+        answer(true);
+        await settle();
+        expect(store.status).toBe('offline');
+    });
+
+    it('takes its own probe limit', async () => {
+        const probe = vi.fn(() => new Promise<boolean>(() => {}));
+        const store = createReachability({ probe, probeTimeoutMs: 500 });
+        store.lost();
+        await vi.advanceTimersByTimeAsync(3500);
+        expect(store.status).toBe('offline');
+    });
+
+    it('keeps going when onRecover throws', async () => {
+        const unhandled = vi.fn();
+        process.on('unhandledRejection', unhandled);
+        const listener = vi.fn();
+        const store = createReachability({
+            probe: queuedProbe(true),
+            onRecover: () => {
+                throw new Error('application bug');
+            },
+        });
+        store.subscribe(listener);
+        store.lost();
+        store.retry();
+        await settle();
+        // An unhandled rejection is reported once the microtasks have drained.
+        for (let turn = 0; turn < 3; turn++) await new Promise((r) => process.nextTick(r));
+        process.off('unhandledRejection', unhandled);
+        expect(store.status).toBe('online');
+        expect(unhandled).not.toHaveBeenCalled();
+    });
+
+    it('never waits less than a floor, and takes the defaults for a delay that is no number', async () => {
+        const zero = createReachability({ probe: queuedProbe(false, false), minDelayMs: 0 });
+        zero.lost();
+        expect(zero.retryAt! - Date.now()).toBe(100);
+        await vi.advanceTimersByTimeAsync(100);
+        await settle();
+        expect(zero.retryAt! - Date.now()).toBe(200);
+
+        const odd = createReachability({
+            probe: queuedProbe(),
+            minDelayMs: Number.NaN,
+            maxDelayMs: Number.POSITIVE_INFINITY,
+            probeTimeoutMs: Number.NaN,
+        });
+        odd.lost();
+        expect(odd.retryAt! - Date.now()).toBe(3000);
+    });
+
     it('tells its subscribers about every change, until they leave', async () => {
         const store = createReachability({ probe: queuedProbe(true) });
         const listener = vi.fn(() => store.status);

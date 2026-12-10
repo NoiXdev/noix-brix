@@ -15,7 +15,13 @@
  *   hears them, while a listener on that child or inside it still does.
  *
  * On `release` the attributes it wrote are taken off, the listeners go, and focus returns to the
- * element that had it when the hold began, if that element is still in the document.
+ * element that had it when the hold began, if that element is still in the document (without
+ * scrolling it into view).
+ *
+ * **Holds stack.** A second hold over the first (a sign-in screen over a lost connection) is the
+ * one on top: the first hold's layer is inert under it, and only the top hold takes the keyboard
+ * and the focus. The page stays inert until the last hold is released, in whichever order they
+ * are; releasing the top one gives the one under it its layer back.
  */
 
 export interface BlockedDocument {
@@ -51,43 +57,80 @@ const CONTAINED = [
  * reachable, such as a live region that has to outlive the panel. The panel should carry
  * `tabindex="-1"`, so it can take the focus when it holds no control.
  */
+interface Hold {
+    top: HTMLElement;
+    keep: readonly Element[];
+}
+
+/** One document's holds, the last on top, and the `inert` attributes the holds wrote there. */
+interface Held {
+    holds: Hold[];
+    written: Set<Element>;
+    arrivals: MutationObserver;
+}
+const held = new WeakMap<Document, Held>();
+
+/** Writes and takes off `inert` on the body's children so they match the holds as they are now. */
+function settle(document: Document, state: Held): void {
+    const on = state.holds[state.holds.length - 1];
+    const spared = (element: Element) =>
+        element === on?.top ||
+        state.holds.some((hold) =>
+            hold.keep.some((kept) => kept === element || element.contains(kept)),
+        );
+    for (const child of Array.from(document.body.children)) {
+        if (on && !spared(child)) {
+            // One that was inert before any hold is not the holds' to give back.
+            if (child.hasAttribute('inert')) continue;
+            child.setAttribute('inert', '');
+            state.written.add(child);
+        } else if (state.written.has(child)) {
+            child.removeAttribute('inert');
+            state.written.delete(child);
+        }
+    }
+    for (const element of Array.from(state.written)) {
+        if (!element.isConnected) state.written.delete(element);
+    }
+}
+
 export function blockDocument(panel: HTMLElement, keep: readonly Element[] = []): BlockedDocument {
-    const body = panel.ownerDocument.body;
-    const view = panel.ownerDocument.defaultView ?? window;
-    const previous = panel.ownerDocument.activeElement as HTMLElement | null;
+    const document = panel.ownerDocument;
+    const body = document.body;
+    const view = document.defaultView ?? window;
+    const previous = document.activeElement as HTMLElement | null;
     let top: HTMLElement = panel;
     while (top.parentElement && top.parentElement !== body) top = top.parentElement;
-    const made = new Set<Element>();
-    let held = true;
+    const hold: Hold = { top, keep };
+    let holding = true;
 
-    const spared = (element: Element) =>
-        element === top || keep.some((kept) => kept === element || element.contains(kept));
-    const makeInert = (element: Element) => {
-        if (spared(element) || element.hasAttribute('inert')) return;
-        element.setAttribute('inert', '');
-        made.add(element);
-    };
-    for (const child of Array.from(body.children)) makeInert(child);
+    let state = held.get(document);
+    if (!state) {
+        const created: Held = {
+            holds: [],
+            written: new Set(),
+            arrivals: new MutationObserver(() => settle(document, created)),
+        };
+        created.arrivals.observe(body, { childList: true });
+        held.set(document, created);
+        state = created;
+    }
+    const mine = state;
+    mine.holds.push(hold);
+    settle(document, mine);
 
-    const arrivals = new MutationObserver((records) => {
-        for (const record of records) {
-            for (const node of Array.from(record.addedNodes)) {
-                if (node.nodeType === 1 && node.parentElement === body) makeInert(node as Element);
-            }
-        }
-    });
-    arrivals.observe(body, { childList: true });
-
+    const onTop = () => holding && mine.holds[mine.holds.length - 1] === hold;
     const focusables = () =>
         Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
             (element) => !element.closest('[inert]'),
         );
     function focusInside(): void {
-        if (!held) return;
+        if (!onTop()) return;
         (focusables()[0] ?? panel).focus();
     }
 
     function onKeydown(event: KeyboardEvent): void {
+        if (!onTop()) return;
         if (event.key === 'Escape') {
             event.preventDefault();
             event.stopImmediatePropagation();
@@ -95,7 +138,7 @@ export function blockDocument(panel: HTMLElement, keep: readonly Element[] = [])
         }
         if (event.key !== 'Tab') return;
         const items = focusables();
-        const active = panel.ownerDocument.activeElement;
+        const active = document.activeElement;
         if (items.length === 0) {
             event.preventDefault();
             panel.focus();
@@ -113,7 +156,7 @@ export function blockDocument(panel: HTMLElement, keep: readonly Element[] = [])
         }
     }
     function onFocusin(event: FocusEvent): void {
-        if (event.target instanceof Node && !top.contains(event.target)) focusInside();
+        if (onTop() && event.target instanceof Node && !top.contains(event.target)) focusInside();
     }
     const contain = (event: Event) => event.stopPropagation();
 
@@ -124,15 +167,22 @@ export function blockDocument(panel: HTMLElement, keep: readonly Element[] = [])
 
     return {
         release() {
-            if (!held) return;
-            held = false;
-            arrivals.disconnect();
+            if (!holding) return;
+            const wasOnTop = onTop();
+            holding = false;
             view.removeEventListener('keydown', onKeydown, true);
             view.removeEventListener('focusin', onFocusin, true);
             for (const type of CONTAINED) top.removeEventListener(type, contain);
-            for (const element of made) element.removeAttribute('inert');
-            made.clear();
-            if (previous?.isConnected && previous !== body) previous.focus();
+            mine.holds.splice(mine.holds.indexOf(hold), 1);
+            settle(document, mine);
+            if (mine.holds.length === 0) {
+                mine.arrivals.disconnect();
+                held.delete(document);
+            }
+            // Under a hold that is still on top, the focus is that hold's, not this one's.
+            if (wasOnTop && previous?.isConnected && previous !== body) {
+                previous.focus({ preventScroll: true });
+            }
         },
         focusInside,
     };
