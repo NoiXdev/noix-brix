@@ -215,6 +215,38 @@ describe('SwitchField', () => {
             wrapper.unmount();
         });
 
+        it('posts nothing when disabled with a reason, as a disabled one, and keeps the rest', async () => {
+            const posted = async (props: Record<string, unknown>) => {
+                const form = document.createElement('form');
+                document.body.append(form);
+                const wrapper = mount(SwitchField, {
+                    props: { label: 'Text the customer', modelValue: true, ...props },
+                    attrs: { name: 'reminder' },
+                    attachTo: form,
+                });
+                await flushPromises();
+                const value = new FormData(form).get('reminder');
+                const sw = control(wrapper);
+                const state = {
+                    value,
+                    focusable: sw.attributes('disabled') === undefined,
+                    described: descriptionOf(wrapper),
+                };
+                wrapper.unmount();
+                form.remove();
+                return state;
+            };
+            const reason = 'Always on for warranty jobs.';
+            expect(await posted({ disabled: true, disabledReason: reason })).toEqual({
+                value: null,
+                focusable: true,
+                described: reason,
+            });
+            expect((await posted({ disabledReason: reason })).value).toBe('on');
+            expect((await posted({ disabled: true })).value).toBeNull();
+            expect((await posted({})).value).toBe('on');
+        });
+
         it('keeps its own value unchanged with a reason when uncontrolled', async () => {
             const wrapper = mountField({ disabledReason: 'Always on for warranty jobs.' });
             await control(wrapper).trigger('click');
@@ -373,6 +405,7 @@ describe('SwitchField', () => {
 /**
  * The base revision's row, recorded before this change, with the description's generated id
  * normalised (and, there, the fallthrough of the then unknown `side` attribute removed).
+ * The two `data-slot` values on the switch and its thumb were added on main since that revision.
  */
 const BASE_START =
-    '<div data-slot="switch-field" class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-px text-start text-[13.5px]"><button id="sms" role="switch" type="button" aria-checked="false" aria-required="false" data-state="unchecked" class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-muted-foreground transition-colors data-[state=checked]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 h-5 w-9" aria-describedby="d" value="on"><span data-state="unchecked" class="pointer-events-none block rounded-full bg-background shadow transition-transform translate-x-0.5 data-[state=checked]:bg-primary-foreground h-4 w-4 data-[state=checked]:translate-x-4.5"></span></button><label for="sms" class="cursor-pointer font-medium leading-5 text-foreground">Text the customer</label><p data-slot="d" class="col-start-2 text-[12.5px] text-muted-foreground">Sent once, when the job is marked done.</p></div>';
+    '<div data-slot="switch-field" class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-px text-start text-[13.5px]"><button id="sms" role="switch" type="button" aria-checked="false" aria-required="false" data-state="unchecked" data-slot="switch" class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-muted-foreground transition-colors data-[state=checked]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 h-5 w-9" aria-describedby="d" value="on"><span data-state="unchecked" data-slot="switch-thumb" class="pointer-events-none block rounded-full bg-background shadow transition-transform translate-x-0.5 data-[state=checked]:bg-primary-foreground h-4 w-4 data-[state=checked]:translate-x-4.5"></span></button><label for="sms" class="cursor-pointer font-medium leading-5 text-foreground">Text the customer</label><p data-slot="d" class="col-start-2 text-[12.5px] text-muted-foreground">Sent once, when the job is marked done.</p></div>';

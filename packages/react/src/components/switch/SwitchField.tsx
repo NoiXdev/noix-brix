@@ -57,7 +57,8 @@ export type SwitchFieldProps = Omit<SwitchProps, 'className' | 'style'> & {
  * fades (`opacity-50`) and the switch fades by its track's colour and its thumb, never by the
  * button's own opacity, so its focus ring stays at full strength. The reason is drawn as a line
  * after the description at full strength and joined to `aria-describedby`. `disabled` alone is
- * the native, unfocusable state.
+ * the native, unfocusable state. In a form, `disabled` with a reason posts nothing, as `disabled`
+ * alone does; a reason alone posts the switch's value.
  *
  * `label` is optional for a switch named another way: with `aria-label` or `aria-labelledby`
  * (both land on the switch) the row draws no label and has no row press, so only the switch
@@ -162,8 +163,10 @@ export function SwitchField({
     }
 
     // The switch is drawn first or last; both places take the same props.
+    // Disabled and given a reason, the switch posts nothing, as a natively disabled one does.
+    const posting = disabled && disabledReason ? { ...rest, name: undefined } : rest;
     const switchProps = {
-        ...rest,
+        ...posting,
         id: switchId,
         value: model,
         onValueChange: (next: boolean) => {

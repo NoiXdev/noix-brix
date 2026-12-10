@@ -43,7 +43,8 @@ defineOptions({ inheritAttrs: false });
  * fades (`opacity-50`) and the switch fades by its track's colour and its thumb, never by the
  * button's own opacity, so its focus ring stays at full strength. The reason is drawn as a line
  * after the description at full strength and joined to `aria-describedby`. `disabled` alone is
- * the native, unfocusable state.
+ * the native, unfocusable state. In a form, `disabled` with a reason posts nothing, as `disabled`
+ * alone does; a reason alone posts the switch's value.
  *
  * `label` is optional for a switch named another way: with `aria-label` or `aria-labelledby`
  * (both land on the switch) the row draws no label and has no row press, so only the switch
@@ -150,8 +151,12 @@ watchEffect(() => {
 });
 
 const switchAttrs = computed(() => {
+    // Disabled and given a reason, the switch posts nothing, as a natively disabled one does.
+    const unposted = props.disabled && Boolean(props.disabledReason);
     const rest = Object.fromEntries(
-        Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style'),
+        Object.entries(attrs).filter(
+            ([key]) => key !== 'class' && key !== 'style' && !(unposted && key === 'name'),
+        ),
     );
     const describedBy =
         [
