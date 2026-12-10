@@ -84,7 +84,7 @@ export type PaginationProps<S extends number = PageSize> = Omit<
 // `--primary` border (restated for dark, where the outline variant's `dark:border-input` would
 // win) and a 1px inset ring, 2px in all, with no shift of layout.
 const PAGE_ROW = 'hidden items-center gap-1 @min-[30rem]:flex';
-const PAGE_FOLD = 'px-1 @min-[30rem]:hidden';
+const PAGE_FOLD = 'text-foreground px-1 @min-[30rem]:hidden';
 const PAGE_BUTTON = 'text-foreground min-w-6 px-1.5 tabular-nums';
 const PAGE_CURRENT = 'border-primary dark:border-primary inset-ring-1 inset-ring-primary font-bold';
 const PAGE_GAP = 'text-muted-foreground inline-grid min-w-4 place-items-center';
@@ -183,8 +183,13 @@ type Inputs = readonly [number, number, number, number];
  * border and a 1px inset ring) at weight 700; a press on it asks for nothing, a press on another
  * page asks for it (`onPageChange`) once. The ellipses are `aria-hidden`. After a press the focus
  * stays on the pressed number once the row re-renders, and is put back there if it fell to the
- * document. The pager's root is then a size container: below `PAGE_ROW_MIN` (30rem) the row
- * folds to the page text between the arrows, exactly as without the prop.
+ * document; a press the parent does not answer by the next task is forgotten, so a later change
+ * of page never pulls the focus to it. The pager's root is then a size container: below
+ * `PAGE_ROW_MIN` (30rem) the row folds to the page text, the same words as without the prop but
+ * between the arrows, inside the `nav`, and in `--foreground` rather than the strip's muted ink.
+ * The 30rem is read off the whole pager (the range, the size switch and the row), and a size
+ * container has no width of its own, so a pager with the prop needs a parent that gives it one:
+ * as a flex item beside other content it shrinks to nothing and stays folded.
  *
  * Test ids are fixed (`page-range`, `page-prev`, `page-next`, `page-size-select`,
  * `page-size-option-{size|all}`, `page-limit-hint`, `page-show-all-dialog`), because the family
@@ -314,8 +319,16 @@ export function Pagination<S extends number = PageSize>({
         if (page === current) {
             return;
         }
-        pressed.current = { page, row: button.parentElement };
+        const press = { page, row: button.parentElement };
+        pressed.current = press;
         onPageChange?.(page);
+        // A parent that answers changes the page before the next task; one that declines leaves
+        // the press here, where a later change of page would act on it.
+        setTimeout(() => {
+            if (pressed.current === press) {
+                pressed.current = null;
+            }
+        }, 0);
     }
 
     // The focus stays on the pressed number: the row is keyed by page, so the button is kept, and
