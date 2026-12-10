@@ -1002,6 +1002,64 @@ describe('createSessionMonitor, timings and optional requests', () => {
             expect(logout).not.toHaveBeenCalled();
         });
 
+        it('ends a question that never settles after confirmTimeoutMs and asks again later', async () => {
+            const { monitor, confirmExpiry, logout, answers } = asking();
+            await zero();
+            expect(monitor.confirming.value).toBe(true);
+            await advance(9_000);
+            expect(monitor.confirming.value).toBe(true);
+            await advance(1_000);
+            expect(monitor.confirming.value).toBe(false);
+            expect(monitor.phase.value).toBe('warning');
+            // A late answer to the question that timed out is ignored.
+            answers[0]!.resolve('expired');
+            await flushPromises();
+            expect(logout).not.toHaveBeenCalled();
+            expect(monitor.phase.value).toBe('warning');
+            await advance(10_000);
+            expect(confirmExpiry).toHaveBeenCalledTimes(2);
+        });
+
+        it('takes a confirmTimeoutMs of its own and warns on an invalid one', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+            const never = () => new Promise<'alive' | 'expired'>(() => undefined);
+            const short = tabWith({ confirmExpiry: never, confirmTimeoutMs: 3_000 });
+            short.monitor.start(10);
+            await zero();
+            await advance(3_000);
+            expect(short.monitor.confirming.value).toBe(false);
+            expect(warn).not.toHaveBeenCalled();
+            for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+                tabWith({ confirmExpiry: never, confirmTimeoutMs: bad });
+            }
+            expect(warn).toHaveBeenCalledTimes(4);
+            warn.mockRestore();
+        });
+
+        it('stops the question clock on stop', async () => {
+            const { monitor, confirmExpiry } = asking();
+            await zero();
+            monitor.stop();
+            await advance(30_000);
+            expect(monitor.confirming.value).toBe(false);
+            expect(confirmExpiry).toHaveBeenCalledOnce();
+        });
+
+        it('clears signedInAgain when the phase leaves active', async () => {
+            const { monitor, answers } = asking();
+            await zero();
+            answers[0]!.resolve('expired');
+            await flushPromises();
+            monitor.reauthenticated(10);
+            expect(monitor.signedInAgain.value).toBe(true);
+            await advance(10 * MINUTE - SESSION_MARGIN_MS - SESSION_WARNING_MS);
+            expect(monitor.phase.value).toBe('warning');
+            expect(monitor.signedInAgain.value).toBe(false);
+            await monitor.stayLoggedIn();
+            expect(monitor.phase.value).toBe('active');
+            expect(monitor.signedInAgain.value).toBe(false);
+        });
+
         it('ignores an answer after stop', async () => {
             const { monitor, logout, answers } = asking();
             await zero();

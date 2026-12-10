@@ -26,8 +26,12 @@ import { Spinner } from '../spinner';
  *   in another window; no reason at all reads as inactivity) and whose one answer is `signIn`;
  * - `stopped` and `active` draw nothing. The two are never open together.
  *
- * `busy` is a stay request in flight: the primary turns busy (`Button`'s `loading`, a spinner and
- * `aria-disabled`) and the other button is disabled; nothing closes.
+ * `busy` is a request in flight: the primary turns busy (`Button`'s `loading`, a spinner and
+ * `aria-disabled`, still focusable). In the warning it is the stay request and the other button is
+ * disabled. In the ended dialog it is the application's sign-in ("signing in"): the primary is
+ * busy and refuses a second press, so a body's form is not submitted twice, and "Sign out" is
+ * unavailable (`aria-disabled`, faded to `opacity-50`, still focusable, its press ignored). Nothing
+ * closes either dialog, busy or not: Escape and a press outside do nothing.
  *
  * SIGNING IN AGAIN IN PLACE. The ended dialog takes a body (the default slot), drawn under the
  * reason in the text column: typically the application's own sign-in form. With a body the
@@ -42,9 +46,18 @@ import { Spinner } from '../spinner';
  *
  * CHECKING. `checking` (the monitor's `confirming`) swaps the warning's countdown and bar for a
  * 14px spinner and `warningChecking`, which also becomes the dialog's description; both buttons
- * are disabled, so focus moves to the panel, and back to "Stay signed in" when `checking` ends
- * with the warning still open. `hideLogout` draws the warning with "Stay signed in" alone (a
- * kiosk's short warning).
+ * are disabled, so focus moves to the panel (also when the warning opens already checking), and
+ * back to "Stay signed in" when `checking` ends with the warning still open. The line is said once,
+ * as the description the focused panel reads; it carries no live region of its own. When `checking`
+ * ends with the warning still at zero, the check failed (a rejection, or the monitor's
+ * `confirmTimeoutMs` ran out): the buttons are usable again and `warningCheckFailed` is drawn under
+ * the countdown and said through a polite status region, mounted empty when the check starts and
+ * kept while the warning is open, so its words arrive into a region that was already there. `hideLogout` draws
+ * the warning with "Stay signed in" alone (a kiosk's short warning).
+ *
+ * SAID ALOUD. The success state's title and text are also said through a status region in the
+ * ended dialog, mounted empty while the dialog holds a body, because a moved focus inside one
+ * dialog does not read its changed name again.
  *
  * COMPOSITION. Each is `Dialog` and nothing else, the way `ConfirmDialog` composes it: the
  * overlay, the portal, the focus trap and the stacking are its. `hideClose` and `persistent`
@@ -73,7 +86,10 @@ const props = defineProps<{
     remainingMs: number;
     /** Why the session ended; picks the ended dialog's body. */
     reason: SessionEndReason | null;
-    /** A stay request is in flight: the action buttons lock. */
+    /**
+     * A request is in flight: the stay request in the warning, the application's sign-in in the
+     * ended dialog. The primary turns busy and the other button unavailable.
+     */
     busy?: boolean;
     /**
      * The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS`
@@ -117,6 +133,11 @@ const stay = ref<ComponentPublicInstance | null>(null);
 
 function focusStay(event: Event): void {
     event.preventDefault();
+    if (props.checking) {
+        // Both buttons are disabled: the panel holds the focus, as when the check starts later.
+        (event.target as HTMLElement | null)?.focus();
+        return;
+    }
     (stay.value?.$el as HTMLElement | undefined)?.focus();
 }
 
@@ -124,6 +145,12 @@ function focusStay(event: Event): void {
 const again = computed(() => props.signedInAgain === true && props.phase === 'active');
 const endedOpen = computed(() => props.phase === 'ended' || again.value);
 const acknowledgeButton = ref<ComponentPublicInstance | null>(null);
+/** The check at zero ended with the warning still at zero: it failed or timed out. */
+const checkFailed = ref(false);
+/** A check has started while this warning was open: its status region stays from then on. */
+const checkedOnce = ref(props.checking === true);
+/** The success state's words, put into its status region a tick after the region exists. */
+const againSaid = ref(false);
 const endedBody = ref<HTMLElement | null>(null);
 const warningBody = ref<HTMLElement | null>(null);
 
@@ -155,6 +182,29 @@ watch(again, async (now, before) => {
 });
 
 watch(
+    again,
+    async (now) => {
+        if (!now) {
+            againSaid.value = false;
+            return;
+        }
+        await nextTick();
+        againSaid.value = again.value;
+    },
+    { immediate: true },
+);
+
+watch(
+    () => [props.checking === true, props.phase, props.remainingMs] as const,
+    ([now, phase, left], [before]) => {
+        if (now) checkedOnce.value = true;
+        if (phase !== 'warning') checkedOnce.value = false;
+        if (now || phase !== 'warning' || left > 0) checkFailed.value = false;
+        else if (before) checkFailed.value = true;
+    },
+);
+
+watch(
     () => props.checking === true,
     async (now, before) => {
         if (now === before || props.phase !== 'warning') return;
@@ -170,6 +220,21 @@ watch(
  */
 const endedLogout = computed<string[]>(() =>
     slots.default !== undefined && props.hideLogout !== true ? ['logout'] : [],
+);
+
+/** Unavailable while signing in: the press is ignored, the button keeps its focus. */
+function pressEndedLogout(): void {
+    if (!props.busy) emit('logout');
+}
+
+/*
+ * The parts below are drawn through a `v-for` for the reason `endedLogout` is: a dialog that does
+ * not use them renders no placeholder and keeps the markup it had.
+ */
+const failedLine = computed<string[]>(() => (checkFailed.value ? ['failed'] : []));
+const checkRegion = computed<string[]>(() => (checkedOnce.value ? ['region'] : []));
+const againRegion = computed<string[]>(() =>
+    slots.default !== undefined || again.value ? ['region'] : [],
 );
 
 function pressSignIn(): void {
@@ -238,14 +303,21 @@ const endedText = computed(() => {
                         />
                     </div>
                 </template>
-                <p
-                    v-else
-                    role="status"
-                    data-testid="session-checking"
-                    class="flex items-center gap-2"
-                >
+                <p v-else data-testid="session-checking" class="flex items-center gap-2">
                     <Spinner size="sm" class="text-primary" />
                     <span class="text-muted-foreground text-sm">{{ labels.warningChecking }}</span>
+                </p>
+                <p
+                    v-for="part in failedLine"
+                    :key="part"
+                    data-testid="session-check-failed"
+                    aria-hidden="true"
+                    class="text-destructive text-sm"
+                >
+                    {{ labels.warningCheckFailed }}
+                </p>
+                <p v-for="part in checkRegion" :key="part" role="status" class="sr-only">
+                    {{ checkFailed ? labels.warningCheckFailed : '' }}
                 </p>
             </div>
         </div>
@@ -286,6 +358,9 @@ const endedText = computed(() => {
         @open-auto-focus="focusEnded"
     >
         <div class="flex items-start gap-3">
+            <p v-for="part in againRegion" :key="part" role="status" class="sr-only">
+                {{ againSaid ? `${labels.endedAgainTitle}. ${labels.endedAgainText}` : '' }}
+            </p>
             <span
                 v-if="again"
                 data-testid="session-ended-tile"
@@ -328,7 +403,9 @@ const endedText = computed(() => {
                     type="button"
                     variant="outline"
                     data-testid="session-ended-logout"
-                    @click="emit('logout')"
+                    :aria-disabled="props.busy ? 'true' : undefined"
+                    :class="props.busy ? 'opacity-50' : undefined"
+                    @click="pressEndedLogout"
                 >
                     {{ labels.endedSignOut }}
                 </Button>
@@ -336,6 +413,7 @@ const endedText = computed(() => {
                     :type="props.signInForm !== undefined ? 'submit' : 'button'"
                     :form="props.signInForm"
                     data-testid="session-sign-in"
+                    :loading="props.busy"
                     @click="pressSignIn"
                 >
                     {{ labels.endedSignIn }}

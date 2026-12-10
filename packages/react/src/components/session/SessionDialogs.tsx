@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, SyntheticEvent } from 'react';
 import { useUiLabels } from '../../labels';
 import {
@@ -22,7 +22,10 @@ export interface SessionDialogsProps {
     remainingMs: number;
     /** Why the session ended; picks the ended dialog's body. */
     reason: SessionEndReason | null;
-    /** A stay request is in flight: the action buttons lock. */
+    /**
+     * A request is in flight: the stay request in the warning, the application's sign-in in the
+     * ended dialog. The primary turns busy and the other button unavailable.
+     */
     busy?: boolean;
     /**
      * The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS`
@@ -67,8 +70,12 @@ export interface SessionDialogsProps {
  *   in another window; no reason at all reads as inactivity) and whose one answer is `onSignIn`;
  * - `stopped` and `active` draw nothing. The two are never open together.
  *
- * `busy` is a stay request in flight: the primary turns busy (`Button`'s `loading`, a spinner and
- * `aria-disabled`) and the other button is disabled; nothing closes.
+ * `busy` is a request in flight: the primary turns busy (`Button`'s `loading`, a spinner and
+ * `aria-disabled`, still focusable). In the warning it is the stay request and the other button is
+ * disabled. In the ended dialog it is the application's sign-in ("signing in"): the primary is
+ * busy and refuses a second press, so a body's form is not submitted twice, and "Sign out" is
+ * unavailable (`aria-disabled`, faded to `opacity-50`, still focusable, its press ignored). Nothing
+ * closes either dialog, busy or not: Escape and a press outside do nothing.
  *
  * SIGNING IN AGAIN IN PLACE. The ended dialog takes a body (`children`), drawn under the reason in
  * the text column: typically the application's own sign-in form. With a body the footer draws
@@ -83,9 +90,18 @@ export interface SessionDialogsProps {
  *
  * CHECKING. `checking` (the monitor's `confirming`) swaps the warning's countdown and bar for a
  * 14px spinner and `warningChecking`, which also becomes the dialog's description; both buttons
- * are disabled, so focus moves to the panel, and back to "Stay signed in" when `checking` ends
- * with the warning still open. `hideLogout` draws the warning with "Stay signed in" alone (a
- * kiosk's short warning).
+ * are disabled, so focus moves to the panel (also when the warning opens already checking), and
+ * back to "Stay signed in" when `checking` ends with the warning still open. The line is said once,
+ * as the description the focused panel reads; it carries no live region of its own. When `checking`
+ * ends with the warning still at zero, the check failed (a rejection, or the monitor's
+ * `confirmTimeoutMs` ran out): the buttons are usable again and `warningCheckFailed` is drawn under
+ * the countdown and said through a polite status region, mounted empty when the check starts and
+ * kept while the warning is open, so its words arrive into a region that was already there.
+ * `hideLogout` draws the warning with "Stay signed in" alone (a kiosk's short warning).
+ *
+ * SAID ALOUD. The success state's title and text are also said through a status region in the
+ * ended dialog, mounted empty while the dialog holds a body, because a moved focus inside one
+ * dialog does not read its changed name again.
  *
  * It renders two dialogs side by side and takes no attributes beyond its props: the Vue family
  * renders two roots, where a fallthrough attribute lands on neither.
@@ -158,6 +174,31 @@ export function SessionDialogs({
         wasAgain.current = again;
     }, [again]);
 
+    // The check at zero ended with the warning still at zero: it failed or timed out. A check that
+    // started while this warning was open keeps its status region from then on. Both are adjusted
+    // while rendering, from the previous `checking`, so no effect sets state.
+    const isChecking = checking === true;
+    const [checkingBefore, setCheckingBefore] = useState(isChecking);
+    const [checkFailed, setCheckFailed] = useState(false);
+    const [checkedOnce, setCheckedOnce] = useState(isChecking);
+    if (isChecking !== checkingBefore) {
+        setCheckingBefore(isChecking);
+        if (!isChecking && phase === 'warning' && remainingMs <= 0) setCheckFailed(true);
+    }
+    if (checkFailed && (isChecking || phase !== 'warning' || remainingMs > 0)) {
+        setCheckFailed(false);
+    }
+    if (isChecking && phase === 'warning' && !checkedOnce) setCheckedOnce(true);
+    if (phase !== 'warning' && checkedOnce) setCheckedOnce(false);
+    // The success state's words arrive a task after the region that says them.
+    const [againSaid, setAgainSaid] = useState(false);
+    if (!again && againSaid) setAgainSaid(false);
+    useEffect(() => {
+        if (!again) return undefined;
+        const timer = setTimeout(() => setAgainSaid(true), 0);
+        return () => clearTimeout(timer);
+    }, [again]);
+
     const wasChecking = useRef(checking === true);
     useEffect(() => {
         const now = checking === true;
@@ -170,6 +211,11 @@ export function SessionDialogs({
 
     function focusStay(event: Event): void {
         event.preventDefault();
+        if (checking) {
+            // Both buttons are disabled: the panel holds the focus, as when the check starts later.
+            (event.currentTarget as HTMLElement | null)?.focus();
+            return;
+        }
         stay.current?.focus();
     }
 
@@ -234,11 +280,7 @@ export function SessionDialogs({
                     <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                         <p className="text-muted-foreground text-sm">{labels.warningText}</p>
                         {checking ? (
-                            <p
-                                role="status"
-                                data-testid="session-checking"
-                                className="flex items-center gap-2"
-                            >
+                            <p data-testid="session-checking" className="flex items-center gap-2">
                                 <Spinner size="sm" className="text-primary" />
                                 <span className="text-muted-foreground text-sm">
                                     {labels.warningChecking}
@@ -264,6 +306,20 @@ export function SessionDialogs({
                                 </div>
                             </>
                         )}
+                        {checkFailed ? (
+                            <p
+                                data-testid="session-check-failed"
+                                aria-hidden="true"
+                                className="text-destructive text-sm"
+                            >
+                                {labels.warningCheckFailed}
+                            </p>
+                        ) : null}
+                        {checkedOnce ? (
+                            <p role="status" className="sr-only">
+                                {checkFailed ? labels.warningCheckFailed : ''}
+                            </p>
+                        ) : null}
                     </div>
                 </div>
             </Dialog>
@@ -295,7 +351,12 @@ export function SessionDialogs({
                                     type="button"
                                     variant="outline"
                                     data-testid="session-ended-logout"
-                                    onClick={() => onLogout?.()}
+                                    aria-disabled={busy ? 'true' : undefined}
+                                    className={busy ? 'opacity-50' : undefined}
+                                    onClick={() => {
+                                        // Unavailable while signing in: the press is ignored.
+                                        if (!busy) onLogout?.();
+                                    }}
                                 >
                                     {labels.endedSignOut}
                                 </Button>
@@ -304,6 +365,7 @@ export function SessionDialogs({
                                 type={signInForm !== undefined ? 'submit' : 'button'}
                                 form={signInForm}
                                 data-testid="session-sign-in"
+                                loading={busy}
                                 onClick={() => {
                                     if (signInForm === undefined) onSignIn?.();
                                 }}
@@ -315,6 +377,13 @@ export function SessionDialogs({
                 }
             >
                 <div className="flex items-start gap-3">
+                    {body || again ? (
+                        <p role="status" className="sr-only">
+                            {againSaid && again
+                                ? `${labels.endedAgainTitle}. ${labels.endedAgainText}`
+                                : ''}
+                        </p>
+                    ) : null}
                     {again ? (
                         <span
                             data-testid="session-ended-tile"

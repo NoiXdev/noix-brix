@@ -127,3 +127,85 @@ describe('SessionDialogs, sign in again in place', () => {
         expect(document.activeElement).toBe(byId('session-stay'));
     });
 });
+
+describe('SessionDialogs, the fix wave', () => {
+    it('moves focus into a warning that opens already checking', async () => {
+        const field = document.createElement('input');
+        document.body.append(field);
+        const { update } = await show({ phase: 'active' });
+        field.focus();
+        await update({ phase: 'warning', remainingMs: 0, checking: true });
+        expect(document.activeElement).toBe(byId('session-warning'));
+    });
+
+    it('draws the signing-in state with busy on the ended dialog', async () => {
+        const onLogout = vi.fn();
+        const onSubmit = vi.fn((event: { preventDefault(): void }) => event.preventDefault());
+        const body = (
+            <form id="sign-in" onSubmit={onSubmit}>
+                <label htmlFor="password">Password</label>
+                <input id="password" type="password" data-testid="password" />
+            </form>
+        );
+        const { update } = await show({
+            phase: 'ended',
+            reason: 'idle',
+            signInForm: 'sign-in',
+            busy: true,
+            onLogout,
+            children: body,
+        });
+        const primary = byId('session-sign-in')!;
+        expect(primary.getAttribute('aria-busy')).toBe('true');
+        expect(primary.getAttribute('aria-disabled')).toBe('true');
+        expect((primary as HTMLButtonElement).disabled).toBe(false);
+        primary.focus();
+        expect(document.activeElement).toBe(primary);
+        fireEvent.click(primary);
+        expect(onSubmit).not.toHaveBeenCalled();
+        const out = byId('session-ended-logout')!;
+        expect(out.getAttribute('aria-disabled')).toBe('true');
+        expect(out.className).toContain('opacity-50');
+        fireEvent.click(out);
+        expect(onLogout).not.toHaveBeenCalled();
+        fireEvent.keyDown(byId('session-ended')!, { key: 'Escape' });
+        fireEvent.pointerDown(document.body);
+        await settle();
+        expect(byId('session-ended')).not.toBeNull();
+        await update({ busy: false });
+        expect(byId('session-ended-logout')!.hasAttribute('aria-disabled')).toBe(false);
+        expect(byId('session-sign-in')!.hasAttribute('aria-busy')).toBe(false);
+    });
+
+    it('says once that it is checking, through the description', async () => {
+        await show({ phase: 'warning', remainingMs: 0, checking: true });
+        expect(byId('session-checking')!.getAttribute('role')).toBeNull();
+        expect(document.querySelectorAll('[role="status"]')).toHaveLength(1);
+        expect(document.querySelector('[role="status"]')!.textContent).toBe('');
+    });
+
+    it('announces a failed check and gives the buttons back', async () => {
+        const { update } = await show({ phase: 'warning', remainingMs: 0, checking: false });
+        expect(document.querySelector('[role="status"]')).toBeNull();
+        await update({ checking: true });
+        const region = document.querySelector('[role="status"]')!;
+        expect(region.textContent).toBe('');
+        await update({ checking: false });
+        expect(document.querySelector('[role="status"]')).toBe(region);
+        expect(region.textContent).toContain('The session could not be checked');
+        expect((byId('session-stay') as HTMLButtonElement).disabled).toBe(false);
+        expect((byId('session-logout') as HTMLButtonElement).disabled).toBe(false);
+        expect(byId('session-check-failed')!.textContent).toContain('could not be checked');
+        await update({ checking: true });
+        expect(region.textContent).toBe('');
+    });
+
+    it('announces the success state through a region that was there before it', async () => {
+        const { update } = await show({ phase: 'ended', reason: 'idle', children: signInBody });
+        const region = byId('session-ended')!.querySelector('[role="status"]')!;
+        expect(region.textContent).toBe('');
+        await update({ phase: 'active', signedInAgain: true });
+        expect(byId('session-ended')!.querySelector('[role="status"]')).toBe(region);
+        expect(region.textContent).toContain('You are signed in again');
+    });
+});

@@ -120,11 +120,16 @@ describe('the session page', () => {
     it('declares the two dialogs as open states that open and close again', async () => {
         render(<SessionView />);
         const states = declared.current ?? [];
-        expect(states.map((s) => s.name)).toEqual(['the warning dialog', 'the signed-out dialog']);
+        expect(states.map((s) => s.name)).toEqual([
+            'the warning dialog',
+            'the signed-out dialog',
+            'the ended dialog while signing in',
+        ]);
 
         for (const [state, id] of [
             [states[0]!, 'session-warning'],
             [states[1]!, 'session-ended'],
+            [states[2]!, 'session-ended'],
         ] as const) {
             // The state sets React state and then looks for the dialog: the update has to be
             // flushed between the two, which an `act` around the whole call would defer.
@@ -173,6 +178,10 @@ describe('the session page', () => {
         expect(primary.getAttribute('form')).toBe('sign-in-again');
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         fireEvent.submit(document.querySelector('#sign-in-again')!);
+        // Signing in: the dialog's own busy state, not a paragraph of the page's.
+        expect(primary.getAttribute('aria-busy')).toBe('true');
+        expect(at('session-ended-logout')?.getAttribute('aria-disabled')).toBe('true');
+        expect(document.body.textContent).not.toContain('Signing in…');
         await act(async () => {
             vi.advanceTimersByTime(800);
         });

@@ -156,6 +156,20 @@ export function SessionView() {
             () => showEnded('idle'),
             () => setPhase('active'),
         ),
+        // The second dialog's ended state while the page checks the password: the primary busy,
+        // "Sign out" unavailable. Opened without the round trip, so nothing signs Pavel in.
+        opening(
+            'the ended dialog while signing in',
+            'session-ended',
+            () => {
+                setSigningIn(true);
+                setAgainPhase('ended');
+            },
+            () => {
+                setSigningIn(false);
+                setAgainPhase('active');
+            },
+        ),
     ];
 
     return (
@@ -249,8 +263,10 @@ export function SessionView() {
                     note="Pavel Idris was signed out after 30 minutes. The ended dialog holds the page's own
                       password form, so the work on the page survives; the primary submits that
                       form. The right password is spokes; a wrong one says so in the field. Once
-                      signed in again the dialog stays open in its success state until Close. The
-                      check at zero shows the spinner in place of the countdown."
+                      signed in again the dialog stays open in its success state until Close; while
+                      the page checks the password the primary is busy and Sign out unavailable. The
+                      check at zero shows the spinner in place of the countdown; this one gets no
+                      answer, so it ends as a failed check."
                 >
                     <div className="flex flex-wrap gap-2">
                         <Button variant="outline" data-testid="again-end" onClick={endForPavel}>
@@ -275,6 +291,7 @@ export function SessionView() {
                         signInForm="sign-in-again"
                         signedInAgain={signedInAgain}
                         checking={checking}
+                        busy={signingIn}
                         onStay={() => setAgainPhase('active')}
                         onLogout={() => setAgainPhase('active')}
                         onAcknowledge={() => setSignedInAgain(false)}
@@ -299,9 +316,6 @@ export function SessionView() {
                                     />
                                 )}
                             </FormField>
-                            {signingIn ? (
-                                <p className="text-muted-foreground text-sm">Signing in…</p>
-                            ) : null}
                         </form>
                     </SessionDialogs>
                     <UiLabelsProvider

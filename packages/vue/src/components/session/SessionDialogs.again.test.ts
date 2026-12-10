@@ -138,3 +138,86 @@ describe('SessionDialogs, sign in again in place', () => {
         expect(document.activeElement).toBe(byId('session-stay'));
     });
 });
+
+describe('SessionDialogs, the fix wave', () => {
+    const settle = async () => {
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+    };
+
+    it('moves focus into a warning that opens already checking', async () => {
+        const field = document.createElement('input');
+        document.body.append(field);
+        const wrapper = await show({ phase: 'active' });
+        field.focus();
+        await wrapper.setProps({ phase: 'warning', remainingMs: 0, checking: true });
+        await settle();
+        expect(document.activeElement).toBe(byId('session-warning'));
+    });
+
+    it('draws the signing-in state with busy on the ended dialog', async () => {
+        const wrapper = await show(
+            { phase: 'ended', reason: 'idle', signInForm: 'sign-in', busy: true },
+            { default: signInBody },
+        );
+        const primary = byId('session-sign-in')!;
+        expect(primary.getAttribute('aria-busy')).toBe('true');
+        expect(primary.getAttribute('aria-disabled')).toBe('true');
+        expect((primary as HTMLButtonElement).disabled).toBe(false);
+        primary.focus();
+        expect(document.activeElement).toBe(primary);
+        const out = byId('session-ended-logout')!;
+        expect(out.getAttribute('aria-disabled')).toBe('true');
+        expect(out.className).toContain('opacity-50');
+        out.click();
+        await flushPromises();
+        expect(wrapper.emitted('logout')).toBeUndefined();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        byId('session-ended')!.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+        document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        await settle();
+        expect(byId('session-ended')).not.toBeNull();
+        await wrapper.setProps({ busy: false });
+        await settle();
+        expect(byId('session-ended-logout')!.hasAttribute('aria-disabled')).toBe(false);
+        expect(byId('session-sign-in')!.hasAttribute('aria-busy')).toBe(false);
+    });
+
+    it('says once that it is checking, through the description', async () => {
+        await show({ phase: 'warning', remainingMs: 0, checking: true });
+        expect(byId('session-checking')!.getAttribute('role')).toBeNull();
+        expect(document.querySelectorAll('[role="status"]')).toHaveLength(1);
+        expect(document.querySelector('[role="status"]')!.textContent).toBe('');
+    });
+
+    it('announces a failed check and gives the buttons back', async () => {
+        const wrapper = await show({ phase: 'warning', remainingMs: 0, checking: false });
+        expect(document.querySelector('[role="status"]')).toBeNull();
+        await wrapper.setProps({ checking: true });
+        await settle();
+        const region = document.querySelector('[role="status"]')!;
+        expect(region.textContent).toBe('');
+        await wrapper.setProps({ checking: false });
+        await settle();
+        expect(document.querySelector('[role="status"]')).toBe(region);
+        expect(region.textContent).toContain('The session could not be checked');
+        expect((byId('session-stay') as HTMLButtonElement).disabled).toBe(false);
+        expect((byId('session-logout') as HTMLButtonElement).disabled).toBe(false);
+        expect(byId('session-check-failed')!.textContent).toContain('could not be checked');
+        await wrapper.setProps({ checking: true });
+        await settle();
+        expect(region.textContent).toBe('');
+    });
+
+    it('announces the success state through a region that was there before it', async () => {
+        const wrapper = await show({ phase: 'ended', reason: 'idle' }, { default: signInBody });
+        const region = byId('session-ended')!.querySelector('[role="status"]')!;
+        expect(region.textContent).toBe('');
+        await wrapper.setProps({ phase: 'active', signedInAgain: true });
+        await settle();
+        expect(byId('session-ended')!.querySelector('[role="status"]')).toBe(region);
+        expect(region.textContent).toContain('You are signed in again');
+    });
+});

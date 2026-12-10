@@ -44,6 +44,11 @@ describe('the session page', () => {
         document
             .querySelector<HTMLFormElement>('#sign-in-again')!
             .dispatchEvent(new Event('submit', { cancelable: true }));
+        await flushPromises();
+        // Signing in: the dialog's own busy state, not a paragraph of the page's.
+        expect(primary.getAttribute('aria-busy')).toBe('true');
+        expect(at('session-ended-logout')?.getAttribute('aria-disabled')).toBe('true');
+        expect(document.body.textContent).not.toContain('Signing in…');
         await vi.advanceTimersByTimeAsync(800);
         await flushPromises();
         expect(document.body.textContent).toContain('You are signed in again');

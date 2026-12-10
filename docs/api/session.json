@@ -92,7 +92,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "A stay request is in flight: the action buttons lock.",
+            "description": "A request is in flight: the stay request in the warning, the application's sign-in in the ended dialog. The primary turns busy and the other button unavailable.",
             "kind": "prop",
             "source": "brix"
           },
@@ -275,7 +275,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "A stay request is in flight: the action buttons lock.",
+            "description": "A request is in flight: the stay request in the warning, the application's sign-in in the ended dialog. The primary turns busy and the other button unavailable.",
             "kind": "prop",
             "source": "brix"
           },

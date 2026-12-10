@@ -168,6 +168,20 @@ const openStates: OpenState[] = [
             phase.value = 'active';
         },
     ),
+    // The second dialog's ended state while the page checks the password: the primary busy,
+    // "Sign out" unavailable. Opened without the round trip, so nothing signs Pavel in.
+    opening(
+        'the ended dialog while signing in',
+        'session-ended',
+        () => {
+            signingIn.value = true;
+            againPhase.value = 'ended';
+        },
+        () => {
+            signingIn.value = false;
+            againPhase.value = 'active';
+        },
+    ),
 ];
 </script>
 
@@ -275,8 +289,10 @@ const openStates: OpenState[] = [
                 note="Pavel Idris was signed out after 30 minutes. The ended dialog holds the page's own
                       password form, so the work on the page survives; the primary submits that
                       form. The right password is spokes; a wrong one says so in the field. Once
-                      signed in again the dialog stays open in its success state until Close. The
-                      check at zero shows the spinner in place of the countdown."
+                      signed in again the dialog stays open in its success state until Close; while
+                      the page checks the password the primary is busy and Sign out unavailable. The
+                      check at zero shows the spinner in place of the countdown; this one gets no
+                      answer, so it ends as a failed check."
             >
                 <div class="flex flex-wrap gap-2">
                     <Button variant="outline" data-testid="again-end" @click="endForPavel">
@@ -301,6 +317,7 @@ const openStates: OpenState[] = [
                     sign-in-form="sign-in-again"
                     :signed-in-again="signedInAgain"
                     :checking="checking"
+                    :busy="signingIn"
                     @stay="againPhase = 'active'"
                     @logout="againPhase = 'active'"
                     @acknowledge="signedInAgain = false"
@@ -315,7 +332,6 @@ const openStates: OpenState[] = [
                                 data-testid="again-password"
                             />
                         </FormField>
-                        <p v-if="signingIn" class="text-muted-foreground text-sm">Signing in…</p>
                     </form>
                 </SessionDialogs>
                 <KioskWords>

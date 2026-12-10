@@ -19,6 +19,8 @@ export const SESSION_MARGIN_MS = 60_000;
 export const SESSION_KEEPALIVE_MS = 60_000;
 /** A confirmation at zero that failed is asked again this much later. */
 const CONFIRM_RETRY_MS = 10_000;
+/** A confirmation at zero that has not settled after this long counts as failed. */
+const CONFIRM_TIMEOUT_MS = 10_000;
 /** An idle timer turns orange from here on. */
 export const IDLE_TIMER_ORANGE_MS = 300_000;
 
@@ -47,9 +49,18 @@ export interface SessionMonitorOptions {
      * Asked at zero instead of logging out, for a server that may know of activity this tab did
      * not see. 'alive' restarts the clock from now with the current lifetime, in this tab only (it
      * saw no activity to share); 'expired' logs out and ends with 'idle', as zero does without it.
-     * A rejection or a throw leaves the warning at zero and asks again 10 seconds later.
+     * A rejection or a throw leaves the warning at zero and asks again 10 seconds later, and so
+     * does a question that has not settled after `confirmTimeoutMs`: its late answer is ignored.
      */
     confirmExpiry?: () => Promise<'alive' | 'expired'>;
+    /**
+     * How long a `confirmExpiry` question may stay out before it counts as failed, so a request
+     * that hangs (a `fetch` with no timeout, on a machine that just woke) cannot hold the warning's
+     * buttons disabled. 10 seconds when absent; a value that is not
+     * a finite number above zero falls back to it, with a warning in development. Read on the
+     * monitor's one-second tick, so the question ends within a second after it.
+     */
+    confirmTimeoutMs?: number;
     /** How long before the deadline the warning opens. `SESSION_WARNING_MS` when absent. */
     warningMs?: number;
     /**
@@ -92,11 +103,12 @@ export interface SessionMonitor {
     /** Until the client deadline, ≥ 0. */
     readonly remainingMs: number;
     /**
-     * True from `reauthenticated()` until `acknowledge()` or `stop()`: the person signed in again
+     * True from `reauthenticated()` until `acknowledge()`, `stop()` or the phase leaving `active` (a
+     * warning or an end): the person signed in again
      * in place, and `SessionDialogs` holds its success state while the phase is `active`.
      */
     readonly signedInAgain: boolean;
-    /** True while a `confirmExpiry` question is out, until its answer or its failure. */
+    /** True while a `confirmExpiry` question is out, until its answer, its failure or `confirmTimeoutMs`. */
     readonly confirming: boolean;
     /**
      * Calls `listener` whenever `phase`, `reason`, `remainingMs`, `signedInAgain` or `confirming`
@@ -172,6 +184,18 @@ function report(error: unknown): void {
 /** A timing as given, or its default where it is not a finite number of zero or more. */
 function timing(value: number | undefined, fallback: number): number {
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
+/** `confirmTimeoutMs` as given, or the default where it is not a finite number above zero. */
+function confirmTimeout(value: number | undefined): number {
+    if (value === undefined) return CONFIRM_TIMEOUT_MS;
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+    if (process.env.NODE_ENV !== 'production') {
+        console.warn(
+            `Warning: the session monitor was given a \`confirmTimeoutMs\` of ${String(value)}, which is not a finite number above zero; it reads as ${CONFIRM_TIMEOUT_MS}.`,
+        );
+    }
+    return CONFIRM_TIMEOUT_MS;
 }
 
 /**
@@ -262,6 +286,9 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
     /** The confirmation at zero is on its way; and when a failed one may be asked again. */
     let asking = false;
     let askAgainAt = 0;
+    /** When the question out counts as failed; and which question it is, so a late answer is dropped. */
+    let askGivesUpAt = 0;
+    let question = 0;
 
     const warningMs = timing(options.warningMs, SESSION_WARNING_MS);
     const marginMs = timing(options.marginMs, SESSION_MARGIN_MS);
@@ -270,6 +297,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         Math.min(timing(options.keepAliveMs, SESSION_KEEPALIVE_MS), marginMs),
     );
     const unitMs = options.lifetimeUnit === 'seconds' ? 1_000 : 60_000;
+    const confirmTimeoutMs = confirmTimeout(options.confirmTimeoutMs);
 
     function storage(): Pick<Storage, 'getItem' | 'setItem'> {
         return options.storage ?? window.localStorage;
@@ -326,7 +354,13 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             return;
         }
         const left = Math.max(0, lastActivity + lifetimeMs - marginMs - now());
-        set({ remainingMs: left, phase: left <= warningMs ? 'warning' : 'active' });
+        const next = left <= warningMs ? 'warning' : 'active';
+        // The success state belongs to the active phase it was reached in: a warning ends it.
+        set({
+            remainingMs: left,
+            phase: next,
+            ...(next === 'active' ? {} : { signedInAgain: false }),
+        });
         if (left === 0 && !staying) {
             if (options.confirmExpiry) ask();
             else void expire();
@@ -334,8 +368,17 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
     }
 
     function tick(): void {
+        if (asking && now() >= askGivesUpAt) giveUp();
         adopt(readSharedActivity());
         update();
+    }
+
+    /** The question out failed (a rejection, a throw or no answer in time): ask again later. */
+    function giveUp(): void {
+        asking = false;
+        question++;
+        set({ confirming: false });
+        askAgainAt = now() + CONFIRM_RETRY_MS;
     }
 
     /**
@@ -349,8 +392,9 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
             return;
         }
         asking = true;
+        askGivesUpAt = now() + confirmTimeoutMs;
+        const mine = ++question;
         set({ confirming: true });
-        const mine = generation;
         let answer: Promise<'alive' | 'expired'>;
         try {
             answer = Promise.resolve(confirm());
@@ -359,7 +403,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         }
         answer.then(
             (verdict) => {
-                if (generation !== mine) return;
+                if (question !== mine) return;
                 asking = false;
                 set({ confirming: false });
                 if (!running() || leaving || lastActivity + lifetimeMs - marginMs > now()) return;
@@ -372,10 +416,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
                 }
             },
             () => {
-                if (generation !== mine) return;
-                asking = false;
-                set({ confirming: false });
-                askAgainAt = now() + CONFIRM_RETRY_MS;
+                if (question === mine) giveUp();
             },
         );
     }
@@ -487,6 +528,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         asking = false;
         set({ confirming: false });
         askAgainAt = 0;
+        question++;
         generation++;
         // Written directly: the update() below tells the subscribers, once (see `set`).
         reason = null;
@@ -564,7 +606,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         }
         teardown();
         leaving = false;
-        set({ phase: 'ended', reason: why });
+        set({ phase: 'ended', reason: why, signedInAgain: false });
         if (why !== 'elsewhere') {
             write(endedKey, { reason: why, at: now() });
         }
@@ -580,6 +622,7 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
         leaving = false;
         asking = false;
         askAgainAt = 0;
+        question++;
         generation++;
         set({ phase: 'stopped', reason: null, signedInAgain: false, confirming: false });
     }
