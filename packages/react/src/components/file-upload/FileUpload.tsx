@@ -206,9 +206,11 @@ export function FileUpload({
     ...rest
 }: FileUploadProps) {
     const labels = useUiLabels();
-    /** The name the row's controls and the status say: the file's own, unless nothing of it shows. */
-    const spokenName = (name: string): string =>
-        displayFileName(name, '') === '' ? labels.uploadUnnamed : name;
+    /**
+     * The name the row's controls and the status say: the shown name, so a direction control that
+     * the row leaves out is not read out either, and the label contract's when nothing of it shows.
+     */
+    const spokenName = (name: string): string => displayFileName(name, labels.uploadUnnamed);
     const inputRef = useRef<HTMLInputElement>(null);
     const [isDragging, setIsDragging] = useState(false);
     /** One message per file of the last pick that was too large. */

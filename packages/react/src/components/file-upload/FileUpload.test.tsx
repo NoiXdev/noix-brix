@@ -1067,6 +1067,19 @@ describe('FileUpload', () => {
             expect(status(container)).toBe('File removed');
         });
 
+        it('says a name without the direction controls the row leaves out', () => {
+            const turned = { name: 'rear-hub\u202Egpj.exe', url: '/files/8' };
+            const { container, rerender } = render(<FileUpload file={turned} />);
+            const named = [...container.querySelectorAll('[aria-label]')].map((el) =>
+                el.getAttribute('aria-label')!,
+            );
+            expect(named.filter((name) => name.includes('rear-hub'))).not.toHaveLength(0);
+            expect(named.some((name) => name.includes('\u202E'))).toBe(false);
+            fireEvent.click(removeButton(container, 'rear-hubgpj.exe'));
+            rerender(<FileUpload file={null} />);
+            expect(status(container)).toBe('rear-hubgpj.exe removed');
+        });
+
         it('draws no link and no picture for an address it does not trust, and warns', () => {
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
             const { container } = render(

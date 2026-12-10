@@ -214,9 +214,12 @@ function details(file: StoredFile): string {
         .join(' · ');
 }
 
-/** The name the row's controls and the status say: the file's own, unless nothing of it shows. */
+/**
+ * The name the row's controls and the status say: the shown name, so a direction control that the
+ * row leaves out is not read out either, and the label contract's when nothing of it shows.
+ */
 function spokenName(name: string): string {
-    return displayFileName(name, '') === '' ? labels.value.uploadUnnamed : name;
+    return displayFileName(name, labels.value.uploadUnnamed);
 }
 
 /** What one stored file's row draws: the addresses it may use and whether a picture is coming. */
