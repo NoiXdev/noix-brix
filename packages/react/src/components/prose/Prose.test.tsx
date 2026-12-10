@@ -1,5 +1,6 @@
 import { act, cleanup, render } from '@testing-library/react';
-import { Component, createRef, type ReactNode, StrictMode } from 'react';
+import { Component, createRef, type ReactNode, StrictMode, startTransition, useState } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
@@ -419,6 +420,180 @@ describe('Prose', () => {
                 expect(errors).not.toHaveBeenCalled();
             });
         }
+    });
+
+    describe('a door that changes in an update React does not flush at once', () => {
+        // Stored HTML that arrives or goes while children are drawn in the same position, in an
+        // ordinary update: a `setState` from a timer, or a transition. The mutation observer is a
+        // microtask, so it reads the new content before any passive effect runs; the door has to
+        // be what was committed by then, or a table React placed is boxed and React's next
+        // update cannot find it. `act` would flush the effects first and hide that, so these run
+        // on a plain root.
+        class Boundary extends Component<{ children: ReactNode }, { error: unknown }> {
+            state = { error: undefined as unknown };
+            static getDerivedStateFromError(error: unknown) {
+                return { error };
+            }
+            render() {
+                return this.state.error === undefined ? this.props.children : <p>Broken</p>;
+            }
+        }
+
+        const STORED = '<table><tbody><tr><td>Stored</td></tr></tbody></table>';
+        type State = { html: boolean; lead: boolean; table: boolean };
+        let setState: (next: State) => void = () => {};
+
+        function Host() {
+            const [state, set] = useState<State>({ html: true, lead: false, table: true });
+            setState = set;
+            return state.html ? (
+                <Prose dangerouslySetInnerHTML={{ __html: STORED }} />
+            ) : (
+                <Prose>
+                    {state.lead ? <p>Lead</p> : null}
+                    {state.table ? (
+                        <table data-key="placed">
+                            <tbody>
+                                <tr>
+                                    <td>Placed</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    ) : null}
+                    <p>Body</p>
+                </Prose>
+            );
+        }
+
+        const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
+        /** Waits on a real timer until React has committed `done`, then for the observer's pass. */
+        async function until(done: () => boolean): Promise<void> {
+            for (let waited = 0; !done() && waited < 5000; waited += 10) {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+            }
+            await settle();
+        }
+        const flag = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+        let before: boolean | undefined;
+        beforeEach(() => {
+            before = flag.IS_REACT_ACT_ENVIRONMENT;
+            flag.IS_REACT_ACT_ENVIRONMENT = false;
+        });
+        afterEach(() => {
+            flag.IS_REACT_ACT_ENVIRONMENT = before;
+        });
+
+        const lanes: [string, (next: State) => void, boolean][] = [
+            ['a setState from a timer', (next) => setTimeout(() => setState(next), 0), false],
+            [
+                'a transition',
+                (next) => setTimeout(() => startTransition(() => setState(next)), 0),
+                false,
+            ],
+            [
+                'a setState from a timer, StrictMode',
+                (next) => setTimeout(() => setState(next), 0),
+                true,
+            ],
+        ];
+
+        for (const [lane, update, strict] of lanes) {
+            it(`leaves a table React placed where it is, and takes the next change (${lane})`, async () => {
+                const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+                const host = document.createElement('div');
+                document.body.append(host);
+                const root = createRoot(host);
+                const tree = (
+                    <Boundary>
+                        <Host />
+                    </Boundary>
+                );
+                root.render(strict ? <StrictMode>{tree}</StrictMode> : tree);
+                const prose = () => host.querySelector<HTMLElement>('[data-slot="prose"]');
+                const broken = () => (host.textContent ?? '').includes('Broken');
+                await until(() => prose() !== null);
+                expect(prose()!.querySelector('[data-slot="prose-table"] table')).not.toBeNull();
+
+                update({ html: false, lead: false, table: true });
+                await until(() => broken() || host.querySelector('[data-key="placed"]') !== null);
+                const placed = host.querySelector('table[data-key="placed"]')!;
+                expect(placed.parentElement).toBe(prose());
+                expect(host.querySelectorAll('[data-slot="prose-table"]')).toHaveLength(0);
+
+                // The following change is React's own, and finds every node where it put it.
+                update({ html: false, lead: true, table: true });
+                await until(() => broken() || /^Lead/.test(prose()?.textContent ?? ''));
+                expect(host.textContent).not.toContain('Broken');
+                expect(prose()!.textContent).toMatch(/^Lead/);
+                expect(host.querySelector('table[data-key="placed"]')!.parentElement).toBe(prose());
+
+                update({ html: false, lead: true, table: false });
+                await until(() => broken() || host.querySelector('table') === null);
+                expect(host.textContent).not.toContain('Broken');
+                expect(host.querySelector('table')).toBeNull();
+
+                // And back to stored HTML, whose table is boxed again.
+                update({ html: true, lead: true, table: false });
+                await until(() => broken() || (host.textContent ?? '').includes('Stored'));
+                expect(prose()!.querySelector('[data-slot="prose-table"] table')).not.toBeNull();
+                expect(host.textContent).not.toContain('Broken');
+
+                root.unmount();
+                host.remove();
+                expect(errors).not.toHaveBeenCalled();
+            });
+        }
+
+        // Stored HTML loaded after the page is drawn: the door starts closed and opens later.
+        let setBody: (next: string | undefined) => void = () => {};
+        function Loaded({ initial }: { initial: string | undefined }) {
+            const [body, set] = useState(initial);
+            setBody = set;
+            return (
+                <Prose
+                    dangerouslySetInnerHTML={body === undefined ? undefined : { __html: body }}
+                />
+            );
+        }
+
+        async function drawLoaded(initial: string | undefined) {
+            const host = document.createElement('div');
+            document.body.append(host);
+            const root = createRoot(host);
+            root.render(<Loaded initial={initial} />);
+            await until(() => host.querySelector('[data-slot="prose"]') !== null);
+            const boxed = () => host.querySelectorAll('[data-slot="prose-table"] table').length;
+            // Waits until the root holds what `next` parses to, then for the observer's pass.
+            const later = async (next: string | undefined) => {
+                const parsed = document.createElement('div');
+                parsed.innerHTML = next ?? '';
+                setTimeout(() => setBody(next), 0);
+                await until(() => host.textContent === parsed.textContent);
+            };
+            return { host, root, boxed, later };
+        }
+
+        it('boxes the tables of HTML that arrives after mount, and of every later string', async () => {
+            const { host, root, boxed, later } = await drawLoaded(undefined);
+            expect(host.querySelector('[data-slot="prose"]')!.innerHTML).toBe('');
+            await later(STORED);
+            expect(boxed()).toBe(1);
+            await later(`${STORED}<p>Collects on Friday.</p>`);
+            expect(boxed()).toBe(1);
+            root.unmount();
+            host.remove();
+        });
+
+        it('boxes them again after the HTML went away and came back (string, undefined, string)', async () => {
+            const { host, root, boxed, later } = await drawLoaded(STORED);
+            expect(boxed()).toBe(1);
+            await later(undefined);
+            expect(host.querySelector('table')).toBeNull();
+            await later(STORED);
+            expect(boxed()).toBe(1);
+            root.unmount();
+            host.remove();
+        });
     });
 
     it('renders its content on a server and writes nothing', () => {

@@ -1,5 +1,12 @@
 import { enhanceProse, type ProseEnhancement } from '@noix-dev/brix-core';
-import { type ComponentProps, type Ref, useCallback, useEffect, useRef } from 'react';
+import {
+    type ComponentProps,
+    type Ref,
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+} from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { PROSE_ADDITIONS, PROSE_ROOT, PROSE_SHARED_RULES, PROSE_STOP } from './proseClasses';
@@ -68,8 +75,16 @@ export function Prose({ headingOffset = 0, className, ref, children, ...rest }: 
 
     // The HTML door is `dangerouslySetInnerHTML`: only then is the content a string that React
     // does not track node by node, and only then may a table be put in a box. Read from what the
-    // consumer passed, never guessed from the DOM.
+    // consumer passed, never guessed from the DOM, and asked by core through a getter at the
+    // moment it is about to touch the content. What the getter reads is written in a layout
+    // effect: that runs in the commit that changed the DOM, before the mutation observer's
+    // microtask, where a passive effect may run after it (an update from a timer, a transition)
+    // and a value written in render may belong to a render that is never committed.
     const html = rest.dangerouslySetInnerHTML !== undefined;
+    const door = useRef(html);
+    useLayoutEffect(() => {
+        door.current = html;
+    });
 
     // Built on the first run once the container is in the document, told again on every change
     // of what it reads; StrictMode's second mount builds it anew after the cleanup below.
@@ -78,11 +93,11 @@ export function Prose({ headingOffset = 0, className, ref, children, ...rest }: 
             headingOffset,
             tableLabel: labels.proseTable,
             codeLabel: labels.proseCode,
-            wrapTables: html,
+            wrapTables: () => door.current,
         };
         if (enhancement.current !== undefined) enhancement.current.update(options);
         else if (root.current !== null) enhancement.current = enhanceProse(root.current, options);
-    }, [headingOffset, labels.proseTable, labels.proseCode, html]);
+    }, [headingOffset, labels.proseTable, labels.proseCode]);
 
     useEffect(
         () => () => {

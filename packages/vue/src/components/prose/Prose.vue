@@ -67,12 +67,15 @@ let enhancement: ProseEnhancement | undefined;
 
 // The HTML door is `v-html` on this component, which reaches it as the `innerHTML` attribute: only
 // then is the content a string that Vue does not track node by node, and only then may a table be
-// put in a box. Read from what the consumer wrote, never guessed from the DOM.
+// put in a box. Read from what the consumer wrote, never guessed from the DOM, and asked by core
+// through a getter at the moment it is about to touch the content: Vue has written the new
+// attributes before it patches the DOM, so stored HTML that arrives after mount is read as HTML.
+const isHtml = () => attrs.innerHTML !== undefined;
 const options = () => ({
     headingOffset: props.headingOffset,
     tableLabel: labels.value.proseTable,
     codeLabel: labels.value.proseCode,
-    wrapTables: attrs.innerHTML !== undefined,
+    wrapTables: isHtml,
 });
 
 onMounted(() => {

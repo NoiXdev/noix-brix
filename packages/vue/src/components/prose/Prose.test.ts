@@ -255,6 +255,97 @@ describe('Prose', () => {
         expect(wrapper.find('[data-slot="prose-table"] table').exists()).toBe(true);
     });
 
+    describe('a door that changes after mount', () => {
+        // Stored HTML is often loaded after the page is drawn, so `v-html` starts undefined; the
+        // door is asked when the content changes, never read once at mount.
+        const STORED = '<table><tbody><tr><td>Stored</td></tr></tbody></table>';
+        const boxed = (wrapper: VueWrapper) =>
+            wrapper.findAll('[data-slot="prose-table"] table').length;
+
+        function hostOf(body: { value: string | undefined }) {
+            // What `<Prose v-html="body" />` compiles to.
+            return defineComponent({ setup: () => () => h(Prose, { innerHTML: body.value }) });
+        }
+
+        it('boxes the tables of HTML that arrives after mount, and of every later string', async () => {
+            const body = ref<string | undefined>(undefined);
+            const wrapper = mount(hostOf(body), { attachTo: document.body });
+            mounted.push(wrapper);
+            await flushPromises();
+            expect(wrapper.element.innerHTML).toBe('');
+
+            body.value = STORED;
+            await nextTick();
+            await mutationsRead();
+            expect(boxed(wrapper)).toBe(1);
+
+            body.value = `${STORED}<p>Collects on Friday.</p>`;
+            await nextTick();
+            await mutationsRead();
+            expect(boxed(wrapper)).toBe(1);
+        });
+
+        it('boxes them again after the HTML went away and came back (string, undefined, string)', async () => {
+            const body = ref<string | undefined>(STORED);
+            const wrapper = mount(hostOf(body), { attachTo: document.body });
+            mounted.push(wrapper);
+            await flushPromises();
+            expect(boxed(wrapper)).toBe(1);
+
+            body.value = undefined;
+            await nextTick();
+            await mutationsRead();
+            expect(wrapper.find('table').exists()).toBe(false);
+
+            body.value = STORED;
+            await nextTick();
+            await mutationsRead();
+            expect(boxed(wrapper)).toBe(1);
+        });
+
+        it('boxes stored HTML, leaves a child table placed, and boxes HTML again (string, children, string)', async () => {
+            // Two instances, as `v-if` and `v-else` write it: one Prose switched between `v-html`
+            // and slot children fails inside Vue itself, with or without Prose.
+            const html = ref(true);
+            const lead = ref(false);
+            const Host = defineComponent({
+                setup: () => () =>
+                    html.value
+                        ? h(Prose, { key: 'html', innerHTML: STORED })
+                        : h(Prose, { key: 'children' }, () => [
+                              lead.value ? h('p', 'Lead') : null,
+                              h('table', { 'data-key': 'placed' }, [
+                                  h('tbody', [h('tr', [h('td', 'Placed')])]),
+                              ]),
+                          ]),
+            });
+            const wrapper = mount(Host, { attachTo: document.body });
+            mounted.push(wrapper);
+            await flushPromises();
+            expect(boxed(wrapper)).toBe(1);
+
+            html.value = false;
+            await nextTick();
+            await mutationsRead();
+            const placed = wrapper.get('table[data-key="placed"]').element;
+            expect(placed.parentElement).toBe(wrapper.element);
+            expect(wrapper.findAll('[data-slot="prose-table"]')).toHaveLength(0);
+
+            lead.value = true;
+            await nextTick();
+            await mutationsRead();
+            expect(wrapper.text()).toMatch(/^Lead/);
+            expect(wrapper.get('table[data-key="placed"]').element.parentElement).toBe(
+                wrapper.element,
+            );
+
+            html.value = true;
+            await nextTick();
+            await mutationsRead();
+            expect(boxed(wrapper)).toBe(1);
+        });
+    });
+
     it('stops reading the content once unmounted', async () => {
         const wrapper = draw({ headingOffset: 1 });
         await flushPromises();
