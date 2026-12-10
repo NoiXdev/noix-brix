@@ -590,6 +590,62 @@ describe('CalendarView, after the review', () => {
         expect(bench[0]!.className).toContain('ps-[3px]');
     });
 
+    it('runs a bar title over its pieces in the week, in a layer above every column head', () => {
+        draw({ view: 'week' });
+        const bench = eventsOf('bench');
+        expect(bench).toHaveLength(2);
+        // The pieces carry no title of their own; a layer after the seven columns draws it.
+        expect(bench[0]!.textContent).toBe('');
+        expect(bench[1]!.textContent).toBe('');
+        const layer = document.querySelector<HTMLElement>(
+            '[data-slot="calendar-view-grid"] > [aria-hidden="true"]',
+        )!;
+        for (const name of ['pointer-events-none', 'sticky', 'top-0', 'z-10', 'h-0']) {
+            expect(layer.classList.contains(name)).toBe(true);
+        }
+        const columns = [
+            ...document.querySelectorAll<HTMLElement>('[data-slot="calendar-view-day"]'),
+        ];
+        expect(
+            columns.every(
+                (c) => c.compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_FOLLOWING,
+            ),
+        ).toBe(true);
+        expect(columns[6]!.style.gridColumn).toBe('7');
+        const title = layer.querySelector('span')!;
+        expect(title.textContent).toBe('Bench 2 out of use');
+        expect(title.className).toContain('truncate');
+        // Five columns in, two wide (jsdom folds the sum: 5/7 and 2/7 of the grid).
+        expect(title.style.insetInlineStart).toMatch(/^calc\(71\.42\d*% \+ 11px\)$/);
+        expect(title.style.width).toMatch(/^calc\(28\.57\d*% - 21px\)$/);
+        expect(title.style.top).toBe('40px');
+        // A one-day bar keeps its title in its own piece.
+        expect(eventsOf('visit')[0]!.textContent).toBe('Supplier visit');
+    });
+
+    it('lets a press on a later piece reach that piece, in the month and in the week', () => {
+        for (const view of ['month', 'week'] as const) {
+            const opened: CalendarEvent[] = [];
+            const drawn = draw({ view, onEventOpen: (e) => opened.push(e) });
+            // The title box runs over the later piece and takes no pointer events.
+            for (const span of document.querySelectorAll('[data-kind="bar"] span')) {
+                expect(span.className).toContain('pointer-events-none');
+            }
+            const later = eventsOf('bench')[1]!;
+            let target: EventTarget | null = null;
+            later.addEventListener('click', (e) => (target = e.target), { once: true });
+            act(() => {
+                later.focus();
+                later.click();
+            });
+            expect(target).toBe(later);
+            expect(opened).toEqual([events.find((e) => e.id === 'bench')]);
+            expect(opened[0]).toBe(events.find((e) => e.id === 'bench'));
+            expect(active()).toEqual(['2026-12-13']);
+            drawn.unmount();
+        }
+    });
+
     it('splits a short night job at midnight in the week, named by its real times', () => {
         const night: CalendarEvent = {
             id: 'night',
@@ -640,9 +696,64 @@ describe('CalendarView, after the review', () => {
         expect(cell('2026-12-09').querySelector('span')!.textContent).toBe(digits.format(9));
     });
 
+    it('draws the bare day number in CJK languages, and keeps the full date in the name', () => {
+        for (const locale of ['ja-JP', 'zh-CN', 'ko-KR']) {
+            const view = draw({ locale });
+            expect(cell('2026-12-09').querySelector('span')!.textContent).toBe('9');
+            expect(cell('2026-12-31').querySelector('span')!.textContent).toBe('31');
+            const full = new Intl.DateTimeFormat(locale, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                calendar: 'gregory',
+                timeZone: 'UTC',
+            }).format(Date.UTC(2026, 11, 9));
+            expect(cell('2026-12-09').getAttribute('aria-label')).toContain(full);
+            view.unmount();
+        }
+    });
+
     it('draws no status holder when eventStatus is not given', () => {
         draw({ view: 'agenda' });
         expect(eventsOf('wheel')[0]!.querySelectorAll('span')).toHaveLength(3);
+    });
+
+    it('puts the now line at the clock at once when the view, the zone or now changes', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-12-09T09:00:00Z'));
+        const props = { events: [], locale: 'en-GB', date: '2026-12-09' };
+        const view = render(<CalendarView {...props} view="month" timeZone="UTC" />);
+        const line = () => slot('calendar-view-now').style.top;
+        act(() => {
+            vi.advanceTimersByTime(6 * 60 * 60_000);
+        });
+        // Month to week: 15:00, read as the view changes, not at the next tick.
+        view.rerender(<CalendarView {...props} view="week" timeZone="UTC" />);
+        expect(line()).toBe('600px');
+        view.rerender(<CalendarView {...props} view="agenda" timeZone="UTC" />);
+        act(() => {
+            vi.advanceTimersByTime(60 * 60_000 + 30_000);
+        });
+        // Agenda to week: 16:00.
+        view.rerender(<CalendarView {...props} view="week" timeZone="UTC" />);
+        expect(line()).toBe('640px');
+        view.rerender(<CalendarView {...props} view="month" timeZone="UTC" />);
+        act(() => {
+            vi.advanceTimersByTime(30 * 60_000);
+        });
+        // A new zone with the view: 16:30 UTC is 17:30 in Berlin.
+        view.rerender(<CalendarView {...props} view="week" timeZone="Europe/Berlin" />);
+        expect(line()).toBe('700px');
+        // A given now, then none: the clock again, not the clock at mount.
+        view.rerender(<CalendarView {...props} view="week" timeZone="UTC" now={NOW} />);
+        expect(line()).toBe('427px');
+        act(() => {
+            vi.advanceTimersByTime(30 * 60_000);
+        });
+        view.rerender(<CalendarView {...props} view="week" timeZone="UTC" />);
+        expect(line()).toBe('680px');
+        view.unmount();
+        vi.useRealTimers();
     });
 
     it('moves today on with the clock without now, one interval under StrictMode, none after', () => {

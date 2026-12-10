@@ -14,6 +14,37 @@ export interface WallDateTime {
 
 const pad = (n: number, width = 2): string => String(n).padStart(width, '0');
 
+/** A year as a date writes it: four digits, more past 9999, and six with a sign below zero. */
+const year = (y: number): string => (y < 0 ? `-${pad(-y, 6)}` : pad(y, 4));
+
+/** The first and the last instant `Date` holds, in epoch milliseconds. */
+const LIMIT = 8.64e15;
+
+/** Days from 1970-01-01 to a proleptic Gregorian day, for any year (no `Date`, so no limit). */
+function daysFromCivil(y: number, month: number, day: number): number {
+    const yy = month <= 2 ? y - 1 : y;
+    const era = Math.floor(yy / 400);
+    const yoe = yy - era * 400;
+    const doy = Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 1;
+    const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+    return era * 146_097 + doe - 719_468;
+}
+
+/** The proleptic Gregorian day `days` after 1970-01-01, the inverse of `daysFromCivil`. */
+function civilFromDays(days: number): { y: number; m: number; d: number } {
+    const z = days + 719_468;
+    const era = Math.floor(z / 146_097);
+    const doe = z - era * 146_097;
+    const yoe = Math.floor(
+        (doe - Math.floor(doe / 1460) + Math.floor(doe / 36_524) - Math.floor(doe / 146_096)) / 365,
+    );
+    const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+    const mp = Math.floor((5 * doy + 2) / 153);
+    const d = doy - Math.floor((153 * mp + 2) / 5) + 1;
+    const m = mp < 10 ? mp + 3 : mp - 9;
+    return { y: yoe + era * 400 + (m <= 2 ? 1 : 0), m, d };
+}
+
 /**
  * `Date.UTC` for any year: `Date.UTC` itself reads a year from 0 to 99 as 1900 to 1999, so the
  * year 26 would become 1926. `setUTCFullYear` takes the year as given.
@@ -62,6 +93,7 @@ function partsIn(zone: string): Intl.DateTimeFormat {
             calendar: 'gregory',
             numberingSystem: 'latn',
             hourCycle: 'h23',
+            era: 'short',
             year: 'numeric',
             month: '2-digit',
             day: '2-digit',
@@ -83,10 +115,15 @@ const DAY_MS = 86_400_000;
  */
 const dayOffsets = new Map<string, number | null>();
 
-/** The wall clock of `zone` at `ms` as milliseconds of a UTC clock showing the same numbers. */
+/**
+ * The wall clock of `zone` at `ms` as milliseconds of a UTC clock showing the same numbers. Near
+ * the ends of time that clock may lie past what `Date` holds; the number is still exact.
+ */
 function wallMsIn(ms: number, zone: string): number {
     const whole = Math.floor(ms / 1000) * 1000;
     const day = Math.floor(ms / DAY_MS);
+    // A day whose either end `Date` cannot hold is read instant by instant.
+    if (day * DAY_MS < -LIMIT || (day + 1) * DAY_MS > LIMIT) return exactWallMsIn(ms, zone);
     const key = `${zone} ${day}`;
     let offset = dayOffsets.get(key);
     if (offset === undefined) {
@@ -101,21 +138,22 @@ function wallMsIn(ms: number, zone: string): number {
     return offset === null ? exactWallMsIn(ms, zone) : whole + offset;
 }
 
-/** `wallMsIn` read from the formatter itself. */
+/** `wallMsIn` read from the formatter itself, with no `Date` for the wall clock it reads. */
 function exactWallMsIn(ms: number, zone: string): number {
     const parts: Record<string, number> = {};
+    let before = false;
     for (const part of partsIn(zone).formatToParts(new Date(ms))) {
-        if (part.type !== 'literal') {
+        if (part.type === 'era') {
+            // The year is written in its era: 1 BC is the year 0, 2 BC the year -1.
+            before = part.value.startsWith('B');
+        } else if (part.type !== 'literal') {
             parts[part.type] = Number(part.value);
         }
     }
-    return utcMs(
-        parts.year!,
-        parts.month! - 1,
-        parts.day!,
-        parts.hour!,
-        parts.minute!,
-        parts.second!,
+    const y = before ? 1 - parts.year! : parts.year!;
+    return (
+        daysFromCivil(y, parts.month!, parts.day!) * DAY_MS +
+        ((parts.hour! * 60 + parts.minute!) * 60 + parts.second!) * 1000
     );
 }
 
@@ -143,14 +181,18 @@ export function instantToWall(instant: string, timeZone?: string): WallDateTime 
     if (zone === undefined) {
         const d = new Date(ms);
         return {
-            date: `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+            date: `${year(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
             time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
         };
     }
-    const wall = new Date(wallMsIn(ms, zone));
+    // Read by arithmetic, not by `Date`: at the ends of time the wall clock lies past its range.
+    const wall = wallMsIn(ms, zone);
+    const days = Math.floor(wall / DAY_MS);
+    const minutes = Math.floor((wall - days * DAY_MS) / 60_000);
+    const { y, m, d } = civilFromDays(days);
     return {
-        date: `${pad(wall.getUTCFullYear(), 4)}-${pad(wall.getUTCMonth() + 1)}-${pad(wall.getUTCDate())}`,
-        time: `${pad(wall.getUTCHours())}:${pad(wall.getUTCMinutes())}`,
+        date: `${year(y)}-${pad(m)}-${pad(d)}`,
+        time: `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`,
     };
 }
 
@@ -172,8 +214,9 @@ export function wallToInstant(wall: WallDateTime, timeZone?: string): string {
     const target = utcMs(year, month - 1, day, hour, minute);
 
     // The offsets a day either side: around a change they differ, elsewhere they agree.
-    const before = offsetAt(target - 86_400_000, zone);
-    const after = offsetAt(target + 86_400_000, zone);
+    // Held inside what `Date` holds, so that a wall time at the ends of time reads its last day.
+    const before = offsetAt(Math.max(target - 86_400_000, -LIMIT), zone);
+    const after = offsetAt(Math.min(target + 86_400_000, LIMIT), zone);
     const earlier = target - before;
     const later = target - after;
     const fitsEarlier = wallMsIn(earlier, zone) === target;

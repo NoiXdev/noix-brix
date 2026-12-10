@@ -96,6 +96,48 @@ export const CALENDAR_BAR_JOIN_AFTER = '-me-1';
 export const CALENDAR_BAR_FOLLOW = 'static';
 
 /**
+ * A bar's title box takes no pointer events: it runs on over the later pieces, and a press there
+ * belongs to the piece beneath it, which makes its own day active.
+ */
+export const CALENDAR_BAR_TITLE = 'pointer-events-none';
+
+/**
+ * The week's all-day titles that run on over more than one piece. Each column head is a sticky
+ * layer with the card's ground, so a title drawn inside one would be covered by the next; this
+ * layer is the heads' own rung, later than every column and so painted above them, and as tall as
+ * nothing, so it covers only where a title stands.
+ */
+export const CALENDAR_RUN_ON_LAYER = 'pointer-events-none sticky top-0 z-10 h-0 self-start';
+export const CALENDAR_RUN_ON_TITLE =
+    'absolute truncate text-[11.5px] leading-[18px] font-semibold whitespace-nowrap';
+
+/**
+ * Where a run-on title of the week stands, in the layer over the seven columns: from its first
+ * column's start, past the column's 1px border, the cell's 4px padding and the piece's 6px, to its
+ * last column's end, less the cell's 4px and the piece's 6px; 40px down (the 36px day head, the
+ * row's 3px padding and the piece's 1px margin) and 20px per lane.
+ */
+export function runOnBox(
+    col: number,
+    reach: number,
+    lane: number,
+): { insetInlineStart: string; width: string; top: string } {
+    return {
+        insetInlineStart: `calc(${col} * 100% / 7 + 11px)`,
+        width: `calc(${reach} * 100% / 7 - 21px)`,
+        top: `${40 + 20 * lane}px`,
+    };
+}
+
+/** The ink of a tone alone, for a title drawn apart from its wash. */
+export function toneInk(wash: string): string {
+    return wash
+        .split(' ')
+        .filter((token) => /(^|:)text-/.test(token))
+        .join(' ');
+}
+
+/**
  * The inline size of a lead piece's title that runs on over `reach` pieces: its own box and, per
  * piece after it, a day cell (the piece's content box and the 17px a cell adds round it: the
  * cell's 4px padding either side, its 1px border, the piece's 6px padding either side less the

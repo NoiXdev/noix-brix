@@ -1408,7 +1408,7 @@
             "kind": "function",
             "signature": "<E extends CalendarEventLike>(date: string, weekStart: number, events: readonly E[], timeZone?: string) => { day: string; events: E[]; }[]",
             "value": null,
-            "description": "The agenda of `date`'s week: each day that has events, with its events (all-day and multi-day ones first, on every day they cover, then the timed ones in start order). Days without events are left out."
+            "description": "The agenda of `date`'s week: each day that has events, with its events (all-day and multi-day ones first, on every day they cover, then the timed ones in start order). Days without events are left out. A timed event across midnight is one item on its first day, or on the week's first day when it began before it, so every view shows the part in range."
           },
           {
             "name": "calendarDate",
@@ -1450,7 +1450,7 @@
             "kind": "function",
             "signature": "<E extends CalendarEventLike>(date: string, weekStart: number, events: readonly E[], timeZone?: string, rows?: number) => MonthWeek<E>[]",
             "value": null,
-            "description": "The month view of `date`: the weeks that cover its month, from `weekStart` (0 is Sunday). Per week, the bars of all-day and multi-day events in lanes (an event across weeks is a bar in each, with `continuesBefore` and `continuesAfter`), and per day its timed events in start order (equal starts in the order given) and what fits `rows` rows: when the day holds more, the last row is left for \"+n more\". A timed event that ends on a later day than it begins is a bar."
+            "description": "The month view of `date`: the weeks that cover its month, from `weekStart` (0 is Sunday). Per week, the bars of all-day and multi-day events in lanes (an event across weeks is a bar in each, with `continuesBefore` and `continuesAfter`), and per day its timed events in start order (equal starts in the order given) and what fits `rows` rows: when the day holds more, the last row is left for \"+n more\". A timed event of 24 hours or more across days is a bar; a shorter one that crosses midnight is one item on its first day, or on the grid's first day when it began before."
           },
           {
             "name": "calendarRange",

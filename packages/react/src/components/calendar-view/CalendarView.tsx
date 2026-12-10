@@ -80,6 +80,9 @@ import {
     CALENDAR_HOURS_BODY,
     CALENDAR_HOURS_HEAD,
     CALENDAR_LABEL,
+    CALENDAR_BAR_TITLE,
+    CALENDAR_RUN_ON_LAYER,
+    CALENDAR_RUN_ON_TITLE,
     CALENDAR_MORE,
     CALENDAR_MORE_HEADING,
     CALENDAR_MORE_LIST,
@@ -100,6 +103,8 @@ import {
     CALENDAR_WEEK_NUMBER,
     CALENDAR_WEEK_SCROLL,
     leadWidth,
+    runOnBox,
+    toneInk,
     toneParts,
 } from './calendarClasses';
 
@@ -136,7 +141,7 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     now?: number | string;
     /** The level of the range title; day headings are one level below. */
     titleAs?: Heading;
-    /** Called when the reader presses an event, or Enter or Space on it. */
+    /** Called when the reader presses an event, or Enter or Space on it, with the caller's own object. */
     onEventOpen?: (event: CalendarEvent) => void;
     /** Called with a day on Enter; the day takes Enter only when this is given. */
     onDayOpen?: (day: string) => void;
@@ -162,6 +167,8 @@ type EventButtonProps = {
     joinsAfter?: boolean;
     lead?: boolean;
     reach?: number;
+    /** A bar draws its title; `false` where the week's run-on layer draws it instead. */
+    titled?: boolean;
     top?: number;
     height?: number;
     column?: number;
@@ -204,6 +211,7 @@ const EventButton = memo(function EventButton({
     joinsAfter = false,
     lead = true,
     reach = 1,
+    titled = true,
     top = 0,
     height = 0,
     column = 0,
@@ -260,8 +268,11 @@ const EventButton = memo(function EventButton({
                     <span className={CALENDAR_LABEL}>{event.title}</span>
                 </>
             ) : kind === 'bar' ? (
-                <span className={CALENDAR_LABEL} style={lead ? leadWidth(reach) : undefined}>
-                    {lead ? event.title : ''}
+                <span
+                    className={cn(CALENDAR_LABEL, CALENDAR_BAR_TITLE)}
+                    style={lead && titled ? leadWidth(reach) : undefined}
+                >
+                    {lead && titled ? event.title : ''}
                 </span>
             ) : (
                 <>
@@ -328,11 +339,13 @@ function ListRow({
  * ONE zone decides every day: `timeZone`, else the date defaults' zone, else the runtime's own
  * (a zone `Intl` refuses is the runtime's own, said once in development). An event's instants are
  * read in it and today is the day `now` falls on in it. An end is exclusive, all-day or not, so an
- * event that ends at midnight stays on its day; a plain-day end is the last day, inclusive. Give
- * all-day events as plain days: midnight instants name a different day in a zone behind theirs.
+ * event that ends at midnight stays on its day; a plain-day end is the last day, inclusive. Pass
+ * all-day events as date-only strings ('YYYY-MM-DD'): given as UTC midnights, a one-day event
+ * covers two days in every zone but UTC (the 8th and 9th in Los Angeles, the 9th and 10th in Berlin).
  * An event with no end lasts 30 minutes for layout and prints its start alone, and so does one
  * whose end is not after its start. A timed event shorter than 24 hours that crosses midnight is
- * one item on its first day in the month and two blocks in the week, split at midnight; one of 24
+ * one item on its first day in the month and the agenda and two blocks in the week, split at
+ * midnight; one that began before the range shows its part in range in all three. One of 24
  * hours or more is a bar. ONE language writes every heading, weekday, date, day number and time:
  * `locale`, else the date defaults', else the document's `lang`, else the runtime's default, in
  * the Gregorian calendar the grid is drawn in and in that language's digits. The week starts where
@@ -340,8 +353,9 @@ function ListRow({
  * language's week). Words come from the label contract. A `date` that is not a day ('YYYY-MM-DD',
  * or a date-time, read as its day) draws today, said once in development.
  *
- * `events` is read when a new array is given: an array changed in place is not drawn again, in
- * any view, until a new one replaces it. The layout is kept while the events, the range, the zone,
+ * `events` is read when a new array is given: an array changed in place, or an event in it changed
+ * in place, is not drawn again, in any view, until a new array replaces it. `onEventOpen` is
+ * called with the caller's own event object, the one in `events`. The layout is kept while the events, the range, the zone,
  * the language and the week start are the same, so a focus move, a key or a parent's render lays
  * nothing out again, and an event whose props did not change is not drawn again.
  *
@@ -458,6 +472,20 @@ export function CalendarView({
     useEffect(() => {
         viewRef.current = view;
     });
+    // The tick keeps the old minute outside the week, so a new view, zone or end of `now` reads
+    // the clock at once, while rendering (React's pattern for state that follows a prop); within
+    // the same minute the clock is kept and nothing is drawn again.
+    const clockFor = `${ticks} ${view} ${zone ?? ''}`;
+    const [readFor, setReadFor] = useState(clockFor);
+    if (readFor !== clockFor) {
+        setReadFor(clockFor);
+        if (ticks) {
+            setClock((last) => {
+                const next = Date.now();
+                return Math.floor(next / 60_000) === Math.floor(last / 60_000) ? last : next;
+            });
+        }
+    }
     const [givenDate, setDate] = useControllableState<string>({
         value: dateProp,
         defaultValue: defaultDate ?? today,
@@ -959,6 +987,7 @@ export function CalendarView({
                                             )}
                                             tabIndex={isActive ? 0 : -1}
                                             className={CALENDAR_COLUMN}
+                                            style={{ gridRow: '1', gridColumn: String(col + 1) }}
                                             onFocus={() => setActive(day)}
                                         >
                                             <div className={CALENDAR_COLUMN_HEAD}>
@@ -998,6 +1027,7 @@ export function CalendarView({
                                                             joinsAfter={item.joinsAfter}
                                                             lead={item.lead}
                                                             reach={item.reach}
+                                                            titled={item.reach === 1}
                                                             onOpen={openEvent}
                                                         />
                                                     ))}
@@ -1047,6 +1077,36 @@ export function CalendarView({
                                         </div>
                                     );
                                 })}
+                            </div>
+                            <div
+                                aria-hidden="true"
+                                className={CALENDAR_RUN_ON_LAYER}
+                                style={{ gridRow: '1', gridColumn: '1 / -1' }}
+                            >
+                                {week.cells.flatMap((cell, col) =>
+                                    cell.rows
+                                        .filter((r) => r.kind === 'bar' && r.lead && r.reach > 1)
+                                        .map((r) => {
+                                            const tone = toneParts(r.event.tone);
+                                            return (
+                                                <span
+                                                    key={`${String(r.event.id)} ${col}`}
+                                                    className={cn(
+                                                        CALENDAR_RUN_ON_TITLE,
+                                                        toneInk(tone.wash),
+                                                    )}
+                                                    style={
+                                                        {
+                                                            ...tone.style,
+                                                            ...runOnBox(col, r.reach, r.row),
+                                                        } as CSSProperties
+                                                    }
+                                                >
+                                                    {r.event.title}
+                                                </span>
+                                            );
+                                        }),
+                                )}
                             </div>
                         </div>
                     </div>

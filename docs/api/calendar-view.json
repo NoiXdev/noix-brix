@@ -25,7 +25,7 @@
             "type": "CalendarEvent[]",
             "required": true,
             "default": null,
-            "description": "The caller's events, in any order; equal starts keep the order given. Give a new array to change them.",
+            "description": "The caller's events, in any order; equal starts keep the order given. Give a new array to change them, or one of them.",
             "kind": "prop",
             "source": "brix"
           },
@@ -134,7 +134,7 @@
           {
             "name": "event-open",
             "payload": "event: CalendarEvent",
-            "description": "The reader pressed an event, or Enter or Space on it.",
+            "description": "The reader pressed an event, or Enter or Space on it; the caller's own event object.",
             "source": "brix"
           },
           {
@@ -309,7 +309,7 @@
             "type": "(event: CalendarEvent) => void",
             "required": false,
             "default": null,
-            "description": "Called when the reader presses an event, or Enter or Space on it.",
+            "description": "Called when the reader presses an event, or Enter or Space on it, with the caller's own object.",
             "kind": "callback",
             "source": "brix"
           },

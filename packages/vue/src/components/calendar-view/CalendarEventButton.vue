@@ -9,6 +9,7 @@ import {
     CALENDAR_BAR_JOIN_AFTER,
     CALENDAR_BAR_JOIN_BEFORE,
     CALENDAR_BAR_ON,
+    CALENDAR_BAR_TITLE,
     CALENDAR_BLOCK,
     CALENDAR_BLOCK_TIME,
     CALENDAR_BLOCK_TITLE,
@@ -48,6 +49,8 @@ const props = withDefaults(
         lead?: boolean;
         /** How many pieces the lead piece's title is drawn across, this one first. */
         reach?: number;
+        /** A bar draws its title; `false` where the week's run-on layer draws it instead. */
+        titled?: boolean;
         /** A block's place, in pixels and in shares of the day column. */
         top?: number;
         height?: number;
@@ -64,6 +67,7 @@ const props = withDefaults(
         joinsAfter: false,
         lead: true,
         reach: 1,
+        titled: true,
         top: 0,
         height: 0,
         column: 0,
@@ -150,9 +154,9 @@ function onKeydown(event: KeyboardEvent): void {
         </template>
         <span
             v-else-if="kind === 'bar'"
-            :class="CALENDAR_LABEL"
-            :style="lead ? leadWidth(reach) : undefined"
-            >{{ lead ? event.title : '' }}</span
+            :class="cn(CALENDAR_LABEL, CALENDAR_BAR_TITLE)"
+            :style="lead && titled ? leadWidth(reach) : undefined"
+            >{{ lead && titled ? event.title : '' }}</span
         >
         <template v-else>
             <span :class="CALENDAR_BLOCK_TITLE">{{ event.title }}</span>

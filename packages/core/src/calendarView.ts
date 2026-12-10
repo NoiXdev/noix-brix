@@ -510,9 +510,11 @@ function read<E extends CalendarEventLike>(
         if (p.spans) {
             spanning.push(p);
         } else {
-            const list = timedByDay.get(p.startDay);
+            // One item on its first day; one that began before the range, on the range's first day.
+            const day = p.startDay < from ? from : p.startDay;
+            const list = timedByDay.get(day);
             if (list) list.push(p);
-            else timedByDay.set(p.startDay, [p]);
+            else timedByDay.set(day, [p]);
         }
     });
     for (const list of timedByDay.values()) list.sort(byStart);
@@ -528,7 +530,8 @@ function weekDays(start: string): string[] {
  * week, the bars of all-day and multi-day events in lanes (an event across weeks is a bar in each,
  * with `continuesBefore` and `continuesAfter`), and per day its timed events in start order (equal
  * starts in the order given) and what fits `rows` rows: when the day holds more, the last row is
- * left for "+n more". A timed event that ends on a later day than it begins is a bar.
+ * left for "+n more". A timed event of 24 hours or more across days is a bar; a shorter one that
+ * crosses midnight is one item on its first day, or on the grid's first day when it began before.
  */
 export function calendarMonth<E extends CalendarEventLike>(
     date: string,
@@ -674,7 +677,8 @@ export function calendarWeek<E extends CalendarEventLike>(
 /**
  * The agenda of `date`'s week: each day that has events, with its events (all-day and multi-day
  * ones first, on every day they cover, then the timed ones in start order). Days without events
- * are left out.
+ * are left out. A timed event across midnight is one item on its first day, or on the week's first
+ * day when it began before it, so every view shows the part in range.
  */
 export function calendarAgenda<E extends CalendarEventLike>(
     date: string,
@@ -726,7 +730,7 @@ export interface CalendarText {
     dayName(day: string): string;
     /** A day and month: "9 December". */
     day(day: string): string;
-    /** The number of a day in its month, in the language's digits: "9". */
+    /** The number of a day in its month, in the language's digits and nothing else: "9". */
     dayNumber(day: string): string;
     /** A whole number in the language's digits, a week number say: "50". */
     number(n: number): string;
@@ -774,7 +778,10 @@ export function calendarText(locale: string, timeZone?: string): CalendarText {
         weekday: (d) => weekday.format(dayToUtc(readDay(d))),
         dayName: (d) => full.format(dayToUtc(readDay(d))),
         day: (d) => short.format(dayToUtc(readDay(d))),
-        dayNumber: (d) => dayNumber.format(dayToUtc(readDay(d))),
+        // The `day` part alone: some languages write a suffix after it ("9日", "9일").
+        dayNumber: (d) =>
+            dayNumber.formatToParts(dayToUtc(readDay(d))).find((part) => part.type === 'day')
+                ?.value ?? numbers.format(Number(readDay(d).slice(8))),
         number: (n) => numbers.format(n),
         time(instant) {
             const ms = msOf(instant);

@@ -89,6 +89,10 @@ import {
     CALENDAR_WEEK_GRID,
     CALENDAR_WEEK_NUMBER,
     CALENDAR_WEEK_SCROLL,
+    CALENDAR_RUN_ON_LAYER,
+    CALENDAR_RUN_ON_TITLE,
+    runOnBox,
+    toneInk,
     toneParts,
 } from './calendarClasses';
 
@@ -101,11 +105,13 @@ import {
  * ONE zone decides every day: `timeZone`, else the date defaults' zone, else the runtime's own
  * (a zone `Intl` refuses is the runtime's own, said once in development). An event's instants are
  * read in it and today is the day `now` falls on in it. An end is exclusive, all-day or not, so an
- * event that ends at midnight stays on its day; a plain-day end is the last day, inclusive. Give
- * all-day events as plain days: midnight instants name a different day in a zone behind theirs.
+ * event that ends at midnight stays on its day; a plain-day end is the last day, inclusive. Pass
+ * all-day events as date-only strings ('YYYY-MM-DD'): given as UTC midnights, a one-day event
+ * covers two days in every zone but UTC (the 8th and 9th in Los Angeles, the 9th and 10th in Berlin).
  * An event with no end lasts 30 minutes for layout and prints its start alone, and so does one
  * whose end is not after its start. A timed event shorter than 24 hours that crosses midnight is
- * one item on its first day in the month and two blocks in the week, split at midnight; one of 24
+ * one item on its first day in the month and the agenda and two blocks in the week, split at
+ * midnight; one that began before the range shows its part in range in all three. One of 24
  * hours or more is a bar. ONE language writes every heading, weekday, date, day number and time:
  * `locale`, else the date defaults', else the document's `lang`, else the runtime's default, in
  * the Gregorian calendar the grid is drawn in and in that language's digits. The week starts where
@@ -113,8 +119,9 @@ import {
  * language's week). Words come from the label contract. A `date` that is not a day ('YYYY-MM-DD',
  * or a date-time, read as its day) draws today, said once in development.
  *
- * `events` is read when a new array is given: an array changed in place is not drawn again, in
- * any view, until a new one replaces it.
+ * `events` is read when a new array is given: an array changed in place, or an event in it changed
+ * in place, is not drawn again, in any view, until a new array replaces it. `event-open` hands back
+ * the caller's own event object, the one in `events`.
  *
  * Today and the now line follow the clock: without `now`, the clock is read again every minute
  * while the view is mounted, and with `now` there is no clock. Nothing is read before the view is
@@ -146,7 +153,7 @@ import {
  */
 const props = withDefaults(
     defineProps<{
-        /** The caller's events, in any order; equal starts keep the order given. Give a new array to change them. */
+        /** The caller's events, in any order; equal starts keep the order given. Give a new array to change them, or one of them. */
         events: CalendarEvent[];
         /** The view, as `v-model:view`; the month when not given. */
         view?: CalendarViewName;
@@ -187,7 +194,7 @@ const emit = defineEmits<{
     'update:date': [date: string];
     /** The view's first and last day, on mount and whenever view or date changes. */
     'range-change': [range: CalendarRange];
-    /** The reader pressed an event, or Enter or Space on it. */
+    /** The reader pressed an event, or Enter or Space on it; the caller's own event object. */
     'event-open': [event: CalendarEvent];
     /** Enter on a day; only offered when something listens. */
     'day-open': [day: string];
@@ -522,6 +529,22 @@ const week = computed(() =>
         ? calendarWeek(date.value, weekStartDay.value, eventList.value, zone.value)
         : null,
 );
+/** The week's all-day titles that run on over more than one piece, drawn above the column heads. */
+const runOnTitles = computed(() =>
+    (week.value?.cells ?? []).flatMap((cell, col) =>
+        cell.rows
+            .filter((row) => row.kind === 'bar' && row.lead && row.reach > 1)
+            .map((row) => {
+                const tone = toneParts(row.event.tone);
+                return {
+                    key: `${String(row.event.id)} ${col}`,
+                    text: row.event.title,
+                    ink: toneInk(tone.wash),
+                    style: { ...tone.style, ...runOnBox(col, row.reach, row.row) },
+                };
+            }),
+    ),
+);
 const agenda = computed(() =>
     view.value === 'agenda'
         ? calendarAgenda(date.value, weekStartDay.value, eventList.value, zone.value)
@@ -572,13 +595,23 @@ function setMore(day: string, open: boolean): void {
     else if (openMore.value === day) openMore.value = null;
 }
 
+/**
+ * The caller's own item for an event the layout read raw: the same object the caller holds, a
+ * reactive one included, so `event-open` hands back what was given. Read on a press, never by the
+ * layout, which therefore still follows only a new array.
+ */
+function given(event: CalendarEvent): CalendarEvent {
+    const index = toRaw(props.events).indexOf(event);
+    return index === -1 ? event : (props.events[index] ?? event);
+}
+
 function openEvent(event: CalendarEvent): void {
-    emit('event-open', event);
+    emit('event-open', given(event));
 }
 
 function openFromList(event: CalendarEvent): void {
     openMore.value = null;
-    emit('event-open', event);
+    emit('event-open', given(event));
 }
 
 const emptyText = computed(() =>
@@ -811,6 +844,7 @@ const emptyText = computed(() =>
                             "
                             :tabindex="day === activeDay ? 0 : -1"
                             :class="CALENDAR_COLUMN"
+                            :style="{ gridRow: '1', gridColumn: String(col + 1) }"
                             @focusin="onDayFocus(day)"
                         >
                             <div :class="CALENDAR_COLUMN_HEAD">
@@ -848,6 +882,7 @@ const emptyText = computed(() =>
                                         :joins-after="item.joinsAfter"
                                         :lead="item.lead"
                                         :reach="item.reach"
+                                        :titled="item.reach === 1"
                                         @open="openEvent"
                                     />
                                 </div>
@@ -888,6 +923,19 @@ const emptyText = computed(() =>
                                 /></span>
                             </div>
                         </div>
+                    </div>
+                    <div
+                        aria-hidden="true"
+                        :class="CALENDAR_RUN_ON_LAYER"
+                        :style="{ gridRow: '1', gridColumn: '1 / -1' }"
+                    >
+                        <span
+                            v-for="runOn in runOnTitles"
+                            :key="runOn.key"
+                            :class="cn(CALENDAR_RUN_ON_TITLE, runOn.ink)"
+                            :style="runOn.style"
+                            >{{ runOn.text }}</span
+                        >
                     </div>
                 </div>
             </div>
