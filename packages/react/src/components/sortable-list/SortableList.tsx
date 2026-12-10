@@ -79,8 +79,9 @@ const idOf = (item: SortableItem) => item.id;
  *
  * A carry belongs to the carried item's id, not to the array: a parent may re-render, hand over a
  * new array or change its own and render again, and the carry goes on over the items as they are
- * now. It ends, announced as removed, only when that id leaves `items`. A held Space or Enter
- * acts once. The dropped line is said on the drop, before the caller applies the order.
+ * now. It ends, announced as removed, only when that id leaves `items`, and a focus that went
+ * with it goes to the row that took its place, else the one above. A held Space or Enter acts
+ * once. The dropped line is said on the drop, before the caller applies the order.
  */
 export function SortableList<T extends SortableItem>({
     items,
@@ -119,6 +120,8 @@ export function SortableList<T extends SortableItem>({
     const fixed = fixedOf(shown);
     const [announcement, setAnnouncement] = useState('');
     const pendingFocus = useRef<{ id: string; which: 'handle' | 'up' | 'down' } | null>(null);
+    /** Where the last carried item the caller removed was, for the focus that went with it. */
+    const [removedAt, setRemovedAt] = useState<CarryPlace | null>(null);
 
     /** Writes a line to the live region; the same line twice is still a change, so it is read again. */
     const say = (text: string) =>
@@ -128,6 +131,7 @@ export function SortableList<T extends SortableItem>({
     if (carryState !== null && carriedItem === undefined) {
         setCarry(null);
         say(formatLabel(labels.sortableListRemoved, { label: carryState.label }));
+        setRemovedAt(carryState.place);
     }
 
     const rowOf = (id: string) =>
@@ -137,6 +141,22 @@ export function SortableList<T extends SortableItem>({
         ].find((row) => row.dataset.item === id);
     const handleOf = (id: string) =>
         rowOf(id)?.querySelector<HTMLElement>('[data-slot="sortable-list-handle"]') ?? null;
+
+    // The focus that went with a removed carried item goes to the row that took its place, else to
+    // the one above it, else to the list's first handle; a focus elsewhere stays where it is.
+    useLayoutEffect(() => {
+        // Runs once per removal: each one sets a place of its own.
+        if (removedAt === null) return;
+        const lost = document.activeElement;
+        if (lost !== null && lost !== document.body && lost.isConnected) return;
+        const near = [removedAt.before, removedAt.after]
+            .map((id) => (id === null ? null : handleOf(id)))
+            .find((found) => found !== null);
+        (
+            near ?? root.current?.querySelector<HTMLElement>('[data-slot="sortable-list-handle"]')
+        )?.focus();
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- handleOf reads the live DOM
+    }, [removedAt]);
 
     // Puts the focus back where a move left it, after the rows have moved around it.
     useLayoutEffect(() => {
@@ -252,14 +272,11 @@ export function SortableList<T extends SortableItem>({
         }
         const lifted = carry?.id === item.id;
         const action = reorderKeyAction(event.key, lifted);
-        if (action === null) return;
-        // A key held with a modifier is the browser's or the system's; Tab and Escape are the list's.
-        if (
-            action !== 'tab-drop' &&
-            action !== 'cancel' &&
-            (event.altKey || event.ctrlKey || event.metaKey)
-        )
-            return;
+        // Escape while carrying never reaches the handle: the guard takes it in the window's
+        // capture phase and stops it there.
+        if (action === null || action === 'cancel') return;
+        // A key held with a modifier is the browser's or the system's; Tab is the list's.
+        if (action !== 'tab-drop' && (event.altKey || event.ctrlKey || event.metaKey)) return;
         switch (action) {
             case 'lift':
                 // A button would turn Enter into a click; the key already acted.
@@ -281,14 +298,6 @@ export function SortableList<T extends SortableItem>({
             case 'drop':
                 event.preventDefault();
                 if (carry !== null) drop(carry, true);
-                return;
-            case 'cancel':
-                // Consumed: a dialog or a popover panel around the list stays open, also while
-                // the key is held down.
-                event.preventDefault();
-                event.stopPropagation();
-                guard.current?.holdEscape();
-                if (carry !== null) cancel(carry, true);
                 return;
             case 'tab-drop':
                 // Dropped where it is; the browser's own Tab then moves on.

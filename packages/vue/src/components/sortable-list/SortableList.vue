@@ -50,7 +50,9 @@ import {
  *
  * A carry belongs to the carried item's id, not to the array: a parent may re-render, hand over a
  * new array or change its own in place, and the carry goes on over the items as they are now. It
- * ends, announced as removed, only when that id leaves `items`. A held Space or Enter acts once. The dropped line is said on the drop, before the caller applies the order.
+ * ends, announced as removed, only when that id leaves `items`, and a focus that went with it goes
+ * to the row that took its place, else the one above. A held Space or Enter acts once. The dropped
+ * line is said on the drop, before the caller applies the order.
  */
 const props = withDefaults(
     defineProps<{
@@ -127,8 +129,26 @@ watch(
         if (!gone || current === null) return;
         carry.value = null;
         say(formatLabel(labels.value.sortableListRemoved, { label: current.label }));
+        focusAfterRemoval(current.place);
     },
 );
+
+/**
+ * The focus that went with a removed carried item goes to the row that took its place, else to
+ * the one above it, else to the list's first handle; a focus elsewhere is left where it is.
+ */
+function focusAfterRemoval(place: CarryPlace): void {
+    void nextTick(() => {
+        const lost = document.activeElement;
+        if (lost !== null && lost !== document.body && lost.isConnected) return;
+        const near = [place.before, place.after]
+            .map((id) => (id === null ? null : handleOf(id)))
+            .find((found) => found !== null);
+        (
+            near ?? root.value?.querySelector<HTMLElement>('[data-slot="sortable-list-handle"]')
+        )?.focus();
+    });
+}
 
 const rowOf = (id: string) =>
     [...(root.value?.querySelectorAll<HTMLElement>('[data-slot="sortable-list-item"]') ?? [])].find(
@@ -214,14 +234,11 @@ function onHandleKeydown(event: KeyboardEvent, item: T, index: number): void {
     }
     const lifted = carry.value?.id === item.id;
     const action = reorderKeyAction(event.key, lifted);
-    if (action === null) return;
-    // A key held with a modifier is the browser's or the system's; Tab and Escape are the list's.
-    if (
-        action !== 'tab-drop' &&
-        action !== 'cancel' &&
-        (event.altKey || event.ctrlKey || event.metaKey)
-    )
-        return;
+    // Escape while carrying never reaches the handle: the guard below takes it in the window's
+    // capture phase and stops it there.
+    if (action === null || action === 'cancel') return;
+    // A key held with a modifier is the browser's or the system's; Tab is the list's.
+    if (action !== 'tab-drop' && (event.altKey || event.ctrlKey || event.metaKey)) return;
     switch (action) {
         case 'lift':
             // A button would turn Enter into a click; the key already acted.
@@ -249,14 +266,6 @@ function onHandleKeydown(event: KeyboardEvent, item: T, index: number): void {
         case 'drop':
             event.preventDefault();
             drop(true);
-            return;
-        case 'cancel':
-            // Consumed: a dialog or a popover panel around the list stays open, also while the
-            // key is held down.
-            event.preventDefault();
-            event.stopPropagation();
-            guard.holdEscape();
-            cancel(true);
             return;
         case 'tab-drop':
             // Dropped where it is; the browser's own Tab then moves on.

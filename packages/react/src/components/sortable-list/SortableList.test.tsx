@@ -565,6 +565,31 @@ describe('SortableList', () => {
         expect(liveText()).toBe('Lube chain was removed.');
     });
 
+    it('moves the focus to the row that took the place of a removed carried item, else the one above', async () => {
+        const caller: { remove(id: string): void } = { remove: () => {} };
+        function Outside() {
+            const [items, setItems] = useState(CHECKLIST);
+            useEffect(() => {
+                caller.remove = (id) => setItems((was) => was.filter((item) => item.id !== id));
+            }, []);
+            return <SortableList items={items} label="Checklist" />;
+        }
+        await make(<Outside />);
+        handle('Lube chain').focus();
+        await keys(' ', 'ArrowUp');
+        await act(async () => caller.remove('lube'));
+        await settle();
+        // Shown between Inspect frame and True wheels: True wheels took its place.
+        expect(document.activeElement).toBe(handle('True wheels'));
+
+        handle('Test ride').focus();
+        await keys(' ');
+        await act(async () => caller.remove('ride'));
+        await settle();
+        // Nothing took the last row's place: the row above it.
+        expect(document.activeElement).toBe(handle('Adjust brakes'));
+    });
+
     it('ends a carry on an Escape from a control in the carried row, and the next is the dialog’s', async () => {
         function InDialog() {
             const [open, setOpen] = useState(true);

@@ -556,6 +556,33 @@ describe('SortableList', () => {
         expect(liveText()).toBe('Lube chain was removed.');
     });
 
+    it('moves the focus to the row that took the place of a removed carried item, else the one above', async () => {
+        const items = ref(CHECKLIST.slice());
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () => h(SortableList, { items: items.value, label: 'Checklist' }),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        handle('Lube chain').focus();
+        await keys(' ', 'ArrowUp');
+        items.value = items.value.filter((item) => item.id !== 'lube');
+        await flushPromises();
+        await wait();
+        // Shown between Inspect frame and True wheels: True wheels took its place.
+        expect(document.activeElement).toBe(handle('True wheels'));
+
+        handle('Test ride').focus();
+        await keys(' ');
+        items.value = items.value.filter((item) => item.id !== 'ride');
+        await flushPromises();
+        await wait();
+        // Nothing took the last row's place: the row above it.
+        expect(document.activeElement).toBe(handle('Adjust brakes'));
+    });
+
     it('ends a carry on an Escape from a control in the carried row, and the next is the dialog’s', async () => {
         const open = ref(true);
         const wrapper = mount(
