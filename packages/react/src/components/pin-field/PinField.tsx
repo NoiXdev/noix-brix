@@ -18,13 +18,20 @@ import {
     useFormFieldContext,
     withoutFieldWiring,
 } from '../form-field/formFieldContext';
+import { CheckIcon } from '../icon';
 import { Label } from '../label';
 
 interface PinFieldLabels {
     pinFieldGroup: string;
     pinFieldDigit: string;
     pinFieldFilled: string;
+    pinFieldRepeat: string;
+    pinFieldMatch: string;
+    pinFieldMismatch: string;
 }
+
+/** Which row a box handler serves: the first (the value) or the second (`confirm`). */
+type Row = 'first' | 'repeat';
 
 export type PinFieldProps = Omit<
     ComponentPropsWithRef<'div'>,
@@ -38,9 +45,11 @@ export type PinFieldProps = Omit<
     onValueChange?: (value: string) => void;
     /**
      * A person finished a code by typing or pasting: called with the whole code. Never for a value
-     * set from outside.
+     * set from outside. With `confirm`, only once the second row holds the same code.
      */
     onComplete?: (value: string) => void;
+    /** With `confirm`: the second row was filled with a different code, and has been cleared. */
+    onMismatch?: () => void;
     /** The number of boxes, 6 by default; 4 for a four-digit PIN. */
     length?: number;
     /** Boxes you type into (`true`), or boxes that only reflect the value (`false`). */
@@ -53,7 +62,7 @@ export type PinFieldProps = Omit<
     disabled?: boolean;
     /** The visible label above the boxes, which names the field. */
     label?: string;
-    /** Overrides the three phrases below member by member; the rest keep the contract's. */
+    /** Overrides the six phrases below member by member; the rest keep the contract's. */
     labels?: Partial<PinFieldLabels>;
     /**
      * The `autocomplete` of the first box (or of the one input with `variant="single"`); the
@@ -65,6 +74,11 @@ export type PinFieldProps = Omit<
      * which a password manager can see as one field). Ignored when not interactive.
      */
     variant?: 'boxes' | 'single';
+    /**
+     * Ask for the code a second time, in a second row under the first (interactive only).
+     * `onComplete` then fires only when both rows hold the same code. Off by default.
+     */
+    confirm?: boolean;
     /** The name of the one input with `variant="single"`; not drawn with boxes. */
     name?: string;
 };
@@ -162,9 +176,31 @@ export type PinFieldProps = Omit<
  * that draws as nothing. Whether a given password manager offers to fill it has not been
  * verified.
  *
- * WORDING comes from the labels contract (`pinFieldGroup`, `pinFieldDigit`, `pinFieldFilled`);
- * `labels` overrides member by member and the rest keep the contract's. With a `label`, the
- * group is named after it and `pinFieldGroup` is not used.
+ * WORDING comes from the labels contract (`pinFieldGroup`, `pinFieldDigit`, `pinFieldFilled`,
+ * and for `confirm` `pinFieldRepeat`, `pinFieldMatch` and `pinFieldMismatch`); `labels` overrides
+ * member by member and the rest keep the contract's. With a `label`, the group is named after it
+ * and `pinFieldGroup` is not used.
+ *
+ * ASKING TWICE. `confirm` (off by default, interactive only) draws a second row of the same boxes
+ * under the first, in the same `length`, `masked` and `variant`, with its own visible label
+ * (`pinFieldRepeat`) above it; each row is a group named by its label (with `variant="single"`
+ * each one input is named by its label instead). The value is the FIRST row's digits, exactly as
+ * without it, and the second row's digits are the field's own: they are never reported. Until the
+ * first row is whole the second is disabled (the recipe's `opacity-50`, out of the tab order,
+ * taking nothing), and a first row a person types or pastes whole sends the focus to the second
+ * row's first box. `onComplete` then fires ONLY when the second row is whole and the same as the
+ * first, and a polite live region under it says so with a tick (`pinFieldMatch`, in
+ * `--success-on-wash`). A second row that is whole and different is cleared, takes the recipe's
+ * invalid edge and halo (`aria-invalid`), takes the focus back to its first box, `onMismatch`
+ * fires and an alert under it says so once (`pinFieldMismatch`, in `--destructive`); the box is
+ * not described by the alert, which would read it a second time as the focus lands. The first
+ * keystroke into the second row (a digit, a paste, Backspace or Delete) takes the invalid state
+ * and the message away. Any change to the first row's digits, a person's or a value set from
+ * outside, clears the second row and both lines, and a value set from outside fires nothing. The
+ * second row's inputs are always `autoComplete="off"` (a password manager must not fill the
+ * repeat), `autofocus` focuses the first row, `disabled` disables both, and a consumer's props and
+ * handlers stay on the first row. Inside a `FormField` the field's wiring, its error included, is
+ * the first row's; the second keeps its own label and its own invalid state.
  *
  * INSIDE A `FormField` the field draws the label, and the PIN field draws none of its own: its
  * `label` is ignored there, and a development build warns once when it is given. With
@@ -193,6 +229,7 @@ export function PinField(props: PinFieldProps) {
         defaultValue,
         onValueChange,
         onComplete,
+        onMismatch,
         length = 6,
         interactive = true,
         masked = true,
@@ -202,6 +239,7 @@ export function PinField(props: PinFieldProps) {
         labels,
         autoComplete = 'off',
         variant = 'boxes',
+        confirm = false,
         name,
         className,
         style,
@@ -230,12 +268,17 @@ export function PinField(props: PinFieldProps) {
         pinFieldGroup: contract.pinFieldGroup,
         pinFieldDigit: contract.pinFieldDigit,
         pinFieldFilled: contract.pinFieldFilled,
+        pinFieldRepeat: contract.pinFieldRepeat,
+        pinFieldMatch: contract.pinFieldMatch,
+        pinFieldMismatch: contract.pinFieldMismatch,
         // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
         ...Object.fromEntries(Object.entries(labels ?? {}).filter(([, v]) => v !== undefined)),
     };
 
     const labelId = useId();
     const fallbackInputId = useId();
+    const repeatLabelId = useId();
+    const repeatInputId = useId();
     /** One input under the boxes: only for a field a person types into. */
     const isSingle = interactive && variant === 'single';
 
@@ -257,26 +300,96 @@ export function PinField(props: PinFieldProps) {
             : formatLabel(text.pinFieldFilled, { filled: digits.length, total: length });
 
     const inputs = useRef<(HTMLInputElement | null)[]>([]);
+
+    // --- The second row (`confirm`). Its digits are the field's own, never the value. ---
+
+    /** A second row is drawn only for a field a person types into. */
+    const confirming = confirm && interactive;
+    /** The second row's digits, dense from the left like the value. */
+    const [repeat, setRepeat] = useState('');
+    /** The second row was filled with a different code and has not been typed into since. */
+    const [mismatched, setMismatched] = useState(false);
+    // Any change to the first row's digits, a person's or one from outside, starts the second over.
+    const [seenDigits, setSeenDigits] = useState(digits);
+    if (seenDigits !== digits) {
+        setSeenDigits(digits);
+        setRepeat('');
+        setMismatched(false);
+    }
+    const repeatInputs = useRef<(HTMLInputElement | null)[]>([]);
+    const repeatSingle = useRef<HTMLInputElement | null>(null);
+    /** The second row takes nothing until the first is whole. */
+    const repeatDisabled = disabled || digits.length < length;
+    const repeatTabStop = Math.min(repeat.length, length - 1);
+    /** Both rows whole and the same. */
+    const matched = confirming && !repeatDisabled && repeat === digits;
+    /** The digits a row's boxes show. */
+    const rowDigits = (row: Row): string => (row === 'first' ? digits : repeat);
+
     // Where focus goes once the render this change causes is on the page: the box may not exist
     // or be enabled before it. Every request is a new object, so a parent that refuses the change
     // (and so changes nothing) still gets the focus moved, as the Vue twin does.
-    const [focusRequest, setFocusRequest] = useState<{ at: number } | null>(null);
+    const [focusRequest, setFocusRequest] = useState<{ at: number; row: Row } | null>(null);
 
     useEffect(() => {
-        if (focusRequest !== null) {
-            inputs.current[focusRequest.at]?.focus();
+        if (focusRequest === null) return;
+        if (focusRequest.row === 'repeat' && isSingle) {
+            repeatSingle.current?.focus();
+            return;
         }
-    }, [focusRequest]);
+        (focusRequest.row === 'first' ? inputs : repeatInputs).current[focusRequest.at]?.focus();
+    }, [focusRequest, isSingle]);
 
-    function focusBox(index: number): void {
-        setFocusRequest({ at: Math.max(0, Math.min(index, length - 1)) });
+    function focusBox(index: number, row: Row = 'first'): void {
+        setFocusRequest({ at: Math.max(0, Math.min(index, length - 1)), row });
+    }
+
+    /**
+     * A person changed the second row. Whole and the same as the first: `onComplete`. Whole and
+     * different: cleared, marked, the focus back on its first box and `onMismatch`.
+     */
+    function commitRepeat(next: string, focusAt: number): void {
+        if (next === repeat) {
+            focusBox(focusAt, 'repeat');
+            return;
+        }
+        if (next.length < length) {
+            setRepeat(next);
+            focusBox(focusAt, 'repeat');
+            return;
+        }
+        if (next === digits) {
+            setRepeat(next);
+            onComplete?.(next);
+            focusBox(focusAt, 'repeat');
+            return;
+        }
+        setRepeat('');
+        setMismatched(true);
+        onMismatch?.();
+        focusBox(0, 'repeat');
+    }
+
+    /**
+     * A person finished the first row with `confirm` on: no `onComplete` yet, the second row is
+     * next. Says whether it did, so the caller does not also focus within the first row.
+     */
+    function firstRowWhole(next: string): boolean {
+        if (!confirming || next.length !== length) return false;
+        focusBox(0, 'repeat');
+        return true;
     }
 
     /** A person changed the digits: say so, and say `onComplete` if it made a whole code. */
-    function commit(next: string, focusAt: number): void {
+    function commit(next: string, focusAt: number, row: Row = 'first'): void {
+        if (row === 'repeat') {
+            commitRepeat(next, focusAt);
+            return;
+        }
         if (next !== stored) {
             setModel(next);
             if (next.length === length) {
+                if (firstRowWhole(next)) return;
                 onComplete?.(next);
             }
         }
@@ -284,77 +397,93 @@ export function PinField(props: PinFieldProps) {
     }
 
     /** Puts `pasted` over the digits from the box `index`, keeping what follows it. */
-    function spread(pasted: string, index: number): void {
-        const at = Math.min(index, digits.length);
-        const next = (digits.slice(0, at) + pasted + digits.slice(at + pasted.length)).slice(
-            0,
-            length,
-        );
-        commit(next, at + pasted.length);
+    function spread(pasted: string, index: number, row: Row = 'first'): void {
+        const held = rowDigits(row);
+        const at = Math.min(index, held.length);
+        const next = (held.slice(0, at) + pasted + held.slice(at + pasted.length)).slice(0, length);
+        commit(next, at + pasted.length, row);
     }
 
-    function onInput(index: number, event: FormEvent<HTMLInputElement>): void {
-        if (disabled) {
+    /** A box of this row takes nothing now. The first keystroke into the second takes its mark away. */
+    function refused(row: Row): boolean {
+        if (row === 'first') return disabled;
+        if (repeatDisabled) return true;
+        setMismatched(false);
+        return false;
+    }
+
+    function onInput(index: number, event: FormEvent<HTMLInputElement>, row: Row = 'first'): void {
+        if (refused(row)) {
             return;
         }
+        const held = rowDigits(row);
         const box = event.currentTarget;
         const typed = onlyDigits(box.value);
         if (box.value !== '' && typed === '') {
             // Not a digit: put back what the box held. The model did not change, so nothing
             // re-renders the box, and the letter would stay standing in it.
-            box.value = digits[index] ?? '';
+            box.value = held[index] ?? '';
             return;
         }
         if (typed.length > 1) {
-            spread(typed, index);
+            spread(typed, index, row);
             return;
         }
-        const at = Math.min(index, digits.length);
+        const at = Math.min(index, held.length);
         if (typed === '') {
             // A box emptied: its digit goes and the ones after it close up.
-            commit(digits.slice(0, index) + digits.slice(index + 1), index);
+            commit(held.slice(0, index) + held.slice(index + 1), index, row);
             return;
         }
-        const next = digits.slice(0, at) + typed + digits.slice(at + 1);
-        commit(next, at + 1);
+        const next = held.slice(0, at) + typed + held.slice(at + 1);
+        commit(next, at + 1, row);
     }
 
-    function onPaste(index: number, event: ClipboardEvent<HTMLInputElement>): void {
-        if (disabled) {
+    function onPaste(
+        index: number,
+        event: ClipboardEvent<HTMLInputElement>,
+        row: Row = 'first',
+    ): void {
+        if (refused(row)) {
             return;
         }
         event.preventDefault();
         const pasted = onlyDigits(event.clipboardData.getData('text'));
         if (pasted !== '') {
-            spread(pasted, index);
+            spread(pasted, index, row);
         }
     }
 
-    function onKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>): void {
-        if (disabled) {
+    function onKeyDown(
+        index: number,
+        event: KeyboardEvent<HTMLInputElement>,
+        row: Row = 'first',
+    ): void {
+        const deleting = event.key === 'Backspace' || event.key === 'Delete';
+        if (row === 'first' ? disabled : deleting ? refused(row) : repeatDisabled) {
             return;
         }
-        if (event.key === 'Backspace' || event.key === 'Delete') {
-            if (digits[index] !== undefined) {
+        if (deleting) {
+            if (rowDigits(row)[index] !== undefined) {
                 return; // A filled box: the input event takes its digit out.
             }
             // An empty box. A stored value that draws as less than it holds (or as nothing at
             // all) is put right here, because there is no other keystroke that reaches it.
-            if (stored !== digits) {
+            if (row === 'first' && stored !== digits) {
                 setModel(digits);
             }
             if (event.key === 'Backspace' && index > 0) {
                 event.preventDefault();
-                focusBox(index - 1);
+                focusBox(index - 1, row);
             }
             return;
         }
         if (event.key === 'ArrowLeft' && index > 0) {
             event.preventDefault();
-            focusBox(index - 1);
+            focusBox(index - 1, row);
         } else if (event.key === 'ArrowRight' && index < length - 1) {
             event.preventDefault();
-            focusBox(index + 1);
+            focusBox(index + 1, row);
         }
     }
 
@@ -421,7 +550,7 @@ export function PinField(props: PinFieldProps) {
         }
         if (typed !== stored && typed !== digits) {
             setModel(typed);
-            if (typed.length === length) {
+            if (typed.length === length && !firstRowWhole(typed)) {
                 onComplete?.(typed);
             }
         }
@@ -462,11 +591,52 @@ export function PinField(props: PinFieldProps) {
         input.value = next;
         if (pasted !== '' && next !== stored && next !== digits) {
             setModel(next);
-            if (next.length === length) {
+            if (next.length === length && !firstRowWhole(next)) {
                 onComplete?.(next);
             }
         }
         caretToEnd(input);
+    }
+
+    /** The second one input (`confirm` with `variant="single"`): typing, as the first takes it. */
+    function onRepeatSingleInput(event: FormEvent<HTMLInputElement>): void {
+        const input = event.currentTarget;
+        if (refused('repeat')) {
+            return;
+        }
+        const typed = onlyDigits(input.value).slice(0, length);
+        if (input.value !== typed) {
+            input.value = typed;
+        }
+        commitRepeat(typed, typed.length);
+        caretToEnd(input);
+    }
+
+    function onRepeatSingleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+        if (event.key === 'Backspace' || event.key === 'Delete') {
+            refused('repeat');
+        }
+    }
+
+    /** A paste into the second one input: appended, or a whole code over what it holds. */
+    function onRepeatSinglePaste(event: ClipboardEvent<HTMLInputElement>): void {
+        if (refused('repeat')) {
+            return;
+        }
+        event.preventDefault();
+        const input = event.currentTarget;
+        const pasted = onlyDigits(event.clipboardData.getData('text'));
+        const next = (pasted.length >= length ? pasted : repeat + pasted).slice(0, length);
+        input.value = next;
+        if (pasted !== '') {
+            commitRepeat(next, next.length);
+        }
+        caretToEnd(input);
+    }
+
+    /** The second one input keeps its caret at the end, as the first does. */
+    function onRepeatSingleCaret(event: SyntheticEvent<HTMLInputElement>): void {
+        caretToEnd(event.currentTarget);
     }
 
     function onSingleFocus(event: FocusEvent<HTMLInputElement>): void {
@@ -558,6 +728,17 @@ export function PinField(props: PinFieldProps) {
     /** The same, for the drawn box the one input's focus lights. */
     const FIELD_INVALID_SINGLE_CURRENT =
         'aria-invalid:peer-focus-visible:border-destructive aria-invalid:peer-focus-visible:ring-2 aria-invalid:peer-focus-visible:ring-ring aria-invalid:peer-focus-visible:ring-offset-2 aria-invalid:peer-focus-visible:ring-offset-background dark:aria-invalid:peer-focus-visible:ring-ring';
+
+    /**
+     * The line that says the codes match, on the page (empty) before it speaks, so a screen reader
+     * is already listening: the plain on-wash success ink, as a toned stat tile's value draws it,
+     * held by the plain `--success-on-wash` pairs on the page, a card and a popover.
+     */
+    const CONFIRM_MATCH = 'text-success-on-wash flex items-center gap-1.5 text-sm';
+    /** The tick beside it, decoration in the line's own ink. */
+    const CONFIRM_MATCH_ICON = 'size-4 shrink-0';
+    /** The mismatch message: a form field's error line, `--destructive` on the page, a card or a popover. */
+    const CONFIRM_MISMATCH = 'text-destructive text-sm';
 
     const places = Array.from({ length }, (_, index) => index);
 
@@ -704,6 +885,118 @@ export function PinField(props: PinFieldProps) {
                         )}
                     </div>
                 )}
+                {confirming ? (
+                    <div data-slot="pin-field-repeat" className="grid gap-1.5">
+                        <Label id={repeatLabelId} htmlFor={isSingle ? repeatInputId : undefined}>
+                            {text.pinFieldRepeat}
+                        </Label>
+                        {isSingle ? (
+                            <div className="relative flex w-fit gap-2">
+                                <input
+                                    ref={repeatSingle}
+                                    id={repeatInputId}
+                                    type={masked ? 'password' : 'text'}
+                                    inputMode="numeric"
+                                    maxLength={length}
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    value={repeat}
+                                    disabled={repeatDisabled}
+                                    aria-invalid={mismatched ? 'true' : undefined}
+                                    className={cn(BOX_SINGLE_INPUT, BOX_SINGLE_INPUT_DISABLED)}
+                                    // `input`, as the first row's: the no-op `onChange` only
+                                    // satisfies React's check that a controlled field can be edited.
+                                    onChange={() => undefined}
+                                    onInput={onRepeatSingleInput}
+                                    onKeyDown={onRepeatSingleKeyDown}
+                                    onPaste={onRepeatSinglePaste}
+                                    onFocus={onRepeatSingleCaret}
+                                    onClick={onRepeatSingleCaret}
+                                    onKeyUp={onRepeatSingleCaret}
+                                    onSelect={onRepeatSingleCaret}
+                                />
+                                {places.map((index) => (
+                                    <span
+                                        key={index}
+                                        data-pin-box
+                                        data-slot="input"
+                                        aria-hidden="true"
+                                        aria-invalid={mismatched ? 'true' : undefined}
+                                        className={cn(
+                                            BOX_SINGLE,
+                                            index === repeatTabStop && BOX_SINGLE_CURRENT,
+                                            repeatDisabled && 'opacity-50',
+                                            FIELD_INVALID_BOX,
+                                            index === repeatTabStop && FIELD_INVALID_SINGLE_CURRENT,
+                                        )}
+                                    >
+                                        {repeat[index] !== undefined
+                                            ? masked
+                                                ? '•'
+                                                : repeat[index]
+                                            : null}
+                                    </span>
+                                ))}
+                            </div>
+                        ) : (
+                            <div
+                                role="group"
+                                aria-labelledby={repeatLabelId}
+                                className="flex gap-2"
+                            >
+                                {places.map((index) => (
+                                    <input
+                                        key={index}
+                                        ref={(el) => {
+                                            repeatInputs.current[index] = el;
+                                        }}
+                                        data-slot="input"
+                                        type={masked ? 'password' : 'text'}
+                                        inputMode="numeric"
+                                        autoComplete="off"
+                                        maxLength={1}
+                                        value={repeat[index] ?? ''}
+                                        disabled={repeatDisabled}
+                                        tabIndex={index === repeatTabStop ? 0 : -1}
+                                        aria-label={formatLabel(text.pinFieldDigit, {
+                                            position: index + 1,
+                                            total: length,
+                                        })}
+                                        aria-invalid={mismatched ? 'true' : undefined}
+                                        className={cn(
+                                            BOX_INPUT,
+                                            FIELD_INVALID_BOX,
+                                            FIELD_INVALID_FOCUS,
+                                        )}
+                                        // `input`, not `change`, as the first row's boxes.
+                                        onChange={() => undefined}
+                                        onInput={(event) => onInput(index, event, 'repeat')}
+                                        onPaste={(event) => onPaste(index, event, 'repeat')}
+                                        onKeyDown={(event) => onKeyDown(index, event, 'repeat')}
+                                        onFocus={(event) => event.currentTarget.select()}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                        <p data-slot="pin-field-match" aria-live="polite" className={CONFIRM_MATCH}>
+                            {matched ? (
+                                <>
+                                    <CheckIcon className={CONFIRM_MATCH_ICON} />
+                                    {text.pinFieldMatch}
+                                </>
+                            ) : null}
+                        </p>
+                        {mismatched ? (
+                            <p
+                                data-slot="pin-field-mismatch"
+                                role="alert"
+                                className={CONFIRM_MISMATCH}
+                            >
+                                {text.pinFieldMismatch}
+                            </p>
+                        ) : null}
+                    </div>
+                ) : null}
             </div>
         </FormFieldContext>
     );

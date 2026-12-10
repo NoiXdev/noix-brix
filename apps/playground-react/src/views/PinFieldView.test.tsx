@@ -13,8 +13,9 @@ describe('the PIN field page', () => {
         expect(text).toContain('Disabled');
         expect(text).toContain('A PIN in a form');
         expect(text).toContain('Last completed code: none yet');
-        // Three read-only rows, the disabled one, and the four drawn boxes of the stored PIN.
-        expect(container.querySelectorAll('[data-pin-box]').length).toBe(6 * 3 + 6 + 4);
+        // Three read-only rows, the disabled one, the four drawn boxes of the stored PIN, and the
+        // drawn boxes of the bench lock's new PIN, both rows of it.
+        expect(container.querySelectorAll('[data-pin-box]').length).toBe(6 * 3 + 6 + 4 + 4 * 2);
 
         // The first field holds "48"; four more digits complete it.
         const group = container.querySelector<HTMLElement>('[role="group"]')!;
@@ -51,5 +52,23 @@ describe('the PIN field page', () => {
         expect(first.getAttribute('aria-invalid')).toBe('true');
         expect(first.closest('[role="group"]')!.getAttribute('aria-labelledby')).toBe(label.id);
         expect((container.textContent ?? '').split('Workshop PIN').length - 1).toBe(1);
+    });
+
+    it('asks for a new locker PIN twice, and counts a mismatch', () => {
+        const { container } = render(<PinFieldView />);
+        const field = [...container.querySelectorAll('label')]
+            .find((el) => el.textContent === 'New bike locker PIN')!
+            .closest<HTMLElement>('[data-slot="form-field"]')!;
+        const [first, second] = [...field.querySelectorAll('[role="group"]')];
+        fireEvent.paste(first!.querySelector('input')!, {
+            clipboardData: { getData: () => '4821' },
+        });
+        const repeat = second!.querySelector('input')!;
+        fireEvent.paste(repeat, { clipboardData: { getData: () => '1111' } });
+        expect(container.textContent).toContain('Codes that did not match: 1.');
+        expect(field.textContent).toContain('The PINs do not match. Enter it again.');
+        fireEvent.paste(repeat, { clipboardData: { getData: () => '4821' } });
+        expect(container.textContent).toContain('Locker PIN: set.');
+        expect(field.textContent).toContain('The PINs match');
     });
 });

@@ -18,6 +18,10 @@ export function PinFieldView() {
     const [lock, setLock] = useState('');
     const [lockDone, setLockDone] = useState('none yet');
     const [oneTime, setOneTime] = useState('');
+    const [lockerPin, setLockerPin] = useState('');
+    const [lockerSet, setLockerSet] = useState('not yet');
+    const [lockerMismatches, setLockerMismatches] = useState(0);
+    const [benchPin, setBenchPin] = useState('');
     const [code, setCode] = useState('');
     const [saved, setSaved] = useState('none yet');
 
@@ -104,6 +108,37 @@ export function PinFieldView() {
                         </div>
                         <p className="text-muted-foreground mt-2 text-xs">
                             Lock PIN entered: {lockDone}
+                        </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A new PIN, asked twice"
+                        note="With `confirm` a second row asks for the code again. It waits, faded, until
+                      the first row is whole, then takes the focus. Two equal codes complete the
+                      field and say so; two different ones clear the second row and say that."
+                    >
+                        <div className="grid gap-6 sm:grid-cols-2">
+                            <PinField
+                                value={lockerPin}
+                                onValueChange={setLockerPin}
+                                label="New bike locker PIN"
+                                length={4}
+                                confirm
+                                autoComplete="new-password"
+                                onComplete={() => setLockerSet('set')}
+                                onMismatch={() => setLockerMismatches((n) => n + 1)}
+                            />
+                            <PinField
+                                value={benchPin}
+                                onValueChange={setBenchPin}
+                                label="New bench lock PIN"
+                                length={4}
+                                variant="single"
+                                confirm
+                                autoComplete="new-password"
+                            />
+                        </div>
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Locker PIN: {lockerSet}. Codes that did not match: {lockerMismatches}.
                         </p>
                     </DemoBlock>
                 </>

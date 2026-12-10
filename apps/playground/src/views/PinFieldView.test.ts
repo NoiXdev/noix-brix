@@ -42,4 +42,28 @@ describe('the PIN field page', () => {
         expect(first.closest('[role="group"]')!.getAttribute('aria-labelledby')).toBe(label.id);
         expect(page.text().split('Workshop PIN').length - 1).toBe(1);
     });
+
+    it('asks for a new locker PIN twice, and counts a mismatch', async () => {
+        const page = mount(PinFieldView, { attachTo: document.body });
+        await flushPromises();
+        await settle();
+        const field = [...document.querySelectorAll('label')]
+            .find((el) => el.textContent === 'New bike locker PIN')!
+            .closest<HTMLElement>('[data-slot="form-field"]')!;
+        const paste = async (input: HTMLInputElement, text: string) => {
+            const event = new Event('paste', { bubbles: true, cancelable: true });
+            Object.assign(event, { clipboardData: { getData: () => text } });
+            input.dispatchEvent(event);
+            await flushPromises();
+        };
+        const [first, second] = [...field.querySelectorAll('[role="group"]')];
+        await paste(first!.querySelector('input')!, '4821');
+        const repeat = second!.querySelector('input')!;
+        await paste(repeat, '1111');
+        expect(page.text()).toContain('Codes that did not match: 1.');
+        expect(field.textContent).toContain('The PINs do not match. Enter it again.');
+        await paste(repeat, '4821');
+        expect(page.text()).toContain('Locker PIN: set.');
+        expect(field.textContent).toContain('The PINs match');
+    });
 });

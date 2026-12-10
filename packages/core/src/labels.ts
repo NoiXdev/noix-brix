@@ -763,6 +763,12 @@ export interface UiLabels {
     pinFieldDigit: string;
     /** What the read-only PIN field announces in place of masked digits; `{filled}` of `{total}`. */
     pinFieldFilled: string;
+    /** The visible label above the PIN field's second row, where `confirm` asks for the code again. */
+    pinFieldRepeat: string;
+    /** The line under the second row once both rows hold the same code; a polite live region reads it. */
+    pinFieldMatch: string;
+    /** The message under the second row when the two codes differ; the row is cleared and an alert reads it once. */
+    pinFieldMismatch: string;
     /** The address field's name, for its heading and its dialog, used when the field is given no label of its own. */
     addressFieldTitle: string;
     /** What the address field says in place of an address that has not been entered. */
@@ -1504,6 +1510,9 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     pinFieldGroup: 'Security code',
     pinFieldDigit: 'Digit {position} of {total}',
     pinFieldFilled: '{filled} of {total} digits entered',
+    pinFieldRepeat: 'Repeat the PIN',
+    pinFieldMatch: 'The PINs match',
+    pinFieldMismatch: 'The PINs do not match. Enter it again.',
     addressFieldTitle: 'Address',
     addressFieldEmpty: 'No address yet',
     addressFieldEdit: 'Edit',

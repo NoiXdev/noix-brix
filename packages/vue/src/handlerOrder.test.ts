@@ -1957,7 +1957,7 @@ const ANCESTOR: Record<string, string> = {
     nav: 'Each row acts; a consumer listener lands on the column around the rows.',
     pagination: 'The page buttons act; a consumer listener lands on the root around them.',
     'pin-field':
-        'Each box acts; a consumer listener lands on the group around the boxes. With variant single the one input takes it, and has a row above.',
+        'Each box acts; a consumer listener lands on the group around the boxes. With variant single the one input takes it, and has a row above. With confirm the second row takes none.',
     rating: 'A star acts; a consumer listener on the root is an ancestor of the stars.',
     'rich-editor':
         'The toolbar buttons and the editing surface act; a consumer listener lands on the root.',

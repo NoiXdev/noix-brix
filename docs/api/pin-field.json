@@ -88,7 +88,7 @@
             "type": "Partial<PinFieldLabels>",
             "required": false,
             "default": "undefined",
-            "description": "Overrides the three phrases below member by member; the rest keep the contract's.",
+            "description": "Overrides the six phrases below member by member; the rest keep the contract's.",
             "kind": "prop",
             "source": "brix"
           },
@@ -109,6 +109,15 @@
             "description": "`'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes, which a password manager can see as one field). Ignored when not interactive.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "confirm",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Ask for the code a second time, in a second row under the first (interactive only). `complete` then fires only when both rows hold the same code. Off by default.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -122,7 +131,13 @@
           {
             "name": "complete",
             "payload": "value: string",
-            "description": "A person finished a code by typing or pasting: called with the whole code. Never for a value set from outside.",
+            "description": "A person finished a code by typing or pasting: called with the whole code. Never for a value set from outside. With `confirm`, only once the second row holds the same code.",
+            "source": "brix"
+          },
+          {
+            "name": "mismatch",
+            "payload": "",
+            "description": "With `confirm`: the second row was filled with a different code, and has been cleared.",
             "source": "brix"
           }
         ],
@@ -177,7 +192,16 @@
             "type": "(value: string) => void",
             "required": false,
             "default": null,
-            "description": "A person finished a code by typing or pasting: called with the whole code. Never for a value set from outside.",
+            "description": "A person finished a code by typing or pasting: called with the whole code. Never for a value set from outside. With `confirm`, only once the second row holds the same code.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onMismatch",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "With `confirm`: the second row was filled with a different code, and has been cleared.",
             "kind": "callback",
             "source": "brix"
           },
@@ -240,7 +264,7 @@
             "type": "Partial<PinFieldLabels>",
             "required": false,
             "default": null,
-            "description": "Overrides the three phrases below member by member; the rest keep the contract's.",
+            "description": "Overrides the six phrases below member by member; the rest keep the contract's.",
             "kind": "prop",
             "source": "brix"
           },
@@ -259,6 +283,15 @@
             "required": false,
             "default": null,
             "description": "`'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes, which a password manager can see as one field). Ignored when not interactive.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "confirm",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Ask for the code a second time, in a second row under the first (interactive only). `onComplete` then fires only when both rows hold the same code. Off by default.",
             "kind": "prop",
             "source": "brix"
           },

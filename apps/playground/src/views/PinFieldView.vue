@@ -18,6 +18,11 @@ const lock = ref('');
 const lockDone = ref('none yet');
 const oneTime = ref('');
 
+const lockerPin = ref('');
+const lockerSet = ref('not yet');
+const lockerMismatches = ref(0);
+const benchPin = ref('');
+
 const code = ref('');
 const saved = ref('none yet');
 const workshopPin = ref('');
@@ -82,6 +87,35 @@ const workshopPin = ref('');
                     />
                 </div>
                 <p class="text-muted-foreground mt-2 text-xs">Lock PIN entered: {{ lockDone }}</p>
+            </DemoBlock>
+            <DemoBlock
+                title="A new PIN, asked twice"
+                note="With `confirm` a second row asks for the code again. It waits, faded, until
+                      the first row is whole, then takes the focus. Two equal codes complete the
+                      field and say so; two different ones clear the second row and say that."
+            >
+                <div class="grid gap-6 sm:grid-cols-2">
+                    <PinField
+                        v-model="lockerPin"
+                        label="New bike locker PIN"
+                        :length="4"
+                        confirm
+                        autocomplete="new-password"
+                        @complete="lockerSet = 'set'"
+                        @mismatch="lockerMismatches += 1"
+                    />
+                    <PinField
+                        v-model="benchPin"
+                        label="New bench lock PIN"
+                        :length="4"
+                        variant="single"
+                        confirm
+                        autocomplete="new-password"
+                    />
+                </div>
+                <p class="text-muted-foreground mt-2 text-xs">
+                    Locker PIN: {{ lockerSet }}. Codes that did not match: {{ lockerMismatches }}.
+                </p>
             </DemoBlock>
         </template>
 

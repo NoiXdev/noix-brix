@@ -551,14 +551,14 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue — an error step's message and the compact error line, and a stat tile's error line, on the page"
+      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue; pin-field/ — an error step's message and the compact error line, a stat tile's error line, and the PIN field's mismatch message under its second row, on the page"
     },
     {
       "text": "--destructive",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue — an error step's message and the compact error line, and a stat tile's error line, on a card"
+      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue; pin-field/ — an error step's message and the compact error line, a stat tile's error line, and the PIN field's mismatch message under its second row, on a card"
     },
     {
       "text": "--card-foreground",
@@ -683,7 +683,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — a failure line: plain --destructive ink on a --popover panel"
+      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — a failure line; pin-field/ — the mismatch message under the second row: plain --destructive ink on a --popover panel"
     },
     {
       "text": "--primary-on-wash",
@@ -885,7 +885,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a success state, plain on the card"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a success state, plain on the card; pin-field/ — the line under the second row that says the codes match, and its tick, on a card"
     },
     {
       "text": "--foreground",
@@ -910,6 +910,20 @@
       "mix": 0.5,
       "min": 4.5,
       "site": "calendar-view/ — an event's time on its 50% --muted hover ground in a crowded day's list, over the popover; 4.53 at worst, kingfisher light"
+    },
+    {
+      "text": "--success-on-wash",
+      "on": "--background",
+      "over": "--background",
+      "min": 4.5,
+      "site": "pin-field/ — the line under the second row that says the codes match, and its tick, plain on the page"
+    },
+    {
+      "text": "--success-on-wash",
+      "on": "--popover",
+      "over": "--popover",
+      "min": 4.5,
+      "site": "pin-field/ — the line under the second row that says the codes match, and its tick, plain on a --popover panel (a dialog)"
     }
   ],
   "indicators": [

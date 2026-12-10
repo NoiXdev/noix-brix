@@ -2981,6 +2981,38 @@ the interactive box's own recipe ring, drawn on the box where the next digit lan
 transparent input over the row matches `:focus-visible`. A disabled field fades the boxes with
 `opacity-50`, as the read-only boxes do. `autocomplete` draws nothing.
 
+## PinField: the confirmation row (2026-12-10)
+
+The owner approved the design on 2026-12-10 from a sketch of three states: the first entry, a
+match and a mismatch. `confirm` (Vue `confirm`, off by default) draws a second row under the first:
+the same boxes in the same `length`, `masked` and `variant`, the same box classes, under a `Label`
+of the contract's `pinFieldRepeat` ("Repeat the PIN"), in a `data-slot="pin-field-repeat"` block
+(`grid gap-1.5`, the field's own gap). Until the first row is whole the second is natively
+disabled, so it is the recipe's `opacity-50` (the boxes' `disabled:opacity-50`, the drawn boxes'
+`opacity-50` with `variant="single"`). A match draws `pin-field-match`: a `size-4` tick and the
+text in `text-success-on-wash text-sm`, held by the plain `--success-on-wash` pairs on the page,
+a card and a popover (7.68 at worst, every light mode; the page and popover entries arrived with
+this row). A mismatch draws `pin-field-mismatch` in `text-destructive text-sm`, a form field's
+error line, held by the plain `--destructive` entries on those three grounds (4.90 at worst,
+kingfisher light), and the second row takes the recipe's invalid edge and halo, restated under
+focus as the first row's field-error edge is. Without `confirm` the markup is byte for byte what it
+was (`PinField.base.test.*`, taken from the component before the change).
+
+**Where it departs from the sketch, or settles what it left open.**
+
+- **The second row's label does not fade** while the row waits: the first row's `label` does not
+  fade when the field is disabled either, and the recipe fades the control, not the words.
+- **The match line is always on the page**, empty until the codes match, so a screen reader is
+  already watching it when it speaks. Empty, it still takes the block's 6px gap under the row.
+- **The mismatch alert describes nothing.** The box the focus returns to carries `aria-invalid`
+  but no `aria-describedby` pointing at the message: the alert is read once, and a description
+  would read it a second time as the focus lands.
+- **"The first keystroke"** is a digit, a letter (refused), a paste, Backspace or Delete in the
+  second row; an arrow or Tab leaves the message standing.
+- **`mismatch` carries no value**: the code a person mistyped is not handed out.
+- **Inside a `FormField`** the field's wiring and its error are the first row's; the second keeps
+  its own label and its own invalid state, and the field's `disabled` disables both.
+
 ## SwitchField: the radio option row with a switch (stage 3, 2026-12-09)
 
 No new look. The row is the radio option row's shape (`RadioGroup`'s option: the same gaps, the
