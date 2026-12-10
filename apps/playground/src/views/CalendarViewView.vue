@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Badge, Card, FormField } from '@noix-dev/brix-vue';
-import { CalendarView } from '@noix-dev/brix-vue/calendar-view';
+import { Badge, FormField } from '@noix-dev/brix-vue';
+import { CalendarView, type CalendarViewName } from '@noix-dev/brix-vue/calendar-view';
 import { DatePicker } from '@noix-dev/brix-vue/date-picker';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -10,7 +10,13 @@ import { benchCalendar, benchNow } from '../fixtures/benchCalendar';
 const zone = 'Europe/Berlin';
 const monthDate = ref('2026-12-09');
 const weekDate = ref('2026-12-09');
+const weekView = ref<CalendarViewName>('week');
 const agendaDate = ref('2026-12-09');
+const agendaView = ref<CalendarViewName>('agenda');
+const emptyDate = ref('2026-12-30');
+const emptyView = ref<CalendarViewName>('agenda');
+const sundayDate = ref('2026-12-09');
+const sundayView = ref<CalendarViewName>('month');
 const opened = ref('none yet');
 const jumpDate = ref('2026-12-09');
 </script>
@@ -30,18 +36,16 @@ const jumpDate = ref('2026-12-09');
                       drawn as a piece per day so each day holds its own copy. The arrow keys walk
                       the days, Tab walks the active day's events."
             >
-                <Card class="p-4">
-                    <CalendarView
-                        v-model:date="monthDate"
-                        :events="benchCalendar"
-                        :now="benchNow"
-                        :time-zone="zone"
-                        locale="en-GB"
-                        week-numbers
-                        data-testid="calendar-month"
-                        @event-open="(event) => (opened = event.title)"
-                    />
-                </Card>
+                <CalendarView
+                    v-model:date="monthDate"
+                    :events="benchCalendar"
+                    :now="benchNow"
+                    :time-zone="zone"
+                    locale="en-GB"
+                    week-numbers
+                    data-testid="calendar-month"
+                    @event-open="(event) => (opened = event.title)"
+                />
                 <p class="text-muted-foreground mt-2 text-sm">Last opened: {{ opened }}</p>
             </DemoBlock>
 
@@ -50,17 +54,15 @@ const jumpDate = ref('2026-12-09');
                 note="The hours from 7 to 19; overlapping jobs sit side by side and the now line
                       marks 10:40. All-day bookings are bars above the hours."
             >
-                <Card class="p-4">
-                    <CalendarView
-                        v-model:date="weekDate"
-                        view="week"
-                        :events="benchCalendar"
-                        :now="benchNow"
-                        :time-zone="zone"
-                        locale="en-GB"
-                        :hours="[7, 19]"
-                    />
-                </Card>
+                <CalendarView
+                    v-model:date="weekDate"
+                    v-model:view="weekView"
+                    :events="benchCalendar"
+                    :now="benchNow"
+                    :time-zone="zone"
+                    locale="en-GB"
+                    :hours="[7, 19]"
+                />
             </DemoBlock>
 
             <DemoBlock
@@ -68,22 +70,20 @@ const jumpDate = ref('2026-12-09');
                 note="No grid: a heading per day that has events and a list of buttons, each with
                       the caller's status at its end."
             >
-                <Card class="p-4">
-                    <CalendarView
-                        v-model:date="agendaDate"
-                        view="agenda"
-                        :events="benchCalendar"
-                        :now="benchNow"
-                        :time-zone="zone"
-                        locale="en-GB"
-                    >
-                        <template #event-status="{ event }">
-                            <Badge v-if="event.status" :tone="event.tone ?? 'neutral'">
-                                {{ event.status }}
-                            </Badge>
-                        </template>
-                    </CalendarView>
-                </Card>
+                <CalendarView
+                    v-model:date="agendaDate"
+                    v-model:view="agendaView"
+                    :events="benchCalendar"
+                    :now="benchNow"
+                    :time-zone="zone"
+                    locale="en-GB"
+                >
+                    <template #event-status="{ event }">
+                        <Badge v-if="event.status" :tone="event.tone ?? 'neutral'">
+                            {{ event.status }}
+                        </Badge>
+                    </template>
+                </CalendarView>
             </DemoBlock>
         </template>
 
@@ -92,33 +92,30 @@ const jumpDate = ref('2026-12-09');
                 title="An empty week"
                 note="The agenda of a week with nothing booked says so, with the range in words."
             >
-                <Card class="p-4">
-                    <CalendarView
-                        view="agenda"
-                        date="2026-12-30"
-                        :events="[]"
-                        :now="benchNow"
-                        :time-zone="zone"
-                        locale="en-GB"
-                    />
-                </Card>
+                <CalendarView
+                    v-model:view="emptyView"
+                    v-model:date="emptyDate"
+                    :events="[]"
+                    :now="benchNow"
+                    :time-zone="zone"
+                    locale="en-GB"
+                />
             </DemoBlock>
 
             <DemoBlock
                 title="Sunday first"
                 note='`week-start="sun"` moves the first column; without it the week
-                      starts where the language starts it.'
+                      starts where the date fields start it, on Monday.'
             >
-                <Card class="p-4">
-                    <CalendarView
-                        date="2026-12-09"
-                        :events="benchCalendar"
-                        :now="benchNow"
-                        :time-zone="zone"
-                        locale="en-GB"
-                        week-start="sun"
-                    />
-                </Card>
+                <CalendarView
+                    v-model:date="sundayDate"
+                    v-model:view="sundayView"
+                    :events="benchCalendar"
+                    :now="benchNow"
+                    :time-zone="zone"
+                    locale="en-GB"
+                    week-start="sun"
+                />
             </DemoBlock>
         </template>
 
@@ -132,15 +129,13 @@ const jumpDate = ref('2026-12-09');
                     <FormField v-slot="{ id }" label="Go to day" class="w-64">
                         <DatePicker :id="id" v-model="jumpDate" data-testid="calendar-jump" />
                     </FormField>
-                    <Card class="p-4">
-                        <CalendarView
-                            v-model:date="jumpDate"
-                            :events="benchCalendar"
-                            :now="benchNow"
-                            :time-zone="zone"
-                            locale="en-GB"
-                        />
-                    </Card>
+                    <CalendarView
+                        v-model:date="jumpDate"
+                        :events="benchCalendar"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                    />
                 </div>
             </DemoBlock>
         </template>

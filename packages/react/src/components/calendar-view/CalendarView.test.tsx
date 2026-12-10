@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef, StrictMode, useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CalendarView, type CalendarViewProps } from './CalendarView';
 import type { CalendarEvent } from './calendarEvent';
 
@@ -334,11 +334,15 @@ describe('CalendarView', () => {
         expect(slot('calendar-view').getAttribute('data-view')).toBe('agenda');
     });
 
-    it('starts the week where the locale does unless weekStart says otherwise', () => {
+    it('starts the week where the date fields do unless weekStart says otherwise', () => {
         const first = () => document.querySelector('[role="columnheader"]')!.textContent;
+        // The date defaults' week start, as a date picker on the same page reads it: Monday.
         const us = draw({ locale: 'en-US' });
-        expect(first()).toBe('Sun');
+        expect(first()).toBe('Mon');
         us.unmount();
+        const local = draw({ locale: 'en-US', weekStart: 'locale' });
+        expect(first()).toBe('Sun');
+        local.unmount();
         const mon = draw({ locale: 'en-US', weekStart: 'mon' });
         expect(first()).toBe('Mon');
         mon.unmount();
@@ -451,5 +455,213 @@ describe('CalendarView', () => {
         fireEvent.click(document.querySelector<HTMLElement>('[aria-label="Next month"]')!);
         expect(slot('calendar-view-title').textContent).toBe('January 2027');
         expect(document.querySelector('output')!.textContent).toBe('2026-12-28');
+    });
+});
+
+describe('CalendarView, after the review', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.useRealTimers();
+    });
+
+    it('keeps the focus on Today, Previous and Next after a keyboard move', () => {
+        draw({ date: undefined, defaultDate: '2026-12-09' });
+        act(() => cell('2026-12-09').focus());
+        key('2026-12-09', 'ArrowRight');
+        expect(document.activeElement).toBe(cell('2026-12-10'));
+        for (const name of ['Next month', 'Previous month']) {
+            const button = document.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
+            act(() => button.focus());
+            fireEvent.click(button);
+            expect(document.activeElement, name).toBe(button);
+        }
+        const today = [...document.querySelectorAll('button')].find(
+            (b) => b.textContent === 'Today',
+        )!;
+        act(() => today.focus());
+        fireEvent.click(today);
+        expect(document.activeElement).toBe(today);
+    });
+
+    it('draws today for a date it cannot read, and says so once in development', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        for (const date of ['09.12.2026', 'garbage']) {
+            const view = draw({ date });
+            expect(slot('calendar-view-title').textContent).toBe('December 2026');
+            expect(document.querySelectorAll('[data-slot="calendar-view-day"]')).toHaveLength(35);
+            view.rerender(<CalendarView {...base} date={date} events={events.slice()} />);
+            view.unmount();
+        }
+        expect(warn).toHaveBeenCalledTimes(2);
+        expect(String(warn.mock.calls[0]![0])).toContain('09.12.2026');
+        draw({ date: '2026-12-09T10:00:00Z', timeZone: 'Mars/Olympus' });
+        expect(slot('calendar-view-title').textContent).toBe('December 2026');
+        expect(warn).toHaveBeenCalledTimes(3);
+        expect(String(warn.mock.calls[2]![0])).toContain('Mars/Olympus');
+    });
+
+    it('needs a new events array: an array changed in place is drawn by no view', () => {
+        const added: CalendarEvent = {
+            id: 'added',
+            title: 'Added job',
+            start: '2026-12-10T08:00:00Z',
+        };
+        for (const view of ['month', 'week', 'agenda'] as const) {
+            const list = [events[0]!];
+            const drawn = draw({ events: list, view });
+            list.push(added);
+            drawn.rerender(<CalendarView {...base} events={list} view={view} />);
+            expect(document.querySelectorAll('[data-event="added"]'), view).toHaveLength(0);
+            drawn.rerender(<CalendarView {...base} events={[...list]} view={view} />);
+            expect(document.querySelectorAll('[data-event="added"]'), view).toHaveLength(1);
+            drawn.unmount();
+        }
+    });
+
+    it('announces only the range the parent draws, however late it answers', async () => {
+        function Host() {
+            const [date, setDate] = useState('2026-12-09');
+            return (
+                <CalendarView
+                    {...base}
+                    date={date}
+                    onDateChange={(next) => setTimeout(() => setDate(next), 0)}
+                />
+            );
+        }
+        render(<Host />);
+        const said: string[] = [];
+        fireEvent.click(document.querySelector<HTMLElement>('[aria-label="Next month"]')!);
+        said.push(slot('calendar-view-status').textContent!);
+        await settle();
+        said.push(slot('calendar-view-status').textContent!);
+        expect(said.filter((s) => s !== '')).toEqual(['January 2027']);
+    });
+
+    it('leaves an arrow with Alt, Ctrl or Meta to the browser, and Up and Down in a week', () => {
+        const view = draw();
+        for (const mod of ['altKey', 'ctrlKey', 'metaKey']) {
+            const unhandled = fireEvent.keyDown(cell('2026-12-09'), {
+                key: 'ArrowLeft',
+                [mod]: true,
+            });
+            expect(unhandled, mod).toBe(true);
+            expect(active()).toEqual(['2026-12-09']);
+        }
+        view.rerender(<CalendarView {...base} view="week" />);
+        expect(fireEvent.keyDown(cell('2026-12-09'), { key: 'ArrowDown' })).toBe(true);
+    });
+
+    it('makes the day of a focused event the active day', () => {
+        draw();
+        act(() => eventsOf('jan')[0]!.focus());
+        expect(active()).toEqual(['2026-12-10']);
+        expect(eventsOf('jan')[0]!.getAttribute('tabindex')).toBe('0');
+    });
+
+    it('names a span by its days, a later piece as continued, "+n more" by its day', () => {
+        draw({ weekNumbers: true });
+        const bench = eventsOf('bench');
+        expect(bench[0]!.getAttribute('aria-label')).toBe(
+            'All day, Bench 2 out of use, 12 December to 15 December',
+        );
+        expect(bench[1]!.getAttribute('aria-label')).toBe(
+            'All day, Bench 2 out of use, 12 December to 15 December, continued',
+        );
+        expect(
+            cell('2026-12-09')
+                .querySelector('[data-slot="calendar-view-more"]')!
+                .getAttribute('aria-label'),
+        ).toBe('2 more on Wednesday 9 December');
+        expect(
+            document
+                .querySelectorAll('[data-slot="calendar-view-week-number"]')[1]!
+                .getAttribute('aria-label'),
+        ).toBe('Week 50');
+    });
+
+    it('draws a bar title across the pieces it joins, later pieces carrying no text', () => {
+        draw();
+        const bench = eventsOf('bench');
+        expect(bench[0]!.querySelector('span')!.style.width).toBe('calc(200% + 13px)');
+        expect(bench[1]!.textContent).toBe('');
+        expect(bench[1]!.className).toContain('static');
+        expect(bench[0]!.className).not.toContain('static');
+        expect(bench[0]!.className).toContain('ps-[3px]');
+    });
+
+    it('splits a short night job at midnight in the week, named by its real times', () => {
+        const night: CalendarEvent = {
+            id: 'night',
+            title: 'Night job',
+            start: '2026-12-09T22:30:00Z',
+            end: '2026-12-09T23:15:00Z',
+        };
+        const view = draw({ view: 'week', events: [night], timeZone: 'Europe/Berlin' });
+        const pieces = eventsOf('night');
+        expect(pieces.map((p) => p.getAttribute('data-kind'))).toEqual(['block', 'block']);
+        expect(pieces.map((p) => p.getAttribute('aria-label'))).toEqual([
+            '23:30–00:15, Night job',
+            '23:30–00:15, Night job, continued',
+        ]);
+        expect(pieces[1]!.className).not.toContain('border-s-(color:--brix-tone-edge)');
+        view.unmount();
+        draw({ events: [night], timeZone: 'Europe/Berlin' });
+        expect(eventsOf('night')).toHaveLength(1);
+        expect(eventsOf('night')[0]!.getAttribute('data-kind')).toBe('timed');
+    });
+
+    it('keeps a block outside the hours inside the hour box', () => {
+        draw({
+            view: 'week',
+            hours: [8, 15],
+            events: [
+                { id: 'early', title: 'Early', start: '2026-12-09T06:00:00Z' },
+                { id: 'late', title: 'Late', start: '2026-12-09T18:00:00Z' },
+            ],
+        });
+        const top = (id: string) => parseInt(eventsOf(id)[0]!.style.top);
+        const height = (id: string) => parseInt(eventsOf(id)[0]!.style.height);
+        expect(top('early')).toBe(0);
+        expect(top('late') + height('late')).toBeLessThanOrEqual(7 * 40);
+    });
+
+    it('does not shift the first hour under the head', () => {
+        draw({ view: 'week', hours: [8, 10] });
+        const hours = [...document.querySelectorAll('[aria-hidden="true"] > div')].slice(1);
+        expect(hours[0]!.className).toContain('translate-y-0');
+        expect(hours[1]!.className).not.toContain('translate-y-0');
+    });
+
+    it('writes the Gregorian month and the day numbers in the language', () => {
+        const digits = new Intl.NumberFormat('fa-IR', { useGrouping: false });
+        draw({ locale: 'fa-IR' });
+        expect(slot('calendar-view-title').textContent).toContain(digits.format(2026));
+        expect(cell('2026-12-09').querySelector('span')!.textContent).toBe(digits.format(9));
+    });
+
+    it('draws no status holder when eventStatus is not given', () => {
+        draw({ view: 'agenda' });
+        expect(eventsOf('wheel')[0]!.querySelectorAll('span')).toHaveLength(3);
+    });
+
+    it('moves today on with the clock without now, one interval under StrictMode, none after', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-12-09T23:59:30Z'));
+        const view = render(
+            <StrictMode>
+                <CalendarView events={[]} timeZone="UTC" locale="en-GB" date="2026-12-09" />
+            </StrictMode>,
+        );
+        expect(document.querySelector('[data-today]')!.getAttribute('data-day')).toBe('2026-12-09');
+        expect(vi.getTimerCount()).toBe(1);
+        act(() => {
+            vi.advanceTimersByTime(60_000);
+        });
+        expect(document.querySelector('[data-today]')!.getAttribute('data-day')).toBe('2026-12-10');
+        view.unmount();
+        expect(vi.getTimerCount()).toBe(0);
+        render(<CalendarView events={[]} now={NOW} timeZone="UTC" locale="en-GB" />);
+        expect(vi.getTimerCount()).toBe(0);
     });
 });

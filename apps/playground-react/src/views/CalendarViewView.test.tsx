@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CalendarViewView } from './CalendarViewView';
 
@@ -51,5 +51,21 @@ describe('the calendar view page', () => {
         expect(container.textContent).toContain('On the bench');
         expect(container.textContent).toContain('Nothing planned');
         expect(views[4]!.querySelector('[role="columnheader"]')!.textContent).toBe('Sun');
+    });
+
+    it('lets every demo switch its view and move its range', () => {
+        const { container } = render(<CalendarViewView />);
+        const calendars = () => [...container.querySelectorAll('[data-slot="calendar-view"]')];
+        const title = (index: number) =>
+            calendars()[index]!.querySelector('[data-slot="calendar-view-title"]')!.textContent;
+        for (const index of [1, 2, 3, 4]) {
+            const before = title(index);
+            fireEvent.click(calendars()[index]!.querySelector('[aria-label^="Next"]')!);
+            expect(title(index)).not.toBe(before);
+            fireEvent.click(
+                calendars()[index]!.querySelector('[data-testid="calendar-view-switch-week"]')!,
+            );
+            expect(calendars()[index]!.getAttribute('data-view')).toBe('week');
+        }
     });
 });

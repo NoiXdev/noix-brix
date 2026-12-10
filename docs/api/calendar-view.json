@@ -25,7 +25,7 @@
             "type": "CalendarEvent[]",
             "required": true,
             "default": null,
-            "description": "The caller's events, in any order; equal starts keep the order given.",
+            "description": "The caller's events, in any order; equal starts keep the order given. Give a new array to change them.",
             "kind": "prop",
             "source": "brix"
           },
@@ -70,7 +70,7 @@
             "type": "WeekStart",
             "required": false,
             "default": "undefined",
-            "description": "The first column of a week; the language's own when not given.",
+            "description": "The first column of a week; the date defaults' (Monday) when not given, `'locale'` for the language's.",
             "kind": "prop",
             "source": "brix"
           },
@@ -88,7 +88,7 @@
             "type": "[number, number]",
             "required": false,
             "default": "() => [0, 24]",
-            "description": "The week's first and last hour, 0 to 24. Events outside are clamped to the edge.",
+            "description": "The week's first and last hour, 0 to 24. Events outside sit at the box's top or foot.",
             "kind": "prop",
             "source": "brix"
           },
@@ -148,7 +148,7 @@
           {
             "name": "event-status",
             "props": "{ event: CalendarEvent }",
-            "description": "The end of an agenda row: the caller's status badge, say."
+            "description": "The end of an agenda row, inside its button: a status badge, say, read by its `status`."
           }
         ],
         "exposed": []
@@ -174,7 +174,7 @@
             "type": "CalendarEvent[]",
             "required": true,
             "default": null,
-            "description": "The caller's events, in any order; equal starts keep the order given.",
+            "description": "The caller's events, in any order; equal starts keep the order given. Give a new array to change them.",
             "kind": "prop",
             "source": "brix"
           },
@@ -264,7 +264,7 @@
             "type": "WeekStart",
             "required": false,
             "default": null,
-            "description": "The first column of a week; the language's own when not given.",
+            "description": "The first column of a week; the date defaults' (Monday) when not given, `'locale'` for the language's.",
             "kind": "prop",
             "source": "brix"
           },
@@ -282,7 +282,7 @@
             "type": "[number, number]",
             "required": false,
             "default": "[0, 24]",
-            "description": "The week's first and last hour, 0 to 24. Events outside are clamped to the edge.",
+            "description": "The week's first and last hour, 0 to 24. Events outside sit at the box's top or foot.",
             "kind": "prop",
             "source": "brix"
           },
@@ -327,7 +327,7 @@
             "type": "ReactNode | ((scope: { event: CalendarEvent }) => ReactNode)",
             "required": false,
             "default": null,
-            "description": "The end of an agenda row: a node, or a function of the event.",
+            "description": "The end of an agenda row, inside its button: a node, or a function of the event. The row's name is the event's time, title and `status`, so what this draws is not read: give the event a `status` for the words, and put nothing interactive here.",
             "kind": "render",
             "source": "brix"
           }

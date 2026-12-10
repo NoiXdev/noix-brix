@@ -10,8 +10,9 @@ accent sets and density are set. For installation and a three-line start, see th
 import { Button, Dialog, Tabs } from '@noix-dev/brix-vue';
 ```
 
-Three components are **not** in that barrel, because they draw a calendar and the
-calendar needs a third-party library. Import each from its own path:
+Four components are **not** in that barrel, because they draw a calendar or reach the
+date fields' one, and that calendar needs a third-party library. Import each from its own
+path:
 
 ```ts
 import { DatePicker } from '@noix-dev/brix-vue/date-picker';

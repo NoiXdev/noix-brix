@@ -2,6 +2,7 @@
 import {
     addDays,
     calendarAgenda,
+    calendarDate,
     calendarEventName,
     calendarEventTime,
     calendarLocale,
@@ -11,6 +12,7 @@ import {
     calendarText,
     calendarWeek,
     formatLabel,
+    isTimeZone,
     isoWeek,
     zonedDay,
     zonedMinutes,
@@ -22,8 +24,9 @@ import {
     nextTick,
     onBeforeUnmount,
     onMounted,
+    onUpdated,
     ref,
-    shallowRef,
+    toRaw,
     useTemplateRef,
     watch,
 } from 'vue';
@@ -62,6 +65,7 @@ import {
     CALENDAR_HEAD,
     CALENDAR_HEAD_CELL,
     CALENDAR_HOUR,
+    CALENDAR_HOUR_FIRST,
     CALENDAR_HOURS,
     CALENDAR_HOURS_BODY,
     CALENDAR_HOURS_HEAD,
@@ -94,37 +98,55 @@ import {
  * Previous, Next and the view switch ask for a new one, and `range-change` reports the first and
  * last day on mount and whenever either changes. Creating or moving events is not offered.
  *
- * ONE zone decides every day: `timeZone`, else the date defaults' zone, else the runtime's own.
- * An event's instants are read in it, today is the day `now` falls on in it, and an event that
- * ends after midnight there covers the next day as well (a timed event over two days is a bar). An
- * end is exclusive, so an event that ends at midnight stays on its day; an event with no end lasts
- * 30 minutes for layout and prints its start alone, and so does one whose end is not after its
- * start. ONE language writes every heading, weekday, date and time: `locale`, else the date
- * defaults', else the document's `lang`, else the runtime's default. The week starts where that
- * language starts it unless `weekStart` says otherwise. Words come from the label contract.
+ * ONE zone decides every day: `timeZone`, else the date defaults' zone, else the runtime's own
+ * (a zone `Intl` refuses is the runtime's own, said once in development). An event's instants are
+ * read in it and today is the day `now` falls on in it. An end is exclusive, all-day or not, so an
+ * event that ends at midnight stays on its day; a plain-day end is the last day, inclusive. Give
+ * all-day events as plain days: midnight instants name a different day in a zone behind theirs.
+ * An event with no end lasts 30 minutes for layout and prints its start alone, and so does one
+ * whose end is not after its start. A timed event shorter than 24 hours that crosses midnight is
+ * one item on its first day in the month and two blocks in the week, split at midnight; one of 24
+ * hours or more is a bar. ONE language writes every heading, weekday, date, day number and time:
+ * `locale`, else the date defaults', else the document's `lang`, else the runtime's default, in
+ * the Gregorian calendar the grid is drawn in and in that language's digits. The week starts where
+ * the date fields start it (`weekStart`, else the date defaults', else Monday; `'locale'` is the
+ * language's week). Words come from the label contract. A `date` that is not a day ('YYYY-MM-DD',
+ * or a date-time, read as its day) draws today, said once in development.
+ *
+ * `events` is read when a new array is given: an array changed in place is not drawn again, in
+ * any view, until a new one replaces it.
  *
  * Today and the now line follow the clock: without `now`, the clock is read again every minute
- * while the view is mounted. Nothing is read before the view is mounted on a server, and nothing
- * is promised there.
+ * while the view is mounted, and with `now` there is no clock. Nothing is read before the view is
+ * mounted on a server, and nothing is promised there.
  *
- * Month and week are one `grid` with a single tab stop, the active day: today when it is in the
- * range, else the month's first day (the week's first day). The arrow keys move a day, Up and Down
- * a week (in the month; in the week they do nothing), Home and End to the week's ends, Ctrl+Home
- * and Ctrl+End to the range's ends, PageUp and PageDown a range back or on (asking for `date`), and
- * Enter calls `day-open` when it has a listener. Left and right follow the reading direction. Tab
- * from the active day walks its events, all-day first, then "+n more", then leaves; only the
- * active day's events are in the sequence. Escape on an event returns to its day. A month cell
- * draws three rows; a crowded day draws two and "+n more", which opens the day's whole list in a
- * panel and takes the focus back when it closes. A title is written as text, never as markup.
+ * Month and week are one `grid` with a single tab stop, the active day: the day last focused (a
+ * day, or one of its events), else today when it is in the range, else the month's first day (the
+ * week's first day). The arrow keys move a day, Up and Down a week (in the month; in the week they
+ * are left to the browser, which scrolls the hours), Home and End to the week's ends, Ctrl+Home and
+ * Ctrl+End to the range's ends, PageUp and PageDown a range back or on (asking for `date`), and
+ * Enter calls `day-open` when it has a listener (a press on a day calls nothing). An arrow with
+ * Alt, Ctrl or Meta is left to the browser. Left and right follow the reading direction. Tab from
+ * the active day walks its events, all-day first, then "+n more", then leaves; only the active
+ * day's events are in the sequence. Escape on an event returns to its day. A month cell draws
+ * three rows; a crowded day draws two and "+n more", which opens the day's whole list in a panel
+ * and takes the focus back when it closes. A bar's title is drawn across its pieces in a week
+ * row; each day's piece is a button of its own, named with the event's days, and a piece after
+ * the event's first day is named as continued. A title is written as text, never as markup. In
+ * the week an event before the first hour of `hours` sits at the top of the box and one after the
+ * last at its foot, at least 14px high either way.
  *
  * The agenda is no grid: a heading per day that has events (one level below `titleAs`) and a list
- * of buttons, with the `event-status` slot at the end of each row, or the empty state.
+ * of buttons, with the `event-status` slot at the end of each row, or the empty state. The slot is
+ * drawn INSIDE the row's button, whose name is the event's time, title and `status`: what the
+ * slot draws is not read, so give the event a `status` for the words, and put nothing interactive
+ * in it.
  *
- * @slot event-status { event: CalendarEvent } - The end of an agenda row: the caller's status badge, say.
+ * @slot event-status { event: CalendarEvent } - The end of an agenda row, inside its button: a status badge, say, read by its `status`.
  */
 const props = withDefaults(
     defineProps<{
-        /** The caller's events, in any order; equal starts keep the order given. */
+        /** The caller's events, in any order; equal starts keep the order given. Give a new array to change them. */
         events: CalendarEvent[];
         /** The view, as `v-model:view`; the month when not given. */
         view?: CalendarViewName;
@@ -134,11 +156,11 @@ const props = withDefaults(
         timeZone?: string;
         /** The language of headings, weekdays and times; see above for the order it is read in. */
         locale?: string;
-        /** The first column of a week; the language's own when not given. */
+        /** The first column of a week; the date defaults' (Monday) when not given, `'locale'` for the language's. */
         weekStart?: WeekStart;
         /** Draws ISO week numbers in the month and beside a week's title. */
         weekNumbers?: boolean;
-        /** The week's first and last hour, 0 to 24. Events outside are clamped to the edge. */
+        /** The week's first and last hour, 0 to 24. Events outside sit at the box's top or foot. */
         hours?: [number, number];
         /** The instant that is now, for tests and demos; the clock when not given. */
         now?: number | string;
@@ -183,13 +205,21 @@ const defaults = useDateDefaults();
 
 const clock = ref(Date.now());
 let ticking: ReturnType<typeof setInterval> | undefined;
-onMounted(() => {
+function tick(): void {
+    clearInterval(ticking);
+    ticking = undefined;
+    if (props.now !== undefined) return;
     clock.value = Date.now();
     ticking = setInterval(() => {
         clock.value = Date.now();
     }, 60_000);
+}
+onMounted(tick);
+watch(() => props.now === undefined, tick);
+onBeforeUnmount(() => {
+    clearInterval(ticking);
+    ticking = undefined;
 });
-onBeforeUnmount(() => clearInterval(ticking));
 
 const nowMs = computed(() =>
     props.now === undefined
@@ -202,6 +232,20 @@ const nowMs = computed(() =>
 // --- language, zone and week start --------------------------------------------------------------
 
 const zone = computed(() => props.timeZone ?? defaults.value.timeZone);
+const zoneWarned = new Set<string>();
+watch(
+    zone,
+    (given) => {
+        if (process.env.NODE_ENV === 'production' || given === undefined) return;
+        if (isTimeZone(given) || zoneWarned.has(given)) return;
+        zoneWarned.add(given);
+        console.warn(
+            `Warning: \`CalendarView\` cannot read the time zone ${JSON.stringify(given)}.\n\n` +
+                "It reads every day in the runtime's own zone instead. Give an IANA name such as Europe/Berlin.",
+        );
+    },
+    { immediate: true },
+);
 const locale = computed(() =>
     calendarLocale(
         props.locale ??
@@ -209,9 +253,10 @@ const locale = computed(() =>
             (typeof document !== 'undefined' ? document.documentElement.lang : undefined),
     ),
 );
-// The date defaults' week start is not read: its built-in Monday cannot be told apart from a
-// setting, and the calendar's own default is the language's week.
-const weekStartDay = computed(() => resolveWeekStart(props.weekStart ?? 'locale', locale.value));
+// Read as the date fields read it, so that one page has one week start.
+const weekStartDay = computed(() =>
+    resolveWeekStart(props.weekStart ?? defaults.value.weekStart ?? 'mon', locale.value),
+);
 const text = computed(() => calendarText(locale.value, zone.value));
 const today = computed(() => zonedDay(nowMs.value, zone.value));
 
@@ -220,19 +265,32 @@ const today = computed(() => zonedDay(nowMs.value, zone.value));
 const ownView = ref<CalendarViewName>(props.view ?? 'month');
 const ownDate = ref<string>(props.date ?? today.value);
 const view = computed<CalendarViewName>(() => props.view ?? ownView.value);
-const date = computed(() => props.date ?? ownDate.value);
+const dateWarned = new Set<string>();
+const date = computed(() => {
+    const given = props.date ?? ownDate.value;
+    const day = calendarDate(given);
+    if (day !== null) return day;
+    if (process.env.NODE_ENV !== 'production' && !dateWarned.has(String(given))) {
+        dateWarned.add(String(given));
+        console.warn(
+            `Warning: \`CalendarView\` cannot read the date ${JSON.stringify(given)}.\n\n` +
+                "It draws today instead. Give a day as 'YYYY-MM-DD'.",
+        );
+    }
+    return today.value;
+});
 
 function askView(next: string): void {
     const value = next as CalendarViewName;
     ownView.value = value;
     emit('update:view', value);
-    announceSoon();
+    announceSoon(value, date.value);
 }
 
 function askDate(next: string): void {
     ownDate.value = next;
     emit('update:date', next);
-    announceSoon();
+    announceSoon(view.value, next);
 }
 
 const range = computed(() => calendarRange(view.value, date.value, weekStartDay.value));
@@ -247,25 +305,30 @@ watch(
 
 const title = computed(() => text.value.title(view.value, date.value, weekStartDay.value));
 const status = ref('');
-let pending = false;
+/** The title the reader's last request will draw, until it is drawn and said. */
+let awaited: string | null = null;
 
 /** Says `words`; a message equal to the last takes or loses a zero-width mark, so it is said again. */
 function say(words: string): void {
     status.value = status.value === words ? `${words}\u200B` : words;
 }
 
-/** Announces the title once the range the reader asked for is drawn. */
-function announceSoon(): void {
-    pending = true;
+/**
+ * Announces the title the request asks for once it is drawn: at once when it is drawn already,
+ * else when the title changes to it, however late the parent answers.
+ */
+function announceSoon(nextView: CalendarViewName, nextDate: string): void {
+    awaited = text.value.title(nextView, nextDate, weekStartDay.value);
     void nextTick(() => {
-        if (!pending) return;
-        pending = false;
-        say(title.value);
+        if (awaited !== null && title.value === awaited) {
+            awaited = null;
+            say(title.value);
+        }
     });
 }
 
 watch(title, (next) => {
-    if (pending) return;
+    awaited = null;
     say(next);
 });
 
@@ -281,27 +344,35 @@ function startDay(): string {
     return view.value === 'month' ? `${date.value.slice(0, 7)}-01` : range.value.start;
 }
 
-const activeDay = ref(startDay());
-watch(range, () => {
-    if (!inRange(activeDay.value)) activeDay.value = startDay();
-});
+// The day last asked for, kept only while it is in the range: a parent that does not move a
+// controlled date leaves the tab stop on a day the grid draws.
+const ownActive = ref(startDay());
+const activeDay = computed(() => (inRange(ownActive.value) ? ownActive.value : startDay()));
 
 const gridRef = useTemplateRef<HTMLElement>('grid');
+/** The day the keyboard moved to, to be focused once the grid draws it. */
+let focusWanted: string | null = null;
 
-function focusActive(): void {
-    void nextTick(() => {
-        gridRef.value
-            ?.querySelector<HTMLElement>(
-                `[data-slot="calendar-view-day"][data-day="${activeDay.value}"]`,
-            )
-            ?.focus();
-    });
+/** Focuses the wanted day when it is drawn, and only while the reader's focus is in the grid. */
+function focusWantedDay(): void {
+    if (focusWanted === null) return;
+    const grid = gridRef.value;
+    const target = grid?.querySelector<HTMLElement>(
+        `[data-slot="calendar-view-day"][data-day="${focusWanted}"]`,
+    );
+    if (!grid || !target) return;
+    const holder = document.activeElement;
+    focusWanted = null;
+    if (holder && holder !== document.body && !grid.contains(holder)) return;
+    target.focus();
 }
+onUpdated(focusWantedDay);
 
 function moveTo(day: string): void {
-    activeDay.value = day;
+    ownActive.value = day;
+    focusWanted = day;
     if (!inRange(day)) askDate(day);
-    focusActive();
+    void nextTick(focusWantedDay);
 }
 
 function isRtl(element: HTMLElement): boolean {
@@ -319,6 +390,8 @@ function onGridKeydown(event: KeyboardEvent): void {
     if (target.getAttribute('data-slot') !== 'calendar-view-day') return;
     const day = target.getAttribute('data-day')!;
     const back = isRtl(target) ? 1 : -1;
+    // A modified arrow is the browser's (Alt+Left is back) or the reader's own shortcut.
+    if (event.key.startsWith('Arrow') && (event.altKey || event.ctrlKey || event.metaKey)) return;
     const weekFirst = addDays(
         day,
         -((new Date(`${day}T00:00:00Z`).getUTCDay() - weekStartDay.value + 7) % 7),
@@ -332,12 +405,11 @@ function onGridKeydown(event: KeyboardEvent): void {
             next = addDays(day, -back);
             break;
         case 'ArrowUp':
+            // In the week the browser keeps Up and Down, which scroll the hours.
             if (view.value === 'month') next = addDays(day, -7);
-            else event.preventDefault();
             break;
         case 'ArrowDown':
             if (view.value === 'month') next = addDays(day, 7);
-            else event.preventDefault();
             break;
         case 'Home':
             next = event.ctrlKey ? range.value.start : weekFirst;
@@ -365,14 +437,16 @@ function onGridKeydown(event: KeyboardEvent): void {
     moveTo(next);
 }
 
+/** A day, or one of its events, took the focus: that day is the tab stop now. */
 function onDayFocus(day: string): void {
-    activeDay.value = day;
+    ownActive.value = day;
 }
 
 // --- the toolbar ------------------------------------------------------------------------------
 
 function goToday(): void {
-    activeDay.value = today.value;
+    focusWanted = null;
+    ownActive.value = today.value;
     if (date.value === today.value) {
         // Nothing to move: the range is drawn already, and the reader still hears where it is.
         say(title.value);
@@ -382,6 +456,7 @@ function goToday(): void {
 }
 
 function goBy(n: number): void {
+    focusWanted = null;
     askDate(calendarStep(view.value, date.value, n));
 }
 
@@ -399,13 +474,21 @@ const viewOptions = computed(() => [
     { value: 'agenda', label: labels.value.calendarViewAgenda },
 ]);
 const weekNumberLabel = computed(() =>
-    formatLabel(labels.value.calendarViewWeekNumber, { n: isoWeek(addDays(range.value.start, 3)) }),
+    formatLabel(labels.value.calendarViewWeekNumber, {
+        n: text.value.number(isoWeek(addDays(range.value.start, 3))),
+    }),
 );
+const weekNumberOf = (day: string) => text.value.number(isoWeek(addDays(day, 3)));
 
 // --- names ------------------------------------------------------------------------------------
 
-function eventName(event: CalendarEvent): string {
-    return calendarEventName(event, text.value, labels.value.calendarViewAllDay);
+/** An event's name on `day`, the day its piece is drawn on. */
+function eventName(event: CalendarEvent, day?: string): string {
+    return calendarEventName(event, text.value, labels.value.calendarViewAllDay, {
+        span: labels.value.calendarViewSpan,
+        continued: labels.value.calendarViewContinued,
+        day,
+    });
 }
 
 function rowTime(event: CalendarEvent): string {
@@ -426,24 +509,22 @@ const weekdays = computed(() =>
 
 // --- the views -----------------------------------------------------------------------------------
 
-const month = shallowRef(calendarMonth(date.value, weekStartDay.value, props.events, zone.value));
-watch(
-    () => [date.value, weekStartDay.value, props.events, zone.value, view.value] as const,
-    () => {
-        if (view.value === 'month') {
-            month.value = calendarMonth(date.value, weekStartDay.value, props.events, zone.value);
-        }
-    },
+// The events are read raw, so every view follows a new array and none follows one changed in
+// place: one rule for all three, and the React package's.
+const eventList = computed(() => toRaw(props.events));
+const month = computed(() =>
+    view.value === 'month'
+        ? calendarMonth(date.value, weekStartDay.value, eventList.value, zone.value)
+        : [],
 );
-
 const week = computed(() =>
     view.value === 'week'
-        ? calendarWeek(date.value, weekStartDay.value, props.events, zone.value)
+        ? calendarWeek(date.value, weekStartDay.value, eventList.value, zone.value)
         : null,
 );
 const agenda = computed(() =>
     view.value === 'agenda'
-        ? calendarAgenda(date.value, weekStartDay.value, props.events, zone.value)
+        ? calendarAgenda(date.value, weekStartDay.value, eventList.value, zone.value)
         : [],
 );
 
@@ -461,6 +542,15 @@ const hourPx = (minutes: number) => {
     const to = lastHour.value * 60;
     return Math.round(((Math.max(from, Math.min(to, minutes)) - from) * 40) / 60);
 };
+/** A block's place in the hour box, at least 14px high and never past its foot. */
+function blockBox(top: number, height: number): { top: number; height: number } {
+    const box = (lastHour.value - firstHour.value) * 40;
+    const at = Math.min(hourPx(top), box - 14);
+    return {
+        top: at,
+        height: Math.max(Math.min(hourPx(top + height) - hourPx(top) - 2, box - at), 14),
+    };
+}
 const allDayHeight = computed(() => Math.max(26, (week.value?.lanes ?? 0) * 20 + 6));
 const nowTop = computed(() => {
     if (!week.value || !week.value.days.includes(today.value)) return null;
@@ -573,8 +663,13 @@ const emptyText = computed(() =>
                     v-if="weekNumbers"
                     role="rowheader"
                     data-slot="calendar-view-week-number"
+                    :aria-label="
+                        formatLabel(labels.calendarViewWeekNumber, {
+                            n: weekNumberOf(row.days[0]!.day),
+                        })
+                    "
                     :class="CALENDAR_WEEK_NUMBER"
-                    >{{ isoWeek(addDays(row.days[0]!.day, 3)) }}</span
+                    >{{ weekNumberOf(row.days[0]!.day) }}</span
                 >
                 <div
                     v-for="(cell, col) in row.days"
@@ -588,7 +683,7 @@ const emptyText = computed(() =>
                     :aria-label="dayName(cell.day, cell.all.length)"
                     :tabindex="cell.day === activeDay ? 0 : -1"
                     :class="cn(CALENDAR_DAY, col === 0 && !weekNumbers && CALENDAR_DAY_FIRST)"
-                    @focus="onDayFocus(cell.day)"
+                    @focusin="onDayFocus(cell.day)"
                 >
                     <span
                         aria-hidden="true"
@@ -599,14 +694,14 @@ const emptyText = computed(() =>
                                 cell.day === today && CALENDAR_TODAY_RING,
                             )
                         "
-                        >{{ Number(cell.day.slice(8)) }}</span
+                        >{{ text.dayNumber(cell.day) }}</span
                     >
                     <CalendarEventButton
                         v-for="item in cell.rows"
                         :key="String(item.event.id)"
                         :kind="item.kind"
                         :event="item.event"
-                        :name="eventName(item.event)"
+                        :name="eventName(item.event, cell.day)"
                         :time="item.kind === 'timed' ? rowTime(item.event) : ''"
                         :tabindex="cell.day === activeDay ? 0 : -1"
                         :row="item.row"
@@ -615,6 +710,7 @@ const emptyText = computed(() =>
                         :joins-before="item.joinsBefore"
                         :joins-after="item.joinsAfter"
                         :lead="item.lead"
+                        :reach="item.reach"
                         @open="openEvent"
                     />
                     <PopoverPanel
@@ -627,6 +723,12 @@ const emptyText = computed(() =>
                             <button
                                 type="button"
                                 data-slot="calendar-view-more"
+                                :aria-label="
+                                    formatLabel(labels.calendarViewMoreName, {
+                                        count: cell.hidden,
+                                        day: text.dayName(cell.day),
+                                    })
+                                "
                                 :tabindex="cell.day === activeDay ? 0 : -1"
                                 :class="CALENDAR_MORE"
                                 :style="{ gridRow: String(cell.moreRow + 2) }"
@@ -644,7 +746,7 @@ const emptyText = computed(() =>
                                         data-kind="timed"
                                         :data-tone="toneParts(item.tone).name"
                                         :data-event="String(item.id)"
-                                        :aria-label="eventName(item)"
+                                        :aria-label="eventName(item, cell.day)"
                                         :class="cn(CALENDAR_ROW, 'w-full')"
                                         @click="openFromList(item)"
                                     >
@@ -675,7 +777,11 @@ const emptyText = computed(() =>
                     <div :class="CALENDAR_HOURS_HEAD" :style="{ height: `${36 + allDayHeight}px` }">
                         {{ labels.calendarViewAllDay }}
                     </div>
-                    <div v-for="hour in hourList" :key="hour" :class="CALENDAR_HOUR">
+                    <div
+                        v-for="(hour, i) in hourList"
+                        :key="hour"
+                        :class="cn(CALENDAR_HOUR, i === 0 && CALENDAR_HOUR_FIRST)"
+                    >
                         {{ hour }}
                     </div>
                 </div>
@@ -705,7 +811,7 @@ const emptyText = computed(() =>
                             "
                             :tabindex="day === activeDay ? 0 : -1"
                             :class="CALENDAR_COLUMN"
-                            @focus="onDayFocus(day)"
+                            @focusin="onDayFocus(day)"
                         >
                             <div :class="CALENDAR_COLUMN_HEAD">
                                 <div aria-hidden="true" :class="CALENDAR_COLUMN_DAY">
@@ -717,7 +823,7 @@ const emptyText = computed(() =>
                                                 day === today && CALENDAR_TODAY_RING,
                                             )
                                         "
-                                        >{{ Number(day.slice(8)) }}</b
+                                        >{{ text.dayNumber(day) }}</b
                                     >
                                 </div>
                                 <div
@@ -732,7 +838,7 @@ const emptyText = computed(() =>
                                         :key="String(item.event.id)"
                                         kind="bar"
                                         :event="item.event"
-                                        :name="eventName(item.event)"
+                                        :name="eventName(item.event, day)"
                                         :tabindex="day === activeDay ? 0 : -1"
                                         :row="item.row"
                                         :row-base="1"
@@ -741,6 +847,7 @@ const emptyText = computed(() =>
                                         :joins-before="item.joinsBefore"
                                         :joins-after="item.joinsAfter"
                                         :lead="item.lead"
+                                        :reach="item.reach"
                                         @open="openEvent"
                                     />
                                 </div>
@@ -754,7 +861,7 @@ const emptyText = computed(() =>
                                     :key="String(block.event.id)"
                                     kind="block"
                                     :event="block.event"
-                                    :name="eventName(block.event)"
+                                    :name="eventName(block.event, day)"
                                     :time="
                                         calendarEventTime(
                                             block.event,
@@ -763,15 +870,10 @@ const emptyText = computed(() =>
                                         )
                                     "
                                     :tabindex="day === activeDay ? 0 : -1"
-                                    :top="hourPx(block.top)"
-                                    :height="
-                                        Math.max(
-                                            hourPx(block.top + block.height) -
-                                                hourPx(block.top) -
-                                                2,
-                                            14,
-                                        )
-                                    "
+                                    :starts="!block.startsBefore"
+                                    :ends="!block.endsAfter"
+                                    :top="blockBox(block.top, block.height).top"
+                                    :height="blockBox(block.top, block.height).height"
                                     :column="block.column"
                                     :columns="block.columns"
                                     @open="openEvent"
@@ -818,7 +920,7 @@ const emptyText = computed(() =>
                             data-kind="agenda"
                             :data-tone="toneParts(event.tone).name"
                             :data-event="String(event.id)"
-                            :aria-label="eventName(event)"
+                            :aria-label="eventName(event, entry.day)"
                             :class="CALENDAR_AGENDA_ROW"
                             @click="openEvent(event)"
                         >
@@ -834,7 +936,9 @@ const emptyText = computed(() =>
                                 "
                             />
                             <span :class="CALENDAR_LABEL">{{ event.title }}</span>
-                            <span><slot name="event-status" :event="event" /></span>
+                            <span v-if="$slots['event-status']"
+                                ><slot name="event-status" :event="event"
+                            /></span>
                         </button>
                     </li>
                 </ol>

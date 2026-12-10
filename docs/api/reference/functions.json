@@ -1411,11 +1411,18 @@
             "description": "The agenda of `date`'s week: each day that has events, with its events (all-day and multi-day ones first, on every day they cover, then the timed ones in start order). Days without events are left out."
           },
           {
+            "name": "calendarDate",
+            "kind": "function",
+            "signature": "(date: unknown) => string | null",
+            "value": null,
+            "description": "The day a `date` names: a 'YYYY-MM-DD' day, or the day at the head of a date-time ('2026-12-09T10:00:00Z' is 9 December). `null` for anything else, an impossible day such as '2026-02-30' included. A component draws today for `null` and says so in development."
+          },
+          {
             "name": "calendarEventName",
             "kind": "function",
-            "signature": "(event: CalendarEventLike & { title: string; status?: string; }, text: CalendarText, allDay: string) => string",
+            "signature": "(event: CalendarEventLike & { title: string; status?: string; }, text: CalendarText, allDay: string, words?: CalendarNameWords) => string",
             "value": null,
-            "description": "An event's accessible name: its start time (the all-day word for an all-day event), its title and the caller's status, joined with \", \" and the status left out when there is none."
+            "description": "An event's accessible name: its time, its title, its days when it covers more than one (with `words.span`), that it goes on from an earlier day (with `words.continued`, on a piece drawn on a later `words.day`), and the caller's status, joined with \", \". The time is the all-day word for an all-day event, the start and end for a timed event that crosses midnight, else the start."
           },
           {
             "name": "calendarEventTime",
@@ -1448,7 +1455,7 @@
           {
             "name": "calendarRange",
             "kind": "function",
-            "signature": "(view: CalendarViewKind, date: string, weekStart: number) => { start: string; end: string; }",
+            "signature": "(view: CalendarViewKind, given: string, givenWeekStart: number) => { start: string; end: string; }",
             "value": null,
             "description": "The first and last day a view shows for `date`: the weeks that cover its month, or its week from `weekStart` (0 is Sunday) for the week and the agenda."
           },
@@ -1464,14 +1471,14 @@
             "kind": "function",
             "signature": "(locale: string, timeZone?: string) => CalendarText",
             "value": null,
-            "description": "The words of `locale` for days and times. Days are written in UTC (they are calendar days), and times in `timeZone`, the runtime's own when none is given or `Intl` refuses it."
+            "description": "The words of `locale` for days and times. Days are written in UTC (they are calendar days), and times in `timeZone`, the runtime's own when none is given or `Intl` refuses it. The grid is Gregorian, so every date is written in the Gregorian calendar whatever the language's own calendar is (a Persian or a Buddhist year would name a different month over the same days), and in the language's own digits, in headings and day numbers alike. Build it once per language and zone: it holds nine formatters."
           },
           {
             "name": "calendarWeek",
             "kind": "function",
             "signature": null,
             "value": null,
-            "description": "The week view of `date`: its seven days from `weekStart`, the all-day row (bars, the lanes they take, and each day's pieces) and the timed blocks. A block is placed by the minutes its zone's wall clock shows; blocks that overlap, directly or through one another, share their group's width in equal columns, each taking the first column free at its start (no cascade)."
+            "description": "The week view of `date`: its seven days from `weekStart`, the all-day row (bars, the lanes they take, and each day's pieces) and the timed blocks. A block is placed by the minutes its zone's wall clock shows; blocks that overlap, directly or through one another, share their group's width in equal columns, each taking the first column free at its start (no cascade). A timed event shorter than 24 hours that crosses midnight is two blocks, one either side of it."
           },
           {
             "name": "isoWeek",
@@ -1500,6 +1507,7 @@
           "CalendarDay",
           "CalendarDayRow",
           "CalendarEventLike",
+          "CalendarNameWords",
           "CalendarText",
           "CalendarTimedBlock",
           "CalendarViewKind",

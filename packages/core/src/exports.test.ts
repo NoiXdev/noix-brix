@@ -166,6 +166,7 @@ describe('package exports', () => {
         for (const name of [
             'addDays',
             'calendarAgenda',
+            'calendarDate',
             'calendarEventName',
             'calendarEventTime',
             'calendarIsAllDay',

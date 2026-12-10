@@ -75,8 +75,11 @@ export const CALENDAR_LABEL = 'min-w-0 flex-1 truncate';
 export const CALENDAR_BAR =
     'relative my-px flex min-h-[18px] min-w-0 items-center rounded px-1.5 text-start text-[11.5px] leading-[18px] font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
-/** The 3px start edge, in the tone's role, on the day the event begins. */
-export const CALENDAR_EDGE = 'border-s-3 border-s-(color:--brix-tone-edge)';
+/**
+ * The 3px start edge, in the tone's role, on the day the event begins. A border takes room, so the
+ * padding gives the 3px back and the text stands where the page's inset edge leaves it.
+ */
+export const CALENDAR_EDGE = 'border-s-3 border-s-(color:--brix-tone-edge) ps-[3px]';
 
 /** A piece that goes on from the day before or into the day after. */
 export const CALENDAR_BAR_FROM = 'rounded-s-none';
@@ -85,6 +88,23 @@ export const CALENDAR_BAR_ON = 'rounded-e-none';
 /** A piece that joins its neighbour's, across the cell's padding and the border between. */
 export const CALENDAR_BAR_JOIN_BEFORE = '-ms-[5px]';
 export const CALENDAR_BAR_JOIN_AFTER = '-me-1';
+
+/**
+ * A piece after the lead one in a row: not positioned, so the lead piece's title, drawn across it,
+ * paints over its wash rather than under it.
+ */
+export const CALENDAR_BAR_FOLLOW = 'static';
+
+/**
+ * The inline size of a lead piece's title that runs on over `reach` pieces: its own box and, per
+ * piece after it, a day cell (the piece's content box and the 17px a cell adds round it: the
+ * cell's 4px padding either side, its 1px border, the piece's 6px padding either side less the
+ * 5px join), less the last piece's 4px. `undefined` for a title that stays on its own piece.
+ */
+export function leadWidth(reach: number): { flex: string; width: string } | undefined {
+    if (!(reach > 1)) return undefined;
+    return { flex: 'none', width: `calc(${reach} * 100% + ${17 * (reach - 1) - 4}px)` };
+}
 
 /** "+2 more". */
 export const CALENDAR_MORE =
@@ -102,6 +122,8 @@ export const CALENDAR_HOURS_HEAD =
     'sticky top-0 z-10 flex items-end justify-end border-b border-border bg-card px-1.5 pb-1.5 text-[10.5px] text-muted-foreground';
 export const CALENDAR_HOUR =
     'h-10 -translate-y-1.5 px-1.5 text-end text-[10.5px] text-muted-foreground tabular-nums';
+/** The first hour stays below the head rather than rising into it. */
+export const CALENDAR_HOUR_FIRST = 'translate-y-0';
 export const CALENDAR_WEEK_GRID = 'grid min-w-0 flex-1 grid-cols-7';
 
 /** A day column of the week, focused as a whole with the inset ring. */

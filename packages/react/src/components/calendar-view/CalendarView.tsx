@@ -1,6 +1,7 @@
 import {
     addDays,
     calendarAgenda,
+    calendarDate,
     calendarEventName,
     calendarEventTime,
     calendarLocale,
@@ -10,6 +11,7 @@ import {
     calendarText,
     calendarWeek,
     formatLabel,
+    isTimeZone,
     isoWeek,
     zonedDay,
     zonedMinutes,
@@ -20,6 +22,7 @@ import {
     memo,
     useCallback,
     useEffect,
+    useMemo,
     useRef,
     useState,
     type ComponentPropsWithRef,
@@ -48,6 +51,7 @@ import {
     CALENDAR_AGENDA_TIME,
     CALENDAR_ALL_DAY,
     CALENDAR_BAR,
+    CALENDAR_BAR_FOLLOW,
     CALENDAR_BAR_FROM,
     CALENDAR_BAR_JOIN_AFTER,
     CALENDAR_BAR_JOIN_BEFORE,
@@ -71,6 +75,7 @@ import {
     CALENDAR_HEAD,
     CALENDAR_HEAD_CELL,
     CALENDAR_HOUR,
+    CALENDAR_HOUR_FIRST,
     CALENDAR_HOURS,
     CALENDAR_HOURS_BODY,
     CALENDAR_HOURS_HEAD,
@@ -94,13 +99,14 @@ import {
     CALENDAR_WEEK_GRID,
     CALENDAR_WEEK_NUMBER,
     CALENDAR_WEEK_SCROLL,
+    leadWidth,
     toneParts,
 } from './calendarClasses';
 
 type Heading = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
 export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
-    /** The caller's events, in any order; equal starts keep the order given. */
+    /** The caller's events, in any order; equal starts keep the order given. Give a new array to change them. */
     events: CalendarEvent[];
     /** The view. Give it and the caller owns it; the month when neither it nor `defaultView` is given. */
     view?: CalendarViewName;
@@ -120,11 +126,11 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     timeZone?: string;
     /** The language of headings, weekdays and times; see above for the order it is read in. */
     locale?: string;
-    /** The first column of a week; the language's own when not given. */
+    /** The first column of a week; the date defaults' (Monday) when not given, `'locale'` for the language's. */
     weekStart?: WeekStart;
     /** Draws ISO week numbers in the month and beside a week's title. */
     weekNumbers?: boolean;
-    /** The week's first and last hour, 0 to 24. Events outside are clamped to the edge. */
+    /** The week's first and last hour, 0 to 24. Events outside sit at the box's top or foot. */
     hours?: [number, number];
     /** The instant that is now, for tests and demos; the clock when not given. */
     now?: number | string;
@@ -134,7 +140,11 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     onEventOpen?: (event: CalendarEvent) => void;
     /** Called with a day on Enter; the day takes Enter only when this is given. */
     onDayOpen?: (day: string) => void;
-    /** The end of an agenda row: a node, or a function of the event. */
+    /**
+     * The end of an agenda row, inside its button: a node, or a function of the event. The row's
+     * name is the event's time, title and `status`, so what this draws is not read: give the event
+     * a `status` for the words, and put nothing interactive here.
+     */
     eventStatus?: ReactNode | ((scope: { event: CalendarEvent }) => ReactNode);
 };
 
@@ -151,6 +161,7 @@ type EventButtonProps = {
     joinsBefore?: boolean;
     joinsAfter?: boolean;
     lead?: boolean;
+    reach?: number;
     top?: number;
     height?: number;
     column?: number;
@@ -176,7 +187,8 @@ function onEventKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
 /**
  * One event as the month and the week draw it: a timed row, a day's piece of a bar, or a block of
  * the week's hours. Every prop is a plain value, the caller's own event object or a stable
- * callback, so `memo` leaves it alone when another event changes.
+ * callback, so `memo` leaves it alone when another event changes. A bar's lead piece draws the
+ * title across the pieces it joins; the later ones carry no text and keep their own name.
  */
 const EventButton = memo(function EventButton({
     kind,
@@ -191,6 +203,7 @@ const EventButton = memo(function EventButton({
     joinsBefore = false,
     joinsAfter = false,
     lead = true,
+    reach = 1,
     top = 0,
     height = 0,
     column = 0,
@@ -209,6 +222,7 @@ const EventButton = memo(function EventButton({
                   kind === 'bar' && !ends && CALENDAR_BAR_ON,
                   kind === 'bar' && joinsBefore && CALENDAR_BAR_JOIN_BEFORE,
                   kind === 'bar' && joinsAfter && CALENDAR_BAR_JOIN_AFTER,
+                  kind === 'bar' && !lead && CALENDAR_BAR_FOLLOW,
               );
     const own = kind === 'timed' ? {} : tone.style;
     const share = `(100% - 6px) / ${columns}`;
@@ -246,7 +260,9 @@ const EventButton = memo(function EventButton({
                     <span className={CALENDAR_LABEL}>{event.title}</span>
                 </>
             ) : kind === 'bar' ? (
-                <span className={CALENDAR_LABEL}>{lead ? event.title : ''}</span>
+                <span className={CALENDAR_LABEL} style={lead ? leadWidth(reach) : undefined}>
+                    {lead ? event.title : ''}
+                </span>
             ) : (
                 <>
                     <span className={CALENDAR_BLOCK_TITLE}>{event.title}</span>
@@ -309,32 +325,50 @@ function ListRow({
  * reports the first and last day on mount and whenever either changes. Creating or moving events
  * is not offered.
  *
- * ONE zone decides every day: `timeZone`, else the date defaults' zone, else the runtime's own.
- * An event's instants are read in it, today is the day `now` falls on in it, and an event that
- * ends after midnight there covers the next day as well (a timed event over two days is a bar). An
- * end is exclusive, so an event that ends at midnight stays on its day; an event with no end lasts
- * 30 minutes for layout and prints its start alone, and so does one whose end is not after its
- * start. ONE language writes every heading, weekday, date and time: `locale`, else the date
- * defaults', else the document's `lang`, else the runtime's default. The week starts where that
- * language starts it unless `weekStart` says otherwise. Words come from the label contract.
+ * ONE zone decides every day: `timeZone`, else the date defaults' zone, else the runtime's own
+ * (a zone `Intl` refuses is the runtime's own, said once in development). An event's instants are
+ * read in it and today is the day `now` falls on in it. An end is exclusive, all-day or not, so an
+ * event that ends at midnight stays on its day; a plain-day end is the last day, inclusive. Give
+ * all-day events as plain days: midnight instants name a different day in a zone behind theirs.
+ * An event with no end lasts 30 minutes for layout and prints its start alone, and so does one
+ * whose end is not after its start. A timed event shorter than 24 hours that crosses midnight is
+ * one item on its first day in the month and two blocks in the week, split at midnight; one of 24
+ * hours or more is a bar. ONE language writes every heading, weekday, date, day number and time:
+ * `locale`, else the date defaults', else the document's `lang`, else the runtime's default, in
+ * the Gregorian calendar the grid is drawn in and in that language's digits. The week starts where
+ * the date fields start it (`weekStart`, else the date defaults', else Monday; `'locale'` is the
+ * language's week). Words come from the label contract. A `date` that is not a day ('YYYY-MM-DD',
+ * or a date-time, read as its day) draws today, said once in development.
+ *
+ * `events` is read when a new array is given: an array changed in place is not drawn again, in
+ * any view, until a new one replaces it. The layout is kept while the events, the range, the zone,
+ * the language and the week start are the same, so a focus move, a key or a parent's render lays
+ * nothing out again, and an event whose props did not change is not drawn again.
  *
  * Today and the now line follow the clock: without `now`, the clock is read again every minute
- * while the view is mounted. Nothing is read before the view is mounted on a server, and nothing
- * is promised there.
+ * while the view is mounted, and with `now` there is no clock. Nothing is read before the view is
+ * mounted on a server, and nothing is promised there.
  *
- * Month and week are one `grid` with a single tab stop, the active day: today when it is in the
- * range, else the month's first day (the week's first day). The arrow keys move a day, Up and Down
- * a week (in the month; in the week they do nothing), Home and End to the week's ends, Ctrl+Home
- * and Ctrl+End to the range's ends, PageUp and PageDown a range back or on (asking for `date`), and
- * Enter calls `onDayOpen` when it is given. Left and right follow the reading direction. Tab from
- * the active day walks its events, all-day first, then "+n more", then leaves; only the active
- * day's events are in the sequence. Escape on an event returns to its day. A month cell draws
- * three rows; a crowded day draws two and "+n more", which opens the day's whole list in a panel
- * and takes the focus back when it closes. A title is written as text, never as markup.
+ * Month and week are one `grid` with a single tab stop, the active day: the day last focused (a
+ * day, or one of its events), else today when it is in the range, else the month's first day (the
+ * week's first day). The arrow keys move a day, Up and Down a week (in the month; in the week they
+ * are left to the browser, which scrolls the hours), Home and End to the week's ends, Ctrl+Home and
+ * Ctrl+End to the range's ends, PageUp and PageDown a range back or on (asking for `date`), and
+ * Enter calls `onDayOpen` when it is given (a press on a day calls nothing). An arrow with Alt,
+ * Ctrl or Meta is left to the browser. Left and right follow the reading direction. The grid takes
+ * the focus for a key pressed in it only, never for Today, Previous or Next. Tab from the active
+ * day walks its events, all-day first, then "+n more", then leaves; only the active day's events
+ * are in the sequence. Escape on an event returns to its day. A month cell draws three rows; a
+ * crowded day draws two and "+n more", which opens the day's whole list in a panel and takes the
+ * focus back when it closes. A bar's title is drawn across its pieces in a week row; each day's
+ * piece is a button of its own, named with the event's days, and a piece after the event's first
+ * day is named as continued. A title is written as text, never as markup. In the week an event
+ * before the first hour of `hours` sits at the top of the box and one after the last at its foot,
+ * at least 14px high either way.
  *
  * The agenda is no grid: a heading per day that has events (one level below `titleAs`) and a list
- * of buttons, with `eventStatus` at the end of each row, or the empty state. A consumer's `ref`
- * and props land on the root.
+ * of buttons, with `eventStatus` at the end of each row, inside its button, or the empty state. A
+ * consumer's `ref` and props land on the root.
  */
 export function CalendarView({
     events,
@@ -361,30 +395,56 @@ export function CalendarView({
     const labels = useUiLabels();
     const defaults = useDateDefaults();
 
-    // --- the clock -------------------------------------------------------------------------
-    const [clock, setClock] = useState(() => Date.now());
-    useEffect(() => {
-        const ticking = setInterval(() => setClock(Date.now()), 60_000);
-        return () => clearInterval(ticking);
-    }, []);
-    const nowMs = toMs(now, clock);
-
     // --- language, zone and week start ----------------------------------------------------------
     const zone = timeZone ?? defaults.timeZone;
-    const locale = calendarLocale(
+    // Both are plain values, written so that the memoised layouts below may depend on them.
+    const locale = `${calendarLocale(
         localeProp ??
             defaults.locale ??
             (typeof document !== 'undefined' ? document.documentElement.lang : undefined),
-    );
-    // The date defaults' week start is not read: its built-in Monday cannot be told apart from a
-    // setting, and the calendar's own default is the language's week.
-    const weekStartDay = resolveWeekStart(weekStart ?? 'locale', locale);
-    const text = calendarText(locale, zone);
+    )}`;
+    // Read as the date fields read it, so that one page has one week start.
+    const weekStartDay = +resolveWeekStart(weekStart ?? defaults.weekStart ?? 'mon', locale);
+    const text = useMemo(() => calendarText(locale, zone), [locale, zone]);
+    const warned = useRef(new Set<string>());
+    const warnOnce = (what: string, words: string) => {
+        if (process.env.NODE_ENV === 'production' || warned.current.has(what)) return;
+        warned.current.add(what);
+        console.warn(words);
+    };
+    useEffect(() => {
+        if (zone === undefined || isTimeZone(zone)) return;
+        warnOnce(
+            `zone ${zone}`,
+            `Warning: \`CalendarView\` cannot read the time zone ${JSON.stringify(zone)}.\n\n` +
+                "It reads every day in the runtime's own zone instead. Give an IANA name such as Europe/Berlin.",
+        );
+    });
+
+    // --- the clock -------------------------------------------------------------------------
+    const [clock, setClock] = useState(() => Date.now());
+    const viewRef = useRef<CalendarViewName>('month');
+    const ticks = now === undefined;
+    useEffect(() => {
+        if (!ticks) return undefined;
+        // A new minute is drawn only when it changes what is drawn: the day, or the week's line.
+        const ticking = setInterval(() => {
+            const next = Date.now();
+            setClock((last) =>
+                viewRef.current === 'week' || zonedDay(next, zone) !== zonedDay(last, zone)
+                    ? next
+                    : last,
+            );
+        }, 60_000);
+        return () => clearInterval(ticking);
+    }, [ticks, zone]);
+    const nowMs = toMs(now, clock);
     const today = zonedDay(nowMs, zone);
 
     // --- the models ------------------------------------------------------------------------------
     const [status, setStatus] = useState('');
-    const pending = useRef(false);
+    /** The title the reader's last request will draw, until it is drawn and said. */
+    const awaited = useRef<string | null>(null);
     const say = useCallback((words: string) => {
         // A message equal to the last takes or loses a zero-width mark, so it is said again.
         setStatus((last) => (last === words ? `${words}\u200B` : words));
@@ -395,19 +455,32 @@ export function CalendarView({
         defaultValue: defaultView,
         onChange: onViewChange,
     });
-    const [date, setDate] = useControllableState<string>({
+    useEffect(() => {
+        viewRef.current = view;
+    });
+    const [givenDate, setDate] = useControllableState<string>({
         value: dateProp,
         defaultValue: defaultDate ?? today,
         onChange: onDateChange,
     });
+    const readDate = calendarDate(givenDate);
+    const date = readDate ?? today;
+    useEffect(() => {
+        if (readDate !== null) return;
+        warnOnce(
+            `date ${String(givenDate)}`,
+            `Warning: \`CalendarView\` cannot read the date ${JSON.stringify(givenDate)}.\n\n` +
+                "It draws today instead. Give a day as 'YYYY-MM-DD'.",
+        );
+    });
     const [sayAgain, setSayAgain] = useState(0);
     const askView = (next: string) => {
-        pending.current = true;
+        awaited.current = text.title(next as CalendarViewName, date, weekStartDay);
         setSayAgain((n) => n + 1);
         setView(next as CalendarViewName);
     };
     const askDate = (next: string) => {
-        pending.current = true;
+        awaited.current = text.title(view, next, weekStartDay);
         setSayAgain((n) => n + 1);
         setDate(next);
     };
@@ -428,10 +501,9 @@ export function CalendarView({
         const first = shownTitle.current === null;
         const changed = shownTitle.current !== title;
         shownTitle.current = title;
-        if (pending.current) {
-            pending.current = false;
-            say(title);
-        } else if (!first && changed) {
+        // A request is said once the title it asks for is drawn, however late the parent answers.
+        if ((!first && changed) || (awaited.current !== null && title === awaited.current)) {
+            awaited.current = null;
             say(title);
         }
     }, [title, sayAgain, say]);
@@ -446,18 +518,24 @@ export function CalendarView({
     const activeDay = inRange(activeOwn) ? activeOwn : startDay();
 
     const gridRef = useRef<HTMLDivElement>(null);
-    const [focusWanted, setFocusWanted] = useState(0);
+    /** The day a key moved to, focused once the grid draws it and only from inside the grid. */
+    const focusWanted = useRef<string | null>(null);
     useEffect(() => {
-        if (focusWanted === 0) return;
-        gridRef.current
-            ?.querySelector<HTMLElement>(`[role="gridcell"][data-day="${activeDay}"]`)
-            ?.focus();
-    }, [focusWanted, activeDay]);
+        const wanted = focusWanted.current;
+        const grid = gridRef.current;
+        if (wanted === null || !grid) return;
+        const target = grid.querySelector<HTMLElement>(`[role="gridcell"][data-day="${wanted}"]`);
+        if (!target) return;
+        focusWanted.current = null;
+        const holder = document.activeElement;
+        if (holder && holder !== document.body && !grid.contains(holder)) return;
+        target.focus();
+    });
 
     const moveTo = (day: string) => {
         setActive(day);
+        focusWanted.current = day;
         if (!inRange(day)) askDate(day);
-        setFocusWanted((n) => n + 1);
     };
 
     const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -465,6 +543,9 @@ export function CalendarView({
         if (target.getAttribute('role') !== 'gridcell') return;
         const day = target.getAttribute('data-day')!;
         const back = isRtl(target) ? 1 : -1;
+        // A modified arrow is the browser's (Alt+Left is back) or the reader's own shortcut.
+        if (event.key.startsWith('Arrow') && (event.altKey || event.ctrlKey || event.metaKey))
+            return;
         const weekFirst = addDays(
             day,
             -((new Date(`${day}T00:00:00Z`).getUTCDay() - weekStartDay + 7) % 7),
@@ -478,12 +559,11 @@ export function CalendarView({
                 next = addDays(day, -back);
                 break;
             case 'ArrowUp':
+                // In the week the browser keeps Up and Down, which scroll the hours.
                 if (view === 'month') next = addDays(day, -7);
-                else event.preventDefault();
                 break;
             case 'ArrowDown':
                 if (view === 'month') next = addDays(day, 7);
-                else event.preventDefault();
                 break;
             case 'Home':
                 next = event.ctrlKey ? range.start : weekFirst;
@@ -513,6 +593,7 @@ export function CalendarView({
 
     // --- the toolbar -------------------------------------------------------------------------------
     const goToday = () => {
+        focusWanted.current = null;
         setActive(today);
         if (date === today) {
             // Nothing to move: the range is drawn already, and the reader still hears where it is.
@@ -521,7 +602,10 @@ export function CalendarView({
         }
         askDate(today);
     };
-    const goBy = (n: number) => askDate(calendarStep(view, date, n));
+    const goBy = (n: number) => {
+        focusWanted.current = null;
+        askDate(calendarStep(view, date, n));
+    };
 
     const previousLabel =
         view === 'month' ? labels.calendarViewPreviousMonth : labels.calendarViewPreviousWeek;
@@ -534,7 +618,12 @@ export function CalendarView({
 
     // --- names -------------------------------------------------------------------------------------
     const allDay = labels.calendarViewAllDay;
-    const eventName = (event: CalendarEvent) => calendarEventName(event, text, allDay);
+    const span = labels.calendarViewSpan;
+    const continued = labels.calendarViewContinued;
+    /** An event's name on `day`, the day its piece is drawn on. */
+    const eventName = (event: CalendarEvent, day?: string) =>
+        calendarEventName(event, text, allDay, { span, continued, day });
+    const weekNumberOf = (day: string) => text.number(isoWeek(addDays(day, 3)));
     const dayName = (day: string, count: number) => {
         const parts = [text.dayName(day)];
         if (day === today) parts.push(labels.calendarViewToday);
@@ -552,9 +641,21 @@ export function CalendarView({
     const openEvent = useCallback((event: CalendarEvent) => latestOpen.current?.(event), []);
 
     // --- the views -----------------------------------------------------------------------------------
-    const month = view === 'month' ? calendarMonth(date, weekStartDay, events, zone) : [];
-    const week = view === 'week' ? calendarWeek(date, weekStartDay, events, zone) : null;
-    const agenda = view === 'agenda' ? calendarAgenda(date, weekStartDay, events, zone) : [];
+    // Laid out again only for new events, a new range, zone, language or week start.
+    const monthKey = date.slice(0, 7);
+    const weekKey = range.start;
+    const month = useMemo(
+        () => (view === 'month' ? calendarMonth(`${monthKey}-01`, weekStartDay, events, zone) : []),
+        [view, monthKey, weekStartDay, events, zone],
+    );
+    const week = useMemo(
+        () => (view === 'week' ? calendarWeek(weekKey, weekStartDay, events, zone) : null),
+        [view, weekKey, weekStartDay, events, zone],
+    );
+    const agenda = useMemo(
+        () => (view === 'agenda' ? calendarAgenda(weekKey, weekStartDay, events, zone) : []),
+        [view, weekKey, weekStartDay, events, zone],
+    );
 
     const firstHour = Math.max(0, Math.min(23, Math.floor(hours[0])));
     const lastHour = Math.max(firstHour + 1, Math.min(24, Math.ceil(hours[1])));
@@ -565,6 +666,15 @@ export function CalendarView({
         const from = firstHour * 60;
         const to = lastHour * 60;
         return Math.round(((Math.max(from, Math.min(to, minutes)) - from) * 40) / 60);
+    };
+    /** A block's place in the hour box, at least 14px high and never past its foot. */
+    const blockBox = (top: number, height: number) => {
+        const box = (lastHour - firstHour) * 40;
+        const at = Math.min(hourPx(top), box - 14);
+        return {
+            top: at,
+            height: Math.max(Math.min(hourPx(top + height) - hourPx(top) - 2, box - at), 14),
+        };
     };
     const allDayHeight = Math.max(26, (week?.lanes ?? 0) * 20 + 6);
     let nowTop: number | null = null;
@@ -679,9 +789,12 @@ export function CalendarView({
                                 <span
                                     role="rowheader"
                                     data-slot="calendar-view-week-number"
+                                    aria-label={formatLabel(labels.calendarViewWeekNumber, {
+                                        n: weekNumberOf(row.days[0]!.day),
+                                    })}
                                     className={CALENDAR_WEEK_NUMBER}
                                 >
-                                    {isoWeek(addDays(row.days[0]!.day, 3))}
+                                    {weekNumberOf(row.days[0]!.day)}
                                 </span>
                             ) : null}
                             {row.days.map((cell, col) => {
@@ -701,10 +814,7 @@ export function CalendarView({
                                             CALENDAR_DAY,
                                             col === 0 && !weekNumbers && CALENDAR_DAY_FIRST,
                                         )}
-                                        onFocus={(event) => {
-                                            if (event.target === event.currentTarget)
-                                                setActive(cell.day);
-                                        }}
+                                        onFocus={() => setActive(cell.day)}
                                     >
                                         <span
                                             aria-hidden="true"
@@ -714,14 +824,14 @@ export function CalendarView({
                                                 cell.day === today && CALENDAR_TODAY_RING,
                                             )}
                                         >
-                                            {Number(cell.day.slice(8))}
+                                            {text.dayNumber(cell.day)}
                                         </span>
                                         {cell.rows.map((item) => (
                                             <EventButton
                                                 key={String(item.event.id)}
                                                 kind={item.kind}
                                                 event={item.event}
-                                                name={eventName(item.event)}
+                                                name={eventName(item.event, cell.day)}
                                                 time={
                                                     item.kind === 'timed'
                                                         ? text.time(item.event.start)
@@ -734,6 +844,7 @@ export function CalendarView({
                                                 joinsBefore={item.joinsBefore}
                                                 joinsAfter={item.joinsAfter}
                                                 lead={item.lead}
+                                                reach={item.reach}
                                                 onOpen={openEvent}
                                             />
                                         ))}
@@ -754,6 +865,13 @@ export function CalendarView({
                                                     <button
                                                         type="button"
                                                         data-slot="calendar-view-more"
+                                                        aria-label={formatLabel(
+                                                            labels.calendarViewMoreName,
+                                                            {
+                                                                count: cell.hidden,
+                                                                day: text.dayName(cell.day),
+                                                            },
+                                                        )}
                                                         tabIndex={isActive ? 0 : -1}
                                                         className={CALENDAR_MORE}
                                                         style={{
@@ -775,7 +893,10 @@ export function CalendarView({
                                                                 <li key={String(item.id)}>
                                                                     <ListRow
                                                                         event={item}
-                                                                        name={eventName(item)}
+                                                                        name={eventName(
+                                                                            item,
+                                                                            cell.day,
+                                                                        )}
                                                                         text={text}
                                                                         allDay={allDay}
                                                                         onOpen={openFromList}
@@ -803,8 +924,11 @@ export function CalendarView({
                             >
                                 {allDay}
                             </div>
-                            {hourList.map((hour) => (
-                                <div key={hour} className={CALENDAR_HOUR}>
+                            {hourList.map((hour, i) => (
+                                <div
+                                    key={hour}
+                                    className={cn(CALENDAR_HOUR, i === 0 && CALENDAR_HOUR_FIRST)}
+                                >
                                     {hour}
                                 </div>
                             ))}
@@ -835,10 +959,7 @@ export function CalendarView({
                                             )}
                                             tabIndex={isActive ? 0 : -1}
                                             className={CALENDAR_COLUMN}
-                                            onFocus={(event) => {
-                                                if (event.target === event.currentTarget)
-                                                    setActive(day);
-                                            }}
+                                            onFocus={() => setActive(day)}
                                         >
                                             <div className={CALENDAR_COLUMN_HEAD}>
                                                 <div
@@ -852,7 +973,7 @@ export function CalendarView({
                                                             day === today && CALENDAR_TODAY_RING,
                                                         )}
                                                     >
-                                                        {Number(day.slice(8))}
+                                                        {text.dayNumber(day)}
                                                     </b>
                                                 </div>
                                                 <div
@@ -867,7 +988,7 @@ export function CalendarView({
                                                             key={String(item.event.id)}
                                                             kind="bar"
                                                             event={item.event}
-                                                            name={eventName(item.event)}
+                                                            name={eventName(item.event, day)}
                                                             tabIndex={isActive ? 0 : -1}
                                                             row={item.row}
                                                             rowBase={1}
@@ -876,6 +997,7 @@ export function CalendarView({
                                                             joinsBefore={item.joinsBefore}
                                                             joinsAfter={item.joinsAfter}
                                                             lead={item.lead}
+                                                            reach={item.reach}
                                                             onOpen={openEvent}
                                                         />
                                                     ))}
@@ -887,30 +1009,30 @@ export function CalendarView({
                                                     height: `${(lastHour - firstHour) * 40}px`,
                                                 }}
                                             >
-                                                {blocks.map((block) => (
-                                                    <EventButton
-                                                        key={String(block.event.id)}
-                                                        kind="block"
-                                                        event={block.event}
-                                                        name={eventName(block.event)}
-                                                        time={calendarEventTime(
-                                                            block.event,
-                                                            text,
-                                                            allDay,
-                                                        )}
-                                                        tabIndex={isActive ? 0 : -1}
-                                                        top={hourPx(block.top)}
-                                                        height={Math.max(
-                                                            hourPx(block.top + block.height) -
-                                                                hourPx(block.top) -
-                                                                2,
-                                                            14,
-                                                        )}
-                                                        column={block.column}
-                                                        columns={block.columns}
-                                                        onOpen={openEvent}
-                                                    />
-                                                ))}
+                                                {blocks.map((block) => {
+                                                    const box = blockBox(block.top, block.height);
+                                                    return (
+                                                        <EventButton
+                                                            key={String(block.event.id)}
+                                                            kind="block"
+                                                            event={block.event}
+                                                            name={eventName(block.event, day)}
+                                                            time={calendarEventTime(
+                                                                block.event,
+                                                                text,
+                                                                allDay,
+                                                            )}
+                                                            tabIndex={isActive ? 0 : -1}
+                                                            starts={!block.startsBefore}
+                                                            ends={!block.endsAfter}
+                                                            top={box.top}
+                                                            height={box.height}
+                                                            column={block.column}
+                                                            columns={block.columns}
+                                                            onOpen={openEvent}
+                                                        />
+                                                    );
+                                                })}
                                                 {nowTop !== null && day === today ? (
                                                     <span
                                                         aria-hidden="true"
@@ -961,7 +1083,7 @@ export function CalendarView({
                                                 data-kind="agenda"
                                                 data-tone={tone.name}
                                                 data-event={String(event.id)}
-                                                aria-label={eventName(event)}
+                                                aria-label={eventName(event, entry.day)}
                                                 className={CALENDAR_AGENDA_ROW}
                                                 onClick={() => openEvent(event)}
                                             >
@@ -979,7 +1101,9 @@ export function CalendarView({
                                                 <span className={CALENDAR_LABEL}>
                                                     {event.title}
                                                 </span>
-                                                <span>{statusOf(event)}</span>
+                                                {eventStatus === undefined ? null : (
+                                                    <span>{statusOf(event)}</span>
+                                                )}
                                             </button>
                                         </li>
                                     );

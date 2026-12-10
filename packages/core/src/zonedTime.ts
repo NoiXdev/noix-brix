@@ -25,17 +25,30 @@ function utcMs(year: number, month: number, day: number, hour = 0, minute = 0, s
     return d.getTime();
 }
 
+/** Each zone name's verdict, so that a zone is checked once rather than once per conversion. */
+const verdicts = new Map<string, boolean>();
+
 /** Whether `Intl.DateTimeFormat` accepts `zone` as a time zone (an IANA name such as `Europe/Berlin`). */
 export function isTimeZone(zone: string): boolean {
     if (zone === '') {
         return false;
     }
+    const known = verdicts.get(zone);
+    if (known !== undefined) {
+        return known;
+    }
+    let verdict: boolean;
     try {
         new Intl.DateTimeFormat('en-US', { timeZone: zone });
-        return true;
+        verdict = true;
     } catch {
-        return false;
+        verdict = false;
     }
+    if (verdicts.size > 256) {
+        verdicts.clear();
+    }
+    verdicts.set(zone, verdict);
+    return verdict;
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -61,8 +74,35 @@ function partsIn(zone: string): Intl.DateTimeFormat {
     return formatter;
 }
 
+const DAY_MS = 86_400_000;
+
+/**
+ * A zone's offset over one UTC day, when it is the same at both ends of it: no zone changes its
+ * offset twice within a day, so equal ends mean one offset throughout. `null` for a day with a
+ * change, which is read instant by instant.
+ */
+const dayOffsets = new Map<string, number | null>();
+
 /** The wall clock of `zone` at `ms` as milliseconds of a UTC clock showing the same numbers. */
 function wallMsIn(ms: number, zone: string): number {
+    const whole = Math.floor(ms / 1000) * 1000;
+    const day = Math.floor(ms / DAY_MS);
+    const key = `${zone} ${day}`;
+    let offset = dayOffsets.get(key);
+    if (offset === undefined) {
+        const from = exactWallMsIn(day * DAY_MS, zone) - day * DAY_MS;
+        const to = exactWallMsIn((day + 1) * DAY_MS, zone) - (day + 1) * DAY_MS;
+        offset = from === to ? from : null;
+        if (dayOffsets.size > 20_000) {
+            dayOffsets.clear();
+        }
+        dayOffsets.set(key, offset);
+    }
+    return offset === null ? exactWallMsIn(ms, zone) : whole + offset;
+}
+
+/** `wallMsIn` read from the formatter itself. */
+function exactWallMsIn(ms: number, zone: string): number {
     const parts: Record<string, number> = {};
     for (const part of partsIn(zone).formatToParts(new Date(ms))) {
         if (part.type !== 'literal') {

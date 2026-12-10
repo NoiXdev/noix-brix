@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
-import { h, nextTick, ref } from 'vue';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import CalendarView from './CalendarView.vue';
 import type { CalendarEvent } from './calendarEvent';
 
@@ -335,10 +335,14 @@ describe('CalendarView', () => {
         expect(w.get('[data-slot="calendar-view"]').attributes('data-view')).toBe('agenda');
     });
 
-    it('starts the week where the locale does unless weekStart says otherwise', () => {
+    it('starts the week where the date fields do unless weekStart says otherwise', () => {
+        // The date defaults' week start, as a date picker on the same page reads it: Monday.
         const us = draw({ locale: 'en-US' });
-        expect(us.findAll('[role="columnheader"]').map((c) => c.text())[0]).toBe('Sun');
+        expect(us.findAll('[role="columnheader"]').map((c) => c.text())[0]).toBe('Mon');
         us.unmount();
+        const local = draw({ locale: 'en-US', weekStart: 'locale' });
+        expect(local.findAll('[role="columnheader"]').map((c) => c.text())[0]).toBe('Sun');
+        local.unmount();
         const mon = draw({ locale: 'en-US', weekStart: 'mon' });
         expect(mon.findAll('[role="columnheader"]').map((c) => c.text())[0]).toBe('Mon');
         mon.unmount();
@@ -426,15 +430,230 @@ describe('CalendarView', () => {
         expect(updates).toBe(1);
     });
 
-    it('moves today on with the clock when it is given no now', async () => {
-        const w = mount(CalendarView, {
-            props: { events: [], timeZone: 'UTC', locale: 'en-GB' },
-            attachTo: document.body,
+    it('moves today on with the clock when it is given no now, and stops it on unmount', async () => {
+        vi.useFakeTimers();
+        try {
+            vi.setSystemTime(new Date('2026-12-09T23:59:30Z'));
+            const w = mount(CalendarView, {
+                props: { events: [], timeZone: 'UTC', locale: 'en-GB', date: '2026-12-09' },
+                attachTo: document.body,
+            });
+            expect(w.get('[data-today]').attributes('data-day')).toBe('2026-12-09');
+            expect(vi.getTimerCount()).toBe(1);
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(w.get('[data-today]').attributes('data-day')).toBe('2026-12-10');
+            w.unmount();
+            expect(vi.getTimerCount()).toBe(0);
+            // With `now` given there is no clock to read.
+            const fixed = mount(CalendarView, {
+                props: { events: [], now: NOW, timeZone: 'UTC', locale: 'en-GB' },
+                attachTo: document.body,
+            });
+            expect(vi.getTimerCount()).toBe(0);
+            fixed.unmount();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
+
+describe('CalendarView, after the review', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it('draws today for a date it cannot read, and says so once in development', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        for (const date of ['09.12.2026', 'garbage']) {
+            const w = draw({ date });
+            expect(w.get('[data-slot="calendar-view-title"]').text()).toBe('December 2026');
+            expect(w.findAll('[data-slot="calendar-view-day"]')).toHaveLength(35);
+            await w.setProps({ events: events.slice() });
+            w.unmount();
+        }
+        expect(warn).toHaveBeenCalledTimes(2);
+        expect(String(warn.mock.calls[0]![0])).toContain('09.12.2026');
+        const w = draw({ date: '2026-12-09T10:00:00Z', timeZone: 'Mars/Olympus' });
+        expect(w.get('[data-slot="calendar-view-title"]').text()).toBe('December 2026');
+        expect(warn).toHaveBeenCalledTimes(3);
+        expect(String(warn.mock.calls[2]![0])).toContain('Mars/Olympus');
+    });
+
+    it('needs a new events array: an array changed in place is drawn by no view', async () => {
+        const list = ref<CalendarEvent[]>([events[0]!]);
+        const added: CalendarEvent = {
+            id: 'added',
+            title: 'Added job',
+            start: '2026-12-10T08:00:00Z',
+        };
+        for (const view of ['month', 'week', 'agenda'] as const) {
+            list.value = [events[0]!];
+            const Host = defineComponent(
+                () => () =>
+                    h(CalendarView, {
+                        events: list.value,
+                        view,
+                        now: NOW,
+                        timeZone: 'UTC',
+                        locale: 'en-GB',
+                        date: '2026-12-09',
+                    }),
+            );
+            const w = mount(Host, { attachTo: document.body });
+            list.value.push(added);
+            await nextTick();
+            expect(w.findAll('[data-event="added"]'), view).toHaveLength(0);
+            list.value = [...list.value];
+            await nextTick();
+            expect(w.findAll('[data-event="added"]'), view).toHaveLength(1);
+            w.unmount();
+        }
+    });
+
+    it('keeps one tab stop when the parent does not move a controlled date', async () => {
+        const w = draw();
+        await key(w, '2026-12-31', 'PageDown');
+        expect(w.emitted('update:date')?.at(-1)).toEqual(['2027-01-31']);
+        expect(active(w)).toHaveLength(1);
+    });
+
+    it('announces only the range the parent draws, however late it answers', async () => {
+        const said: string[] = [];
+        const date = ref('2026-12-09');
+        const Host = defineComponent(
+            () => () =>
+                h(CalendarView, {
+                    events,
+                    now: NOW,
+                    timeZone: 'UTC',
+                    locale: 'en-GB',
+                    date: date.value,
+                    'onUpdate:date': (next: string) => setTimeout(() => (date.value = next), 0),
+                }),
+        );
+        const w = mount(Host, { attachTo: document.body });
+        const status = () => w.get('[data-slot="calendar-view-status"]').text();
+        await w.get('[aria-label="Next month"]').trigger('click');
+        said.push(status());
+        await new Promise((done) => setTimeout(done, 5));
+        await nextTick();
+        said.push(status());
+        w.unmount();
+        expect(said.filter((s) => s !== '')).toEqual(['January 2027']);
+    });
+
+    it('leaves an arrow with Alt, Ctrl or Meta to the browser, and Up and Down in a week', async () => {
+        const w = draw();
+        for (const mod of ['altKey', 'ctrlKey', 'metaKey']) {
+            const event = new KeyboardEvent('keydown', {
+                key: 'ArrowLeft',
+                [mod]: true,
+                bubbles: true,
+                cancelable: true,
+            });
+            cell(w, '2026-12-09').element.dispatchEvent(event);
+            await nextTick();
+            expect(event.defaultPrevented, mod).toBe(false);
+            expect(active(w)).toEqual(['2026-12-09']);
+        }
+        await w.setProps({ view: 'week' });
+        const down = new KeyboardEvent('keydown', {
+            key: 'ArrowDown',
+            bubbles: true,
+            cancelable: true,
         });
-        wrapper = w;
-        const today = new Date().toISOString().slice(0, 10);
-        expect(w.get('[data-today]').attributes('data-day')).toBe(today);
-        const date = ref(today);
-        expect(date.value).toBe(today);
+        cell(w, '2026-12-09').element.dispatchEvent(down);
+        expect(down.defaultPrevented).toBe(false);
+    });
+
+    it('makes the day of a focused event the active day', async () => {
+        const w = draw();
+        (eventsOf(w, 'jan')[0]!.element as HTMLElement).focus();
+        await nextTick();
+        expect(active(w)).toEqual(['2026-12-10']);
+        expect(eventsOf(w, 'jan')[0]!.attributes('tabindex')).toBe('0');
+    });
+
+    it('names a span by its days, a later piece as continued, "+n more" by its day', () => {
+        const w = draw({ weekNumbers: true });
+        const bench = eventsOf(w, 'bench');
+        expect(bench[0]!.attributes('aria-label')).toBe(
+            'All day, Bench 2 out of use, 12 December to 15 December',
+        );
+        expect(bench[1]!.attributes('aria-label')).toBe(
+            'All day, Bench 2 out of use, 12 December to 15 December, continued',
+        );
+        expect(
+            cell(w, '2026-12-09').get('[data-slot="calendar-view-more"]').attributes('aria-label'),
+        ).toBe('2 more on Wednesday 9 December');
+        expect(
+            w.findAll('[data-slot="calendar-view-week-number"]')[1]!.attributes('aria-label'),
+        ).toBe('Week 50');
+    });
+
+    it('draws a bar title across the pieces it joins, later pieces carrying no text', () => {
+        const w = draw();
+        const bench = eventsOf(w, 'bench');
+        const label = bench[0]!.get('span').element as HTMLElement;
+        expect(label.style.width).toBe('calc(200% + 13px)');
+        expect(bench[1]!.text()).toBe('');
+        expect(bench[1]!.classes()).toContain('static');
+        expect(bench[0]!.classes()).not.toContain('static');
+        expect(bench[0]!.classes()).toContain('ps-[3px]');
+    });
+
+    it('splits a short night job at midnight in the week, named by its real times', () => {
+        const night: CalendarEvent = {
+            id: 'night',
+            title: 'Night job',
+            start: '2026-12-09T22:30:00Z',
+            end: '2026-12-09T23:15:00Z',
+        };
+        const w = draw({ view: 'week', events: [night], timeZone: 'Europe/Berlin' });
+        const pieces = eventsOf(w, 'night');
+        expect(pieces.map((p) => p.attributes('data-kind'))).toEqual(['block', 'block']);
+        expect(pieces.map((p) => p.attributes('aria-label'))).toEqual([
+            '23:30–00:15, Night job',
+            '23:30–00:15, Night job, continued',
+        ]);
+        expect(pieces[1]!.classes()).not.toContain('border-s-(color:--brix-tone-edge)');
+        w.unmount();
+        const month = draw({ events: [night], timeZone: 'Europe/Berlin' });
+        expect(eventsOf(month, 'night')).toHaveLength(1);
+        expect(eventsOf(month, 'night')[0]!.attributes('data-kind')).toBe('timed');
+    });
+
+    it('keeps a block outside the hours inside the hour box', () => {
+        const w = draw({
+            view: 'week',
+            hours: [8, 15],
+            events: [
+                { id: 'early', title: 'Early', start: '2026-12-09T06:00:00Z' },
+                { id: 'late', title: 'Late', start: '2026-12-09T18:00:00Z' },
+            ],
+        });
+        const top = (id: string) =>
+            parseInt((eventsOf(w, id)[0]!.element as HTMLElement).style.top);
+        const height = (id: string) =>
+            parseInt((eventsOf(w, id)[0]!.element as HTMLElement).style.height);
+        expect(top('early')).toBe(0);
+        expect(top('late') + height('late')).toBeLessThanOrEqual(7 * 40);
+    });
+
+    it('does not shift the first hour under the head', () => {
+        const w = draw({ view: 'week', hours: [8, 10] });
+        const hours = w.findAll('[aria-hidden="true"] > div').slice(1);
+        expect(hours[0]!.classes()).toContain('translate-y-0');
+        expect(hours[1]!.classes()).not.toContain('translate-y-0');
+    });
+
+    it('writes the Gregorian month and the day numbers in the language', () => {
+        const digits = new Intl.NumberFormat('fa-IR', { useGrouping: false });
+        const w = draw({ locale: 'fa-IR' });
+        expect(w.get('[data-slot="calendar-view-title"]').text()).toContain(digits.format(2026));
+        expect(cell(w, '2026-12-09').get('span').text()).toBe(digits.format(9));
+    });
+
+    it('draws no status holder when the slot is not given', () => {
+        const w = draw({ view: 'agenda' });
+        expect(eventsOf(w, 'wheel')[0]!.findAll('span')).toHaveLength(3);
     });
 });

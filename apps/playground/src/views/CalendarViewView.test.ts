@@ -52,4 +52,23 @@ describe('the calendar view page', () => {
         const sunday = page.findAll('[data-slot="calendar-view"]')[4]!;
         expect(sunday.find('[role="columnheader"]').text()).toBe('Sun');
     });
+
+    it('lets every demo switch its view and move its range', async () => {
+        const page = mount(CalendarViewView, { attachTo: document.body });
+        await flushPromises();
+        const calendars = () => page.findAll('[data-slot="calendar-view"]');
+        for (const index of [1, 2, 3, 4]) {
+            const before = calendars()[index]!.get('[data-slot="calendar-view-title"]').text();
+            await calendars()[index]!.get('[aria-label^="Next"]').trigger('click');
+            await flushPromises();
+            expect(calendars()[index]!.get('[data-slot="calendar-view-title"]').text()).not.toBe(
+                before,
+            );
+            await calendars()
+                [index]!.get('[data-testid="calendar-view-switch-week"]')
+                .trigger('click');
+            await flushPromises();
+            expect(calendars()[index]!.attributes('data-view')).toBe('week');
+        }
+    });
 });

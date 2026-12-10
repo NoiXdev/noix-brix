@@ -4,8 +4,14 @@
  * a UTC clock, so a day is never 23 or 25 hours long here. Instants are read in ONE zone, the one
  * given (the runtime's own when none is), through `Intl.DateTimeFormat` alone: core needs no date
  * library.
+ *
+ * Nothing here loops on what it is given. A `date` that is not a day is today's date in the
+ * runtime's zone (`calendarDate` tells a caller which), a week start that is not a whole day of
+ * the week (0 to 6) is Monday, the ISO week and the date defaults' own, and a zone `Intl` refuses
+ * is the runtime's own.
  */
-import { instantToWall } from './zonedTime';
+import { formatLabel } from './labels';
+import { instantToWall, isTimeZone } from './zonedTime';
 
 /** What the grid maths reads of an event; a caller's own fields ride along untouched. */
 export interface CalendarEventLike {
@@ -55,6 +61,12 @@ export interface CalendarDayRow<E> {
     joinsAfter: boolean;
     /** The piece carries the title: a timed row always, a bar where it does not join its left. */
     lead: boolean;
+    /**
+     * How many pieces in a row, this one first, the title of a lead piece is drawn across: 1 for a
+     * timed row and for a bar that joins nothing after it. The later pieces carry no text of their
+     * own.
+     */
+    reach: number;
 }
 
 /** One day of a week as the grid draws it. */
@@ -93,10 +105,18 @@ export interface CalendarTimedBlock<E> {
     column: number;
     /** How many columns its overlapping group shares. */
     columns: number;
+    /** The event began on an earlier day: the block is the piece after midnight. */
+    startsBefore: boolean;
+    /** The event goes on into the next day: the block is the piece before midnight. */
+    endsAfter: boolean;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_PREFIX = /^(\d{4})-(\d{2})-(\d{2})/;
 const MINUTE = 60_000;
+const DAY_MS = 86_400_000;
+/** A timed event this long or longer is a bar; a shorter one stays in the hours, split at midnight. */
+const BAR_MS = 24 * 60 * MINUTE;
 /** How long an event with no end lasts for layout. */
 const NO_END_MINUTES = 30;
 
@@ -114,13 +134,46 @@ function utcToDay(ms: number): string {
     return `${pad(at.getUTCFullYear(), 4)}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}`;
 }
 
-function toMs(instant: string | number): number {
-    return typeof instant === 'number' ? instant : new Date(instant).getTime();
-}
-
 /** `day` moved by `n` days, on the calendar (never 23 or 25 hours). */
 export function addDays(day: string, n: number): string {
-    return utcToDay(dayToUtc(day) + n * 86_400_000);
+    return utcToDay(dayToUtc(day) + n * DAY_MS);
+}
+
+/**
+ * The day a `date` names: a 'YYYY-MM-DD' day, or the day at the head of a date-time
+ * ('2026-12-09T10:00:00Z' is 9 December). `null` for anything else, an impossible day such as
+ * '2026-02-30' included. A component draws today for `null` and says so in development.
+ */
+export function calendarDate(date: unknown): string | null {
+    if (typeof date !== 'string') return null;
+    const match = DAY_PREFIX.exec(date);
+    if (!match) return null;
+    const day = `${match[1]}-${match[2]}-${match[3]}`;
+    const ms = dayToUtc(day);
+    return Number.isFinite(ms) && utcToDay(ms) === day ? day : null;
+}
+
+/** `date` read as a day, or today in the runtime's zone. */
+function readDay(date: unknown): string {
+    const day = calendarDate(date);
+    if (day !== null) return day;
+    const now = new Date();
+    return `${pad(now.getFullYear(), 4)}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** A week start read as a whole day of the week, 0 (Sunday) to 6; Monday for anything else. */
+function readWeekStart(weekStart: unknown): number {
+    return typeof weekStart === 'number' &&
+        Number.isInteger(weekStart) &&
+        weekStart >= 0 &&
+        weekStart <= 6
+        ? weekStart
+        : 1;
+}
+
+/** The zone to read in, checked once: one `Intl` accepts, else none (the runtime's own). */
+function readZone(timeZone: string | undefined): string | undefined {
+    return timeZone !== undefined && isTimeZone(timeZone) ? timeZone : undefined;
 }
 
 function weekdayOf(day: string): number {
@@ -142,9 +195,7 @@ function startOfWeek(day: string, weekStart: number): string {
  */
 export function zonedDay(instant: string | number, timeZone?: string): string {
     if (typeof instant === 'string' && DAY.test(instant)) return instant;
-    const ms = toMs(instant);
-    if (Number.isNaN(ms)) return '';
-    return instantToWall(new Date(ms).toISOString(), timeZone)?.date ?? '';
+    return dayAt(msOf(instant), readZone(timeZone));
 }
 
 /**
@@ -153,9 +204,9 @@ export function zonedDay(instant: string | number, timeZone?: string): string {
  * same minutes. `NaN` for an instant `Date` cannot read.
  */
 export function zonedMinutes(instant: string | number, timeZone?: string): number {
-    const ms = toMs(instant);
-    if (Number.isNaN(ms)) return Number.NaN;
-    const wall = instantToWall(new Date(ms).toISOString(), timeZone);
+    const ms = msOf(instant);
+    if (!Number.isFinite(ms) || Math.abs(ms) > 8.64e15) return Number.NaN;
+    const wall = instantToWall(new Date(ms).toISOString(), readZone(timeZone));
     if (!wall) return Number.NaN;
     const [h = 0, m = 0] = wall.time.split(':').map(Number);
     return h * 60 + m;
@@ -175,9 +226,11 @@ export function isoWeek(day: string): number {
  */
 export function calendarRange(
     view: CalendarViewKind,
-    date: string,
-    weekStart: number,
+    given: string,
+    givenWeekStart: number,
 ): { start: string; end: string } {
+    const date = readDay(given);
+    const weekStart = readWeekStart(givenWeekStart);
     if (view === 'month') {
         const first = `${date.slice(0, 7)}-01`;
         const last = addDays(`${addMonth(first, 1).slice(0, 7)}-01`, -1);
@@ -209,7 +262,9 @@ function isLeap(year: number): boolean {
  * when it has fewer), `n` weeks on for the week and the agenda.
  */
 export function calendarStep(view: CalendarViewKind, date: string, n: number): string {
-    return view === 'month' ? addMonth(date, n) : addDays(date, 7 * n);
+    const day = readDay(date);
+    const by = Number.isFinite(n) ? Math.trunc(n) : 0;
+    return view === 'month' ? addMonth(day, by) : addDays(day, 7 * by);
 }
 
 /** An event read once: its days in the zone, its instants, and whether it spans days. */
@@ -222,29 +277,54 @@ interface Placed<E> {
     startMs: number | null;
     /** Epoch ms of the end it is laid out to (its own, or 30 minutes on). */
     layoutEndMs: number | null;
+    /** It is a bar: all-day, or timed and 24 hours or longer. */
     spans: boolean;
 }
 
+/** An instant's epoch ms; `NaN` for one `Date` cannot read. */
+function msOf(instant: unknown): number {
+    if (typeof instant === 'number') return instant;
+    if (typeof instant !== 'string') return Number.NaN;
+    return new Date(instant).getTime();
+}
+
+/** The day an instant falls on in a zone already checked; `''` for one that cannot be read. */
+function dayAt(ms: number, zone: string | undefined): string {
+    if (!Number.isFinite(ms) || Math.abs(ms) > 8.64e15) return '';
+    return instantToWall(new Date(ms).toISOString(), zone)?.date ?? '';
+}
+
+/**
+ * Where an event falls. All-day: its start day to its end, where a plain day is the last day,
+ * inclusive, and an instant is exclusive (an end at midnight is the day before). Timed: from its
+ * start to its end, exclusive; one that lasts 24 hours or longer is a bar, a shorter one that
+ * crosses midnight stays timed, on the days it touches.
+ */
 function place<E extends CalendarEventLike>(
     event: E,
     order: number,
-    zone?: string,
+    zone: string | undefined,
 ): Placed<E> | null {
     const plainStart = typeof event.start === 'string' && DAY.test(event.start);
     if (event.allDay === true || plainStart) {
-        const startDay = zonedDay(event.start, zone);
-        if (startDay === '') return null;
-        let endDay = event.end === undefined ? startDay : zonedDay(event.end, zone);
+        const startDay = plainStart ? (event.start as string) : dayAt(msOf(event.start), zone);
+        if (startDay === '' || calendarDate(startDay) === null) return null;
+        let endDay = startDay;
+        if (typeof event.end === 'string' && DAY.test(event.end)) {
+            endDay = event.end;
+        } else if (event.end !== undefined) {
+            endDay = dayAt(msOf(event.end) - 1, zone);
+        }
         if (endDay === '' || endDay < startDay) endDay = startDay;
         return { event, order, startDay, endDay, startMs: null, layoutEndMs: null, spans: true };
     }
-    const startMs = toMs(event.start);
-    if (Number.isNaN(startMs)) return null;
-    const endMs = event.end === undefined ? Number.NaN : toMs(event.end);
-    const hasEnd = !Number.isNaN(endMs) && endMs > startMs;
-    const startDay = zonedDay(startMs, zone);
+    const startMs = msOf(event.start);
+    const startDay = dayAt(startMs, zone);
+    if (startDay === '') return null;
+    const endMs = event.end === undefined ? Number.NaN : msOf(event.end);
+    const hasEnd = !Number.isNaN(endMs) && endMs > startMs && dayAt(endMs, zone) !== '';
     // An end is exclusive: an event that ends at midnight stays on the day it began.
-    const endDay = hasEnd ? zonedDay(endMs - 1, zone) : startDay;
+    const endDay = hasEnd ? dayAt(endMs - 1, zone) : startDay;
     return {
         event,
         order,
@@ -252,7 +332,7 @@ function place<E extends CalendarEventLike>(
         endDay,
         startMs,
         layoutEndMs: hasEnd ? endMs : startMs + NO_END_MINUTES * MINUTE,
-        spans: endDay !== startDay,
+        spans: hasEnd && endMs - startMs >= BAR_MS && endDay !== startDay,
     };
 }
 
@@ -326,6 +406,7 @@ function daysOf<E>(
                 joinsBefore: false,
                 joinsAfter: false,
                 lead: true,
+                reach: 1,
             };
         };
         const waiting: CalendarBar<E>[] = [];
@@ -375,19 +456,54 @@ function daysOf<E>(
             row.lead = !row.joinsBefore;
         }
     });
+    // A lead piece's title runs on over the pieces it joins.
+    days.forEach((day, col) => {
+        for (const row of day.rows) {
+            if (row.kind !== 'bar' || !row.lead) continue;
+            let reach = 1;
+            while (
+                days[col + reach - 1]?.rows.find((r) => r.event === row.event && r.row === row.row)
+                    ?.joinsAfter
+            ) {
+                reach += 1;
+            }
+            row.reach = reach;
+        }
+    });
     return days;
+}
+
+/** Whether an event can touch the days `from` to `to` at all, read without a zone. */
+function mayTouch(event: CalendarEventLike, fromMs: number, toMs: number): boolean {
+    const startMs =
+        typeof event.start === 'string' && DAY.test(event.start)
+            ? dayToUtc(event.start)
+            : msOf(event.start);
+    if (!Number.isFinite(startMs)) return false;
+    if (startMs > toMs) return false;
+    const endMs =
+        event.end === undefined
+            ? startMs
+            : typeof event.end === 'string' && DAY.test(event.end)
+              ? dayToUtc(event.end) + DAY_MS
+              : msOf(event.end);
+    return !Number.isFinite(endMs) || endMs >= fromMs || startMs >= fromMs;
 }
 
 function read<E extends CalendarEventLike>(
     events: readonly E[],
     from: string,
     to: string,
-    zone?: string,
+    zone: string | undefined,
 ): { spanning: Placed<E>[]; timedByDay: Map<string, Placed<E>[]>; placedOf: Map<E, Placed<E>> } {
     const spanning: Placed<E>[] = [];
     const timedByDay = new Map<string, Placed<E>[]>();
     const placedOf = new Map<E, Placed<E>>();
+    // Two days either side covers every zone's offset (no zone is more than 14 hours from UTC).
+    const fromMs = dayToUtc(from) - 2 * DAY_MS;
+    const toMs = dayToUtc(to) + 3 * DAY_MS;
     events.forEach((event, order) => {
+        if (!mayTouch(event, fromMs, toMs)) return;
         const p = place(event, order, zone);
         if (!p || p.endDay < from || p.startDay > to) return;
         placedOf.set(event, p);
@@ -421,13 +537,21 @@ export function calendarMonth<E extends CalendarEventLike>(
     timeZone?: string,
     rows = 3,
 ): MonthWeek<E>[] {
-    const { start, end } = calendarRange('month', date, weekStart);
-    const { spanning, timedByDay, placedOf } = read(events, start, end, timeZone);
-    const month = date.slice(0, 7);
+    const day = readDay(date);
+    const zone = readZone(timeZone);
+    const capacity = Number.isInteger(rows) && rows >= 1 ? rows : 3;
+    const { start, end } = calendarRange('month', day, weekStart);
+    const { spanning, timedByDay, placedOf } = read(events, start, end, zone);
+    const month = day.slice(0, 7);
     const weeks: MonthWeek<E>[] = [];
-    for (let at = start; at <= end; at = addDays(at, 7)) {
+    const count = Math.round((daysBetween(start, end) + 1) / 7);
+    for (let i = 0; i < count; i += 1) {
+        const at = addDays(start, 7 * i);
         const bars = barsOf(spanning, at);
-        weeks.push({ days: daysOf(weekDays(at), bars, timedByDay, placedOf, month, rows), bars });
+        weeks.push({
+            days: daysOf(weekDays(at), bars, timedByDay, placedOf, month, capacity),
+            bars,
+        });
     }
     return weeks;
 }
@@ -436,7 +560,8 @@ export function calendarMonth<E extends CalendarEventLike>(
  * The week view of `date`: its seven days from `weekStart`, the all-day row (bars, the lanes they
  * take, and each day's pieces) and the timed blocks. A block is placed by the minutes its zone's
  * wall clock shows; blocks that overlap, directly or through one another, share their group's
- * width in equal columns, each taking the first column free at its start (no cascade).
+ * width in equal columns, each taking the first column free at its start (no cascade). A timed
+ * event shorter than 24 hours that crosses midnight is two blocks, one either side of it.
  */
 export function calendarWeek<E extends CalendarEventLike>(
     date: string,
@@ -450,14 +575,69 @@ export function calendarWeek<E extends CalendarEventLike>(
     cells: CalendarDay<E>[];
     timed: CalendarTimedBlock<E>[];
 } {
+    const zone = readZone(timeZone);
     const { start, end } = calendarRange('week', date, weekStart);
-    const { spanning, timedByDay, placedOf } = read(events, start, end, timeZone);
+    const { spanning, timedByDay, placedOf } = read(events, start, end, zone);
     const days = weekDays(start);
     const allDay = barsOf(spanning, start);
     const cells = daysOf(days, allDay, new Map(), placedOf, null, Number.POSITIVE_INFINITY);
+    /** One day's piece of a timed event, with the instants it is grouped by. */
+    interface Piece {
+        p: Placed<E>;
+        top: number;
+        bottom: number;
+        fromMs: number;
+        toMs: number;
+        startsBefore: boolean;
+        endsAfter: boolean;
+    }
+    const pieces = new Map<string, Piece[]>(days.map((day) => [day, []]));
+    for (const list of timedByDay.values()) {
+        for (const p of list) {
+            const startMs = p.startMs!;
+            const endMs = p.layoutEndMs!;
+            const top = zonedMinutes(startMs, zone);
+            const endMinutes = zonedMinutes(endMs, zone);
+            if (p.endDay === p.startDay) {
+                const lasts = Math.round((endMs - startMs) / MINUTE);
+                // The wall clock; past midnight (a no-end event late in the day) it stops at 24:00.
+                const bottom = endMinutes > top ? endMinutes : Math.min(top + lasts, 24 * 60);
+                pieces.get(p.startDay)?.push({
+                    p,
+                    top,
+                    bottom,
+                    fromMs: startMs,
+                    toMs: endMs,
+                    startsBefore: false,
+                    endsAfter: false,
+                });
+                continue;
+            }
+            // Across midnight: to 24:00 on the first day, from 00:00 on the last.
+            for (
+                let day = p.startDay, i = 0;
+                day <= p.endDay && i < 3;
+                day = addDays(day, 1), i += 1
+            ) {
+                const first = day === p.startDay;
+                const last = day === p.endDay;
+                const from = first ? top : 0;
+                const to = last ? endMinutes : 24 * 60;
+                pieces.get(day)?.push({
+                    p,
+                    top: from,
+                    bottom: to,
+                    fromMs: first ? startMs : endMs - (endMinutes - from) * MINUTE,
+                    toMs: last ? endMs : startMs + (to - top) * MINUTE,
+                    startsBefore: !first,
+                    endsAfter: !last,
+                });
+            }
+        }
+    }
     const timed: CalendarTimedBlock<E>[] = [];
     days.forEach((day, column) => {
-        const list = timedByDay.get(day) ?? [];
+        const list = pieces.get(day)!.sort((a, b) => a.fromMs - b.fromMs || a.p.order - b.p.order);
         let group: CalendarTimedBlock<E>[] = [];
         let groupEnd = Number.NEGATIVE_INFINITY;
         let columnEnds: number[] = [];
@@ -466,30 +646,26 @@ export function calendarWeek<E extends CalendarEventLike>(
             group = [];
             columnEnds = [];
         };
-        for (const p of list) {
-            const top = zonedMinutes(p.startMs!, timeZone);
-            const endMinutes = zonedMinutes(p.layoutEndMs!, timeZone);
-            const lasts = Math.round((p.layoutEndMs! - p.startMs!) / MINUTE);
-            // The wall clock; past midnight (a no-end event late in the day) it stops at 24:00.
-            const bottom = endMinutes > top ? endMinutes : Math.min(top + lasts, 24 * 60);
-            if (p.startMs! >= groupEnd) close();
-            let col = columnEnds.findIndex((endMs) => endMs <= p.startMs!);
+        for (const piece of list) {
+            if (piece.fromMs >= groupEnd) close();
+            let col = columnEnds.findIndex((endMs) => endMs <= piece.fromMs);
             if (col === -1) col = columnEnds.length;
-            columnEnds[col] = p.layoutEndMs!;
-            groupEnd = Math.max(groupEnd, p.layoutEndMs!);
+            columnEnds[col] = piece.toMs;
+            groupEnd = Math.max(groupEnd, piece.toMs);
             const block: CalendarTimedBlock<E> = {
-                event: p.event,
+                event: piece.p.event,
                 day: column,
-                top,
-                height: Math.max(bottom - top, 0),
+                top: piece.top,
+                height: Math.max(piece.bottom - piece.top, 0),
                 column: col,
                 columns: 1,
+                startsBefore: piece.startsBefore,
+                endsAfter: piece.endsAfter,
             };
             group.push(block);
             timed.push(block);
         }
         close();
-        groupEnd = Number.NEGATIVE_INFINITY;
     });
     const lanes = allDay.reduce((n, bar) => Math.max(n, bar.lane + 1), 0);
     return { days, allDay, lanes, cells, timed };
@@ -507,7 +683,7 @@ export function calendarAgenda<E extends CalendarEventLike>(
     timeZone?: string,
 ): { day: string; events: E[] }[] {
     const { start, end } = calendarRange('agenda', date, weekStart);
-    const { spanning, timedByDay } = read(events, start, end, timeZone);
+    const { spanning, timedByDay } = read(events, start, end, readZone(timeZone));
     spanning.sort(byStart);
     return weekDays(start)
         .map((day) => ({
@@ -540,6 +716,8 @@ export function calendarLocale(given?: string): string {
 
 /** The calendar's words for days and times, in one language and one zone. */
 export interface CalendarText {
+    /** The zone times are written in, as checked: `undefined` for the runtime's own. */
+    readonly timeZone: string | undefined;
     /** The range title: "December 2026" for a month, "7–13 December 2026" for a week. */
     title(view: CalendarViewKind, date: string, weekStart: number): string;
     /** A short weekday name: "Wed". */
@@ -548,6 +726,10 @@ export interface CalendarText {
     dayName(day: string): string;
     /** A day and month: "9 December". */
     day(day: string): string;
+    /** The number of a day in its month, in the language's digits: "9". */
+    dayNumber(day: string): string;
+    /** A whole number in the language's digits, a week number say: "50". */
+    number(n: number): string;
     /** The wall time of an instant in the zone: "09:00". */
     time(instant: string | number): string;
     /** An hour of the day as the language writes a time: "08:00". */
@@ -556,59 +738,48 @@ export interface CalendarText {
 
 /**
  * The words of `locale` for days and times. Days are written in UTC (they are calendar days), and
- * times in `timeZone`, the runtime's own when none is given or `Intl` refuses it.
+ * times in `timeZone`, the runtime's own when none is given or `Intl` refuses it. The grid is
+ * Gregorian, so every date is written in the Gregorian calendar whatever the language's own
+ * calendar is (a Persian or a Buddhist year would name a different month over the same days),
+ * and in the language's own digits, in headings and day numbers alike. Build it once per language
+ * and zone: it holds nine formatters.
  */
 export function calendarText(locale: string, timeZone?: string): CalendarText {
-    let zone: string | undefined = timeZone;
-    try {
-        if (zone) new Intl.DateTimeFormat('en', { timeZone: zone });
-    } catch {
-        zone = undefined;
-    }
-    const month = new Intl.DateTimeFormat(locale, {
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-    });
-    const range = new Intl.DateTimeFormat(locale, {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-    });
-    const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
-    const full = new Intl.DateTimeFormat(locale, {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        timeZone: 'UTC',
-    });
-    const short = new Intl.DateTimeFormat(locale, {
-        day: 'numeric',
-        month: 'long',
-        timeZone: 'UTC',
-    });
+    const zone = readZone(timeZone);
+    const day = (options: Intl.DateTimeFormatOptions) =>
+        new Intl.DateTimeFormat(locale, { ...options, calendar: 'gregory', timeZone: 'UTC' });
+    const month = day({ month: 'long', year: 'numeric' });
+    const range = day({ day: 'numeric', month: 'long', year: 'numeric' });
+    const weekday = day({ weekday: 'short' });
+    const full = day({ weekday: 'long', day: 'numeric', month: 'long' });
+    const short = day({ day: 'numeric', month: 'long' });
+    const dayNumber = day({ day: 'numeric' });
+    const numbers = new Intl.NumberFormat(locale, { useGrouping: false });
     const time = new Intl.DateTimeFormat(locale, {
         hour: '2-digit',
         minute: '2-digit',
+        calendar: 'gregory',
         ...(zone ? { timeZone: zone } : {}),
     });
-    const hour = new Intl.DateTimeFormat(locale, {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'UTC',
-    });
+    const hour = day({ hour: '2-digit', minute: '2-digit' });
     return {
+        timeZone: zone,
         hour: (h) => hour.format(Date.UTC(2000, 0, 1, h)),
         title(view, date, weekStart) {
-            if (view === 'month') return month.format(dayToUtc(`${date.slice(0, 7)}-01`));
-            const { start, end } = calendarRange(view, date, weekStart);
+            const at = readDay(date);
+            if (view === 'month') return month.format(dayToUtc(`${at.slice(0, 7)}-01`));
+            const { start, end } = calendarRange(view, at, weekStart);
             return range.formatRange(dayToUtc(start), dayToUtc(end));
         },
-        weekday: (day) => weekday.format(dayToUtc(day)),
-        dayName: (day) => full.format(dayToUtc(day)),
-        day: (day) => short.format(dayToUtc(day)),
-        time: (instant) => time.format(toMs(instant)),
+        weekday: (d) => weekday.format(dayToUtc(readDay(d))),
+        dayName: (d) => full.format(dayToUtc(readDay(d))),
+        day: (d) => short.format(dayToUtc(readDay(d))),
+        dayNumber: (d) => dayNumber.format(dayToUtc(readDay(d))),
+        number: (n) => numbers.format(n),
+        time(instant) {
+            const ms = msOf(instant);
+            return Number.isFinite(ms) && Math.abs(ms) <= 8.64e15 ? time.format(ms) : '';
+        },
     };
 }
 
@@ -627,23 +798,52 @@ export function calendarEventTime(
     allDay: string,
 ): string {
     if (calendarIsAllDay(event)) return allDay;
-    const start = toMs(event.start);
-    const end = event.end === undefined ? Number.NaN : toMs(event.end);
+    const start = msOf(event.start);
+    const end = event.end === undefined ? Number.NaN : msOf(event.end);
     if (Number.isNaN(end) || end <= start) return text.time(start);
     return `${text.time(start)}–${text.time(end)}`;
 }
 
+/** The words an event's name may add: its days, and that a piece goes on from an earlier day. */
+export interface CalendarNameWords {
+    /** The days of an event over more than one day; `{start}` and `{end}` are its first and last. */
+    span?: string;
+    /** Added to the name of a piece on a later day than the event's first. */
+    continued?: string;
+    /** The day the named piece is drawn on, 'YYYY-MM-DD'. */
+    day?: string;
+}
+
 /**
- * An event's accessible name: its start time (the all-day word for an all-day event), its title
- * and the caller's status, joined with ", " and the status left out when there is none.
+ * An event's accessible name: its time, its title, its days when it covers more than one (with
+ * `words.span`), that it goes on from an earlier day (with `words.continued`, on a piece drawn on a
+ * later `words.day`), and the caller's status, joined with ", ". The time is the all-day word for
+ * an all-day event, the start and end for a timed event that crosses midnight, else the start.
  */
 export function calendarEventName(
     event: CalendarEventLike & { title: string; status?: string },
     text: CalendarText,
     allDay: string,
+    words: CalendarNameWords = {},
 ): string {
-    const time = calendarIsAllDay(event) ? allDay : text.time(event.start);
-    return [time, event.title, event.status]
-        .filter((part) => part !== undefined && part !== '')
-        .join(', ');
+    const placed = place(event, 0, text.timeZone);
+    let time: string;
+    if (calendarIsAllDay(event)) time = allDay;
+    else if (placed && placed.endDay !== placed.startDay && !placed.spans) {
+        time = calendarEventTime(event, text, allDay);
+    } else time = text.time(event.start);
+    const parts = [time, event.title];
+    if (placed && placed.spans && placed.endDay !== placed.startDay && words.span) {
+        parts.push(
+            formatLabel(words.span, {
+                start: text.day(placed.startDay),
+                end: text.day(placed.endDay),
+            }),
+        );
+    }
+    if (placed && words.continued && words.day !== undefined && words.day > placed.startDay) {
+        parts.push(words.continued);
+    }
+    parts.push(event.status ?? '');
+    return parts.filter((part) => part !== undefined && part !== '').join(', ');
 }

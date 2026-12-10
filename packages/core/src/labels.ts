@@ -207,6 +207,12 @@ export interface UiLabels {
     calendarViewEmptyTitle: string;
     /** The text of an empty agenda; `{start}` and `{end}` are the range's first and last day. */
     calendarViewEmptyText: string;
+    /** Read in the name of an event over more than one day; `{start}` and `{end}` are its days. */
+    calendarViewSpan: string;
+    /** Read at the end of the name of an event's piece on a later day than its first. */
+    calendarViewContinued: string;
+    /** The name of a crowded day's "+n more"; `{count}` is how many are not drawn, `{day}` the day. */
+    calendarViewMoreName: string;
     /** The hidden word beside a stat tile's dash when it has no value. */
     statTileNoValue: string;
     /** What a loading stat tile announces; takes `{label}`, the tile's own label. */
@@ -1127,6 +1133,9 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     calendarViewEvent: '1 event',
     calendarViewEmptyTitle: 'Nothing planned',
     calendarViewEmptyText: 'There are no events between {start} and {end}.',
+    calendarViewSpan: '{start} to {end}',
+    calendarViewContinued: 'continued',
+    calendarViewMoreName: '{count} more on {day}',
     statTileNoValue: 'No data',
     statTileLoading: 'Loading {label}',
     statTileError: 'This figure could not be loaded',

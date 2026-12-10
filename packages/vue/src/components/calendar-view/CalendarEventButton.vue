@@ -4,6 +4,7 @@ import { cn } from '../../lib/cn';
 import type { CalendarEvent } from './calendarEvent';
 import {
     CALENDAR_BAR,
+    CALENDAR_BAR_FOLLOW,
     CALENDAR_BAR_FROM,
     CALENDAR_BAR_JOIN_AFTER,
     CALENDAR_BAR_JOIN_BEFORE,
@@ -16,12 +17,14 @@ import {
     CALENDAR_LABEL,
     CALENDAR_ROW,
     CALENDAR_TIME,
+    leadWidth,
     toneParts,
 } from './calendarClasses';
 
 /**
  * One event as the month and the week draw it: a timed row, a day's piece of a bar, or a block of
- * the week's hours. Private. Every prop is a plain value or the caller's own event object, so a
+ * the week's hours. Private. A bar's lead piece draws the title across the pieces it joins; the
+ * later ones carry no text and keep their own name. Every prop is a plain value or the caller's own event object, so a
  * change to another event leaves this one as it is and Vue does not draw it again.
  */
 const props = withDefaults(
@@ -43,6 +46,8 @@ const props = withDefaults(
         joinsAfter?: boolean;
         /** The piece carries the title. */
         lead?: boolean;
+        /** How many pieces the lead piece's title is drawn across, this one first. */
+        reach?: number;
         /** A block's place, in pixels and in shares of the day column. */
         top?: number;
         height?: number;
@@ -58,6 +63,7 @@ const props = withDefaults(
         joinsBefore: false,
         joinsAfter: false,
         lead: true,
+        reach: 1,
         top: 0,
         height: 0,
         column: 0,
@@ -83,6 +89,7 @@ const classes = computed(() => {
         props.kind === 'bar' && !props.ends && CALENDAR_BAR_ON,
         props.kind === 'bar' && props.joinsBefore && CALENDAR_BAR_JOIN_BEFORE,
         props.kind === 'bar' && props.joinsAfter && CALENDAR_BAR_JOIN_AFTER,
+        props.kind === 'bar' && !props.lead && CALENDAR_BAR_FOLLOW,
     );
 });
 
@@ -141,9 +148,12 @@ function onKeydown(event: KeyboardEvent): void {
             <span :class="CALENDAR_TIME">{{ time }}</span>
             <span :class="CALENDAR_LABEL">{{ event.title }}</span>
         </template>
-        <span v-else-if="kind === 'bar'" :class="CALENDAR_LABEL">{{
-            lead ? event.title : ''
-        }}</span>
+        <span
+            v-else-if="kind === 'bar'"
+            :class="CALENDAR_LABEL"
+            :style="lead ? leadWidth(reach) : undefined"
+            >{{ lead ? event.title : '' }}</span
+        >
         <template v-else>
             <span :class="CALENDAR_BLOCK_TITLE">{{ event.title }}</span>
             <span :class="CALENDAR_BLOCK_TIME">{{ time }}</span>

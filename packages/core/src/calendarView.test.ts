@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     addDays,
     calendarAgenda,
+    calendarDate,
     calendarEventName,
     calendarEventTime,
     calendarLocale,
@@ -186,14 +187,18 @@ describe('calendarMonth', () => {
         expect(week.days[2]!.timed.map((e) => e.id)).toEqual(['first', 'second', 'late']);
     });
 
-    it('turns an event from 23:00 to 01:00 into a bar over two days, in Berlin', () => {
+    it('keeps an event from 23:00 to 01:00 as one timed item on the day it begins, in Berlin', () => {
         const night = ev('night', '2026-12-09T22:00:00Z', '2026-12-10T00:00:00Z');
         const berlin = calendarMonth('2026-12-09', 1, [night], BERLIN)[1]!;
-        expect(berlin.bars[0]).toMatchObject({ startCol: 2, span: 2 });
-        // In UTC the same event ends at midnight and stays on one day.
-        const utc = calendarMonth('2026-12-09', 1, [night], UTC)[1]!;
-        expect(utc.bars).toEqual([]);
-        expect(utc.days[2]!.timed.map((e) => e.id)).toEqual(['night']);
+        expect(berlin.bars).toEqual([]);
+        expect(berlin.days[2]!.timed.map((e) => e.id)).toEqual(['night']);
+        expect(berlin.days[3]!.all).toEqual([]);
+        // 24 hours and longer stays a bar.
+        const shift = ev('shift', '2026-12-09T08:00:00Z', '2026-12-10T08:00:00Z');
+        expect(calendarMonth('2026-12-09', 1, [shift], UTC)[1]!.bars[0]).toMatchObject({
+            startCol: 2,
+            span: 2,
+        });
     });
 
     it('cuts a crowded day to two rows and a third that counts the rest', () => {
@@ -241,14 +246,68 @@ describe('calendarMonth', () => {
         expect(week.days[2]!.timed.map((e) => e.id)).toEqual(['odd']);
     });
 
-    it('lays out 2 000 events quickly', () => {
+    it('costs no more than three times as much with a zone as without one', () => {
         const many: Ev[] = Array.from({ length: 2000 }, (_, i) =>
             ev(`e${i}`, Date.UTC(2026, 11, 1 + (i % 31), 8 + (i % 9))),
         );
-        const began = performance.now();
+        const cost = (zone?: string): number => {
+            calendarMonth('2026-12-09', 1, many, zone);
+            const times: number[] = [];
+            for (let i = 0; i < 5; i += 1) {
+                const began = performance.now();
+                calendarMonth('2026-12-09', 1, many, zone);
+                calendarWeek('2026-12-09', 1, many, zone);
+                times.push(performance.now() - began);
+            }
+            return times.sort((a, b) => a - b)[2]!;
+        };
+        const without = cost(undefined);
+        const zoned = cost(BERLIN);
+        expect(zoned).toBeLessThanOrEqual(Math.max(without * 3, 5));
         const weeks = calendarMonth('2026-12-09', 1, many, BERLIN);
-        expect(performance.now() - began).toBeLessThan(1500);
         expect(weeks.flatMap((w) => w.days).reduce((n, d) => n + d.all.length, 0)).toBe(2000);
+    });
+
+    it('builds no formatter per event for a zone, and none for events out of the range', () => {
+        const many: Ev[] = Array.from({ length: 500 }, (_, i) =>
+            ev(`e${i}`, Date.UTC(2027, 5, 1 + (i % 28), 8 + (i % 9))),
+        );
+        const Real = Intl.DateTimeFormat;
+        let made = 0;
+        Intl.DateTimeFormat = new Proxy(Real, {
+            construct(target, args: ConstructorParameters<typeof Real>) {
+                made += 1;
+                return new target(...args);
+            },
+            apply(target, _this, args: ConstructorParameters<typeof Real>) {
+                made += 1;
+                return target(...args);
+            },
+        });
+        try {
+            calendarMonth('2026-12-09', 1, many, 'Asia/Tokyo');
+            calendarWeek('2026-12-09', 1, many, 'Asia/Tokyo');
+        } finally {
+            Intl.DateTimeFormat = Real;
+        }
+        // One check of the zone and one formatter for it, however many events there are.
+        expect(made).toBeLessThanOrEqual(2);
+    });
+
+    it('draws an all-day event with an exclusive midnight end on its own day only', () => {
+        const one = ev('one', '2026-12-09T00:00:00+01:00', '2026-12-10T00:00:00+01:00', true);
+        const mixed = ev('mixed', '2026-12-09', '2026-12-10T00:00:00+01:00');
+        for (const event of [one, mixed]) {
+            const week = calendarMonth('2026-12-09', 1, [event], BERLIN)[1]!;
+            expect(week.bars.map((b) => [b.startCol, b.span])).toEqual([[2, 1]]);
+            const inWeek = calendarWeek('2026-12-09', 1, [event], BERLIN);
+            expect(inWeek.allDay.map((b) => [b.startCol, b.span])).toEqual([[2, 1]]);
+        }
+        // At a month's and a week's edge: Sunday 3 January ends exclusively at Monday's midnight.
+        const edge = ev('edge', '2027-01-03T00:00:00Z', '2027-01-04T00:00:00Z', true);
+        const last = calendarMonth('2026-12-09', 1, [edge], UTC).at(-1)!;
+        expect(last.bars.map((b) => [b.startCol, b.span])).toEqual([[6, 1]]);
+        expect(calendarWeek('2027-01-04', 1, [edge], UTC).allDay).toEqual([]);
     });
 });
 
@@ -296,6 +355,129 @@ describe('calendarWeek', () => {
         );
         // 16:00 UTC is 17:00 in winter time.
         expect(week.timed[0]).toMatchObject({ day: 6, top: 17 * 60, height: 60 });
+    });
+});
+
+describe('a timed event across midnight', () => {
+    // 23:30 to 00:15 in Berlin, on the night from Wednesday 9 to Thursday 10 December.
+    const night = ev('night', '2026-12-09T22:30:00Z', '2026-12-09T23:15:00Z');
+
+    it('is two timed pieces in the week, split at midnight, never an all-day bar', () => {
+        const week = calendarWeek('2026-12-09', 1, [night], BERLIN);
+        expect(week.allDay).toEqual([]);
+        expect(
+            week.timed.map((t) => [t.day, t.top, t.height, t.startsBefore, t.endsAfter]),
+        ).toEqual([
+            [2, 23 * 60 + 30, 30, false, true],
+            [3, 0, 15, true, false],
+        ]);
+    });
+
+    it('keeps its second piece when the week begins on the day it ends', () => {
+        const week = calendarWeek('2026-12-10', 4, [night], BERLIN);
+        expect(week.days[0]).toBe('2026-12-10');
+        expect(week.timed.map((t) => [t.day, t.top, t.startsBefore])).toEqual([[0, 0, true]]);
+    });
+
+    it('is one item on the day it begins in the agenda', () => {
+        const days = calendarAgenda('2026-12-09', 1, [night], BERLIN);
+        expect(days.map((d) => d.day)).toEqual(['2026-12-09']);
+    });
+});
+
+describe('unreadable input', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    /** Fails a call that loops: a day arithmetic budget and a wall-clock limit. */
+    function bounded<T>(run: () => T): T {
+        const real = Date.prototype.setUTCFullYear;
+        let calls = 0;
+        const began = performance.now();
+        vi.spyOn(Date.prototype, 'setUTCFullYear').mockImplementation(function (
+            this: Date,
+            ...args: Parameters<Date['setUTCFullYear']>
+        ) {
+            calls += 1;
+            if (calls > 200_000 || performance.now() - began > 4000) {
+                throw new Error('the helper does not return');
+            }
+            return real.apply(this, args);
+        });
+        try {
+            return run();
+        } finally {
+            vi.restoreAllMocks();
+        }
+    }
+
+    const DAY = /^\d{4}-\d{2}-\d{2}$/;
+    const dates: unknown[] = [
+        '',
+        'garbage',
+        '09.12.2026',
+        '2026-13-45',
+        '2026-02-30',
+        '0000-00-00',
+        '2026-12-09T10:00:00Z',
+        Number.NaN,
+        undefined,
+        null,
+        20261209,
+        '+275760-09-13',
+    ];
+    const weekStarts: unknown[] = [Number.NaN, -1, 7, 1.5, Infinity, '1', undefined, null];
+    const zones: (string | undefined)[] = ['Mars/Olympus', '', UTC, undefined];
+
+    it('reads a date-time as its day and anything else as no day', () => {
+        expect(calendarDate('2026-12-09')).toBe('2026-12-09');
+        expect(calendarDate('2026-12-09T10:00:00Z')).toBe('2026-12-09');
+        for (const bad of ['garbage', '09.12.2026', '2026-13-45', '2026-02-30', '', 7, null]) {
+            expect(calendarDate(bad)).toBeNull();
+        }
+    });
+
+    it('returns from every helper, with whole weeks of real days, whatever it is given', () => {
+        for (const date of dates) {
+            for (const weekStart of weekStarts) {
+                for (const zone of zones) {
+                    const d = date as string;
+                    const w = weekStart as number;
+                    bounded(() => {
+                        for (const view of ['month', 'week', 'agenda'] as const) {
+                            const { start, end } = calendarRange(view, d, w);
+                            expect(start).toMatch(DAY);
+                            expect(end).toMatch(DAY);
+                            expect(calendarStep(view, d, 1)).toMatch(DAY);
+                            expect(calendarText('en-GB', zone).title(view, d, w)).not.toMatch(
+                                /NaN|Invalid/,
+                            );
+                        }
+                        const weeks = calendarMonth(d, w, [ev('a', d as string)], zone);
+                        expect(weeks.length).toBeGreaterThanOrEqual(4);
+                        expect(weeks.length).toBeLessThanOrEqual(6);
+                        for (const day of weeks.flatMap((wk) => wk.days)) {
+                            expect(day.day).toMatch(DAY);
+                        }
+                        expect(calendarWeek(d, w, [], zone).days.every((x) => DAY.test(x))).toBe(
+                            true,
+                        );
+                        calendarAgenda(d, w, [], zone);
+                    });
+                }
+            }
+        }
+    });
+
+    it('reads a week start that is not a whole day of the week as Monday', () => {
+        for (const bad of [Number.NaN, -1, 7, 1.5, Infinity]) {
+            expect(calendarRange('week', '2026-12-09', bad).start).toBe('2026-12-07');
+        }
+    });
+
+    it('reads an unknown zone as the runtime zone', () => {
+        const at = '2026-12-09T23:30:00Z';
+        expect(zonedDay(at, 'Mars/Olympus')).toBe(zonedDay(at));
+        expect(calendarText('en-GB', 'Mars/Olympus').time(at)).toBe(calendarText('en-GB').time(at));
     });
 });
 
@@ -360,6 +542,42 @@ describe('the calendar text', () => {
         expect(calendarEventTime({ id: 4, start: '2026-12-09T08:00:00Z' }, text, 'All day')).toBe(
             '09:00',
         );
+    });
+
+    it('puts the days of a multi-day event in its name, and says a later piece continues', () => {
+        const words = { span: '{start} to {end}', continued: 'continued' };
+        const bench = { id: 5, title: 'Bench 2 out', start: '2026-12-09', end: '2026-12-12' };
+        expect(calendarEventName(bench, text, 'All day', words)).toBe(
+            'All day, Bench 2 out, 9 December to 12 December',
+        );
+        expect(calendarEventName(bench, text, 'All day', { ...words, day: '2026-12-10' })).toBe(
+            'All day, Bench 2 out, 9 December to 12 December, continued',
+        );
+        // A timed event across midnight is named with its real start and end.
+        const night = {
+            id: 6,
+            title: 'Night',
+            start: '2026-12-09T22:30:00Z',
+            end: '2026-12-09T23:15:00Z',
+        };
+        expect(calendarEventName(night, text, 'All day', words)).toBe('23:30–00:15, Night');
+        expect(calendarEventName(night, text, 'All day', { ...words, day: '2026-12-10' })).toBe(
+            '23:30–00:15, Night, continued',
+        );
+    });
+
+    it('writes the Gregorian grid in the locale, its digits in headings and day numbers alike', () => {
+        for (const locale of ['fa-IR', 'ar-SA', 'th-TH']) {
+            const local = calendarText(locale, UTC);
+            const digits = new Intl.NumberFormat(locale, { useGrouping: false });
+            const title = local.title('month', '2026-12-09', 1);
+            expect(title).toContain(digits.format(2026));
+            expect(local.dayNumber('2026-12-09')).toBe(digits.format(9));
+            expect(local.number(50)).toBe(digits.format(50));
+            const week = local.title('week', '2026-12-09', 1);
+            expect(week).toContain(digits.format(7));
+            expect(week).toContain(digits.format(13));
+        }
     });
 
     it('takes the given language when Intl accepts it, else the runtime default', () => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Badge, Card, FormField } from '@noix-dev/brix-react';
-import { CalendarView } from '@noix-dev/brix-react/calendar-view';
+import { Badge, FormField } from '@noix-dev/brix-react';
+import { CalendarView, type CalendarViewName } from '@noix-dev/brix-react/calendar-view';
 import { DatePicker } from '@noix-dev/brix-react/date-picker';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -11,7 +11,13 @@ const zone = 'Europe/Berlin';
 export function CalendarViewView() {
     const [monthDate, setMonthDate] = useState('2026-12-09');
     const [weekDate, setWeekDate] = useState('2026-12-09');
+    const [weekView, setWeekView] = useState<CalendarViewName>('week');
     const [agendaDate, setAgendaDate] = useState('2026-12-09');
+    const [agendaView, setAgendaView] = useState<CalendarViewName>('agenda');
+    const [emptyDate, setEmptyDate] = useState('2026-12-30');
+    const [emptyView, setEmptyView] = useState<CalendarViewName>('agenda');
+    const [sundayDate, setSundayDate] = useState('2026-12-09');
+    const [sundayView, setSundayView] = useState<CalendarViewName>('month');
     const [jumpDate, setJumpDate] = useState('2026-12-09');
     const [opened, setOpened] = useState('none yet');
 
@@ -30,19 +36,17 @@ export function CalendarViewView() {
                       drawn as a piece per day so each day holds its own copy. The arrow keys walk
                       the days, Tab walks the active day's events."
                     >
-                        <Card className="p-4">
-                            <CalendarView
-                                date={monthDate}
-                                onDateChange={setMonthDate}
-                                events={benchCalendar}
-                                now={benchNow}
-                                timeZone={zone}
-                                locale="en-GB"
-                                weekNumbers
-                                data-testid="calendar-month"
-                                onEventOpen={(event) => setOpened(event.title)}
-                            />
-                        </Card>
+                        <CalendarView
+                            date={monthDate}
+                            onDateChange={setMonthDate}
+                            events={benchCalendar}
+                            now={benchNow}
+                            timeZone={zone}
+                            locale="en-GB"
+                            weekNumbers
+                            data-testid="calendar-month"
+                            onEventOpen={(event) => setOpened(event.title)}
+                        />
                         <p className="text-muted-foreground mt-2 text-sm">Last opened: {opened}</p>
                     </DemoBlock>
                     <DemoBlock
@@ -50,40 +54,38 @@ export function CalendarViewView() {
                         note="The hours from 7 to 19; overlapping jobs sit side by side and the now line
                       marks 10:40. All-day bookings are bars above the hours."
                     >
-                        <Card className="p-4">
-                            <CalendarView
-                                date={weekDate}
-                                onDateChange={setWeekDate}
-                                view="week"
-                                events={benchCalendar}
-                                now={benchNow}
-                                timeZone={zone}
-                                locale="en-GB"
-                                hours={[7, 19]}
-                            />
-                        </Card>
+                        <CalendarView
+                            date={weekDate}
+                            onDateChange={setWeekDate}
+                            view={weekView}
+                            onViewChange={setWeekView}
+                            events={benchCalendar}
+                            now={benchNow}
+                            timeZone={zone}
+                            locale="en-GB"
+                            hours={[7, 19]}
+                        />
                     </DemoBlock>
                     <DemoBlock
                         title="Agenda with status badges"
                         note="No grid: a heading per day that has events and a list of buttons, each with
                       the caller's status at its end."
                     >
-                        <Card className="p-4">
-                            <CalendarView
-                                date={agendaDate}
-                                onDateChange={setAgendaDate}
-                                view="agenda"
-                                events={benchCalendar}
-                                now={benchNow}
-                                timeZone={zone}
-                                locale="en-GB"
-                                eventStatus={({ event }) =>
-                                    event.status ? (
-                                        <Badge tone={event.tone ?? 'neutral'}>{event.status}</Badge>
-                                    ) : null
-                                }
-                            />
-                        </Card>
+                        <CalendarView
+                            date={agendaDate}
+                            onDateChange={setAgendaDate}
+                            view={agendaView}
+                            onViewChange={setAgendaView}
+                            events={benchCalendar}
+                            now={benchNow}
+                            timeZone={zone}
+                            locale="en-GB"
+                            eventStatus={({ event }) =>
+                                event.status ? (
+                                    <Badge tone={event.tone ?? 'neutral'}>{event.status}</Badge>
+                                ) : null
+                            }
+                        />
                     </DemoBlock>
                 </>
             }
@@ -93,32 +95,33 @@ export function CalendarViewView() {
                         title="An empty week"
                         note="The agenda of a week with nothing booked says so, with the range in words."
                     >
-                        <Card className="p-4">
-                            <CalendarView
-                                view="agenda"
-                                date="2026-12-30"
-                                events={[]}
-                                now={benchNow}
-                                timeZone={zone}
-                                locale="en-GB"
-                            />
-                        </Card>
+                        <CalendarView
+                            view={emptyView}
+                            onViewChange={setEmptyView}
+                            date={emptyDate}
+                            onDateChange={setEmptyDate}
+                            events={[]}
+                            now={benchNow}
+                            timeZone={zone}
+                            locale="en-GB"
+                        />
                     </DemoBlock>
                     <DemoBlock
                         title="Sunday first"
                         note='`weekStart="sun"` moves the first column; without it the week starts where
-                      the language starts it.'
+                      the date fields start it, on Monday.'
                     >
-                        <Card className="p-4">
-                            <CalendarView
-                                date="2026-12-09"
-                                events={benchCalendar}
-                                now={benchNow}
-                                timeZone={zone}
-                                locale="en-GB"
-                                weekStart="sun"
-                            />
-                        </Card>
+                        <CalendarView
+                            date={sundayDate}
+                            onDateChange={setSundayDate}
+                            view={sundayView}
+                            onViewChange={setSundayView}
+                            events={benchCalendar}
+                            now={benchNow}
+                            timeZone={zone}
+                            locale="en-GB"
+                            weekStart="sun"
+                        />
                     </DemoBlock>
                 </>
             }
@@ -139,16 +142,14 @@ export function CalendarViewView() {
                                 />
                             )}
                         </FormField>
-                        <Card className="p-4">
-                            <CalendarView
-                                date={jumpDate}
-                                onDateChange={setJumpDate}
-                                events={benchCalendar}
-                                now={benchNow}
-                                timeZone={zone}
-                                locale="en-GB"
-                            />
-                        </Card>
+                        <CalendarView
+                            date={jumpDate}
+                            onDateChange={setJumpDate}
+                            events={benchCalendar}
+                            now={benchNow}
+                            timeZone={zone}
+                            locale="en-GB"
+                        />
                     </div>
                 </DemoBlock>
             }
