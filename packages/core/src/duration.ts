@@ -32,6 +32,8 @@ function toMinutes(whole: string, fraction: string | undefined, unit: number): n
     const scaled = BigInt(whole) * scale + BigInt(digits || '0');
     // round(scaled * unit / scale), half up.
     const minutes = (scaled * BigInt(unit) * 2n + scale) / (2n * scale);
+    // A typed duration that is not zero never becomes zero without a word: it is refused.
+    if (minutes === 0n && scaled > 0n) return null;
     return minutes <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(minutes) : null;
 }
 
@@ -50,7 +52,8 @@ function reading(minutes: number | null): DurationReading {
  * - a number with `m` or `min`: `90m`, `90 min`.
  * - hours and minutes: `1h 30m`, `1 h 30 min`, `1h 30`, the minutes from 0 to 59.
  *
- * Fractions of a minute round to the nearest minute, a half up (`0,01` hours is 1 minute). Empty
+ * Fractions of a minute round to the nearest minute, a half up (`0,01` hours is 1 minute),
+ * but a duration that is not zero and would round to zero (`0,005` hours) is `unreadable`. Empty
  * or blank text is `empty`, never 0. A negative, a minute past 59, two separators (`1,5,0`), a
  * number of more than twelve digits, a value past `Number.MAX_SAFE_INTEGER` minutes and every
  * other text is `unreadable`.

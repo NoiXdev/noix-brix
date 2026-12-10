@@ -1,5 +1,6 @@
 import { compile } from 'tailwindcss';
 import { describe, expect, it } from 'vitest';
+import { FIELD_BOX as DURATION_FIELD_BOX } from '../duration-field/fieldBoxClasses';
 import { FIELD_BOX as MONEY_FIELD_BOX } from './fieldBoxClasses';
 
 /*
@@ -190,7 +191,10 @@ async function compiled(classes: string[]): Promise<Rule[]> {
     return rules(compiler.build(classes.flatMap((c) => c.split(/\s+/)).filter(Boolean)));
 }
 
-const BOXES: [string, string][] = [['money-field', MONEY_FIELD_BOX]];
+const BOXES: [string, string][] = [
+    ['duration-field', DURATION_FIELD_BOX],
+    ['money-field', MONEY_FIELD_BOX],
+];
 
 /** The box, with focus inside it as an attribute, on a light or a dark page. */
 function scene(box: string, state: { invalid?: boolean; focused?: boolean; dark?: boolean }) {

@@ -1,5 +1,5 @@
 import { formatDuration, formatLabel, parseDuration } from '@noix-dev/brix-core';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ComponentPropsWithRef, FocusEvent, KeyboardEvent } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -10,7 +10,7 @@ export type DurationFieldProps = Omit<
     ComponentPropsWithRef<'input'>,
     'value' | 'defaultValue' | 'type' | 'min' | 'max' | 'step'
 > & {
-    /** The duration in whole minutes, `null` when empty. Give it and the caller owns it. */
+    /** The duration in whole minutes from 0, `null` when empty. Give it and the caller owns it. */
     value?: number | null;
     /** The minutes the field starts with while it keeps its own. */
     defaultValue?: number | null;
@@ -26,8 +26,12 @@ export type DurationFieldProps = Omit<
     step?: number;
 };
 
+const holdable = (value: number | null | undefined): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 const written = (value: number | null | undefined) =>
-    value === null || value === undefined ? '' : formatDuration(value);
+    holdable(value) ? formatDuration(value) : '';
+/** What the hidden input posts: the minutes as a decimal string, else nothing. */
+const posted = (value: number | null | undefined) => (holdable(value) ? String(value) : '');
 
 /**
  * A text field for a duration in hours and minutes. Its value is whole minutes, or `null` while
@@ -45,7 +49,22 @@ const written = (value: number | null | undefined) =>
  * under the box, joined to the description, until the next edit. Text it cannot read, and a
  * reading past `max` or under `min`, is a refusal: the text stays as typed, the value does not
  * change, the box draws the invalid edge and `onRefusalChange` carries the message, then `null` on
- * the next keystroke. The field never draws the message: hand it to a `FormField`'s `error`.
+ * the next keystroke, on a new value from the parent (which is shown) and on unmount. The field
+ * never draws the message: hand it to a `FormField`'s `error`. While it refuses, the input
+ * carries the message as its custom validity, so a native submit is blocked. `name` posts the
+ * whole minutes through a hidden input (`90`, or the empty string), never the text; the visible
+ * input carries no `name`.
+ *
+ * Both lines reach assistive technology through one polite live region per field, there from the
+ * first render: the rounding is said when a commit makes it, and the reading while typing is said
+ * once the typing pauses for 700 ms, never per keystroke.
+ *
+ * Only an edit writes: a blur or an Enter after the text was typed in reads it, while tabbing
+ * through, or a blur of a read-only field, writes, rounds and refuses nothing. A new value from
+ * the parent is shown at once while the text is not typed in; while it is, the typed text wins
+ * and is read on blur. A value that is not a whole number of minutes from 0 (`90.5`, `-5`) is
+ * drawn as an empty field with a development warning naming the prop; the field never throws
+ * while it renders.
  *
  * A text input with `inputMode="text"`, not `type="number"` (which takes no letters) and no
  * `spinbutton`. `className` and `style` land on the root; every other prop (`id`, `aria-*`,
@@ -61,6 +80,8 @@ export function DurationField({
     max,
     step,
     disabled,
+    readOnly,
+    name,
     className,
     style,
     onChange,
@@ -80,37 +101,99 @@ export function DurationField({
     });
     const [text, setText] = useState(() => written(current));
     const [focused, setFocused] = useState(false);
+    // Whether the text was typed in since it was last written; only then does a blur read it.
+    const [dirty, setDirty] = useState(false);
     const [refusal, setRefusal] = useState<string | null>(null);
     const [rounded, setRounded] = useState<string | null>(null);
+    // What the live region says: a rounding on commit, or the reading after a pause in typing.
+    const [announcement, setAnnouncement] = useState('');
+    const boxRef = useRef<HTMLDivElement>(null);
+    const hiddenRef = useRef<HTMLInputElement>(null);
+    const pause = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-    // A value that changes shows while the field is not being typed in, as the Vue field's watch
-    // does: a parent that does not take a written value leaves the written text standing. State
-    // derived from a prop, set during render.
+    // A new value from the parent shows while the text is not typed in, and clears a refusal:
+    // the field wrote nothing while it refused. State derived from a prop, set during render;
+    // the refusal's `null` is said in the effect below, never in render.
     const [seen, setSeen] = useState(current);
+    const [cleared, setCleared] = useState(0);
     if (!Object.is(seen, current)) {
         setSeen(current);
-        if (!focused) setText(written(current));
+        if (refusal) {
+            setRefusal(null);
+            setDirty(false);
+            setText(written(current));
+            setCleared((count) => count + 1);
+        } else if (!dirty) {
+            setText(written(current));
+        }
     }
 
-    // Read and written in handlers only, so the callback runs once per change, never in render.
+    // Read and written in handlers and effects only, so a callback runs once per change.
     const said = useRef<string | null>(null);
+    const latest = useRef(onRefusalChange);
+    useEffect(() => {
+        latest.current = onRefusalChange;
+    });
     function refuse(message: string | null): void {
+        // Set at once, not after a render: the submit an Enter starts reads it in the same task.
+        boxRef.current?.querySelector('input')?.setCustomValidity(message ?? '');
         if (said.current === message) return;
         said.current = message;
         setRefusal(message);
-        onRefusalChange?.(message);
+        latest.current?.(message);
     }
+    useEffect(() => {
+        if (cleared === 0 || !said.current) return;
+        said.current = null;
+        boxRef.current?.querySelector('input')?.setCustomValidity('');
+        latest.current?.(null);
+    }, [cleared]);
+    useEffect(
+        () => () => {
+            clearTimeout(pause.current);
+            if (said.current) latest.current?.(null);
+        },
+        [],
+    );
+
+    const warned = useRef(false);
+    useEffect(() => {
+        if (warned.current || current === null || current === undefined || holdable(current))
+            return;
+        if (process.env.NODE_ENV === 'production') return;
+        warned.current = true;
+        console.warn(
+            `Warning: a \`DurationField\`'s \`value\` is ${current}, not a whole number of minutes ` +
+                'from 0; the field shows it empty.',
+        );
+    }, [current]);
 
     function setValue(next: number | null): void {
         if (current === next) return;
+        // Written into the hidden input at once, so a submit in the same task posts it.
+        if (hiddenRef.current) hiddenRef.current.value = posted(next);
         setCurrent(next);
     }
 
-    /** Reads the text and writes it, or refuses it; on blur and on Enter. */
+    /** The reading while it differs from the text, as the unit beside the text says it. */
+    function readingOf(value: string): string | null {
+        const reading = parseDuration(value);
+        if (reading.kind !== 'minutes') return null;
+        const form = formatDuration(reading.minutes);
+        return form === value.trim()
+            ? null
+            : formatLabel(labels.durationFieldReading, { duration: form });
+    }
+
+    /** Reads the typed text and writes it, or refuses it; on blur and on Enter after an edit. */
     function commit(): void {
+        if (!dirty || readOnly) return;
+        clearTimeout(pause.current);
+        setAnnouncement('');
         const typed = text.trim();
         const reading = parseDuration(typed);
         if (reading.kind === 'empty') {
+            setDirty(false);
             setText('');
             refuse(null);
             setValue(null);
@@ -130,20 +213,27 @@ export function DurationField({
             refuse(formatLabel(labels.durationFieldAtLeast, { min: formatDuration(min) }));
             return;
         }
+        setDirty(false);
         refuse(null);
-        setRounded(
+        const line =
             next === reading.minutes
                 ? null
-                : formatLabel(labels.durationFieldRounded, { step: by, typed }),
-        );
+                : formatLabel(labels.durationFieldRounded, { step: by, typed });
+        setRounded(line);
+        setAnnouncement(line ?? '');
         setText(formatDuration(next));
         setValue(next);
     }
 
     const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
         onChange?.(event);
-        setText(event.target.value);
+        const typed = event.target.value;
+        setText(typed);
+        setDirty(true);
         setRounded(null);
+        setAnnouncement('');
+        clearTimeout(pause.current);
+        pause.current = setTimeout(() => setAnnouncement(readingOf(typed) ?? ''), 700);
         refuse(null);
     };
     const handleFocus = (event: FocusEvent<HTMLInputElement>) => {
@@ -160,16 +250,7 @@ export function DurationField({
         if (event.key === 'Enter') commit();
     };
 
-    let adornment = labels.durationFieldUnitShort;
-    if (focused) {
-        const reading = parseDuration(text);
-        if (reading.kind === 'minutes') {
-            const form = formatDuration(reading.minutes);
-            if (form !== text.trim()) {
-                adornment = formatLabel(labels.durationFieldReading, { duration: form });
-            }
-        }
-    }
+    const adornment = (focused && readingOf(text)) || labels.durationFieldUnitShort;
 
     const given = rest['aria-invalid'];
     const invalid = Boolean(refusal) || given === 'true' || given === true;
@@ -182,6 +263,7 @@ export function DurationField({
     return (
         <div data-slot="duration-field" className={cn('grid gap-1.5', className)} style={style}>
             <div
+                ref={boxRef}
                 data-slot="input"
                 aria-invalid={invalid ? 'true' : undefined}
                 className={FIELD_BOX}
@@ -194,6 +276,7 @@ export function DurationField({
                     autoComplete="off"
                     value={text}
                     disabled={disabled}
+                    readOnly={readOnly}
                     aria-labelledby={labelledBy ? `${labelledBy} ${unitId}` : undefined}
                     aria-describedby={describedBy}
                     aria-invalid={invalid ? 'true' : undefined}
@@ -213,11 +296,23 @@ export function DurationField({
                 <span id={unitId} className="sr-only">
                     {labels.durationFieldUnit}
                 </span>
+                <span role="status" aria-live="polite" className="sr-only">
+                    {announcement}
+                </span>
             </div>
             {rounded ? (
                 <p id={statusId} data-slot="duration-field-status" className={FIELD_STATUS}>
                     {rounded}
                 </p>
+            ) : null}
+            {name !== undefined ? (
+                <input
+                    ref={hiddenRef}
+                    type="hidden"
+                    name={name}
+                    value={posted(current)}
+                    disabled={disabled}
+                />
             ) : null}
         </div>
     );

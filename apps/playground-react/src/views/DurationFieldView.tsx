@@ -18,6 +18,7 @@ export function DurationFieldView() {
     const [roundedRefusal, setRoundedRefusal] = useState<string | null>(null);
 
     const [booked, setBooked] = useState<number | null>(45);
+    const [bookedRefusal, setBookedRefusal] = useState<string | null>(null);
     const [saved, setSaved] = useState('none yet');
 
     return (
@@ -130,7 +131,8 @@ export function DurationFieldView() {
             form={
                 <DemoBlock
                     title="A duration in a form"
-                    note="Enter writes the duration, as a blur does."
+                    note="Enter writes the duration, as a blur does. While the duration is refused, Save is
+                      blocked: the field never posts the duration it showed before."
                 >
                     <form
                         className="grid max-w-xl gap-3"
@@ -139,12 +141,18 @@ export function DurationFieldView() {
                             setSaved(minutes(booked));
                         }}
                     >
-                        <FormField label="Time on the stand" required>
+                        <FormField
+                            label="Time on the stand"
+                            required
+                            error={bookedRefusal ?? undefined}
+                        >
                             {(field) => (
                                 <DurationField
                                     {...field.attrs}
                                     value={booked}
                                     onValueChange={setBooked}
+                                    name="standTime"
+                                    onRefusalChange={setBookedRefusal}
                                 />
                             )}
                         </FormField>

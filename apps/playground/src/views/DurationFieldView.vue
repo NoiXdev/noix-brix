@@ -16,6 +16,7 @@ const rounded = ref<number | null>(null);
 const roundedRefusal = ref<string | null>(null);
 
 const booked = ref<number | null>(45);
+const bookedRefusal = ref<string | null>(null);
 const saved = ref('none yet');
 
 const minutes = (value: number | null) => (value === null ? 'empty' : `${value} minutes`);
@@ -120,11 +121,22 @@ const minutes = (value: number | null) => (value === null ? 'empty' : `${value} 
         <template #form>
             <DemoBlock
                 title="A duration in a form"
-                note="Enter writes the duration, as a blur does."
+                note="Enter writes the duration, as a blur does. While the duration is refused, Save is
+                      blocked: the field never posts the duration it showed before."
             >
                 <form class="grid max-w-xl gap-3" @submit.prevent="saved = minutes(booked)">
-                    <FormField v-slot="{ attrs }" label="Time on the stand" required>
-                        <DurationField v-bind="attrs" v-model="booked" />
+                    <FormField
+                        v-slot="{ attrs }"
+                        label="Time on the stand"
+                        required
+                        :error="bookedRefusal ?? undefined"
+                    >
+                        <DurationField
+                            v-bind="attrs"
+                            v-model="booked"
+                            name="standTime"
+                            @refusal-change="bookedRefusal = $event"
+                        />
                     </FormField>
                     <div class="flex items-center gap-2">
                         <Button type="submit">Save</Button>

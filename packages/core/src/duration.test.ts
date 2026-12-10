@@ -53,11 +53,18 @@ describe('parseDuration', () => {
 
     it('rounds a fraction of a minute to the nearest, a half up', () => {
         expect(parseDuration('0,01')).toEqual(minutes(1)); // 0.6 minutes
-        expect(parseDuration('0,005')).toEqual(minutes(0)); // 0.3 minutes
         expect(parseDuration('1,5m')).toEqual(minutes(2)); // a half rounds up
         expect(parseDuration('1,49m')).toEqual(minutes(1));
         // Exact decimal arithmetic: no float drift at a half.
         expect(parseDuration('0,175')).toEqual(minutes(11)); // 10.5 minutes
+    });
+
+    it('refuses a duration that is not zero but rounds to zero', () => {
+        expect(parseDuration('0,005')).toEqual(unreadable); // 0.3 minutes
+        expect(parseDuration('0,0083')).toEqual(unreadable);
+        expect(parseDuration('0.4m')).toEqual(unreadable);
+        expect(parseDuration('0,00')).toEqual(minutes(0));
+        expect(parseDuration('0m')).toEqual(minutes(0));
     });
 
     it('ignores surrounding space', () => {

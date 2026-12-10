@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as barrel from '../../index';
 import { UiLabelsProvider } from '../../labels';
 import { FormField } from '../form-field';
@@ -25,8 +25,20 @@ function mountField(props: Partial<DurationFieldProps> = {}) {
             />
         </StrictMode>,
     );
-    const input = view.container.querySelector('input') as HTMLInputElement;
-    return { view, heard, input };
+    const input = view.container.querySelector('input:not([type="hidden"])') as HTMLInputElement;
+    /** Renders the field again with other props, as a parent's new value. */
+    const rerender = (next: Partial<DurationFieldProps>) =>
+        view.rerender(
+            <StrictMode>
+                <DurationField
+                    onValueChange={(value) => heard.values.push(value)}
+                    onRefusalChange={(message) => heard.refusals.push(message)}
+                    {...props}
+                    {...next}
+                />
+            </StrictMode>,
+        );
+    return { view, heard, input, rerender };
 }
 
 function type(input: HTMLInputElement, text: string) {
@@ -240,7 +252,10 @@ describe('DurationField', () => {
         expect(root.className).toContain('max-w-40');
         expect(root.style.margin).toBe('1px');
         expect(input.id).toBe('labour');
-        expect(input.name).toBe('labour');
+        expect(input.name).toBe('');
+        expect(
+            (view.container.querySelector('input[type="hidden"]') as HTMLInputElement).name,
+        ).toBe('labour');
         expect(input.className).not.toContain('max-w-40');
     });
 
@@ -285,5 +300,145 @@ describe('DurationField', () => {
         expect(box(view.container).className).toContain('tabular-nums');
         expect(box(view.container).className).toContain('focus-within:ring-2');
         expect(input.className).toContain('text-end');
+    });
+
+    it('never commits on a blur or an Enter with nothing typed', () => {
+        const { view, input, heard, rerender } = mountField({ value: 38, step: 15, max: 30 });
+        act(() => {
+            fireEvent.focus(input);
+            fireEvent.keyDown(input, { key: 'Enter' });
+            fireEvent.blur(input);
+        });
+        expect(heard.values).toEqual([]);
+        expect(heard.refusals).toEqual([]);
+        expect(input.value).toBe('0:38');
+        expect(status(view.container)).toBeNull();
+        expect(input.getAttribute('aria-invalid')).toBeNull();
+        rerender({ readOnly: true });
+        act(() => {
+            fireEvent.focus(input);
+            fireEvent.blur(input);
+        });
+        expect(heard.values).toEqual([]);
+    });
+
+    it('shows a new value from the parent while focused and not typed in', () => {
+        const { input, heard, rerender } = mountField({ value: 30 });
+        act(() => {
+            fireEvent.focus(input);
+        });
+        rerender({ value: 75 });
+        expect(input.value).toBe('1:15');
+        blur(input);
+        expect(heard.values).toEqual([]);
+    });
+
+    it('keeps typed text over a new value from the parent until blur, and writes it', () => {
+        const { input, heard, rerender } = mountField({ value: 30 });
+        type(input, '2');
+        rerender({ value: 75 });
+        expect(input.value).toBe('2');
+        blur(input);
+        expect(heard.values).toEqual([120]);
+    });
+
+    it('clears a refusal when the parent gives a new value, and on unmount', () => {
+        const { view, input, heard, rerender } = mountField({ value: 30 });
+        type(input, 'soon');
+        blur(input);
+        expect(heard.refusals).toHaveLength(1);
+        rerender({ value: 120 });
+        expect(input.value).toBe('2:00');
+        expect(input.getAttribute('aria-invalid')).toBeNull();
+        expect(box(view.container).getAttribute('aria-invalid')).toBeNull();
+        expect(heard.refusals).toHaveLength(2);
+        expect(heard.refusals.at(-1)).toBeNull();
+        type(input, 'soon');
+        blur(input);
+        view.unmount();
+        expect(heard.refusals).toHaveLength(4);
+        expect(heard.refusals.at(-1)).toBeNull();
+    });
+
+    it('posts the minutes and blocks a submit while it refuses', () => {
+        const submitted: (string | null)[] = [];
+        function Host() {
+            const [value, setValue] = useState<number | null>(90);
+            return (
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        submitted.push(new FormData(event.currentTarget).get('labour') as string);
+                    }}
+                >
+                    <DurationField name="labour" value={value} onValueChange={setValue} />
+                </form>
+            );
+        }
+        const { container } = render(<Host />);
+        const form = container.querySelector('form')!;
+        const input = container.querySelector('input:not([type="hidden"])') as HTMLInputElement;
+        act(() => form.requestSubmit());
+        expect(submitted).toEqual(['90']);
+        type(input, 'soon');
+        act(() => {
+            fireEvent.keyDown(input, { key: 'Enter' });
+        });
+        expect(input.validity.valid).toBe(false);
+        expect(form.checkValidity()).toBe(false);
+        act(() => form.requestSubmit());
+        expect(submitted).toEqual(['90']);
+        type(input, '1:45');
+        act(() => {
+            fireEvent.keyDown(input, { key: 'Enter' });
+        });
+        expect(input.validity.valid).toBe(true);
+        act(() => form.requestSubmit());
+        expect(submitted).toEqual(['90', '105']);
+        type(input, '');
+        blur(input);
+        act(() => form.requestSubmit());
+        expect(submitted.at(-1)).toBe('');
+    });
+
+    it('draws an unusable value as empty and warns, never throws', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            for (const value of [90.5, -5]) {
+                expect(mountField({ value }).input.value).toBe('');
+                cleanup();
+            }
+            expect(warn.mock.calls.flat().join(' ')).toContain('value');
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
+    it('says a rounding and a reading through one live region', () => {
+        vi.useFakeTimers();
+        try {
+            const { view, input } = mountField({ step: 15 });
+            const regions = view.container.querySelectorAll('[role="status"]');
+            expect(regions).toHaveLength(1);
+            const region = regions[0]!;
+            expect(region.getAttribute('aria-live')).toBe('polite');
+            expect(region.textContent).toBe('');
+            type(input, '1,5');
+            expect(region.textContent).toBe('');
+            act(() => {
+                vi.advanceTimersByTime(800);
+            });
+            expect(region.textContent).toBe('= 1:30 h');
+            type(input, '0:38');
+            expect(region.textContent).toBe('');
+            blur(input);
+            expect(region.textContent).toBe('Rounded up to the next 15 minutes (typed 0:38).');
+            act(() => {
+                vi.advanceTimersByTime(800);
+            });
+            expect(region.textContent).toBe('Rounded up to the next 15 minutes (typed 0:38).');
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

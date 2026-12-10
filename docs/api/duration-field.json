@@ -25,7 +25,7 @@
             "type": "number | null",
             "required": false,
             "default": "undefined",
-            "description": "The duration in whole minutes, `null` when empty. Leave it out and the field keeps its own.",
+            "description": "The duration in whole minutes from 0, `null` when empty. Leave it out and the field keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -114,7 +114,7 @@
             "type": "number | null",
             "required": false,
             "default": null,
-            "description": "The duration in whole minutes, `null` when empty. Give it and the caller owns it.",
+            "description": "The duration in whole minutes from 0, `null` when empty. Give it and the caller owns it.",
             "kind": "prop",
             "source": "brix"
           },

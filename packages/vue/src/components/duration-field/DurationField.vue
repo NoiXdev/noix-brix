@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { formatDuration, formatLabel, parseDuration } from '@noix-dev/brix-core';
-import { computed, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    ref,
+    useAttrs,
+    useId,
+    watch,
+    watchEffect,
+    type HTMLAttributes,
+} from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
@@ -25,7 +34,22 @@ defineOptions({ inheritAttrs: false });
  * under the box, joined to the description, until the next edit. Text it cannot read, and a
  * reading past `max` or under `min`, is a refusal: the text stays as typed, the value does not
  * change, the box draws the invalid edge and `refusal-change` carries the message, then `null` on
- * the next keystroke. The field never draws the message: hand it to a `FormField`'s `error`.
+ * the next keystroke, on a new value from the parent (which is shown) and on unmount. The field
+ * never draws the message: hand it to a `FormField`'s `error`. While it refuses, the input
+ * carries the message as its custom validity, so a native submit is blocked. `name` posts the
+ * whole minutes through a hidden input (`90`, or the empty string), never the text; the visible
+ * input carries no `name`.
+ *
+ * Both lines reach assistive technology through one polite live region per field, there from the
+ * first render: the rounding is said when a commit makes it, and the reading while typing is said
+ * once the typing pauses for 700 ms, never per keystroke.
+ *
+ * Only an edit writes: a blur or an Enter after the text was typed in reads it, while tabbing
+ * through, or a blur of a read-only field, writes, rounds and refuses nothing. A new value from
+ * the parent is shown at once while the text is not typed in; while it is, the typed text wins
+ * and is read on blur. A value that is not a whole number of minutes from 0 (`90.5`, `-5`) is
+ * drawn as an empty field with a development warning naming the prop; the field never throws
+ * while it renders.
  *
  * A text input with `inputmode="text"`, not `type="number"` (which takes no letters) and no
  * `spinbutton`. `class` and `style` land on the root; every other attribute (`id`, `aria-*`,
@@ -33,7 +57,10 @@ defineOptions({ inheritAttrs: false });
  */
 const props = withDefaults(
     defineProps<{
-        /** The duration in whole minutes, `null` when empty. Leave it out and the field keeps its own. */
+        /**
+         * The duration in whole minutes from 0, `null` when empty. Leave it out and the field
+         * keeps its own.
+         */
         modelValue?: number | null;
         /** The shortest duration taken, in minutes; a shorter one is refused. */
         min?: number;
@@ -70,31 +97,80 @@ const unitId = useId();
 const statusId = useId();
 
 const model = latchedModel<number | null>(() => props.modelValue, null);
+const holdable = (value: number | null | undefined): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 const written = (value: number | null | undefined) =>
-    value === null || value === undefined ? '' : formatDuration(value);
+    holdable(value) ? formatDuration(value) : '';
 const text = ref(written(model.current.value));
 const focused = ref(false);
+/** Whether the text was typed in since it was last written; only then does a blur read it. */
+const dirty = ref(false);
 const refusal = ref<string | null>(null);
 const rounded = ref<string | null>(null);
+/** What the live region says: a rounding on commit, or the reading after a pause in typing. */
+const announcement = ref('');
+const inputEl = ref<HTMLInputElement | null>(null);
+const hiddenEl = ref<HTMLInputElement | null>(null);
+let pause: ReturnType<typeof setTimeout> | undefined;
+
+let warned = false;
+watchEffect(() => {
+    const value = model.current.value;
+    if (warned || value === null || value === undefined || holdable(value)) return;
+    if (process.env.NODE_ENV === 'production') return;
+    warned = true;
+    console.warn(
+        `Warning: a \`DurationField\`'s \`modelValue\` is ${value}, not a whole number of minutes ` +
+            'from 0; the field shows it empty.',
+    );
+});
 
 watch(
     () => model.current.value,
     (value) => {
-        if (!focused.value) text.value = written(value);
+        // A new value from the parent clears a refusal: the field wrote nothing while it refused.
+        if (refusal.value) {
+            dirty.value = false;
+            refuse(null);
+        } else if (dirty.value) {
+            return;
+        }
+        text.value = written(value);
+        post(value);
     },
 );
 
+onBeforeUnmount(() => {
+    clearTimeout(pause);
+    if (refusal.value) emit('refusal-change', null);
+});
+
 function refuse(message: string | null): void {
+    // Set at once, not after a render: the submit an Enter starts reads it in the same task.
+    inputEl.value?.setCustomValidity(message ?? '');
     if (refusal.value === message) return;
     refusal.value = message;
     emit('refusal-change', message);
 }
 
-/** Reads the text and writes it, or refuses it; on blur and on Enter. */
+/** What the hidden input posts: the minutes as a decimal string, else nothing. */
+const posted = (value: number | null | undefined) => (holdable(value) ? String(value) : '');
+/** Written into the hidden input at once, so a submit in the same task posts the new value. */
+function post(value: number | null | undefined): void {
+    if (hiddenEl.value) hiddenEl.value.value = posted(value);
+}
+
+const readOnly = computed(() => attrs.readonly !== undefined && attrs.readonly !== false);
+
+/** Reads the typed text and writes it, or refuses it; on blur and on Enter after an edit. */
 function commit(): void {
+    if (!dirty.value || readOnly.value) return;
+    clearTimeout(pause);
+    announcement.value = '';
     const typed = text.value.trim();
     const reading = parseDuration(typed);
     if (reading.kind === 'empty') {
+        dirty.value = false;
         text.value = '';
         refuse(null);
         setValue(null);
@@ -114,11 +190,13 @@ function commit(): void {
         refuse(formatLabel(labels.value.durationFieldAtLeast, { min: formatDuration(props.min) }));
         return;
     }
+    dirty.value = false;
     refuse(null);
     rounded.value =
         value === reading.minutes
             ? null
             : formatLabel(labels.value.durationFieldRounded, { step, typed });
+    announcement.value = rounded.value ?? '';
     text.value = formatDuration(value);
     setValue(value);
 }
@@ -126,13 +204,30 @@ function commit(): void {
 function setValue(value: number | null): void {
     if (model.current.value === value) return;
     model.set(value);
+    post(value);
     emit('update:modelValue', value);
+}
+
+/** The reading while it differs from the text, as the unit beside the text says it. */
+function readingOf(value: string): string | null {
+    const reading = parseDuration(value);
+    if (reading.kind !== 'minutes') return null;
+    const form = formatDuration(reading.minutes);
+    return form === value.trim()
+        ? null
+        : formatLabel(labels.value.durationFieldReading, { duration: form });
 }
 
 const own: Record<string, Listener> = {
     onInput(event) {
         text.value = (event.target as HTMLInputElement).value;
+        dirty.value = true;
         rounded.value = null;
+        announcement.value = '';
+        clearTimeout(pause);
+        pause = setTimeout(() => {
+            announcement.value = readingOf(text.value) ?? '';
+        }, 700);
         refuse(null);
     },
     onFocus() {
@@ -148,18 +243,9 @@ const own: Record<string, Listener> = {
 };
 
 /** What the unit beside the text says: the reading while it differs from the text, else the unit. */
-const adornment = computed(() => {
-    if (focused.value) {
-        const reading = parseDuration(text.value);
-        if (reading.kind === 'minutes') {
-            const form = formatDuration(reading.minutes);
-            if (form !== text.value.trim()) {
-                return formatLabel(labels.value.durationFieldReading, { duration: form });
-            }
-        }
-    }
-    return labels.value.durationFieldUnitShort;
-});
+const adornment = computed(
+    () => (focused.value && readingOf(text.value)) || labels.value.durationFieldUnitShort,
+);
 
 const invalid = computed(
     () =>
@@ -170,7 +256,7 @@ const invalid = computed(
 
 const inputAttrs = computed(() => {
     const rest = Object.fromEntries(
-        Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style'),
+        Object.entries(attrs).filter(([key]) => !['class', 'style', 'name'].includes(key)),
     );
     const labelledBy = rest['aria-labelledby'] as string | undefined;
     const describedBy =
@@ -203,6 +289,7 @@ const inputAttrs = computed(() => {
         <div data-slot="input" :aria-invalid="invalid ? 'true' : undefined" :class="FIELD_BOX">
             <input
                 v-bind="inputAttrs"
+                ref="inputEl"
                 data-slot="duration-field-input"
                 type="text"
                 inputmode="text"
@@ -215,9 +302,18 @@ const inputAttrs = computed(() => {
                 adornment
             }}</span>
             <span :id="unitId" class="sr-only">{{ labels.durationFieldUnit }}</span>
+            <span role="status" aria-live="polite" class="sr-only">{{ announcement }}</span>
         </div>
         <p v-if="rounded" :id="statusId" data-slot="duration-field-status" :class="FIELD_STATUS">
             {{ rounded }}
         </p>
+        <input
+            v-if="attrs.name !== undefined"
+            ref="hiddenEl"
+            type="hidden"
+            :name="attrs.name as string"
+            :value="posted(model.current.value)"
+            :disabled="props.disabled || inputAttrs.disabled ? true : undefined"
+        />
     </div>
 </template>
