@@ -186,17 +186,18 @@ describe('the frame sidebar page', () => {
         act(() => {
             fireEvent.click(option('Content width', 'reader'));
         });
-        expect(box()).toBeNull();
+        // One box that follows the root in CSS: a flip changes the root, not the frame.
+        const first = box()!;
+        expect(first.className).toContain('in-data-[brix-content-width=boxed]:max-w-[1152px]');
         act(() => {
             fireEvent.click(option("Reader's width", 'boxed'));
         });
         expect(document.documentElement.dataset.brixContentWidth).toBe('boxed');
-        expect(box()!.className).toContain('max-w-[1152px]');
         act(() => {
             fireEvent.click(option("Reader's width", 'full'));
         });
         expect(document.documentElement.hasAttribute('data-brix-content-width')).toBe(false);
-        expect(box()).toBeNull();
+        expect(box()).toBe(first);
         localStorage.clear();
     });
 });

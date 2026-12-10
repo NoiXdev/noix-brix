@@ -1,5 +1,4 @@
-import { readContentWidth, subscribeAppearance } from '@noix-dev/brix-core';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps, CSSProperties, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
 import { useComposedRef } from '../../lib/Slot';
@@ -116,16 +115,19 @@ export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
  * moving between `full` and a box remounts the content (its state with it); between the two
  * boxes it stays mounted.
  *
- * Without `contentWidth` the frame follows the reader's preference, core's content-width axis:
- * `boxed` while the document root carries `data-brix-content-width="boxed"`
- * (`applyContentWidth`), `full` otherwise, which is the frame as it was before the axis existed.
- * It hears a change through `subscribeAppearance`, so an attribute written onto the root by hand
- * is not followed; a server render reads `full`. With the prop the prop alone decides.
+ * Without `contentWidth` the frame follows the reader's preference, core's content-width axis,
+ * in CSS: it always draws the box, which takes the 1152px cap while the document root carries
+ * `data-brix-content-width="boxed"` (`applyContentWidth`) and the region's width otherwise. So a
+ * flip of the preference changes no element and remounts nothing (a half-filled form keeps its
+ * text and its focus), it holds before the script runs and on the server, and an attribute
+ * written onto the root by hand is followed too. The preference has no `page`: a stored `page`
+ * reads as `full` (`asContentWidth`), and only the prop draws the 1024px box. With the prop the
+ * prop alone decides, as before the axis existed.
  */
 /** Each box's maximum width, as a class: the figure stays readable off the rendered element. */
 const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
-
-const serverContentWidth = () => 'full' as const;
+/** The box a frame without the prop draws: capped only under the reader's `boxed`. */
+const BOX_FOLLOWS = 'mx-auto w-full in-data-[brix-content-width=boxed]:max-w-[1152px]';
 
 export function FrameSidebar({
     bar,
@@ -134,19 +136,13 @@ export function FrameSidebar({
     footer,
     scroll = 'region',
     scrollKey,
-    contentWidth: contentWidthProp,
+    contentWidth,
     contentRef,
     className,
     style,
     ...rest
 }: FrameSidebarProps) {
     const documentScroll = scroll === 'document';
-    const preferred = useSyncExternalStore(
-        subscribeAppearance,
-        readContentWidth,
-        serverContentWidth,
-    );
-    const contentWidth = contentWidthProp ?? preferred;
     const content = useRef<HTMLDivElement | null>(null);
     const [barElement, setBarElement] = useState<HTMLDivElement | null>(null);
     const [barHeight, setBarHeight] = useState<number>();
@@ -225,7 +221,11 @@ export function FrameSidebar({
                         {contentWidth !== 'full' ? (
                             <div
                                 data-slot="frame-content-box"
-                                className={cn('mx-auto w-full', BOX_WIDTHS[contentWidth])}
+                                className={
+                                    contentWidth === undefined
+                                        ? BOX_FOLLOWS
+                                        : cn('mx-auto w-full', BOX_WIDTHS[contentWidth])
+                                }
                             >
                                 {children}
                             </div>

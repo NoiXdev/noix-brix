@@ -1,6 +1,6 @@
 import { applyContentWidth } from '@noix-dev/brix-core';
 import { act, cleanup, render } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, useEffect, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FrameSidebar } from './FrameSidebar';
@@ -316,8 +316,16 @@ describe('FrameSidebar', () => {
             expect(classes(container, BAR)).toEqual(['shrink-0']);
             expect(classes(container, NAV)).toEqual(['grid', 'shrink-0']);
             expect(classes(container, CONTENT)).toContain('overflow-y-auto');
-            expect(container.querySelector('[data-slot="frame-content-box"]')).toBeNull();
-            expect(el(container, CONTENT).firstElementChild?.tagName).toBe('P');
+            // Without the prop the content sits in the box that follows the reader's preference,
+            // which draws the region's width until the root says `boxed` (the fix wave's ruling:
+            // a flip of the preference must remount nothing). `full` given is today's frame.
+            const box = el(container, CONTENT).firstElementChild!;
+            expect(box.getAttribute('data-slot')).toBe('frame-content-box');
+            expect(box.firstElementChild?.tagName).toBe('P');
+            cleanup();
+            const given = render(frame({ contentWidth: 'full' })).container;
+            expect(given.querySelector('[data-slot="frame-content-box"]')).toBeNull();
+            expect(el(given, CONTENT).firstElementChild?.tagName).toBe('P');
         });
 
         it('scrolls the document in document mode', () => {
@@ -427,26 +435,56 @@ describe('FrameSidebar', () => {
             localStorage.clear();
         });
 
-        it("keeps today's frame with no preference", () => {
+        const FOLLOWS = ['mx-auto', 'w-full', 'in-data-[brix-content-width=boxed]:max-w-[1152px]'];
+
+        it('draws one box that follows the preference in CSS, set or not', () => {
             const { container } = render(frame({}));
             expect(document.documentElement.hasAttribute('data-brix-content-width')).toBe(false);
-            expect(container.querySelector(BOX)).toBeNull();
+            expect([...container.querySelector(BOX)!.classList]).toEqual(FOLLOWS);
+            cleanup();
+            applyContentWidth('boxed', 'brix-test.contentWidth');
+            const boxed = render(frame({})).container.querySelector(BOX)!;
+            expect([...boxed.classList]).toEqual(FOLLOWS);
         });
 
-        it('follows the preference without a prop', () => {
-            applyContentWidth('boxed', 'brix-test.contentWidth');
-            const { container } = render(frame({}));
-            expect([...container.querySelector(BOX)!.classList]).toEqual([
-                'mx-auto',
-                'w-full',
-                'max-w-[1152px]',
-            ]);
+        it('remounts nothing when the preference flips', () => {
+            let mounts = 0;
+            function Field() {
+                const [note, setNote] = useState('');
+                useEffect(() => {
+                    mounts++;
+                }, []);
+                return (
+                    <input
+                        aria-label="Note"
+                        value={note}
+                        onChange={(event) => setNote(event.target.value)}
+                    />
+                );
+            }
+            const { container } = render(
+                <FrameSidebar>
+                    <Field />
+                </FrameSidebar>,
+            );
+            const input = container.querySelector('input')!;
+            act(() => {
+                const setter = Object.getOwnPropertyDescriptor(
+                    HTMLInputElement.prototype,
+                    'value',
+                )!;
+                setter.set!.call(input, 'Front brake pads worn');
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            input.focus();
 
-            act(() => applyContentWidth('full', 'brix-test.contentWidth'));
-            expect(container.querySelector(BOX)).toBeNull();
-
-            act(() => applyContentWidth('boxed', 'brix-test.contentWidth'));
-            expect(container.querySelector(BOX)).not.toBeNull();
+            for (const width of ['boxed', 'full', 'boxed'] as const) {
+                act(() => applyContentWidth(width, 'brix-test.contentWidth'));
+            }
+            expect(mounts).toBe(1);
+            expect(container.querySelector('input')).toBe(input);
+            expect(input.value).toBe('Front brake pads worn');
+            expect(document.activeElement).toBe(input);
         });
 
         it('keeps the prop over the preference', () => {

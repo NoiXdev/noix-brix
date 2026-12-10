@@ -86,13 +86,15 @@
  * moving between `full` and a box remounts the content (its state with it); between the two
  * boxes it stays mounted.
  *
- * Without `contentWidth` the frame follows the reader's preference, core's content-width axis:
- * `boxed` while the document root carries `data-brix-content-width="boxed"`
- * (`applyContentWidth`), `full` otherwise, which is the frame as it was before the axis existed.
- * It hears a change through `subscribeAppearance`, so an attribute written onto the root by hand
- * is not followed. With the prop the prop alone decides.
+ * Without `contentWidth` the frame follows the reader's preference, core's content-width axis,
+ * in CSS: it always draws the box, which takes the 1152px cap while the document root carries
+ * `data-brix-content-width="boxed"` (`applyContentWidth`) and the region's width otherwise. So a
+ * flip of the preference changes no element and remounts nothing (a half-filled form keeps its
+ * text and its focus), it holds before the script runs and on the server, and an attribute
+ * written onto the root by hand is followed too. The preference has no `page`: a stored `page`
+ * reads as `full` (`asContentWidth`), and only the prop draws the 1024px box. With the prop the
+ * prop alone decides, as before the axis existed.
  */
-import { readContentWidth, subscribeAppearance, type ContentWidth } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, ref, useSlots, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
@@ -139,13 +141,8 @@ watch(() => props.scrollKey, scrollToTop);
 /** Each box's maximum width, as a class: the figure stays readable off the rendered element. */
 const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
 
-/** The reader's preference, followed while the frame is mounted; read once at setup. */
-const preferred = ref<ContentWidth>(readContentWidth());
-const stopFollowing = subscribeAppearance(() => {
-    preferred.value = readContentWidth();
-});
-onBeforeUnmount(stopFollowing);
-const width = computed(() => props.contentWidth ?? preferred.value);
+/** The box a frame without the prop draws: capped only under the reader's `boxed`. */
+const BOX_FOLLOWS = 'mx-auto w-full in-data-[brix-content-width=boxed]:max-w-[1152px]';
 
 const barHeight = ref<number>();
 let observer: ResizeObserver | undefined;
@@ -216,9 +213,13 @@ defineExpose({ content, scrollToTop });
                 "
             >
                 <div
-                    v-if="width !== 'full'"
+                    v-if="props.contentWidth !== 'full'"
                     data-slot="frame-content-box"
-                    :class="cn('mx-auto w-full', BOX_WIDTHS[width])"
+                    :class="
+                        props.contentWidth === undefined
+                            ? BOX_FOLLOWS
+                            : cn('mx-auto w-full', BOX_WIDTHS[props.contentWidth])
+                    "
                 >
                     <slot />
                 </div>

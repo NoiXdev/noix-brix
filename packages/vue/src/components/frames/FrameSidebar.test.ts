@@ -1,7 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils';
+import { compile } from 'tailwindcss';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyContentWidth } from '@noix-dev/brix-core';
-import { Comment, h, nextTick } from 'vue';
+import { Comment, defineComponent, h, nextTick, onMounted, ref } from 'vue';
 import FrameSidebar from './FrameSidebar.vue';
 
 const ROOT = '[data-slot="frame-sidebar"]';
@@ -239,8 +240,15 @@ describe('FrameSidebar', () => {
             expect(classes(wrapper, BAR)).toEqual(['shrink-0']);
             expect(classes(wrapper, NAV)).toEqual(['grid', 'shrink-0']);
             expect(classes(wrapper, CONTENT)).toContain('overflow-y-auto');
-            expect(wrapper.find('[data-slot="frame-content-box"]').exists()).toBe(false);
-            expect(el(wrapper, CONTENT).firstElementChild?.tagName).toBe('P');
+            // Without the prop the content sits in the box that follows the reader's preference,
+            // which draws the region's width until the root says `boxed` (the fix wave's ruling:
+            // a flip of the preference must remount nothing). `full` given is today's frame.
+            const box = el(wrapper, CONTENT).firstElementChild!;
+            expect(box.getAttribute('data-slot')).toBe('frame-content-box');
+            expect(box.firstElementChild?.tagName).toBe('P');
+            const given = withProps({ contentWidth: 'full' });
+            expect(given.find('[data-slot="frame-content-box"]').exists()).toBe(false);
+            expect(el(given, CONTENT).firstElementChild?.tagName).toBe('P');
         });
 
         it('scrolls the document in document mode', () => {
@@ -341,25 +349,58 @@ describe('FrameSidebar', () => {
             localStorage.clear();
         });
 
-        it("keeps today's frame with no preference", () => {
+        const FOLLOWS = ['mx-auto', 'w-full', 'in-data-[brix-content-width=boxed]:max-w-[1152px]'];
+
+        it('draws one box that follows the preference in CSS, set or not', () => {
             const wrapper = full();
             expect(document.documentElement.hasAttribute('data-brix-content-width')).toBe(false);
-            expect(wrapper.find(BOX).exists()).toBe(false);
-            expect(el(wrapper, CONTENT).firstElementChild?.tagName).toBe('P');
+            expect(wrapper.get(BOX).classes()).toEqual(FOLLOWS);
+            applyContentWidth('boxed', 'brix-test.contentWidth');
+            expect(full().get(BOX).classes()).toEqual(FOLLOWS);
         });
 
-        it('follows the preference without a prop', async () => {
-            applyContentWidth('boxed', 'brix-test.contentWidth');
-            const wrapper = full();
-            expect(wrapper.get(BOX).classes()).toEqual(['mx-auto', 'w-full', 'max-w-[1152px]']);
+        it("caps the box only under an ancestor that carries the reader's boxed", async () => {
+            const compiler = await compile('@tailwind utilities;', { base: '/' });
+            const css = compiler.build(FOLLOWS);
+            expect(css).toMatch(
+                /:where\(\[data-brix-content-width="boxed"\]\) \S+ \{\s*max-width: 1152px;\s*\}/,
+            );
+            // Nothing else in the string draws a width: unset, the box is the region's width.
+            expect(css.match(/max-width/g)).toHaveLength(1);
+        });
 
-            applyContentWidth('full', 'brix-test.contentWidth');
-            await nextTick();
-            expect(wrapper.find(BOX).exists()).toBe(false);
+        it('remounts nothing when the preference flips', async () => {
+            let mounts = 0;
+            const Field = defineComponent({
+                setup() {
+                    const note = ref('');
+                    onMounted(() => mounts++);
+                    return () =>
+                        h('input', {
+                            'aria-label': 'Note',
+                            value: note.value,
+                            onInput: (event: Event) =>
+                                (note.value = (event.target as HTMLInputElement).value),
+                        });
+                },
+            });
+            const wrapper = mount(FrameSidebar, {
+                attachTo: document.body,
+                slots: { default: () => h(Field) },
+            });
+            const input = wrapper.get('input').element as HTMLInputElement;
+            input.value = 'Front brake pads worn';
+            input.dispatchEvent(new Event('input'));
+            input.focus();
 
-            applyContentWidth('boxed', 'brix-test.contentWidth');
-            await nextTick();
-            expect(wrapper.find(BOX).exists()).toBe(true);
+            for (const width of ['boxed', 'full', 'boxed'] as const) {
+                applyContentWidth(width, 'brix-test.contentWidth');
+                await nextTick();
+            }
+            expect(mounts).toBe(1);
+            expect(wrapper.get('input').element).toBe(input);
+            expect(input.value).toBe('Front brake pads worn');
+            expect(document.activeElement).toBe(input);
             wrapper.unmount();
         });
 

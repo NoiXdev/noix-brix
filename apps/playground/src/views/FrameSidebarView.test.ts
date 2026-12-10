@@ -41,13 +41,14 @@ describe('the frame pages', () => {
                 .findAll('[role="radio"]')
                 .find((radio) => radio.text() === label)!;
         await option('Content width', 'reader').trigger('click');
-        expect(page.find('[data-slot="frame-content-box"]').exists()).toBe(false);
+        // One box that follows the root in CSS: a flip changes the root, not the frame.
+        const box = page.get('[data-slot="frame-content-box"]');
+        expect(box.classes()).toContain('in-data-[brix-content-width=boxed]:max-w-[1152px]');
         await option("Reader's width", 'boxed').trigger('click');
         expect(document.documentElement.dataset.brixContentWidth).toBe('boxed');
-        expect(page.get('[data-slot="frame-content-box"]').classes()).toContain('max-w-[1152px]');
         await option("Reader's width", 'full').trigger('click');
         expect(document.documentElement.hasAttribute('data-brix-content-width')).toBe(false);
-        expect(page.find('[data-slot="frame-content-box"]').exists()).toBe(false);
+        expect(page.get('[data-slot="frame-content-box"]').element).toBe(box.element);
         localStorage.clear();
     });
 
