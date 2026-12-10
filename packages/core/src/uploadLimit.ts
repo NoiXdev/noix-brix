@@ -14,6 +14,31 @@ export function formatMegabytes(bytes: number): string {
 }
 
 /**
+ * A file's size in decimal units, as a reader sees it beside a file's name: `512 B`, `84 kB`,
+ * `1.2 MB`, `3.4 GB`. Whole kilobytes, rounded; one decimal from a megabyte up, dropped when it
+ * is zero (`2 MB`). A negative or non-finite size reads `0 B`.
+ */
+export function formatBytes(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes < 0) {
+        return '0 B';
+    }
+    if (bytes < 1000) {
+        return `${Math.round(bytes)} B`;
+    }
+    if (bytes < 999_500) {
+        return `${Math.round(bytes / 1000)} kB`;
+    }
+    const units = ['MB', 'GB', 'TB'];
+    let value = bytes / 1_000_000;
+    let unit = 0;
+    while (value >= 999.95 && unit < units.length - 1) {
+        value /= 1000;
+        unit += 1;
+    }
+    return `${Number(value.toFixed(1))} ${units[unit]}`;
+}
+
+/**
  * The message for a file over `maxBytes`, or null when it fits. `template` fills in `{name}`,
  * `{size}` and `{max}` (the `uploadTooLarge` label).
  */

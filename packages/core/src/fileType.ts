@@ -26,15 +26,16 @@ function extensionOf(name: string | undefined): string {
 }
 
 /**
- * The file's type in capitals, as a person reads it: the MIME subtype when it is a short word
- * (`application/pdf` is `PDF`, `image/jpeg` is `JPEG`), else the name's extension, else `null`.
+ * The file's type in capitals, as a person reads it: the name's extension when it is a short word
+ * (`notes.txt` is `TXT`, `rear-hub-crack.jpg` is `JPG`), else the MIME subtype when that is one
+ * (`application/pdf` is `PDF`), else `null`.
  */
 export function fileTypeLabel(name?: string, type?: string): string | null {
+    const extension = extensionOf(name);
+    if (SHORT_WORD.test(extension)) return extension.toUpperCase();
     const mime = type?.trim().toLowerCase() ?? '';
     const subtype = mime.includes('/') ? mime.slice(mime.indexOf('/') + 1) : '';
-    if (SHORT_WORD.test(subtype)) return subtype.toUpperCase();
-    const extension = extensionOf(name);
-    return SHORT_WORD.test(extension) ? extension.toUpperCase() : null;
+    return SHORT_WORD.test(subtype) ? subtype.toUpperCase() : null;
 }
 
 /**
@@ -47,4 +48,16 @@ export function fileIsImage(name?: string, type?: string): boolean | null {
     const extension = extensionOf(name);
     if (extension === '') return null;
     return IMAGE_EXTENSIONS.has(extension);
+}
+
+/** The controls that embed, override or isolate a direction: U+202A to U+202E, U+2066 to U+2069. */
+const DIRECTION_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
+
+/**
+ * A file's name as it is shown: the name without the characters that reorder text around them, so
+ * a right-to-left override in `photo` + U+202E + `gpj.exe` cannot make it read `photoexe.jpg`.
+ * Every other character is kept, a name in a right-to-left script included.
+ */
+export function displayFileName(name: string): string {
+    return name.replace(DIRECTION_CONTROLS, '');
 }

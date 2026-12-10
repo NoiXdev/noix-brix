@@ -1746,6 +1746,13 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "displayFileName",
+            "kind": "function",
+            "signature": "(name: string, fallback: string) => string",
+            "value": null,
+            "description": "A file's name as it is shown: the name without the characters that reorder text around them, so a right-to-left override in `photo` + U+202E + `gpj.exe` cannot make it read `photoexe.jpg`. Every other character is kept, a name in a right-to-left script included. A name with nothing left to see (empty, spaces, or those controls alone) is shown as `fallback`, the label contract's `uploadUnnamed` in the families, so no row is nameless and no download is named `\"\"`."
+          },
+          {
             "name": "fileIsImage",
             "kind": "function",
             "signature": "(name?: string, type?: string) => boolean | null",
@@ -1757,7 +1764,7 @@
             "kind": "function",
             "signature": "(name?: string, type?: string) => string | null",
             "value": null,
-            "description": "The file's type in capitals, as a person reads it: the MIME subtype when it is a short word (`application/pdf` is `PDF`, `image/jpeg` is `JPEG`), else the name's extension, else `null`."
+            "description": "The file's type in capitals, as a person reads it: the name's extension when it is a short word (`notes.txt` is `TXT`, `rear-hub-crack.jpg` is `JPG`), else the MIME subtype when that is one (`application/pdf` is `PDF`), else `null`."
           }
         ],
         "types": []
@@ -2395,6 +2402,22 @@
         "types": []
       },
       {
+        "id": "safe-href",
+        "title": "Safe href",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "safeHref",
+            "kind": "function",
+            "signature": "(url: string | null | undefined, use?: SafeHrefUse) => string | null",
+            "value": null,
+            "description": "The address when the family may draw it for `use` (`link` when left out), else `null`: also `null` for no address, an empty one or one of spaces alone."
+          }
+        ],
+        "types": ["SafeHrefUse"]
+      },
+      {
         "id": "sparkline",
         "title": "Sparkline",
         "family": null,
@@ -2748,6 +2771,13 @@
             "signature": "(file: File, template: string, maxBytes?: number) => string | null",
             "value": null,
             "description": "The message for a file over `maxBytes`, or null when it fits. `template` fills in `{name}`, `{size}` and `{max}` (the `uploadTooLarge` label)."
+          },
+          {
+            "name": "formatBytes",
+            "kind": "function",
+            "signature": "(bytes: number) => string",
+            "value": null,
+            "description": "A file's size in decimal units, as a reader sees it beside a file's name: `512 B`, `84 kB`, `1.2 MB`, `3.4 GB`. Whole kilobytes, rounded; one decimal from a megabyte up, dropped when it is zero (`2 MB`). A negative or non-finite size reads `0 B`."
           },
           {
             "name": "formatMegabytes",

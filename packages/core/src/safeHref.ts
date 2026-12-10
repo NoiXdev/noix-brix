@@ -1,0 +1,33 @@
+/**
+ * Which addresses a family draws as a link or a picture when the address comes from a record
+ * rather than from the application's own routes. A link goes to `http:`, `https:` or a relative
+ * path; a download also takes `blob:` (a file not yet stored); a picture also takes `blob:` and a
+ * `data:image/` value, because an image source runs no script. Anything else (`javascript:`,
+ * `data:text/html`, a scheme the family does not know) is refused: the family draws the words as
+ * plain text, or no picture. The rule is the comment attachment's, read the same way.
+ */
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+/** What an address is used for: a link, a download, or a picture's source. */
+export type SafeHrefUse = 'link' | 'download' | 'picture';
+
+function trimmed(value: string): string {
+    // What a browser drops before it reads a scheme: leading controls and spaces, and a tab or a
+    // line break anywhere (`java\tscript:` is still a script).
+    // eslint-disable-next-line no-control-regex
+    return value.replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+/, '');
+}
+
+/**
+ * The address when the family may draw it for `use` (`link` when left out), else `null`: also
+ * `null` for no address, an empty one or one of spaces alone.
+ */
+export function safeHref(url: string | null | undefined, use: SafeHrefUse = 'link'): string | null {
+    if (url === undefined || url === null) return null;
+    const value = trimmed(url);
+    if (value === '') return null;
+    if (!SCHEME.test(value) || /^https?:/i.test(value)) return url;
+    if (use !== 'link' && /^blob:/i.test(value)) return url;
+    if (use === 'picture' && /^data:image\//i.test(value)) return url;
+    return null;
+}

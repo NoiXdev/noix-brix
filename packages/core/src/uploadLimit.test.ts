@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fileTooLarge, formatMegabytes, MAX_UPLOAD_BYTES } from './uploadLimit';
+import { fileTooLarge, formatBytes, formatMegabytes, MAX_UPLOAD_BYTES } from './uploadLimit';
 
 const MB = 1024 * 1024;
 
@@ -36,5 +36,24 @@ describe('uploadLimit', () => {
 
     it('takes a smaller limit when one is given', () => {
         expect(fileTooLarge(fileOfSize(3 * MB), '{size} > {max}', 2 * MB)).toBe('3 MB > 2 MB');
+    });
+});
+
+describe('formatBytes', () => {
+    it.each([
+        [0, '0 B'],
+        [512, '512 B'],
+        [999, '999 B'],
+        [1000, '1 kB'],
+        [84_000, '84 kB'],
+        [999_499, '999 kB'],
+        [999_500, '1 MB'],
+        [1_200_000, '1.2 MB'],
+        [2_000_000, '2 MB'],
+        [3_400_000_000, '3.4 GB'],
+        [-1, '0 B'],
+        [Number.NaN, '0 B'],
+    ])('reads %d as %s', (bytes, text) => {
+        expect(formatBytes(bytes)).toBe(text);
     });
 });

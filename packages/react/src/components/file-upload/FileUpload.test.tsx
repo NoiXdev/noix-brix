@@ -752,7 +752,7 @@ describe('FileUpload', () => {
 
         it('says the type and the size, and cuts a long name', () => {
             const { container } = render(<FileUpload file={stored} />);
-            expect(container.textContent).toContain('JPEG · 2 MB');
+            expect(container.textContent).toContain('JPG · 2 MB');
             expect(container.querySelector('.truncate')!.textContent).toBe('rear-hub-crack.jpg');
         });
 

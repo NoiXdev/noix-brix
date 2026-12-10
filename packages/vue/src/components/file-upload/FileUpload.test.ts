@@ -535,7 +535,7 @@ describe('FileUpload', () => {
 
         it('says the type and the size, and cuts a long name', () => {
             const w = mount(FileUpload, { props: { file: stored } });
-            expect(w.text()).toContain('JPEG · 2 MB');
+            expect(w.text()).toContain('JPG · 2 MB');
             expect(w.find('.truncate').text()).toBe('rear-hub-crack.jpg');
         });
 
