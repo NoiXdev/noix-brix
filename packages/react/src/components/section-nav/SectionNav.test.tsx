@@ -290,13 +290,13 @@ describe('SectionNav', () => {
         expect(window.scrollTo).not.toHaveBeenCalled();
     });
 
-    it('scrolls instantly under reduced motion', () => {
+    it("jumps at once under reduced motion, whatever the page's scroll-behavior", () => {
         stubMedia(true, true);
         page(['overview', 'brakes', 'drivetrain', 'wheels']);
         const { container } = render(<SectionNav sections={SECTIONS} />);
         fireEvent.click(links(container)[2]!, { button: 0 });
 
-        expect(window.scrollTo).toHaveBeenCalledWith({ top: 10000 - 8, behavior: 'auto' });
+        expect(window.scrollTo).toHaveBeenCalledWith({ top: 10000 - 8, behavior: 'instant' });
     });
 
     it('leaves a modified press to the browser', () => {
@@ -464,6 +464,21 @@ describe('SectionNav', () => {
         expect(window.scrollTo).not.toHaveBeenCalled();
     });
 
+    it('reads a scroller getter again when it renders', () => {
+        stubMedia(true);
+        page(['overview', 'brakes']);
+        let found: HTMLElement | null = null;
+        const { rerender } = render(<SectionNav sections={SECTIONS} scroller={() => found} />);
+        const late = document.createElement('div');
+        late.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+        const listen = vi.spyOn(late, 'addEventListener');
+        found = late;
+        rerender(<SectionNav sections={SECTIONS} scroller={() => found} label="On this job" />);
+        expect(listen.mock.calls.map(([type]) => type)).toEqual(
+            expect.arrayContaining(['scroll', 'scrollend']),
+        );
+    });
+
     it('checks on a scroll as well as on scrollend, and stops on unmount', async () => {
         vi.useFakeTimers();
         vi.spyOn(window, 'addEventListener');
@@ -518,6 +533,21 @@ describe('SectionNav', () => {
         });
 
         expect(click.defaultPrevented).toBe(false);
+        expect(history.replaceState).not.toHaveBeenCalled();
+    });
+
+    it('leaves a press on a link whose section draws no box to the browser', () => {
+        stubMedia(true);
+        const sections = page(['overview', 'brakes']);
+        sections.brakes!.getClientRects = () => [] as unknown as DOMRectList;
+        const { container } = render(<SectionNav sections={SECTIONS} />);
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+        act(() => {
+            links(container)[1]!.dispatchEvent(click);
+        });
+
+        expect(click.defaultPrevented).toBe(false);
+        expect(window.scrollTo).not.toHaveBeenCalled();
         expect(history.replaceState).not.toHaveBeenCalled();
     });
 

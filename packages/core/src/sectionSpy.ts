@@ -113,12 +113,13 @@ const HEADINGS = 'h1, h2, h3, h4, h5, h6';
 
 /**
  * Follows a section: scrolls `scroller` (the window when `null`) so that the top of the element
- * with `id` lands on `line` (smoothly, or at once under reduced motion), focuses the element's
+ * with `id` lands on `line` (smoothly, or at once under reduced motion, whatever the page's own
+ * `scroll-behavior`), focuses the element's
  * first heading (else the element), giving it `tabindex="-1"` if it has none, and replaces the
  * URL's hash with `history.replaceState`, keeping the entry's `history.state`, so Back leaves the
  * page and a router keeps what it stored there. The element's own `scroll-margin-top` is not
  * used: `line` is. Returns the element focused, or `null`, having done nothing, when the id names
- * no element.
+ * no element or its element draws no box (`display: none`, `hidden`).
  */
 export function followSection(
     id: string,
@@ -126,11 +127,14 @@ export function followSection(
     scroller?: SectionScroller,
 ): HTMLElement | null {
     const element = document.getElementById(id);
-    if (!element) return null;
+    // A section that draws no box has no top to land on, so it is not followed (as
+    // `sectionInView` skips it), and the press is left to the browser.
+    if (!element || element.getClientRects().length === 0) return null;
     const reduced =
         typeof window.matchMedia === 'function' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const behavior: ScrollBehavior = reduced ? 'auto' : 'smooth';
+    // `instant`, not `auto`: a page's own `scroll-behavior: smooth` turns `auto` smooth again.
+    const behavior: ScrollBehavior = reduced ? 'instant' : 'smooth';
     const distance = element.getBoundingClientRect().top - scrollerTop(scroller) - line;
     const from = scroller ? scroller.scrollTop : window.scrollY;
     (scroller ?? window).scrollTo({ top: Math.max(0, from + distance), behavior });

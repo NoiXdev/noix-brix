@@ -108,12 +108,13 @@ const BUTTON_CARET = 'text-muted-foreground ms-auto size-4 shrink-0';
  * it, it shows what it is given and still calls `onCurrentChange` with each section it computes.
  *
  * **Following a link** (a primary press without modifier keys, or Enter) scrolls the section's
- * element to the line (smoothly, or at once under reduced motion), focuses its first heading
+ * element to the line (smoothly, or at once under reduced motion, also under a page's own
+ * `scroll-behavior: smooth`), focuses its first heading
  * (else the element), which takes `tabindex="-1"` if it has none, and replaces the hash with
  * `history.replaceState`, keeping the entry's `history.state`, so Back leaves the page and a router
  * keeps what it stored. An application routed by the hash cannot use this: its route is the hash.
- * A modified press, one already prevented, or a press on a link whose id has no element is the
- * browser's.
+ * A modified press, one already prevented, or a press on a link whose id has no element, or
+ * whose element draws no box, is the browser's.
  *
  * **Below `narrowBelow`** (`lg` by default; `DetailLayout`'s `stackBelow` should be the same) the
  * nav is one button in the flow, a note glyph and "On this page: {section}", which opens a menu of

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { BreakpointName } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue';
 import { followSection, formatLabel, sectionInView } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
@@ -39,7 +39,9 @@ import {
  * `sectionInView`). A page that does not scroll is never at its end, so it marks by the line
  * alone. An element that draws no box (`hidden`, `display: none`) is skipped like a missing one.
  * The nav reads it through an `IntersectionObserver` on the listed elements, re-created when
- * `sections` or the scroller change, on each scroll (at most every 100ms) and on `scrollend`.
+ * `sections` or the scroller change, on each scroll (at most every 100ms) and on `scrollend`. A
+ * `scroller` function is read again on every render and every follow, so one that finds nothing
+ * at first is picked up once it does.
  * Where `IntersectionObserver` does not exist (jsdom, the server) the first section is current.
  * Nothing is announced while scrolling.
  *
@@ -56,12 +58,13 @@ import {
  * is given and still emits each section it computes.
  *
  * **Following a link** (a primary press without modifier keys, or Enter) scrolls the section's
- * element to the line (smoothly, or at once under reduced motion), focuses its first heading
+ * element to the line (smoothly, or at once under reduced motion, also under a page's own
+ * `scroll-behavior: smooth`), focuses its first heading
  * (else the element), which takes `tabindex="-1"` if it has none, and replaces the hash with
  * `history.replaceState`, keeping the entry's `history.state`, so Back leaves the page and a router
  * keeps what it stored. An application routed by the hash cannot use this: its route is the hash.
- * A modified press, one already prevented, or a press on a link whose id has no element is the
- * browser's.
+ * A modified press, one already prevented, or a press on a link whose id has no element, or
+ * whose element draws no box, is the browser's.
  *
  * **Below `narrowBelow`** (`lg` by default; `DetailLayout`'s `stackBelow` should be the same) the
  * nav is one button in the flow, a note glyph and "On this page: {section}", which opens a menu of
@@ -147,6 +150,7 @@ function check(): void {
 }
 
 function follow(id: string): HTMLElement | null {
+    rewatch();
     return followSection(id, line(), scrollIn());
 }
 
@@ -197,7 +201,16 @@ function observe(): void {
     check();
 }
 
+/**
+ * A `scroller` getter that is a plain DOM lookup gives the watch nothing to track, so the element
+ * it names is read again on every render and on every follow, and the nav moves to it.
+ */
+function rewatch(): void {
+    if (listening !== undefined && (scrollIn() ?? window) !== listening) observe();
+}
+
 onMounted(() => observe());
+onUpdated(() => rewatch());
 watch(
     () => [props.sections.map((section) => section.id).join('\u0000'), scrollIn()] as const,
     () => observe(),

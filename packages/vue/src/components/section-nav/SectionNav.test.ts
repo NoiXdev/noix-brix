@@ -320,7 +320,7 @@ describe('SectionNav', () => {
         expect(window.scrollTo).not.toHaveBeenCalled();
     });
 
-    it('scrolls instantly under reduced motion', async () => {
+    it("jumps at once under reduced motion, whatever the page's scroll-behavior", async () => {
         stubMedia(true, true);
         page(['overview', 'brakes', 'drivetrain', 'wheels']);
         const wrapper = mount(SectionNav, {
@@ -330,7 +330,7 @@ describe('SectionNav', () => {
         await flushPromises();
         await links(wrapper)[2]!.trigger('click', { button: 0 });
 
-        expect(window.scrollTo).toHaveBeenCalledWith({ top: 10000 - 8, behavior: 'auto' });
+        expect(window.scrollTo).toHaveBeenCalledWith({ top: 10000 - 8, behavior: 'instant' });
     });
 
     it('leaves a modified press to the browser', async () => {
@@ -537,6 +537,57 @@ describe('SectionNav', () => {
         await links(wrapper)[2]!.trigger('click', { button: 0 });
         expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 900 - 250 - 8, behavior: 'smooth' });
         expect(window.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('leaves a press on a link whose section draws no box to the browser', async () => {
+        stubMedia(true);
+        const sections = page(['overview', 'brakes']);
+        sections.brakes!.getClientRects = () => [] as unknown as DOMRectList;
+        const wrapper = mount(SectionNav, {
+            props: { sections: SECTIONS },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+        links(wrapper)[1]!.element.dispatchEvent(click);
+
+        expect(click.defaultPrevented).toBe(false);
+        expect(window.scrollTo).not.toHaveBeenCalled();
+        expect(history.replaceState).not.toHaveBeenCalled();
+    });
+
+    it('reads a scroller getter again when a link is followed and when it renders', async () => {
+        stubMedia(true);
+        page(['overview', 'brakes', 'drivetrain', 'wheels']);
+        tops.set('overview', 200).set('brakes', 260).set('drivetrain', 900).set('wheels', 1500);
+        const scroller = document.createElement('div');
+        scroller.getBoundingClientRect = () => ({ top: 250 }) as DOMRect;
+        scroller.scrollTo = vi.fn() as never;
+        const listen = vi.spyOn(scroller, 'addEventListener');
+        let found: HTMLElement | null = null;
+        const wrapper = mount(SectionNav, {
+            props: { sections: SECTIONS, scroller: () => found },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        expect(listen).not.toHaveBeenCalled();
+
+        found = scroller;
+        await links(wrapper)[2]!.trigger('click', { button: 0 });
+        expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 900 - 250 - 8, behavior: 'smooth' });
+        expect(listen.mock.calls.map(([type]) => type)).toEqual(
+            expect.arrayContaining(['scroll', 'scrollend']),
+        );
+
+        const late = document.createElement('div');
+        late.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+        const lateListen = vi.spyOn(late, 'addEventListener');
+        found = late;
+        await wrapper.setProps({ label: 'On this job' });
+        await flushPromises();
+        expect(lateListen.mock.calls.map(([type]) => type)).toEqual(
+            expect.arrayContaining(['scroll', 'scrollend']),
+        );
     });
 
     it('checks on a scroll as well as on scrollend, and stops on unmount', async () => {

@@ -208,6 +208,31 @@ describe('followSection', () => {
         expect(history.state).toEqual({ router: 1 });
     });
 
+    it('does nothing for a section that draws no box, or that has left the page', () => {
+        const sections = fakePage(TOPS, 3400);
+        sections.brakes!.getClientRects = () => [] as unknown as DOMRectList;
+        sections.drivetrain!.remove();
+        scrollY = 500;
+        const replace = vi.spyOn(history, 'replaceState');
+        expect(followSection('brakes', 56)).toBeNull();
+        expect(followSection('drivetrain', 56)).toBeNull();
+        expect(window.scrollTo).not.toHaveBeenCalled();
+        expect(replace).not.toHaveBeenCalled();
+        expect(scrollY).toBe(500);
+    });
+
+    it("jumps at once under reduced motion, whatever the page's scroll-behavior", () => {
+        fakePage(TOPS, 4000);
+        document.documentElement.style.scrollBehavior = 'smooth';
+        vi.stubGlobal(
+            'matchMedia',
+            vi.fn((media: string) => ({ matches: media.includes('reduced-motion'), media })),
+        );
+        followSection('brakes', 56);
+        expect(window.scrollTo).toHaveBeenCalledWith({ top: 1000 - 56, behavior: 'instant' });
+        document.documentElement.style.scrollBehavior = '';
+    });
+
     it('focuses the heading and does nothing for an id with no element', () => {
         const sections = fakePage(TOPS, 3400);
         expect(followSection('brakes', 8)).toBe(sections.brakes!.querySelector('h2'));
