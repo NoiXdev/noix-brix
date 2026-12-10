@@ -44,6 +44,22 @@ describe('package exports', () => {
         expect(typeof barrel.movePanelFocus).toBe('function');
     });
 
+    it('offers the time zone helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'zoneLabel',
+            'zoneRegion',
+            'zoneOffset',
+            'deviceTimeZone',
+            'allTimeZones',
+            'timeZoneLocale',
+            'timeZoneOptions',
+            'matchTimeZone',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+    });
+
     it('offers the option list helpers from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.matchesOption).toBe('function');

@@ -205,6 +205,12 @@ export const routes = [
         component: () => import('./views/SearchSelectView.vue'),
     },
     {
+        path: '/time-zone-select',
+        name: 'time-zone-select',
+        meta: { nav: 'Time zone select' },
+        component: () => import('./views/TimeZoneSelectView.vue'),
+    },
+    {
         path: '/multi-select',
         name: 'multi-select',
         meta: { nav: 'Multi select' },

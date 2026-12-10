@@ -73,6 +73,7 @@ import { ResultWindowView } from './views/ResultWindowView';
 import { RichEditorView } from './views/RichEditorView';
 import { RowActionsView } from './views/RowActionsView';
 import { SearchSelectView } from './views/SearchSelectView';
+import { TimeZoneSelectView } from './views/TimeZoneSelectView';
 import { MultiSelectView } from './views/MultiSelectView';
 import { TagInputView } from './views/TagInputView';
 import { RadioGroupView } from './views/RadioGroupView';
@@ -204,6 +205,7 @@ export const routes: FamilyRoute[] = [
     { path: '/rich-editor', family: 'rich-editor', view: RichEditorView },
     { path: '/row-actions', family: 'row-actions', view: RowActionsView },
     { path: '/search-select', family: 'search-select', view: SearchSelectView },
+    { path: '/time-zone-select', family: 'time-zone-select', view: TimeZoneSelectView },
     { path: '/multi-select', family: 'multi-select', view: MultiSelectView },
     { path: '/tag-input', family: 'tag-input', view: TagInputView },
     { path: '/segmented-choice', family: 'segmented-choice', view: SegmentedChoiceView },

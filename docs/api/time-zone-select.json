@@ -1,0 +1,233 @@
+{
+  "schema": 1,
+  "family": "time-zone-select",
+  "title": "Time zone select",
+  "group": "Controls",
+  "summary": "A time zone field: `SearchSelect` with every zone the runtime knows, grouped by region, each named by its city, described by its generic name in the reader's language and carrying its offset now (\"UTC+01:00\", a true minus sign west of Greenwich).",
+  "playground": {
+    "vue": "/time-zone-select",
+    "react": "/time-zone-select"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "TimeZoneSelect",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A time zone field: `SearchSelect` with every zone the runtime knows, grouped by region, each named by its city, described by its generic name in the reader's language and carrying its offset now (\"UTC+01:00\", a true minus sign west of Greenwich). The zone the device runs in heads the list under \"On this device\" and is not repeated under its region. The value is the zone id (`'Europe/Berlin'`), which is what a server stores; the trigger shows the city and the offset.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string | null",
+            "required": false,
+            "default": "null",
+            "description": "The zone id, or `null` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "zones",
+            "type": "readonly string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The zone ids on offer, in place of every zone the runtime knows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The language the zones' generic names are in; the document's `lang` without it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date",
+            "required": false,
+            "default": "undefined",
+            "description": "The instant the offsets are read at; without it, the moment the list opens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The trigger's text while no zone is chosen; the contract's `timeZonePlaceholder`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field out; the list does not open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clearable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Shows a button that clears the zone.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string | null",
+            "description": "The chosen zone id, or `null` when the field is cleared.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Label, TimeZoneSelect } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst zone = ref<string | null>('Europe/Berlin');\n</script>\n\n<template>\n    <Label for=\"workshop-zone\">Workshop time zone</Label>\n    <TimeZoneSelect id=\"workshop-zone\" v-model=\"zone\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "TimeZoneSelect",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A time zone field: `SearchSelect` with every zone the runtime knows, grouped by region, each named by its city, described by its generic name in the reader's language and carrying its offset now (\"UTC+01:00\", a true minus sign west of Greenwich). The zone the device runs in heads the list under \"On this device\" and is not repeated under its region. The value is the zone id (`'Europe/Berlin'`), which is what a server stores; the trigger shows the city and the offset.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer box, which is what the panel is measured against.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clearable",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Draws a clear button beside the trigger while a value is chosen; on by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "chevronIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The arrow at the trigger's end. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own chevron, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "searchIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph beside the search field. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own magnifier, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "clearIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the clear button. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own cross, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The zone id, or `null` for none. `null` is a controlled, empty field.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The zone the field starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(zone: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "The chosen zone id, or `null` when the field is cleared.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "zones",
+            "type": "readonly string[]",
+            "required": false,
+            "default": null,
+            "description": "The zone ids on offer, in place of every zone the runtime knows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The language the zones' generic names are in; the document's `lang` without it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date",
+            "required": false,
+            "default": null,
+            "description": "The instant the offsets are read at; without it, the moment the list opens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The trigger's text while no zone is chosen; the contract's `timeZonePlaceholder`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { Label, TimeZoneSelect } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [zone, setZone] = useState<string | null>('Europe/Berlin');\n\n    return (\n        <>\n            <Label htmlFor=\"workshop-zone\">Workshop time zone</Label>\n            <TimeZoneSelect id=\"workshop-zone\" value={zone} onValueChange={setZone} />\n        </>\n    );\n}\n"
+  }
+}

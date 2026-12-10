@@ -3195,6 +3195,71 @@
           }
         ],
         "types": ["WallDateTime"]
+      },
+      {
+        "id": "time-zones",
+        "title": "Time zones",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "allTimeZones",
+            "kind": "function",
+            "signature": "() => string[]",
+            "value": null,
+            "description": "Every zone id the runtime knows, from `Intl.supportedValuesOf('timeZone')`; `['UTC']` where the runtime has no such list. The list is the runtime's own, never a table kept here."
+          },
+          {
+            "name": "deviceTimeZone",
+            "kind": "function",
+            "signature": "() => string | null",
+            "value": null,
+            "description": "The zone the runtime runs in, or `null` where it says none (a server's, by its own rules)."
+          },
+          {
+            "name": "matchTimeZone",
+            "kind": "function",
+            "signature": "(option: TimeZoneOption, query: string) => boolean",
+            "value": null,
+            "description": "Whether `query` finds `option`: its city, its id or its generic name contains the query (case ignored), or the query is an offset (`+2`, `+02`, `UTC+2`, `UTC+02:00`, `-5` with either minus) that the option's offset is. An offset without minutes matches every offset of that hour. An empty query finds every option."
+          },
+          {
+            "name": "timeZoneLocale",
+            "kind": "function",
+            "signature": "(given?: string) => string",
+            "value": null,
+            "description": "The language a time zone is named in: `given` when `Intl` accepts it, else the document's `lang`, else the runtime's own language."
+          },
+          {
+            "name": "timeZoneOptions",
+            "kind": "function",
+            "signature": "(options: { zones: readonly string[]; locale: string; at: Date; device: string | null; }) => TimeZoneOption[]",
+            "value": null,
+            "description": "The options a time zone select offers: every id of `zones` that `Intl` accepts, once, with its city, region, generic name in `locale` and offset at `at`. The `device` zone heads the list in the region `'device'` and is not repeated under its own region. The rest are ordered by region (in `TimeZoneRegion`'s order, `other` last), then by offset, then by city."
+          },
+          {
+            "name": "zoneLabel",
+            "kind": "function",
+            "signature": "(zone: string) => string",
+            "value": null,
+            "description": "The city part of a zone id, underscores read as spaces: `'America/New_York'` is `'New York'`."
+          },
+          {
+            "name": "zoneOffset",
+            "kind": "function",
+            "signature": "(zone: string, at: Date) => string",
+            "value": null,
+            "description": "The zone's offset from UTC at `at`, written `'UTC+01:00'`, with a true minus sign (U+2212) west of Greenwich and `'UTC+00:00'` on it. It is read for that instant, so summer time is in it: the same zone reads differently in January and in July."
+          },
+          {
+            "name": "zoneRegion",
+            "kind": "function",
+            "signature": "(zone: string) => TimeZoneRegion",
+            "value": null,
+            "description": "The region a zone id's first segment names, `other` for one that names none."
+          }
+        ],
+        "types": ["TimeZoneOption", "TimeZoneRegion"]
       }
     ]
   }

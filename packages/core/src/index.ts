@@ -46,3 +46,4 @@ export * from './timerClock';
 export * from './toastClock';
 export * from './uploadLimit';
 export * from './zonedTime';
+export * from './timeZones';

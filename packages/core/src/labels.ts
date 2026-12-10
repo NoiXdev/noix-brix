@@ -703,6 +703,36 @@ export interface UiLabels {
     colourPickerCustom: string;
     /** The colour picker's well that opens the system's own colour picker, in the custom row. */
     colourPickerMix: string;
+    /** The time zone select's group for the zone the device runs in, which heads the list. */
+    timeZoneDevice: string;
+    /** The time zone select's search field placeholder. */
+    timeZoneSearch: string;
+    /** The accessible text of a zone's offset; `{offset}` is the offset now, as `UTC+01:00`. */
+    timeZoneNow: string;
+    /** The time zone select's placeholder while no zone is chosen. */
+    timeZonePlaceholder: string;
+    /** The time zone select's group heading for the region Africa. */
+    timeZoneRegionAfrica: string;
+    /** The time zone select's group heading for the region America. */
+    timeZoneRegionAmerica: string;
+    /** The time zone select's group heading for the region Antarctica. */
+    timeZoneRegionAntarctica: string;
+    /** The time zone select's group heading for the region Arctic. */
+    timeZoneRegionArctic: string;
+    /** The time zone select's group heading for the region Asia. */
+    timeZoneRegionAsia: string;
+    /** The time zone select's group heading for the region Atlantic. */
+    timeZoneRegionAtlantic: string;
+    /** The time zone select's group heading for the region Australia. */
+    timeZoneRegionAustralia: string;
+    /** The time zone select's group heading for the region Europe. */
+    timeZoneRegionEurope: string;
+    /** The time zone select's group heading for the region Indian Ocean. */
+    timeZoneRegionIndian: string;
+    /** The time zone select's group heading for the region Pacific. */
+    timeZoneRegionPacific: string;
+    /** The time zone select's group heading for the region Other. */
+    timeZoneRegionOther: string;
     /** The icon picker's trigger name. It is also the panel's name, which reka-ui takes from the trigger, so it reads as a purpose ("Choose a symbol") and not as an action ("Open"), and it names the list of symbols. */
     iconPickerChoose: string;
     /** The icon picker's search field: its accessible name and its placeholder. */
@@ -1432,6 +1462,21 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     colourPickerNone: 'No colour',
     colourPickerCustom: 'Custom colour',
     colourPickerMix: 'Mix your own',
+    timeZoneDevice: 'On this device',
+    timeZoneSearch: 'Search a city or an offset',
+    timeZoneNow: 'currently {offset}',
+    timeZonePlaceholder: 'Choose a time zone',
+    timeZoneRegionAfrica: 'Africa',
+    timeZoneRegionAmerica: 'America',
+    timeZoneRegionAntarctica: 'Antarctica',
+    timeZoneRegionArctic: 'Arctic',
+    timeZoneRegionAsia: 'Asia',
+    timeZoneRegionAtlantic: 'Atlantic',
+    timeZoneRegionAustralia: 'Australia',
+    timeZoneRegionEurope: 'Europe',
+    timeZoneRegionIndian: 'Indian Ocean',
+    timeZoneRegionPacific: 'Pacific',
+    timeZoneRegionOther: 'Other',
     iconPickerChoose: 'Choose a symbol',
     iconPickerSearch: 'Search symbols',
     iconPickerCurrent: 'Currently chosen',

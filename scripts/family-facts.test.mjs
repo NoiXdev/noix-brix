@@ -132,6 +132,7 @@ describe('familyFacts, over the real tree', () => {
             'tag-input',
             'textarea',
             'time-picker',
+            'time-zone-select',
             'timeline',
             'timer-chip',
             'toast',
