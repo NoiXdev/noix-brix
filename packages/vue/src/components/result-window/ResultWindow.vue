@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { computed, h, ref, useId, watch, type FunctionalComponent } from 'vue';
+import { computed, h, ref, useId, useTemplateRef, watch, type FunctionalComponent } from 'vue';
 import { useListened } from '../../lib/listened';
 import { DialogSurface } from '../dialog';
 import { SearchIcon } from '../icon';
@@ -66,15 +66,19 @@ import { splitMatches, type ResultRow, type ResultSection } from './results';
  * and runs commands is a result window with its own sections. The empty query draws the sections
  * it is given, so a "recent" list is the caller's section like any other; nothing is stored.
  *
- * - **`minQuery`** (no default): while the trimmed query is longer than 0 and shorter than it, the
- *   list area shows the hint (`resultWindowMinQuery`), which is also the status text, no rows are
+ * - **`minQuery`** (no default): while the trimmed query is longer than 0 and shorter than it,
+ *   counted in characters (code points, so an emoji is one), the list area shows the hint (`resultWindowMinQuery`), which is also the status text, no rows are
  *   drawn and Enter opens nothing. A value that is not a positive integer is ignored.
  * - **The loading row** is drawn above the rows while `pending`: a 14px spinner and
  *   `resultWindowSearching`. The previous rows stay at full strength and Enter stays held. It is
  *   `aria-hidden` and not announced, because it would repeat on every key and the list's
- *   `aria-busy` already says it.
+ *   `aria-busy` already says it. With no rows yet (the first search) it is drawn alone: no empty
+ *   line, and no list, so no `aria-busy` either, and the status keeps its last text.
  * - **A retry**: with a `retry` listener, the failure state draws a "Try again" button
- *   (`resultWindowRetry`). Its mousedown is prevented, so the focus stays in the field.
+ *   (`resultWindowRetry`). Its mousedown is prevented, and a press by any means puts the focus in
+ *   the field before `retry` is emitted, so typing goes on there when the button is gone. The
+ *   failure sentence beside it is `aria-hidden` (the status carries it) and the button is not; a
+ *   search that starts after a failure clears the status, so a second failure is announced.
  * - **The chosen row** takes the listbox recipe's inset `--ring` over
  *   the `--accent` wash, which alone reads 1.09 to 1.27 against the panel.
  * - **Escape closes the window and only the window**: a window opened over a `Dialog` leaves it
@@ -137,6 +141,13 @@ defineSlots<{
 
 const labels = useUiLabels();
 const listened = useListened();
+const fieldRef = useTemplateRef<{ $el: HTMLElement }>('field');
+
+/** The retry, by pointer or by key: the focus goes back to the field, then the caller retries. */
+function onRetry(): void {
+    fieldRef.value?.$el.focus({ preventScroll: true });
+    emit('retry');
+}
 const uid = useId();
 
 /** The minimum, when it is a positive integer; anything else is ignored. */
@@ -145,7 +156,8 @@ const minimum = computed(() =>
 );
 /** Under the minimum: something typed, and less than the caller searches for. */
 const tooShort = computed(() => {
-    const length = props.query.trim().length;
+    // Code points, not UTF-16 units: an emoji is one character, as the hint says.
+    const length = [...props.query.trim()].length;
     return minimum.value !== null && length > 0 && length < minimum.value;
 });
 const hint = computed(() =>
@@ -306,6 +318,9 @@ watch(
         } else if (props.failed) {
             announcement.value = labels.value.resultWindowFailed;
         } else if (props.pending) {
+            // A search after a failure clears it, so the same sentence is announced again if the
+            // search fails too; any other text is kept, so a stale answer is not repeated.
+            if (announcement.value === labels.value.resultWindowFailed) announcement.value = '';
             return;
         } else if (total.value === 0) {
             announcement.value = labels.value.resultWindowEmpty;
@@ -346,6 +361,7 @@ function onInput(value: string | number): void {
                 <slot name="magnifier"><SearchIcon class="size-4" /></slot>
             </span>
             <Input
+                ref="field"
                 :model-value="query"
                 role="combobox"
                 autocomplete="off"
@@ -385,25 +401,31 @@ function onInput(value: string | number): void {
                 {{ hint }}
             </p>
             <p
-                v-else-if="failed"
+                v-else-if="failed && listened('onRetry')"
                 data-testid="result-failed"
-                :aria-hidden="listened('onRetry') ? undefined : 'true'"
                 class="text-destructive px-4 py-6 text-center text-sm"
             >
-                {{ labels.resultWindowFailed }}
+                <span aria-hidden="true">{{ labels.resultWindowFailed }}</span>
                 <button
-                    v-if="listened('onRetry')"
                     type="button"
                     data-slot="result-retry"
                     class="text-primary-on-wash focus-visible:ring-ring focus-visible:ring-offset-background ms-1.5 rounded underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
                     @mousedown.prevent
-                    @click="emit('retry')"
+                    @click="onRetry"
                 >
                     {{ labels.resultWindowRetry }}
                 </button>
             </p>
             <p
-                v-else-if="total === 0"
+                v-else-if="failed"
+                data-testid="result-failed"
+                aria-hidden="true"
+                class="text-destructive px-4 py-6 text-center text-sm"
+            >
+                {{ labels.resultWindowFailed }}
+            </p>
+            <p
+                v-else-if="total === 0 && !pending"
                 data-testid="result-empty"
                 aria-hidden="true"
                 class="text-muted-foreground px-4 py-6 text-center text-sm"
@@ -411,7 +433,7 @@ function onInput(value: string | number): void {
                 {{ labels.resultWindowEmpty }}
             </p>
             <div
-                v-else
+                v-else-if="total > 0"
                 :id="listId"
                 role="listbox"
                 :aria-label="labels.resultWindowField"

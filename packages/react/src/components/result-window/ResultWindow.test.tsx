@@ -1138,6 +1138,118 @@ describe('ResultWindow as the command palette', () => {
         expect(onRetry).toHaveBeenCalledTimes(1);
     });
 
+    // A key as a browser delivers it: the keydown first, and the browser's own default action
+    // (Tab moves the focus on, Enter on a button presses it) only when nothing prevented it.
+    async function key(on: HTMLElement, name: 'Tab' | 'Enter', next?: HTMLElement) {
+        const delivered = fireEvent.keyDown(on, { key: name });
+        if (delivered) {
+            if (name === 'Tab') act(() => next?.focus());
+            else fireEvent.click(on);
+        }
+        await settle();
+    }
+
+    /** A caller that retries: the failure clears and a search is in flight. */
+    function Retrying({ withDialog }: { withDialog: boolean }) {
+        const [job, setJob] = useState(true);
+        const [search, setSearch] = useState(true);
+        const [failed, setFailed] = useState(true);
+        const [pending, setPending] = useState(false);
+        return (
+            <>
+                {withDialog ? (
+                    <Dialog open={job} onOpenChange={setJob} title="Job #1042">
+                        <p>On the bench.</p>
+                    </Dialog>
+                ) : null}
+                <ResultWindow
+                    open={search}
+                    onOpenChange={setSearch}
+                    sections={sections}
+                    query="brake"
+                    failed={failed}
+                    pending={pending}
+                    onRetry={() => {
+                        setFailed(false);
+                        setPending(true);
+                    }}
+                />
+            </>
+        );
+    }
+
+    for (const withDialog of [false, true]) {
+        const where = withDialog ? ' over a Dialog' : '';
+        it(`reaches the retry by Tab and keeps the focus in the field after Enter${where}`, async () => {
+            render(<Retrying withDialog={withDialog} />);
+            await settle();
+            act(() => field().focus());
+            const retry = q<HTMLButtonElement>('[data-slot="result-retry"]')!;
+            await key(field(), 'Tab', retry);
+            expect(document.activeElement).toBe(retry);
+            await key(retry, 'Enter');
+            expect(q('[data-slot="result-retry"]')).toBeNull();
+            expect(document.activeElement).toBe(field());
+        });
+
+        it(`keeps the focus in the field after a pointer retry${where}`, async () => {
+            render(<Retrying withDialog={withDialog} />);
+            await settle();
+            act(() => field().focus());
+            const retry = q<HTMLButtonElement>('[data-slot="result-retry"]')!;
+            const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+            retry.dispatchEvent(down);
+            expect(down.defaultPrevented).toBe(true);
+            fireEvent.click(retry);
+            await settle();
+            expect(document.activeElement).toBe(field());
+        });
+    }
+
+    it('hides the failure sentence beside a retry, and exposes the button', async () => {
+        await mountWindow({ failed: true, onRetry: vi.fn() });
+        const line = q('[data-testid="result-failed"]')!;
+        expect(line.getAttribute('aria-hidden')).toBeNull();
+        const retry = q('[data-slot="result-retry"]')!;
+        expect(retry.closest('[aria-hidden="true"]')).toBeNull();
+        // What assistive technology reads of the line: the button alone; the status has the rest.
+        const read = line.cloneNode(true) as HTMLElement;
+        read.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove());
+        expect(read.textContent?.trim()).toBe('Try again');
+        expect(line.textContent).toContain(status()!.textContent!.trim());
+    });
+
+    it('draws the shipped failure line without a retry', async () => {
+        await mountWindow({ failed: true });
+        expect(q('[data-testid="result-failed"]')!.outerHTML).toBe(
+            `<p data-testid="result-failed" aria-hidden="true" class="text-destructive px-4 py-6 text-center text-sm">${status()!.textContent!.trim()}</p>`,
+        );
+    });
+
+    it('announces a second failure after a retry', async () => {
+        const view = await mountWindow({ failed: true, query: 'brake' });
+        const failure = status()!.textContent!.trim();
+        expect(failure).not.toBe('');
+        await view.setProps({ failed: false, pending: true });
+        expect(status()!.textContent!.trim()).toBe('');
+        await view.setProps({ failed: true, pending: false });
+        expect(status()!.textContent!.trim()).toBe(failure);
+    });
+
+    it('draws only the loading row while the first search is in flight', async () => {
+        await mountWindow({ sections: [], query: 'brake', pending: true });
+        expect(q('[data-testid="result-loading"]')).not.toBeNull();
+        expect(q('[data-testid="result-empty"]')).toBeNull();
+        expect(q('[role="listbox"]')).toBeNull();
+    });
+
+    it('counts characters, not code units, against the minimum', async () => {
+        const view = await mountWindow({ minQuery: 2, query: '\u{1F6B2}' });
+        expect(q('[data-testid="result-min-query"]')).not.toBeNull();
+        await view.setProps({ query: '\u{1F6B2}\u{1F6B2}' });
+        expect(q('[data-testid="result-min-query"]')).toBeNull();
+    });
+
     it('leaves the dialog behind it open, and Escape then closes the dialog', async () => {
         function Host() {
             const [job, setJob] = useState(true);

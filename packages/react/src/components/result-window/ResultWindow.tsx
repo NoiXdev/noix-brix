@@ -151,13 +151,18 @@ export type ResultWindowProps = Omit<
  * THE COMMAND PALETTE is this family, not a second one. The empty query draws the sections it is
  * given, so a "recent" list is the caller's section; nothing is stored.
  *
- * - **`minQuery`** (no default): while the trimmed query is longer than 0 and shorter than it, the
- *   list area shows the hint (`resultWindowMinQuery`), which is also the status text, no rows are
+ * - **`minQuery`** (no default): while the trimmed query is longer than 0 and shorter than it,
+ *   counted in characters (code points, so an emoji is one), the list area shows the hint (`resultWindowMinQuery`), which is also the status text, no rows are
  *   drawn and Enter opens nothing. A value that is not a positive integer is ignored.
  * - **The loading row** is drawn above the rows while `pending`: a 14px spinner and
  *   `resultWindowSearching`, `aria-hidden` and not announced; the rows stay and Enter stays held.
+ *   With no rows yet (the first search) it is drawn alone: no empty line, and no list, so no
+ *   `aria-busy` either, and the status keeps its last text.
  * - **`onRetry`**: given, the failure state draws "Try again" (`resultWindowRetry`), whose
- *   mousedown is prevented so the focus stays in the field.
+ *   mousedown is prevented; a press by any means puts the focus in the field before `onRetry` is
+ *   called, so typing goes on there when the button is gone. The failure sentence beside it is
+ *   `aria-hidden` (the status carries it) and the button is not; a search that starts after a
+ *   failure clears the status, so a second failure is announced.
  * - **The chosen row** takes the listbox recipe's inset ring over the `--accent` wash.
  * - **Escape closes the window and only the window**: one opened over a `Dialog` leaves it open.
  * - **The shortcut is the caller's.** The family binds no global key; `ResultWindowTrigger` is
@@ -220,7 +225,8 @@ export function ResultWindow({
     /** The minimum, when it is a positive integer; anything else is ignored. */
     const minimum =
         minQuery !== undefined && Number.isInteger(minQuery) && minQuery > 0 ? minQuery : null;
-    const typed = text.trim().length;
+    // Code points, not UTF-16 units: an emoji is one character, as the hint says.
+    const typed = [...text.trim()].length;
     /** Under the minimum: something typed, and less than the caller searches for. */
     const tooShort = minimum !== null && typed > 0 && typed < minimum;
     const hint = formatLabel(labels.resultWindowMinQuery, { count: minimum ?? 0 });
@@ -358,6 +364,7 @@ export function ResultWindow({
 
     const scope = visible.map((section) => section.heading).join(', ');
     const [announcement, setAnnouncement] = useState('');
+    const fieldRef = useRef<HTMLInputElement | null>(null);
     const latestLabels = useRef(labels);
     useEffect(() => {
         latestLabels.current = labels;
@@ -370,6 +377,9 @@ export function ResultWindow({
         } else if (failed) {
             setAnnouncement(words.resultWindowFailed);
         } else if (pending) {
+            // A search after a failure clears it, so the same sentence is announced again if the
+            // search fails too; any other text is kept, so a stale answer is not repeated.
+            setAnnouncement((said) => (said === words.resultWindowFailed ? '' : said));
             return;
         } else if (total === 0) {
             setAnnouncement(words.resultWindowEmpty);
@@ -401,6 +411,7 @@ export function ResultWindow({
                     {nodeOr(magnifier, <SearchIcon className="size-4" />)}
                 </span>
                 <Input
+                    ref={fieldRef}
                     value={text}
                     onValueChange={setText}
                     role="combobox"
@@ -440,26 +451,35 @@ export function ResultWindow({
                     >
                         {hint}
                     </p>
+                ) : failed && onRetry ? (
+                    <p
+                        data-testid="result-failed"
+                        className="text-destructive px-4 py-6 text-center text-sm"
+                    >
+                        <span aria-hidden="true">{labels.resultWindowFailed}</span>
+                        <button
+                            type="button"
+                            data-slot="result-retry"
+                            className="text-primary-on-wash focus-visible:ring-ring focus-visible:ring-offset-background ms-1.5 rounded underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => {
+                                // By pointer or by key, the focus goes back to the field first.
+                                fieldRef.current?.focus({ preventScroll: true });
+                                onRetry();
+                            }}
+                        >
+                            {labels.resultWindowRetry}
+                        </button>
+                    </p>
                 ) : failed ? (
                     <p
                         data-testid="result-failed"
-                        aria-hidden={onRetry ? undefined : 'true'}
+                        aria-hidden="true"
                         className="text-destructive px-4 py-6 text-center text-sm"
                     >
                         {labels.resultWindowFailed}
-                        {onRetry ? (
-                            <button
-                                type="button"
-                                data-slot="result-retry"
-                                className="text-primary-on-wash focus-visible:ring-ring focus-visible:ring-offset-background ms-1.5 rounded underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
-                                onMouseDown={(event) => event.preventDefault()}
-                                onClick={() => onRetry()}
-                            >
-                                {labels.resultWindowRetry}
-                            </button>
-                        ) : null}
                     </p>
-                ) : total === 0 ? (
+                ) : total === 0 && pending ? null : total === 0 ? (
                     <p
                         data-testid="result-empty"
                         aria-hidden="true"
