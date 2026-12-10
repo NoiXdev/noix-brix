@@ -17,12 +17,14 @@ function remove(id: string) {
 </script>
 
 <template>
-    <FilterBar label="Filter jobs" :active-count="filters.length">
+    <FilterBar label="Filter jobs" :active-count="filters.length" @reset="filters = []">
         <template #search>
             <SearchField v-model="query" label="Search jobs" />
         </template>
         <template v-if="filters.length > 0" #active>
-            <ActiveFilters :filters="filters" @remove="remove" @reset="filters = []" />
+            <ActiveFilters :filters="filters" @remove="remove" />
+        </template>
+        <template v-if="filters.length > 0" #count>
             <ResultCount :shown="12" :total="137" noun="jobs" />
         </template>
     </FilterBar>

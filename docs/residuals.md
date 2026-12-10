@@ -2450,12 +2450,18 @@ Listed only so this file is not read as the whole picture.
 - **Seen in no browser.** The fold at `md`, the region in the flow, the pill's cut at 24ch and the
   second row's wrapping are read from the class strings and the suites (with `matchMedia` stubbed),
   not looked at; nor was a screen reader heard announcing the count.
-- **The count shows only when the folded bar is opened.** The page draws it under the folded first
-  row; here the second row, which holds it, is inside the region (the design record says why).
-- **Focus to Reset is decided differently in the two packages.** Vue reads, before each update,
-  whether focus is in the row; React records it as a pill asks to go and acts when the filters
-  change. Both hand focus on only when it fell to the body. A React page that drops the pill later
-  than the press, after another filter change, can move a lost focus to Reset at that later change.
+- **The folded bar follows the page, not spec C33.3**: the count and Reset are drawn outside the
+  fold (the design record says why); the owner has not confirmed it.
+- **The count is announced only from the bar's own status region**, which is mounted with the bar.
+  A `ResultCount` on its own still inserts its region with the page that draws it; no screen
+  reader was heard either way.
+- **Focus when the bar folds** with focus in the default slot falls to the body: the default slot
+  is unmounted with the fold, and nothing hands the focus on.
+- **A cut pill shows no way to read its whole label**: the remove button's name keeps it, a sighted
+  user gets no `title`.
+- **The pills are not a list and their row has no name**, so nothing says how many filters are on
+  (the fold's count is drawn only when folded). A later list belongs on a real box, not on the
+  `contents` root, whose role some browsers drop.
 - **The numbers are not localised**: "1370 of 1370", not "1,370"; a caller that wants grouping
   passes `label`.
 - **A held key on a pill's remove button** is the chip's: it is not filtered here.

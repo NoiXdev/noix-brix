@@ -5,6 +5,8 @@ import Button from '../button/Button.vue';
 import SearchField from '../search-field/SearchField.vue';
 import ActiveFilters from './ActiveFilters.vue';
 import FilterBar from './FilterBar.vue';
+import FilterBarStatus from './FilterBarStatus.vue';
+import ResultCount from './ResultCount.vue';
 
 enableAutoUnmount(afterEach);
 afterEach(() => vi.unstubAllGlobals());
@@ -35,11 +37,18 @@ function bar(props: Record<string, unknown> = {}, active = true) {
             search: () => h(SearchField, { label: 'Search jobs' }),
             default: () => h('button', { type: 'button', 'data-testid': 'quick' }, 'Ready'),
             actions: () => h(Button, { 'data-testid': 'export' }, () => 'Export'),
-            ...(active ? { active: () => h('span', { 'data-testid': 'pills' }, 'pills') } : {}),
+            ...(active
+                ? {
+                      active: () => h('span', { 'data-testid': 'pills' }, 'pills'),
+                      count: () => h(ResultCount, { shown: 12, total: 137, noun: 'jobs' }),
+                  }
+                : {}),
         },
         attachTo: document.body,
     });
 }
+
+const status = (wrapper: ReturnType<typeof mount>) => wrapper.get(slot('filter-bar-status'));
 
 describe('FilterBar', () => {
     it('is a search landmark named by its label', () => {
@@ -62,21 +71,172 @@ describe('FilterBar', () => {
         );
     });
 
-    it('draws the second row only while filtered', () => {
+    it('draws the second row only while filtered: the pills, Reset, then the count', () => {
         stubMatchMedia(true);
         const filtered = bar();
         const row = filtered.get(slot('filter-bar-active'));
-        expect(row.find('[data-testid="pills"]').exists()).toBe(true);
         expect(row.classes()).toEqual(
             expect.arrayContaining(['flex', 'flex-wrap', 'gap-x-2', 'gap-y-1.5', 'px-3', 'pb-2.5']),
         );
-        expect(bar({}, false).find(slot('filter-bar-active')).exists()).toBe(false);
+        const order = [...row.element.children].map(
+            (el) => el.getAttribute('data-testid') ?? el.getAttribute('data-slot'),
+        );
+        expect(order).toEqual(['pills', 'filter-bar-reset', 'filter-bar-status']);
+        expect(status(filtered).classes()).toContain('ms-auto');
+
+        // Nothing filtered: the row holds only its empty status and takes no room.
+        const idle = bar({}, false).get(slot('filter-bar-active'));
+        expect(idle.classes()).toEqual(['flex']);
+        expect(idle.find(slot('filter-bar-reset')).exists()).toBe(false);
+        expect(idle.text()).toBe('');
         // A slot that renders nothing is no content.
         const empty = mount(FilterBar, {
             props: { label: 'Filter jobs' },
-            slots: { active: () => [] },
+            slots: { active: () => [], actions: () => [], search: () => [] },
         });
-        expect(empty.find(slot('filter-bar-active')).exists()).toBe(false);
+        expect(empty.get(slot('filter-bar-active')).classes()).toEqual(['flex']);
+        expect(empty.find(slot('filter-bar-actions')).exists()).toBe(false);
+        expect(empty.find(slot('filter-bar-search')).exists()).toBe(false);
+    });
+
+    it('draws Reset as the page draws its links, and emits reset', async () => {
+        stubMatchMedia(true);
+        const wrapper = bar();
+        const reset = wrapper.get(slot('filter-bar-reset'));
+        expect(reset.element.tagName).toBe('BUTTON');
+        expect(reset.attributes('type')).toBe('button');
+        expect(reset.text()).toBe('Reset filters');
+        expect(reset.classes()).toEqual(
+            expect.arrayContaining([
+                'text-primary-on-wash',
+                'text-[12.5px]',
+                'font-semibold',
+                'underline',
+                'underline-offset-3',
+                'focus-visible:ring-2',
+                'focus-visible:ring-offset-2',
+            ]),
+        );
+        expect(reset.classes()).not.toContain('hover:underline');
+        await reset.trigger('click');
+        expect(wrapper.emitted('reset')).toEqual([[]]);
+    });
+
+    it('keeps the count and Reset under the first row of a folded bar, open or shut', async () => {
+        stubMatchMedia(false);
+        const wrapper = bar({ activeCount: 2 });
+        const line = wrapper.get(slot('filter-bar-summary'));
+        expect(line.element.previousElementSibling).toBe(
+            wrapper.get(slot('filter-bar-row')).element,
+        );
+        expect(line.text()).toBe('12 of 137 jobsReset filters');
+        const [first, second] = [...line.element.children];
+        expect(first!.getAttribute('data-slot')).toBe('filter-bar-status');
+        expect(second!.getAttribute('data-slot')).toBe('filter-bar-reset');
+        expect(second!.classList.contains('ms-auto')).toBe(true);
+        expect(wrapper.find('[data-testid="pills"]').exists()).toBe(false);
+
+        await wrapper.get(slot('filter-bar-fold')).trigger('click');
+        const region = wrapper.get(slot('filter-bar-region'));
+        expect(region.find('[data-testid="pills"]').exists()).toBe(true);
+        expect(region.find(slot('filter-bar-reset')).exists()).toBe(false);
+        expect(region.find(slot('filter-bar-status')).exists()).toBe(false);
+        expect(wrapper.get(slot('filter-bar-summary')).element.previousElementSibling).toBe(
+            region.element,
+        );
+    });
+
+    it('mounts its status with the bar, empty, outside the fold', () => {
+        for (const wide of [true, false]) {
+            stubMatchMedia(wide);
+            const wrapper = bar({}, false);
+            const region = status(wrapper);
+            expect(region.attributes('role')).toBe('status');
+            expect(region.text()).toBe('');
+            expect(wrapper.find(slot('filter-bar-region')).exists()).toBe(false);
+            wrapper.unmount();
+        }
+    });
+
+    it('sets the count into the status already there, in one change', async () => {
+        stubMatchMedia(true);
+        const shown = ref<number | null>(null);
+        const query = ref('');
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        FilterBar,
+                        { label: 'Filter jobs' },
+                        {
+                            search: () =>
+                                h(SearchField, {
+                                    label: 'Search jobs',
+                                    modelValue: query.value,
+                                    'onUpdate:modelValue': (next: string) => (query.value = next),
+                                }),
+                            ...(shown.value === null
+                                ? {}
+                                : {
+                                      count: () =>
+                                          h(ResultCount, {
+                                              shown: shown.value!,
+                                              total: 137,
+                                              noun: 'jobs',
+                                          }),
+                                  }),
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        const region = status(wrapper).element;
+        let batches = 0;
+        const observer = new MutationObserver(() => (batches += 1));
+        observer.observe(region, { childList: true, characterData: true, subtree: true });
+        try {
+            shown.value = 12;
+            await nextTick();
+            await Promise.resolve();
+            expect(batches).toBe(1);
+            expect(status(wrapper).element).toBe(region);
+            expect(region.textContent).toBe('12 of 137 jobs');
+            // The count is the bar's status's text, not a second live region inside it.
+            expect(region.querySelector('[role]')).toBeNull();
+
+            // Typing re-renders the bar; the count has not moved, so nothing is said.
+            const input = wrapper.get('input').element as HTMLInputElement;
+            input.value = 'brake';
+            input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+            await nextTick();
+            await Promise.resolve();
+            expect(batches).toBe(1);
+        } finally {
+            observer.disconnect();
+        }
+    });
+
+    it('draws its status as one live region around a count', () => {
+        const wrapper = mount(FilterBarStatus, {
+            props: { class: 'ms-auto' },
+            slots: { default: () => h(ResultCount, { shown: 3, total: 9 }) },
+        });
+        expect(wrapper.attributes('role')).toBe('status');
+        expect(wrapper.classes()).toEqual(['ms-auto']);
+        expect(wrapper.text()).toBe('3 of 9');
+        expect(wrapper.get('[data-slot="result-count"]').attributes('role')).toBeUndefined();
+    });
+
+    it('takes the width of its search slot, 260px unless told', () => {
+        stubMatchMedia(true);
+        expect(bar().get(slot('filter-bar-search')).attributes('style')).toContain('width: 260px');
+        expect(
+            bar({ searchWidth: '180px' }).get(slot('filter-bar-search')).attributes('style'),
+        ).toContain('width: 180px');
+        stubMatchMedia(false);
+        const folded = bar({ searchWidth: '180px' }).get(slot('filter-bar-search'));
+        expect(folded.attributes('style')).toBeUndefined();
+        expect(folded.classes()).toEqual(['min-w-0', 'flex-1']);
     });
 
     it('renders one branch', async () => {
@@ -186,7 +346,34 @@ describe('FilterBar', () => {
         (remove.element as HTMLElement).focus();
         await remove.trigger('click');
         await nextTick();
-        expect(wrapper.find(slot('filter-bar-active')).exists()).toBe(false);
+        expect(wrapper.find('[data-slot="chip"]').exists()).toBe(false);
+        expect(document.activeElement).toBe(wrapper.get('input').element);
+    });
+
+    it('hands focus to the field when Reset clears the row', async () => {
+        stubMatchMedia(true);
+        const filters = ref([{ id: 'mechanic', label: 'Mechanic: Pavel Idris' }]);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        FilterBar,
+                        { label: 'Filter jobs', onReset: () => (filters.value = []) },
+                        {
+                            search: () => h(SearchField, { label: 'Search jobs' }),
+                            ...(filters.value.length > 0
+                                ? { active: () => h(ActiveFilters, { filters: filters.value }) }
+                                : {}),
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        const reset = wrapper.get(slot('filter-bar-reset'));
+        (reset.element as HTMLElement).focus();
+        await reset.trigger('click');
+        await nextTick();
+        expect(wrapper.find(slot('filter-bar-reset')).exists()).toBe(false);
         expect(document.activeElement).toBe(wrapper.get('input').element);
     });
 

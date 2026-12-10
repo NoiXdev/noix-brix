@@ -10,7 +10,7 @@ const status = (root: ParentNode) =>
     root.querySelector('[data-slot="result-count"]') as HTMLElement;
 
 describe('ResultCount', () => {
-    it('mounts the status before it has text', () => {
+    it('draws the sentence as a status, the shown number in the body ink', () => {
         const { container } = render(<ResultCount shown={12} total={137} noun="jobs" />);
         const region = status(container);
         expect(region.getAttribute('role')).toBe('status');
@@ -67,7 +67,7 @@ describe('ResultCount', () => {
 
         rerender(page(11, 3));
         await act(async () => {});
-        expect(changes).toBeGreaterThan(0);
+        expect(changes).toBe(1);
         expect(region.textContent).toBe('11 of 137 jobs');
         observer.disconnect();
     });

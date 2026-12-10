@@ -398,9 +398,9 @@
       "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2068, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 10,
+    "files": 12,
     "fixed": 0,
-    "lines": 848,
+    "lines": 1175,
     "roles": 8,
     "source": "brix",
     "tests": 3
@@ -725,12 +725,12 @@
       "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2068, "roles": 0, "tests": 1 }
     },
     "deps": ["@vueuse/core"],
-    "files": 4,
+    "files": 6,
     "fixed": 0,
-    "lines": 472,
-    "roles": 12,
+    "lines": 1030,
+    "roles": 14,
     "source": "brix",
-    "tests": 1
+    "tests": 3
   },
   "search-select": {
     "composes": {

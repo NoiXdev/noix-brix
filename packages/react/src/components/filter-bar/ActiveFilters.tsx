@@ -1,10 +1,11 @@
 import { formatLabel } from '@noix-dev/brix-core';
-import { useLayoutEffect, useRef } from 'react';
+import { useCallback, useContext, useLayoutEffect, useRef } from 'react';
 import type { ComponentPropsWithRef } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { Chip } from '../chip';
-import { ACTIVE_FILTERS, ACTIVE_FILTERS_CHIP, ACTIVE_FILTERS_RESET } from './filterBarClasses';
+import { ACTIVE_FILTERS, ACTIVE_FILTERS_CHIP } from './filterBarClasses';
+import { FilterBarContext } from './filterBarContext';
 import type { ActiveFilter } from './types';
 
 export type ActiveFiltersProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
@@ -12,81 +13,104 @@ export type ActiveFiltersProps = Omit<ComponentPropsWithRef<'div'>, 'children'> 
     filters: ActiveFilter[];
     /** A pill's remove button was pressed: the filter's id. */
     onRemove?: (id: string) => void;
-    /** "Reset filters" was pressed. */
-    onReset?: () => void;
 };
 
 /**
- * The filters that are on, one removable pill each, and a "Reset filters" button after them.
+ * The filters that are on, one removable pill each, for a `FilterBar`'s `active` prop.
  *
  * Each pill is the shipped removable `Chip` in the neutral tone with a `--border` edge, cut at
  * 24ch; its remove button is named "Remove filter {label}" with the whole label. It never removes
- * itself: `onRemove` gets the filter's id and the page drops it, and `onReset` asks for every
- * filter to go. When a pill goes while its remove button holds focus, focus moves to the next pill
- * (the chip's own hand-on), and when no pill is left to take it, to "Reset filters".
+ * itself: `onRemove` gets the filter's id and the page drops it. "Reset filters" is the bar's, so
+ * a folded bar can keep it outside its region. When a pill goes, by its button or because the page
+ * dropped it, while focus is on it, focus moves to the next pill, else the previous one (the
+ * chip's own hand-on), and when no pill is left, to the bar's "Reset filters".
  *
- * The root draws nothing (`display: contents`), so the pills and the button sit in the row around
- * them, the filter bar's second row beside a `ResultCount`. `className` and every other prop land
- * on it.
+ * The root draws nothing (`display: contents`), so the pills sit in the row around them.
+ * `className` and every other prop land on it.
  */
-export function ActiveFilters({
-    filters,
-    onRemove,
-    onReset,
-    className,
-    ref,
-    ...rest
-}: ActiveFiltersProps) {
+export function ActiveFilters({ filters, onRemove, className, ref, ...rest }: ActiveFiltersProps) {
     const labels = useUiLabels();
-    const root = useRef<HTMLDivElement | null>(null);
-    const reset = useRef<HTMLButtonElement | null>(null);
+    const bar = useContext(FilterBarContext);
     const heldFocus = useRef(false);
 
-    // A pill is asked to go while focus is in the row: once the filters the page answers with
-    // are drawn, a focus that fell to the body (the chip's hand-on found no pill beside it) goes
-    // to "Reset filters".
-    const remove = (id: string) => {
-        heldFocus.current = root.current?.contains(document.activeElement) ?? false;
-        onRemove?.(id);
-    };
+    // A pill goes while focus is on it, by its button or because the page dropped it: its node is
+    // detached after the chip's own hand-on ran, so a focus still inside it found no pill beside
+    // it. Once the commit is done a focus that fell to the body goes to the bar's Reset.
+    const lost = useCallback(() => {
+        heldFocus.current = true;
+    }, []);
     useLayoutEffect(() => {
         if (!heldFocus.current) return;
         heldFocus.current = false;
         if (document.activeElement && document.activeElement !== document.body) return;
-        reset.current?.focus();
-    }, [filters]);
+        bar?.focusReset();
+    });
+    // The whole part goes while focus is in it: the bar hands the focus on.
+    const rootRef = useCallback(
+        (node: HTMLDivElement | null) => {
+            const set = (value: HTMLDivElement | null) => {
+                if (typeof ref === 'function') ref(value);
+                else if (ref) (ref as { current: HTMLDivElement | null }).current = value;
+            };
+            set(node);
+            if (node === null) return;
+            return () => {
+                if (node.contains(document.activeElement)) bar?.noteFocusLost();
+                set(null);
+            };
+        },
+        [ref, bar],
+    );
 
     return (
         <div
             {...rest}
-            ref={(node) => {
-                root.current = node;
-                if (typeof ref === 'function') return ref(node);
-                if (ref) (ref as { current: HTMLDivElement | null }).current = node;
-            }}
+            ref={rootRef}
             data-slot="active-filters"
             className={cn(ACTIVE_FILTERS, className)}
         >
             {filters.map((filter) => (
-                <Chip
+                <Pill
                     key={filter.id}
-                    kind="removable"
-                    tone="neutral"
                     label={filter.label}
                     removeLabel={formatLabel(labels.filterRemove, { label: filter.label })}
-                    className={ACTIVE_FILTERS_CHIP}
-                    onRemove={() => remove(filter.id)}
+                    onRemove={() => onRemove?.(filter.id)}
+                    onFocusLost={lost}
                 />
             ))}
-            <button
-                ref={reset}
-                data-slot="active-filters-reset"
-                type="button"
-                className={ACTIVE_FILTERS_RESET}
-                onClick={() => onReset?.()}
-            >
-                {labels.filterReset}
-            </button>
         </div>
+    );
+}
+
+/** One pill, which says so when its node leaves the document with focus still inside it. */
+function Pill({
+    label,
+    removeLabel,
+    onRemove,
+    onFocusLost,
+}: {
+    label: string;
+    removeLabel: string;
+    onRemove: () => void;
+    onFocusLost: () => void;
+}) {
+    const node = useRef<HTMLElement | null>(null);
+    const attach = useCallback(
+        (element: HTMLElement | null) => {
+            if (element === null && node.current?.contains(document.activeElement)) onFocusLost();
+            node.current = element;
+        },
+        [onFocusLost],
+    );
+    return (
+        <Chip
+            ref={attach}
+            kind="removable"
+            tone="neutral"
+            label={label}
+            removeLabel={removeLabel}
+            className={ACTIVE_FILTERS_CHIP}
+            onRemove={onRemove}
+        />
     );
 }

@@ -1,10 +1,12 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { provideUiLabels } from '../../labels';
 import ActiveFilters from './ActiveFilters.vue';
+import FilterBar from './FilterBar.vue';
 
 enableAutoUnmount(afterEach);
+afterEach(() => vi.unstubAllGlobals());
 
 const FILTERS = [
     { id: 'mechanic', label: 'Mechanic: Pavel Idris' },
@@ -14,7 +16,6 @@ const FILTERS = [
 /** The pills under a parent that drops a filter when its pill asks. */
 function harness(start = FILTERS) {
     const filters = ref(start);
-    const resets: number[] = [];
     const wrapper = mount(
         defineComponent({
             setup: () => () =>
@@ -22,16 +23,42 @@ function harness(start = FILTERS) {
                     filters: filters.value,
                     onRemove: (id: string) =>
                         (filters.value = filters.value.filter((f) => f.id !== id)),
-                    onReset: () => resets.push(1),
                 }),
         }),
         { attachTo: document.body },
     );
-    return { wrapper, filters, resets };
+    return { wrapper, filters };
+}
+
+/** The pills in a wide filter bar, which draws Reset, under a page that owns the filters. */
+function inBar(start: { id: string; label: string }[]) {
+    vi.stubGlobal(
+        'matchMedia',
+        vi.fn((media: string) => ({
+            matches: true,
+            media,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        })),
+    );
+    const filters = ref(start);
+    const wrapper = mount(
+        defineComponent({
+            setup: () => () =>
+                h(
+                    FilterBar,
+                    { label: 'Filter jobs' },
+                    { active: () => h(ActiveFilters, { filters: filters.value }) },
+                ),
+        }),
+        { attachTo: document.body },
+    );
+    const removes = () => wrapper.findAll('[data-slot="chip-remove"]');
+    return { wrapper, filters, removes };
 }
 
 describe('ActiveFilters', () => {
-    it('draws a neutral removable chip per filter with a border edge, then Reset', () => {
+    it('draws a neutral removable chip per filter with a border edge, and nothing else', () => {
         const { wrapper } = harness();
         const root = wrapper.get('[data-slot="active-filters"]');
         expect(root.classes()).toEqual(['contents']);
@@ -48,22 +75,8 @@ describe('ActiveFilters', () => {
             expect(chip.classes()).toContain('max-w-[24ch]');
             expect(chip.classes()).not.toContain('max-w-full');
         }
-        const reset = wrapper.get('[data-slot="active-filters-reset"]');
-        expect(reset.element.tagName).toBe('BUTTON');
-        expect(reset.attributes('type')).toBe('button');
-        expect(reset.text()).toBe('Reset filters');
-        expect(reset.classes()).toEqual(
-            expect.arrayContaining([
-                'text-primary-on-wash',
-                'text-[12.5px]',
-                'font-medium',
-                'hover:underline',
-                'focus-visible:ring-2',
-                'focus-visible:ring-offset-2',
-            ]),
-        );
-        // The reset follows the pills.
-        expect(reset.element.previousElementSibling).toBe(chips[1]!.element);
+        // Reset is the filter bar's, so it can stay outside a folded bar's region.
+        expect(root.element.children).toHaveLength(2);
     });
 
     it('names each remove button', () => {
@@ -79,7 +92,6 @@ describe('ActiveFilters', () => {
                 setup() {
                     provideUiLabels({
                         filterRemove: 'Filter {label} entfernen',
-                        filterReset: 'Filter zurücksetzen',
                     });
                     return () => h(ActiveFilters, { filters: FILTERS.slice(0, 1) });
                 },
@@ -88,17 +100,12 @@ describe('ActiveFilters', () => {
         expect(wrapper.get('[data-slot="chip-remove"]').attributes('aria-label')).toBe(
             'Filter Mechanic: Pavel Idris entfernen',
         );
-        expect(wrapper.get('[data-slot="active-filters-reset"]').text()).toBe(
-            'Filter zurücksetzen',
-        );
     });
 
-    it('emits remove with the id, and reset', async () => {
+    it('emits remove with the id', async () => {
         const wrapper = mount(ActiveFilters, { props: { filters: FILTERS } });
         await wrapper.findAll('[data-slot="chip-remove"]')[1]!.trigger('click');
         expect(wrapper.emitted('remove')).toEqual([['booked']]);
-        await wrapper.get('[data-slot="active-filters-reset"]').trigger('click');
-        expect(wrapper.emitted('reset')).toEqual([[]]);
     });
 
     it('moves focus to the next pill when one goes', async () => {
@@ -110,16 +117,26 @@ describe('ActiveFilters', () => {
         expect(document.activeElement).toBe(wrapper.get('[data-slot="chip-remove"]').element);
     });
 
-    it('hands focus to reset when the last pill goes', async () => {
-        const { wrapper, filters } = harness(FILTERS.slice(0, 1));
-        const only = wrapper.get('[data-slot="chip-remove"]');
-        (only.element as HTMLElement).focus();
-        await only.trigger('click');
+    it("hands focus to the next pill, else the previous, else the bar's Reset", async () => {
+        const three = [...FILTERS, { id: 'tyre', label: 'Tyre: 28 inch' }];
+        const { wrapper, filters, removes } = inBar(three);
+        const label = () => document.activeElement?.getAttribute('aria-label');
+
+        // The page drops the middle pill while its button holds focus: the next one takes it.
+        (removes()[1]!.element as HTMLElement).focus();
+        filters.value = [three[0]!, three[2]!];
         await nextTick();
-        expect(filters.value).toEqual([]);
-        expect(document.activeElement).toBe(
-            wrapper.get('[data-slot="active-filters-reset"]').element,
-        );
+        expect(label()).toBe('Remove filter Tyre: 28 inch');
+
+        // The last pill goes: the previous one takes it.
+        filters.value = [three[0]!];
+        await nextTick();
+        expect(label()).toBe('Remove filter Mechanic: Pavel Idris');
+
+        // No pill is left: Reset, which the bar still draws, takes it.
+        filters.value = [];
+        await nextTick();
+        expect(document.activeElement).toBe(wrapper.get('[data-slot="filter-bar-reset"]').element);
     });
 
     it('leaves focus alone when a pill goes while it is elsewhere', async () => {

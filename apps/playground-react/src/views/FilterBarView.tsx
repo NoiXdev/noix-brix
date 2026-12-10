@@ -34,6 +34,8 @@ export function FilterBarView() {
     const [pressed, setPressed] = useState<string[]>(['Ready']);
     const [mechanics, setMechanics] = useState<string[]>([]);
     const [visible, setVisible] = useState(COLUMNS.map((column) => column.key));
+    // The folded bar's quick filters are the page's state: the fold unmounts them while it is shut.
+    const [foldedPressed, setFoldedPressed] = useState<string[]>(['Ready']);
     const [pills, setPills] = useState<ActiveFilter[]>([
         { id: 'mechanic', label: 'Mechanic: Pavel Idris' },
         { id: 'booked', label: 'Booked: this week' },
@@ -70,6 +72,7 @@ export function FilterBarView() {
                         <FilterBar
                             label="Filter jobs"
                             activeCount={active}
+                            onReset={reset}
                             search={
                                 <SearchField
                                     value={query}
@@ -87,16 +90,17 @@ export function FilterBarView() {
                             }
                             active={
                                 filtered ? (
-                                    <>
-                                        <ActiveFilters
-                                            filters={pills}
-                                            onRemove={(id) =>
-                                                setPills(pills.filter((pill) => pill.id !== id))
-                                            }
-                                            onReset={reset}
-                                        />
-                                        <ResultCount shown={shown} total={137} noun="jobs" />
-                                    </>
+                                    <ActiveFilters
+                                        filters={pills}
+                                        onRemove={(id) =>
+                                            setPills(pills.filter((pill) => pill.id !== id))
+                                        }
+                                    />
+                                ) : null
+                            }
+                            count={
+                                filtered ? (
+                                    <ResultCount shown={shown} total={137} noun="jobs" />
                                 ) : null
                             }
                         >
@@ -145,7 +149,8 @@ export function FilterBarView() {
                     title="Folded, as on a phone"
                     note="`foldBelow` is `2xl` here, so the bar folds on any screen narrower than
                       1536px: the field keeps the first row and Filter carries the count, in its
-                      pill and in its name. Open, the filters are drawn in the flow under it."
+                      pill and in its name, and the result count and Reset stay under it. Open,
+                      the filters and the pills are drawn in the flow between the two."
                 >
                     <div className="border-border max-w-sm rounded-xl border">
                         <FilterBar
@@ -154,18 +159,27 @@ export function FilterBarView() {
                             activeCount={2}
                             search={<SearchField defaultValue="brake" label="Search jobs" />}
                             active={
-                                <>
-                                    <ActiveFilters
-                                        filters={[
-                                            { id: 'mechanic', label: 'Mechanic: Pavel Idris' },
-                                        ]}
-                                    />
-                                    <ResultCount shown={12} total={137} noun="jobs" />
-                                </>
+                                <ActiveFilters
+                                    filters={[{ id: 'mechanic', label: 'Mechanic: Pavel Idris' }]}
+                                />
                             }
+                            count={<ResultCount shown={12} total={137} noun="jobs" />}
                         >
-                            <Chip kind="toggle" label="Ready" />
-                            <Chip kind="toggle" label="Overdue" />
+                            {['Ready', 'Overdue'].map((name) => (
+                                <Chip
+                                    key={name}
+                                    kind="toggle"
+                                    label={name}
+                                    pressed={foldedPressed.includes(name)}
+                                    onPressedChange={(on) =>
+                                        setFoldedPressed(
+                                            on
+                                                ? [...foldedPressed, name]
+                                                : foldedPressed.filter((other) => other !== name),
+                                        )
+                                    }
+                                />
+                            ))}
                         </FilterBar>
                     </div>
                 </DemoBlock>
@@ -175,13 +189,10 @@ export function FilterBarView() {
                     <code>{`<FilterBar
   label="Filter jobs"
   activeCount={2}
+  onReset={clear}
   search={<SearchField value={query} onValueChange={setQuery} label="Search jobs" />}
-  active={filtered ? (
-    <>
-      <ActiveFilters filters={pills} onRemove={drop} onReset={clear} />
-      <ResultCount shown={12} total={137} noun="jobs" />
-    </>
-  ) : null}
+  active={filtered ? <ActiveFilters filters={pills} onRemove={drop} /> : null}
+  count={filtered ? <ResultCount shown={12} total={137} noun="jobs" /> : null}
 />`}</code>
                 </pre>
             }

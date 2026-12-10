@@ -3,9 +3,13 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { ActiveFilters } from './ActiveFilters';
+import { FilterBar } from './FilterBar';
 import type { ActiveFilter } from './types';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
 
 const FILTERS: ActiveFilter[] = [
     { id: 'mechanic', label: 'Mechanic: Pavel Idris' },
@@ -28,7 +32,7 @@ function Page({ start = FILTERS }: { start?: ActiveFilter[] }) {
 }
 
 describe('ActiveFilters', () => {
-    it('draws a neutral removable chip per filter with a border edge, then Reset', () => {
+    it('draws a neutral removable chip per filter with a border edge, and nothing else', () => {
         const { container } = render(<ActiveFilters filters={FILTERS} />);
         expect(slot(container, 'active-filters')!.className).toBe('contents');
         const chips = slots(container, 'chip');
@@ -44,20 +48,8 @@ describe('ActiveFilters', () => {
             expect(chip.classList.contains('max-w-[24ch]')).toBe(true);
             expect(chip.classList.contains('max-w-full')).toBe(false);
         }
-        const reset = slot(container, 'active-filters-reset')!;
-        expect(reset.tagName).toBe('BUTTON');
-        expect(reset.getAttribute('type')).toBe('button');
-        expect(reset.textContent).toBe('Reset filters');
-        for (const cls of [
-            'text-primary-on-wash',
-            'text-[12.5px]',
-            'font-medium',
-            'hover:underline',
-            'focus-visible:ring-2',
-            'focus-visible:ring-offset-2',
-        ])
-            expect(reset.classList.contains(cls)).toBe(true);
-        expect(reset.previousElementSibling).toBe(chips[1]);
+        // Reset is the filter bar's, so it can stay outside a folded bar's region.
+        expect(slot(container, 'active-filters')!.children).toHaveLength(2);
     });
 
     it('names each remove button', () => {
@@ -70,31 +62,20 @@ describe('ActiveFilters', () => {
 
     it('takes its wording from the label contract', () => {
         const { container } = render(
-            <UiLabelsProvider
-                labels={{
-                    filterRemove: 'Filter {label} entfernen',
-                    filterReset: 'Filter zurücksetzen',
-                }}
-            >
+            <UiLabelsProvider labels={{ filterRemove: 'Filter {label} entfernen' }}>
                 <ActiveFilters filters={FILTERS.slice(0, 1)} />
             </UiLabelsProvider>,
         );
         expect(slot(container, 'chip-remove')!.getAttribute('aria-label')).toBe(
             'Filter Mechanic: Pavel Idris entfernen',
         );
-        expect(slot(container, 'active-filters-reset')!.textContent).toBe('Filter zurücksetzen');
     });
 
-    it('calls onRemove with the id, and onReset', () => {
+    it('calls onRemove with the id', () => {
         const onRemove = vi.fn();
-        const onReset = vi.fn();
-        const { container } = render(
-            <ActiveFilters filters={FILTERS} onRemove={onRemove} onReset={onReset} />,
-        );
+        const { container } = render(<ActiveFilters filters={FILTERS} onRemove={onRemove} />);
         fireEvent.click(slots(container, 'chip-remove')[1]!);
         expect(onRemove).toHaveBeenCalledWith('booked');
-        fireEvent.click(slot(container, 'active-filters-reset')!);
-        expect(onReset).toHaveBeenCalledTimes(1);
     });
 
     it('moves focus to the next pill when one goes', () => {
@@ -105,13 +86,35 @@ describe('ActiveFilters', () => {
         expect(document.activeElement).toBe(slot(container, 'chip-remove'));
     });
 
-    it('hands focus to reset when the last pill goes', () => {
-        const { container } = render(<Page start={FILTERS.slice(0, 1)} />);
-        const only = slot(container, 'chip-remove')!;
-        act(() => only.focus());
-        fireEvent.click(only);
-        expect(slot(container, 'chip')).toBeNull();
-        expect(document.activeElement).toBe(slot(container, 'active-filters-reset'));
+    it("hands focus to the next pill, else the previous, else the bar's Reset", () => {
+        vi.stubGlobal(
+            'matchMedia',
+            vi.fn((media: string) => ({
+                matches: true,
+                media,
+                addEventListener: vi.fn(),
+                removeEventListener: vi.fn(),
+            })),
+        );
+        const three = [...FILTERS, { id: 'tyre', label: 'Tyre: 28 inch' }];
+        const page = (filters: ActiveFilter[]) => (
+            <FilterBar label="Filter jobs" active={<ActiveFilters filters={filters} />} />
+        );
+        const { container, rerender } = render(page(three));
+        const label = () => document.activeElement?.getAttribute('aria-label');
+
+        // The page drops the middle pill while its button holds focus: the next one takes it.
+        act(() => slots(container, 'chip-remove')[1]!.focus());
+        rerender(page([three[0]!, three[2]!]));
+        expect(label()).toBe('Remove filter Tyre: 28 inch');
+
+        // The last pill goes: the previous one takes it.
+        rerender(page([three[0]!]));
+        expect(label()).toBe('Remove filter Mechanic: Pavel Idris');
+
+        // No pill is left: Reset, which the bar still draws, takes it.
+        rerender(page([]));
+        expect(document.activeElement).toBe(slot(container, 'filter-bar-reset'));
     });
 
     it('leaves focus alone when a pill goes while it is elsewhere', () => {

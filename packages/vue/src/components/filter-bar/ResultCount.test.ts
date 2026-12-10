@@ -7,14 +7,13 @@ import ResultCount from './ResultCount.vue';
 enableAutoUnmount(afterEach);
 
 describe('ResultCount', () => {
-    it('mounts the status before it has text', async () => {
+    it('draws the sentence as a status, the shown number in the body ink', async () => {
         const wrapper = mount(ResultCount, {
             props: { shown: 12, total: 137, noun: 'jobs' },
             attachTo: document.body,
         });
         const status = wrapper.get('[data-slot="result-count"]');
         expect(status.attributes('role')).toBe('status');
-        // The first render is the empty region; the words arrive once it is in the document.
         await flushPromises();
         expect(status.text()).toBe('12 of 137 jobs');
         expect(status.classes()).toEqual(
@@ -89,7 +88,7 @@ describe('ResultCount', () => {
         await wrapper.setProps({ shown: 11 });
         await nextTick();
         await Promise.resolve();
-        expect(changes).toBeGreaterThan(0);
+        expect(changes).toBe(1);
         expect(status.textContent).toBe('11 of 137 jobs');
         observer.disconnect();
     });

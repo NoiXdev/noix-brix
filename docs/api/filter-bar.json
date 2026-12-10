@@ -17,7 +17,7 @@
         "name": "ActiveFilters",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "The filters that are on, one removable pill each, and a \"Reset filters\" button after them.",
+        "description": "The filters that are on, one removable pill each, for a `FilterBar`'s `active` slot.",
         "domTarget": null,
         "props": [
           {
@@ -37,12 +37,6 @@
             "payload": "id: string",
             "description": "A pill's remove button was pressed: the filter's id.",
             "source": "brix"
-          },
-          {
-            "name": "reset",
-            "payload": "",
-            "description": "\"Reset filters\" was pressed.",
-            "source": "brix"
           }
         ],
         "slots": [],
@@ -52,7 +46,7 @@
         "name": "FilterBar",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A row of filter parts above a table or a list: a search field, quick filters and menus, actions at the end, and, only while anything is filtered, a second row of active filters and a count.",
+        "description": "A row of filter parts above a table or a list: a search field, quick filters and menus, actions at the end, and, only while anything is filtered, a second row of active filters, \"Reset filters\" and a count.",
         "domTarget": null,
         "props": [
           {
@@ -81,10 +75,26 @@
             "description": "How many filters are on, drawn on the folded bar's button.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "searchWidth",
+            "type": "string",
+            "required": false,
+            "default": "'260px'",
+            "description": "The width of the search slot on a wide bar, any CSS length; never wider than the row.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
-        "events": [],
+        "events": [
+          {
+            "name": "reset",
+            "payload": "",
+            "description": "\"Reset filters\" was pressed.",
+            "source": "brix"
+          }
+        ],
         "slots": [
           {
             "name": "search",
@@ -104,7 +114,12 @@
           {
             "name": "active",
             "props": "",
-            "description": "The second row, drawn only while it renders something."
+            "description": "The pills of the filters that are on; Reset is drawn while it renders something."
+          },
+          {
+            "name": "count",
+            "props": "",
+            "description": "The result count, drawn into the bar's own status region."
           }
         ],
         "exposed": []
@@ -160,7 +175,7 @@
       }
     ],
     "types": ["ActiveFilter"],
-    "example": "<script setup lang=\"ts\">\nimport {\n    ActiveFilters,\n    FilterBar,\n    ResultCount,\n    SearchField,\n    type ActiveFilter,\n} from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst query = ref('brake');\nconst filters = ref<ActiveFilter[]>([{ id: 'mechanic', label: 'Mechanic: Pavel Idris' }]);\n\nfunction remove(id: string) {\n    filters.value = filters.value.filter((filter) => filter.id !== id);\n}\n</script>\n\n<template>\n    <FilterBar label=\"Filter jobs\" :active-count=\"filters.length\">\n        <template #search>\n            <SearchField v-model=\"query\" label=\"Search jobs\" />\n        </template>\n        <template v-if=\"filters.length > 0\" #active>\n            <ActiveFilters :filters=\"filters\" @remove=\"remove\" @reset=\"filters = []\" />\n            <ResultCount :shown=\"12\" :total=\"137\" noun=\"jobs\" />\n        </template>\n    </FilterBar>\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport {\n    ActiveFilters,\n    FilterBar,\n    ResultCount,\n    SearchField,\n    type ActiveFilter,\n} from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst query = ref('brake');\nconst filters = ref<ActiveFilter[]>([{ id: 'mechanic', label: 'Mechanic: Pavel Idris' }]);\n\nfunction remove(id: string) {\n    filters.value = filters.value.filter((filter) => filter.id !== id);\n}\n</script>\n\n<template>\n    <FilterBar label=\"Filter jobs\" :active-count=\"filters.length\" @reset=\"filters = []\">\n        <template #search>\n            <SearchField v-model=\"query\" label=\"Search jobs\" />\n        </template>\n        <template v-if=\"filters.length > 0\" #active>\n            <ActiveFilters :filters=\"filters\" @remove=\"remove\" />\n        </template>\n        <template v-if=\"filters.length > 0\" #count>\n            <ResultCount :shown=\"12\" :total=\"137\" noun=\"jobs\" />\n        </template>\n    </FilterBar>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -171,18 +186,9 @@
         "name": "ActiveFilters",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "The filters that are on, one removable pill each, and a \"Reset filters\" button after them.",
+        "description": "The filters that are on, one removable pill each, for a `FilterBar`'s `active` prop.",
         "domTarget": null,
         "props": [
-          {
-            "name": "onReset",
-            "type": "() => void",
-            "required": false,
-            "default": null,
-            "description": "\"Reset filters\" was pressed.",
-            "kind": "callback",
-            "source": "brix"
-          },
           {
             "name": "filters",
             "type": "ActiveFilter[]",
@@ -211,7 +217,7 @@
         "name": "FilterBar",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A row of filter parts above a table or a list: a search field, quick filters and menus, actions at the end, and, only while anything is filtered, a second row of active filters and a count.",
+        "description": "A row of filter parts above a table or a list: a search field, quick filters and menus, actions at the end, and, only while anything is filtered, a second row of active filters, \"Reset filters\" and a count.",
         "domTarget": null,
         "props": [
           {
@@ -221,6 +227,15 @@
             "default": null,
             "description": "The quick filters and the filter menus.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "onReset",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "\"Reset filters\" was pressed.",
+            "kind": "callback",
             "source": "brix"
           },
           {
@@ -251,6 +266,15 @@
             "source": "brix"
           },
           {
+            "name": "searchWidth",
+            "type": "string",
+            "required": false,
+            "default": "'260px'",
+            "description": "The width of the search slot on a wide bar, any CSS length; never wider than the row.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "search",
             "type": "ReactNode",
             "required": false,
@@ -273,7 +297,16 @@
             "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "The second row, drawn only while it holds something.",
+            "description": "The pills of the filters that are on; Reset is drawn while it holds something.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "count",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The result count, drawn into the bar's own status region.",
             "kind": "render",
             "source": "brix"
           }
@@ -334,6 +367,6 @@
       }
     ],
     "types": ["ActiveFilter"],
-    "example": "import {\n    ActiveFilters,\n    FilterBar,\n    ResultCount,\n    SearchField,\n    type ActiveFilter,\n} from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [query, setQuery] = useState('brake');\n    const [filters, setFilters] = useState<ActiveFilter[]>([\n        { id: 'mechanic', label: 'Mechanic: Pavel Idris' },\n    ]);\n\n    return (\n        <FilterBar\n            label=\"Filter jobs\"\n            activeCount={filters.length}\n            search={<SearchField value={query} onValueChange={setQuery} label=\"Search jobs\" />}\n            active={\n                filters.length > 0 ? (\n                    <>\n                        <ActiveFilters\n                            filters={filters}\n                            onRemove={(id) => setFilters(filters.filter((f) => f.id !== id))}\n                            onReset={() => setFilters([])}\n                        />\n                        <ResultCount shown={12} total={137} noun=\"jobs\" />\n                    </>\n                ) : null\n            }\n        />\n    );\n}\n"
+    "example": "import {\n    ActiveFilters,\n    FilterBar,\n    ResultCount,\n    SearchField,\n    type ActiveFilter,\n} from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [query, setQuery] = useState('brake');\n    const [filters, setFilters] = useState<ActiveFilter[]>([\n        { id: 'mechanic', label: 'Mechanic: Pavel Idris' },\n    ]);\n\n    return (\n        <FilterBar\n            label=\"Filter jobs\"\n            activeCount={filters.length}\n            search={<SearchField value={query} onValueChange={setQuery} label=\"Search jobs\" />}\n            onReset={() => setFilters([])}\n            active={\n                filters.length > 0 ? (\n                    <ActiveFilters\n                        filters={filters}\n                        onRemove={(id) => setFilters(filters.filter((f) => f.id !== id))}\n                    />\n                ) : null\n            }\n            count={filters.length > 0 ? <ResultCount shown={12} total={137} noun=\"jobs\" /> : null}\n        />\n    );\n}\n"
   }
 }

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SearchField } from '../search-field';
 import { ActiveFilters } from './ActiveFilters';
 import { FilterBar } from './FilterBar';
+import { ResultCount } from './ResultCount';
 
 afterEach(() => {
     cleanup();
@@ -34,12 +35,23 @@ const slot = (root: ParentNode, name: string): HTMLElement | null =>
     root.querySelector(`[data-slot="${name}"]`);
 const all = (root: ParentNode, selector: string) => root.querySelectorAll(selector);
 
-function Bar(props: { activeCount?: number; active?: boolean; foldBelow?: 'lg' }) {
+function Bar(props: {
+    activeCount?: number;
+    active?: boolean;
+    foldBelow?: 'lg';
+    searchWidth?: string;
+    onReset?: () => void;
+}) {
     return (
         <FilterBar
             label="Filter jobs"
             activeCount={props.activeCount}
             foldBelow={props.foldBelow}
+            searchWidth={props.searchWidth}
+            onReset={props.onReset}
+            count={
+                props.active === false ? null : <ResultCount shown={12} total={137} noun="jobs" />
+            }
             search={<SearchField label="Search jobs" />}
             actions={
                 <button type="button" data-testid="export">
@@ -71,19 +83,132 @@ describe('FilterBar', () => {
             expect(actions.classList.contains(cls)).toBe(true);
     });
 
-    it('draws the second row only while filtered', () => {
+    it('draws the second row only while filtered: the pills, Reset, then the count', () => {
         stubMatchMedia(true);
         const { container, rerender } = render(<Bar />);
         const row = slot(container, 'filter-bar-active')!;
-        expect(row.querySelector('[data-testid="pills"]')).not.toBeNull();
         for (const cls of ['flex', 'flex-wrap', 'gap-x-2', 'gap-y-1.5', 'px-3', 'pb-2.5'])
             expect(row.classList.contains(cls)).toBe(true);
+        const order = [...row.children].map(
+            (el) => el.getAttribute('data-testid') ?? el.getAttribute('data-slot'),
+        );
+        expect(order).toEqual(['pills', 'filter-bar-reset', 'filter-bar-status']);
+        expect(slot(container, 'filter-bar-status')!.classList.contains('ms-auto')).toBe(true);
+
+        // Nothing filtered: the row holds only its empty status and takes no room.
         rerender(<Bar active={false} />);
-        expect(slot(container, 'filter-bar-active')).toBeNull();
+        const idle = slot(container, 'filter-bar-active')!;
+        expect(idle.className).toBe('flex');
+        expect(slot(idle, 'filter-bar-reset')).toBeNull();
+        expect(idle.textContent).toBe('');
         for (const nothing of [undefined, false, '']) {
-            rerender(<FilterBar label="Filter jobs" active={nothing} />);
-            expect(slot(container, 'filter-bar-active')).toBeNull();
+            rerender(<FilterBar label="Filter jobs" active={nothing} actions={nothing} />);
+            expect(slot(container, 'filter-bar-active')!.className).toBe('flex');
+            expect(slot(container, 'filter-bar-actions')).toBeNull();
         }
+    });
+
+    it('draws Reset as the page draws its links, and calls onReset', () => {
+        stubMatchMedia(true);
+        const onReset = vi.fn();
+        const { container } = render(<Bar onReset={onReset} />);
+        const reset = slot(container, 'filter-bar-reset')!;
+        expect(reset.tagName).toBe('BUTTON');
+        expect(reset.getAttribute('type')).toBe('button');
+        expect(reset.textContent).toBe('Reset filters');
+        for (const cls of [
+            'text-primary-on-wash',
+            'text-[12.5px]',
+            'font-semibold',
+            'underline',
+            'underline-offset-3',
+            'focus-visible:ring-2',
+            'focus-visible:ring-offset-2',
+        ])
+            expect(reset.classList.contains(cls)).toBe(true);
+        expect(reset.classList.contains('hover:underline')).toBe(false);
+        fireEvent.click(reset);
+        expect(onReset).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the count and Reset under the first row of a folded bar, open or shut', () => {
+        stubMatchMedia(false);
+        const { container } = render(<Bar activeCount={2} />);
+        const line = slot(container, 'filter-bar-summary')!;
+        expect(line.previousElementSibling).toBe(slot(container, 'filter-bar-row'));
+        expect(line.textContent).toBe('12 of 137 jobsReset filters');
+        const [first, second] = [...line.children];
+        expect(first!.getAttribute('data-slot')).toBe('filter-bar-status');
+        expect(second!.getAttribute('data-slot')).toBe('filter-bar-reset');
+        expect(second!.classList.contains('ms-auto')).toBe(true);
+        expect(container.querySelector('[data-testid="pills"]')).toBeNull();
+
+        fireEvent.click(slot(container, 'filter-bar-fold')!);
+        const region = slot(container, 'filter-bar-region')!;
+        expect(region.querySelector('[data-testid="pills"]')).not.toBeNull();
+        expect(slot(region, 'filter-bar-reset')).toBeNull();
+        expect(slot(region, 'filter-bar-status')).toBeNull();
+        expect(slot(container, 'filter-bar-summary')!.previousElementSibling).toBe(region);
+    });
+
+    it('mounts its status with the bar, empty, outside the fold', () => {
+        for (const wide of [true, false]) {
+            stubMatchMedia(wide);
+            const { container, unmount } = render(<Bar active={false} />);
+            const region = slot(container, 'filter-bar-status')!;
+            expect(region.getAttribute('role')).toBe('status');
+            expect(region.textContent).toBe('');
+            expect(slot(container, 'filter-bar-region')).toBeNull();
+            unmount();
+        }
+    });
+
+    it('sets the count into the status already there, in one change', async () => {
+        stubMatchMedia(true);
+        const page = (shown: number | null, query: string) => (
+            <FilterBar
+                label="Filter jobs"
+                search={<SearchField label="Search jobs" value={query} onValueChange={() => {}} />}
+                count={
+                    shown === null ? null : <ResultCount shown={shown} total={137} noun="jobs" />
+                }
+            />
+        );
+        const { container, rerender } = render(page(null, ''));
+        const region = slot(container, 'filter-bar-status')!;
+        let batches = 0;
+        const observer = new MutationObserver(() => (batches += 1));
+        observer.observe(region, { childList: true, characterData: true, subtree: true });
+        try {
+            rerender(page(12, ''));
+            await act(async () => {});
+            expect(batches).toBe(1);
+            expect(slot(container, 'filter-bar-status')).toBe(region);
+            expect(region.textContent).toBe('12 of 137 jobs');
+            // The count is the bar's status's text, not a second live region inside it.
+            expect(region.querySelector('[role]')).toBeNull();
+
+            // Typing re-renders the bar; the count has not moved, so nothing is said.
+            rerender(page(12, 'brake'));
+            await act(async () => {});
+            expect(batches).toBe(1);
+        } finally {
+            observer.disconnect();
+        }
+    });
+
+    it('takes the width of its search slot, 260px unless told', () => {
+        stubMatchMedia(true);
+        const { container, rerender } = render(<Bar />);
+        expect(slot(container, 'filter-bar-search')!.style.width).toBe('260px');
+        rerender(<Bar searchWidth="180px" />);
+        expect(slot(container, 'filter-bar-search')!.style.width).toBe('180px');
+        cleanup();
+        stubMatchMedia(false);
+        const folded = render(<Bar searchWidth="180px" />);
+        const search = slot(folded.container, 'filter-bar-search')!;
+        expect(search.getAttribute('style')).toBeNull();
+        expect(search.className).toBe('min-w-0 flex-1');
     });
 
     it('renders one branch', () => {
@@ -173,7 +298,30 @@ describe('FilterBar', () => {
         const remove = slot(container, 'chip-remove')!;
         act(() => remove.focus());
         fireEvent.click(remove);
-        expect(slot(container, 'filter-bar-active')).toBeNull();
+        expect(slot(container, 'chip')).toBeNull();
+        expect(document.activeElement).toBe(container.querySelector('input'));
+    });
+
+    it('hands focus to the field when Reset clears the row', () => {
+        stubMatchMedia(true);
+        function Page() {
+            const [filters, setFilters] = useState([
+                { id: 'mechanic', label: 'Mechanic: Pavel Idris' },
+            ]);
+            return (
+                <FilterBar
+                    label="Filter jobs"
+                    search={<SearchField label="Search jobs" />}
+                    onReset={() => setFilters([])}
+                    active={filters.length > 0 ? <ActiveFilters filters={filters} /> : null}
+                />
+            );
+        }
+        const { container } = render(<Page />);
+        const reset = slot(container, 'filter-bar-reset')!;
+        act(() => reset.focus());
+        fireEvent.click(reset);
+        expect(slot(container, 'filter-bar-reset')).toBeNull();
         expect(document.activeElement).toBe(container.querySelector('input'));
     });
 

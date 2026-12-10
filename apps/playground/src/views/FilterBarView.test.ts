@@ -22,26 +22,29 @@ describe('the filter bar page', () => {
         ]);
     });
 
-    it('opens the folded toolbar onto its pills and its count', async () => {
+    it('keeps the count and Reset outside the fold, and opens it onto its pills', async () => {
         // jsdom has no matchMedia, so every bar on the page is in its folded form.
         const page = mount(FilterBarView, { attachTo: document.body });
         await flushPromises();
 
-        const fold = page.get('[data-slot="filter-bar-fold"]');
+        const bar = page.get('[data-slot="filter-bar"]');
+        const summary = bar.get('[data-slot="filter-bar-summary"]');
+        expect(summary.get('[data-slot="result-count"]').text()).toBe('12 of 137 jobs');
+        expect(summary.find('[data-slot="filter-bar-reset"]').exists()).toBe(true);
+
+        const fold = bar.get('[data-slot="filter-bar-fold"]');
         expect(fold.attributes('aria-label')).toBe('Filter, 4 active');
         await fold.trigger('click');
         await flushPromises();
-        const region = page.get('[data-slot="filter-bar-region"]');
+        const region = bar.get('[data-slot="filter-bar-region"]');
         expect(
             region.findAll('[data-slot="chip-remove"]').map((b) => b.attributes('aria-label')),
         ).toEqual(['Remove filter Mechanic: Pavel Idris', 'Remove filter Booked: this week']);
-        expect(region.get('[data-slot="result-count"]').text()).toBe('12 of 137 jobs');
 
-        await region.get('[data-slot="active-filters-reset"]').trigger('click');
+        await summary.get('[data-slot="filter-bar-reset"]').trigger('click');
         await flushPromises();
-        expect(page.get('[data-slot="filter-bar-fold"]').attributes('aria-label')).toBeUndefined();
-        expect(
-            page.find('[data-slot="filter-bar-region"] [data-slot="result-count"]').exists(),
-        ).toBe(false);
+        expect(bar.get('[data-slot="filter-bar-fold"]').attributes('aria-label')).toBeUndefined();
+        expect(bar.find('[data-slot="result-count"]').exists()).toBe(false);
+        expect(bar.find('[data-slot="filter-bar-reset"]').exists()).toBe(false);
     });
 });

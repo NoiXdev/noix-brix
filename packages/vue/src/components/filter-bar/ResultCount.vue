@@ -1,21 +1,26 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, type HTMLAttributes } from 'vue';
+import { computed, inject, onMounted, ref, type HTMLAttributes } from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { RESULT_COUNT, RESULT_COUNT_SHOWN } from './filterBarClasses';
 import { countParts } from './countParts';
+import { IN_BAR_STATUS } from './filterBarContext';
 
 /**
  * How many results a filter leaves, "12 of 137 jobs", as a polite status.
  *
  * The words are `resultCount` from the label contract ("{shown} of {total} {noun}"), with the
- * shown number in the body ink at weight 600; `label` replaces the sentence whole. The status
- * region is in the document before it has words (its first render is empty and the words arrive
- * once it is mounted), because a change inside a region that is already there is what a screen
- * reader announces reliably. Its text changes only when a number, the noun or the label does, so
- * typing in a search field announces nothing until the page's answer moves the count.
+ * shown number in the body ink at weight 600; `label` replaces the sentence whole. Its text
+ * changes only when a number, the noun or the label does, so typing in a search field announces
+ * nothing until the page's answer moves the count.
  *
- * `class` and every attribute land on the region.
+ * In a `FilterBar`'s `count` slot it is the plain text of the bar's own status region, which is
+ * mounted with the bar before any count exists: that is the place for it. On its own it is a
+ * `role="status"` region whose first render is empty and whose words arrive once it is mounted,
+ * which only helps if the page keeps it mounted: a region inserted with its first words, in one
+ * task, is the case screen readers are known to drop.
+ *
+ * `class` and every attribute land on its root.
  */
 const props = defineProps<{
     /** How many results are shown. */
@@ -30,7 +35,9 @@ const props = defineProps<{
 }>();
 
 const labels = useUiLabels();
-const mounted = ref(false);
+// Inside the bar's status region the region is the bar's, and it is already there.
+const inBarStatus = inject(IN_BAR_STATUS, false);
+const mounted = ref(inBarStatus);
 onMounted(() => (mounted.value = true));
 
 const parts = computed(() =>
@@ -39,7 +46,11 @@ const parts = computed(() =>
 </script>
 
 <template>
-    <span data-slot="result-count" role="status" :class="cn(RESULT_COUNT, props.class)">
+    <span
+        data-slot="result-count"
+        :role="inBarStatus ? undefined : 'status'"
+        :class="cn(RESULT_COUNT, props.class)"
+    >
         <template v-if="mounted">
             <template v-if="props.label !== undefined">{{ props.label }}</template>
             <template v-else

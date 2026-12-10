@@ -21,29 +21,30 @@ describe('the filter bar page', () => {
         ).toEqual(['Filter jobs', 'Filter parts', 'Filter jobs, folded']);
     });
 
-    it('opens the folded toolbar onto its pills and its count', () => {
+    it('keeps the count and Reset outside the fold, and opens it onto its pills', () => {
         // jsdom has no matchMedia, so every bar on the page is in its folded form.
         const { container } = render(<FilterBarView />);
+        const bar = container.querySelector('[data-slot="filter-bar"]')!;
+        const summary = bar.querySelector('[data-slot="filter-bar-summary"]')!;
+        expect(summary.querySelector('[data-slot="result-count"]')!.textContent).toBe(
+            '12 of 137 jobs',
+        );
 
-        const fold = container.querySelector('[data-slot="filter-bar-fold"]')!;
+        const fold = bar.querySelector('[data-slot="filter-bar-fold"]')!;
         expect(fold.getAttribute('aria-label')).toBe('Filter, 4 active');
         fireEvent.click(fold);
-        const region = container.querySelector('[data-slot="filter-bar-region"]')!;
+        const region = bar.querySelector('[data-slot="filter-bar-region"]')!;
         expect(
             Array.from(region.querySelectorAll('[data-slot="chip-remove"]')).map((b) =>
                 b.getAttribute('aria-label'),
             ),
         ).toEqual(['Remove filter Mechanic: Pavel Idris', 'Remove filter Booked: this week']);
-        expect(region.querySelector('[data-slot="result-count"]')!.textContent).toBe(
-            '12 of 137 jobs',
-        );
 
-        fireEvent.click(region.querySelector('[data-slot="active-filters-reset"]')!);
+        fireEvent.click(summary.querySelector('[data-slot="filter-bar-reset"]')!);
         expect(
-            container.querySelector('[data-slot="filter-bar-fold"]')!.getAttribute('aria-label'),
+            bar.querySelector('[data-slot="filter-bar-fold"]')!.getAttribute('aria-label'),
         ).toBeNull();
-        expect(
-            container.querySelector('[data-slot="filter-bar-region"] [data-slot="result-count"]'),
-        ).toBeNull();
+        expect(bar.querySelector('[data-slot="result-count"]')).toBeNull();
+        expect(bar.querySelector('[data-slot="filter-bar-reset"]')).toBeNull();
     });
 });

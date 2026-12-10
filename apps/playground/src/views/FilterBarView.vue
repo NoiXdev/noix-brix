@@ -55,6 +55,14 @@ function toggle(name: string, on: boolean): void {
 function remove(id: string): void {
     pills.value = pills.value.filter((pill) => pill.id !== id);
 }
+// The folded bar's quick filters are the page's state: the fold unmounts them while it is shut.
+const foldedPressed = ref<string[]>(['Ready']);
+function toggleFolded(name: string, on: boolean): void {
+    foldedPressed.value = on
+        ? [...foldedPressed.value, name]
+        : foldedPressed.value.filter((pressedName) => pressedName !== name);
+}
+
 function reset(): void {
     query.value = '';
     pressed.value = [];
@@ -80,7 +88,7 @@ function reset(): void {
                       folds behind a Filter button."
             >
                 <div class="border-border rounded-xl border">
-                    <FilterBar label="Filter jobs" :active-count="active">
+                    <FilterBar label="Filter jobs" :active-count="active" @reset="reset">
                         <template #search>
                             <SearchField v-model="query" label="Search jobs" />
                         </template>
@@ -103,7 +111,9 @@ function reset(): void {
                             <Button size="sm">New job</Button>
                         </template>
                         <template v-if="filtered" #active>
-                            <ActiveFilters :filters="pills" @remove="remove" @reset="reset" />
+                            <ActiveFilters :filters="pills" @remove="remove" />
+                        </template>
+                        <template v-if="filtered" #count>
                             <ResultCount :shown="shown" :total="137" noun="jobs" />
                         </template>
                     </FilterBar>
@@ -133,19 +143,28 @@ function reset(): void {
                 title="Folded, as on a phone"
                 note="`fold-below` is `2xl` here, so the bar folds on any screen narrower than
                       1536px: the field keeps the first row and Filter carries the count, in its
-                      pill and in its name. Open, the filters are drawn in the flow under it."
+                      pill and in its name, and the result count and Reset stay under it. Open,
+                      the filters and the pills are drawn in the flow between the two."
             >
                 <div class="border-border max-w-sm rounded-xl border">
                     <FilterBar label="Filter jobs, folded" fold-below="2xl" :active-count="2">
                         <template #search>
                             <SearchField model-value="brake" label="Search jobs" />
                         </template>
-                        <Chip kind="toggle" label="Ready" />
-                        <Chip kind="toggle" label="Overdue" />
+                        <Chip
+                            v-for="name in ['Ready', 'Overdue']"
+                            :key="name"
+                            kind="toggle"
+                            :label="name"
+                            :pressed="foldedPressed.includes(name)"
+                            @update:pressed="toggleFolded(name, $event)"
+                        />
                         <template #active>
                             <ActiveFilters
                                 :filters="[{ id: 'mechanic', label: 'Mechanic: Pavel Idris' }]"
                             />
+                        </template>
+                        <template #count>
                             <ResultCount :shown="12" :total="137" noun="jobs" />
                         </template>
                     </FilterBar>
@@ -156,10 +175,12 @@ function reset(): void {
         <template #usage>
             <pre
                 class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-            ><code>&lt;FilterBar label="Filter jobs" :active-count="2"&gt;
+            ><code>&lt;FilterBar label="Filter jobs" :active-count="2" @reset="clear"&gt;
   &lt;template #search&gt;&lt;SearchField v-model="query" label="Search jobs" /&gt;&lt;/template&gt;
   &lt;template v-if="filtered" #active&gt;
-    &lt;ActiveFilters :filters="pills" @remove="drop" @reset="clear" /&gt;
+    &lt;ActiveFilters :filters="pills" @remove="drop" /&gt;
+  &lt;/template&gt;
+  &lt;template v-if="filtered" #count&gt;
     &lt;ResultCount :shown="12" :total="137" noun="jobs" /&gt;
   &lt;/template&gt;
 &lt;/FilterBar&gt;</code></pre>
