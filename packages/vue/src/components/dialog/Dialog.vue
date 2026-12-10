@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import { dialogFocusTarget } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { DialogClose, DialogDescription, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
-import { onBeforeUnmount, useAttrs, useSlots, watch } from 'vue';
+import { onBeforeUnmount, useAttrs, useSlots, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { XIcon } from '../icon';
-import type { DialogEdge } from './dialogEdges';
+import { DIALOG_SAFE_AREA_FOOTER, type DialogEdge } from './dialogEdges';
+import {
+    useDialogFullscreen,
+    type DialogFullscreenBelow,
+    type DialogInitialFocus,
+} from './dialogPhone';
 import type { DialogSize } from './dialogSizes';
 import DialogSurface from './DialogSurface.vue';
 
@@ -29,6 +35,15 @@ import DialogSurface from './DialogSurface.vue';
  * hands the prop to the surface. The two switches keep their meanings from an edge, too:
  * `hideClose` still removes only the close button, and `persistent` still holds the panel open
  * against Escape and a press outside while the close button keeps working.
+ *
+ * ON A PHONE, two opt-in forms, handed to the surface like `edge`: `fullscreenBelow` fills the
+ * screen below a breakpoint (header, body and footer stay the grid's rows, the body scrolls
+ * between them), and `sheet` draws a bottom sheet with a handle above the header. In either, the
+ * footer adds the bottom safe area. The footer row is the shipped end-aligned row that wraps.
+ * `initialFocus` names where the focus starts: `close` (the close button, else the panel),
+ * `panel`, or `first-field` (the first enabled field in the body, else the panel). Absent, the
+ * engine's own choice stands, which is the close button when it is drawn. A caller's
+ * `openAutoFocus` that prevents the default still wins.
  *
  * The close glyph is `close-icon`, a named slot (ADR 0013).
  *
@@ -96,6 +111,7 @@ const props = defineProps<{
     // | `sm`   | `max-w-sm`                 | 384px                           |
     // | `md`   | `max-w-md`                 | 448px                           |
     // | `lg`   | `max-w-2xl` (the default)  | 672px                           |
+    // | `wide` | `max-w-4xl`                | 896px                           |
     // | `xl`   | `max-w-5xl`                | 1024px                          |
     // | `full` | `max-w-[calc(100vw-2rem)]` | the viewport less a 16px gutter |
 
@@ -103,7 +119,7 @@ const props = defineProps<{
      * The panel's width, a named step of `DIALOG_SIZES`; the surface owns it. Left out, it is
      * `lg`. Width only: there is no height prop.
      *
-     * `sm` is at most 384px wide, `md` 448px, `lg` 672px and `xl` 1024px; `full` is at most the
+     * `sm` is at most 384px wide, `md` 448px, `lg` 672px, `wide` 896px and `xl` 1024px; `full` is at most the
      * viewport less a 16px gutter. Below its step's limit the panel takes 95% of the viewport's
      * width.
      *
@@ -120,6 +136,22 @@ const props = defineProps<{
      * ignores it.
      */
     edge?: DialogEdge;
+    /**
+     * Below this breakpoint the dialog fills the screen: edge to edge, `100dvh`, no radius, the
+     * footer clear of the safe area. Above it the centred card, unchanged. Ignored with `edge` or
+     * `sheet`.
+     */
+    fullscreenBelow?: DialogFullscreenBelow;
+    /**
+     * Draws the dialog as a bottom sheet: a handle above the header, an 18px top radius, at most
+     * `85dvh` tall. It takes the bottom edge, so `edge` is ignored beside it.
+     */
+    sheet?: boolean;
+    /**
+     * Where the focus starts as the dialog opens: `close`, `panel` or `first-field`. Absent, the
+     * engine's first focusable, which is the close button when it is drawn.
+     */
+    initialFocus?: DialogInitialFocus;
 }>();
 const emits = defineEmits<{
     /** Every request to open or close, with the state asked for: a dismissal asks for `false`. */
@@ -146,6 +178,27 @@ const emits = defineEmits<{
 }>();
 
 const labels = useUiLabels();
+const fullscreen = useDialogFullscreen(props);
+const bodyEl = useTemplateRef<HTMLElement>('body');
+const closeButton = useTemplateRef<{ $el: HTMLElement }>('close');
+
+// The caller's listener runs first; one that prevents the default has placed the focus itself.
+function onOpenAutoFocus(event: Event): void {
+    emits('openAutoFocus', event);
+    if (props.initialFocus === undefined || event.defaultPrevented) {
+        return;
+    }
+    const panel = event.target;
+    if (!(panel instanceof HTMLElement)) {
+        return;
+    }
+    event.preventDefault();
+    dialogFocusTarget(props.initialFocus, {
+        panel,
+        body: bodyEl.value,
+        close: closeButton.value?.$el ?? null,
+    }).focus({ preventScroll: true });
+}
 const slots = useSlots();
 const attrs = useAttrs();
 
@@ -160,6 +213,17 @@ const ariaLabel = (): string | null => {
 const isNamed = (): boolean => !!props.title || hasTitleSlot() || ariaLabel() !== null;
 const hasHeading = (): boolean => !!props.title || hasTitleSlot();
 const hasHeader = (): boolean => hasHeading() || !props.hideClose;
+// A sheet's handle row comes first, above the header, so it takes one more `auto` row; the panel's
+// top padding is the handle row's own (`pt-0`), so the handle sits at the sheet's top edge.
+// Written out in full, because a class built from pieces never compiles.
+const rows = (): string => {
+    if (props.sheet) {
+        return hasHeader()
+            ? 'grid-rows-[auto_auto_minmax(0,1fr)_auto]'
+            : 'grid-rows-[auto_minmax(0,1fr)_auto]';
+    }
+    return hasHeader() ? 'grid-rows-[auto_minmax(0,1fr)_auto]' : 'grid-rows-[minmax(0,1fr)_auto]';
+};
 
 // Same register as reka's own title warning, which this replaces for the two routes it cannot
 // see (the slot and the label are named through `DialogTitle` below and in the surface, so reka
@@ -211,18 +275,12 @@ onBeforeUnmount(stopNameCheck);
         :described="hasDescription()"
         :size="size"
         :edge="edge"
+        :fullscreen-below="fullscreenBelow"
+        :sheet="sheet"
         :label="hasHeading() ? undefined : (ariaLabel() ?? undefined)"
-        :class="
-            cn(
-                'grid gap-4 p-6',
-                hasHeader()
-                    ? 'grid-rows-[auto_minmax(0,1fr)_auto]'
-                    : 'grid-rows-[minmax(0,1fr)_auto]',
-                props.class,
-            )
-        "
+        :class="cn('grid gap-4 p-6', rows(), sheet && 'pt-0', props.class)"
         @update:open="(v: boolean) => emits('update:open', v)"
-        @open-auto-focus="(e: Event) => emits('openAutoFocus', e)"
+        @open-auto-focus="onOpenAutoFocus"
         @close-auto-focus="(e: Event) => emits('closeAutoFocus', e)"
     >
         <div v-if="hasHeader()" class="flex items-start justify-between gap-4">
@@ -234,6 +292,7 @@ onBeforeUnmount(stopNameCheck);
                  restating it. -->
             <DialogClose v-if="!hideClose" as-child>
                 <Button
+                    ref="close"
                     variant="ghost"
                     size="icon-sm"
                     class="text-muted-foreground ml-auto shrink-0"
@@ -258,13 +317,18 @@ onBeforeUnmount(stopNameCheck);
              case — the "form inside a dialog" demo is one — and before this was paid its
              ring was cut on all four sides, measured on the playground. The panel's own
              `p-6` and the grid's `gap-4` absorb the negative margin, so no edge moves. -->
-        <div class="-m-1 min-h-0 overflow-y-auto p-1">
+        <div ref="body" class="-m-1 min-h-0 overflow-y-auto p-1">
             <slot />
         </div>
         <div
             v-if="$slots.footer"
             data-testid="dialog-footer"
-            class="border-border flex flex-wrap items-center justify-end gap-2 border-t pt-4"
+            :class="
+                cn(
+                    'border-border flex flex-wrap items-center justify-end gap-2 border-t pt-4',
+                    (sheet || fullscreen) && DIALOG_SAFE_AREA_FOOTER,
+                )
+            "
         >
             <slot name="footer" />
         </div>

@@ -475,7 +475,7 @@
           {
             "name": "DIALOG_SIZES",
             "kind": "constant",
-            "signature": "{ readonly sm: \"max-w-sm\"; readonly md: \"max-w-md\"; readonly lg: \"max-w-2xl\"; readonly xl: \"max-w-5xl\"; readonly full: \"max-w-[calc(100vw-2rem)]\"; }",
+            "signature": null,
             "value": null,
             "description": "The width class each `size` step of a dialog draws, from `sm` to `full`."
           },
@@ -1025,7 +1025,7 @@
           {
             "name": "DIALOG_SIZES",
             "kind": "constant",
-            "signature": "{ readonly sm: \"max-w-sm\"; readonly md: \"max-w-md\"; readonly lg: \"max-w-2xl\"; readonly xl: \"max-w-5xl\"; readonly full: \"max-w-[calc(100vw-2rem)]\"; }",
+            "signature": null,
             "value": null,
             "description": "The width class each `size` step of a dialog draws, from `sm` to `full`."
           },
@@ -1960,6 +1960,29 @@
           }
         ],
         "types": []
+      },
+      {
+        "id": "dialog-focus",
+        "title": "Dialog focus",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "dialogFocusTarget",
+            "kind": "function",
+            "signature": "(mode: DialogInitialFocus, parts: DialogFocusParts) => HTMLElement",
+            "value": null,
+            "description": "The element `initialFocus` names in this dialog: never `null`, the panel is the last resort."
+          },
+          {
+            "name": "focusDialogTarget",
+            "kind": "function",
+            "signature": "(mode: DialogInitialFocus, parts: DialogFocusParts) => HTMLElement",
+            "value": null,
+            "description": "Focuses the element `initialFocus` names and returns the place that took the focus (it may have handed it to a control inside it). A place the browser refuses (CSS hid it, so nothing could tell from its attributes) is passed over for the next one, at most `FOCUS_ATTEMPTS` (5) of them, and the panel ends the list, so the focus is never left behind the dialog."
+          }
+        ],
+        "types": ["DialogFocusParts", "DialogInitialFocus"]
       },
       {
         "id": "focus-return",

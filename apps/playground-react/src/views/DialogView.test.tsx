@@ -42,6 +42,14 @@ const press = async (el: Element) => {
 };
 
 describe('the dialog page', () => {
+    it('opens the job move as a sheet', async () => {
+        render(<DialogView />);
+        await press(buttonReading('Move job #1042'));
+        const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
+        expect(sheet.className).toContain('max-h-[85dvh]');
+        expect(sheet.textContent).toContain('Waiting shelf');
+    });
+
     it('shows the bare surface section with its trigger', () => {
         const { container } = render(<DialogView />);
         expect(container.textContent).toContain('The bare surface');
@@ -62,11 +70,11 @@ describe('the dialog page', () => {
 
     it('has one opener per step, labelled with the step name', () => {
         render(<DialogView />);
-        const labels = ['sm', 'md', 'lg', 'xl', 'full'].map(
+        const labels = ['sm', 'md', 'lg', 'wide', 'xl', 'full'].map(
             (step) => byTestId(`dialog-size-open-${step}`)?.textContent,
         );
-        expect(labels).toEqual(['sm', 'md', 'lg', 'xl', 'full']);
-        expect(document.querySelectorAll('[data-testid^="dialog-size-open-"]')).toHaveLength(5);
+        expect(labels).toEqual(['sm', 'md', 'lg', 'wide', 'xl', 'full']);
+        expect(document.querySelectorAll('[data-testid^="dialog-size-open-"]')).toHaveLength(6);
     });
 
     it('opens a step at its own width and no other', async () => {

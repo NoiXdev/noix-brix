@@ -10,8 +10,11 @@ import {
     edgeTakesWidth,
     FormField,
     Input,
+    RadioGroup,
+    Textarea,
     type DialogEdge,
     type DialogSize,
+    type RadioOption,
 } from '@noix-dev/brix-vue';
 import { nextTick, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -76,6 +79,21 @@ function openAtPosition(at: Position): void {
     position.value = at;
     slid.value = true;
 }
+// The two phone forms. "New job" fills a phone below `sm` and starts the caret in its first field;
+// "Move job" is a bottom sheet at every width. Narrow the window under 640px to see the first.
+const booking = ref(false);
+const moving = ref(false);
+const customer = ref('Mara Linden');
+const bike = ref('City bike, 2019');
+const work = ref('Brake service, front and rear. Check the chain.');
+const collectBy = ref('Fri 12 Dec 2026');
+const bench = ref('bench-1');
+const benches: RadioOption[] = [
+    { value: 'bench-1', label: 'Bench 1', description: 'Pavel Idris' },
+    { value: 'bench-2', label: 'Bench 2', description: 'Hannah Voss' },
+    { value: 'shelf', label: 'Waiting shelf', description: 'No mechanic' },
+];
+
 const note = ref('Replace the rear brake pads and true the wheel.');
 const tag = ref('W-1042');
 
@@ -238,8 +256,9 @@ const openStates: OpenState[] = [
 
             <DemoBlock
                 title="Sizes"
-                note="Five named widths, `size` on the dialog. `lg` is the default, the width a dialog
-                      has always had; `md` is the confirm dialog's and `xl` the crop dialog's. The
+                note="Six named widths, `size` on the dialog. `lg` is the default, the width a dialog
+                      has always had; `md` is the confirm dialog's, `wide` is 896px between `lg`
+                      and `xl`, and `xl` the crop dialog's. The
                       panel is never wider than 95% of the viewport. Below a viewport of 640px the
                       `full` step is the tighter bound and keeps a 16px gutter each side; above it
                       the 95% bound governs and `full` adds nothing. A `class` of your own still
@@ -263,6 +282,55 @@ const openStates: OpenState[] = [
                     <p class="text-sm">
                         This panel is drawn with <code>{{ DIALOG_SIZES[size] }}</code>.
                     </p>
+                </Dialog>
+            </DemoBlock>
+
+            <DemoBlock
+                title="On a phone"
+                note='Two opt-in forms. `fullscreen-below="sm"` fills the screen below 640px: edge to
+                      edge, `100dvh`, no radius, the body scrolling between the header and the
+                      footer, and the footer clear of the home indicator; above it the centred card,
+                      unchanged. `sheet` draws a bottom sheet with a handle, an 18px top radius and a
+                      cap of `85dvh`; the handle is decoration, and the cross, Escape and the scrim
+                      close it. `initial-focus="first-field"` starts the caret in Customer.'
+            >
+                <div class="flex flex-wrap gap-3">
+                    <Button @click="booking = true">New job</Button>
+                    <Button variant="outline" @click="moving = true">Move job #1042</Button>
+                </div>
+
+                <Dialog
+                    v-model:open="booking"
+                    title="New job"
+                    fullscreen-below="sm"
+                    initial-focus="first-field"
+                >
+                    <div class="grid gap-3.5">
+                        <FormField v-slot="{ id }" label="Customer">
+                            <Input :id="id" v-model="customer" />
+                        </FormField>
+                        <FormField v-slot="{ id }" label="Bike">
+                            <Input :id="id" v-model="bike" />
+                        </FormField>
+                        <FormField v-slot="{ id }" label="Work">
+                            <Textarea :id="id" v-model="work" />
+                        </FormField>
+                        <FormField v-slot="{ id }" label="Collect by">
+                            <Input :id="id" v-model="collectBy" />
+                        </FormField>
+                    </div>
+                    <template #footer>
+                        <Button variant="outline" @click="booking = false">Cancel</Button>
+                        <Button @click="booking = false">Book in</Button>
+                    </template>
+                </Dialog>
+
+                <Dialog v-model:open="moving" title="Move job #1042" sheet>
+                    <RadioGroup v-model="bench" group-label="Bench" :options="benches" />
+                    <template #footer>
+                        <Button variant="outline" @click="moving = false">Cancel</Button>
+                        <Button @click="moving = false">Move</Button>
+                    </template>
                 </Dialog>
             </DemoBlock>
 

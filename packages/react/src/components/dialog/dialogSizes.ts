@@ -1,7 +1,8 @@
 /**
- * The dialog's named widths. Five steps, and every one of them is a width this repository
+ * The dialog's named widths. Six steps, and every one of them is a width this repository
  * already draws: `md` is the confirm dialog's, `lg` is the dialog's own, `xl` is the image crop
- * dialog's, `sm` is the rich-editor link dialog's (`rich-editor/RichEditorLinkDialog.vue`, which drew
+ * dialog's, `wide` (896px, `max-w-4xl`) is the step asked for between `lg` and `xl`, by a form too
+ * wide for one and too narrow for the other, `sm` is the rich-editor link dialog's (`rich-editor/RichEditorLinkDialog.vue`, which drew
  * `max-w-sm` before there was a scale), and `full` is the constrained full width the spec's
  * section 3 names. The scale was derived from those; it is not a design of its
  * own, and a step is added when something draws a width the scale lacks, not before.
@@ -22,13 +23,14 @@
  * so it is the binding bound from a viewport of about 404px up. A step sets a width and nothing
  * else: there is no height axis, because the panel already carries a maximum height.
  */
-export type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
+export type DialogSize = 'sm' | 'md' | 'lg' | 'wide' | 'xl' | 'full';
 
 /** The width class each `size` step of a dialog draws, from `sm` to `full`. */
 export const DIALOG_SIZES = {
     sm: 'max-w-sm',
     md: 'max-w-md',
     lg: 'max-w-2xl',
+    wide: 'max-w-4xl',
     xl: 'max-w-5xl',
     full: 'max-w-[calc(100vw-2rem)]',
 } as const satisfies Record<DialogSize, string>;

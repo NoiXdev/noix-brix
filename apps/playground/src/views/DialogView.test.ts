@@ -7,6 +7,19 @@ import DialogView from './DialogView.vue';
 enableAutoUnmount(afterEach);
 
 describe('the dialog page', () => {
+    it('opens the job move as a sheet', async () => {
+        const page = mount(DialogView, { attachTo: document.body });
+        await flushPromises();
+        const open = (text: string) => page.findAll('button').find((b) => b.text() === text)!;
+
+        await open('Move job #1042').trigger('click');
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
+        expect(sheet.className).toContain('max-h-[85dvh]');
+        expect(sheet.textContent).toContain('Waiting shelf');
+    });
+
     it('shows the bare surface section with its trigger', async () => {
         const page = mount(DialogView, { attachTo: document.body });
         await flushPromises();
@@ -38,11 +51,11 @@ describe('the dialog page', () => {
         const page = mount(DialogView, { attachTo: document.body });
         await flushPromises();
 
-        const labels = ['sm', 'md', 'lg', 'xl', 'full'].map((step) =>
+        const labels = ['sm', 'md', 'lg', 'wide', 'xl', 'full'].map((step) =>
             page.find(`[data-testid="dialog-size-open-${step}"]`).text(),
         );
-        expect(labels).toEqual(['sm', 'md', 'lg', 'xl', 'full']);
-        expect(page.findAll('[data-testid^="dialog-size-open-"]')).toHaveLength(5);
+        expect(labels).toEqual(['sm', 'md', 'lg', 'wide', 'xl', 'full']);
+        expect(page.findAll('[data-testid^="dialog-size-open-"]')).toHaveLength(6);
     });
 
     it('opens a step at its own width and no other', async () => {

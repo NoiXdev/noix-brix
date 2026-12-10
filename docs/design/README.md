@@ -1501,7 +1501,8 @@ as its own family in the application group. Plan:
   headings, the empty state, the failure. The field's expanded state is derived from the rows.
 - **All fixed copy is the label registry's** (`resultWindow*`), none of it a prop. The magnifier is
   the one slot (decision 0013); there is no row slot, because highlighting both lines is the
-  family's job.
+  family's job. Amended in stage 3c: a row still has no slot, but carries data the window draws
+  (a leading visual and a trailing word, below).
 - **Choosing a row closes the window**: `select` and `update:open(false)` are emitted together, so
   the published `v-model:open` usage is true without a handler. Escape and an outside press
   already emitted `update:open`; a selection was the one dismissal that did not. The component is
@@ -4373,3 +4374,129 @@ name the family.
   `'locale'` gives the language's week.
 - **Every date is Gregorian and in the language's digits**, headings and day numbers alike.
 - **The week does not scroll itself to the first event or to now** on open; it opens at `hours[0]`.
+
+## Dialog on phones (`stage-3c-page-and-shell.html`, "Dialog on phones")
+
+Three opt-in props on `Dialog` and `DialogSurface` in both packages, and one size step. Without
+them a dialog draws exactly what it drew before, on a phone as on a desktop (pinned in
+`DialogPhone.test.*`). `fullscreenBelow` (`'sm' | 'md'`, owner decision O11: opt-in, so no shipped
+dialog moves) replaces the centred position and the size step below the breakpoint with
+`DIALOG_FULLSCREEN` (edge to edge, `100dvh`, no radius, no ring); it reads the shared breakpoint
+table as "narrower than" the step, so without `matchMedia` it is the centred card, and it is
+ignored with `edge` or `sheet`. `sheet` (O11: its own prop, not every `edge="bottom"`) draws
+`DIALOG_SHEET` with the edge's entry transition and an `aria-hidden` handle row (`bg-border h-1
+w-10 rounded-full`, the date field's own handle) as the panel's first child; it implies the bottom
+edge. In either form a `Dialog`'s footer adds `env(safe-area-inset-bottom)`, and in the full-screen
+form its panel's top padding is `max(1.5rem, env(safe-area-inset-top))` (fix wave), so the header
+clears a notch; the footer row is otherwise the shipped end-aligned row that wraps (alternative A).
+`100dvh` follows the browser's bars and not the on-screen keyboard, which can cover the footer
+(`docs/residuals.md`). A `size` beside `sheet` is dropped with a development warning, as beside a
+block edge: the sheet is full width at every viewport and is meant for a phone. `initialFocus`
+(`'close' | 'panel' | 'first-field'`) cancels the engine's open auto focus and places the focus by
+core's `focusDialogTarget`; a caller's `openAutoFocus` runs first and, if it prevents the default,
+wins. `first-field` is the first field a person can see and focus (fix wave): an input, select,
+textarea or editable region, or an element with a field role (so a select's or a search select's
+trigger, a checkbox, a switch, a radio group's tab stop and a rating count); a disabled, hidden,
+`aria-hidden`, inert, `tabindex="-1"` or unrendered one is skipped, a field drawn inside a control
+stands for the control (a file input for its dropzone), and a place the browser refuses the focus
+to is passed over, ending at the panel. A colour or a symbol picker's trigger is a button and is
+not a field. `DialogFirstField.test.*` holds the rule over every shipped field family. The two new
+prop types, `DialogFullscreenBelow` and `DialogInitialFocus`, are exported from both barrels.
+The size scale gains `wide`, `max-w-4xl` (896px), between `lg` and `xl` (O11's recommended name).
+No contract entry is new: the handle (`--border` against `--popover`, recorded at 1.26-1.43) and a
+field's edge on the panel (`--muted-foreground` against `--popover`) are the ground's entries.
+
+**Where it departs from the page.**
+
+- **The full-screen form keeps the dialog's padding and gap.** The page's phone dialog draws its
+  header and footer as ruled bands with 12-18px padding; ours is the shipped `grid gap-4 p-6` with
+  the shipped footer rule, the class set above replacing only the position and the size. The page's
+  header rule is not drawn.
+- **The sheet in a `Dialog` drops the panel's top padding** (`pt-0`) and takes one more `auto` row,
+  so the handle sits at the sheet's top edge as the page draws it; the header then follows after the
+  grid's 16px gap, where the page's header sits 4px under the handle row.
+- **The safe area is added to the footer row** (`pb-[calc(0.75rem+env(safe-area-inset-bottom))]`),
+  under the panel's own 24px padding, where the page puts it in the footer band's padding.
+- **On the bare surface `close` is the panel**, because the surface draws no close button.
+- **The sheet's scrim blurs** (`backdrop-blur-sm`, the dialog's own scrim), where the page draws a
+  plain 40% black one; over an open dialog the date field's sheet therefore stacks a second blurred
+  scrim on the first (an owner item).
+- **The full-screen form keeps 36px plus the inset under its footer buttons** (the panel's 24px
+  padding and the footer row's 12px), where the page draws 12px plus the inset, and an 18px title
+  with no header rule (an owner item, with the padding above).
+- **Not built:** drag to dismiss (a pointer engine of its own), and `vh` to `dvh` on the centred
+  card (O11: its own `fix(dialog)` commit after this stage).
+
+## The date field on the shared sheet (`stage-3c-page-and-shell.html`, "Dialog on phones")
+
+The date field's phone calendar is no longer a sheet of its own: below the picker's breakpoint it
+is drawn on `DialogSurface sheet`, in both packages, so the date families and a `Dialog` with
+`sheet` share one scrim, one handle, one cap and one entry transition. It keeps its test id, its
+visually hidden title (`dateCalendar`), its focus handling (the calendar takes the focus, and the
+close puts it back in the field) and no description. Above the breakpoint the popover is unchanged
+(pinned in `DateField.test.*`).
+
+**Where it departs from what it drew before.** Every difference the branch review found, in the
+render and in behaviour (the commit is a `feat`, not a refactor, for these):
+
+- **The scrim gains the dialog's blur** (`backdrop-blur-sm`) and its test id (`dialog-overlay`).
+  Over an open `Dialog` two blurred scrims now stack.
+- **The cap is 85dvh, not 90dvh** (owner decision O11, the sheet's cap).
+- **The handle has 10px above it, not 12px, and 4px under it, not 10px**: the shared handle row is
+  `pt-2.5 pb-1` where the field's sheet had `pt-3` and the handle `mb-2.5`, and the field's content
+  has no top padding of its own; the handle's own look is the one it had.
+- **The panel's classes change**: it gains `text-popover-foreground`, `mx-auto w-full`,
+  `rounded-b-none` and the edge's transition classes, and its outline reset is the surface's
+  `focus:outline-none` where it was `outline-none`.
+- **The sheet slides in from the bottom** with the edge transition, where it appeared in place.
+- **A press on a toast no longer dismisses it**, the surface's toast rule, which the field's own
+  sheet did not have.
+- **The surface's focus rules apply**: it records the element that opened it, takes a held menu
+  trigger (core's `takeFocusReturn`), and may run its fallback return when the opener has left the
+  document; the field's own close handler still runs first and returns the focus to the field.
+- **In Vue, a listener given to the sheet's content runs through `EngineChild`**, consumer first,
+  as on every surface.
+
+## The result window as the command palette (`stage-3c-page-and-shell.html`, "Command palette")
+
+The result window grows rather than a second family (owner decision O1); "command palette" is the
+docblock's name for the pattern. New, in both packages: `minQuery` (no default), the loading row
+while `pending` (alternative A, O4: a 14px spinner in `--primary` and "Searching…" above the rows,
+which stay at full strength), `ResultRow.leading` (an icon tile on `--muted` or the record avatar at
+28px, both `aria-hidden`; O2: data, not a slot), `ResultRow.trailing` (part of the option's text),
+`ResultSection.icon` (13px before the heading), a retry in the failure state (Vue `retry`, React
+`onRetry`, drawn only with a listener), the listbox recipe's inset `--ring` on the chosen row (O3,
+yes) and `ResultWindowTrigger`. Labels `resultWindowMinQuery`, `resultWindowSearching` and
+`resultWindowRetry`. No contract entry is new: the grounds this draws are the ground's entries
+(`--muted-foreground` on `--popover`, the tile's glyph against `--muted`, `--primary-on-wash` and
+`--destructive` on `--popover`, `--primary` against `--popover`), and the chosen row's ring is the
+recorded `--ring` against `--accent` at 2.90-10.22, under 3:1 in noix light only, which travels with
+the navigation-ring decision. Without the new props a row's classes are the shipped tokens, but
+not the shipped string: every row's class attribute reads `... text-sm flex-col ...` where it read
+`... flex-col rounded-md ...` (same tokens, another order; nothing renders differently). Two
+changes reach a consumer who opts into nothing, by decision: the chosen row's ring (O3) and the
+loading row for a consumer that already sets `pending` (O4). `minQuery` counts code points, so an
+emoji is one character. While `pending` with no rows (the first search) only the loading row is
+drawn, with no empty line and no list (fix wave).
+
+**Where it departs from the page.**
+
+- **No "Clear" in the recent heading** (spec C4.3): a button in a listbox heading cannot be reached
+  from the field, which keeps the focus; a caller offers it as a row.
+- **The retry takes the full focus recipe**, gap included (`ring-offset-2` on `--background`), where
+  the plan's class string had none: the house rule allows an inset ring only inside a list, and
+  the failure line's 24px of padding has room for the gap.
+- **The section glyph sits in a hidden wrapper** (`inline-flex shrink-0`): the caller's icon takes a
+  class only, so the window cannot rely on it passing `aria-hidden` on.
+- **The failure sentence stays hidden beside its retry** (fix wave). With a retry, the sentence is
+  an `aria-hidden` span and the button is exposed, so the failure is read once, by the status;
+  without one the line is the shipped `aria-hidden` line, byte for byte. A search that starts
+  after a failure clears the status, so a second failure is announced. A press on the retry, by
+  pointer or by key, puts the focus in the field before the caller is told (spec C4.6).
+- **The loading row is not drawn under the minimum or while failed**, where there is no answer to
+  wait for.
+- **A row with a visual lays out in a line** (`items-center gap-2.5`, its text in a column); a row
+  without one keeps the shipped column.
+- **The trigger is the page's `.x-trig`** with the keycaps one per key (`ms-auto` on the first,
+  `ms-0.5` after it); its glyph and caps are hidden and its name is its label.
+- **Not built:** a section's "more results" link and commands (the page's "not shown").

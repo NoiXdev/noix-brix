@@ -1,10 +1,13 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { dialogFocusTarget } from '@noix-dev/brix-core';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
 import { XIcon } from '../icon';
+import { DIALOG_SAFE_AREA_FOOTER } from './dialogEdges';
+import { useDialogFullscreen } from './dialogPhone';
 import { DialogSurface, type DialogSurfaceProps } from './DialogSurface';
 
 export type DialogProps = Omit<
@@ -65,6 +68,15 @@ const given = (node: ReactNode): boolean => node !== undefined && node !== null 
  * `hideClose` still removes only the close button, and `persistent` still holds the panel open
  * against Escape and a press outside while the close button keeps working.
  *
+ * ON A PHONE, two opt-in forms, handed to the surface like `edge`: `fullscreenBelow` fills the
+ * screen below a breakpoint (header, body and footer stay the grid's rows, the body scrolls
+ * between them), and `sheet` draws a bottom sheet with a handle above the header. In either, the
+ * footer adds the bottom safe area. The footer row is the shipped end-aligned row that wraps.
+ * `initialFocus` names where the focus starts: `close` (the close button, else the panel),
+ * `panel`, or `first-field` (the first enabled field in the body, else the panel). Absent, the
+ * engine's own choice stands, which is the close button when it is drawn. A caller's
+ * `onOpenAutoFocus` that prevents the default still wins.
+ *
  * The close glyph is `closeIcon`, a node prop (ADR 0013). `null` or `false` draws the cross, as
  * the Vue `close-icon` slot falls back to it when it renders nothing.
  *
@@ -101,6 +113,8 @@ export function Dialog({
     hideClose,
     className,
     children,
+    initialFocus,
+    onOpenAutoFocus,
     ...consumer
 }: DialogProps) {
     const labels = useUiLabels();
@@ -114,6 +128,29 @@ export function Dialog({
         defaultValue: defaultOpen,
         onChange: onOpenChange,
     });
+
+    const sheet = rest.sheet === true;
+    const fullscreen = useDialogFullscreen({
+        fullscreenBelow: consumer.fullscreenBelow,
+        edge: consumer.edge,
+        sheet,
+    });
+    const bodyRef = useRef<HTMLDivElement | null>(null);
+    const closeRef = useRef<HTMLButtonElement | null>(null);
+
+    // The caller's listener runs first; one that prevents the default has placed the focus itself.
+    function onOpen(event: Event): void {
+        onOpenAutoFocus?.(event);
+        if (initialFocus === undefined || event.defaultPrevented) return;
+        const panel = event.target;
+        if (!(panel instanceof HTMLElement)) return;
+        event.preventDefault();
+        dialogFocusTarget(initialFocus, {
+            panel,
+            body: bodyRef.current,
+            close: closeRef.current,
+        }).focus({ preventScroll: true });
+    }
 
     const ariaLabelValue = rest['aria-label'];
     const ariaLabel =
@@ -158,13 +195,8 @@ export function Dialog({
             onOpenChange={setCurrent}
             described={hasDescription}
             label={hasHeading ? undefined : (ariaLabel ?? undefined)}
-            className={cn(
-                'grid gap-4 p-6',
-                hasHeader
-                    ? 'grid-rows-[auto_minmax(0,1fr)_auto]'
-                    : 'grid-rows-[minmax(0,1fr)_auto]',
-                className,
-            )}
+            onOpenAutoFocus={initialFocus === undefined ? onOpenAutoFocus : onOpen}
+            className={cn('grid gap-4 p-6', rows(sheet, hasHeader), sheet && 'pt-0', className)}
         >
             {hasHeader ? (
                 <div className="flex items-start justify-between gap-4">
@@ -179,6 +211,7 @@ export function Dialog({
                     {!hideClose ? (
                         <DialogPrimitive.Close asChild>
                             <Button
+                                ref={closeRef}
                                 variant="ghost"
                                 size="icon-sm"
                                 className="text-muted-foreground ml-auto shrink-0"
@@ -201,11 +234,16 @@ export function Dialog({
                 the "form inside a dialog" demo is one — and before this was paid its ring was
                 cut on all four sides, measured on the playground. The panel's own `p-6` and the
                 grid's `gap-4` absorb the negative margin, so no edge moves. */}
-            <div className="-m-1 min-h-0 overflow-y-auto p-1">{children}</div>
+            <div ref={bodyRef} className="-m-1 min-h-0 overflow-y-auto p-1">
+                {children}
+            </div>
             {given(footer) ? (
                 <div
                     data-testid="dialog-footer"
-                    className="border-border flex flex-wrap items-center justify-end gap-2 border-t pt-4"
+                    className={cn(
+                        'border-border flex flex-wrap items-center justify-end gap-2 border-t pt-4',
+                        (sheet || fullscreen) && DIALOG_SAFE_AREA_FOOTER,
+                    )}
                 >
                     {footer}
                 </div>
@@ -215,3 +253,15 @@ export function Dialog({
 }
 
 const NAME_GRACE_MS = 1500;
+
+// A sheet's handle row comes first, above the header, so it takes one more `auto` row; the panel's
+// top padding is the handle row's own (`pt-0`), so the handle sits at the sheet's top edge.
+// Written out in full, because a class built from pieces never compiles.
+function rows(sheet: boolean, hasHeader: boolean): string {
+    if (sheet) {
+        return hasHeader
+            ? 'grid-rows-[auto_auto_minmax(0,1fr)_auto]'
+            : 'grid-rows-[auto_minmax(0,1fr)_auto]';
+    }
+    return hasHeader ? 'grid-rows-[auto_minmax(0,1fr)_auto]' : 'grid-rows-[minmax(0,1fr)_auto]';
+}

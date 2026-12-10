@@ -63,3 +63,36 @@ export const DEFAULT_DIALOG_EDGE: DialogEdge = 'end';
 export function edgeTakesWidth(edge: DialogEdge): boolean {
     return edge !== 'top' && edge !== 'bottom';
 }
+
+/**
+ * The two phone forms (`fullscreenBelow`, `sheet`). Both are opt-in: a dialog that names neither
+ * draws the centred card or its edge exactly as before.
+ *
+ * FULL SCREEN replaces the centred position and the size step below a breakpoint, edge to edge:
+ * `100dvh` so the on-screen keyboard shrinks it rather than covering the footer, no radius and no
+ * ring, because a ring around the whole screen is a frame around nothing. It is a replacement
+ * class set and not an override, so the centring transform is cancelled here (`translate-*-0`).
+ *
+ * THE SHEET is the bottom edge made into a phone part: an 18px top radius, a cap of `85dvh`, and
+ * a handle row above the content. The handle is decoration (`aria-hidden`): the close button,
+ * Escape and the scrim close a sheet, and a drag does nothing. It takes the edge's own entry
+ * transition. `sheet` implies the bottom edge, so `edge` is ignored beside it.
+ *
+ * The footer of a `Dialog` in either form adds the bottom safe area, so its buttons clear a
+ * phone's home indicator. The bare surface draws no footer and adds nothing.
+ */
+export const DIALOG_FULLSCREEN =
+    'inset-0 h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 rounded-none ring-0';
+
+/** The sheet's position, cap and shape; the entry is `DIALOG_EDGE_TRANSITION`. */
+export const DIALOG_SHEET =
+    'inset-x-0 bottom-0 mx-auto max-h-[85dvh] w-full rounded-t-[18px] rounded-b-none starting:translate-y-full';
+
+/** The row that holds the sheet's handle, above everything the panel draws. */
+export const DIALOG_HANDLE_ROW = 'grid place-items-center pt-2.5 pb-1';
+
+/** The handle itself: 40 by 4px in `--border`, the date field's own. */
+export const DIALOG_HANDLE = 'bg-border h-1 w-10 rounded-full';
+
+/** What a `Dialog`'s footer adds in a phone form: the bottom safe area. */
+export const DIALOG_SAFE_AREA_FOOTER = 'pb-[calc(0.75rem+env(safe-area-inset-bottom))]';

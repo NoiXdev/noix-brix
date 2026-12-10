@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
+import { dialogFocusTarget, returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUpdate, shallowRef, useAttrs, watch } from 'vue';
@@ -8,9 +8,18 @@ import EngineChild, { splitForContent } from '../../lib/EngineChild.vue';
 import {
     DIALOG_EDGE_TRANSITION,
     DIALOG_EDGES,
+    DIALOG_FULLSCREEN,
+    DIALOG_HANDLE,
+    DIALOG_HANDLE_ROW,
+    DIALOG_SHEET,
     edgeTakesWidth,
     type DialogEdge,
 } from './dialogEdges';
+import {
+    useDialogFullscreen,
+    type DialogFullscreenBelow,
+    type DialogInitialFocus,
+} from './dialogPhone';
 import { DEFAULT_DIALOG_SIZE, DIALOG_SIZES, type DialogSize } from './dialogSizes';
 import { TOAST_HOST_ATTRIBUTE } from './toastHost';
 
@@ -81,6 +90,12 @@ import { TOAST_HOST_ATTRIBUTE } from './toastHost';
  * classes, so a caller's `max-w-sm` wins over the `size` step's width. `size` names the width
  * (see `dialogSizes.ts`); it is the one axis the surface takes.
  *
+ * ON A PHONE. `fullscreenBelow` draws the panel edge to edge below a breakpoint and the centred
+ * card above it; `sheet` draws it from the bottom with a handle and a `85dvh` cap. Both are
+ * opt-in and their rules are in `dialogEdges.ts`. `initialFocus` names where the focus starts
+ * (core's `dialogFocusTarget`); on the surface, which draws no close button, `close` is the panel.
+ * Without it the engine's own choice stands and no handler is installed for it.
+ *
  * @slot default - - Everything the panel draws: the surface brings no header, body or close
  * button.
  */
@@ -126,6 +141,21 @@ const props = withDefaults(
          * ignored by a top or bottom one.
          */
         edge?: DialogEdge;
+        /**
+         * Below this breakpoint the panel fills the screen: edge to edge, `100dvh`, no radius.
+         * Above it the centred card, unchanged. Ignored with `edge` or `sheet`.
+         */
+        fullscreenBelow?: DialogFullscreenBelow;
+        /**
+         * Draws the panel as a bottom sheet: a handle, an 18px top radius, at most `85dvh` tall.
+         * It takes the bottom edge, so `edge` is ignored beside it.
+         */
+        sheet?: boolean;
+        /**
+         * Where the focus starts: the close button (here, the panel), the panel itself, or the
+         * first enabled field, else the panel. Absent, the engine's first focusable.
+         */
+        initialFocus?: DialogInitialFocus;
     }>(),
     { described: true },
 );
@@ -170,6 +200,20 @@ watch(
     },
     { immediate: true, flush: 'sync' },
 );
+
+// The caller's listener runs first; one that prevents the default has placed the focus itself.
+function onOpenAutoFocus(event: Event): void {
+    emits('openAutoFocus', event);
+    if (props.initialFocus === undefined || event.defaultPrevented) {
+        return;
+    }
+    const panel = event.target;
+    if (!(panel instanceof HTMLElement)) {
+        return;
+    }
+    event.preventDefault();
+    dialogFocusTarget(props.initialFocus, { panel }).focus({ preventScroll: true });
+}
 
 // Runs before reka's own handler, which does nothing once this one has prevented it.
 function onCloseAutoFocus(event: Event): void {
@@ -229,7 +273,12 @@ const attrs = useAttrs();
 // right behaviour, but silence plus an obvious override that misfires is a dead end, so say so in
 // development. The guard is `process.env.NODE_ENV`, like `Dialog`'s name check.
 const sizeIgnored = computed(
-    () => props.open && props.size !== undefined && !!props.edge && !edgeTakesWidth(props.edge),
+    () =>
+        props.open &&
+        props.size !== undefined &&
+        !props.sheet &&
+        !!props.edge &&
+        !edgeTakesWidth(props.edge),
 );
 watch(
     sizeIgnored,
@@ -248,6 +297,19 @@ watch(
 // than leaving a `fixed` box with no insets.
 const CENTRED = 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2';
 const known = (): boolean => !!props.edge && props.edge in DIALOG_EDGES;
+const fullscreen = useDialogFullscreen(props);
+// One class set: the sheet, else the full-screen form, else the edge or the centred card.
+const geometry = (): (string | undefined)[] => {
+    if (props.sheet) return [DIALOG_SHEET, DIALOG_EDGE_TRANSITION];
+    if (fullscreen.value) return [DIALOG_FULLSCREEN];
+    return [
+        known() ? DIALOG_EDGES[props.edge!] : CENTRED,
+        known() ? DIALOG_EDGE_TRANSITION : undefined,
+        !known() || edgeTakesWidth(props.edge!)
+            ? DIALOG_SIZES[props.size ?? DEFAULT_DIALOG_SIZE]
+            : undefined,
+    ];
+};
 const contentAttrs = (): Record<string, unknown> => ({
     ...attrs,
     ...(props.described || 'aria-describedby' in attrs ? {} : { 'aria-describedby': undefined }),
@@ -280,15 +342,11 @@ const content = () => split.value;
                     cn(
                         'fixed z-50 max-h-[90vh] w-[95vw]',
                         'bg-popover text-popover-foreground ring-foreground/10 rounded-2xl shadow-xl ring-1 focus:outline-none',
-                        known() ? DIALOG_EDGES[edge!] : CENTRED,
-                        known() ? DIALOG_EDGE_TRANSITION : undefined,
-                        !known() || edgeTakesWidth(edge!)
-                            ? DIALOG_SIZES[size ?? DEFAULT_DIALOG_SIZE]
-                            : undefined,
+                        ...geometry(),
                         props.class,
                     )
                 "
-                @open-auto-focus="(e: Event) => emits('openAutoFocus', e)"
+                @open-auto-focus="onOpenAutoFocus"
                 @close-auto-focus="onCloseAutoFocus"
                 @interact-outside="onInteractOutside"
                 @escape-key-down="onEscapeKeyDown"
@@ -298,6 +356,9 @@ const content = () => split.value;
                     :as-child="content().asChild"
                     :consumer="content().listeners"
                 >
+                    <div v-if="sheet" aria-hidden="true" :class="DIALOG_HANDLE_ROW">
+                        <div :class="DIALOG_HANDLE" />
+                    </div>
                     <DialogTitle v-if="label" class="sr-only">{{ label }}</DialogTitle>
                     <slot />
                 </EngineChild>

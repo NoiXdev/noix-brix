@@ -18,6 +18,10 @@ export type ConfirmDialogProps = Omit<
     | 'closeLabel'
     | 'size'
     | 'edge'
+    // The phone forms are the plain dialog's; this one draws as it always has.
+    | 'fullscreenBelow'
+    | 'sheet'
+    | 'initialFocus'
 > & {
     /** The question, as a question: "Delete the repair job?" */
     title: string;

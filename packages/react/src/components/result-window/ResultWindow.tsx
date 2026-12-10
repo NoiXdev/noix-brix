@@ -21,7 +21,17 @@ import { splitMatches, type ResultRow, type ResultSection } from './results';
 
 export type ResultWindowProps = Omit<
     DialogSurfaceProps,
-    'open' | 'defaultOpen' | 'onOpenChange' | 'label' | 'described' | 'children' | 'onSelect'
+    | 'open'
+    | 'defaultOpen'
+    | 'onOpenChange'
+    | 'label'
+    | 'described'
+    | 'children'
+    | 'onSelect'
+    // The phone forms and the focus place are the dialog's; the window keeps its field focused.
+    | 'fullscreenBelow'
+    | 'sheet'
+    | 'initialFocus'
 > & {
     /** Whether the window is open. Give it and the caller owns it; leave it out and it keeps its own. */
     open?: boolean;

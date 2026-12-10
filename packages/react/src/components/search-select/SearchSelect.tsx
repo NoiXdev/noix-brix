@@ -463,6 +463,33 @@ export function SearchSelect({
         }
     }
 
+    // Escape while the list is open closes the list and nothing else. It is taken on the window in
+    // the capture phase, because a dialog of the overlay engine listens on the document in the
+    // capture phase too, and would otherwise close itself on the same press before the field ever
+    // saw the key (one Escape, two layers gone). Only a key from inside this control is taken; a
+    // repeat or a key mid-composition is swallowed without closing, so a held key or an input
+    // method's own Escape does not reach the dialog behind either. Closed, the listener is gone and
+    // Escape belongs to whatever is outside.
+    useEffect(() => {
+        if (!open) return;
+        const onEscape = (event: globalThis.KeyboardEvent): void => {
+            if (event.key !== 'Escape') return;
+            const target = event.target;
+            const inside =
+                target instanceof Node &&
+                (rootRef.current?.contains(target) === true ||
+                    panelRef.current?.contains(target) === true);
+            if (!inside) return;
+            event.stopPropagation();
+            if (event.repeat || event.isComposing || event.keyCode === 229) return;
+            event.preventDefault();
+            closeMenu(true);
+        };
+        window.addEventListener('keydown', onEscape, true);
+        return () => window.removeEventListener('keydown', onEscape, true);
+        // `closeMenu` reads refs and setters only, so the listener of the open render stays right.
+    }, [open]);
+
     function toggle(): void {
         if (open) {
             closeMenu(true);
@@ -584,15 +611,7 @@ export function SearchSelect({
                 event.preventDefault();
                 confirmActive();
                 break;
-            case 'Escape':
-                // The innermost dismissable consumes the key: inside a dialog, one Escape closes
-                // this list and leaves the dialog (and what was typed in it) alone. This handler
-                // only runs while the list is open, so an Escape on a closed control still
-                // reaches whatever is outside.
-                event.preventDefault();
-                event.stopPropagation();
-                closeMenu(true);
-                break;
+            // Escape is taken earlier, on the window, while the list is open (see above).
             case 'Tab':
                 // Focus goes back to the trigger first and the browser's own Tab then moves on from
                 // there (Shift+Tab backwards), instead of from a field that is about to be removed.

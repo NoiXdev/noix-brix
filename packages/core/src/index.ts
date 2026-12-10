@@ -12,6 +12,7 @@ export * from './dataTable';
 export * from './dateInput';
 export * from './duration';
 export * from './fileType';
+export * from './dialogFocus';
 export * from './focusReturn';
 export * from './iconCatalogue';
 export * from './jsonLines';

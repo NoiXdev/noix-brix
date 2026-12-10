@@ -50,6 +50,12 @@ describe('package exports', () => {
         expect(typeof barrel.optionSections).toBe('function');
     });
 
+    it('offers the dialog focus rule from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.dialogFocusTarget).toBe('function');
+        expect(typeof barrel.focusDialogTarget).toBe('function');
+    });
+
     it('offers the data table helpers from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.defaultVisibleKeys).toBe('function');

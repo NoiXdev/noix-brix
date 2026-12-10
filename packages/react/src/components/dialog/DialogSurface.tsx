@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ComponentPropsWithRef } from 'react';
-import { returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
+import { dialogFocusTarget, returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
@@ -7,9 +7,18 @@ import { useControllableState } from '../../lib/useControllableState';
 import {
     DIALOG_EDGE_TRANSITION,
     DIALOG_EDGES,
+    DIALOG_FULLSCREEN,
+    DIALOG_HANDLE,
+    DIALOG_HANDLE_ROW,
+    DIALOG_SHEET,
     edgeTakesWidth,
     type DialogEdge,
 } from './dialogEdges';
+import {
+    useDialogFullscreen,
+    type DialogFullscreenBelow,
+    type DialogInitialFocus,
+} from './dialogPhone';
 import { DEFAULT_DIALOG_SIZE, DIALOG_SIZES, type DialogSize } from './dialogSizes';
 import { TOAST_HOST_ATTRIBUTE } from './toastHost';
 
@@ -56,6 +65,21 @@ export type DialogSurfaceProps = Omit<ContentProps, 'asChild' | 'forceMount'> & 
      * ignored by a top or bottom one.
      */
     edge?: DialogEdge;
+    /**
+     * Below this breakpoint the panel fills the screen: edge to edge, `100dvh`, no radius.
+     * Above it the centred card, unchanged. Ignored with `edge` or `sheet`.
+     */
+    fullscreenBelow?: DialogFullscreenBelow;
+    /**
+     * Draws the panel as a bottom sheet: a handle, an 18px top radius, at most `85dvh` tall.
+     * It takes the bottom edge, so `edge` is ignored beside it.
+     */
+    sheet?: boolean;
+    /**
+     * Where the focus starts: the close button (here, the panel), the panel itself, or the
+     * first enabled field, else the panel. Absent, the engine's first focusable.
+     */
+    initialFocus?: DialogInitialFocus;
 };
 
 /** What the engine writes on the content element, which a consumer's prop must not replace. */
@@ -73,6 +97,24 @@ const CONSUMER_OPTIONAL = ['role', 'id', 'aria-labelledby', 'aria-describedby'];
 // than leaving a `fixed` box with no insets.
 const CENTRED = 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2';
 const known = (edge: DialogEdge | undefined): boolean => !!edge && edge in DIALOG_EDGES;
+
+// One class set: the sheet, else the full-screen form, else the edge or the centred card.
+function geometry(
+    sheet: boolean | undefined,
+    fullscreen: boolean,
+    edge: DialogEdge | undefined,
+    size: DialogSize | undefined,
+): (string | undefined)[] {
+    if (sheet) return [DIALOG_SHEET, DIALOG_EDGE_TRANSITION];
+    if (fullscreen) return [DIALOG_FULLSCREEN];
+    return [
+        known(edge) ? DIALOG_EDGES[edge!] : CENTRED,
+        known(edge) ? DIALOG_EDGE_TRANSITION : undefined,
+        !known(edge) || edgeTakesWidth(edge!)
+            ? DIALOG_SIZES[size ?? DEFAULT_DIALOG_SIZE]
+            : undefined,
+    ];
+}
 
 /**
  * The overlay composition with nothing on it: a panel over a scrim, and no padding, no grid, no
@@ -144,6 +186,12 @@ const known = (edge: DialogEdge | undefined): boolean => !!edge && edge in DIALO
  * `className` reaches the panel only; the overlay takes none. It merges after the surface's own
  * classes, so a caller's `max-w-sm` wins over the `size` step's width. `size` names the width
  * (see `dialogSizes.ts`); it is the one axis the surface takes.
+ *
+ * ON A PHONE. `fullscreenBelow` draws the panel edge to edge below a breakpoint and the centred
+ * card above it; `sheet` draws it from the bottom with a handle and a `85dvh` cap. Both are
+ * opt-in and their rules are in `dialogEdges.ts`. `initialFocus` names where the focus starts
+ * (core's `dialogFocusTarget`); on the surface, which draws no close button, `close` is the panel.
+ * Without it the engine's own choice stands and no handler is installed for it.
  */
 export function DialogSurface({
     open,
@@ -154,6 +202,9 @@ export function DialogSurface({
     label,
     size,
     edge,
+    fullscreenBelow,
+    sheet,
+    initialFocus,
     onOpenAutoFocus,
     onCloseAutoFocus,
     onInteractOutside: consumerInteractOutside,
@@ -218,6 +269,17 @@ export function DialogSurface({
         }
     }
 
+    // The caller's listener runs first; one that prevents the default has placed the focus itself.
+    // Without `initialFocus` the caller's listener is handed over as it was, and nothing is added.
+    function onOpen(event: Event): void {
+        onOpenAutoFocus?.(event);
+        if (initialFocus === undefined || event.defaultPrevented) return;
+        const panel = event.target;
+        if (!(panel instanceof HTMLElement)) return;
+        event.preventDefault();
+        dialogFocusTarget(initialFocus, { panel }).focus({ preventScroll: true });
+    }
+
     function onClose(event: Event): void {
         onCloseAutoFocus?.(event);
         const targets = [returnTo.current, fallback.current];
@@ -234,7 +296,8 @@ export function DialogSurface({
     // A block edge is full width, so the size step has nothing to govern and is dropped. That is
     // the right behaviour, but silence plus an obvious override that misfires is a dead end, so
     // say so in development. The guard is `process.env.NODE_ENV`, like `Dialog`'s name check.
-    const sizeIgnored = current && size !== undefined && !!edge && !edgeTakesWidth(edge);
+    const sizeIgnored = current && size !== undefined && !sheet && !!edge && !edgeTakesWidth(edge);
+    const fullscreen = useDialogFullscreen({ fullscreenBelow, edge, sheet });
     useEffect(() => {
         if (sizeIgnored && process.env.NODE_ENV !== 'production') {
             console.warn(
@@ -261,18 +324,19 @@ export function DialogSurface({
                     className={cn(
                         'fixed z-50 max-h-[90vh] w-[95vw]',
                         'bg-popover text-popover-foreground ring-foreground/10 rounded-2xl shadow-xl ring-1 focus:outline-none',
-                        known(edge) ? DIALOG_EDGES[edge!] : CENTRED,
-                        known(edge) ? DIALOG_EDGE_TRANSITION : undefined,
-                        !known(edge) || edgeTakesWidth(edge!)
-                            ? DIALOG_SIZES[size ?? DEFAULT_DIALOG_SIZE]
-                            : undefined,
+                        ...geometry(sheet, fullscreen, edge, size),
                         className,
                     )}
-                    onOpenAutoFocus={onOpenAutoFocus}
+                    onOpenAutoFocus={initialFocus === undefined ? onOpenAutoFocus : onOpen}
                     onCloseAutoFocus={onClose}
                     onInteractOutside={onInteractOutside}
                     onEscapeKeyDown={onEscapeKeyDown}
                 >
+                    {sheet ? (
+                        <div aria-hidden="true" className={DIALOG_HANDLE_ROW}>
+                            <div className={DIALOG_HANDLE} />
+                        </div>
+                    ) : null}
                     {label ? (
                         <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
                     ) : null}

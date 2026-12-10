@@ -4381,3 +4381,36 @@ never read as saying anything about the scripts.
   and the core-only build, and failed at the React bare application's graph check, which named
   `calendar-view/index.ts`, `CalendarView.tsx`, `date-picker/CalendarPanel.tsx` and
   `dateDefaults.ts`. Reverted with `git checkout` of the barrel.
+
+## Dialog on phones: what the work did not see
+
+- **The phone forms were not looked at on a phone.** `fullscreenBelow` and `sheet` are pinned by
+  their class sets in jsdom with `matchMedia` stubbed; `100dvh` under an on-screen keyboard, the
+  safe area under a home indicator and the sheet's slide-in are unseen.
+- **One Escape closes two layers in a React dialog on this branch**: the overlay engine's dialog
+  listens for Escape on the document in the capture phase, so the React `SearchSelect`'s own
+  handler (bubble phase) runs after the dialog has closed. The fix is `main`'s `useEscapeGuard`,
+  not a listener of this branch; the case that shows it (`DialogPhone.test.tsx`, "closes the
+  picker first: SearchSelect") was a todo until the merge and is a case now, run and passing on
+  merged `main`. The React
+  `AppearancePicker` and `DataTable` handle Escape with the same bubble-phase shape and were not
+  checked inside a `Dialog`; the Vue engine's listener is a bubble one and the Vue cases pass.
+- **The on-screen keyboard can cover a full-screen form's footer.** `100dvh` follows the browser's
+  bars only: Safari on iOS never resizes the layout viewport for the keyboard, and Chrome on Android
+  has not since version 108 unless the page opts in (`interactive-widget`). A form that keeps its
+  footer above the keyboard (a `visualViewport` reading) is an owner decision.
+- **The full-screen form clears the top and the bottom safe area, not the sides**: a phone held
+  sideways with `viewport-fit=cover` can put the notch over the panel's start or end padding.
+- **An editor in a dialog's body is not its first field yet**: the editors build their editable
+  region after the dialog has placed the focus (the Vue rich editor and comment composer, and the
+  code editor in both packages, which imports its library in its effect), so `first-field` passes
+  on to the next field. The React rich editor and comment composer are in time.
+- Parked from the branch review: the React dialog reads `matchMedia` itself beside
+  `lib/useMediaQuery.ts`, a second reader, so that a dialog without `fullscreenBelow` asks nothing.
+- Parked: the Vue `ResultWindow` and the Vue composites pass `sheet`, `fullscreen-below` and
+  `initial-focus` through to the surface as attributes, where the React prop types refuse them.
+- Parked: a caller's `class="max-w-sm"` still wins over `max-w-none` in the full-screen form.
+- Parked: a consumer `p-4` on a full-screen `Dialog` replaces the top safe-area padding
+  (`pt-[max(1.5rem,env(safe-area-inset-top))]`), so the header can sit under a notch.
+- Parked: a result-window row's class attribute holds the shipped tokens in another order
+  (`text-sm flex-col` where it read `flex-col rounded-md`); the render is the same.
