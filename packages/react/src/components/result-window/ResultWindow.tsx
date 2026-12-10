@@ -17,7 +17,47 @@ import type { DialogSurfaceProps } from '../dialog/DialogSurface';
 import { SearchIcon } from '../icon';
 import { Input } from '../input';
 import { Keycap } from '../keycap';
+import { RecordAvatar } from '../record-avatar';
+import { Spinner } from '../spinner';
 import { splitMatches, type ResultRow, type ResultSection } from './results';
+
+/** A row with a visual lays out in a line; a plain row keeps the shipped column. */
+function hasVisual(row: ResultRow): boolean {
+    return row.leading !== undefined || !!row.trailing;
+}
+
+/** The text column of a row with a visual; a plain row has none, so its markup is as shipped. */
+function TextColumn({ wrap, children }: { wrap: boolean; children: ReactNode }) {
+    return wrap ? <span className="flex min-w-0 flex-1 flex-col">{children}</span> : children;
+}
+
+/** A row's leading visual: the record avatar, or the caller's icon on a tile. Both are hidden. */
+function leadingOf(row: ResultRow): ReactNode {
+    const leading = row.leading;
+    if (leading?.kind === 'avatar') {
+        return (
+            <RecordAvatar
+                initials={leading.initials}
+                src={leading.src}
+                aria-hidden="true"
+                className="size-7"
+            />
+        );
+    }
+    if (leading?.kind === 'icon') {
+        const Icon = leading.icon;
+        return (
+            <span
+                data-slot="result-leading"
+                aria-hidden="true"
+                className="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-lg [&_svg]:size-[15px]"
+            >
+                <Icon />
+            </span>
+        );
+    }
+    return null;
+}
 
 export type ResultWindowProps = Omit<
     DialogSurfaceProps,
@@ -57,6 +97,13 @@ export type ResultWindowProps = Omit<
     onSelect?: (opens: string) => void;
     /** Replaces the drawn magnifier glyph in front of the field. */
     magnifier?: ReactNode;
+    /**
+     * The shortest query the caller searches for. Under it (and over nothing) the window shows a
+     * hint instead of rows. No default: without it nothing changes.
+     */
+    minQuery?: number;
+    /** Given, the failure state draws a "Try again" button that calls it. */
+    onRetry?: () => void;
 };
 
 /**
@@ -97,7 +144,37 @@ export type ResultWindowProps = Omit<
  * - **Row and heading ids are built from position and `useId`, never from `ResultRow.id`**,
  *   which stays the render key only.
  * - **The only slot is `magnifier`**, a node prop with a drawn default; one that holds nothing
- *   draws the default.
+ *   draws the default. A row adds data the window draws, never markup: a `leading` visual (an
+ *   icon tile or the record avatar, both `aria-hidden`), a `trailing` word (part of the option's
+ *   text, after the secondary line, never highlighted), and a section's 13px `icon`.
+ *
+ * THE COMMAND PALETTE is this family, not a second one. The empty query draws the sections it is
+ * given, so a "recent" list is the caller's section; nothing is stored.
+ *
+ * - **`minQuery`** (no default): while the trimmed query is longer than 0 and shorter than it, the
+ *   list area shows the hint (`resultWindowMinQuery`), which is also the status text, no rows are
+ *   drawn and Enter opens nothing. A value that is not a positive integer is ignored.
+ * - **The loading row** is drawn above the rows while `pending`: a 14px spinner and
+ *   `resultWindowSearching`, `aria-hidden` and not announced; the rows stay and Enter stays held.
+ * - **`onRetry`**: given, the failure state draws "Try again" (`resultWindowRetry`), whose
+ *   mousedown is prevented so the focus stays in the field.
+ * - **The chosen row** takes the listbox recipe's inset ring over the `--accent` wash.
+ * - **Escape closes the window and only the window**: one opened over a `Dialog` leaves it open.
+ * - **The shortcut is the caller's.** The family binds no global key; `ResultWindowTrigger` is
+ *   the button it opens from, and a caller wires Ctrl/Cmd+K itself:
+ *
+ *   ```tsx
+ *   useEffect(() => {
+ *       const onKey = (event: KeyboardEvent) => {
+ *           if (event.key === 'k' && (event.metaKey || event.ctrlKey) && !event.repeat) {
+ *               event.preventDefault();
+ *               setOpen(true);
+ *           }
+ *       };
+ *       window.addEventListener('keydown', onKey);
+ *       return () => window.removeEventListener('keydown', onKey);
+ *   }, []);
+ *   ```
  * - **The rest of the props reach the surface**, so a `className`, a `data-*` attribute or
  *   `size` lands on the panel as the Vue fallthrough does; the surface's rules for the engine's
  *   state attributes and `undefined` values apply unchanged.
@@ -116,6 +193,8 @@ export function ResultWindow({
     failed = false,
     onSelect,
     magnifier,
+    minQuery,
+    onRetry,
     className,
     ...rest
 }: ResultWindowProps) {
@@ -138,8 +217,16 @@ export function ResultWindow({
         onChange: onQueryChange,
     });
 
+    /** The minimum, when it is a positive integer; anything else is ignored. */
+    const minimum =
+        minQuery !== undefined && Number.isInteger(minQuery) && minQuery > 0 ? minQuery : null;
+    const typed = text.trim().length;
+    /** Under the minimum: something typed, and less than the caller searches for. */
+    const tooShort = minimum !== null && typed > 0 && typed < minimum;
+    const hint = formatLabel(labels.resultWindowMinQuery, { count: minimum ?? 0 });
+
     /** Only the sections with rows: an empty one has no heading and no place in the selection. */
-    const visible = sections.filter((section) => section.rows.length > 0);
+    const visible = tooShort ? [] : sections.filter((section) => section.rows.length > 0);
     const flat = visible.flatMap((section) => section.rows);
     /** Where each flat row sits: its section and its position inside it, for ids. */
     const places = visible.flatMap((section, sectionIndex) =>
@@ -278,7 +365,9 @@ export function ResultWindow({
 
     useEffect(() => {
         const words = latestLabels.current;
-        if (failed) {
+        if (tooShort) {
+            setAnnouncement(formatLabel(words.resultWindowMinQuery, { count: minimum ?? 0 }));
+        } else if (failed) {
             setAnnouncement(words.resultWindowFailed);
         } else if (pending) {
             return;
@@ -293,7 +382,7 @@ export function ResultWindow({
             );
             lastScope.current = scope;
         }
-    }, [failed, pending, total, scope]);
+    }, [tooShort, minimum, failed, pending, total, scope]);
 
     return (
         <DialogSurface
@@ -331,14 +420,44 @@ export function ResultWindow({
                 {announcement}
             </p>
 
+            {pending && !tooShort && !failed ? (
+                <div
+                    data-testid="result-loading"
+                    aria-hidden="true"
+                    className="text-muted-foreground flex items-center gap-2 px-3 pt-1.5 pb-2 text-xs"
+                >
+                    <Spinner size="sm" className="text-primary" />
+                    {labels.resultWindowSearching}
+                </div>
+            ) : null}
+
             <div className="min-h-0 flex-1 overflow-y-auto">
-                {failed ? (
+                {tooShort ? (
+                    <p
+                        data-testid="result-min-query"
+                        aria-hidden="true"
+                        className="text-muted-foreground px-4 py-6 text-center text-sm"
+                    >
+                        {hint}
+                    </p>
+                ) : failed ? (
                     <p
                         data-testid="result-failed"
-                        aria-hidden="true"
+                        aria-hidden={onRetry ? undefined : 'true'}
                         className="text-destructive px-4 py-6 text-center text-sm"
                     >
                         {labels.resultWindowFailed}
+                        {onRetry ? (
+                            <button
+                                type="button"
+                                data-slot="result-retry"
+                                className="text-primary-on-wash focus-visible:ring-ring focus-visible:ring-offset-background ms-1.5 rounded underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => onRetry()}
+                            >
+                                {labels.resultWindowRetry}
+                            </button>
+                        ) : null}
                     </p>
                 ) : total === 0 ? (
                     <p
@@ -365,8 +484,17 @@ export function ResultWindow({
                                 <div
                                     id={headingId(sectionIndex)}
                                     data-slot="result-heading"
-                                    className="text-muted-foreground px-3 pt-2 pb-1 text-xs font-semibold"
+                                    className={cn(
+                                        'text-muted-foreground px-3 pt-2 pb-1 text-xs font-semibold',
+                                        section.icon && 'flex items-center gap-1.5',
+                                    )}
                                 >
+                                    {section.icon ? (
+                                        // The caller's icon takes a class only, so the wrapper hides it.
+                                        <span aria-hidden="true" className="inline-flex shrink-0">
+                                            <section.icon className="size-[13px]" />
+                                        </span>
+                                    ) : null}
                                     {section.heading}
                                 </div>
                                 {section.rows.map((row, rowIndex) => {
@@ -380,39 +508,21 @@ export function ResultWindow({
                                             data-slot="result-row"
                                             aria-selected={selected ? 'true' : 'false'}
                                             className={cn(
-                                                'flex min-w-0 cursor-pointer flex-col rounded-md px-3 py-1.5 text-sm',
+                                                'flex min-w-0 cursor-pointer rounded-md px-3 py-1.5 text-sm',
+                                                hasVisual(row)
+                                                    ? 'items-center gap-2.5'
+                                                    : 'flex-col',
                                                 selected
-                                                    ? 'bg-accent text-accent-foreground'
+                                                    ? 'bg-accent text-accent-foreground ring-ring ring-2 ring-inset'
                                                     : 'text-popover-foreground',
                                             )}
                                             onPointerMove={() => select(index)}
                                             onClick={() => choosePointed(index)}
                                         >
-                                            <span data-slot="result-label" className="truncate">
-                                                {splitMatches(row.label, text).map((part, key) =>
-                                                    part.match ? (
-                                                        <mark
-                                                            key={key}
-                                                            className="bg-transparent font-bold text-inherit underline"
-                                                        >
-                                                            {part.text}
-                                                        </mark>
-                                                    ) : (
-                                                        <Fragment key={key}>{part.text}</Fragment>
-                                                    ),
-                                                )}
-                                            </span>
-                                            {row.secondary ? (
-                                                <span
-                                                    data-slot="result-secondary"
-                                                    className={cn(
-                                                        'truncate text-xs',
-                                                        selected
-                                                            ? 'text-accent-foreground'
-                                                            : 'text-muted-foreground',
-                                                    )}
-                                                >
-                                                    {splitMatches(row.secondary, text).map(
+                                            {leadingOf(row)}
+                                            <TextColumn wrap={hasVisual(row)}>
+                                                <span data-slot="result-label" className="truncate">
+                                                    {splitMatches(row.label, text).map(
                                                         (part, key) =>
                                                             part.match ? (
                                                                 <mark
@@ -427,6 +537,46 @@ export function ResultWindow({
                                                                 </Fragment>
                                                             ),
                                                     )}
+                                                </span>
+                                                {row.secondary ? (
+                                                    <span
+                                                        data-slot="result-secondary"
+                                                        className={cn(
+                                                            'truncate text-xs',
+                                                            selected
+                                                                ? 'text-accent-foreground'
+                                                                : 'text-muted-foreground',
+                                                        )}
+                                                    >
+                                                        {splitMatches(row.secondary, text).map(
+                                                            (part, key) =>
+                                                                part.match ? (
+                                                                    <mark
+                                                                        key={key}
+                                                                        className="bg-transparent font-bold text-inherit underline"
+                                                                    >
+                                                                        {part.text}
+                                                                    </mark>
+                                                                ) : (
+                                                                    <Fragment key={key}>
+                                                                        {part.text}
+                                                                    </Fragment>
+                                                                ),
+                                                        )}
+                                                    </span>
+                                                ) : null}
+                                            </TextColumn>
+                                            {row.trailing ? (
+                                                <span
+                                                    data-slot="result-trailing"
+                                                    className={cn(
+                                                        'ms-auto text-[11px]',
+                                                        selected
+                                                            ? 'text-accent-foreground'
+                                                            : 'text-muted-foreground',
+                                                    )}
+                                                >
+                                                    {row.trailing}
                                                 </span>
                                             ) : null}
                                         </div>

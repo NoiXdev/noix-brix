@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { computed, ref, useId, watch } from 'vue';
+import { computed, h, ref, useId, watch, type FunctionalComponent } from 'vue';
+import { useListened } from '../../lib/listened';
 import { DialogSurface } from '../dialog';
 import { SearchIcon } from '../icon';
 import { Input } from '../input';
 import { Keycap } from '../keycap';
+import { RecordAvatar } from '../record-avatar';
+import { Spinner } from '../spinner';
 import { splitMatches, type ResultRow, type ResultSection } from './results';
 
 /**
@@ -54,7 +57,41 @@ import { splitMatches, type ResultRow, type ResultSection } from './results';
  *   `aria-activedescendant` is one IDREF: a duplicate resolves to the first element and a space
  *   names none. `id` stays the render key only.
  * - **The only slot is `magnifier`**, with a drawn default (decision 0013). There is no row slot:
- *   highlighting both lines is this family's job and a row slot would hand it to the caller.
+ *   highlighting both lines is this family's job and a row slot would hand it to the caller. What
+ *   a row may add is data the window draws: a `leading` visual (an icon tile or the record avatar,
+ *   both `aria-hidden`), a `trailing` word (part of the option's text, after the secondary line,
+ *   never highlighted), and a section's `icon`, a 13px glyph before its heading.
+ *
+ * THE COMMAND PALETTE is this family, not a second one: a caller's search that jumps to records
+ * and runs commands is a result window with its own sections. The empty query draws the sections
+ * it is given, so a "recent" list is the caller's section like any other; nothing is stored.
+ *
+ * - **`minQuery`** (no default): while the trimmed query is longer than 0 and shorter than it, the
+ *   list area shows the hint (`resultWindowMinQuery`), which is also the status text, no rows are
+ *   drawn and Enter opens nothing. A value that is not a positive integer is ignored.
+ * - **The loading row** is drawn above the rows while `pending`: a 14px spinner and
+ *   `resultWindowSearching`. The previous rows stay at full strength and Enter stays held. It is
+ *   `aria-hidden` and not announced, because it would repeat on every key and the list's
+ *   `aria-busy` already says it.
+ * - **A retry**: with a `retry` listener, the failure state draws a "Try again" button
+ *   (`resultWindowRetry`). Its mousedown is prevented, so the focus stays in the field.
+ * - **The chosen row** takes the listbox recipe's inset `--ring` over
+ *   the `--accent` wash, which alone reads 1.09 to 1.27 against the panel.
+ * - **Escape closes the window and only the window**: a window opened over a `Dialog` leaves it
+ *   open, because the engine's layer stack answers the top layer only.
+ * - **The shortcut is the caller's.** The family binds no global key. `ResultWindowTrigger` is the
+ *   button that opens it; a caller wires Ctrl/Cmd+K themselves:
+ *
+ *   ```ts
+ *   function onKey(event: KeyboardEvent) {
+ *       if (event.key === 'k' && (event.metaKey || event.ctrlKey) && !event.repeat) {
+ *           event.preventDefault();
+ *           open.value = true;
+ *       }
+ *   }
+ *   onMounted(() => window.addEventListener('keydown', onKey));
+ *   onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+ *   ```
  *
  * COPY comes from the label contract (`resultWindow*`) and none of it is a prop.
  */
@@ -73,6 +110,11 @@ const props = withDefaults(
          * nothing.
          */
         failed?: boolean;
+        /**
+         * The shortest query the caller searches for. Under it (and over nothing) the window shows
+         * a hint instead of rows. No default: without it nothing changes.
+         */
+        minQuery?: number;
     }>(),
     { pending: false, failed: false },
 );
@@ -84,6 +126,8 @@ const emit = defineEmits<{
     (e: 'update:query', query: string): void;
     /** A row was chosen, by Enter or by a press: emitted with what it opens. */
     (e: 'select', opens: string): void;
+    /** "Try again" was pressed in the failure state. The button is drawn only with a listener. */
+    (e: 'retry'): void;
 }>();
 
 defineSlots<{
@@ -92,7 +136,21 @@ defineSlots<{
 }>();
 
 const labels = useUiLabels();
+const listened = useListened();
 const uid = useId();
+
+/** The minimum, when it is a positive integer; anything else is ignored. */
+const minimum = computed(() =>
+    Number.isInteger(props.minQuery) && (props.minQuery ?? 0) > 0 ? props.minQuery! : null,
+);
+/** Under the minimum: something typed, and less than the caller searches for. */
+const tooShort = computed(() => {
+    const length = props.query.trim().length;
+    return minimum.value !== null && length > 0 && length < minimum.value;
+});
+const hint = computed(() =>
+    formatLabel(labels.value.resultWindowMinQuery, { count: minimum.value ?? 0 }),
+);
 const listId = `${uid}-list`;
 // Built from position, never from a consumer string (see the docblock).
 const rowId = (sectionIndex: number, rowIndex: number): string =>
@@ -100,7 +158,9 @@ const rowId = (sectionIndex: number, rowIndex: number): string =>
 const headingId = (sectionIndex: number): string => `${uid}-heading-${sectionIndex}`;
 
 /** Only the sections with rows: an empty one has no heading and no place in the selection. */
-const visible = computed(() => props.sections.filter((section) => section.rows.length > 0));
+const visible = computed(() =>
+    tooShort.value ? [] : props.sections.filter((section) => section.rows.length > 0),
+);
 const flat = computed(() => visible.value.flatMap((section) => section.rows));
 /** Where each flat row sits: its section and its position inside it, for ids. */
 const places = computed(() =>
@@ -239,9 +299,11 @@ let lastScope: string | null = null;
 const announcement = ref('');
 
 watch(
-    [() => props.failed, () => props.pending, total, scope],
+    [tooShort, hint, () => props.failed, () => props.pending, total, scope],
     () => {
-        if (props.failed) {
+        if (tooShort.value) {
+            announcement.value = hint.value;
+        } else if (props.failed) {
             announcement.value = labels.value.resultWindowFailed;
         } else if (props.pending) {
             return;
@@ -258,6 +320,13 @@ watch(
     },
     { immediate: true },
 );
+
+/** A row with a visual lays out in a line; a plain row keeps the shipped column. */
+const hasVisual = (row: ResultRow): boolean => row.leading !== undefined || !!row.trailing;
+/** The text column of a row with a visual; a plain row has none, so its markup is as shipped. */
+const TEXT_COLUMN = { class: 'flex min-w-0 flex-1 flex-col' };
+const TextColumn: FunctionalComponent<{ wrap: boolean }> = (column, { slots }) =>
+    column.wrap ? h('span', TEXT_COLUMN, slots.default?.()) : slots.default?.();
 
 function onInput(value: string | number): void {
     emit('update:query', String(value));
@@ -296,14 +365,42 @@ function onInput(value: string | number): void {
             {{ announcement }}
         </p>
 
+        <div
+            v-if="pending && !tooShort && !failed"
+            data-testid="result-loading"
+            aria-hidden="true"
+            class="text-muted-foreground flex items-center gap-2 px-3 pt-1.5 pb-2 text-xs"
+        >
+            <Spinner size="sm" class="text-primary" />
+            {{ labels.resultWindowSearching }}
+        </div>
+
         <div class="min-h-0 flex-1 overflow-y-auto">
             <p
-                v-if="failed"
-                data-testid="result-failed"
+                v-if="tooShort"
+                data-testid="result-min-query"
                 aria-hidden="true"
+                class="text-muted-foreground px-4 py-6 text-center text-sm"
+            >
+                {{ hint }}
+            </p>
+            <p
+                v-else-if="failed"
+                data-testid="result-failed"
+                :aria-hidden="listened('onRetry') ? undefined : 'true'"
                 class="text-destructive px-4 py-6 text-center text-sm"
             >
                 {{ labels.resultWindowFailed }}
+                <button
+                    v-if="listened('onRetry')"
+                    type="button"
+                    data-slot="result-retry"
+                    class="text-primary-on-wash focus-visible:ring-ring focus-visible:ring-offset-background ms-1.5 rounded underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+                    @mousedown.prevent
+                    @click="emit('retry')"
+                >
+                    {{ labels.resultWindowRetry }}
+                </button>
             </p>
             <p
                 v-else-if="total === 0"
@@ -330,9 +427,14 @@ function onInput(value: string | number): void {
                     <div
                         :id="headingId(sectionIndex)"
                         data-slot="result-heading"
-                        class="text-muted-foreground px-3 pt-2 pb-1 text-xs font-semibold"
+                        :class="[
+                            'text-muted-foreground px-3 pt-2 pb-1 text-xs font-semibold',
+                            section.icon ? 'flex items-center gap-1.5' : '',
+                        ]"
                     >
-                        {{ section.heading }}
+                        <span v-if="section.icon" aria-hidden="true" class="inline-flex shrink-0"
+                            ><component :is="section.icon" class="size-[13px]" /></span
+                        >{{ section.heading }}
                     </div>
                     <div
                         v-for="(row, rowIndex) in section.rows"
@@ -344,48 +446,78 @@ function onInput(value: string | number): void {
                             flatIndex(sectionIndex, rowIndex) === currentIndex ? 'true' : 'false'
                         "
                         :class="[
-                            'flex min-w-0 cursor-pointer flex-col rounded-md px-3 py-1.5 text-sm',
+                            'flex min-w-0 cursor-pointer rounded-md px-3 py-1.5 text-sm',
+                            hasVisual(row) ? 'items-center gap-2.5' : 'flex-col',
                             flatIndex(sectionIndex, rowIndex) === currentIndex
-                                ? 'bg-accent text-accent-foreground'
+                                ? 'bg-accent text-accent-foreground ring-ring ring-2 ring-inset'
                                 : 'text-popover-foreground',
                         ]"
                         @pointermove="select(flatIndex(sectionIndex, rowIndex))"
                         @click="choosePointed(flatIndex(sectionIndex, rowIndex))"
                     >
-                        <span data-slot="result-label" class="truncate">
-                            <template
-                                v-for="(part, index) in splitMatches(row.label, query)"
-                                :key="index"
-                            >
-                                <mark
-                                    v-if="part.match"
-                                    class="bg-transparent font-bold text-inherit underline"
-                                    >{{ part.text }}</mark><template v-else>{{
-                                    part.text
-                                }}</template>
-                            </template>
-                        </span>
+                        <RecordAvatar
+                            v-if="row.leading?.kind === 'avatar'"
+                            :initials="row.leading.initials"
+                            :src="row.leading.src"
+                            aria-hidden="true"
+                            class="size-7"
+                        />
                         <span
-                            v-if="row.secondary"
-                            data-slot="result-secondary"
+                            v-else-if="row.leading?.kind === 'icon'"
+                            data-slot="result-leading"
+                            aria-hidden="true"
+                            class="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-lg [&_svg]:size-[15px]"
+                        >
+                            <component :is="row.leading.icon" />
+                        </span>
+                        <TextColumn :wrap="hasVisual(row)">
+                            <span data-slot="result-label" class="truncate">
+                                <template
+                                    v-for="(part, index) in splitMatches(row.label, query)"
+                                    :key="index"
+                                >
+                                    <mark
+                                        v-if="part.match"
+                                        class="bg-transparent font-bold text-inherit underline"
+                                        >{{ part.text }}</mark><template v-else>{{
+                                        part.text
+                                    }}</template>
+                                </template>
+                            </span>
+                            <span
+                                v-if="row.secondary"
+                                data-slot="result-secondary"
+                                :class="[
+                                    'truncate text-xs',
+                                    flatIndex(sectionIndex, rowIndex) === currentIndex
+                                        ? 'text-accent-foreground'
+                                        : 'text-muted-foreground',
+                                ]"
+                            >
+                                <template
+                                    v-for="(part, index) in splitMatches(row.secondary, query)"
+                                    :key="index"
+                                >
+                                    <mark
+                                        v-if="part.match"
+                                        class="bg-transparent font-bold text-inherit underline"
+                                        >{{ part.text }}</mark><template v-else>{{
+                                        part.text
+                                    }}</template>
+                                </template>
+                            </span>
+                        </TextColumn>
+                        <span
+                            v-if="row.trailing"
+                            data-slot="result-trailing"
                             :class="[
-                                'truncate text-xs',
+                                'ms-auto text-[11px]',
                                 flatIndex(sectionIndex, rowIndex) === currentIndex
                                     ? 'text-accent-foreground'
                                     : 'text-muted-foreground',
                             ]"
                         >
-                            <template
-                                v-for="(part, index) in splitMatches(row.secondary, query)"
-                                :key="index"
-                            >
-                                <mark
-                                    v-if="part.match"
-                                    class="bg-transparent font-bold text-inherit underline"
-                                    >{{ part.text }}</mark><template v-else>{{
-                                    part.text
-                                }}</template>
-                            </template>
+                            {{ row.trailing }}
                         </span>
                     </div>
                 </div>

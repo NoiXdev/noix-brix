@@ -1,11 +1,19 @@
-import { Button, ResultWindow, type ResultSection } from '@noix-dev/brix-react';
+import { ResultWindow, ResultWindowTrigger, type ResultSection } from '@noix-dev/brix-react';
 import { useState } from 'react';
 
 const sections: ResultSection[] = [
     {
-        key: 'jobs',
-        heading: 'Repair jobs',
-        rows: [{ id: 'w1043', label: 'W-1043 New chain', opens: '/jobs/1043' }],
+        key: 'customers',
+        heading: 'Customers',
+        rows: [
+            {
+                id: 'c1',
+                label: 'Linden, Mara',
+                secondary: 'mara@example.org',
+                leading: { kind: 'avatar', initials: 'ML' },
+                opens: '/customers/1',
+            },
+        ],
     },
 ];
 
@@ -14,7 +22,11 @@ export function Example() {
     const [query, setQuery] = useState('');
     return (
         <>
-            <Button onClick={() => setOpen(true)}>Search</Button>
+            <ResultWindowTrigger
+                label="Search"
+                keys={['Ctrl', 'K']}
+                onClick={() => setOpen(true)}
+            />
             <ResultWindow
                 open={open}
                 onOpenChange={setOpen}

@@ -1,6 +1,23 @@
 <script setup lang="ts">
-import { Button, Keycap, ResultWindow, type ResultSection } from '@noix-dev/brix-vue';
-import { nextTick, ref, watch } from 'vue';
+import {
+    Button,
+    Keycap,
+    ResultWindow,
+    ResultWindowTrigger,
+    type ResultRow,
+    type ResultSection,
+} from '@noix-dev/brix-vue';
+import {
+    computed,
+    defineComponent,
+    h,
+    markRaw,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    watch,
+} from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
@@ -107,6 +124,142 @@ function opened(opens: string): void {
     lastOpened.value = opens;
 }
 
+/** A 24px line glyph, as the page's own icons: the package keeps its icons private. */
+function glyph(d: string) {
+    return markRaw(
+        defineComponent({
+            setup: () => () =>
+                h(
+                    'svg',
+                    {
+                        viewBox: '0 0 24 24',
+                        fill: 'none',
+                        stroke: 'currentColor',
+                        'stroke-width': 2,
+                        'stroke-linecap': 'round',
+                        'stroke-linejoin': 'round',
+                    },
+                    [h('path', { d })],
+                ),
+        }),
+    );
+}
+const WrenchGlyph = glyph(
+    'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z',
+);
+const BoxGlyph = glyph('M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8');
+const UserGlyph = glyph(
+    'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+);
+const ClockGlyph = glyph('M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z');
+
+const workshop: { key: string; heading: string; icon: typeof WrenchGlyph; rows: ResultRow[] }[] = [
+    {
+        key: 'customers',
+        heading: 'Customers',
+        icon: UserGlyph,
+        rows: [
+            {
+                id: 'c-mara',
+                label: 'Linden, Mara',
+                secondary: 'mara@example.org · 4 bikes',
+                trailing: 'Customer',
+                leading: { kind: 'avatar', initials: 'ML' },
+                opens: '/customers/mara',
+            },
+            {
+                id: 'c-elin',
+                label: 'Lindqvist, Elin',
+                secondary: 'elin@example.org · 1 bike',
+                leading: { kind: 'avatar', initials: 'EL' },
+                opens: '/customers/elin',
+            },
+        ],
+    },
+    {
+        key: 'jobs',
+        heading: 'Jobs',
+        icon: WrenchGlyph,
+        rows: [
+            {
+                id: 'j-1042',
+                label: '#1042 Brake service',
+                secondary: 'Mara Linden · on the bench',
+                leading: { kind: 'icon', icon: WrenchGlyph },
+                opens: '/jobs/1042',
+            },
+        ],
+    },
+    {
+        key: 'parts',
+        heading: 'Parts',
+        icon: BoxGlyph,
+        rows: [
+            {
+                id: 'p-cable',
+                label: 'Cable, brake, linear-pull',
+                secondary: 'Shelf C4 · 12 in stock',
+                leading: { kind: 'icon', icon: BoxGlyph },
+                opens: '/parts/cable',
+            },
+        ],
+    },
+];
+/** What the empty query shows: a section of the page's own, the window stores nothing. */
+const recent: ResultSection = {
+    key: 'recent',
+    heading: 'Recent',
+    icon: ClockGlyph,
+    rows: [
+        {
+            id: 'r-1046',
+            label: '#1046 Wheel true, rear',
+            secondary: 'Hannah Voss',
+            leading: { kind: 'icon', icon: WrenchGlyph },
+            opens: '/jobs/1046',
+        },
+        {
+            id: 'r-tomas',
+            label: 'Oyelaran, Tomás',
+            secondary: 'tomas@example.org',
+            leading: { kind: 'avatar', initials: 'TO' },
+            opens: '/customers/tomas',
+        },
+        {
+            id: 'r-chain',
+            label: 'Chain, 11-speed, nickel plated',
+            secondary: 'Shelf A2',
+            leading: { kind: 'icon', icon: BoxGlyph },
+            opens: '/parts/chain',
+        },
+    ],
+};
+
+const palette = ref(false);
+const paletteQuery = ref('');
+const palettePending = ref(false);
+const paletteFailed = ref(false);
+const paletteSections = computed<ResultSection[]>(() => {
+    const terms = paletteQuery.value.toLowerCase().split(/\s+/).filter(Boolean);
+    if (terms.length === 0) return [recent];
+    return workshop.map((section) => ({
+        ...section,
+        rows: section.rows.filter((row) =>
+            terms.every((term) => `${row.label} ${row.secondary}`.toLowerCase().includes(term)),
+        ),
+    }));
+});
+
+// The shortcut is the page's to bind: the family exports no global listener.
+function onShortcut(event: KeyboardEvent): void {
+    if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey) && !event.repeat) {
+        event.preventDefault();
+        palette.value = true;
+    }
+}
+onMounted(() => window.addEventListener('keydown', onShortcut));
+onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut));
+
 const withRows = ref(false);
 const empty = ref(false);
 const failed = ref(false);
@@ -149,6 +302,7 @@ const openStates: OpenState[] = [
     drive(withRows, 'result-window-rows', 'the result window open, with rows and a match'),
     drive(empty, 'result-window-empty', 'the result window open, empty'),
     drive(failed, 'result-window-failed', 'the result window open, failed'),
+    drive(palette, 'result-palette', 'the command palette open, with its recent list'),
 ];
 </script>
 
@@ -187,6 +341,50 @@ const openStates: OpenState[] = [
                     :sections="sections"
                     :pending="pending"
                     @select="opened"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="As the command palette"
+                note="Leading avatars and icon tiles, a glyph per section, a trailing word. Under two
+                      characters the window asks for more; the empty query shows a recent list the
+                      page hands over. Ctrl+K or Cmd+K opens it from anywhere on this page. Hold
+                      the answer to see the loading row above the rows; fail it to see the retry."
+            >
+                <div class="flex flex-wrap items-center gap-3">
+                    <ResultWindowTrigger
+                        label="Search"
+                        :keys="['Ctrl', 'K']"
+                        data-testid="result-palette-open"
+                        @click="palette = true"
+                    />
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        :aria-pressed="palettePending ? 'true' : 'false'"
+                        @click="palettePending = !palettePending"
+                    >
+                        Hold the answer
+                    </Button>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        :aria-pressed="paletteFailed ? 'true' : 'false'"
+                        @click="paletteFailed = !paletteFailed"
+                    >
+                        Fail the answer
+                    </Button>
+                </div>
+                <ResultWindow
+                    v-model:open="palette"
+                    v-model:query="paletteQuery"
+                    data-testid="result-palette"
+                    :sections="paletteSections"
+                    :min-query="2"
+                    :pending="palettePending"
+                    :failed="paletteFailed"
+                    @select="opened"
+                    @retry="paletteFailed = false"
                 />
             </DemoBlock>
         </template>

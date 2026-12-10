@@ -116,6 +116,7 @@ import Dialog from './components/dialog/Dialog.vue';
 import DialogSurface from './components/dialog/DialogSurface.vue';
 import ConfirmDialog from './components/confirm-dialog/ConfirmDialog.vue';
 import ResultWindow from './components/result-window/ResultWindow.vue';
+import ResultWindowTrigger from './components/result-window/ResultWindowTrigger.vue';
 import AutoFillDialog from './components/autofill/AutoFillDialog.vue';
 import { ImageCropDialog } from './components/image-crop-dialog';
 import { toast } from '@noix-dev/brix-core';
@@ -1994,6 +1995,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
         'A div with an image or initials: no listener on the element a consumer reaches.',
     'save-bar':
         "A wrapper around the status and the buttons; a consumer's listener lands on the root, which has none of its own (Discard's is on its button).",
+    'result-window':
+        "The trigger is a native button with no listener of its own. The window's content runs the consumer first (rows above).",
     session:
         'The idle timer is a bare div. The dialogs are two Dialog parts in a fragment root, so a consumer listener lands on no element (Vue warns): there is no same-element order to keep.',
     'segmented-bar': 'A bar and a legend with no listener; a consumer listener lands on the root.',
@@ -2200,6 +2203,10 @@ describe('where a part has no own handler', () => {
             avatar: () => h(RecordAvatar, { initials: 'AB', ...onAll(NO_OWN_EVENTS) }),
         },
         'save-bar': { bar: () => h(SaveBar, { state: 'dirty', ...onAll(NO_OWN_EVENTS) }) },
+        'result-window': {
+            trigger: () =>
+                h(ResultWindowTrigger, { label: 'Search', keys: ['K'], ...onAll(NO_OWN_EVENTS) }),
+        },
         session: { idle: () => h(IdleTimer, { remainingMs: 1000, ...onAll(NO_OWN_EVENTS) }) },
         'calendar-view': {
             month: () =>
@@ -2522,6 +2529,7 @@ describe('the families', () => {
             'keycap',
             'page-header',
             'record-avatar',
+            'result-window',
             'save-bar',
             'section-nav',
             'segmented-bar',

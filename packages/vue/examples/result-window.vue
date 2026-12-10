@@ -1,19 +1,27 @@
 <script setup lang="ts">
-import { Button, ResultWindow, type ResultSection } from '@noix-dev/brix-vue';
+import { ResultWindow, ResultWindowTrigger, type ResultSection } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 
 const open = ref(false);
 const query = ref('');
 const sections: ResultSection[] = [
     {
-        key: 'jobs',
-        heading: 'Repair jobs',
-        rows: [{ id: 'w1043', label: 'W-1043 New chain', opens: '/jobs/1043' }],
+        key: 'customers',
+        heading: 'Customers',
+        rows: [
+            {
+                id: 'c1',
+                label: 'Linden, Mara',
+                secondary: 'mara@example.org',
+                leading: { kind: 'avatar', initials: 'ML' },
+                opens: '/customers/1',
+            },
+        ],
     },
 ];
 </script>
 
 <template>
-    <Button @click="open = true">Search</Button>
+    <ResultWindowTrigger label="Search" :keys="['Ctrl', 'K']" @click="open = true" />
     <ResultWindow v-model:open="open" v-model:query="query" :sections="sections" />
 </template>

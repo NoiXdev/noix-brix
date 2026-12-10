@@ -1330,13 +1330,13 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Ten kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **forty declarations**, out of
-the **sixty-nine** lines that grep prints. One more is a declaration but not of a focus ring: the
+site keep `ring-2 ring-inset`, with no offset and no gap — **forty-one declarations**, out of
+the **seventy-one** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other twenty-eight are not declarations:
-twenty-six assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other twenty-nine are not declarations:
+twenty-seven assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
-an inline snapshot, and `DiffView`, two in `JsonViewer`'s, two in `TimePicker`'s, an assertion and
+an inline snapshot, `DiffView` and `ResultWindow`, two in `JsonViewer`'s, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in `DataTable`'s, seven in its
 tree suite's, `DataTable.tree.test.ts`, where the pinned flat tables' snapshots carry the row ring,
 and two in `CalendarView`'s)
@@ -1357,16 +1357,17 @@ day, a selected time row and a pressed open-end button the fill is `--primary` a
 the same token in five of six theme/mode pairs (**1.00**) and 1.77 in noix light, so those
 three branches name `focus-visible:ring-primary-foreground`, a gated 4.5 pair. The second kind
 is a highlighted row inside a listbox, `ring-2 ring-inset ring-ring`.
-Five declarations of that second kind, across the rows of five families: `SelectItem`, the option row of
+Six declarations of that second kind, across the rows of six families: `SelectItem`, the option row of
 `Combobox`, the option row and the quick-create row of `SearchSelect` (both declared in
 `search-select/optionRowClasses.ts`, and drawn by `MultiSelect` and the tag input's suggestions
-too), and `menu/menuClasses.ts`,
+too), `menu/menuClasses.ts`,
 whose one declaration is drawn by both the split button's menu and row actions (the overlay
-slice added that last one, and the recount with it). An outset ring inside
+slice added that one, and the recount with it), and the chosen row of `ResultWindow` (stage 3c,
+owner decision O3). An outset ring inside
 a scrolling list clips at the list's edge, and the ring is a second cue there rather than the
 only one — the row also takes a wash, and the wash alone is **1.09–1.27** against the popover,
 which is exactly why the ring is there. Measured inset against the row's own wash:
-**2.90–10.22** for the three option rows, **2.85–9.80** for the create row and **2.89–10.21**
+**2.90–10.22** for the three option rows and the result window's chosen row, **2.85–9.80** for the create row and **2.89–10.21**
 for the menu row, all three of them noix light at the bottom; against the popover beyond the
 row, **3.28–12.11**.
 
@@ -1473,13 +1474,13 @@ measured by hand and no entry names them. The agenda is no grid: its rows take t
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **seventy-four** lines: **forty**
+`grep -rn ring-inset packages/react/src` prints **seventy-six** lines: **forty-one**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
-kind's five, the third kind's fourteen, one each of the fourth to the eighth, the ninth's
+kind's six, the third kind's fourteen, one each of the fourth to the eighth, the ninth's
 two and the tenth's six), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **thirty** lines in the suites, three of them in
-`DataTable.tree.test.tsx` and two in `CalendarView.test.tsx`. The counts above are the
+docblock in `AutoFillDialog.tsx`) and **thirty-one** lines in the suites, three of them in
+`DataTable.tree.test.tsx`, two in `CalendarView.test.tsx` and one in `ResultWindow.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot

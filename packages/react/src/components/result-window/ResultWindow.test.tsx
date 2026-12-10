@@ -1,10 +1,12 @@
-import { Profiler } from 'react';
+import { Profiler, useState } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 import * as barrel from '../../index';
 import { UiLabelsProvider } from '../../index';
+import { Dialog } from '../dialog';
 import { ResultWindow, type ResultWindowProps } from './ResultWindow';
+import { ResultWindowTrigger } from './ResultWindowTrigger';
 import { splitMatches, type ResultSection } from './results';
 
 installDomShims();
@@ -961,5 +963,231 @@ describe('ResultWindow', () => {
             await press('Enter');
             expect(win.onSelect.mock.calls).toEqual([['/orders/2041']]);
         });
+    });
+});
+
+// Stage 3c: the window as the command palette (a minimum query, a loading row, leading visuals,
+// a trailing word, a retry, the chosen row's inset ring, the trigger).
+describe('ResultWindow as the command palette', () => {
+    function WrenchGlyph({ className }: { className?: string }) {
+        return <svg data-testid="wrench-glyph" className={className} />;
+    }
+    const palette: ResultSection[] = [
+        {
+            key: 'customers',
+            heading: 'Customers',
+            icon: WrenchGlyph,
+            rows: [
+                {
+                    id: 'c1',
+                    label: 'Linden, Mara',
+                    secondary: 'mara@example.org',
+                    trailing: 'Customer',
+                    leading: { kind: 'avatar', initials: 'ML' },
+                    opens: '/customers/1',
+                },
+            ],
+        },
+        {
+            key: 'jobs',
+            heading: 'Jobs',
+            rows: [
+                {
+                    id: 'j1',
+                    label: '#1042 Brake service',
+                    leading: { kind: 'icon', icon: WrenchGlyph },
+                    opens: '/jobs/1042',
+                },
+            ],
+        },
+    ];
+    const HINT = 'Type at least 2 characters to search.';
+    const minHint = () => q('[data-testid="result-min-query"]');
+
+    // Fails if: the shipped rows move without the new props.
+    it("keeps today's window without minQuery", async () => {
+        await mountWindow({ query: 'l' });
+        expect(rows()).toHaveLength(3);
+        expect(minHint()).toBeNull();
+        expect(q('[data-testid="result-loading"]')).toBeNull();
+        expect([...rowAt(1).classList].sort()).toEqual(
+            [
+                'cursor-pointer',
+                'flex',
+                'flex-col',
+                'min-w-0',
+                'px-3',
+                'py-1.5',
+                'rounded-md',
+                'text-popover-foreground',
+                'text-sm',
+            ].sort(),
+        );
+        expect(rowAt(1).children).toHaveLength(2);
+        expect(q('[data-slot="result-heading"]')!.className).toBe(
+            'text-muted-foreground px-3 pt-2 pb-1 text-xs font-semibold',
+        );
+    });
+
+    it('shows the hint under the minimum, as the status, and opens nothing', async () => {
+        const { onSelect } = await mountWindow({ query: 'l', minQuery: 2 });
+        expect(minHint()?.textContent?.trim()).toBe(HINT);
+        expect(qa('[role="option"]')).toHaveLength(0);
+        expect(status()?.textContent?.trim()).toBe(HINT);
+        expect(field().getAttribute('aria-expanded')).toBe('false');
+        await press('Enter');
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('draws the sections for an empty query and at the minimum', async () => {
+        const { setProps } = await mountWindow({ query: '', minQuery: 2 });
+        expect(rows()).toHaveLength(3);
+        expect(minHint()).toBeNull();
+        await setProps({ query: 'fr' });
+        expect(rows()).toHaveLength(3);
+        expect(minHint()).toBeNull();
+    });
+
+    it('ignores a minimum that is not a positive integer', async () => {
+        const { setProps } = await mountWindow({ query: 'l', minQuery: 0 });
+        expect(rows()).toHaveLength(3);
+        await setProps({ minQuery: 1.5 });
+        expect(rows()).toHaveLength(3);
+        expect(minHint()).toBeNull();
+    });
+
+    it('draws the loading row while pending and keeps the rows', async () => {
+        const { setProps } = await mountWindow({ query: 'fr', pending: true });
+        const loading = q('[data-testid="result-loading"]')!;
+        expect(loading.getAttribute('aria-hidden')).toBe('true');
+        expect(loading.textContent?.trim()).toBe('Searching…');
+        const spinner = loading.querySelector('[data-slot="spinner"]')!;
+        expect(spinner.classList.contains('size-3.5')).toBe(true);
+        expect(spinner.classList.contains('text-primary')).toBe(true);
+        expect(rows()).toHaveLength(3);
+        expect(status()?.textContent).not.toContain('Searching');
+        await setProps({ pending: false });
+        expect(q('[data-testid="result-loading"]')).toBeNull();
+    });
+
+    it('draws a leading tile and an avatar, hidden from assistive technology', async () => {
+        await mountWindow({ sections: palette });
+        const avatar = rowAt(0).querySelector('[data-slot="record-avatar"]')!;
+        expect(avatar.getAttribute('aria-hidden')).toBe('true');
+        expect(avatar.classList.contains('size-7')).toBe(true);
+        expect(avatar.textContent).toBe('ML');
+        const tile = rowAt(1).querySelector('[data-slot="result-leading"]')!;
+        expect(tile.getAttribute('aria-hidden')).toBe('true');
+        expect(tile.className).toBe(
+            'bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-lg [&_svg]:size-[15px]',
+        );
+        expect(tile.querySelector('[data-testid="wrench-glyph"]')).not.toBeNull();
+        expect(rowAt(1).classList.contains('items-center')).toBe(true);
+        expect(rowAt(1).classList.contains('flex-col')).toBe(false);
+    });
+
+    it('draws a section glyph before the heading, hidden', async () => {
+        await mountWindow({ sections: palette });
+        const [first, second] = qa('[data-slot="result-heading"]');
+        const glyph = first!.querySelector('[data-testid="wrench-glyph"]')!;
+        expect(
+            glyph.getAttribute('aria-hidden') ?? glyph.closest('[aria-hidden="true"]'),
+        ).toBeTruthy();
+        expect(first!.classList.contains('items-center')).toBe(true);
+        expect(first!.textContent?.trim()).toBe('Customers');
+        expect(second!.className).toBe(
+            'text-muted-foreground px-3 pt-2 pb-1 text-xs font-semibold',
+        );
+    });
+
+    it('reads the trailing word as part of the option, after the secondary line', async () => {
+        await mountWindow({ sections: palette, query: 'lind' });
+        // What assistive technology reads: the row without its hidden parts.
+        const read = rowAt(0).cloneNode(true) as HTMLElement;
+        read.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove());
+        expect(read.textContent?.trim()).toBe('Linden, Maramara@example.orgCustomer');
+        const trailing = () => rowAt(0).querySelector('[data-slot="result-trailing"]')!;
+        expect(trailing().closest('[aria-hidden="true"]')).toBeNull();
+        expect(trailing().querySelector('mark')).toBeNull();
+        expect(trailing().classList.contains('text-accent-foreground')).toBe(true);
+        await press('ArrowDown');
+        expect(trailing().classList.contains('text-muted-foreground')).toBe(true);
+    });
+
+    it('rings the chosen row inset, and no other', async () => {
+        await mountWindow();
+        expect(rowAt(0).classList.contains('ring-inset')).toBe(true);
+        expect(rowAt(0).classList.contains('ring-2')).toBe(true);
+        expect(rowAt(0).classList.contains('ring-ring')).toBe(true);
+        expect(rowAt(1).classList.contains('ring-2')).toBe(false);
+    });
+
+    it('offers a retry only with a listener, and keeps the focus in the field', async () => {
+        const first = await mountWindow({ failed: true });
+        expect(q('[data-slot="result-retry"]')).toBeNull();
+        const onRetry = vi.fn();
+        await first.setProps({ onRetry });
+        const retry = q<HTMLButtonElement>('[data-slot="result-retry"]')!;
+        expect(retry.getAttribute('type')).toBe('button');
+        expect(retry.textContent?.trim()).toBe('Try again');
+        expect(q('[data-testid="result-failed"]')!.contains(retry)).toBe(true);
+        const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        retry.dispatchEvent(down);
+        expect(down.defaultPrevented).toBe(true);
+        fireEvent.click(retry);
+        expect(onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the dialog behind it open, and Escape then closes the dialog', async () => {
+        function Host() {
+            const [job, setJob] = useState(true);
+            const [search, setSearch] = useState(true);
+            return (
+                <>
+                    <Dialog open={job} onOpenChange={setJob} title="Job #1042">
+                        <p>On the bench.</p>
+                    </Dialog>
+                    <ResultWindow open={search} onOpenChange={setSearch} sections={sections} />
+                </>
+            );
+        }
+        render(<Host />);
+        await settle();
+        expect(qa('[role="dialog"]')).toHaveLength(2);
+
+        fireEvent.keyDown(field(), { key: 'Escape' });
+        await settle();
+        expect(qa('[role="dialog"]')).toHaveLength(1);
+        expect(q('[role="dialog"]')!.textContent).toContain('Job #1042');
+
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+        await settle();
+        expect(qa('[role="dialog"]')).toHaveLength(0);
+    });
+});
+
+describe('ResultWindowTrigger', () => {
+    it('names the trigger by its label, with the keycaps hidden', () => {
+        const onClick = vi.fn();
+        const ref = { current: null as HTMLButtonElement | null };
+        render(
+            <ResultWindowTrigger ref={ref} label="Search" keys={['⌘', 'K']} onClick={onClick} />,
+        );
+        const button = q<HTMLButtonElement>('button')!;
+        expect(ref.current).toBe(button);
+        expect(button.getAttribute('type')).toBe('button');
+        expect(button.textContent?.replace(/\s+/g, '')).toBe('Search⌘K');
+        const caps = [...button.querySelectorAll('[data-slot="keycap"]')];
+        expect(caps.length).toBeGreaterThan(0);
+        caps.forEach((cap) => expect(cap.closest('[aria-hidden="true"]')).not.toBeNull());
+        expect(button.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
+        fireEvent.click(button);
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws no keycaps without keys', () => {
+        render(<ResultWindowTrigger label="Search" />);
+        expect(q('[data-slot="keycap"]')).toBeNull();
+        expect(q('button')!.textContent).toBe('Search');
     });
 });

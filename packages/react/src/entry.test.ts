@@ -113,6 +113,7 @@ describe('the root barrel', () => {
             'RepeatableRows',
             'ResultCount',
             'ResultWindow',
+            'ResultWindowTrigger',
             'RowActions',
             'SESSION_KEEPALIVE_MS',
             'SESSION_MARGIN_MS',

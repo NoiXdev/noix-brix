@@ -33,6 +33,22 @@ const at = (id: string): HTMLElement | null =>
     document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
 describe('the result window page', () => {
+    it('opens the command palette on Ctrl+K, with the recent list, then asks for more', async () => {
+        render(<ResultWindowView />);
+        await settle();
+        fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+        await settle();
+
+        const palette = at('result-palette')!;
+        expect(palette.textContent).toContain('Recent');
+        expect(palette.textContent).toContain('Oyelaran, Tomás');
+        fireEvent.change(palette.querySelector('input')!, { target: { value: 'l' } });
+        await settle();
+        expect(at('result-palette')!.textContent).toContain(
+            'Type at least 2 characters to search.',
+        );
+    });
+
     it('renders its sections and the family it takes its facts from', async () => {
         const { container } = render(<ResultWindowView />);
         await settle();
@@ -44,7 +60,7 @@ describe('the result window page', () => {
         expect(text).toContain('Beside a header');
     });
 
-    it('declares the three open states the contrast walk drives', async () => {
+    it('declares the four open states the contrast walk drives', async () => {
         render(<ResultWindowView />);
         await settle();
 
@@ -52,6 +68,7 @@ describe('the result window page', () => {
             'the result window open, with rows and a match',
             'the result window open, empty',
             'the result window open, failed',
+            'the command palette open, with its recent list',
         ]);
     });
 

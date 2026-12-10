@@ -1,2 +1,3 @@
 export { default as ResultWindow } from './ResultWindow.vue';
-export type { ResultRow, ResultSection } from './results';
+export { default as ResultWindowTrigger } from './ResultWindowTrigger.vue';
+export type { ResultLeading, ResultRow, ResultSection } from './results';

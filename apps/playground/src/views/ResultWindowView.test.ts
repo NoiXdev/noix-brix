@@ -6,6 +6,24 @@ import ResultWindowView from './ResultWindowView.vue';
 enableAutoUnmount(afterEach);
 
 describe('the result window page', () => {
+    it('opens the command palette on Ctrl+K, with the recent list, then asks for more', async () => {
+        const page = mount(ResultWindowView, { attachTo: document.body });
+        await flushPromises();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        const palette = document.body.querySelector<HTMLElement>('[data-testid="result-palette"]')!;
+        expect(palette.textContent).toContain('Recent');
+        expect(palette.textContent).toContain('Oyelaran, Tomás');
+        const input = palette.querySelector<HTMLInputElement>('input')!;
+        input.value = 'l';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await flushPromises();
+        expect(palette.textContent).toContain('Type at least 2 characters to search.');
+        page.unmount();
+    });
+
     it('renders its sections and the family it takes its facts from', async () => {
         const page = mount(ResultWindowView, { attachTo: document.body });
         await flushPromises();
@@ -17,7 +35,7 @@ describe('the result window page', () => {
         expect(text).toContain('Beside a header');
     });
 
-    it('declares the three open states the contrast walk drives', async () => {
+    it('declares the four open states the contrast walk drives', async () => {
         const page = mount(ResultWindowView, { attachTo: document.body });
         await flushPromises();
 
@@ -26,6 +44,7 @@ describe('the result window page', () => {
             'the result window open, with rows and a match',
             'the result window open, empty',
             'the result window open, failed',
+            'the command palette open, with its recent list',
         ]);
     });
 

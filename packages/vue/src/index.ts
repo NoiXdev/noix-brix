@@ -270,8 +270,8 @@ export type {
 } from './components/comments';
 export { NotificationList } from './components/notification-list';
 export type { Notification, NotificationFilter } from './components/notification-list';
-export { ResultWindow } from './components/result-window';
-export type { ResultRow, ResultSection } from './components/result-window';
+export { ResultWindow, ResultWindowTrigger } from './components/result-window';
+export type { ResultLeading, ResultRow, ResultSection } from './components/result-window';
 export {
     UPDATE_POLL_MS,
     createUpdateCheck,

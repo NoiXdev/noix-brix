@@ -64,6 +64,15 @@
             "description": "The last answer failed: the window shows its failure state, and a held Enter opens nothing.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "minQuery",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The shortest query the caller searches for. Under it (and over nothing) the window shows a hint instead of rows. No default: without it nothing changes.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:open", "v-model:query"],
@@ -72,6 +81,12 @@
             "name": "update:open",
             "payload": "open: boolean",
             "description": "Escape, a press outside and a chosen row all ask for `false` here.",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "\"Try again\" was pressed in the failure state. The button is drawn only with a listener.",
             "source": "brix"
           },
           {
@@ -95,10 +110,41 @@
           }
         ],
         "exposed": []
+      },
+      {
+        "name": "ResultWindowTrigger",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The button a result window opens from: drawn like the outline button, in the placeholder ink, with a search glyph, its `label` and the keycaps of the caller's shortcut. Its name is its label; the glyph and the keycaps are hidden from assistive technology.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The button's text and its accessible name (\"Search\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "keys",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The shortcut to show, one cap per key (`['⌘', 'K']`). None by default.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
       }
     ],
-    "types": ["ResultRow", "ResultSection"],
-    "example": "<script setup lang=\"ts\">\nimport { Button, ResultWindow, type ResultSection } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst open = ref(false);\nconst query = ref('');\nconst sections: ResultSection[] = [\n    {\n        key: 'jobs',\n        heading: 'Repair jobs',\n        rows: [{ id: 'w1043', label: 'W-1043 New chain', opens: '/jobs/1043' }],\n    },\n];\n</script>\n\n<template>\n    <Button @click=\"open = true\">Search</Button>\n    <ResultWindow v-model:open=\"open\" v-model:query=\"query\" :sections=\"sections\" />\n</template>\n"
+    "types": ["ResultLeading", "ResultRow", "ResultSection"],
+    "example": "<script setup lang=\"ts\">\nimport { ResultWindow, ResultWindowTrigger, type ResultSection } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst open = ref(false);\nconst query = ref('');\nconst sections: ResultSection[] = [\n    {\n        key: 'customers',\n        heading: 'Customers',\n        rows: [\n            {\n                id: 'c1',\n                label: 'Linden, Mara',\n                secondary: 'mara@example.org',\n                leading: { kind: 'avatar', initials: 'ML' },\n                opens: '/customers/1',\n            },\n        ],\n    },\n];\n</script>\n\n<template>\n    <ResultWindowTrigger label=\"Search\" :keys=\"['Ctrl', 'K']\" @click=\"open = true\" />\n    <ResultWindow v-model:open=\"open\" v-model:query=\"query\" :sections=\"sections\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -300,6 +346,55 @@
             "description": "Replaces the drawn magnifier glyph in front of the field.",
             "kind": "render",
             "source": "brix"
+          },
+          {
+            "name": "minQuery",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The shortest query the caller searches for. Under it (and over nothing) the window shows a hint instead of rows. No default: without it nothing changes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "Given, the failure state draws a \"Try again\" button that calls it.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "ResultWindowTrigger",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The button a result window opens from: drawn like the outline button, in the placeholder ink, with a search glyph, its `label` and the keycaps of the caller's shortcut. Its name is its label; the glyph and the keycaps are hidden from assistive technology. A consumer's `ref` and DOM props land on the native button.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The button's text and its accessible name (\"Search\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "keys",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The shortcut to show, one cap per key (`['⌘', 'K']`). None by default.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -308,7 +403,7 @@
         "exposed": []
       }
     ],
-    "types": ["ResultRow", "ResultSection"],
-    "example": "import { Button, ResultWindow, type ResultSection } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst sections: ResultSection[] = [\n    {\n        key: 'jobs',\n        heading: 'Repair jobs',\n        rows: [{ id: 'w1043', label: 'W-1043 New chain', opens: '/jobs/1043' }],\n    },\n];\n\nexport function Example() {\n    const [open, setOpen] = useState(false);\n    const [query, setQuery] = useState('');\n    return (\n        <>\n            <Button onClick={() => setOpen(true)}>Search</Button>\n            <ResultWindow\n                open={open}\n                onOpenChange={setOpen}\n                query={query}\n                onQueryChange={setQuery}\n                sections={sections}\n            />\n        </>\n    );\n}\n"
+    "types": ["ResultLeading", "ResultRow", "ResultSection"],
+    "example": "import { ResultWindow, ResultWindowTrigger, type ResultSection } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst sections: ResultSection[] = [\n    {\n        key: 'customers',\n        heading: 'Customers',\n        rows: [\n            {\n                id: 'c1',\n                label: 'Linden, Mara',\n                secondary: 'mara@example.org',\n                leading: { kind: 'avatar', initials: 'ML' },\n                opens: '/customers/1',\n            },\n        ],\n    },\n];\n\nexport function Example() {\n    const [open, setOpen] = useState(false);\n    const [query, setQuery] = useState('');\n    return (\n        <>\n            <ResultWindowTrigger\n                label=\"Search\"\n                keys={['Ctrl', 'K']}\n                onClick={() => setOpen(true)}\n            />\n            <ResultWindow\n                open={open}\n                onOpenChange={setOpen}\n                query={query}\n                onQueryChange={setQuery}\n                sections={sections}\n            />\n        </>\n    );\n}\n"
   }
 }

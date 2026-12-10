@@ -85,6 +85,12 @@ export interface UiLabels {
     resultWindowHintOpen: string;
     /** The keyboard hint beside the Escape key. */
     resultWindowHintClose: string;
+    /** Shown and announced under the result window's minimum query; `{count}` is the minimum. */
+    resultWindowMinQuery: string;
+    /** The result window's loading row while an answer is pending. Not announced. */
+    resultWindowSearching: string;
+    /** The button after the result window's failure line that asks for the answer again. */
+    resultWindowRetry: string;
     /** The accessible name of a comment's unread dot, which carries no text of its own. */
     commentsUnread: string;
     /** What a comment thread says while it loads. */
@@ -1074,6 +1080,9 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     resultWindowHintMove: 'Move',
     resultWindowHintOpen: 'Open',
     resultWindowHintClose: 'Close',
+    resultWindowMinQuery: 'Type at least {count} characters to search.',
+    resultWindowSearching: 'Searching…',
+    resultWindowRetry: 'Try again',
     commentsUnread: 'Unread',
     commentsLoading: 'Loading comments',
     commentsEmpty: 'No comments yet',

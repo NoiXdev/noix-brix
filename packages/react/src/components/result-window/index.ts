@@ -1,2 +1,3 @@
 export { ResultWindow } from './ResultWindow';
-export type { ResultRow, ResultSection } from './results';
+export { ResultWindowTrigger } from './ResultWindowTrigger';
+export type { ResultLeading, ResultRow, ResultSection } from './results';
