@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ComponentPropsWithRef } from 'react';
-import { dialogFocusTarget, returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
+import { focusDialogTarget, returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
@@ -66,18 +66,20 @@ export type DialogSurfaceProps = Omit<ContentProps, 'asChild' | 'forceMount'> & 
      */
     edge?: DialogEdge;
     /**
-     * Below this breakpoint the panel fills the screen: edge to edge, `100dvh`, no radius.
-     * Above it the centred card, unchanged. Ignored with `edge` or `sheet`.
+     * Below this breakpoint the panel fills the screen: edge to edge, `100dvh` (which follows
+     * the browser's bars, not the on-screen keyboard), no radius. Above it the centred card,
+     * unchanged. Ignored with `edge` or `sheet`.
      */
     fullscreenBelow?: DialogFullscreenBelow;
     /**
-     * Draws the panel as a bottom sheet: a handle, an 18px top radius, at most `85dvh` tall.
-     * It takes the bottom edge, so `edge` is ignored beside it.
+     * Draws the panel as a bottom sheet, a phone part: full width at every viewport, a handle,
+     * an 18px top radius, at most `85dvh` tall. It takes the bottom edge, so `edge` is ignored
+     * beside it, and `size` is dropped, with a development warning.
      */
     sheet?: boolean;
     /**
      * Where the focus starts: the close button (here, the panel), the panel itself, or the
-     * first enabled field, else the panel. Absent, the engine's first focusable.
+     * first field a person can see and focus, else the panel. Absent, the engine's first focusable.
      */
     initialFocus?: DialogInitialFocus;
 };
@@ -190,7 +192,7 @@ function geometry(
  * ON A PHONE. `fullscreenBelow` draws the panel edge to edge below a breakpoint and the centred
  * card above it; `sheet` draws it from the bottom with a handle and a `85dvh` cap. Both are
  * opt-in and their rules are in `dialogEdges.ts`. `initialFocus` names where the focus starts
- * (core's `dialogFocusTarget`); on the surface, which draws no close button, `close` is the panel.
+ * (core's `focusDialogTarget`); on the surface, which draws no close button, `close` is the panel.
  * Without it the engine's own choice stands and no handler is installed for it.
  */
 export function DialogSurface({
@@ -277,7 +279,7 @@ export function DialogSurface({
         const panel = event.target;
         if (!(panel instanceof HTMLElement)) return;
         event.preventDefault();
-        dialogFocusTarget(initialFocus, { panel }).focus({ preventScroll: true });
+        focusDialogTarget(initialFocus, { panel });
     }
 
     function onClose(event: Event): void {
@@ -296,12 +298,15 @@ export function DialogSurface({
     // A block edge is full width, so the size step has nothing to govern and is dropped. That is
     // the right behaviour, but silence plus an obvious override that misfires is a dead end, so
     // say so in development. The guard is `process.env.NODE_ENV`, like `Dialog`'s name check.
-    const sizeIgnored = current && size !== undefined && !sheet && !!edge && !edgeTakesWidth(edge);
+    // A sheet is full width at every viewport too, so a size beside it is dropped the same way.
+    const sizeIgnored =
+        current && size !== undefined && (!!sheet || (!!edge && !edgeTakesWidth(edge)));
     const fullscreen = useDialogFullscreen({ fullscreenBelow, edge, sheet });
     useEffect(() => {
         if (sizeIgnored && process.env.NODE_ENV !== 'production') {
+            const where = sheet ? 'a sheet' : `a \`${edge}\` edge`;
             console.warn(
-                `Warning: \`size\` has no effect on a \`${edge}\` edge, which is full width. ` +
+                `Warning: \`size\` has no effect on ${where}, which is full width. ` +
                     'Cap it with a class such as `max-w-md` instead.',
             );
         }

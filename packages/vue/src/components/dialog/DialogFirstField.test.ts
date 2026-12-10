@@ -105,7 +105,12 @@ const families: [string, () => VNode, string][] = [
     ],
     [
         'Combobox',
-        () => h(Combobox, { modelValue: null, options, 'aria-label': 'Bench' }),
+        () =>
+            h(Combobox, {
+                modelValue: null,
+                options: [{ id: 1, label: 'Bench 1' }],
+                'aria-label': 'Bench',
+            }),
         'input[role="combobox"]',
     ],
     [
@@ -115,8 +120,8 @@ const families: [string, () => VNode, string][] = [
     ],
     [
         'ChoiceCards',
-        () => h(ChoiceCards, { modelValue: null, options, name: 'bench', groupLabel: 'Bench' }),
-        '[role="radio"]',
+        () => h(ChoiceCards, { modelValue: 'a', options, name: 'bench', groupLabel: 'Bench' }),
+        '[role="radio"][aria-checked="true"]',
     ],
     [
         'SegmentedChoice',
@@ -129,11 +134,11 @@ const families: [string, () => VNode, string][] = [
         '[role="slider"]',
     ],
     ['PinField', () => h(PinField, { length: 4 }), 'input[aria-label="Digit 1 of 4"]'],
-    ['TimePicker', () => h(TimePicker, { modelValue: null, 'aria-label': 'Ready at' }), 'input'],
-    ['DatePicker', () => h(DatePicker, { modelValue: null, 'aria-label': 'Due' }), 'input'],
+    ['TimePicker', () => h(TimePicker, { modelValue: '', 'aria-label': 'Ready at' }), 'input'],
+    ['DatePicker', () => h(DatePicker, { modelValue: '', 'aria-label': 'Due' }), 'input'],
     [
         'DateRangePicker',
-        () => h(DateRangePicker, { modelValue: null, 'aria-label': 'Due' }),
+        () => h(DateRangePicker, { from: '', to: '', 'aria-label': 'Due' }),
         'input',
     ],
     ['DateTimePicker', () => h(DateTimePicker, { modelValue: null, 'aria-label': 'Due' }), 'input'],
@@ -143,8 +148,8 @@ const families: [string, () => VNode, string][] = [
     ['RichEditor', () => h(RichEditor, { modelValue: '' }), AFTER],
     ['CommentComposer', () => h(CommentComposer, { modelValue: '' }), AFTER],
     ['CodeEditor', () => h(CodeEditor, { modelValue: '' }), AFTER],
-    ['ColourPicker', () => h(ColourPicker, { modelValue: null }), AFTER],
-    ['IconPicker', () => h(IconPicker, { modelValue: null }), AFTER],
+    ['ColourPicker', () => h(ColourPicker, {}), AFTER],
+    ['IconPicker', () => h(IconPicker, {}), AFTER],
     ['AddressField', () => h(AddressField, { modelValue: null }), AFTER],
 ];
 

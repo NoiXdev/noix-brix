@@ -1,12 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { dialogFocusTarget } from '@noix-dev/brix-core';
+import { focusDialogTarget } from '@noix-dev/brix-core';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
 import { XIcon } from '../icon';
-import { DIALOG_SAFE_AREA_FOOTER } from './dialogEdges';
+import { DIALOG_SAFE_AREA_FOOTER, DIALOG_SAFE_AREA_TOP } from './dialogEdges';
 import { useDialogFullscreen } from './dialogPhone';
 import { DialogSurface, type DialogSurfaceProps } from './DialogSurface';
 
@@ -70,10 +70,11 @@ const given = (node: ReactNode): boolean => node !== undefined && node !== null 
  *
  * ON A PHONE, two opt-in forms, handed to the surface like `edge`: `fullscreenBelow` fills the
  * screen below a breakpoint (header, body and footer stay the grid's rows, the body scrolls
- * between them), and `sheet` draws a bottom sheet with a handle above the header. In either, the
- * footer adds the bottom safe area. The footer row is the shipped end-aligned row that wraps.
- * `initialFocus` names where the focus starts: `close` (the close button, else the panel),
- * `panel`, or `first-field` (the first enabled field in the body, else the panel). Absent, the
+ * between them; the header clears the top safe area), and `sheet` draws a bottom sheet with a
+ * handle above the header. In either, the footer adds the bottom safe area. The footer row is the
+ * shipped end-aligned row that wraps. `initialFocus` names where the focus starts: `close` (the
+ * close button, else the panel), `panel`, or `first-field` (the first field in the body a person
+ * can see and focus, by core's rule, else the panel). Absent, the
  * engine's own choice stands, which is the close button when it is drawn. A caller's
  * `onOpenAutoFocus` that prevents the default still wins.
  *
@@ -145,11 +146,11 @@ export function Dialog({
         const panel = event.target;
         if (!(panel instanceof HTMLElement)) return;
         event.preventDefault();
-        dialogFocusTarget(initialFocus, {
+        focusDialogTarget(initialFocus, {
             panel,
             body: bodyRef.current,
             close: closeRef.current,
-        }).focus({ preventScroll: true });
+        });
     }
 
     const ariaLabelValue = rest['aria-label'];
@@ -196,7 +197,13 @@ export function Dialog({
             described={hasDescription}
             label={hasHeading ? undefined : (ariaLabel ?? undefined)}
             onOpenAutoFocus={initialFocus === undefined ? onOpenAutoFocus : onOpen}
-            className={cn('grid gap-4 p-6', rows(sheet, hasHeader), sheet && 'pt-0', className)}
+            className={cn(
+                'grid gap-4 p-6',
+                rows(sheet, hasHeader),
+                sheet && 'pt-0',
+                fullscreen && DIALOG_SAFE_AREA_TOP,
+                className,
+            )}
         >
             {hasHeader ? (
                 <div className="flex items-start justify-between gap-4">

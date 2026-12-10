@@ -101,7 +101,12 @@ export {
     edgeTakesWidth,
     TOAST_HOST_ATTRIBUTE,
 } from './components/dialog';
-export type { DialogEdge, DialogSize } from './components/dialog';
+export type {
+    DialogEdge,
+    DialogFullscreenBelow,
+    DialogInitialFocus,
+    DialogSize,
+} from './components/dialog';
 export { Dropdown, type DropdownItem } from './components/dropdown';
 export { FilePreview } from './components/file-preview';
 export { FileUpload } from './components/file-upload';

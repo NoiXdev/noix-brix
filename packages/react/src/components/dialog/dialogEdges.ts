@@ -69,12 +69,17 @@ export function edgeTakesWidth(edge: DialogEdge): boolean {
  * draws the centred card or its edge exactly as before.
  *
  * FULL SCREEN replaces the centred position and the size step below a breakpoint, edge to edge:
- * `100dvh` so the on-screen keyboard shrinks it rather than covering the footer, no radius and no
- * ring, because a ring around the whole screen is a frame around nothing. It is a replacement
- * class set and not an override, so the centring transform is cancelled here (`translate-*-0`).
+ * `100dvh`, which follows the browser's own bars as they show and hide, no radius and no ring,
+ * because a ring around the whole screen is a frame around nothing. It is a replacement class set
+ * and not an override, so the centring transform is cancelled here (`translate-*-0`). `dvh` does
+ * NOT follow the on-screen keyboard: Safari on iOS never resizes the layout viewport for it, and
+ * Chrome on Android has not since version 108 unless the page opts in (`interactive-widget`), so
+ * the keyboard can cover the footer of a full-screen form (`docs/residuals.md`). Its header clears
+ * the top safe area (`DIALOG_SAFE_AREA_TOP`), as its footer clears the bottom one.
  *
- * THE SHEET is the bottom edge made into a phone part: an 18px top radius, a cap of `85dvh`, and
- * a handle row above the content. The handle is decoration (`aria-hidden`): the close button,
+ * THE SHEET is the bottom edge made into a phone part: full width at every viewport, so it is
+ * meant for a phone and the size step does not apply to it (a `size` beside it is dropped, with a
+ * development warning), an 18px top radius, a cap of `85dvh`, and a handle row above the content. The handle is decoration (`aria-hidden`): the close button,
  * Escape and the scrim close a sheet, and a drag does nothing. It takes the edge's own entry
  * transition. `sheet` implies the bottom edge, so `edge` is ignored beside it.
  *
@@ -96,3 +101,6 @@ export const DIALOG_HANDLE = 'bg-border h-1 w-10 rounded-full';
 
 /** What a `Dialog`'s footer adds in a phone form: the bottom safe area. */
 export const DIALOG_SAFE_AREA_FOOTER = 'pb-[calc(0.75rem+env(safe-area-inset-bottom))]';
+
+/** What a `Dialog` adds in its full-screen form: the top safe area, so its header clears a notch. */
+export const DIALOG_SAFE_AREA_TOP = 'pt-[max(1.5rem,env(safe-area-inset-top))]';

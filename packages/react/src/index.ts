@@ -106,7 +106,12 @@ export {
     edgeTakesWidth,
     TOAST_HOST_ATTRIBUTE,
 } from './components/dialog';
-export type { DialogEdge, DialogSize } from './components/dialog';
+export type {
+    DialogEdge,
+    DialogFullscreenBelow,
+    DialogInitialFocus,
+    DialogSize,
+} from './components/dialog';
 export { ConfirmDialog } from './components/confirm-dialog';
 export { ToastHost } from './components/toast';
 export { Tooltip } from './components/tooltip';

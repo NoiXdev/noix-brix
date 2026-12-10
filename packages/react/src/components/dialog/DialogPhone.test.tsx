@@ -14,6 +14,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '../../index';
+import type { DialogFullscreenBelow, DialogInitialFocus } from '../../index';
 import { DatePicker } from '../date-picker';
 import type { DialogProps } from './Dialog';
 
@@ -40,6 +41,27 @@ function stubMatchMedia(phone: string[]) {
     }));
     vi.stubGlobal('matchMedia', matchMedia);
     return matchMedia;
+}
+/** A `window.matchMedia` whose phone width can be changed while a dialog is open. */
+function resizableMatchMedia() {
+    let phone = false;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal('matchMedia', (media: string) => ({
+        get matches() {
+            return phone && media === BELOW_SM;
+        },
+        media,
+        onchange: null,
+        addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+        removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+    }));
+    return (next: boolean) => {
+        phone = next;
+        for (const listener of [...listeners]) listener();
+    };
 }
 const BELOW_SM = '(max-width: 639px)';
 const BELOW_MD = '(max-width: 767px)';
@@ -79,6 +101,7 @@ const FULLSCREEN = [
     'ring-0',
 ];
 const SAFE_AREA = 'pb-[calc(0.75rem+env(safe-area-inset-bottom))]';
+const SAFE_AREA_TOP = 'pt-[max(1.5rem,env(safe-area-inset-top))]';
 
 const panel = (): HTMLElement => document.querySelector<HTMLElement>('[role="dialog"]')!;
 const tokens = (): string[] => panel().className.split(/\s+/).filter(Boolean);
@@ -155,6 +178,36 @@ describe('Dialog on phones: full screen', () => {
         }
         expect(panel().className).toContain('h-[100dvh]');
         expect(footer().className.split(/\s+/)).toContain(SAFE_AREA);
+        // The header clears the top safe area, as the footer clears the bottom one.
+        expect(tokens()).toContain(SAFE_AREA_TOP);
+    });
+
+    it('takes no top safe area on the centred card', async () => {
+        stubMatchMedia([]);
+        await renderJob({ fullscreenBelow: 'sm' });
+        expect(tokens()).not.toContain(SAFE_AREA_TOP);
+    });
+
+    it('keeps the same panel, field, text and focus across the breakpoint', async () => {
+        const resize = resizableMatchMedia();
+        await renderJob({ fullscreenBelow: 'sm' });
+        const before = panel();
+        const field = document.querySelector<HTMLInputElement>('[aria-label="Customer"]')!;
+        field.focus();
+        field.value = 'Ada';
+        expect(tokens()).not.toContain('h-[100dvh]');
+        act(() => resize(true));
+        await settle();
+        expect(panel()).toBe(before);
+        expect(tokens()).toContain('h-[100dvh]');
+        expect(document.querySelector('[aria-label="Customer"]')).toBe(field);
+        expect(field.value).toBe('Ada');
+        expect(document.activeElement).toBe(field);
+        act(() => resize(false));
+        await settle();
+        expect(panel()).toBe(before);
+        expect([...tokens()].sort()).toEqual([...CENTRED_DIALOG].sort());
+        expect(document.activeElement).toBe(field);
     });
 
     it('reads md as its own breakpoint', async () => {
@@ -211,6 +264,15 @@ describe('Dialog on phones: the sheet', () => {
         expect(footer().className.split(/\s+/)).toContain(SAFE_AREA);
     });
 
+    it('drops a size beside it, and says so in development', async () => {
+        stubMatchMedia([]);
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await renderJob({ sheet: true, size: 'sm' });
+        expect(tokens()).not.toContain('max-w-sm');
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('`size` has no effect on a sheet');
+    });
+
     it('takes the bottom edge whatever edge says', async () => {
         stubMatchMedia([]);
         await renderJob({ sheet: true, edge: 'end' });
@@ -248,6 +310,18 @@ describe('Dialog: initial focus', () => {
     it('focuses the first field', async () => {
         await renderJob({ initialFocus: 'first-field' });
         expect(document.activeElement).toBe(document.querySelector('[aria-label="Customer"]'));
+    });
+
+    it('moves on when the first field refuses the focus, as a browser does for a hidden one', async () => {
+        const focus = HTMLElement.prototype.focus;
+        vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+            this: HTMLElement,
+            options?: FocusOptions,
+        ) {
+            if (this.getAttribute('aria-label') !== 'Customer') focus.call(this, options);
+        });
+        await renderJob({ initialFocus: 'first-field' });
+        expect(document.activeElement).toBe(document.querySelector('[aria-label="Bike"]'));
     });
 
     it('focuses the panel', async () => {
@@ -291,6 +365,14 @@ describe('Dialog: initial focus', () => {
         );
         await settle();
         expect(document.activeElement).toBe(document.querySelector('[aria-label="Note"]'));
+    });
+});
+
+describe('Dialog: the prop types', () => {
+    it('exports the two new prop types from the barrel, so a wrapper can type its own', () => {
+        const below: DialogFullscreenBelow = 'sm';
+        const focus: DialogInitialFocus = 'first-field';
+        expect([below, focus]).toEqual(['sm', 'first-field']);
     });
 });
 
@@ -372,6 +454,35 @@ describe('Dialog: Escape closes one layer per press', () => {
         await expectOneLayerPerPress(
             () => document.querySelector('[data-testid="search-select-panel"]') !== null,
         );
+    });
+
+    it('closes the phone sheet first: DatePicker in a full-screen dialog', async () => {
+        stubMatchMedia([BELOW_SM]);
+        function Host() {
+            const [open, setOpen] = useState(true);
+            const [value, setValue] = useState('2026-12-12');
+            return (
+                <Dialog open={open} onOpenChange={setOpen} title="Collect by" fullscreenBelow="sm">
+                    <DatePicker value={value} onValueChange={setValue} aria-label="Collect by" />
+                </Dialog>
+            );
+        }
+        render(<Host />);
+        await settle();
+        expect(panel().className).toContain('h-[100dvh]');
+        fireEvent.click(document.querySelector<HTMLElement>('[data-testid="date-field-open"]')!);
+        await settle();
+        const sheet = () => document.querySelector<HTMLElement>('[data-testid="date-field-sheet"]');
+        expect(sheet()).not.toBeNull();
+        expect(sheet()!.contains(document.activeElement)).toBe(true);
+        pressEscape();
+        await settle();
+        expect(sheet()).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        expect(document.activeElement).toBe(document.querySelector('[aria-label="Collect by"]'));
+        pressEscape();
+        await settle();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
     });
 
     it('closes the picker first: DatePicker', async () => {

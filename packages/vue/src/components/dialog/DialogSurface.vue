@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { dialogFocusTarget, returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
+import { focusDialogTarget, returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUpdate, shallowRef, useAttrs, watch } from 'vue';
@@ -93,7 +93,7 @@ import { TOAST_HOST_ATTRIBUTE } from './toastHost';
  * ON A PHONE. `fullscreenBelow` draws the panel edge to edge below a breakpoint and the centred
  * card above it; `sheet` draws it from the bottom with a handle and a `85dvh` cap. Both are
  * opt-in and their rules are in `dialogEdges.ts`. `initialFocus` names where the focus starts
- * (core's `dialogFocusTarget`); on the surface, which draws no close button, `close` is the panel.
+ * (core's `focusDialogTarget`); on the surface, which draws no close button, `close` is the panel.
  * Without it the engine's own choice stands and no handler is installed for it.
  *
  * @slot default - - Everything the panel draws: the surface brings no header, body or close
@@ -142,18 +142,20 @@ const props = withDefaults(
          */
         edge?: DialogEdge;
         /**
-         * Below this breakpoint the panel fills the screen: edge to edge, `100dvh`, no radius.
-         * Above it the centred card, unchanged. Ignored with `edge` or `sheet`.
+         * Below this breakpoint the panel fills the screen: edge to edge, `100dvh` (which follows
+         * the browser's bars, not the on-screen keyboard), no radius. Above it the centred card,
+         * unchanged. Ignored with `edge` or `sheet`.
          */
         fullscreenBelow?: DialogFullscreenBelow;
         /**
-         * Draws the panel as a bottom sheet: a handle, an 18px top radius, at most `85dvh` tall.
-         * It takes the bottom edge, so `edge` is ignored beside it.
+         * Draws the panel as a bottom sheet, a phone part: full width at every viewport, a handle,
+         * an 18px top radius, at most `85dvh` tall. It takes the bottom edge, so `edge` is ignored
+         * beside it, and `size` is dropped, with a development warning.
          */
         sheet?: boolean;
         /**
          * Where the focus starts: the close button (here, the panel), the panel itself, or the
-         * first enabled field, else the panel. Absent, the engine's first focusable.
+         * first field a person can see and focus, else the panel. Absent, the engine's first focusable.
          */
         initialFocus?: DialogInitialFocus;
     }>(),
@@ -212,7 +214,7 @@ function onOpenAutoFocus(event: Event): void {
         return;
     }
     event.preventDefault();
-    dialogFocusTarget(props.initialFocus, { panel }).focus({ preventScroll: true });
+    focusDialogTarget(props.initialFocus, { panel });
 }
 
 // Runs before reka's own handler, which does nothing once this one has prevented it.
@@ -272,20 +274,20 @@ const attrs = useAttrs();
 // A block edge is full width, so the size step has nothing to govern and is dropped. That is the
 // right behaviour, but silence plus an obvious override that misfires is a dead end, so say so in
 // development. The guard is `process.env.NODE_ENV`, like `Dialog`'s name check.
+// A sheet is full width at every viewport too, so a size beside it is dropped the same way.
 const sizeIgnored = computed(
     () =>
         props.open &&
         props.size !== undefined &&
-        !props.sheet &&
-        !!props.edge &&
-        !edgeTakesWidth(props.edge),
+        (props.sheet || (!!props.edge && !edgeTakesWidth(props.edge))),
 );
 watch(
     sizeIgnored,
     (ignored) => {
         if (ignored && process.env.NODE_ENV !== 'production') {
+            const where = props.sheet ? 'a sheet' : `a \`${props.edge}\` edge`;
             console.warn(
-                `Warning: \`size\` has no effect on a \`${props.edge}\` edge, which is full width. ` +
+                `Warning: \`size\` has no effect on ${where}, which is full width. ` +
                     'Cap it with a class such as `max-w-md` instead.',
             );
         }
@@ -298,6 +300,11 @@ watch(
 const CENTRED = 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2';
 const known = (): boolean => !!props.edge && props.edge in DIALOG_EDGES;
 const fullscreen = useDialogFullscreen(props);
+
+// The sheet's handle row, as a list of none or one rather than a `v-if`: a false `v-if` leaves a
+// comment node in the panel, and a panel without `sheet` renders exactly what it did before the
+// sheet existed (pinned in `DialogPhone.test.ts`).
+const handleRows = (): string[] => (props.sheet ? ['handle'] : []);
 // One class set: the sheet, else the full-screen form, else the edge or the centred card.
 const geometry = (): (string | undefined)[] => {
     if (props.sheet) return [DIALOG_SHEET, DIALOG_EDGE_TRANSITION];
@@ -356,7 +363,12 @@ const content = () => split.value;
                     :as-child="content().asChild"
                     :consumer="content().listeners"
                 >
-                    <div v-if="sheet" aria-hidden="true" :class="DIALOG_HANDLE_ROW">
+                    <div
+                        v-for="row in handleRows()"
+                        :key="row"
+                        aria-hidden="true"
+                        :class="DIALOG_HANDLE_ROW"
+                    >
                         <div :class="DIALOG_HANDLE" />
                     </div>
                     <DialogTitle v-if="label" class="sr-only">{{ label }}</DialogTitle>

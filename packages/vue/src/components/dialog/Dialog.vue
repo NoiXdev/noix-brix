@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { dialogFocusTarget } from '@noix-dev/brix-core';
+import { focusDialogTarget } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { DialogClose, DialogDescription, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
@@ -7,7 +7,7 @@ import { onBeforeUnmount, useAttrs, useSlots, useTemplateRef, watch } from 'vue'
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { XIcon } from '../icon';
-import { DIALOG_SAFE_AREA_FOOTER, type DialogEdge } from './dialogEdges';
+import { DIALOG_SAFE_AREA_FOOTER, DIALOG_SAFE_AREA_TOP, type DialogEdge } from './dialogEdges';
 import {
     useDialogFullscreen,
     type DialogFullscreenBelow,
@@ -38,10 +38,11 @@ import DialogSurface from './DialogSurface.vue';
  *
  * ON A PHONE, two opt-in forms, handed to the surface like `edge`: `fullscreenBelow` fills the
  * screen below a breakpoint (header, body and footer stay the grid's rows, the body scrolls
- * between them), and `sheet` draws a bottom sheet with a handle above the header. In either, the
- * footer adds the bottom safe area. The footer row is the shipped end-aligned row that wraps.
- * `initialFocus` names where the focus starts: `close` (the close button, else the panel),
- * `panel`, or `first-field` (the first enabled field in the body, else the panel). Absent, the
+ * between them; the header clears the top safe area), and `sheet` draws a bottom sheet with a
+ * handle above the header. In either, the footer adds the bottom safe area. The footer row is the
+ * shipped end-aligned row that wraps. `initialFocus` names where the focus starts: `close` (the
+ * close button, else the panel), `panel`, or `first-field` (the first field in the body a person
+ * can see and focus, by core's rule, else the panel). Absent, the
  * engine's own choice stands, which is the close button when it is drawn. A caller's
  * `openAutoFocus` that prevents the default still wins.
  *
@@ -137,14 +138,15 @@ const props = defineProps<{
      */
     edge?: DialogEdge;
     /**
-     * Below this breakpoint the dialog fills the screen: edge to edge, `100dvh`, no radius, the
-     * footer clear of the safe area. Above it the centred card, unchanged. Ignored with `edge` or
-     * `sheet`.
+     * Below this breakpoint the dialog fills the screen: edge to edge, `100dvh` (which follows
+     * the browser's bars, not the on-screen keyboard), no radius, the header and the footer clear
+     * of the safe area. Above it the centred card, unchanged. Ignored with `edge` or `sheet`.
      */
     fullscreenBelow?: DialogFullscreenBelow;
     /**
-     * Draws the dialog as a bottom sheet: a handle above the header, an 18px top radius, at most
-     * `85dvh` tall. It takes the bottom edge, so `edge` is ignored beside it.
+     * Draws the dialog as a bottom sheet, a phone part: full width at every viewport, a handle
+     * above the header, an 18px top radius, at most `85dvh` tall. It takes the bottom edge, so
+     * `edge` is ignored beside it, and `size` is dropped, with a development warning.
      */
     sheet?: boolean;
     /**
@@ -193,11 +195,11 @@ function onOpenAutoFocus(event: Event): void {
         return;
     }
     event.preventDefault();
-    dialogFocusTarget(props.initialFocus, {
+    focusDialogTarget(props.initialFocus, {
         panel,
         body: bodyEl.value,
         close: closeButton.value?.$el ?? null,
-    }).focus({ preventScroll: true });
+    });
 }
 const slots = useSlots();
 const attrs = useAttrs();
@@ -278,7 +280,15 @@ onBeforeUnmount(stopNameCheck);
         :fullscreen-below="fullscreenBelow"
         :sheet="sheet"
         :label="hasHeading() ? undefined : (ariaLabel() ?? undefined)"
-        :class="cn('grid gap-4 p-6', rows(), sheet && 'pt-0', props.class)"
+        :class="
+            cn(
+                'grid gap-4 p-6',
+                rows(),
+                sheet && 'pt-0',
+                fullscreen && DIALOG_SAFE_AREA_TOP,
+                props.class,
+            )
+        "
         @update:open="(v: boolean) => emits('update:open', v)"
         @open-auto-focus="onOpenAutoFocus"
         @close-auto-focus="(e: Event) => emits('closeAutoFocus', e)"

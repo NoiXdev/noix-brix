@@ -106,7 +106,7 @@ const families: [string, () => ReactElement, string][] = [
     ],
     [
         'Combobox',
-        () => <Combobox value={null} options={options} aria-label="Bench" />,
+        () => <Combobox options={[{ id: 1, label: 'Bench 1' }]} aria-label="Bench" />,
         'input[role="combobox"]',
     ],
     [
@@ -116,28 +116,28 @@ const families: [string, () => ReactElement, string][] = [
     ],
     [
         'ChoiceCards',
-        () => <ChoiceCards value={null} options={options} name="bench" groupLabel="Bench" />,
+        () => <ChoiceCards options={options} name="bench" groupLabel="Bench" />,
         '[role="radio"]',
     ],
     [
         'SegmentedChoice',
-        () => <SegmentedChoice value="b" options={options} name="bench" groupLabel="Bench" />,
+        () => <SegmentedChoice value="b" options={options} groupLabel="Bench" />,
         '[role="radio"][aria-checked="true"]',
     ],
     ['Rating', () => <Rating value={0} aria-label="Stars" />, '[role="slider"]'],
     ['PinField', () => <PinField length={4} />, 'input[aria-label="Digit 1 of 4"]'],
-    ['TimePicker', () => <TimePicker value={null} aria-label="Ready at" />, 'input'],
-    ['DatePicker', () => <DatePicker value={null} aria-label="Due" />, 'input'],
-    ['DateRangePicker', () => <DateRangePicker value={null} aria-label="Due" />, 'input'],
-    ['DateTimePicker', () => <DateTimePicker value={null} aria-label="Due" />, 'input'],
+    ['TimePicker', () => <TimePicker aria-label="Ready at" />, 'input'],
+    ['DatePicker', () => <DatePicker aria-label="Due" />, 'input'],
+    ['DateRangePicker', () => <DateRangePicker aria-label="Due" />, 'input'],
+    ['DateTimePicker', () => <DateTimePicker aria-label="Due" />, 'input'],
     ['RichEditor', () => <RichEditor value="" />, '[contenteditable="true"]'],
     ['CommentComposer', () => <CommentComposer value="" />, '[contenteditable="true"]'],
     // The code editor imports its library inside its effect, so its editable region arrives after
     // the dialog has placed the focus, and the start passes on (the Vue rich editors are late
     // too). Recorded in `docs/residuals.md`.
     ['CodeEditor', () => <CodeEditor value="" />, AFTER],
-    ['ColourPicker', () => <ColourPicker value={null} />, AFTER],
-    ['IconPicker', () => <IconPicker value={null} />, AFTER],
+    ['ColourPicker', () => <ColourPicker />, AFTER],
+    ['IconPicker', () => <IconPicker />, AFTER],
     ['AddressField', () => <AddressField value={null} />, AFTER],
 ];
 
