@@ -1346,7 +1346,7 @@
             "kind": "function",
             "signature": "(panel: HTMLElement, keep?: readonly Element[]) => BlockedDocument",
             "value": null,
-            "description": ""
+            "description": "Hold the document under `panel`, which must already be in it, inside a direct child of `body` (a portal's container or the layer itself). `keep` names further children of `body` that stay reachable, such as a live region that has to outlive the panel. The panel should carry `tabindex=\"-1\"`, so it can take the focus when it holds no control."
           }
         ],
         "types": ["BlockedDocument"]

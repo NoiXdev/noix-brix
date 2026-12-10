@@ -51,12 +51,6 @@ const CONTAINED = [
     'focusin',
 ] as const;
 
-/**
- * Hold the document under `panel`, which must already be in it, inside a direct child of `body`
- * (a portal's container or the layer itself). `keep` names further children of `body` that stay
- * reachable, such as a live region that has to outlive the panel. The panel should carry
- * `tabindex="-1"`, so it can take the focus when it holds no control.
- */
 interface Hold {
     top: HTMLElement;
     keep: readonly Element[];
@@ -94,6 +88,12 @@ function settle(document: Document, state: Held): void {
     }
 }
 
+/**
+ * Hold the document under `panel`, which must already be in it, inside a direct child of `body`
+ * (a portal's container or the layer itself). `keep` names further children of `body` that stay
+ * reachable, such as a live region that has to outlive the panel. The panel should carry
+ * `tabindex="-1"`, so it can take the focus when it holds no control.
+ */
 export function blockDocument(panel: HTMLElement, keep: readonly Element[] = []): BlockedDocument {
     const document = panel.ownerDocument;
     const body = document.body;
