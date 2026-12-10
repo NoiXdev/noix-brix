@@ -33,15 +33,18 @@ import Spinner from '../spinner/Spinner.vue';
  * the submits do nothing. Ctrl/Cmd+S is not bound, and leaving the page with unsaved changes is
  * the application's guard.
  *
- * **Focus.** Nothing is focused when the bar appears. When the button that holds the focus leaves
- * (Saved draws none), the focus moves to the bar's root (`tabindex="-1"`), never to the page.
+ * **Focus.** Nothing is focused when the bar appears. When the button that holds the focus leaves,
+ * the focus stays in the bar, never on the page: after a failed save it moves to Try again ("Save
+ * and close" is not drawn on error), and otherwise (Saved draws no button) to the bar's root
+ * (`tabindex="-1"`).
  *
  * **What is announced.** The root (`data-slot="save-bar"`) is always rendered, and so is the
  * polite status line (`role="status"`) inside it, empty while there is nothing to say: a live
  * region announces reliably only a change inside a region that was already there. While the bar is
- * drawn the root is a `region` named "Unsaved changes" (`saveBarLabel`); an `aria-label` you pass
- * replaces that name, which a page with several cards wants. All the words come from the label
- * contract.
+ * drawn the root is a `region` named "Unsaved changes" (`saveBarLabel`), and "Saved"
+ * (`saveBarSaved`) while it says so, so a focus left on the root hears the state it is in; an
+ * `aria-label` you pass replaces that name in every state, which a page with several cards wants.
+ * All the words come from the label contract.
  *
  * **Docking.** The bar is `sticky` at the bottom, so it can cover a field the keyboard moves to at
  * the fold: give the scroll container a `scroll-padding-bottom` of the bar's height (about 56px)
@@ -74,15 +77,20 @@ function saveAndCloseNow(): void {
     submitter?.form?.requestSubmit(submitter);
 }
 
-// When the focused button leaves (saving to saved), the focus goes to the bar, not the page.
+// When the focused button leaves, the focus stays in the bar: on Try again after a failure
+// ("Save and close" is not drawn then), otherwise on the bar's root (Saved draws no button).
 let hadFocus = false;
 onBeforeUpdate(() => {
     hadFocus = root.value?.contains(document.activeElement) ?? false;
 });
 onUpdated(() => {
-    if (hadFocus && root.value && !root.value.contains(document.activeElement)) {
-        root.value.focus({ preventScroll: true });
-    }
+    const element = root.value;
+    if (!hadFocus || !element || element.contains(document.activeElement)) return;
+    const retry =
+        props.state === 'error'
+            ? element.querySelector<HTMLButtonElement>('button[type="submit"][value="save"]')
+            : null;
+    (retry ?? element).focus({ preventScroll: true });
 });
 
 const emit = defineEmits<{
@@ -154,7 +162,9 @@ const BUTTONS = 'ms-auto flex flex-wrap justify-end gap-2';
         data-slot="save-bar"
         tabindex="-1"
         :role="shown ? 'region' : undefined"
-        :aria-label="shown ? labels.saveBarLabel : undefined"
+        :aria-label="
+            shown ? (state === 'saved' ? labels.saveBarSaved : labels.saveBarLabel) : undefined
+        "
         :class="cn(shown && BAR, props.class) || undefined"
     >
         <span

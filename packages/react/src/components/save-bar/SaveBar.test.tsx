@@ -111,6 +111,60 @@ describe('SaveBar', () => {
         expect(root.getAttribute('tabindex')).toBe('-1');
     });
 
+    it('names the focused region by its state once it is saved', () => {
+        const { container, rerender } = bar({ state: 'dirty' });
+        const save = buttons(container).at(-1)!;
+        act(() => save.focus());
+        rerender(<SaveBar state="saving" />);
+        expect(q(container, '[role="region"]')!.getAttribute('aria-label')).toBe('Unsaved changes');
+        rerender(<SaveBar state="saved" />);
+        const region = q(container, '[role="region"]')!;
+        expect(document.activeElement).toBe(region);
+        expect(region.getAttribute('aria-label')).toBe('Saved');
+    });
+
+    it('puts the focus on Try again when Save and close fails', () => {
+        const { container, rerender } = bar({ state: 'dirty', saveAndClose: true });
+        const close = buttons(container).find((b) => b.textContent === 'Save and close')!;
+        act(() => close.focus());
+        rerender(<SaveBar state="saving" saveAndClose />);
+        expect(document.activeElement).toBe(close);
+        rerender(<SaveBar state="error" saveAndClose error="the shop is offline" />);
+        const retry = buttons(container).find((b) => b.textContent === 'Try again')!;
+        expect(document.activeElement).toBe(retry);
+    });
+
+    it('keeps the focus on Try again when Save fails', () => {
+        const { container, rerender } = bar({ state: 'dirty' });
+        const save = buttons(container).at(-1)!;
+        act(() => save.focus());
+        rerender(<SaveBar state="saving" />);
+        rerender(<SaveBar state="error" error="the shop is offline" />);
+        expect(document.activeElement!.textContent).toBe('Try again');
+    });
+
+    it("keeps the consumer's ref: an object, a function and one that returns a cleanup", () => {
+        const object = { current: null as HTMLDivElement | null };
+        const fn = vi.fn();
+        const cleanupFn = vi.fn();
+        const withCleanup = vi.fn(() => cleanupFn);
+        const first = render(<SaveBar state="dirty" ref={object} />);
+        expect(object.current?.getAttribute('data-slot')).toBe('save-bar');
+        first.unmount();
+        expect(object.current).toBeNull();
+
+        const second = render(<SaveBar state="dirty" ref={fn} />);
+        expect(fn).toHaveBeenLastCalledWith(expect.objectContaining({ tagName: 'DIV' }));
+        second.unmount();
+        expect(fn).toHaveBeenLastCalledWith(null);
+
+        const third = render(<SaveBar state="dirty" ref={withCleanup} />);
+        expect(withCleanup).toHaveBeenCalledWith(expect.objectContaining({ tagName: 'DIV' }));
+        third.unmount();
+        expect(cleanupFn).toHaveBeenCalledTimes(1);
+        expect(withCleanup).not.toHaveBeenCalledWith(null);
+    });
+
     it('lets the buttons wrap and pads by the safe area', () => {
         const { container } = bar({ state: 'dirty' });
         const root = q(container, '[data-slot="save-bar"]')!;

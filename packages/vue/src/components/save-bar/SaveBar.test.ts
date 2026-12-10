@@ -117,6 +117,40 @@ describe('SaveBar', () => {
         expect(wrapper.attributes('tabindex')).toBe('-1');
     });
 
+    it('names the focused region by its state once it is saved', async () => {
+        const wrapper = mount(SaveBar, { props: { state: 'dirty' }, attachTo: document.body });
+        const save = wrapper.findAll('button').at(-1)!.element as HTMLButtonElement;
+        save.focus();
+        await wrapper.setProps({ state: 'saving' });
+        expect(wrapper.attributes('aria-label')).toBe('Unsaved changes');
+        await wrapper.setProps({ state: 'saved' });
+        expect(document.activeElement).toBe(wrapper.element);
+        expect(wrapper.attributes('aria-label')).toBe('Saved');
+    });
+
+    it('puts the focus on Try again when Save and close fails', async () => {
+        const wrapper = mount(SaveBar, {
+            props: { state: 'dirty', saveAndClose: true },
+            attachTo: document.body,
+        });
+        const close = wrapper.findAll('button').find((b) => b.text() === 'Save and close')!;
+        (close.element as HTMLButtonElement).focus();
+        await wrapper.setProps({ state: 'saving' });
+        expect(document.activeElement).toBe(close.element);
+        await wrapper.setProps({ state: 'error', error: 'the shop is offline' });
+        const retry = wrapper.findAll('button').find((b) => b.text() === 'Try again')!;
+        expect(document.activeElement).toBe(retry.element);
+    });
+
+    it('keeps the focus on Try again when Save fails', async () => {
+        const wrapper = mount(SaveBar, { props: { state: 'dirty' }, attachTo: document.body });
+        const save = wrapper.findAll('button').at(-1)!.element as HTMLButtonElement;
+        save.focus();
+        await wrapper.setProps({ state: 'saving' });
+        await wrapper.setProps({ state: 'error', error: 'the shop is offline' });
+        expect(document.activeElement!.textContent).toBe('Try again');
+    });
+
     it('lets the buttons wrap and pads by the safe area', () => {
         const wrapper = bar('dirty');
         expect(wrapper.classes()).toContain('pb-[calc(0.625rem+env(safe-area-inset-bottom))]');

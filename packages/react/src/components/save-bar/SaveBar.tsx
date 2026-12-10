@@ -6,9 +6,11 @@ import {
     useState,
     type ComponentProps,
     type FocusEvent,
+    type Ref,
 } from 'react';
 import { cn } from '../../lib/cn';
 import { useUiLabels } from '../../labels';
+import { useComposedRef } from '../../lib/Slot';
 import { Button } from '../button';
 import { CheckIcon, CircleAlertIcon } from '../icon';
 import { Spinner } from '../spinner';
@@ -62,15 +64,18 @@ const BUTTONS = 'ms-auto flex flex-wrap justify-end gap-2';
  * the submits do nothing. Ctrl/Cmd+S is not bound, and leaving the page with unsaved changes is
  * the application's guard.
  *
- * **Focus.** Nothing is focused when the bar appears. When the button that holds the focus leaves
- * (Saved draws none), the focus moves to the bar's root (`tabindex="-1"`), never to the page.
+ * **Focus.** Nothing is focused when the bar appears. When the button that holds the focus leaves,
+ * the focus stays in the bar, never on the page: after a failed save it moves to Try again ("Save
+ * and close" is not drawn on error), and otherwise (Saved draws no button) to the bar's root
+ * (`tabindex="-1"`).
  *
  * **What is announced.** The root (`data-slot="save-bar"`) is always rendered, and so is the
  * polite status line (`role="status"`) inside it, empty while there is nothing to say: a live
  * region announces reliably only a change inside a region that was already there. While the bar is
- * drawn the root is a `region` named "Unsaved changes" (`saveBarLabel`); an `aria-label` you pass
- * replaces that name, which a page with several cards wants. All the words come from the label
- * contract.
+ * drawn the root is a `region` named "Unsaved changes" (`saveBarLabel`), and "Saved"
+ * (`saveBarSaved`) while it says so, so a focus left on the root hears the state it is in; an
+ * `aria-label` you pass replaces that name in every state, which a page with several cards wants.
+ * All the words come from the label contract.
  *
  * **Docking.** The bar is `sticky` at the bottom, so it can cover a field the keyboard moves to at
  * the fold: give the scroll container a `scroll-padding-bottom` of the bar's height (about 56px)
@@ -89,10 +94,12 @@ export function SaveBar({
     'aria-label': ariaLabel,
     onFocus,
     onBlur,
+    ref,
     ...rest
 }: SaveBarProps) {
     const labels = useUiLabels();
     const root = useRef<HTMLDivElement | null>(null);
+    const rootRef = useComposedRef(root, ref as Ref<HTMLElement> | undefined);
     const closeSubmitter = useRef<HTMLButtonElement | null>(null);
     // Whether the focus is inside the bar. A focused button that leaves the document takes no
     // blur with it in every engine, so a blur only counts while its target is still there.
@@ -114,11 +121,17 @@ export function SaveBar({
 
     const expired = state === 'saved' && expiredVisit === visit;
 
-    // When the focused button leaves (saving to saved), the focus goes to the bar, not the page.
+    // When the focused button leaves, the focus stays in the bar: on Try again after a failure
+    // ("Save and close" is not drawn then), otherwise on the bar's root (Saved draws no button).
     useLayoutEffect(() => {
         const element = root.current;
         if (!focusInside.current || !element) return;
-        if (!element.contains(document.activeElement)) element.focus({ preventScroll: true });
+        if (element.contains(document.activeElement)) return;
+        const retry =
+            state === 'error'
+                ? element.querySelector<HTMLButtonElement>('button[type="submit"][value="save"]')
+                : null;
+        (retry ?? element).focus({ preventScroll: true });
     });
     const shown = state !== 'clean' && !expired;
     const busy = state === 'saving';
@@ -137,11 +150,15 @@ export function SaveBar({
     return (
         <div
             {...rest}
-            ref={root}
+            ref={rootRef}
             data-slot="save-bar"
             tabIndex={-1}
             role={shown ? 'region' : undefined}
-            aria-label={shown ? (ariaLabel ?? labels.saveBarLabel) : undefined}
+            aria-label={
+                shown
+                    ? (ariaLabel ?? (state === 'saved' ? labels.saveBarSaved : labels.saveBarLabel))
+                    : undefined
+            }
             className={cn(shown && BAR, className) || undefined}
             onFocus={(event: FocusEvent<HTMLDivElement>) => {
                 onFocus?.(event);
