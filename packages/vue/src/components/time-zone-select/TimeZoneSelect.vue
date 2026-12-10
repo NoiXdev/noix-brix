@@ -3,13 +3,15 @@ import {
     allTimeZones,
     deviceTimeZone,
     formatLabel,
+    listedTimeZone,
     matchTimeZone,
-    timeZoneLocale,
+    sameTimeZone,
     timeZoneOptions,
 } from '@noix-dev/brix-core';
 import type { TimeZoneOption, UiLabels } from '@noix-dev/brix-core';
 import { computed, ref } from 'vue';
 import { useUiLabels } from '../../labels';
+import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
 import SearchSelect from '../search-select/SearchSelect.vue';
 import type { SearchSelectOption } from '../search-select/types';
 
@@ -20,10 +22,15 @@ import type { SearchSelectOption } from '../search-select/types';
  * the list under "On this device" and is not repeated under its region. The value is the zone id
  * (`'Europe/Berlin'`), which is what a server stores; the trigger shows the city and the offset.
  *
- * THE ZONES are `Intl.supportedValuesOf('timeZone')`, or `['UTC']` where the runtime has no such
- * list; `zones` replaces them. An id `Intl` refuses is left out. Nothing here is a table of
- * offsets: each is read from `Intl` for `now`, or for the moment the list opens without it, so
- * summer time is in it.
+ * THE ZONES are `Intl.supportedValuesOf('timeZone')`, with `UTC` where that list has none, or
+ * `['UTC']` where the runtime has no such list; `zones` replaces them. An id `Intl` refuses is
+ * left out. Nothing here is a table of offsets: each is read from `Intl` for `now` (an unreadable
+ * `now` is now), or for the moment the list opens without it, so summer time is in it. A closed
+ * field reads only the chosen zone; the whole list is built when it first opens, once per hour.
+ *
+ * ONE ZONE, TWO SPELLINGS. A stored id the list spells another way (`Asia/Kolkata` where the
+ * runtime lists `Asia/Calcutta`) is that row, chosen, and is never rewritten by reading it; a new
+ * choice emits the id as listed. `''` is no zone.
  *
  * SEARCH matches the city, the id, the generic name and the offset written several ways (`+2`,
  * `+02`, `UTC+2`, `UTC+02:00`, `-5` with either minus), through core's `matchTimeZone`.
@@ -31,11 +38,13 @@ import type { SearchSelectOption } from '../search-select/types';
  * A STORED ZONE THE LIST DOES NOT HOLD is shown as it is stored, marked unavailable, and is never
  * replaced: nothing is emitted until the reader picks.
  *
- * THE LANGUAGE of the generic names is `locale`, else the document's `lang`, else the runtime's.
+ * THE LANGUAGE of the generic names is the date families' (`locale`, else the document's `lang`,
+ * resolved as a date field resolves it, German for one `Intl` refuses), spec 9.2.
  * The words around them come from the labels contract (`timeZoneDevice`, `timeZoneSearch`,
  * `timeZoneNow`, `timeZonePlaceholder` and the `timeZoneRegion…` headings).
  *
- * Attributes (`id`, `name`, `aria-*`, listeners) land on the trigger, as on `SearchSelect`.
+ * Attributes (`id`, `name`, `aria-*`, listeners) land on the trigger, as on `SearchSelect`, and the
+ * `chevron-icon`, `search-icon` and `clear-icon` slots are its.
  */
 
 const props = withDefaults(
@@ -71,7 +80,17 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: string | null): void;
 }>();
 
+const slots = defineSlots<{
+    /** The arrow at the trigger's end. */
+    'chevron-icon'?: () => unknown;
+    /** The glyph beside the search field. */
+    'search-icon'?: () => unknown;
+    /** The glyph on the clear button. */
+    'clear-icon'?: () => unknown;
+}>();
+
 const labels = useUiLabels();
+const defaults = useDateDefaults();
 
 /** The heading key of each group. */
 const HEADINGS: Record<TimeZoneOption['region'], keyof UiLabels> = {
@@ -89,51 +108,94 @@ const HEADINGS: Record<TimeZoneOption['region'], keyof UiLabels> = {
     other: 'timeZoneRegionOther',
 };
 
+/** The zone the device runs in, read once. */
+const device = deviceTimeZone();
+const locale = computed(() => resolveDateSettings({ locale: props.locale }, defaults.value).locale);
+const zones = computed(() => props.zones ?? allTimeZones());
+
+/** The stored zone, `''` read as none. */
+const value = computed(() => (props.modelValue === '' ? null : props.modelValue));
+/** The stored zone as the list spells it. */
+const listed = computed(() =>
+    value.value === null ? null : listedTimeZone(zones.value, value.value),
+);
+
 /** The instant read while no `now` is given: set again each time the list opens. */
 const opened = ref(new Date());
+const at = computed(() =>
+    props.now !== undefined && !Number.isNaN(props.now.getTime()) ? props.now : opened.value,
+);
+const open = ref(false);
+/** The whole list is built on the first opening, and kept (core keeps it per hour). */
+const wanted = ref(false);
 const term = ref('');
 
 const all = computed(() =>
-    timeZoneOptions({
-        zones: props.zones ?? allTimeZones(),
-        locale: timeZoneLocale(props.locale),
-        at: props.now ?? opened.value,
-        device: deviceTimeZone(),
-    }),
+    wanted.value
+        ? timeZoneOptions({ zones: zones.value, locale: locale.value, at: at.value, device })
+        : null,
 );
 
-const options = computed<SearchSelectOption[]>(() =>
-    all.value
-        .filter((zone) => matchTimeZone(zone, term.value))
-        .map((zone) => ({
-            value: zone.id,
-            label: zone.city,
-            description: zone.genericName || undefined,
-            hint: zone.offset,
-            hintLabel: formatLabel(labels.value.timeZoneNow, { offset: zone.offset }),
-            group: labels.value[HEADINGS[zone.region]] as string,
-        })),
-);
+const chosen = computed(() => {
+    const id = listed.value;
+    if (id === null) {
+        return undefined;
+    }
+    const from =
+        all.value ?? timeZoneOptions({ zones: [id], locale: locale.value, at: at.value, device });
+    return from.find((zone) => zone.id === id);
+});
+const unavailable = computed(() => value.value !== null && chosen.value === undefined);
 
-const chosen = computed(() => all.value.find((zone) => zone.id === props.modelValue));
-const unavailable = computed(() => props.modelValue !== null && chosen.value === undefined);
+function toOption(zone: TimeZoneOption): SearchSelectOption {
+    return {
+        value: zone.id,
+        label: zone.city,
+        description: zone.genericName || undefined,
+        hint: zone.offset,
+        hintLabel: formatLabel(labels.value.timeZoneNow, { offset: zone.offset }),
+        group: labels.value[HEADINGS[zone.region]] as string,
+    };
+}
+
+/** While the list is shut only the chosen zone is drawn: it is all the trigger reads. */
+const options = computed<SearchSelectOption[]>(() => {
+    if (!open.value || all.value === null) {
+        return chosen.value === undefined ? [] : [toOption(chosen.value)];
+    }
+    return all.value.filter((zone) => matchTimeZone(zone, term.value)).map(toOption);
+});
+
+function onOpen(next: boolean): void {
+    open.value = next;
+    term.value = '';
+    if (next) {
+        // The list opening is when the offsets are read again.
+        opened.value = new Date();
+        wanted.value = true;
+    }
+}
 
 function onSearch(text: string): void {
-    // The list opening searches for nothing: that is when the offsets are read again.
-    if (text === '') {
-        opened.value = new Date();
-    }
     term.value = text;
+}
+
+function onPick(next: string | number | null): void {
+    // The stored zone chosen again, under whichever spelling, changes nothing.
+    if (next !== null && sameTimeZone(String(next), value.value)) {
+        return;
+    }
+    emit('update:modelValue', next as string | null);
 }
 </script>
 
 <template>
     <SearchSelect
-        :model-value="props.modelValue"
+        :model-value="listed ?? value"
         :options="options"
         :placeholder="props.placeholder ?? labels.timeZonePlaceholder"
         :search-placeholder="labels.timeZoneSearch"
-        :selected-label="unavailable ? (props.modelValue ?? undefined) : chosen?.city"
+        :selected-label="unavailable ? (value ?? undefined) : chosen?.city"
         :selected-unavailable="unavailable"
         :disabled="props.disabled"
         :clearable="props.clearable"
@@ -141,6 +203,11 @@ function onSearch(text: string): void {
         server-filter
         search-on-open
         @search="onSearch"
-        @update:model-value="(value) => emit('update:modelValue', value as string | null)"
-    />
+        @update:open="onOpen"
+        @update:model-value="onPick"
+    >
+        <template v-if="slots['chevron-icon']" #chevron-icon><slot name="chevron-icon" /></template>
+        <template v-if="slots['search-icon']" #search-icon><slot name="search-icon" /></template>
+        <template v-if="slots['clear-icon']" #clear-icon><slot name="clear-icon" /></template>
+    </SearchSelect>
 </template>

@@ -93,7 +93,23 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "chevron-icon",
+            "props": "",
+            "description": "The arrow at the trigger's end."
+          },
+          {
+            "name": "search-icon",
+            "props": "",
+            "description": "The glyph beside the search field."
+          },
+          {
+            "name": "clear-icon",
+            "props": "",
+            "description": "The glyph on the clear button."
+          }
+        ],
         "exposed": []
       }
     ],

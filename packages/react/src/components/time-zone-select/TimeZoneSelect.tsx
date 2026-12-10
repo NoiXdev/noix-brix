@@ -2,14 +2,16 @@ import {
     allTimeZones,
     deviceTimeZone,
     formatLabel,
+    listedTimeZone,
     matchTimeZone,
-    timeZoneLocale,
+    sameTimeZone,
     timeZoneOptions,
 } from '@noix-dev/brix-core';
 import type { TimeZoneOption, UiLabels } from '@noix-dev/brix-core';
 import { useMemo, useState } from 'react';
 import { useUiLabels } from '../../labels';
 import { useControllableState } from '../../lib/useControllableState';
+import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
 import { SearchSelect, type SearchSelectProps } from '../search-select/SearchSelect';
 import type { SearchSelectOption } from '../search-select/types';
 
@@ -73,10 +75,15 @@ const HEADINGS: Record<TimeZoneOption['region'], keyof UiLabels> = {
  * the list under "On this device" and is not repeated under its region. The value is the zone id
  * (`'Europe/Berlin'`), which is what a server stores; the trigger shows the city and the offset.
  *
- * THE ZONES are `Intl.supportedValuesOf('timeZone')`, or `['UTC']` where the runtime has no such
- * list; `zones` replaces them. An id `Intl` refuses is left out. Nothing here is a table of
- * offsets: each is read from `Intl` for `now`, or for the moment the list opens without it, so
- * summer time is in it.
+ * THE ZONES are `Intl.supportedValuesOf('timeZone')`, with `UTC` where that list has none, or
+ * `['UTC']` where the runtime has no such list; `zones` replaces them. An id `Intl` refuses is
+ * left out. Nothing here is a table of offsets: each is read from `Intl` for `now` (an unreadable
+ * `now` is now), or for the moment the list opens without it, so summer time is in it. A closed
+ * field reads only the chosen zone; the whole list is built when it first opens, once per hour.
+ *
+ * ONE ZONE, TWO SPELLINGS. A stored id the list spells another way (`Asia/Kolkata` where the
+ * runtime lists `Asia/Calcutta`) is that row, chosen, and is never rewritten by reading it; a new
+ * choice reports the id as listed. `''` is no zone.
  *
  * SEARCH matches the city, the id, the generic name and the offset written several ways (`+2`,
  * `+02`, `UTC+2`, `UTC+02:00`, `-5` with either minus), through core's `matchTimeZone`.
@@ -84,12 +91,13 @@ const HEADINGS: Record<TimeZoneOption['region'], keyof UiLabels> = {
  * A STORED ZONE THE LIST DOES NOT HOLD is shown as it is stored, marked unavailable, and is never
  * replaced: nothing is reported until the reader picks.
  *
- * THE LANGUAGE of the generic names is `locale`, else the document's `lang`, else the runtime's.
+ * THE LANGUAGE of the generic names is the date families' (`locale`, else the document's `lang`,
+ * resolved as a date field resolves it, German for one `Intl` refuses), spec 9.2.
  * The words around them come from the labels contract (`timeZoneDevice`, `timeZoneSearch`,
  * `timeZoneNow`, `timeZonePlaceholder` and the `timeZoneRegion…` headings).
  *
- * Other props (`id`, `disabled`, `clearable`, `aria-*`, handlers, `ref`) land on the trigger, as on
- * `SearchSelect`.
+ * Other props (`id`, `disabled`, `clearable`, `aria-*`, handlers, `ref`, the three icons,
+ * `onOpenChange`) go to `SearchSelect`, as there.
  */
 export function TimeZoneSelect({
     value,
@@ -102,56 +110,80 @@ export function TimeZoneSelect({
     ...rest
 }: TimeZoneSelectProps) {
     const labels = useUiLabels();
+    const defaults = useDateDefaults();
     const [model, setModel] = useControllableState<string | null>({
         value,
         defaultValue: defaultValue ?? null,
         onChange: onValueChange,
     });
+    // The zone the device runs in, read once.
+    const [device] = useState(deviceTimeZone);
     // The instant read while no `now` is given: set again each time the list opens.
     const [opened, setOpened] = useState(() => new Date());
+    const [open, setOpen] = useState(false);
+    // The whole list is built on the first opening, and kept (core keeps it per hour).
+    const [wanted, setWanted] = useState(false);
     const [term, setTerm] = useState('');
 
-    const at = now ?? opened;
-    const all = useMemo(
-        () =>
-            timeZoneOptions({
-                zones: zones ?? allTimeZones(),
-                locale: timeZoneLocale(locale),
-                at,
-                device: deviceTimeZone(),
-            }),
-        [zones, locale, at],
-    );
-    const options: SearchSelectOption[] = all
-        .filter((zone) => matchTimeZone(zone, term))
-        .map((zone) => ({
+    const lang = resolveDateSettings({ locale }, defaults).locale;
+    const list = zones ?? allTimeZones();
+    const at = now !== undefined && !Number.isNaN(now.getTime()) ? now : opened;
+    // The stored zone, `''` read as none, and as the list spells it.
+    const stored = model === '' ? null : model;
+    const listed = stored === null ? null : listedTimeZone(list, stored);
+
+    const all = wanted ? timeZoneOptions({ zones: list, locale: lang, at, device }) : null;
+    const chosen =
+        listed === null
+            ? undefined
+            : (all ?? timeZoneOptions({ zones: [listed], locale: lang, at, device })).find(
+                  (zone) => zone.id === listed,
+              );
+    const unavailable = stored !== null && chosen === undefined;
+
+    const options = useMemo<SearchSelectOption[]>(() => {
+        const toOption = (zone: TimeZoneOption): SearchSelectOption => ({
             value: zone.id,
             label: zone.city,
             description: zone.genericName || undefined,
             hint: zone.offset,
             hintLabel: formatLabel(labels.timeZoneNow, { offset: zone.offset }),
             group: labels[HEADINGS[zone.region]] as string,
-        }));
-    const chosen = all.find((zone) => zone.id === model);
-    const unavailable = model !== null && chosen === undefined;
+        });
+        // While the list is shut only the chosen zone is drawn: it is all the trigger reads.
+        if (!open || all === null) {
+            return chosen === undefined ? [] : [toOption(chosen)];
+        }
+        return all.filter((zone) => matchTimeZone(zone, term)).map(toOption);
+    }, [open, all, chosen, term, labels]);
 
     return (
         <SearchSelect
             {...rest}
-            value={model}
-            onValueChange={(next) => setModel(next as string | null)}
+            value={listed ?? stored}
+            onValueChange={(next) => {
+                // The stored zone chosen again, under whichever spelling, changes nothing.
+                if (next !== null && sameTimeZone(String(next), stored)) return;
+                setModel(next as string | null);
+            }}
             options={options}
             placeholder={placeholder ?? labels.timeZonePlaceholder}
             searchPlaceholder={labels.timeZoneSearch}
-            selectedLabel={unavailable ? (model ?? undefined) : chosen?.city}
+            selectedLabel={unavailable ? (stored ?? undefined) : chosen?.city}
             selectedUnavailable={unavailable}
             hintInTrigger
             serverFilter
             searchOnOpen
-            onSearch={(text) => {
-                // The list opening searches for nothing: that is when the offsets are read again.
-                if (text === '') setOpened(new Date());
-                setTerm(text);
+            onSearch={setTerm}
+            onOpenChange={(next) => {
+                setOpen(next);
+                setTerm('');
+                if (next) {
+                    // The list opening is when the offsets are read again.
+                    setOpened(new Date());
+                    setWanted(true);
+                }
+                rest.onOpenChange?.(next);
             }}
         />
     );

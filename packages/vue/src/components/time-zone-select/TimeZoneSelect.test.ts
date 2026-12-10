@@ -84,7 +84,7 @@ describe('TimeZoneSelect', () => {
     it('heads the list with the device zone and does not repeat it under its region', async () => {
         mountSelect();
         await open();
-        expect(headings()).toEqual(['On this device', 'America', 'Europe']);
+        expect(headings()).toEqual(['On this device', 'Europe', 'America']);
         expect(rows().filter((r) => r.textContent?.includes('Berlin'))).toHaveLength(1);
         expect(rows()[0]!.textContent).toContain('Berlin');
     });
@@ -139,14 +139,14 @@ describe('TimeZoneSelect', () => {
         expect(trigger().textContent).toContain('Choose a time zone');
         await open();
         expect(search().placeholder).toBe('Search a city or an offset');
-        expect(rows()[1]!.textContent).toContain('Nordamerikanische');
+        expect(rows().at(-1)!.textContent).toContain('Nordamerikanische');
     });
 
     it('takes its language from the prop over the document', async () => {
         document.documentElement.lang = 'de';
         mountSelect({ locale: 'en' });
         await open();
-        expect(rows()[1]!.textContent).toContain('Eastern Time');
+        expect(rows().at(-1)!.textContent).toContain('Eastern Time');
     });
 
     it('closes one layer per Escape inside a dialog and a popover panel', async () => {
@@ -213,5 +213,180 @@ describe('TimeZoneSelect', () => {
         await settle();
         expect(panelOpen.value).toBe(false);
         second.unmount();
+    });
+});
+
+/** The runtime's own list, as an engine that spells it `spelling` gives it. */
+function runtimeList(zones: string[]): void {
+    vi.stubGlobal('Intl', Object.create(Intl, { supportedValuesOf: { value: () => zones } }));
+}
+
+/** Counts `Intl.DateTimeFormat` constructions from here on, with every cache of core's cold. */
+function countFormatters(): () => number {
+    let made = 0;
+    const Real = Intl.DateTimeFormat;
+    const Counting = function (...args: ConstructorParameters<typeof Real>) {
+        made += 1;
+        return new Real(...args);
+    } as unknown as typeof Intl.DateTimeFormat;
+    vi.stubGlobal('Intl', Object.create(Intl, { DateTimeFormat: { value: Counting } }));
+    return () => made;
+}
+
+const LEGACY = ['Asia/Calcutta', 'Europe/Kiev', 'Europe/Berlin', 'America/New_York'];
+const MODERN = ['Asia/Kolkata', 'Europe/Kyiv', 'Europe/Berlin', 'America/New_York', 'UTC'];
+
+function mountDefault(props: Record<string, unknown> = {}) {
+    return mountSelect({ zones: undefined, ...props });
+}
+
+describe('TimeZoneSelect, one zone under two spellings', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('shows a stored modern id as the listed legacy option, chosen', async () => {
+        runtimeList(LEGACY);
+        const wrapper = mountDefault({ modelValue: 'Asia/Kolkata' });
+        await flushPromises();
+        expect(trigger().textContent).toContain('Calcutta');
+        expect(trigger().querySelector('[data-slot="search-select-unavailable"]')).toBeNull();
+        await open();
+        const chosen = rows().find((r) => r.getAttribute('aria-selected') === 'true');
+        expect(chosen?.textContent).toContain('Calcutta');
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    });
+
+    it('shows a stored legacy id as the listed modern option, chosen', async () => {
+        runtimeList(MODERN);
+        mountDefault({ modelValue: 'Europe/Kiev' });
+        await flushPromises();
+        expect(trigger().textContent).toContain('Kyiv');
+        expect(trigger().querySelector('[data-slot="search-select-unavailable"]')).toBeNull();
+    });
+
+    it('emits the listed id on a new choice, and nothing on the stored zone chosen again', async () => {
+        runtimeList(LEGACY);
+        const wrapper = mountDefault({ modelValue: 'Asia/Kolkata' });
+        await open();
+        rows()
+            .find((r) => r.getAttribute('aria-selected') === 'true')!
+            .click();
+        await flushPromises();
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        await open();
+        rows()
+            .find((r) => r.textContent?.includes('Kiev'))!
+            .click();
+        await flushPromises();
+        expect(wrapper.emitted('update:modelValue')).toEqual([['Europe/Kiev']]);
+    });
+
+    it('offers UTC where the runtime lists none, and finds it by "utc"', async () => {
+        runtimeList(LEGACY);
+        mountDefault();
+        await open();
+        search().value = 'utc';
+        search().dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 300));
+        await flushPromises();
+        expect(rows().map((r) => r.getAttribute('data-testid'))).toContain(
+            'search-select-option-UTC',
+        );
+        expect(headings()).toContain('Other');
+    });
+
+    it('finds a zone by the other spelling of its city', async () => {
+        runtimeList(LEGACY);
+        mountDefault();
+        await open();
+        search().value = 'kolkata';
+        search().dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 300));
+        await flushPromises();
+        expect(rows()).toHaveLength(1);
+        expect(rows()[0]!.textContent).toContain('Calcutta');
+    });
+});
+
+describe('TimeZoneSelect, the fix wave', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('builds at most four formatters for a closed field, and none on a second opening', async () => {
+        const count = countFormatters();
+        mountDefault({ modelValue: 'Europe/Berlin', locale: 'it' });
+        await flushPromises();
+        expect(count()).toBeLessThanOrEqual(4);
+        await open();
+        escape(search());
+        await settle();
+        const opened = count();
+        await open();
+        expect(count()).toBe(opened);
+    });
+
+    it('treats an empty value as none, not as an unavailable zone', async () => {
+        mountSelect({ modelValue: '' });
+        await flushPromises();
+        expect(trigger().textContent).toContain('Choose a time zone');
+        expect(trigger().querySelector('[data-slot="search-select-unavailable"]')).toBeNull();
+    });
+
+    it('reads an unreadable now as now', async () => {
+        mountSelect({ modelValue: 'Europe/Berlin', now: new Date(Number.NaN) });
+        await flushPromises();
+        expect(trigger().textContent).toMatch(/UTC\+0[12]:00/);
+    });
+
+    it('reads the offsets again when the list opens', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+        mountSelect({ modelValue: 'Europe/Berlin', now: undefined });
+        await flushPromises();
+        expect(trigger().textContent).toContain('UTC+01:00');
+        vi.setSystemTime(new Date('2026-07-15T12:00:00Z'));
+        await open();
+        const berlin = rows().find((r) => r.textContent?.includes('Berlin'))!;
+        expect(berlin.textContent).toContain('UTC+02:00');
+    });
+
+    it('drops an abandoned search: the trigger keeps its offset and the next opening its place', async () => {
+        mountSelect({ modelValue: 'Europe/Lisbon' });
+        await open();
+        search().value = 'hel';
+        search().dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 300));
+        await flushPromises();
+        escape(search());
+        await settle();
+        expect(trigger().textContent).toContain('UTC+00:00');
+        await open();
+        await settle();
+        const active = search().getAttribute('aria-activedescendant');
+        expect(active).toBeTruthy();
+        expect(document.getElementById(active!)?.textContent).toContain('Lisbon');
+    });
+
+    it("names zones in the date families' language when the document gives none it can use", async () => {
+        document.documentElement.lang = 'en_US';
+        mountSelect();
+        await open();
+        expect(rows()[0]!.textContent).toContain('Mitteleuropäische');
+    });
+
+    it('forwards its three glyph slots', async () => {
+        const wrapper = mount(TimeZoneSelect, {
+            props: { modelValue: 'Europe/Berlin', zones: ZONES, now: JAN },
+            slots: {
+                'chevron-icon': () => h('i', { 'data-testid': 'own-chevron' }),
+                'clear-icon': () => h('i', { 'data-testid': 'own-clear' }),
+                'search-icon': () => h('i', { 'data-testid': 'own-search' }),
+            },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        await flushPromises();
+        expect(wrapper.find('[data-testid="own-chevron"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="own-clear"]').exists()).toBe(true);
+        await open();
+        expect(document.querySelector('[data-testid="own-search"]')).not.toBeNull();
     });
 });

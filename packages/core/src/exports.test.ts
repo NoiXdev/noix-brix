@@ -52,12 +52,15 @@ describe('package exports', () => {
             'zoneOffset',
             'deviceTimeZone',
             'allTimeZones',
-            'timeZoneLocale',
             'timeZoneOptions',
             'matchTimeZone',
+            'sameTimeZone',
+            'listedTimeZone',
         ]) {
             expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
         }
+        // The zone family resolves its language as the date families do: no resolver of its own.
+        expect((barrel as Record<string, unknown>).timeZoneLocale).toBeUndefined();
     });
 
     it('offers the option list helpers from the barrel', async () => {

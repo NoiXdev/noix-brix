@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     allTimeZones,
     deviceTimeZone,
+    listedTimeZone,
     matchTimeZone,
-    timeZoneLocale,
+    sameTimeZone,
     timeZoneOptions,
     zoneLabel,
     zoneOffset,
@@ -56,7 +57,7 @@ describe('the time zone helpers', () => {
         });
     });
 
-    it('orders a region by offset, then by city, and the regions in their own order', () => {
+    it('orders a region by offset, then by city, and Europe before America as the page does', () => {
         const opts = timeZoneOptions({
             zones: ['Europe/Helsinki', 'America/New_York', 'Europe/London', 'Europe/Lisbon'],
             locale: 'en',
@@ -64,10 +65,38 @@ describe('the time zone helpers', () => {
             device: null,
         });
         expect(opts.map((o) => o.id)).toEqual([
-            'America/New_York',
             'Europe/Lisbon',
             'Europe/London',
             'Europe/Helsinki',
+            'America/New_York',
+        ]);
+    });
+
+    const spread = ['Asia/Tokyo', 'America/Chicago', 'Europe/Paris', 'Africa/Cairo', 'UTC'];
+    const regionsOf = (device: string) =>
+        timeZoneOptions({ zones: [...spread, device], locale: 'en', at: jan, device }).map(
+            (o) => o.region,
+        );
+
+    it("puts the device's own region first after the device, for a Berlin device", () => {
+        expect(regionsOf('Europe/Berlin')).toEqual([
+            'device',
+            'europe',
+            'america',
+            'africa',
+            'asia',
+            'other',
+        ]);
+    });
+
+    it("puts the device's own region first after the device, for a New York device", () => {
+        expect(regionsOf('America/New_York')).toEqual([
+            'device',
+            'america',
+            'europe',
+            'africa',
+            'asia',
+            'other',
         ]);
     });
 
@@ -109,6 +138,21 @@ describe('the time zone helpers', () => {
         expect(allTimeZones()).toEqual(['UTC']);
     });
 
+    it('always lists UTC, which some runtimes leave out of their list', () => {
+        vi.stubGlobal(
+            'Intl',
+            Object.create(Intl, { supportedValuesOf: { value: () => ['Europe/Berlin'] } }),
+        );
+        expect(allTimeZones()).toEqual(['Europe/Berlin', 'UTC']);
+        vi.stubGlobal(
+            'Intl',
+            Object.create(Intl, {
+                supportedValuesOf: { value: () => ['Etc/UTC', 'Europe/Berlin'] },
+            }),
+        );
+        expect(allTimeZones()).toEqual(['Etc/UTC', 'Europe/Berlin']);
+    });
+
     it("reads the device's zone, or nothing", () => {
         expect(typeof deviceTimeZone()).toBe('string');
         vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue(
@@ -116,13 +160,145 @@ describe('the time zone helpers', () => {
         );
         expect(deviceTimeZone()).toBeNull();
     });
+});
 
-    it('takes the language from the prop, else the document, else the runtime', () => {
-        expect(timeZoneLocale('de')).toBe('de');
-        document.documentElement.lang = 'fr';
-        expect(timeZoneLocale()).toBe('fr');
-        expect(timeZoneLocale('en_US')).toBe('fr');
-        document.documentElement.lang = '';
-        expect(timeZoneLocale()).toBe(new Intl.DateTimeFormat().resolvedOptions().locale);
+/** An engine that keeps every id as it is given, as engines without canonicalisation do. */
+function keepsSpelling(): void {
+    const Real = Intl.DateTimeFormat;
+    const Keeping = function (
+        locale?: string | string[],
+        options?: Intl.DateTimeFormatOptions,
+    ): Intl.DateTimeFormat {
+        const made = new Real(locale, options);
+        const given = options?.timeZone;
+        if (given !== undefined) {
+            const resolved = made.resolvedOptions.bind(made);
+            made.resolvedOptions = () => ({ ...resolved(), timeZone: given });
+        }
+        return made;
+    } as unknown as typeof Intl.DateTimeFormat;
+    vi.stubGlobal('Intl', Object.create(Intl, { DateTimeFormat: { value: Keeping } }));
+}
+
+describe('one zone under two spellings', () => {
+    const legacy = [
+        'Asia/Calcutta',
+        'Europe/Kiev',
+        'Asia/Saigon',
+        'Asia/Katmandu',
+        'Europe/Berlin',
+    ];
+    const modern = ['Asia/Kolkata', 'Europe/Kyiv', 'Asia/Ho_Chi_Minh', 'Asia/Kathmandu', 'UTC'];
+
+    it('finds a stored id under the spelling a legacy list holds', () => {
+        expect(listedTimeZone(legacy, 'Asia/Kolkata')).toBe('Asia/Calcutta');
+        expect(listedTimeZone(legacy, 'Europe/Kyiv')).toBe('Europe/Kiev');
+        expect(listedTimeZone(legacy, 'Asia/Ho_Chi_Minh')).toBe('Asia/Saigon');
+        expect(listedTimeZone(legacy, 'Asia/Kathmandu')).toBe('Asia/Katmandu');
+    });
+
+    it('finds a stored id under the spelling a modern list holds', () => {
+        expect(listedTimeZone(modern, 'Asia/Calcutta')).toBe('Asia/Kolkata');
+        expect(listedTimeZone(modern, 'Europe/Kiev')).toBe('Europe/Kyiv');
+        expect(listedTimeZone(modern, 'Asia/Saigon')).toBe('Asia/Ho_Chi_Minh');
+        expect(listedTimeZone(modern, 'Etc/UTC')).toBe('UTC');
+    });
+
+    it('finds both ways on an engine that keeps the spelling it is given', () => {
+        keepsSpelling();
+        expect(listedTimeZone(legacy, 'Asia/Kolkata')).toBe('Asia/Calcutta');
+        expect(listedTimeZone(modern, 'Europe/Kiev')).toBe('Europe/Kyiv');
+        expect(sameTimeZone('Asia/Kolkata', 'Asia/Calcutta')).toBe(true);
+    });
+
+    it('takes the id as listed, and an id no one knows as none, never a throw', () => {
+        expect(listedTimeZone(legacy, 'Europe/Berlin')).toBe('Europe/Berlin');
+        expect(listedTimeZone(legacy, 'europe/berlin')).toBe('Europe/Berlin');
+        expect(listedTimeZone(legacy, 'Not/AZone')).toBeNull();
+        expect(listedTimeZone(legacy, '')).toBeNull();
+        expect(listedTimeZone(legacy, 'America/New_York')).toBeNull();
+    });
+
+    it('says two ids are one zone by their spelling, not by their offset', () => {
+        expect(sameTimeZone('Asia/Kolkata', 'Asia/Calcutta')).toBe(true);
+        expect(sameTimeZone('Europe/Kyiv', 'Europe/Kiev')).toBe(true);
+        expect(sameTimeZone('UTC', 'Etc/UTC')).toBe(true);
+        expect(sameTimeZone('Europe/Berlin', 'Europe/Vienna')).toBe(false);
+        expect(sameTimeZone('Not/AZone', 'Not/AZone')).toBe(true);
+        expect(sameTimeZone('Not/AZone', 'Europe/Berlin')).toBe(false);
+        expect(sameTimeZone(null, 'Europe/Berlin')).toBe(false);
+    });
+
+    it('marks the device row by the zone, whichever way the device spells it', () => {
+        const opts = timeZoneOptions({
+            zones: legacy,
+            locale: 'en',
+            at: jan,
+            device: 'Asia/Kolkata',
+        });
+        expect(opts[0]).toMatchObject({ id: 'Asia/Calcutta', region: 'device' });
+    });
+
+    it('finds a row by the other spelling of its city, and finds offset zero by "utc"', () => {
+        const opts = timeZoneOptions({ zones: legacy, locale: 'en', at: jan, device: null });
+        const calcutta = opts.find((o) => o.id === 'Asia/Calcutta')!;
+        expect(matchTimeZone(calcutta, 'kolkata')).toBe(true);
+        const [london] = timeZoneOptions({
+            zones: ['Europe/London'],
+            locale: 'en',
+            at: jan,
+            device: null,
+        });
+        expect(matchTimeZone(london!, 'utc')).toBe(true);
+        expect(matchTimeZone(london!, 'GMT')).toBe(true);
+        expect(matchTimeZone(calcutta, 'utc')).toBe(false);
+    });
+});
+
+describe('what the helpers refuse', () => {
+    it('reads an unreadable instant as now, and a refused language as none', () => {
+        const opts = () =>
+            timeZoneOptions({
+                zones: ['Europe/London', 'Europe/Lisbon', 'Europe/Dublin'],
+                locale: 'en_US',
+                at: new Date(Number.NaN),
+                device: null,
+            });
+        expect(opts).not.toThrow();
+        expect(opts()).toHaveLength(3);
+    });
+});
+
+describe('the cost of a list', () => {
+    function counting(): { count: () => number } {
+        let made = 0;
+        const Real = Intl.DateTimeFormat;
+        const Counting = function (this: unknown, ...args: ConstructorParameters<typeof Real>) {
+            made += 1;
+            return new Real(...args);
+        } as unknown as typeof Intl.DateTimeFormat;
+        vi.stubGlobal('Intl', Object.create(Intl, { DateTimeFormat: { value: Counting } }));
+        return { count: () => made };
+    }
+
+    it('builds a formatter once per zone and language, and a list once per language and hour', () => {
+        const zones = ['Pacific/Chatham', 'Pacific/Fiji', 'Atlantic/Azores'];
+        const at = new Date('2026-03-03T10:05:00Z');
+        const { count } = counting();
+        timeZoneOptions({ zones, locale: 'pt', at, device: null });
+        const first = count();
+        expect(first).toBeGreaterThan(0);
+        expect(first).toBeLessThanOrEqual(zones.length * 2);
+        timeZoneOptions({
+            zones,
+            locale: 'pt',
+            at: new Date('2026-03-03T10:40:00Z'),
+            device: null,
+        });
+        expect(count()).toBe(first);
+        zoneOffset('Pacific/Chatham', new Date('2026-03-03T10:50:00Z'));
+        expect(count()).toBe(first);
+        timeZoneOptions({ zones, locale: 'fr', at, device: null });
+        expect(count() - first).toBe(zones.length);
     });
 });

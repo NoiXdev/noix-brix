@@ -3205,9 +3205,9 @@
           {
             "name": "allTimeZones",
             "kind": "function",
-            "signature": "() => string[]",
+            "signature": "() => readonly string[]",
             "value": null,
-            "description": "Every zone id the runtime knows, from `Intl.supportedValuesOf('timeZone')`; `['UTC']` where the runtime has no such list. The list is the runtime's own, never a table kept here."
+            "description": "Every zone id the runtime knows, from `Intl.supportedValuesOf('timeZone')`, with `UTC` added where the runtime's list has no form of it (V8's has none); `['UTC']` where the runtime has no such list. The list is the runtime's own, never a table kept here, and is read once."
           },
           {
             "name": "deviceTimeZone",
@@ -3217,25 +3217,32 @@
             "description": "The zone the runtime runs in, or `null` where it says none (a server's, by its own rules)."
           },
           {
+            "name": "listedTimeZone",
+            "kind": "function",
+            "signature": "(zones: readonly string[], zone: string) => string | null",
+            "value": null,
+            "description": "The id under which `zones` holds `zone`: `zone` itself when it is there, else the spelling of the same zone the list holds (`'Asia/Calcutta'` for `'Asia/Kolkata'` in a list that spells it the old way), else `null`. An id `Intl` refuses and `''` are `null`; nothing throws."
+          },
+          {
             "name": "matchTimeZone",
             "kind": "function",
             "signature": "(option: TimeZoneOption, query: string) => boolean",
             "value": null,
-            "description": "Whether `query` finds `option`: its city, its id or its generic name contains the query (case ignored), or the query is an offset (`+2`, `+02`, `UTC+2`, `UTC+02:00`, `-5` with either minus) that the option's offset is. An offset without minutes matches every offset of that hour. An empty query finds every option."
+            "description": "Whether `query` finds `option`: its city, its id or its generic name contains the query (case ignored), and so does the other spelling of a zone engines spell two ways (`kolkata` finds `Asia/Calcutta`); or the query is an offset (`+2`, `+02`, `UTC+2`, `UTC+02:00`, `-5` with either minus) that the option's offset is, and a bare `utc` or `gmt` finds offset zero. An offset without minutes matches every offset of that hour. An empty query finds every option."
           },
           {
-            "name": "timeZoneLocale",
+            "name": "sameTimeZone",
             "kind": "function",
-            "signature": "(given?: string) => string",
+            "signature": "(a: string | null | undefined, b: string | null | undefined) => boolean",
             "value": null,
-            "description": "The language a time zone is named in: `given` when `Intl` accepts it, else the document's `lang`, else the runtime's own language."
+            "description": "Whether two zone ids name the same zone: the same id, or two spellings of one (`Asia/Kolkata` and `Asia/Calcutta`, `UTC` and `Etc/UTC`), by the runtime's canonical id and the pairs engines disagree on. Two zones with the same offset are not one zone (`Europe/Berlin`, `Europe/Vienna`). An id `Intl` refuses is only itself; `null` and `undefined` are no zone."
           },
           {
             "name": "timeZoneOptions",
             "kind": "function",
-            "signature": "(options: { zones: readonly string[]; locale: string; at: Date; device: string | null; }) => TimeZoneOption[]",
+            "signature": "(options: { zones: readonly string[]; locale: string; at: Date; device: string | null; }) => readonly TimeZoneOption[]",
             "value": null,
-            "description": "The options a time zone select offers: every id of `zones` that `Intl` accepts, once, with its city, region, generic name in `locale` and offset at `at`. The `device` zone heads the list in the region `'device'` and is not repeated under its own region. The rest are ordered by region (in `TimeZoneRegion`'s order, `other` last), then by offset, then by city."
+            "description": "The options a time zone select offers: every id of `zones` that `Intl` accepts, once per zone (a second spelling of a listed zone is left out), with its city, region, generic name in `locale` and offset at `at` (now, for an instant `Date` cannot read). The zone that is the `device` zone, under any spelling, heads the list in the region `'device'` and is not repeated under its own region. Then comes the device's own region, then the rest in the page's order (Europe, America, then the others alphabetically, `other` last); inside a region the rows are ordered by offset, then by city."
           },
           {
             "name": "zoneLabel",
@@ -3249,7 +3256,7 @@
             "kind": "function",
             "signature": "(zone: string, at: Date) => string",
             "value": null,
-            "description": "The zone's offset from UTC at `at`, written `'UTC+01:00'`, with a true minus sign (U+2212) west of Greenwich and `'UTC+00:00'` on it. It is read for that instant, so summer time is in it: the same zone reads differently in January and in July."
+            "description": "The zone's offset from UTC at `at`, written `'UTC+01:00'`, with a true minus sign (U+2212) west of Greenwich and `'UTC+00:00'` on it. It is read for that instant, so summer time is in it: the same zone reads differently in January and in July. An offset is read once per zone and hour, so an instant in the hour after a change that falls between whole hours reads the hour's first answer. Throws a `RangeError` for a zone `Intl` refuses and for an instant `Date` cannot read."
           },
           {
             "name": "zoneRegion",
