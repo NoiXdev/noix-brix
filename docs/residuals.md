@@ -3906,11 +3906,23 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   ends, nothing was picked up, nothing is said, the release clicks nothing, and the key's held
   repeats are hidden until its keyup, so a held Escape does not close a dialog around the list.
   Pinned in a real `Dialog` in both packages; not tried in a browser.
-- **The copy under the pointer is a picture, not a second render** (core's `dragCopyOf`): a clone
-  of the row's content taken once when the drag begins, with every id, name and id reference
-  taken off and the typed values and choices set from the source, so the slot is mounted once.
-  A canvas or a video in a row is copied empty, and a control's state that lives outside its DOM
-  (a combobox's open list) is drawn as its DOM was at the drag's start. Seen in jsdom only.
+- **The copy under the pointer is a picture, not a second render** (core's `dragCopyOf`): a copy
+  of the row's content built element by element once when the drag begins, not cloned, with
+  every id, name and id reference left off and the typed values and choices set from the source,
+  so the slot is mounted once. `data-slot` is kept, because the control-size and density rules
+  are keyed on it, so a slot value is in the document twice while the copy is drawn (the copy is
+  `inert` and `aria-hidden`; no suite counts slot values in the document, and the proof's witness
+  rule reads source files, not the DOM). Nothing in the copy loads or runs: every inline `on…`
+  handler is left off, a `script` is left out, an `iframe`, `object` or `embed` is an empty `div`
+  of its class and size, a `video` or `audio` keeps its poster and loses its `src`, `srcset`,
+  `autoplay`, `source` and `track`, and a custom element is a plain `div` of its class, size and
+  light-DOM text, so its constructor and `connectedCallback` do not run again. An `img` keeps its
+  `src` (a cached image is drawn again from the cache; one the source had not loaded yet loads).
+  Not carried: a canvas's picture, a shadow root, a custom element's own rendering, and a
+  control's state that lives outside its DOM (a combobox's open list), drawn as its DOM was at the
+  drag's start. `accesskey`, `popover`, `popovertarget` and `usemap` are kept, harmless on an
+  inert copy; an SVG's `url(#…)` and `href="#…"` still resolve to the row's own `<defs>`, which
+  stays in the document under the ghost. Seen in jsdom only.
 - **The pick-up line could be lost to the first move's line in the same tick** (review F10):
   with the rest above, the move is said 300 ms later and the pick-up line survives; parked as
   the review asked, since nothing was heard with a real screen reader.
@@ -3979,7 +3991,7 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   there**, as the keyboard's preview does: the source column counts one less, where the page
   draws "Waiting" at 3 with the ghost in it. Out of every column's reach they read as at rest.
 - **The copy is a picture of the card** (core's `dragCopyOf`), as in the sortable list: no second
-  render of the `card` slot, a canvas or a video in it copied empty.
+  render of the `card` slot, and nothing in it loads or runs; what it leaves out is listed there.
 - **A control inside a card keeps its own keys and presses**, and the card acts only on a key or
   press aimed at itself or its grip; how a card that holds a link should look and read still needs
   a mockup.
@@ -4022,8 +4034,9 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   gap against real rows (a row with a field message is taller, and the line is placed by the
   row's edge, not measured), and a right-to-left page.
 - **The copy is a picture of the row** (core's `dragCopyOf`), taken once when the drag begins: no
-  second render, every id, name and id reference stripped, typed values and choices carried. A
-  canvas or a video in a row is copied empty. It is placed inside the group, made `relative` for
+  second render, every id, name and id reference left off, `data-slot` kept (so a field in it takes
+  the touch size), typed values and choices carried, and nothing in it loads or runs, as the
+  sortable list's item lists. It is placed inside the group, made `relative` for
   the drag, on `bg-card`, which is not the ground of every field it is put on.
 - **`disabled` turned on during a carry or a drag cancels it**, said as a cancel, with no value
   change. A place under the pointer is said after a 300 ms rest, as in the sortable list.

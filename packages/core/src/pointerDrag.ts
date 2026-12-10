@@ -906,7 +906,7 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
 }
 
 /** The attributes a copy must not carry: a second one in the document would be a duplicate. */
-const COPY_STRIPPED = [
+const COPY_STRIPPED = new Set([
     'id',
     'name',
     'for',
@@ -915,7 +915,7 @@ const COPY_STRIPPED = [
     'headers',
     'autofocus',
     'tabindex',
-    'data-slot',
+    'is',
     'aria-labelledby',
     'aria-describedby',
     'aria-controls',
@@ -924,41 +924,91 @@ const COPY_STRIPPED = [
     'aria-errormessage',
     'aria-details',
     'aria-flowto',
-];
+]);
+
+/** Elements that would load a document or a plugin: drawn as an empty box of their size. */
+const COPY_BOXED = new Set(['iframe', 'object', 'embed']);
+/** Media that would load and play: kept for the poster, without anything that loads. */
+const COPY_MEDIA = new Set(['video', 'audio']);
+const COPY_MEDIA_STRIPPED = new Set(['src', 'srcset', 'autoplay']);
+
+/** A plain `div` standing for `source`: its class and its measured size, and what else is asked. */
+function copyBox(source: Element, text: string | null): HTMLElement {
+    const box = source.ownerDocument.createElement('div');
+    const className = source.getAttribute('class');
+    if (className !== null) box.setAttribute('class', className);
+    const { width, height } = source.getBoundingClientRect();
+    box.style.width = `${width}px`;
+    box.style.height = `${height}px`;
+    if (text !== null) box.textContent = text;
+    return box;
+}
+
+/** One element of a copy, built without cloning, so that nothing in it is constructed again. */
+function copyElement(source: Element): Element | null {
+    const document = source.ownerDocument;
+    const tag = source.localName;
+    if (tag === 'script') return null;
+    if (tag.includes('-')) return copyBox(source, source.textContent);
+    if (source.namespaceURI === 'http://www.w3.org/1999/xhtml' && COPY_BOXED.has(tag)) {
+        return copyBox(source, null);
+    }
+    const media = COPY_MEDIA.has(tag);
+    const copy = document.createElementNS(source.namespaceURI, source.localName);
+    for (const attribute of source.attributes) {
+        const name = attribute.name.toLowerCase();
+        if (COPY_STRIPPED.has(name) || name.startsWith('on')) continue;
+        if (media && COPY_MEDIA_STRIPPED.has(name)) continue;
+        copy.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
+    }
+    if (source instanceof HTMLImageElement && source.complete)
+        copy.setAttribute('loading', 'eager');
+    for (const child of source.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) {
+            copy.append(document.createTextNode(child.textContent ?? ''));
+        } else if (child instanceof Element) {
+            if (media && (child.localName === 'source' || child.localName === 'track')) continue;
+            const twin = copyElement(child);
+            if (twin !== null) copy.append(twin);
+        }
+    }
+    // What the person typed or chose, set from the source once the element's children are in.
+    if (source instanceof HTMLInputElement && copy instanceof HTMLInputElement) {
+        if (source.type !== 'file') copy.value = source.value;
+        copy.checked = source.checked;
+        copy.indeterminate = source.indeterminate;
+    } else if (source instanceof HTMLTextAreaElement && copy instanceof HTMLTextAreaElement) {
+        copy.value = source.value;
+    } else if (source instanceof HTMLSelectElement && copy instanceof HTMLSelectElement) {
+        [...source.options].forEach((option, at) => {
+            const other = copy.options[at];
+            if (other) other.selected = option.selected;
+        });
+    }
+    return copy;
+}
 
 /**
- * The picture of a dragged item a family draws under the pointer: a deep clone of `source`, so
- * that the caller's content is never rendered a second time (no second mount of a component in
- * it, no second fetch, no second registration with a form). Every `id`, `name`, `for`, `form`,
- * `data-slot`, `tabindex` and id reference (`aria-labelledby`, `aria-describedby`,
- * `aria-controls`, `aria-owns` and the like) is taken off it and off every element in it, so the
- * document holds no duplicate while it is drawn and no radio in it joins a group of the page; then
- * what the person typed or chose in its fields is set on the clone from the source. The clone is
- * `inert`, `aria-hidden` and takes no pointer. A canvas or a video is cloned as an empty element:
- * its picture is not copied. Make it once, when the drag begins, and size it to the source's rect.
+ * The picture of a dragged item a family draws under the pointer: a copy of `source` built
+ * element by element rather than cloned, so that the caller's content is never rendered a second
+ * time and nothing in the copy can load or run anything. Every `id`, `name`, `for`, `form`,
+ * `tabindex`, `autofocus` and id reference (`aria-labelledby`, `aria-describedby`,
+ * `aria-controls`, `aria-owns` and the like) is left off it and off every element in it, so the
+ * document holds no duplicate while it is drawn and no radio in it joins a group of the page;
+ * `data-slot` is kept, because styles are keyed on it. Every inline `on…` handler is left off. A
+ * `script` is left out. A custom element (a tag name with a hyphen) is drawn as a plain `div` with
+ * its class, its measured size and its light-DOM text, so its constructor and its
+ * `connectedCallback` do not run again; an `iframe`, an `object` or an `embed` is an empty `div`
+ * of its class and size. A `video` or an `audio` loses its `src`, `srcset` and `autoplay` and its
+ * `source` and `track` children, and keeps its poster. An `img` keeps its `src`, and is
+ * `loading="eager"` when the source had loaded it. What the person typed or chose in its fields
+ * is set on the copy from the source. The copy is `inert`, `aria-hidden` and takes no pointer. A
+ * canvas is copied as an empty element: its picture is not copied, and neither is a shadow root.
+ * Comments are left out. Make it once, when the drag begins, and size it to the source's rect.
  */
 export function dragCopyOf(source: Element): HTMLElement {
-    const copy = source.cloneNode(true) as HTMLElement;
-    for (const element of [copy, ...copy.querySelectorAll('*')]) {
-        for (const name of COPY_STRIPPED) element.removeAttribute(name);
-    }
-    const fields = 'input, textarea, select';
-    const from = [...source.querySelectorAll(fields)];
-    const to = [...copy.querySelectorAll(fields)];
-    from.forEach((field, index) => {
-        const twin = to[index];
-        if (field instanceof HTMLInputElement && twin instanceof HTMLInputElement) {
-            if (field.type !== 'file') twin.value = field.value;
-            twin.checked = field.checked;
-        } else if (field instanceof HTMLTextAreaElement && twin instanceof HTMLTextAreaElement) {
-            twin.value = field.value;
-        } else if (field instanceof HTMLSelectElement && twin instanceof HTMLSelectElement) {
-            [...field.options].forEach((option, at) => {
-                const other = twin.options[at];
-                if (other) other.selected = option.selected;
-            });
-        }
-    });
+    const built = copyElement(source);
+    const copy = built instanceof HTMLElement ? built : source.ownerDocument.createElement('div');
     copy.setAttribute('inert', '');
     copy.setAttribute('aria-hidden', 'true');
     copy.style.pointerEvents = 'none';
