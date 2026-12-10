@@ -88,7 +88,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's ink.",
+            "description": "Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's ink. The `tile` size's only: the `summary` size ignores it, with a development warning.",
             "kind": "prop",
             "source": "brix"
           },
@@ -278,7 +278,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's ink.",
+            "description": "Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's ink. The `tile` size's only: the `summary` size ignores it, with a development warning.",
             "kind": "prop",
             "source": "brix"
           },

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { StatSummary } from './StatSummary';
@@ -594,12 +595,40 @@ describe('StatTile valueTone', () => {
 
     // Fails if: the summary size, which sits on the page, takes an ink no entry measures there.
     it('leaves the summary size alone', () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
         const root = tile({
             size: 'summary',
             valueTone: true,
             state: { tone: 'danger', label: 'Act now' },
         });
         expect(value(root).className).toBe('text-base font-bold tabular-nums');
+        vi.restoreAllMocks();
+    });
+
+    // Fails if: a summary given `valueTone` drops it without a word, warns twice under
+    // StrictMode, or a tile warns.
+    it('warns once when the summary size is given valueTone', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        render(
+            <StrictMode>
+                <StatTile
+                    label="Open jobs"
+                    value={9}
+                    size="summary"
+                    valueTone
+                    state={{ tone: 'danger', label: 'Act now' }}
+                />
+            </StrictMode>,
+        );
+        expect(warn.mock.calls.map((call) => String(call[0]).split('\n')[0])).toEqual([
+            expect.stringContaining('`summary`'),
+        ]);
+        cleanup();
+        warn.mockClear();
+        tile({ valueTone: true, state: { tone: 'danger', label: 'Act now' } });
+        tile({ size: 'summary', state: { tone: 'danger', label: 'Act now' } });
+        expect(warn).not.toHaveBeenCalled();
+        vi.restoreAllMocks();
     });
 
     // Fails if: the root stops forwarding a consumer's ref.

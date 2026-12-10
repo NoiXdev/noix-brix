@@ -113,7 +113,10 @@ const props = withDefaults(
         trend?: StatTileTrend;
         /** A dotted badge at the end of the label line. */
         state?: StatTileState;
-        /** Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's ink. */
+        /**
+         * Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's
+         * ink. The `tile` size's only: the `summary` size ignores it, with a development warning.
+         */
         valueTone?: boolean;
         /** Draws the skeleton and sets `aria-busy`. */
         loading?: boolean;
@@ -186,6 +189,14 @@ function announce(): void {
         : '';
 }
 onMounted(announce);
+onMounted(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    if (props.size !== 'summary' || !props.valueTone) return;
+    console.warn(
+        'Warning: `StatTile` takes no `valueTone` at the `summary` size.\n\n' +
+            'The summary sits on the page, where no toned ink is measured. Leave `valueTone` out, or use the `tile` size.',
+    );
+});
 watch(() => [props.loading, props.label, labels.value.statTileLoading], announce, {
     flush: 'post',
 });
