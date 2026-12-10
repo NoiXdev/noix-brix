@@ -53,7 +53,8 @@ const posted = (value: number | null | undefined) => (holdable(value) ? String(v
  * never draws the message: hand it to a `FormField`'s `error`. While it refuses, the input
  * carries the message as its custom validity, so a native submit is blocked. `name` posts the
  * whole minutes through a hidden input (`90`, or the empty string), never the text; the visible
- * input carries no `name`.
+ * input carries no `name`, and a `form` attribute goes on both, so a field outside its form posts
+ * into it.
  *
  * Both lines reach assistive technology through one polite live region per field, there from the
  * first render: the rounding is said when a commit makes it, and the reading while typing is said
@@ -61,8 +62,8 @@ const posted = (value: number | null | undefined) => (holdable(value) ? String(v
  *
  * Only an edit writes: a blur or an Enter after the text was typed in reads it, while tabbing
  * through, or a blur of a read-only field, writes, rounds and refuses nothing. A new value from
- * the parent is shown at once while the text is not typed in; while it is, the typed text wins
- * and is read on blur. A value that is not a whole number of minutes from 0 (`90.5`, `-5`) is
+ * the parent is shown at once, even over typed text and with focus in the field: the typed text
+ * is dropped and a blur writes nothing; only an echo of the field's own last write keeps it. A value that is not a whole number of minutes from 0 (`90.5`, `-5`) is
  * drawn as an empty field with a development warning naming the prop; the field never throws
  * while it renders.
  *
@@ -103,6 +104,8 @@ export function DurationField({
     const [focused, setFocused] = useState(false);
     // Whether the text was typed in since it was last written; only then does a blur read it.
     const [dirty, setDirty] = useState(false);
+    // The value the field last wrote; its echo from the parent keeps typed text, nothing else does.
+    const [lastWritten, setLastWritten] = useState<number | null | undefined>(undefined);
     const [refusal, setRefusal] = useState<string | null>(null);
     const [rounded, setRounded] = useState<string | null>(null);
     // What the live region says: a rounding on commit, or the reading after a pause in typing.
@@ -111,8 +114,8 @@ export function DurationField({
     const hiddenRef = useRef<HTMLInputElement>(null);
     const pause = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-    // A new value from the parent shows while the text is not typed in, and clears a refusal:
-    // the field wrote nothing while it refused. State derived from a prop, set during render;
+    // A new value from the parent shows at once, over typed text too, and clears a refusal: the
+    // field wrote nothing since. Only an echo of the field's own last write keeps typed text. State derived from a prop, set during render;
     // the refusal's `null` is said in the effect below, never in render.
     const [seen, setSeen] = useState(current);
     const [cleared, setCleared] = useState(0);
@@ -123,7 +126,8 @@ export function DurationField({
             setDirty(false);
             setText(written(current));
             setCleared((count) => count + 1);
-        } else if (!dirty) {
+        } else if (!dirty || !Object.is(current, lastWritten)) {
+            setDirty(false);
             setText(written(current));
         }
     }
@@ -148,6 +152,10 @@ export function DurationField({
         boxRef.current?.querySelector('input')?.setCustomValidity('');
         latest.current?.(null);
     }, [cleared]);
+    // Typed text dropped for a parent's value takes its pending reading with it.
+    useEffect(() => {
+        if (!dirty) clearTimeout(pause.current);
+    }, [dirty]);
     useEffect(
         () => () => {
             clearTimeout(pause.current);
@@ -172,6 +180,7 @@ export function DurationField({
         if (current === next) return;
         // Written into the hidden input at once, so a submit in the same task posts it.
         if (hiddenRef.current) hiddenRef.current.value = posted(next);
+        setLastWritten(next);
         setCurrent(next);
     }
 
@@ -310,6 +319,7 @@ export function DurationField({
                     ref={hiddenRef}
                     type="hidden"
                     name={name}
+                    form={rest.form}
                     value={posted(current)}
                     disabled={disabled}
                 />

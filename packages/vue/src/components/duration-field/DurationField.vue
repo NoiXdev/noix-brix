@@ -38,7 +38,8 @@ defineOptions({ inheritAttrs: false });
  * never draws the message: hand it to a `FormField`'s `error`. While it refuses, the input
  * carries the message as its custom validity, so a native submit is blocked. `name` posts the
  * whole minutes through a hidden input (`90`, or the empty string), never the text; the visible
- * input carries no `name`.
+ * input carries no `name`, and a `form` attribute goes on both, so a field outside its form posts
+ * into it.
  *
  * Both lines reach assistive technology through one polite live region per field, there from the
  * first render: the rounding is said when a commit makes it, and the reading while typing is said
@@ -46,8 +47,8 @@ defineOptions({ inheritAttrs: false });
  *
  * Only an edit writes: a blur or an Enter after the text was typed in reads it, while tabbing
  * through, or a blur of a read-only field, writes, rounds and refuses nothing. A new value from
- * the parent is shown at once while the text is not typed in; while it is, the typed text wins
- * and is read on blur. A value that is not a whole number of minutes from 0 (`90.5`, `-5`) is
+ * the parent is shown at once, even over typed text and with focus in the field: the typed text
+ * is dropped and a blur writes nothing; only an echo of the field's own last write keeps it. A value that is not a whole number of minutes from 0 (`90.5`, `-5`) is
  * drawn as an empty field with a development warning naming the prop; the field never throws
  * while it renders.
  *
@@ -105,6 +106,8 @@ const text = ref(written(model.current.value));
 const focused = ref(false);
 /** Whether the text was typed in since it was last written; only then does a blur read it. */
 const dirty = ref(false);
+/** The value the field last wrote; its echo from the parent keeps typed text, nothing else does. */
+let lastWritten: number | null | undefined;
 const refusal = ref<string | null>(null);
 const rounded = ref<string | null>(null);
 /** What the live region says: a rounding on commit, or the reading after a pause in typing. */
@@ -128,9 +131,11 @@ watchEffect(() => {
 watch(
     () => model.current.value,
     (value) => {
-        // A new value from the parent clears a refusal: the field wrote nothing while it refused.
-        if (refusal.value) {
+        // A new value from the parent wins over typed text and clears a refusal: the field wrote
+        // nothing since. Only an echo of the field's own last write keeps the typed text.
+        if (refusal.value || (dirty.value && value !== lastWritten)) {
             dirty.value = false;
+            clearTimeout(pause);
             refuse(null);
         } else if (dirty.value) {
             return;
@@ -203,6 +208,7 @@ function commit(): void {
 
 function setValue(value: number | null): void {
     if (model.current.value === value) return;
+    lastWritten = value;
     model.set(value);
     post(value);
     emit('update:modelValue', value);
@@ -312,6 +318,7 @@ const inputAttrs = computed(() => {
             ref="hiddenEl"
             type="hidden"
             :name="attrs.name as string"
+            :form="attrs.form as string"
             :value="posted(model.current.value)"
             :disabled="props.disabled || inputAttrs.disabled ? true : undefined"
         />

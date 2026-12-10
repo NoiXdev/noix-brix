@@ -333,13 +333,50 @@ describe('DurationField', () => {
         expect(heard.values).toEqual([]);
     });
 
-    it('keeps typed text over a new value from the parent until blur, and writes it', () => {
+    it('drops typed text for a reset from the parent, with focus in it, and writes nothing', () => {
+        vi.useFakeTimers();
+        try {
+            const { view, input, heard, rerender } = mountField({ value: 30 });
+            type(input, '1,5');
+            rerender({ value: 75 });
+            expect(input.value).toBe('1:15');
+            act(() => {
+                vi.advanceTimersByTime(800);
+            });
+            expect(view.container.querySelector('[role="status"]')!.textContent).toBe('');
+            blur(input);
+            expect(heard.values).toEqual([]);
+            expect(input.value).toBe('1:15');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('keeps typed text over an echo of its own last write', () => {
         const { input, heard, rerender } = mountField({ value: 30 });
         type(input, '2');
-        rerender({ value: 75 });
-        expect(input.value).toBe('2');
         blur(input);
         expect(heard.values).toEqual([120]);
+        type(input, '3');
+        rerender({ value: 120 });
+        expect(input.value).toBe('3');
+        blur(input);
+        expect(heard.values).toEqual([120, 180]);
+    });
+
+    it('posts through a form named by the form attribute', () => {
+        const view = render(
+            <>
+                <form id="elsewhere" />
+                <DurationField value={45} name="outside" form="elsewhere" />
+            </>,
+        );
+        const form = view.container.querySelector('form')!;
+        const hidden = view.container.querySelector<HTMLInputElement>('input[type="hidden"]')!;
+        const input = view.container.querySelector<HTMLInputElement>('input:not([type="hidden"])')!;
+        expect(hidden.form).toBe(form);
+        expect(input.form).toBe(form);
+        expect(new FormData(form).get('outside')).toBe('45');
     });
 
     it('clears a refusal when the parent gives a new value, and on unmount', () => {

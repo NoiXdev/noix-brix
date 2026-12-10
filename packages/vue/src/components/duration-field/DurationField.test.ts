@@ -282,13 +282,37 @@ describe('DurationField', () => {
         expect(heard.values).toEqual([]);
     });
 
-    it('keeps typed text over a new value from the parent until blur, and writes it', async () => {
+    it('drops typed text for a reset from the parent, with focus in it, and writes nothing', async () => {
         const { wrapper, input, heard } = await mountField({ modelValue: 30 });
         await type(input, '2');
         await wrapper.setProps({ modelValue: 75 });
-        expect(input.element.value).toBe('2');
+        expect(input.element.value).toBe('1:15');
+        await blur(input);
+        expect(heard.values).toEqual([]);
+        expect(input.element.value).toBe('1:15');
+    });
+
+    it('keeps typed text over an echo of its own last write', async () => {
+        const { wrapper, input, heard } = await mountField({ modelValue: 30 });
+        await type(input, '2');
         await blur(input);
         expect(heard.values).toEqual([120]);
+        await type(input, '3');
+        await wrapper.setProps({ modelValue: 120 });
+        expect(input.element.value).toBe('3');
+        await blur(input);
+        expect(heard.values).toEqual([120, 180]);
+    });
+
+    it('posts through a form named by the form attribute', async () => {
+        const form = document.createElement('form');
+        form.id = 'elsewhere';
+        document.body.append(form);
+        const { input } = await mountField({ modelValue: 45, name: 'outside', form: 'elsewhere' });
+        const hidden = document.querySelector<HTMLInputElement>('input[type="hidden"]')!;
+        expect(hidden.form).toBe(form);
+        expect(input.element.form).toBe(form);
+        expect(new FormData(form).get('outside')).toBe('45');
     });
 
     it('clears a refusal when the parent gives a new value, and on unmount', async () => {
