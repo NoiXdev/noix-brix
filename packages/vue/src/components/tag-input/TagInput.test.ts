@@ -565,5 +565,85 @@ describe('TagInput', () => {
             await wait(20);
             expect(open.value).toBe(false);
         });
+
+        it('closes the panel when ArrowLeft leaves the input for a chip', async () => {
+            const { wrapper, input } = render({ modelValue: ['warranty'], suggestions });
+            const el = input().element;
+            await press(el, 'ArrowDown');
+            expect(el.getAttribute('aria-expanded')).toBe('true');
+            await press(el, 'ArrowLeft');
+            expect(document.activeElement).toBe(removeButtons(wrapper)[0]!.element);
+            expect(el.getAttribute('aria-expanded')).toBe('false');
+        });
+
+        it('closes the panel from a chip on one Escape inside a Dialog, and the dialog next', async () => {
+            const open = ref(true);
+            const Host = defineComponent({
+                setup() {
+                    const value = ref<string[]>(['warranty']);
+                    return () =>
+                        h(
+                            Dialog,
+                            {
+                                open: open.value,
+                                title: 'Job',
+                                'onUpdate:open': (next: boolean) => (open.value = next),
+                            },
+                            () =>
+                                h(TagInput, {
+                                    modelValue: value.value,
+                                    suggestions,
+                                    'onUpdate:modelValue': (next: string[]) => (value.value = next),
+                                }),
+                        );
+                },
+            });
+            mounted.push(mount(Host, { attachTo: document.body }));
+            await wait(20);
+            const el = document.querySelector<HTMLInputElement>('[data-slot="tag-input-input"]')!;
+            await press(el, 'ArrowDown');
+            expect(el.getAttribute('aria-expanded')).toBe('true');
+            const chip = document.querySelector<HTMLButtonElement>(
+                '[data-slot="tag-input-chips"] li button',
+            )!;
+            chip.focus();
+            await press(chip, 'Escape');
+            await wait(20);
+            expect(el.getAttribute('aria-expanded')).toBe('false');
+            expect(open.value).toBe(true);
+            await press(chip, 'Escape');
+            await wait(20);
+            expect(open.value).toBe(false);
+        });
+
+        it('cancels the repeats of the Enter that adds the last allowed tag, so it never submits', async () => {
+            let submitted = 0;
+            const Host = defineComponent({
+                setup() {
+                    const value = ref<string[]>(['warranty']);
+                    // The browser's implicit submission: an Enter nobody cancelled submits.
+                    const onKeydown = (event: KeyboardEvent) => {
+                        if (event.key === 'Enter' && !event.defaultPrevented) submitted++;
+                    };
+                    return () =>
+                        h('form', { onSubmit: (e: Event) => e.preventDefault(), onKeydown }, [
+                            h(TagInput, {
+                                modelValue: value.value,
+                                max: 2,
+                                'onUpdate:modelValue': (next: string[]) => (value.value = next),
+                            }),
+                        ]);
+                },
+            });
+            const wrapper = mount(Host, { attachTo: document.body });
+            mounted.push(wrapper);
+            await type(wrapper, 'brakes');
+            const el = wrapper.get<HTMLInputElement>('[data-slot="tag-input-input"]').element;
+            expect((await press(el, 'Enter')).defaultPrevented).toBe(true);
+            expect(wrapper.findAll('[data-slot="tag-input-chips"] li')).toHaveLength(2);
+            expect((await press(el, 'Enter', { repeat: true })).defaultPrevented).toBe(true);
+            expect((await press(el, 'Enter', { repeat: true })).defaultPrevented).toBe(true);
+            expect(submitted).toBe(0);
+        });
     });
 });

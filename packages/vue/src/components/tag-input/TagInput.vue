@@ -82,7 +82,8 @@ import {
  * The chips, their keyboard, `disabled`, `readonly` and the `FormField` wiring are the multi
  * select's: every attribute lands on the input, `aria-invalid` on the box too, `class` on the
  * root; Tab reaches each chip's remove button, then the input; ArrowLeft at the start of an empty
- * input goes to the last remove button, and ArrowLeft and ArrowRight move between the buttons.
+ * input closes the panel and goes to the last remove button, and ArrowLeft and ArrowRight move
+ * between the buttons. Escape on a chip while the panel is open closes the panel.
  * Additions, removals, duplicates and pastes are announced in a polite live region in the root.
  */
 const props = withDefaults(
@@ -533,13 +534,15 @@ function onInputKeydown(event: Event): void {
         case 'Enter': {
             // Read only, disabled or full nothing can be added, and an empty Enter adds nothing:
             // that Enter, and one with Ctrl or Meta, is the form's, so the form submits.
-            if (isChord(key) || shut.value) return;
-            const picking = panelOpen.value && activeIndex.value >= 0;
+            if (isChord(key)) return;
             if (key.repeat) {
-                // A held Enter adds once.
+                // A held Enter adds once, and its repeats never submit: not even the repeats of
+                // the Enter that added the last tag `max` allows and left the field full.
                 key.preventDefault();
                 return;
             }
+            if (shut.value) return;
+            const picking = panelOpen.value && activeIndex.value >= 0;
             if (!picking && term.value.trim() === '') return;
             key.preventDefault();
             if (picking) {
@@ -587,6 +590,8 @@ function onInputKeydown(event: Event): void {
             const button = boxButtons().at(-1);
             if (button === undefined) return;
             key.preventDefault();
+            // Focus leaves the combobox, so its panel closes, as in `MultiSelect`.
+            if (open.value) closeMenu();
             button.focus();
             break;
         }
@@ -635,6 +640,13 @@ function onBlur(): void {
 function onBoxKeydown(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
     if (target.tagName !== 'BUTTON') return;
+    if (event.key === 'Escape' && panelOpen.value) {
+        // A press on a chip can leave the panel open; Escape there closes it, and only it.
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu();
+        return;
+    }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     const buttons = boxButtons();
     const at = buttons.indexOf(target as HTMLButtonElement);

@@ -627,5 +627,85 @@ describe('TagInput', () => {
             await wait(20);
             expect(asked).toEqual([false]);
         });
+
+        it('closes the panel when ArrowLeft leaves the input for a chip', () => {
+            const { input, removeButtons } = render({ value: ['warranty'], suggestions });
+            press(input(), 'ArrowDown');
+            expect(input().getAttribute('aria-expanded')).toBe('true');
+            press(input(), 'ArrowLeft');
+            expect(document.activeElement).toBe(removeButtons()[0]);
+            expect(input().getAttribute('aria-expanded')).toBe('false');
+        });
+
+        it('closes the panel from a chip on one Escape inside a Dialog, and the dialog next', async () => {
+            const asked: boolean[] = [];
+            function InDialog() {
+                const [open, setOpen] = useState(true);
+                const [value, setValue] = useState<string[]>(['warranty']);
+                return (
+                    <Dialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            asked.push(next);
+                            setOpen(next);
+                        }}
+                        title="Job"
+                    >
+                        <TagInput
+                            value={value}
+                            onValueChange={setValue}
+                            suggestions={suggestions}
+                        />
+                    </Dialog>
+                );
+            }
+            mount(<InDialog />);
+            await wait(20);
+            const field = document.querySelector<HTMLInputElement>(
+                '[data-slot="tag-input-input"]',
+            )!;
+            press(field, 'ArrowDown');
+            await wait(20);
+            expect(field.getAttribute('aria-expanded')).toBe('true');
+            const chip = document.querySelector<HTMLButtonElement>(
+                '[data-slot="tag-input-chips"] li button',
+            )!;
+            act(() => chip.focus());
+            press(chip, 'Escape');
+            await wait(20);
+            expect(field.getAttribute('aria-expanded')).toBe('false');
+            expect(asked).toEqual([]);
+            press(chip, 'Escape');
+            await wait(20);
+            expect(asked).toEqual([false]);
+        });
+
+        it('cancels the repeats of the Enter that adds the last allowed tag, so it never submits', () => {
+            let submitted = 0;
+            function InForm() {
+                const [value, setValue] = useState<string[]>(['warranty']);
+                return (
+                    <form
+                        onSubmit={(event) => event.preventDefault()}
+                        // The browser's implicit submission: an Enter nobody cancelled submits.
+                        onKeyDown={(event) => {
+                            if (event.key === 'Enter' && !event.defaultPrevented) submitted++;
+                        }}
+                    >
+                        <TagInput value={value} onValueChange={setValue} max={2} />
+                    </form>
+                );
+            }
+            const { container } = mount(<InForm />);
+            const field = container.querySelector<HTMLInputElement>(
+                '[data-slot="tag-input-input"]',
+            )!;
+            fireEvent.change(field, { target: { value: 'brakes' } });
+            expect(press(field, 'Enter').defaultPrevented).toBe(true);
+            expect(container.querySelectorAll('[data-slot="tag-input-chips"] li')).toHaveLength(2);
+            expect(press(field, 'Enter', { repeat: true }).defaultPrevented).toBe(true);
+            expect(press(field, 'Enter', { repeat: true }).defaultPrevented).toBe(true);
+            expect(submitted).toBe(0);
+        });
     });
 });

@@ -167,7 +167,8 @@ function hasParts(option: SearchSelectOption): boolean {
  * The chips, their keyboard, `disabled`, `readonly` and the `FormField` wiring are the multi
  * select's: every DOM prop lands on the input, `aria-invalid` on the box too, `className` on the
  * root; Tab reaches each chip's remove button, then the input; ArrowLeft at the start of an empty
- * input goes to the last remove button, and ArrowLeft and ArrowRight move between the buttons.
+ * input closes the panel and goes to the last remove button, and ArrowLeft and ArrowRight move
+ * between the buttons. Escape on a chip while the panel is open closes the panel.
  * Additions, removals, duplicates and pastes are announced in a polite live region in the root.
  */
 export function TagInput({
@@ -554,13 +555,15 @@ export function TagInput({
             case 'Enter': {
                 // Read only, disabled or full nothing can be added, and an empty Enter adds
                 // nothing: that Enter, and one with Ctrl or Meta, is the form's, which submits.
-                if (isChord(event) || shut) return;
-                const picking = panelOpen && active >= 0;
+                if (isChord(event)) return;
                 if (event.repeat) {
-                    // A held Enter adds once.
+                    // A held Enter adds once, and its repeats never submit: not even the repeats
+                    // of the Enter that added the last tag `max` allows and left the field full.
                     event.preventDefault();
                     return;
                 }
+                if (shut) return;
+                const picking = panelOpen && active >= 0;
                 if (!picking && term.trim() === '') return;
                 event.preventDefault();
                 if (picking) {
@@ -607,6 +610,8 @@ export function TagInput({
                 const button = boxButtons().at(-1);
                 if (button === undefined) return;
                 event.preventDefault();
+                // Focus leaves the combobox, so its panel closes, as in `MultiSelect`.
+                if (open) closeMenu();
                 button.focus();
                 break;
             }
