@@ -201,7 +201,7 @@
             "name": "multiple",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "false",
             "description": "Lets the picker/drop deliver several files — `onSelect` still fires once per file.",
             "kind": "prop",
             "source": "brix"
@@ -210,7 +210,7 @@
             "name": "loading",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "false",
             "description": "An upload is running: the dropzone takes no new files.",
             "kind": "prop",
             "source": "brix"
@@ -219,7 +219,7 @@
             "name": "uploading",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "false",
             "description": "The file is being uploaded: the dropzone takes no new files, is busy, and its headline and a status region say so.",
             "kind": "prop",
             "source": "brix"
@@ -237,7 +237,7 @@
             "name": "disabled",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "false",
             "description": "Greys the dropzone out; it takes no files.",
             "kind": "prop",
             "source": "brix"

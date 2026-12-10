@@ -424,6 +424,32 @@ describe('componentApi, over the fixture tree', () => {
         assert.deepEqual(reactBell.slots, []);
     });
 
+    it('reads a React default from a destructuring in the body, of the props or a call on them', () => {
+        const root = fixtureCopy();
+        const file = join(root, 'packages/react/src/components/bell-toggle/BellToggle.tsx');
+        writeFileSync(
+            file,
+            readFileSync(file, 'utf8')
+                .replace(
+                    'export function BellToggle({\n    value = false,',
+                    'const pick = (props: BellToggleProps, _bench: number) => props;\n\n' +
+                        'export function BellToggle(props: BellToggleProps) {\n' +
+                        "    const { tone: metal = 'steel' } = props;\n" +
+                        '    const {\n    value = false,',
+                )
+                .replace(
+                    '}: BellToggleProps) {\n',
+                    "} = pick(props, 1);\n    void metal;\n    const { label: unread = 'x' } = pick(rest as BellToggleProps, 0);\n",
+                ),
+        );
+        const moved = componentApi(root)['bell-toggle'].react.components[0];
+        assert.equal(prop(moved, 'value').default, 'false');
+        // The first destructuring that declares a default wins.
+        assert.equal(prop(moved, 'tone').default, "'steel'");
+        // A call handed another value is not read.
+        assert.equal(prop(moved, 'label').default, null);
+    });
+
     it('gives a React component with no parameter an empty prop list', () => {
         assert.deepEqual(api['part-list'].react.components[0].props, []);
     });

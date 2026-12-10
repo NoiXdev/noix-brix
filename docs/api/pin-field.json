@@ -209,7 +209,7 @@
             "name": "length",
             "type": "number",
             "required": false,
-            "default": null,
+            "default": "6",
             "description": "The number of boxes, 6 by default; 4 for a four-digit PIN.",
             "kind": "prop",
             "source": "brix"
@@ -218,7 +218,7 @@
             "name": "interactive",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "true",
             "description": "Boxes you type into (`true`), or boxes that only reflect the value (`false`).",
             "kind": "prop",
             "source": "brix"
@@ -227,7 +227,7 @@
             "name": "masked",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "true",
             "description": "Draw a bullet for a digit, and use a password input for the typed ones.",
             "kind": "prop",
             "source": "brix"
@@ -236,7 +236,7 @@
             "name": "autofocus",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "false",
             "description": "Focus the first empty box on mount (interactive only).",
             "kind": "prop",
             "source": "brix"
@@ -245,7 +245,7 @@
             "name": "disabled",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "false",
             "description": "Greys the boxes out and takes them out of the tab order.",
             "kind": "prop",
             "source": "brix"
@@ -272,7 +272,7 @@
             "name": "autoComplete",
             "type": "string",
             "required": false,
-            "default": null,
+            "default": "'off'",
             "description": "The `autocomplete` of the first box (or of the one input with `variant=\"single\"`); the other boxes keep `off`. `'off'` by default. Any other value lets a whole filled code in.",
             "kind": "prop",
             "source": "brix"
@@ -281,7 +281,7 @@
             "name": "variant",
             "type": "'boxes' | 'single'",
             "required": false,
-            "default": null,
+            "default": "'boxes'",
             "description": "`'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes, which a password manager can see as one field). Ignored when not interactive.",
             "kind": "prop",
             "source": "brix"
@@ -290,7 +290,7 @@
             "name": "confirm",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "false",
             "description": "Ask for the code a second time, in a second row under the first (interactive only). `onComplete` then fires only when both rows hold the same code. Off by default.",
             "kind": "prop",
             "source": "brix"

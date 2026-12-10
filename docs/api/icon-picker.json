@@ -213,7 +213,7 @@
             "name": "required",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "false",
             "description": "Marks the field as required.",
             "kind": "prop",
             "source": "brix"
@@ -222,7 +222,7 @@
             "name": "disabled",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "false",
             "description": "Greys the field out; the panel does not open.",
             "kind": "prop",
             "source": "brix"
@@ -294,7 +294,7 @@
             "name": "foldDigraphs",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "FOLD_DIGRAPHS_BY_DEFAULT",
             "description": "Also matches a term and a key with `ä`, `ö` and `ü` written `ae`, `oe` and `ue`, so `baeume` finds `bäume` and the other way round. It only adds matches. `false` by default.",
             "kind": "prop",
             "source": "brix"

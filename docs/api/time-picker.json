@@ -203,7 +203,7 @@
             "name": "minuteStep",
             "type": "number",
             "required": false,
-            "default": null,
+            "default": "15",
             "description": "The raster of the minute column.",
             "kind": "prop",
             "source": "brix"
@@ -221,7 +221,7 @@
             "name": "footer",
             "type": "boolean",
             "required": false,
-            "default": null,
+            "default": "false",
             "description": "Draws Clear and Done under the columns. Clear is left out on a required field.",
             "kind": "prop",
             "source": "brix"

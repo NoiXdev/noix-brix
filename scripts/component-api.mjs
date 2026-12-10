@@ -43,7 +43,8 @@ import { withoutComments } from './source-comments.mjs';
 //     listed when one of its declarations is outside `node_modules/@types/react` and the
 //     TypeScript library, so an inherited DOM attribute never is; a library's own prop (a
 //     part's option) is. Its type is the declared source text, its default the destructuring
-//     default of the component's parameter. `kind` is `callback` for an `on…` function,
+//     default of the component's parameter, or, for a parameter taken whole, of a top-level
+//     destructuring in the body from it or from a call handed it. `kind` is `callback` for an `on…` function,
 //     `render` for a `ReactNode` or a function returning one, else `prop`.
 //
 // `source` names where a prop is declared: `brix`, or the engine package (`reka-ui`,
@@ -1430,13 +1431,31 @@ function reactComponent(checker, fn, name, importPath) {
     const exposed = [];
     if (param !== undefined) {
         const defaults = new Map();
-        if (ts.isObjectBindingPattern(param.name)) {
-            for (const element of param.name.elements) {
-                if (element.initializer && !element.dotDotDotToken) {
-                    defaults.set(
-                        (element.propertyName ?? element.name).getText(),
-                        element.initializer.getText(),
-                    );
+        const readDefaults = (pattern) => {
+            for (const element of pattern.elements) {
+                const key = (element.propertyName ?? element.name).getText();
+                if (element.initializer && !element.dotDotDotToken && !defaults.has(key)) {
+                    defaults.set(key, element.initializer.getText());
+                }
+            }
+        };
+        if (ts.isObjectBindingPattern(param.name)) readDefaults(param.name);
+        // A component that takes `props` whole and destructures it in its body, from `props`
+        // itself or from a call handed `props` (`withoutFieldWiring(props, field)`), declares its
+        // defaults there. Only the body's own top-level statements are read.
+        if (ts.isIdentifier(param.name) && fn.body && ts.isBlock(fn.body)) {
+            const own = param.name.text;
+            const isOwn = (node) => ts.isIdentifier(node) && node.text === own;
+            for (const statement of fn.body.statements) {
+                if (!ts.isVariableStatement(statement)) continue;
+                for (const declaration of statement.declarationList.declarations) {
+                    const init = declaration.initializer;
+                    if (!ts.isObjectBindingPattern(declaration.name) || init === undefined) {
+                        continue;
+                    }
+                    if (isOwn(init) || (ts.isCallExpression(init) && init.arguments.some(isOwn))) {
+                        readDefaults(declaration.name);
+                    }
                 }
             }
         }
