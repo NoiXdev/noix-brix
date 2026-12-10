@@ -60,6 +60,14 @@ describe('the row actions page', () => {
         expect(panels()).toBe(0);
     });
 
+    it('draws a kebab that its tooltip names', () => {
+        const { container } = render(<RowActionsView />);
+        const kebab = container.querySelector('[data-testid="kebab-tooltip"]')!;
+        expect(kebab.hasAttribute('aria-label')).toBe(false);
+        const id = kebab.getAttribute('aria-labelledby')!;
+        expect(document.getElementById(id)?.textContent).toBe('Actions for W-1045');
+    });
+
     // Reddened by dropping a state: a surface silently unmeasured is the defect the walk exists
     // to prevent.
     it('declares the five surfaces the contrast walk is to measure', async () => {

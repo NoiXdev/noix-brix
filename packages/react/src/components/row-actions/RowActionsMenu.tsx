@@ -23,6 +23,7 @@ import { routesInApp, type LinkNavigate } from '../../lib/linkPress';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { nodeOr } from '../../lib/slotContent';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
+import { Tooltip } from '../tooltip';
 import { isLinkAction, type RowMenuAction } from './rowAction';
 
 /** A point of the window, where a right-click happened. */
@@ -57,6 +58,11 @@ export type RowActionsMenuProps = {
      * composes it so, with `returnFocus` always given.
      */
     kebab?: boolean;
+    /**
+     * Shows the kebab's name in a tooltip on hover and on keyboard focus. The tooltip names the
+     * kebab (`Tooltip as="label"`) in place of its `aria-label`, so the name is read once.
+     */
+    kebabTooltip?: boolean;
 };
 
 /**
@@ -159,6 +165,7 @@ export function RowActionsMenu({
     onNavigate,
     kebabIcon,
     kebab = true,
+    kebabTooltip = false,
 }: RowActionsMenuProps) {
     const labels = useUiLabels();
     const cursorOpen = open && point !== null;
@@ -453,21 +460,30 @@ export function RowActionsMenu({
         pointerEvents: 'none',
     };
 
+    // The kebab: under its tooltip with `kebabTooltip`, which then names it in place of the label.
+    const kebabButton = (
+        <MenuTrigger asChild>
+            <button
+                ref={kebabRef}
+                type="button"
+                data-testid={kebabTestid}
+                aria-label={kebabTooltip ? undefined : label}
+                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            >
+                {nodeOr(kebabIcon, '⋮')}
+            </button>
+        </MenuTrigger>
+    );
+
     return (
         <>
             {kebab && (
                 <MenuRoot open={open && point === null} onOpenChange={onKebabOpenChange}>
-                    <MenuTrigger asChild>
-                        <button
-                            ref={kebabRef}
-                            type="button"
-                            data-testid={kebabTestid}
-                            aria-label={label}
-                            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                        >
-                            {nodeOr(kebabIcon, '⋮')}
-                        </button>
-                    </MenuTrigger>
+                    {kebabTooltip ? (
+                        <Tooltip as="label" trigger={kebabButton} content={label} />
+                    ) : (
+                        kebabButton
+                    )}
                     <RowActionsPanel
                         align="end"
                         onOpenAutoFocus={focusFirstAction}

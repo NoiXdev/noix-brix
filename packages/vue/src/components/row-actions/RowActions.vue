@@ -76,7 +76,9 @@ defineOptions({ inheritAttrs: false });
  * The kebab's glyph is the character the source drew. The package has no glyph of its own for
  * it and a character is faithful, but the site is a named slot, `kebab-icon`, so a consumer
  * can replace it. Its accessible name is `menuLabel`, falling back to the contract's
- * `moreActions`.
+ * `moreActions`. `kebab-tooltip` shows that name in a tooltip on hover and on keyboard focus;
+ * the tooltip then names the kebab (`Tooltip as="label"`) in place of its `aria-label`, so the
+ * name is read once. Without it the row is drawn as it was.
  *
  * The row itself carries `data-slot="row-actions"` and the kebab is its direct child button,
  * which are the hooks `density.css` reaches for inside a table cell.
@@ -100,8 +102,10 @@ const props = withDefaults(
         kebabTestid?: string;
         /** Accessible name of the kebab, which has no text of its own. Defaults to the contract's `moreActions`. */
         menuLabel?: string;
+        /** Shows the kebab's name in a tooltip on hover and on keyboard focus, as its name. */
+        kebabTooltip?: boolean;
     }>(),
-    { kebabTestid: 'kebab', menuLabel: undefined },
+    { kebabTestid: 'kebab', menuLabel: undefined, kebabTooltip: false },
 );
 
 defineSlots<{
@@ -158,6 +162,7 @@ onBeforeUnmount(() => unregister?.());
             :actions="props.actions"
             :kebab-testid="props.kebabTestid"
             :menu-label="props.menuLabel"
+            :kebab-tooltip="props.kebabTooltip"
         >
             <template v-if="$slots['kebab-icon']" #kebab-icon><slot name="kebab-icon" /></template>
         </RowActionsMenu>

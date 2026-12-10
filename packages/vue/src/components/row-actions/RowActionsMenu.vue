@@ -11,6 +11,7 @@ import { useUiLabels } from '../../labels';
 import { computed, h, onBeforeUnmount, ref, useId, watch, type FunctionalComponent } from 'vue';
 import { useAnchorDoor, type LinkDoor } from '../../lib/routerLink';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
+import { Tooltip } from '../tooltip';
 import { isLinkAction, type RowMenuAction } from './rowActions';
 
 // It draws no element of its own: the kebab and the portalled panel are its whole output.
@@ -73,8 +74,19 @@ const props = withDefaults(
          * `menuLabel` itself; `ContextMenu` composes it so, with `returnFocus` always given.
          */
         kebab?: boolean;
+        /**
+         * Shows the kebab's name in a tooltip on hover and on keyboard focus. The tooltip names the
+         * kebab (`Tooltip as="label"`) in place of its `aria-label`, so the name is read once.
+         */
+        kebabTooltip?: boolean;
     }>(),
-    { kebabTestid: 'kebab', menuLabel: undefined, returnFocus: undefined, kebab: true },
+    {
+        kebabTestid: 'kebab',
+        menuLabel: undefined,
+        returnFocus: undefined,
+        kebab: true,
+        kebabTooltip: false,
+    },
 );
 
 /** Whether the menu is open. */
@@ -317,21 +329,38 @@ ActionLabel.props = ['action'];
 function hintId(index: number): string {
     return `${uid}-hint-${index}`;
 }
+
+/** The kebab's name, the contract's word unless the caller gives one. */
+const kebabName = computed(() => props.menuLabel ?? labels.value.moreActions);
+
+/**
+ * What the kebab is wrapped in: its tooltip with `kebab-tooltip`, which then names it, and
+ * nothing otherwise, so a kebab without one draws exactly what it drew.
+ */
+const KebabTip: FunctionalComponent = (_own, { slots }) =>
+    h(
+        Tooltip,
+        { as: 'label' },
+        { trigger: () => slots.default?.(), content: () => kebabName.value },
+    );
+const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
 </script>
 
 <template>
     <MenuRoot :open="open" @update:open="onUpdateOpen">
-        <MenuTrigger v-if="props.kebab" as-child>
-            <button
-                ref="kebabEl"
-                type="button"
-                :data-testid="props.kebabTestid"
-                :aria-label="props.menuLabel ?? labels.moreActions"
-                class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-            >
-                <slot name="kebab-icon">⋮</slot>
-            </button>
-        </MenuTrigger>
+        <component :is="props.kebabTooltip ? KebabTip : Bare" v-if="props.kebab">
+            <MenuTrigger as-child>
+                <button
+                    ref="kebabEl"
+                    type="button"
+                    :data-testid="props.kebabTestid"
+                    :aria-label="props.kebabTooltip ? undefined : kebabName"
+                    class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                >
+                    <slot name="kebab-icon">⋮</slot>
+                </button>
+            </MenuTrigger>
+        </component>
         <MenuContent
             :reference="reference"
             :align="reference === undefined ? 'end' : 'start'"

@@ -46,6 +46,15 @@
             "description": "Accessible name of the kebab, which has no text of its own. Defaults to the contract's `moreActions`.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "kebabTooltip",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the kebab's name in a tooltip on hover and on keyboard focus, as its name.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -104,6 +113,15 @@
             "required": false,
             "default": null,
             "description": "Accessible name of the kebab, which has no text of its own. Defaults to the contract's `moreActions`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "kebabTooltip",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the kebab's name in a tooltip on hover and on keyboard focus, as its name.",
             "kind": "prop",
             "source": "brix"
           },

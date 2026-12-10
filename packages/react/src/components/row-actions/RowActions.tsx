@@ -24,6 +24,8 @@ export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     kebabTestid?: string;
     /** Accessible name of the kebab, which has no text of its own. Defaults to the contract's `moreActions`. */
     menuLabel?: string;
+    /** Shows the kebab's name in a tooltip on hover and on keyboard focus, as its name. */
+    kebabTooltip?: boolean;
     /** The row's own content, at the left of the kebab. */
     children?: ReactNode;
     /** The character on the kebab. Defaults to `⋮`; an empty node falls back to it. */
@@ -141,7 +143,9 @@ export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
  * recipe's focus ring.
  *
  * The kebab's glyph is the character `⋮`; `kebabIcon` replaces it. Its accessible name is
- * `menuLabel`, falling back to the contract's `moreActions`.
+ * `menuLabel`, falling back to the contract's `moreActions`. `kebabTooltip` shows that name in a
+ * tooltip on hover and on keyboard focus; the tooltip then names the kebab (`Tooltip as="label"`)
+ * in place of its `aria-label`, so the name is read once. Without it the row is drawn as it was.
  *
  * ATTRIBUTES. `id`, `className`, `aria-*`, `data-*` and the handlers of a `div` land on the
  * row, which is always `data-slot="row-actions"` and whose kebab is its direct child button,
@@ -161,6 +165,7 @@ export function RowActions({
     actions,
     kebabTestid = 'kebab',
     menuLabel,
+    kebabTooltip = false,
     children,
     kebabIcon,
     onNavigate,
@@ -227,6 +232,7 @@ export function RowActions({
                 actions={actions}
                 kebabTestid={kebabTestid}
                 menuLabel={menuLabel}
+                kebabTooltip={kebabTooltip}
                 open={menu.open}
                 onOpenChange={setOpen}
                 point={menu.point}

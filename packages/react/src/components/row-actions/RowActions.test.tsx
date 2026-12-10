@@ -1860,3 +1860,56 @@ describe('RowActions, a handler that removes its own row and moves focus', () =>
         }
     }
 });
+
+describe('RowActions: the kebab tooltip', () => {
+    /** The accessible name: `aria-labelledby`, else `aria-label`, else the text. */
+    function nameOf(el: Element): string {
+        const ids = el.getAttribute('aria-labelledby');
+        if (ids) {
+            return ids
+                .split(/\s+/)
+                .map((id) => document.getElementById(id)?.textContent ?? '')
+                .join(' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+        return el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '';
+    }
+
+    // Pinned before the tooltip: a row that does not ask for one draws exactly this.
+    it('draws what it drew without `kebabTooltip`', async () => {
+        const { container } = await mountRow();
+        const mask = (html: string): string => html.replace(/ id="[^"]*"/g, ' id="…"');
+        expect(mask(container.innerHTML)).toMatchInlineSnapshot(
+            `"<div data-slot="row-actions" class="border-border relative flex items-center gap-3 border-b py-2.5 last:border-b-0"><span data-testid="row-content">Courier bike</span><button data-testid="kebab" aria-label="More actions" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2" type="button" id="…" aria-haspopup="menu" aria-expanded="false" data-state="closed">⋮</button></div>"`,
+        );
+    });
+
+    // Fails if: the tooltip names the kebab a second time, or describes it with its own name.
+    it('names the kebab once, from its own name, and does not describe it', async () => {
+        await mountRow(actions(), { kebabTooltip: true, menuLabel: 'Job actions' });
+        const kebab = kebabOf();
+        expect(kebab.hasAttribute('aria-label')).toBe(false);
+        expect(nameOf(kebab)).toBe('Job actions');
+        act(() => kebab.focus());
+        await settle();
+        expect(document.querySelector('[data-slot="tooltip"]')?.textContent).toContain(
+            'Job actions',
+        );
+        expect(kebab.hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    // Fails if: the contract's word stops naming a kebab with no `menuLabel`.
+    it("takes the contract's word when no menuLabel is given", async () => {
+        await mountRow(actions(), { kebabTooltip: true });
+        expect(nameOf(kebabOf())).toBe('More actions');
+    });
+
+    // Fails if: the kebab under a tooltip stops opening its menu.
+    it('still opens the menu', async () => {
+        await mountRow(actions(), { kebabTooltip: true });
+        await openKebab();
+        expect(labels()).toEqual(['Rename', 'Revoke']);
+        expect(kebabOf().getAttribute('aria-expanded')).toBe('true');
+    });
+});

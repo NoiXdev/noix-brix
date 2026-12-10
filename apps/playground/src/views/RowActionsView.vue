@@ -382,6 +382,25 @@ const dots = () => h('span', { 'aria-hidden': 'true' }, '…');
                 </Card>
             </DemoBlock>
             <DemoBlock
+                title="A kebab with its tooltip"
+                note="`kebab-tooltip` shows the kebab's name on hover and on keyboard focus, and the
+                      tooltip names the kebab in place of its `aria-label`, so it is read once."
+            >
+                <Card>
+                    <CardContent>
+                        <RowActions
+                            :actions="actionsFor('W-1045')"
+                            kebab-testid="kebab-tooltip"
+                            menu-label="Actions for W-1045"
+                            kebab-tooltip
+                        >
+                            <span class="w-20 text-sm font-medium">W-1045</span>
+                            <span class="text-sm">Folding bike, hinge check</span>
+                        </RowActions>
+                    </CardContent>
+                </Card>
+            </DemoBlock>
+            <DemoBlock
                 title="Icons, the browser's own menu and the second right-click"
                 note="An action's `icon` is drawn before its label. A right-click on the quote link,
                       or on selected text, keeps the browser's own menu; anywhere else on the row

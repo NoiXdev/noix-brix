@@ -2301,8 +2301,8 @@ Listed only so this file is not read as the whole picture.
 
 ## Tooltips in the kit's own components (issue 7)
 
-- **`Button` takes one, opt-in; `RecordAvatar` and `Badge` take none.**
-  `tooltip` on an icon-only `Button` shows
+- **`Button` and the row-actions kebab take one, opt-in; `RecordAvatar` and `Badge` take none.**
+  `tooltip` on an icon-only `Button`, and `kebab-tooltip` (`kebabTooltip`) on `RowActions`, shows
   the control's own name and names it through `Tooltip as="label"`, so the name is read once and
   is not also a description; without the prop the markup is unchanged (pinned before the change).
   A default would have changed every icon button's name source in every consumer's tree, which is
@@ -2312,8 +2312,12 @@ Listed only so this file is not read as the whole picture.
   through, so a caller who wants one wraps them in `Tooltip`, which works today.
 - **A `Button` with `tooltip` and no `aria-label` draws no tooltip.** The name is read from the
   `aria-label` only; a glyph button named by `aria-labelledby` or by hidden text is left as it is.
+- **The tooltip of a kebab may open again when its menu closes.** Closing the menu returns focus
+  to the kebab, and keyboard focus opens a tooltip with no delay. Not seen in a browser; the
+  suites pin the name and the opening of the menu only. The data table's own row kebab takes no
+  tooltip yet: `kebabTooltip` is a prop of `RowActions` and its private menu half only.
 - **Not seen in a browser.** The names were read in jsdom; the hover and focus paint were not
-  looked at, and the `?dev` instrument was not run on the two button pages.
+  looked at, and the `?dev` instrument was not run on the button and row-actions pages.
 - **The portal container still waits** (the tooltip item above): a kit tooltip inside a native
   modal `<dialog>` draws under it, as any other tooltip does.
 
