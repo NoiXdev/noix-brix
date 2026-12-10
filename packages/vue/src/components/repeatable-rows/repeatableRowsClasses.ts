@@ -16,7 +16,12 @@ export const RR_HEAD = 'text-xs font-semibold text-muted-foreground';
 /** Lets the caller's controls be the row's grid items. */
 export const RR_CELLS = 'contents';
 
-export const RR_HANDLE = 'h-8 w-6 p-0 text-muted-foreground';
+/**
+ * The handle; a pointer drags the row by it, with the grab cursor, no text selected, no callout on
+ * a long press and `touch-action: manipulation` (ADR 0028).
+ */
+export const RR_HANDLE =
+    'h-8 w-6 cursor-grab touch-manipulation p-0 text-muted-foreground select-none [-webkit-touch-callout:none]';
 
 export const RR_ICON = 'size-4';
 
@@ -33,3 +38,29 @@ export const RR_EMPTY =
 export const RR_TEXT = 'font-mono text-[12.5px] leading-relaxed';
 
 export const RR_TEXT_ERROR = 'text-destructive text-sm';
+
+/** The rows while a pointer drags one of them: the copy is placed in them. */
+export const RR_DRAGGING = 'relative';
+
+/** The dragged row, left where it was while a pointer drags it: a ghost at 40%. */
+export const RR_ROW_GHOST = 'opacity-40';
+
+/** The row the drop line is drawn on, which places it. */
+export const RR_ROW_LINE = 'relative';
+
+/** The drop line, the sortable list's: 2px of `--primary` with a dot at its start. */
+export const RR_DROP =
+    'pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded-[1px] bg-primary before:absolute before:-start-1 before:-top-[3px] before:size-2 before:rounded-full before:bg-primary';
+
+/** Which edge of a row the line is drawn on, in the middle of the 8px gap between two rows. */
+export const RR_DROP_EDGE = {
+    before: '-top-[5px]',
+    after: '-bottom-[5px]',
+} as const;
+
+/** The copy of the dragged row that follows the pointer, drawn as the sortable list's lifted row. */
+export const RR_COPY =
+    'pointer-events-none absolute z-10 rounded-lg bg-card ring-2 ring-primary shadow-[0_8px_20px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
+
+/** The copy's grip, where the handle is in a row. */
+export const RR_COPY_GRIP = 'grid h-8 w-6 place-items-center text-muted-foreground';

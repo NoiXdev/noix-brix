@@ -3753,6 +3753,11 @@ pairing and the empty state's dashed edge is the recorded `--border` entry.
   answers line up with the rows the person sees.
 - **The handle carries `aria-pressed`**, as the sortable list's, and moves the row with that
   family's keyboard and announcements.
+- **A pointer drags a row by the handle in the sortable list's look** (the page's "Not shown"
+  line): the 40% ghost, the 2px `--primary` line with its dot, here in the middle of the 8px gap
+  under the row it lands after (over the first row when it lands first), and a copy of the row on
+  `bg-card` with the sortable list's lifted edge and shadow and a grip glyph. The handle takes
+  `cursor-grab`, `touch-manipulation`, `select-none` and no touch callout.
 - **The text view writes the value, not the drafts**: an empty draft row is left out of the text.
 
 ## Files and time (stage 3d, `stage-3d-additions.html`, 2026-12-10)

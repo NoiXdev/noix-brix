@@ -1,6 +1,7 @@
 import {
     carryEscapeGuard,
     carryPlaceOf,
+    carryPlaceOfTarget,
     formatLabel,
     isHeldCarryKey,
     moveItem,
@@ -11,19 +12,27 @@ import {
     sameRow,
     type CarryEscapeGuard,
     type CarryPlace,
+    type DragState,
+    type DragTarget,
     type ReorderKey,
 } from '@noix-dev/brix-core';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
 import { Button } from '../button';
 import { GripVerticalIcon, PlusIcon, Trash2Icon } from '../icon';
 import { SegmentedChoice } from '../segmented-choice';
 import { Textarea } from '../textarea';
 import {
     RR_CELLS,
+    RR_COPY,
+    RR_COPY_GRIP,
     RR_COUNT,
+    RR_DRAGGING,
+    RR_DROP,
+    RR_DROP_EDGE,
     RR_EMPTY,
     RR_ERROR,
     RR_FOOT,
@@ -32,6 +41,8 @@ import {
     RR_HEAD,
     RR_ICON,
     RR_ROOT,
+    RR_ROW_GHOST,
+    RR_ROW_LINE,
     RR_TEXT,
     RR_TEXT_ERROR,
     RR_TOP,
@@ -97,7 +108,18 @@ type Draft<T> = { key: number; value: T };
  * The row being carried by its handle: its key, its name and where it started, and where it is
  * now, told by its neighbours (core's `CarryPlace`), so a value the caller reconciles keeps it.
  */
-type Carry = { key: number; label: string; from: number; place: CarryPlace };
+type Carry = {
+    key: number;
+    label: string;
+    from: number;
+    place: CarryPlace;
+    /** By the keys (the rows show the preview order) or by a pointer (they stay, a line shows). */
+    by: 'key' | 'pointer';
+};
+
+/** Whether two targets name the same place. */
+const sameTarget = (a: DragTarget | null, b: DragTarget | null) =>
+    a?.index === b?.index && a?.before === b?.before && a?.container === b?.container;
 
 let nextKey = 0;
 const newKey = () => nextKey++;
@@ -133,7 +155,10 @@ const named = (text: string, name: string) => (name ? `${text}: ${name}` : text)
  * `min` and `max` disable the remove and the add buttons. `reorder` draws a handle before each
  * row with the sortable list's keyboard, words and instruction line; the carry belongs to the
  * row's key, a held Space or Enter acts once, and while a row is carried an Escape from anywhere
- * in the rows, a field included, puts it back. With both `parse` and `format`, a switch offers a
+ * in the rows, a field included, puts it back. A pointer drags a row by the handle as the sortable
+ * list does (core's `createPointerDrag`, ADR 0028): the row stays as a ghost at 40%, an inert copy
+ * follows the pointer, a 2px `--primary` line in the gap marks where it lands, and the drop, its
+ * words and its focus are the keyboard's; Escape puts it back and is consumed. With both `parse` and `format`, a switch offers a
  * text view, whose text is kept while it does not parse and locks the rows view; without `label`
  * the switch and the text take the field's `aria-labelledby`.
  */
@@ -200,7 +225,9 @@ export function RepeatableRows<T>({
         if (view === 'text' && textError === null) setText(format!(valueOf(next)));
     }
 
-    const [carryState, setCarry] = useState<Carry | null>(null);
+    const [carryState, setCarryState] = useState<Carry | null>(null);
+    /** Counts the pointer drags the caller ended by removing the dragged row. */
+    const [dragLost, setDragLost] = useState(0);
     const carriedDraft =
         carryState === null ? undefined : drafts.find((draft) => draft.key === carryState.key);
     const carry = carriedDraft === undefined ? null : carryState;
@@ -208,8 +235,27 @@ export function RepeatableRows<T>({
     useLayoutEffect(() => {
         carryRef.current = carry;
     });
+    /** Sets the carry, and at once the ref the pointer's callbacks read between two renders. */
+    const setCarry = (next: Carry | null) => {
+        carryRef.current = next;
+        setCarryState(next);
+    };
+    /** The pointer drag, for the calls made before it is declared below. */
+    const dragRef = useRef<FamilyPointerDrag | null>(null);
+    /** The order a carry would drop, from the drafts as they are. */
+    const placedFor = (current: Carry): Draft<T>[] => {
+        const draft = drafts.find((entry) => entry.key === current.key);
+        if (draft === undefined) return drafts;
+        return placeCarried(
+            drafts.filter((entry) => entry.key !== current.key),
+            draft,
+            current.place,
+            keyOf,
+        );
+    };
+    // The rows: the keyboard's preview order, or, while a pointer drags, the drafts where they are.
     const shown =
-        carry === null || carriedDraft === undefined
+        carry === null || carriedDraft === undefined || carry.by === 'pointer'
             ? drafts
             : placeCarried(
                   drafts.filter((draft) => draft.key !== carry.key),
@@ -363,12 +409,13 @@ export function RepeatableRows<T>({
         nameOf(draft.value, index) ||
         formatLabel(labels.repeatableRowsRow, { index: index + 1, count });
 
-    function lift(draft: Draft<T>, index: number): void {
+    function lift(draft: Draft<T>, index: number, by: Carry['by'] = 'key'): void {
         setCarry({
             key: draft.key,
             label: carriedName(draft, index, drafts.length),
             from: index,
             place: carryPlaceOf(drafts, index, keyOf),
+            by,
         });
         say(
             formatLabel(labels.sortableListPickedUp, {
@@ -381,8 +428,8 @@ export function RepeatableRows<T>({
 
     function drop(current: Carry, focus: boolean): void {
         setCarry(null);
-        // The order as the rows show it now, from the drafts as they are.
-        const order = shown.slice();
+        // The order the carry drops, from the drafts as they are.
+        const order = placedFor(current);
         const at = order.findIndex((draft) => draft.key === current.key);
         if (at < 0) return;
         if (order.some((draft, index) => draft.key !== drafts[index]?.key)) commit(order);
@@ -398,6 +445,8 @@ export function RepeatableRows<T>({
 
     function cancel(current: Carry, focus: boolean): void {
         setCarry(null);
+        // A pointer drag ends with it; the engine's own outcome then finds no carry to end.
+        if (current.by === 'pointer') dragRef.current?.cancel();
         const at = drafts.findIndex((draft) => draft.key === current.key);
         say(
             formatLabel(labels.sortableListCancelled, {
@@ -417,6 +466,11 @@ export function RepeatableRows<T>({
         // A held Space, Enter or Escape acted on its first keydown; its repeats would toggle it.
         if (isHeldCarryKey(event)) {
             event.preventDefault();
+            return;
+        }
+        // While a pointer drags, the keys move nothing; Space and Enter would press the handle.
+        if (carry?.by === 'pointer') {
+            if (event.key === ' ' || event.key === 'Enter') event.preventDefault();
             return;
         }
         const action = reorderKeyAction(event.key, carry?.key === draft.key);
@@ -466,6 +520,7 @@ export function RepeatableRows<T>({
 
     /** A press toggles too; one that lifts puts the focus on the handle, as the sortable list does. */
     function onHandleClick(handle: HTMLElement, draft: Draft<T>, index: number): void {
+        if (carry?.by === 'pointer') return;
         if (carry?.key === draft.key) {
             drop(carry, true);
             return;
@@ -506,7 +561,8 @@ export function RepeatableRows<T>({
             guard.current = null;
         };
     }, []);
-    const carrying = carry !== null;
+    // A pointer drag's Escape is the engine's, taken in the same phase and stopped the same way.
+    const carrying = carry?.by === 'key';
     useEffect(() => {
         if (carrying) guard.current?.arm();
         else guard.current?.disarm();
@@ -514,7 +570,8 @@ export function RepeatableRows<T>({
 
     // The carried row leaving the drafts ends the carry, and says so.
     if (carryState !== null && carry === null) {
-        setCarry(null);
+        setCarryState(null);
+        if (carryState.by === 'pointer') setDragLost((was) => was + 1);
         say(formatLabel(labels.sortableListRemoved, { label: carryState.label }));
     }
 
@@ -593,6 +650,123 @@ export function RepeatableRows<T>({
         </span>
     );
 
+    /** The carried row's place follows the drop line, said as the keys say a move. */
+    const followPointer = (current: Carry, target: DragTarget) => {
+        const others = drafts.filter((draft) => draft.key !== current.key);
+        setCarry({ ...current, place: carryPlaceOfTarget(others, target, keyOf) });
+        say(
+            formatLabel(labels.sortableListMoved, {
+                position: target.index + 1,
+                count: drafts.length,
+            }),
+        );
+    };
+
+    /** A pointer drag has begun: it picks the row up, as Space does, and the handle takes the focus. */
+    const pickUpByPointer = (state: DragState) => {
+        const index = drafts.findIndex((draft) => keyOf(draft) === state.id);
+        const draft = drafts[index];
+        if (draft === undefined) return;
+        if (carryRef.current !== null) cancel(carryRef.current, false);
+        lift(draft, index, 'pointer');
+        const current = carryRef.current as Carry | null;
+        // The first move may already be past a neighbour.
+        if (current !== null && state.target !== null && state.target.index !== index) {
+            followPointer(current, state.target);
+        }
+        const handle = handleOf(draft.key);
+        if (handle !== null && document.activeElement !== handle) handle.focus();
+    };
+
+    const drag = usePointerDrag(root, {
+        containers: () => {
+            const element = root.current;
+            if (element === null) return [];
+            const rows = shown.flatMap((draft) => {
+                const row = rowElement(draft.key);
+                return row === null ? [] : [{ id: keyOf(draft), element: row }];
+            });
+            return [{ id: 'rows', element, items: rows }];
+        },
+        onChange: (state, previous) => {
+            if (state.phase !== 'dragging' || state.id === null) return;
+            if (previous.phase !== 'dragging') {
+                pickUpByPointer(state);
+                return;
+            }
+            const current = carryRef.current;
+            if (current?.by !== 'pointer' || String(current.key) !== state.id) return;
+            if (state.target !== null && !sameTarget(state.target, previous.target)) {
+                followPointer(current, state.target);
+            }
+        },
+        onDrop: ({ id, to }) => {
+            const current = carryRef.current;
+            if (current?.by !== 'pointer' || String(current.key) !== id) return;
+            const others = drafts.filter((draft) => keyOf(draft) !== id);
+            drop({ ...current, place: carryPlaceOfTarget(others, to, keyOf) }, true);
+        },
+        onCancel: ({ id, reason }) => {
+            const current = carryRef.current;
+            if (current?.by !== 'pointer' || String(current.key) !== id) return;
+            // The Escape is stopped; its repeats are too, as for a carry the keys ended.
+            if (reason === 'escape') guard.current?.holdEscape();
+            cancel(current, true);
+        },
+    });
+    useLayoutEffect(() => {
+        dragRef.current = drag;
+    });
+    // The parent removing the dragged row ends the drag as well.
+    useLayoutEffect(() => {
+        if (dragLost > 0) dragRef.current?.cancel();
+    }, [dragLost]);
+    // A parent that changes the rows under a drag moves them: the engine measures them again.
+    useLayoutEffect(() => {
+        if (dragRef.current?.state.phase === 'dragging') dragRef.current.remeasure();
+    }, [drafts]);
+
+    const pointerDragging = carry?.by === 'pointer' && drag.state.phase === 'dragging';
+    const target = drag.state.target;
+    /**
+     * Where the drop line is drawn: under the row it lands after, or over the first row when it
+     * lands first, in the middle of the gap either way.
+     */
+    const dropPlace =
+        pointerDragging && target !== null && carry !== null
+            ? carryPlaceOfTarget(
+                  drafts.filter((draft) => draft.key !== carry.key),
+                  target,
+                  keyOf,
+              )
+            : null;
+    const dropLine =
+        dropPlace === null
+            ? null
+            : dropPlace.after !== null
+              ? { key: Number(dropPlace.after), edge: 'after' as const }
+              : dropPlace.before !== null
+                ? { key: Number(dropPlace.before), edge: 'before' as const }
+                : null;
+    // The copy under the pointer: the row's rect at the press, moved by the pointer's travel.
+    const copy = useRef<HTMLDivElement | null>(null);
+    const { origin, translate } = drag.state;
+    useLayoutEffect(() => {
+        const element = copy.current;
+        const anchor = root.current;
+        if (element === null || anchor === null || origin === null) return;
+        const box = anchor.getBoundingClientRect();
+        element.style.left = `${origin.left - box.left + translate.x}px`;
+        element.style.top = `${origin.top - box.top + translate.y}px`;
+        element.style.width = `${origin.width}px`;
+    }, [origin, translate, pointerDragging]);
+    const draggedIndex = carriedDraft === undefined ? -1 : drafts.indexOf(carriedDraft);
+    /** The copy's fields: the row's, with ids of their own and nothing to describe them. */
+    const copyField = (draft: Draft<T>, index: number, key: string): RepeatableRowsField => {
+        const { id, 'aria-label': fieldLabel } = field(draft, index, key);
+        return { id: `${id}-copy`, 'aria-label': fieldLabel };
+    };
+
     return (
         <div
             {...rest}
@@ -604,7 +778,7 @@ export function RepeatableRows<T>({
             role="group"
             aria-label={label ?? rest['aria-label']}
             data-slot="repeatable-rows"
-            className={cn(RR_ROOT, className)}
+            className={cn(RR_ROOT, pointerDragging ? RR_DRAGGING : undefined, className)}
         >
             {hasText ? (
                 <div data-slot="repeatable-rows-view" className={RR_TOP}>
@@ -674,7 +848,13 @@ export function RepeatableRows<T>({
                             })}
                             data-slot="repeatable-rows-row"
                             data-row={draft.key}
-                            className={RR_GRID}
+                            className={cn(
+                                RR_GRID,
+                                pointerDragging && carry?.key === draft.key
+                                    ? RR_ROW_GHOST
+                                    : undefined,
+                                dropLine?.key === draft.key ? RR_ROW_LINE : undefined,
+                            )}
                             style={{ gridTemplateColumns: template }}
                         >
                             {reorder ? (
@@ -701,6 +881,9 @@ export function RepeatableRows<T>({
                                             onHandleClick(event.currentTarget, draft, index)
                                         }
                                         onBlur={() => onHandleBlur(draft)}
+                                        onPointerDown={(event) => {
+                                            if (!disabled) drag.press(event, keyOf(draft));
+                                        }}
                                     >
                                         <GripVerticalIcon className={RR_ICON} />
                                     </Button>
@@ -753,8 +936,37 @@ export function RepeatableRows<T>({
                                     {errors[index].row}
                                 </p>
                             ) : null}
+                            {dropLine !== null && dropLine.key === draft.key ? (
+                                <span
+                                    data-slot="repeatable-rows-drop"
+                                    aria-hidden="true"
+                                    className={cn(RR_DROP, RR_DROP_EDGE[dropLine.edge])}
+                                />
+                            ) : null}
                         </div>
                     ))}
+                    {pointerDragging && carriedDraft !== undefined ? (
+                        <div
+                            ref={copy}
+                            data-slot="repeatable-rows-copy"
+                            aria-hidden="true"
+                            inert
+                            className={cn(RR_GRID, RR_COPY)}
+                            style={{ gridTemplateColumns: template }}
+                        >
+                            <span className={RR_COPY_GRIP}>
+                                <GripVerticalIcon className={RR_ICON} />
+                            </span>
+                            <div className={RR_CELLS}>
+                                {renderRow(carriedDraft.value, {
+                                    index: draggedIndex,
+                                    update: () => undefined,
+                                    field: (key) => copyField(carriedDraft, draggedIndex, key),
+                                })}
+                            </div>
+                            <span />
+                        </div>
+                    ) : null}
                     <div className={RR_FOOT}>
                         {addControl}
                         {countText ? (

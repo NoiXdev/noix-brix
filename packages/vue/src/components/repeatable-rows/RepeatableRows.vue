@@ -2,6 +2,7 @@
 import {
     carryEscapeGuard,
     carryPlaceOf,
+    carryPlaceOfTarget,
     formatLabel,
     isHeldCarryKey,
     moveItem,
@@ -11,18 +12,25 @@ import {
     reorderTarget,
     sameRow,
     type CarryPlace,
+    type DragTarget,
     type ReorderKey,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useAttrs, useId, watch } from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { usePointerDrag } from '../../lib/pointerDrag';
 import { Button } from '../button';
 import { GripVerticalIcon, PlusIcon, Trash2Icon } from '../icon';
 import { SegmentedChoice } from '../segmented-choice';
 import { Textarea } from '../textarea';
 import {
     RR_CELLS,
+    RR_COPY,
+    RR_COPY_GRIP,
     RR_COUNT,
+    RR_DRAGGING,
+    RR_DROP,
+    RR_DROP_EDGE,
     RR_EMPTY,
     RR_ERROR,
     RR_FOOT,
@@ -31,6 +39,8 @@ import {
     RR_HEAD,
     RR_ICON,
     RR_ROOT,
+    RR_ROW_GHOST,
+    RR_ROW_LINE,
     RR_TEXT,
     RR_TEXT_ERROR,
     RR_TOP,
@@ -61,7 +71,10 @@ import type {
  * `min` and `max` disable the remove and the add buttons. `reorder` draws a handle before each
  * row with the sortable list's keyboard, words and instruction line; the carry belongs to the
  * row's key, a held Space or Enter acts once, and while a row is carried an Escape from anywhere
- * in the rows, a field included, puts it back. With both `parse` and `format`, a switch offers a
+ * in the rows, a field included, puts it back. A pointer drags a row by the handle as the sortable
+ * list does (core's `createPointerDrag`, ADR 0028): the row stays as a ghost at 40%, an inert copy
+ * follows the pointer, a 2px `--primary` line in the gap marks where it lands, and the drop, its
+ * words and its focus are the keyboard's; Escape puts it back and is consumed. With both `parse` and `format`, a switch offers a
  * text view, whose text is kept while it does not parse and locks the rows view; without `label`
  * the switch and the text take the field's `aria-labelledby`.
  */
@@ -195,15 +208,21 @@ function commit(list: Draft[]): void {
  * The row being carried by its handle: its key, its name and where it started, and where it is
  * now, told by its neighbours (core's `CarryPlace`), so a value the caller reconciles keeps it.
  */
-const carry = shallowRef<{ key: number; label: string; from: number; place: CarryPlace } | null>(
-    null,
-);
+const carry = shallowRef<{
+    key: number;
+    label: string;
+    from: number;
+    place: CarryPlace;
+    /** By the keys (the rows show the preview order) or by a pointer (they stay, a line shows). */
+    by: 'key' | 'pointer';
+} | null>(null);
 const carried = computed(() => {
     const current = carry.value;
     if (current === null) return null;
     return drafts.value.find((draft) => draft.key === current.key) ?? null;
 });
-const shown = computed(() => {
+/** The order the carry would drop, from the drafts as they are. */
+const placed = computed(() => {
     const current = carry.value;
     const draft = carried.value;
     if (current === null || draft === null) return drafts.value;
@@ -214,6 +233,8 @@ const shown = computed(() => {
         keyOf,
     );
 });
+/** The rows: the keyboard's preview order, or, while a pointer drags, the drafts where they are. */
+const shown = computed(() => (carry.value?.by === 'pointer' ? drafts.value : placed.value));
 // The carried row leaving the drafts ends the carry, and says so.
 watch(
     () => carry.value !== null && carried.value === null,
@@ -221,6 +242,7 @@ watch(
         const current = carry.value;
         if (!gone || current === null) return;
         carry.value = null;
+        if (current.by === 'pointer') drag.cancel();
         say(formatLabel(labels.value.sortableListRemoved, { label: current.label }));
     },
 );
@@ -357,12 +379,13 @@ function refocus(key: number): void {
     });
 }
 
-function lift(draft: Draft, index: number): void {
+function lift(draft: Draft, index: number, by: 'key' | 'pointer' = 'key'): void {
     carry.value = {
         key: draft.key,
         label: carriedName(draft, index),
         from: index,
         place: carryPlaceOf(drafts.value, index, keyOf),
+        by,
     };
     say(
         formatLabel(labels.value.sortableListPickedUp, {
@@ -376,8 +399,8 @@ function lift(draft: Draft, index: number): void {
 function drop(focus: boolean): void {
     const current = carry.value;
     if (current === null) return;
-    // The order as the rows show it now, from the drafts as they are.
-    const order = shown.value.slice();
+    // The order the carry drops, from the drafts as they are.
+    const order = placed.value.slice();
     carry.value = null;
     const at = order.findIndex((draft) => draft.key === current.key);
     if (at < 0) return;
@@ -398,6 +421,8 @@ function cancel(focus: boolean): void {
     const current = carry.value;
     if (current === null) return;
     carry.value = null;
+    // A pointer drag ends with it; the engine's own outcome then finds no carry to end.
+    if (current.by === 'pointer') drag.cancel();
     const at = drafts.value.findIndex((draft) => draft.key === current.key);
     say(
         formatLabel(labels.value.sortableListCancelled, {
@@ -413,6 +438,11 @@ function onHandleKeydown(event: KeyboardEvent, draft: Draft, index: number): voi
     // A held Space, Enter or Escape acted on its first keydown; its repeats would toggle the carry.
     if (isHeldCarryKey(event)) {
         event.preventDefault();
+        return;
+    }
+    // While a pointer drags, the keys move nothing; Space and Enter would press the handle.
+    if (carry.value?.by === 'pointer') {
+        if (event.key === ' ' || event.key === 'Enter') event.preventDefault();
         return;
     }
     const action = reorderKeyAction(event.key, carry.value?.key === draft.key);
@@ -467,6 +497,7 @@ function onHandleKeyup(event: KeyboardEvent): void {
 
 /** A press toggles too; one that lifts puts the focus on the handle, as the sortable list does. */
 function onHandleClick(event: MouseEvent, draft: Draft, index: number): void {
+    if (carry.value?.by === 'pointer') return;
     if (carry.value?.key === draft.key) {
         drop(true);
         return;
@@ -497,11 +528,138 @@ const guard = carryEscapeGuard(
         if (current !== null) cancel(event.target === handleOf(current.key));
     },
 );
+// A pointer drag's Escape is the engine's, taken in the same phase and stopped the same way.
 watch(
-    () => carry.value !== null,
+    () => carry.value?.by === 'key',
     (carrying) => (carrying ? guard.arm() : guard.disarm()),
 );
 onBeforeUnmount(() => guard.dispose());
+
+/** Whether two targets name the same place. */
+const sameTarget = (a: DragTarget | null, b: DragTarget | null) =>
+    a?.index === b?.index && a?.before === b?.before && a?.container === b?.container;
+
+/** A pointer drag has begun: it picks the row up, as Space does, and the handle takes the focus. */
+function pickUpByPointer(id: string, target: DragTarget | null): void {
+    const index = drafts.value.findIndex((draft) => keyOf(draft) === id);
+    const draft = drafts.value[index];
+    if (draft === undefined) return;
+    if (carry.value !== null) cancel(false);
+    lift(draft, index, 'pointer');
+    const handle = handleOf(draft.key);
+    if (handle !== null && document.activeElement !== handle) handle.focus();
+    // The first move may already be past a neighbour.
+    if (target !== null && target.index !== index) followPointer(id, target);
+}
+
+/** The carried row's place follows the drop line, said as the keys say a move. */
+function followPointer(id: string, target: DragTarget): void {
+    const current = carry.value;
+    if (current?.by !== 'pointer' || String(current.key) !== id) return;
+    const others = drafts.value.filter((draft) => keyOf(draft) !== id);
+    carry.value = { ...current, place: carryPlaceOfTarget(others, target, keyOf) };
+    say(
+        formatLabel(labels.value.sortableListMoved, {
+            position: target.index + 1,
+            count: drafts.value.length,
+        }),
+    );
+}
+
+const drag = usePointerDrag(root, {
+    containers: () => {
+        const element = root.value;
+        if (element === null) return [];
+        const rows = shown.value.flatMap((draft) => {
+            const row = rowElement(draft.key);
+            return row === null ? [] : [{ id: keyOf(draft), element: row }];
+        });
+        return [{ id: 'rows', element, items: rows }];
+    },
+    onChange: (state, previous) => {
+        if (state.phase !== 'dragging' || state.id === null) return;
+        if (previous.phase !== 'dragging') pickUpByPointer(state.id, state.target);
+        else if (state.target !== null && !sameTarget(state.target, previous.target)) {
+            followPointer(state.id, state.target);
+        }
+    },
+    onDrop: ({ id, to }) => {
+        const current = carry.value;
+        if (current?.by !== 'pointer' || String(current.key) !== id) return;
+        const others = drafts.value.filter((draft) => keyOf(draft) !== id);
+        carry.value = { ...current, place: carryPlaceOfTarget(others, to, keyOf) };
+        drop(true);
+    },
+    onCancel: ({ id, reason }) => {
+        const current = carry.value;
+        if (current?.by !== 'pointer' || String(current.key) !== id) return;
+        // The Escape is stopped; its repeats are too, as for a carry the keys ended.
+        if (reason === 'escape') guard.holdEscape();
+        cancel(true);
+    },
+});
+
+/** A handle's press: a pointer drag, unless the field is disabled. */
+function onHandlePointerdown(event: PointerEvent, draft: Draft): void {
+    if (!props.disabled) drag.press(event, keyOf(draft));
+}
+
+// A parent that changes the rows under a drag moves them: the engine measures them again.
+watch(drafts, () => {
+    if (drag.state.value.phase === 'dragging') void nextTick(() => drag.remeasure());
+});
+
+const pointerDragging = computed(
+    () => carry.value?.by === 'pointer' && drag.state.value.phase === 'dragging',
+);
+
+/**
+ * Where the drop line is drawn: under the row it lands after, or over the first row when it
+ * lands first, in the middle of the gap either way.
+ */
+const dropLine = computed<{ key: number; edge: 'before' | 'after' } | null>(() => {
+    const target = drag.state.value.target;
+    const current = carry.value;
+    if (!pointerDragging.value || target === null || current === null) return null;
+    const place = carryPlaceOfTarget(
+        drafts.value.filter((draft) => draft.key !== current.key),
+        target,
+        keyOf,
+    );
+    if (place.after !== null) return { key: Number(place.after), edge: 'after' };
+    return place.before === null ? null : { key: Number(place.before), edge: 'before' };
+});
+
+/** The copy under the pointer: the row's rect at the press, moved by the pointer's travel. */
+const copyStyle = computed(() => {
+    const { origin, translate } = drag.state.value;
+    const element = root.value;
+    if (!pointerDragging.value || origin === null || element === null) return null;
+    const box = element.getBoundingClientRect();
+    return {
+        left: `${origin.left - box.left + translate.x}px`,
+        top: `${origin.top - box.top + translate.y}px`,
+        width: `${origin.width}px`,
+        gridTemplateColumns: template.value,
+    };
+});
+const draggedIndex = computed(() =>
+    carried.value === null ? -1 : drafts.value.indexOf(carried.value),
+);
+/** The copy's fields: the row's, with ids of their own and nothing to describe them. */
+function copyField(draft: Draft, index: number, key: string): RepeatableRowsField {
+    const { id, 'aria-label': label } = field(draft, index, key);
+    return { id: `${id}-copy`, 'aria-label': label };
+}
+
+function rowClass(draft: Draft): string {
+    const ghost = pointerDragging.value && carry.value?.key === draft.key;
+    return cn(
+        RR_GRID,
+        ghost ? RR_ROW_GHOST : undefined,
+        dropLine.value?.key === draft.key ? RR_ROW_LINE : undefined,
+    );
+}
 
 // The text view.
 const hasText = computed(() => props.parse !== undefined && props.format !== undefined);
@@ -555,7 +713,7 @@ const countText = computed(() => {
         role="group"
         :aria-label="props.label"
         data-slot="repeatable-rows"
-        :class="cn(RR_ROOT, props.class)"
+        :class="cn(RR_ROOT, pointerDragging ? RR_DRAGGING : undefined, props.class)"
     >
         <div v-if="hasText" data-slot="repeatable-rows-view" :class="RR_TOP">
             <SegmentedChoice
@@ -613,7 +771,7 @@ const countText = computed(() => {
                 "
                 data-slot="repeatable-rows-row"
                 :data-row="draft.key"
-                :class="RR_GRID"
+                :class="rowClass(draft)"
                 :style="{ gridTemplateColumns: template }"
             >
                 <span v-if="props.reorder" data-slot="repeatable-rows-handle">
@@ -635,6 +793,7 @@ const countText = computed(() => {
                         @keyup="onHandleKeyup"
                         @click="onHandleClick($event, draft, index)"
                         @blur="onHandleBlur(draft)"
+                        @pointerdown="onHandlePointerdown($event, draft)"
                     >
                         <GripVerticalIcon :class="RR_ICON" />
                     </Button>
@@ -682,6 +841,32 @@ const countText = computed(() => {
                 >
                     {{ errors[index]!.row }}
                 </p>
+                <span
+                    v-if="dropLine !== null && dropLine.key === draft.key"
+                    data-slot="repeatable-rows-drop"
+                    aria-hidden="true"
+                    :class="cn(RR_DROP, RR_DROP_EDGE[dropLine.edge])"
+                />
+            </div>
+            <div
+                v-if="copyStyle !== null && carried !== null"
+                data-slot="repeatable-rows-copy"
+                aria-hidden="true"
+                inert
+                :class="cn(RR_GRID, RR_COPY)"
+                :style="copyStyle"
+            >
+                <span :class="RR_COPY_GRIP"><GripVerticalIcon :class="RR_ICON" /></span>
+                <div :class="RR_CELLS">
+                    <slot
+                        name="row"
+                        :row="carried.value"
+                        :index="draggedIndex"
+                        :update="() => {}"
+                        :field="(key: string) => copyField(carried!, draggedIndex, key)"
+                    />
+                </div>
+                <span />
             </div>
             <div :class="RR_FOOT">
                 <span data-slot="repeatable-rows-add">

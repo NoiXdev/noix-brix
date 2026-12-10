@@ -3995,7 +3995,19 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 
 ## RepeatableRows and KeyValueRows
 
-- **Pointer dragging of a row is not built**; the handle moves a row by the keyboard only.
+- **The pointer drag was built and measured in jsdom only; no browser was used.** The suites stub
+  every rect and fire `pointerdown` with `isPrimary: true`. Not shown there and so not verified:
+  the pointer capture, the grab cursor and `user-select: none` as painted, a finger's 250 ms hold
+  against a real scroll, auto-scroll, the copy following the pointer, the line's place in the 8px
+  gap against real rows (a row with a field message is taller, and the line is placed by the
+  row's edge, not measured), and a right-to-left page.
+- **The copy draws the caller's row a second time**, with the same `row` slot or `renderRow`: its
+  fields take ids of their own (`-copy`) and no description, `update` does nothing, and the whole
+  copy is `inert` and `aria-hidden`. A caller's control that keeps state of its own (a combobox's
+  open list, a field's draft) draws its resting state in the copy. It is placed inside the group,
+  made `relative` for the drag, on `bg-card`, which is not the ground of every field it is put on.
+- **A disabled handle starts no drag**; the Button's own `disabled:pointer-events-none` already
+  keeps a browser's pointer off it, and the family checks `disabled` as well, for jsdom.
 - **The view switch cannot sit beside the field's label**, so it sits at the top of the family's
   box. A `FormField` slot for a control beside its label would move it there.
 - **A row at phone width is the desktop row**; the key above the value needs a mockup.

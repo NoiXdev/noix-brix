@@ -89,7 +89,9 @@ export function RepeatableRowsView() {
                         title="Parts on a job"
                         note="The caller's own controls, a handle before each row (`reorder`), at least one row
                       and at most five. A quantity that is not a whole number is refused under its
-                      field."
+                      field. Drag a handle, or press Space on it and use the arrows: a dragged row
+                      stays as a ghost at 40%, and a 2px `--primary` line in the gap marks where it
+                      lands."
                     >
                         <div className="max-w-xl">
                             <FormField label="Parts">

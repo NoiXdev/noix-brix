@@ -712,12 +712,12 @@
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2226, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 8,
+    "files": 9,
     "fixed": 0,
-    "lines": 1867,
-    "roles": 7,
+    "lines": 2490,
+    "roles": 12,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "result-window": {
     "composes": {
