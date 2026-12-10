@@ -1,6 +1,7 @@
 import {
     carryEscapeGuard,
     carryPlaceOf,
+    carryPlaceOfTarget,
     formatLabel,
     isHeldCarryKey,
     moveItem,
@@ -9,26 +10,34 @@ import {
     reorderTarget,
     type CarryEscapeGuard,
     type CarryPlace,
+    type DragState,
+    type DragTarget,
     type ReorderKey,
 } from '@noix-dev/brix-core';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
 import { Button } from '../button';
 import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, LockIcon } from '../icon';
 import { Keycap } from '../keycap';
 import type { SortableItem } from './sortableItem';
 import {
     SORTABLE_CONTENT,
+    SORTABLE_COPY,
+    SORTABLE_DROP,
+    SORTABLE_DROP_EDGE,
     SORTABLE_FIXED,
     SORTABLE_FIXED_ICON,
     SORTABLE_HANDLE,
     SORTABLE_HINT,
     SORTABLE_HINT_GROUP,
     SORTABLE_LIST,
+    SORTABLE_LIST_DRAGGING,
     SORTABLE_MOVE,
     SORTABLE_ROW,
+    SORTABLE_ROW_GHOST,
     SORTABLE_ROW_LIFTED,
     SORTABLE_ROW_RULE,
     SORTABLE_ROW_SURFACE,
@@ -57,14 +66,27 @@ const NO_BREAK_SPACE = String.fromCharCode(0xa0);
 
 /**
  * The item being carried, its label and where it started, and where it is now, told by its
- * neighbours (core's `CarryPlace`), never by the array it was lifted from.
+ * neighbours (core's `CarryPlace`), never by the array it was lifted from; where it was picked
+ * up, where a pointer drag's ghost stays; and whether the keys carry it (the rows show the
+ * preview order) or a pointer (they stay, and a line shows where it lands).
  */
-type Carry = { id: string; label: string; from: number; place: CarryPlace };
+type Carry = {
+    id: string;
+    label: string;
+    from: number;
+    place: CarryPlace;
+    home: CarryPlace;
+    by: 'key' | 'pointer';
+};
+
+/** Whether two targets name the same place. */
+const sameTarget = (a: DragTarget | null, b: DragTarget | null) =>
+    a?.index === b?.index && a?.before === b?.before && a?.container === b?.container;
 const idOf = (item: SortableItem) => item.id;
 
 /**
- * A list a person puts in order, by keyboard on each row's handle and, with `moveButtons`, by a
- * pair of buttons at the row's end. The order is the caller's: `items` in, the new order out as
+ * A list a person puts in order, by a pointer or by keyboard on each row's handle and, with
+ * `moveButtons`, by a pair of buttons at the row's end. The order is the caller's: `items` in, the new order out as
  * `onReorder`; the list never adds or removes an item, so a hidden item keeps its place.
  *
  * Only the handle starts a move, so a row can carry a checkbox, a switch or row actions through
@@ -75,7 +97,18 @@ const idOf = (item: SortableItem) => item.id;
  * the list, a row's own control included, puts it back, and the focus leaving the handle, for that
  * control too, cancels the carry. A `fixed` item draws a lock in the handle's place, and nothing
  * passes it. Every step is announced in a polite live region inside the list, in the label
- * contract's words. Pointer dragging is not part of this version.
+ * contract's words.
+ *
+ * A pointer drags a row by its handle (core's `createPointerDrag`, ADR 0028): a mouse or a pen
+ * after 4px of travel, a finger after a 250 ms press held still, so the list still scrolls under
+ * a finger. The row stays where it was as a ghost at 40%, a copy drawn as the lifted row follows
+ * the pointer, and a 2px drop line marks where it lands; the drop lands there, nothing passes a
+ * fixed item, and the nearest scroller scrolls near its edge. The drag is the same carry as the
+ * keyboard's: it is said in the same words, drops in the same `onReorder`, and puts the focus on
+ * the handle the same way. Escape, a release out of reach and the drag being cut off (the pointer
+ * cancelled, the window left) put the item back; Escape is consumed, so a surrounding dialog or
+ * popover panel stays open and the next Escape is theirs. A press on the handle that does not
+ * move is a press, as it was; the click a drop's release fires is swallowed.
  *
  * A carry belongs to the carried item's id, not to the array: a parent may re-render, hand over a
  * new array or change its own and render again, and the carry goes on over the items as they are
@@ -97,7 +130,11 @@ export function SortableList<T extends SortableItem>({
     const labels = useUiLabels();
     const uid = useId();
     const root = useRef<HTMLDivElement | null>(null);
-    const [carryState, setCarry] = useState<Carry | null>(null);
+    const list = useRef<HTMLUListElement | null>(null);
+    const copy = useRef<HTMLLIElement | null>(null);
+    /** The pointer drag, for the calls made before it is declared below. */
+    const dragRef = useRef<FamilyPointerDrag | null>(null);
+    const [carryState, setCarryState] = useState<Carry | null>(null);
     const carriedItem =
         carryState === null ? undefined : items.find((item) => item.id === carryState.id);
     // The rows are worked out from the items as they are now; a carry whose item has gone is over.
@@ -106,8 +143,13 @@ export function SortableList<T extends SortableItem>({
     useLayoutEffect(() => {
         carryRef.current = carry;
     });
+    /** Sets the carry, and at once the ref the pointer's callbacks read between two renders. */
+    const setCarry = (next: Carry | null) => {
+        carryRef.current = next;
+        setCarryState(next);
+    };
     const shown: readonly T[] =
-        carry === null || carriedItem === undefined
+        carry === null || carriedItem === undefined || carry.by === 'pointer'
             ? items
             : placeCarried(
                   items.filter((item) => item.id !== carry.id),
@@ -129,9 +171,10 @@ export function SortableList<T extends SortableItem>({
 
     // The carried item leaving the caller's items ends the carry, and says so.
     if (carryState !== null && carriedItem === undefined) {
-        setCarry(null);
+        setCarryState(null);
         say(formatLabel(labels.sortableListRemoved, { label: carryState.label }));
-        setRemovedAt(carryState.place);
+        // Its row is where the rows show it: the preview place, or a pointer drag's ghost.
+        setRemovedAt(carryState.by === 'pointer' ? carryState.home : carryState.place);
     }
 
     const rowOf = (id: string) =>
@@ -195,7 +238,8 @@ export function SortableList<T extends SortableItem>({
             guard.current = null;
         };
     }, []);
-    const carrying = carry !== null;
+    // A pointer drag's Escape is the engine's, taken in the same phase and stopped the same way.
+    const carrying = carry?.by === 'key';
     useEffect(() => {
         if (carrying) guard.current?.arm();
         else guard.current?.disarm();
@@ -210,13 +254,9 @@ export function SortableList<T extends SortableItem>({
         return item.note ? `${name}, ${item.note}` : name;
     };
 
-    const lift = (item: T, index: number) => {
-        setCarry({
-            id: item.id,
-            label: item.label,
-            from: index,
-            place: carryPlaceOf(items, index, idOf),
-        });
+    const lift = (item: T, index: number, by: Carry['by'] = 'key', place?: CarryPlace) => {
+        const home = carryPlaceOf(items, index, idOf);
+        setCarry({ id: item.id, label: item.label, from: index, place: place ?? home, home, by });
         say(
             formatLabel(labels.sortableListPickedUp, {
                 label: item.label,
@@ -228,8 +268,15 @@ export function SortableList<T extends SortableItem>({
 
     const drop = (current: Carry, focus: boolean) => {
         setCarry(null);
-        // The order as the rows show it now, from the caller's current items.
-        const order = shown.slice();
+        // The order the carry drops, from the caller's current items.
+        const item = items.find((entry) => entry.id === current.id);
+        if (item === undefined) return;
+        const order = placeCarried(
+            items.filter((entry) => entry.id !== current.id),
+            item,
+            current.place,
+            idOf,
+        );
         const at = order.findIndex((item) => item.id === current.id);
         if (at < 0) return;
         if (order.some((entry, index) => entry.id !== items[index]?.id)) {
@@ -247,6 +294,8 @@ export function SortableList<T extends SortableItem>({
 
     function cancel(current: Carry, focus: boolean): void {
         setCarry(null);
+        // A pointer drag ends with it; the engine's own outcome then finds no carry to end.
+        if (current.by === 'pointer') dragRef.current?.cancel();
         const at = items.findIndex((item) => item.id === current.id);
         say(
             formatLabel(labels.sortableListCancelled, {
@@ -265,6 +314,11 @@ export function SortableList<T extends SortableItem>({
     });
 
     const onHandleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, item: T, index: number) => {
+        // While a pointer drags, the keys move nothing; Space and Enter would press the handle.
+        if (carry?.by === 'pointer') {
+            if (event.key === ' ' || event.key === 'Enter') event.preventDefault();
+            return;
+        }
         // A held Space, Enter or Escape acted on its first keydown; its repeats would toggle it.
         if (isHeldCarryKey(event)) {
             event.preventDefault();
@@ -312,6 +366,7 @@ export function SortableList<T extends SortableItem>({
      * so that the arrows, Escape and the blur that cancels all reach it.
      */
     const onHandleClick = (handle: HTMLElement, item: T, index: number) => {
+        if (carry?.by === 'pointer') return;
         if (carry?.id === item.id) {
             drop(carry, true);
             return;
@@ -346,6 +401,123 @@ export function SortableList<T extends SortableItem>({
         pendingFocus.current = { id: item.id, which };
     };
 
+    /** The place a pointer target names, among the items without the dragged one. */
+    const placeOf = (id: string, target: DragTarget) =>
+        carryPlaceOfTarget(
+            items.filter((item) => item.id !== id),
+            target,
+            idOf,
+        );
+
+    /** The carried item's place follows the drop line, said as the keys say a move. */
+    const followPointer = (current: Carry, target: DragTarget) => {
+        setCarry({ ...current, place: placeOf(current.id, target) });
+        say(
+            formatLabel(labels.sortableListMoved, {
+                position: target.index + 1,
+                count: items.length,
+            }),
+        );
+    };
+
+    /** A pointer drag has begun: it picks the item up, as Space does, and the handle takes the focus. */
+    const pickUpByPointer = (state: DragState) => {
+        const index = items.findIndex((item) => item.id === state.id);
+        const item = items[index];
+        if (item === undefined) return;
+        if (carryRef.current !== null) cancel(carryRef.current, false);
+        lift(item, index, 'pointer');
+        const current = carryRef.current as Carry | null;
+        // The first move may already be past a neighbour.
+        if (current !== null && state.target !== null && state.target.index !== index) {
+            followPointer(current, state.target);
+        }
+        const handle = handleOf(item.id);
+        if (handle !== null && document.activeElement !== handle) handle.focus();
+    };
+
+    const drag = usePointerDrag(root, {
+        containers: () => {
+            const element = list.current;
+            if (element === null) return [];
+            const rows = shown.flatMap((item) => {
+                const row = rowOf(item.id);
+                return row === undefined ? [] : [{ id: item.id, element: row }];
+            });
+            return [{ id: 'list', element, items: rows }];
+        },
+        // Nothing passes a fixed item: the line stays within the dragged item's free run.
+        constrain: (target, id) => {
+            const fixedNow = fixedOf(items);
+            const from = items.findIndex((item) => item.id === id);
+            const first = reorderTarget(from, 'Home', fixedNow);
+            const last = reorderTarget(from, 'End', fixedNow);
+            return {
+                container: target.container,
+                index: Math.max(first, Math.min(last, target.index)),
+            };
+        },
+        onChange: (state, previous) => {
+            if (state.phase !== 'dragging' || state.id === null) return;
+            if (previous.phase !== 'dragging') {
+                pickUpByPointer(state);
+                return;
+            }
+            const current = carryRef.current;
+            if (current?.by !== 'pointer' || current.id !== state.id) return;
+            if (state.target !== null && !sameTarget(state.target, previous.target)) {
+                followPointer(current, state.target);
+            }
+        },
+        onDrop: ({ id, to }) => {
+            const current = carryRef.current;
+            if (current?.by !== 'pointer' || current.id !== id) return;
+            drop({ ...current, place: placeOf(id, to) }, true);
+        },
+        onCancel: ({ id, reason }) => {
+            const current = carryRef.current;
+            if (current?.by !== 'pointer' || current.id !== id) return;
+            // The Escape is stopped; its repeats are too, as for a carry the keys ended.
+            if (reason === 'escape') guard.current?.holdEscape();
+            cancel(current, true);
+        },
+    });
+    useLayoutEffect(() => {
+        dragRef.current = drag;
+    });
+    // The parent removing the dragged item ends the drag as well.
+    useLayoutEffect(() => {
+        if (removedAt !== null) dragRef.current?.cancel();
+    }, [removedAt]);
+    // A parent that changes the items under a drag moves rows: the engine measures them again.
+    useLayoutEffect(() => {
+        if (dragRef.current?.state.phase === 'dragging') dragRef.current.remeasure();
+    }, [items]);
+
+    const pointerDragging = carry?.by === 'pointer' && drag.state.phase === 'dragging';
+    const target = drag.state.target;
+    /**
+     * Where the drop line is drawn: under the item it lands after, as the mockup draws it, or over
+     * the item it lands before when it lands first.
+     */
+    let dropLine: { id: string; edge: 'before' | 'after' } | null = null;
+    if (pointerDragging && target !== null && carry !== null) {
+        const place = placeOf(carry.id, target);
+        if (place.after !== null) dropLine = { id: place.after, edge: 'after' };
+        else if (place.before !== null) dropLine = { id: place.before, edge: 'before' };
+    }
+    // The copy under the pointer: the row's rect at the press, moved by the pointer's travel.
+    const { origin, translate } = drag.state;
+    useLayoutEffect(() => {
+        const element = copy.current;
+        const anchor = list.current;
+        if (element === null || anchor === null || origin === null) return;
+        const box = anchor.getBoundingClientRect();
+        element.style.left = `${origin.left - box.left + translate.x}px`;
+        element.style.top = `${origin.top - box.top + translate.y}px`;
+        element.style.width = `${origin.width}px`;
+    }, [origin, translate, pointerDragging]);
+
     return (
         <div
             {...rest}
@@ -357,9 +529,14 @@ export function SortableList<T extends SortableItem>({
             data-slot="sortable-list"
             className={className}
         >
-            <ul aria-label={label} className={SORTABLE_LIST}>
+            <ul
+                ref={list}
+                aria-label={label}
+                className={cn(SORTABLE_LIST, pointerDragging ? SORTABLE_LIST_DRAGGING : undefined)}
+            >
                 {shown.map((item, index) => {
-                    const lifted = carry?.id === item.id;
+                    const carried = carry?.id === item.id;
+                    const lifted = carried && carry?.by === 'key';
                     return (
                         <li
                             key={item.id}
@@ -372,6 +549,7 @@ export function SortableList<T extends SortableItem>({
                                     ? SORTABLE_ROW_RULE
                                     : undefined,
                                 lifted ? SORTABLE_ROW_LIFTED : undefined,
+                                carried && !lifted ? SORTABLE_ROW_GHOST : undefined,
                             )}
                         >
                             {item.fixed ? (
@@ -395,7 +573,7 @@ export function SortableList<T extends SortableItem>({
                                     data-slot="sortable-list-handle"
                                     aria-label={handleName(item, index)}
                                     aria-describedby={`${uid}-instructions`}
-                                    aria-pressed={lifted ? 'true' : 'false'}
+                                    aria-pressed={carried ? 'true' : 'false'}
                                     className={SORTABLE_HANDLE}
                                     onKeyDown={(event) => onHandleKeyDown(event, item, index)}
                                     onKeyUp={(event) => {
@@ -407,12 +585,15 @@ export function SortableList<T extends SortableItem>({
                                         onHandleClick(event.currentTarget, item, index)
                                     }
                                     onBlur={() => onHandleBlur(item)}
+                                    onPointerDown={(event) => drag.press(event, item.id)}
                                 >
                                     <GripVerticalIcon />
                                 </button>
                             )}
                             <div className={SORTABLE_CONTENT}>
-                                {renderItem ? renderItem(item, { index, lifted }) : item.label}
+                                {renderItem
+                                    ? renderItem(item, { index, lifted: carried })
+                                    : item.label}
                             </div>
                             {moveButtons && !item.fixed ? (
                                 <span data-slot="sortable-list-move" className={SORTABLE_MOVE}>
@@ -442,14 +623,47 @@ export function SortableList<T extends SortableItem>({
                                     </Button>
                                 </span>
                             ) : null}
+                            {dropLine !== null && dropLine.id === item.id ? (
+                                <span
+                                    data-slot="sortable-list-drop"
+                                    aria-hidden="true"
+                                    className={cn(SORTABLE_DROP, SORTABLE_DROP_EDGE[dropLine.edge])}
+                                />
+                            ) : null}
                         </li>
                     );
                 })}
+                {pointerDragging && carriedItem !== undefined ? (
+                    <li
+                        ref={copy}
+                        data-slot="sortable-list-copy"
+                        aria-hidden="true"
+                        inert
+                        className={cn(
+                            SORTABLE_ROW,
+                            SORTABLE_ROW_SURFACE[surface],
+                            SORTABLE_ROW_LIFTED,
+                            SORTABLE_COPY,
+                        )}
+                    >
+                        <span className={SORTABLE_FIXED}>
+                            <GripVerticalIcon />
+                        </span>
+                        <div className={SORTABLE_CONTENT}>
+                            {renderItem
+                                ? renderItem(carriedItem, {
+                                      index: items.indexOf(carriedItem),
+                                      lifted: true,
+                                  })
+                                : carriedItem.label}
+                        </div>
+                    </li>
+                ) : null}
             </ul>
             <span id={`${uid}-instructions`} className="sr-only">
                 {labels.sortableListInstructions}
             </span>
-            {carry !== null ? (
+            {carry?.by === 'key' ? (
                 <div data-slot="sortable-list-hint" className={SORTABLE_HINT}>
                     <span className={SORTABLE_HINT_GROUP}>
                         <Keycap keys={['↑']} />

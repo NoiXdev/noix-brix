@@ -869,12 +869,12 @@
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2226, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 5,
+    "files": 6,
     "fixed": 0,
-    "lines": 1270,
-    "roles": 8,
+    "lines": 1945,
+    "roles": 10,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "sparkline": {
     "composes": {},

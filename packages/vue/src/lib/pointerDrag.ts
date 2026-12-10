@@ -1,0 +1,63 @@
+import {
+    createPointerDrag,
+    type DragState,
+    type PointerDrag,
+    type PointerDragOptions,
+} from '@noix-dev/brix-core';
+import { onBeforeUnmount, onMounted, shallowRef, type Ref, type ShallowRef } from 'vue';
+
+/** What a family holds of core's pointer drag engine: its state and the calls a handle makes. */
+export interface FamilyPointerDrag {
+    /** The engine's state, replaced on every change. */
+    state: ShallowRef<DragState>;
+    /** A handle's `pointerdown`: the event's `currentTarget` is the handle the drag is held by. */
+    press(event: PointerEvent, id: string): void;
+    /** Ends a press, or a drag with the reason `cancel` (which calls `onCancel`). */
+    cancel(): void;
+    /** Reads the containers and every rect again, after the family drew something that moves. */
+    remeasure(): void;
+}
+
+/**
+ * Core's pointer drag engine for one component (ADR 0028's recipe): created in `setup`, the
+ * mounted `root` guarded, destroyed when the component unmounts, every listener with it.
+ * `onChange` hears every state change synchronously, before `onDrop` or `onCancel`, with the
+ * state before it, so that a family moves its own carry in the same order the engine does. The
+ * options are read once; `containers`, `constrain` and the outcomes should read live data.
+ */
+export function usePointerDrag(
+    root: Ref<HTMLElement | null>,
+    options: PointerDragOptions & {
+        onChange?: (state: DragState, previous: DragState) => void;
+    },
+): FamilyPointerDrag {
+    const { onChange, ...engineOptions } = options;
+    const engine: PointerDrag = createPointerDrag(engineOptions);
+    const state = shallowRef<DragState>(engine.state);
+    engine.subscribe((next) => {
+        const previous = state.value;
+        state.value = next;
+        onChange?.(next, previous);
+    });
+    let unguard: (() => void) | null = null;
+    onMounted(() => {
+        if (root.value !== null) unguard = engine.guard(root.value);
+    });
+    onBeforeUnmount(() => {
+        unguard?.();
+        unguard = null;
+        // Final: every listener, the capture, the timer and the document's styles go with it.
+        engine.destroy();
+        state.value = engine.state;
+    });
+    return {
+        state,
+        press(event, id) {
+            if (event.currentTarget instanceof HTMLElement) {
+                engine.press(event, id, event.currentTarget);
+            }
+        },
+        cancel: () => engine.cancel(),
+        remeasure: () => engine.remeasure(),
+    };
+}

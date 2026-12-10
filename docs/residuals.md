@@ -3881,15 +3881,28 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 
 ## SortableList
 
-- **The pointer drag engine is on `main` and nothing wires it in yet.** `createPointerDrag`
-  (ADR 0028) and the keyboard carry of `SortableList`, `Board` and `RepeatableRows` arrived in
-  separate merges and share no code. Wiring them is a follow-up: the engine's
-  `{ container, index, before }` target maps onto the carry's `{ after, before, slot }` place
-  (`before` and `slot` carry over, `after` is the item ahead), and since the engine cancels
-  Escape in the window's capture phase too, its `onCancel` has to end the carry, because the
-  family's own key handler will not see that Escape. No exported name collides.
-- **Pointer dragging is not built.** A list is reordered by the handle's keys and the move buttons
-  only; the drop line, the ghost, auto-scroll and the touch press wait for the drag engine.
+- **The pointer drag was built and measured in jsdom only; no browser was used.** jsdom lays
+  nothing out, so the suites stub every rect, and fire `pointerdown` with `isPrimary: true`, which
+  jsdom does not default. Not shown there and so not verified: the pointer capture (jsdom has none),
+  the grab cursor and the document's `user-select: none` as painted, a finger's 250 ms hold against
+  a real scroll, the page not scrolling under a dragging finger, a held finger's callout and
+  context menu, auto-scroll near a scroller's edge, the copy following the pointer at the frame
+  rate, the drop line's place against real row heights, the click a real release fires being the
+  one swallowed, and a right-to-left page (the list is vertical, so the engine reads no direction
+  from it, but nothing was drawn).
+- **The copy is placed inside the list, not on the body.** It is an absolute `li`, `aria-hidden`
+  and `inert`, in a list made `relative` for the drag, at the row's rect from the press moved by
+  the pointer's travel. An ancestor that clips (`overflow`, a `Card`, a scrolling popover panel)
+  cuts it at its edge, and a list inside a scroller drags a copy that scrolls with the list. It
+  takes no layer of its own beyond the row's `z-10`. Not seen in a browser.
+- **The dragged row's DOM node is never moved during a drag** (the rows stay in the caller's
+  order and only a line moves), as ADR 0028's recipe asks; a parent that reorders the items under
+  a drag does move it, which may drop the pointer capture in a browser. Not seen in a browser.
+- **Every new place under the pointer is announced**, in the keys' words ("Position N of M."),
+  so a quick drag across many rows queues one line per row in a polite region. Not heard with a
+  real screen reader.
+- **An Escape while a press is held but not yet a drag is consumed silently** by the engine: the
+  press ends, nothing was picked up, and nothing is said.
 - **The focus is put back after every move.** A keyed re-render moves the row's DOM node, which
   drops the focus in a browser; the list focuses the handle (or the move button) again after the
   render. A screen reader may therefore read the handle's name again beside the live region. Not
@@ -3911,7 +3924,8 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 - **A move button can be left focused and disabled** by a caller that applies the order later (a
   server round trip); `aria-disabled` on the move buttons would end it.
 - **The lifted row's outset `ring-2` is 2px outside the row and the list pays no room for it**:
-  inside a `Card` or a scroller the first and last row's edge may be cut. Not seen in a browser.
+  inside a `Card` or a scroller the first and last row's edge may be cut, and so may the dragged
+  copy's. Not seen in a browser.
 - **Tab keeps a move where every other way of leaving the handle cancels**, as built and as the
   page says; whether it should is with the owner.
 - **A carried item that the caller removes is announced as cancelled "back at" its last place**,

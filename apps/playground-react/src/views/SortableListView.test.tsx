@@ -13,7 +13,7 @@ describe('the sortable list page', () => {
         const text = container.textContent ?? '';
         for (const title of [
             'Repair checklist',
-            'By keyboard only',
+            'By the handle only',
             'In a popover panel: the column menu',
             'In a form',
         ])

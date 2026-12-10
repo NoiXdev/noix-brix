@@ -1145,7 +1145,7 @@
       "ink": "--primary",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel; sortable-list/SortableList.vue — the picked-up row's 2px edge in a popover panel; blocking-screen/ — the 28px spinner's arc on the overlay's --popover panel"
+      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line in a popover panel; blocking-screen/ — the 28px spinner's arc on the overlay's --popover panel"
     },
     {
       "ink": "--success",
@@ -1199,13 +1199,13 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker); sortable-list/SortableList.vue — the picked-up row's 2px edge on a card; calendar-view/ — an info event's 7px dot and the week's 2px now line with its 8px dot, on a card"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker); sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; calendar-view/ — an info event's 7px dot and the week's 2px now line with its 8px dot, on a card"
     },
     {
       "ink": "--primary",
       "against": "--background",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker); repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page"
     },
     {
       "ink": "--warning",

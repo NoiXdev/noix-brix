@@ -1948,7 +1948,7 @@ const ANCESTOR: Record<string, string> = {
     'repeatable-rows':
         "The add, remove and reorder buttons and the caller's controls act; a consumer listener lands on the group around the rows.",
     'sortable-list':
-        'A handle and the move buttons act; a consumer listener lands on the root around the list.',
+        "A handle and the move buttons act, a handle also by a pointer drag, whose engine listens on the window and, on the root, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the root around the list.",
     'split-button': 'The two buttons act; a consumer listener lands on the group around them.',
     stepper:
         "A step's button acts, a press on it runs the button's own first; a consumer listener lands on the list around the steps.",

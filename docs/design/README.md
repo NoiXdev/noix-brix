@@ -3639,9 +3639,13 @@ entries, which now name the family as a site.
 
 **Where it departs from the mockup and from the brief.**
 
-- **Pointer dragging is not built**, so neither is anything that only a drag draws: the drop line
-  (alternative A), the 40% ghost, the dragged copy, auto-scroll and `cursor-grab` on a handle. They
-  wait for the drag engine.
+- **Pointer dragging is built by the handle** (core's engine, ADR 0028), with the page's
+  alternative A: the 40% ghost, the 2px `--primary` drop line with its dot, drawn under the row it
+  lands after (over the first row when it lands first), and a copy drawn as the lifted row, with a
+  grip glyph in place of the handle. The handle takes `cursor-grab`, `touch-manipulation`,
+  `select-none` and no touch callout. The ghost row's handle keeps its name and its focus, where
+  the page drew it `aria-hidden` with `tabindex="-1"`: the focus is on it for the drop. The hint bar
+  is drawn for a keyboard carry only; a pointer drag shows its line instead.
 - **The handle carries `aria-pressed="false"` at rest** (OD18): the page draws the attribute only
   while an item is picked up. It is a toggle button from the first reading.
 - **A press on the handle toggles too.** A pointer press, or a screen reader's own activation (which

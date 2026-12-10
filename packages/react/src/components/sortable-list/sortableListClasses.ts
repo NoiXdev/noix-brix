@@ -26,9 +26,13 @@ export const SORTABLE_ROW_RULE = 'shadow-[inset_0_1px_0_var(--border)]';
 export const SORTABLE_ROW_LIFTED =
     'z-10 ring-2 ring-primary shadow-[0_8px_20px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
 
-/** The handle, with the recipe's outset focus ring. */
+/**
+ * The handle, with the recipe's outset focus ring. A pointer drags by it: the grab cursor, no
+ * text selected and no callout on a long press, and `touch-action: manipulation`, so a finger
+ * that moves before its press is held still pans the page (ADR 0028).
+ */
 export const SORTABLE_HANDLE =
-    'grid h-7 w-6 shrink-0 place-items-center rounded-[5px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+    'grid h-7 w-6 shrink-0 cursor-grab touch-manipulation place-items-center rounded-[5px] text-muted-foreground outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 /** The lock drawn in a fixed item's handle place. */
 export const SORTABLE_FIXED = 'grid h-7 w-6 shrink-0 place-items-center text-muted-foreground';
@@ -48,3 +52,22 @@ export const SORTABLE_HINT =
 
 /** One key and its word in the hint bar. */
 export const SORTABLE_HINT_GROUP = 'inline-flex items-center gap-1.5';
+
+/** The list while a pointer drags one of its rows: the copy is placed in it. */
+export const SORTABLE_LIST_DRAGGING = 'relative';
+
+/** The dragged row, left where it was while a pointer drags it: a ghost at 40%. */
+export const SORTABLE_ROW_GHOST = 'opacity-40';
+
+/** The drop line: 2px of `--primary` with a dot at its start, where a pointer drag would land. */
+export const SORTABLE_DROP =
+    'pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded-[1px] bg-primary before:absolute before:-start-1 before:-top-[3px] before:size-2 before:rounded-full before:bg-primary';
+
+/** Which edge of a row the drop line is drawn on: before the row, or after the last one. */
+export const SORTABLE_DROP_EDGE = {
+    before: '-top-px',
+    after: '-bottom-px',
+} as const;
+
+/** The copy of the dragged row that follows the pointer, drawn as the lifted row is. */
+export const SORTABLE_COPY = 'pointer-events-none absolute';

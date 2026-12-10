@@ -3,7 +3,7 @@
   "family": "sortable-list",
   "title": "Sortable list",
   "group": "Data",
-  "summary": "A list a person puts in order, by keyboard on each row's handle and, with `moveButtons`, by a pair of buttons at the row's end.",
+  "summary": "A list a person puts in order, by a pointer or by keyboard on each row's handle and, with `moveButtons`, by a pair of buttons at the row's end.",
   "playground": {
     "vue": "/sortable-list",
     "react": "/sortable-list"
@@ -17,7 +17,7 @@
         "name": "SortableList",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A list a person puts in order, by keyboard on each row's handle and, with `moveButtons`, by a pair of buttons at the row's end. The order is the caller's: `items` in, the new order out as `reorder`; the list never adds or removes an item, so a hidden item keeps its place.",
+        "description": "A list a person puts in order, by a pointer or by keyboard on each row's handle and, with `moveButtons`, by a pair of buttons at the row's end. The order is the caller's: `items` in, the new order out as `reorder`; the list never adds or removes an item, so a hidden item keeps its place.",
         "domTarget": null,
         "props": [
           {
@@ -88,7 +88,7 @@
         "name": "SortableList",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A list a person puts in order, by keyboard on each row's handle and, with `moveButtons`, by a pair of buttons at the row's end. The order is the caller's: `items` in, the new order out as `onReorder`; the list never adds or removes an item, so a hidden item keeps its place.",
+        "description": "A list a person puts in order, by a pointer or by keyboard on each row's handle and, with `moveButtons`, by a pair of buttons at the row's end. The order is the caller's: `items` in, the new order out as `onReorder`; the list never adds or removes an item, so a hidden item keeps its place.",
         "domTarget": null,
         "props": [
           {

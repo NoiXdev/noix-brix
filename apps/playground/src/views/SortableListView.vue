@@ -64,7 +64,8 @@ const cardSteps = ref<SortableItem[]>([
         lead="A list a person puts in order. Each row has a handle: Space or Enter picks the item up,
               the arrow keys move it, Space or Enter drops it and Escape puts it back. Optional move
               buttons do the same one place at a time. The order is the caller's: items in, the new
-              order out. Pointer dragging is not part of this version."
+              order out. A pointer drags a row by its handle the same way: a drop line shows where it
+              lands, and Escape puts it back."
     >
         <template #variants>
             <DemoBlock
@@ -86,15 +87,17 @@ const cardSteps = ref<SortableItem[]>([
             </DemoBlock>
 
             <DemoBlock
-                title="By keyboard only"
+                title="By the handle only"
                 note="Without `moveButtons` the handle is the one control of a row. Tab to a handle,
-                      press Space, move with the arrows, Home or End, and press Space again."
+                      press Space, move with the arrows, Home or End, and press Space again. Or drag
+                      the handle: the row stays as a ghost at 40%, a copy follows the pointer, and a
+                      2px `--primary` line marks where it lands."
             >
                 <Card class="max-w-md">
                     <CardContent>
                         <SortableList
                             :items="keyboardOnly"
-                            label="Repair checklist, by keyboard"
+                            label="Repair checklist, by the handle"
                             @reorder="(next) => (keyboardOnly = next)"
                         />
                     </CardContent>
