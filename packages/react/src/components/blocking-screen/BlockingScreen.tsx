@@ -27,7 +27,10 @@ export type BlockingScreenProps = Omit<ComponentProps<'div'>, 'title' | 'childre
      * action, the 28px spinner is drawn in its place.
      */
     busy?: boolean;
-    /** Written into a polite status region that exists before it has text. */
+    /**
+     * Written into a polite status region that exists before it has text, and written again each
+     * time `busy` turns on, so the same words are heard once per attempt.
+     */
     announce?: string;
     /** The page form's root element. */
     as?: 'main' | 'div';
@@ -73,6 +76,12 @@ const STATUS_ARC = 'text-primary';
 const GLYPH = { warning: WifiOffIcon, neutral: LoaderCircleIcon, info: InfoIcon } as const;
 
 /**
+ * How long the status region stays empty before an attempt's words are written again: long
+ * enough for a screen reader to see two changes, not one it can merge away.
+ */
+const REANNOUNCE_MS = 100;
+
+/**
  * A screen that stops the reader because the application cannot go on: the server cannot be
  * reached, or the system is in maintenance. Presentational: what it says and when it shows are
  * the caller's (`createReachability` in core is the store a "connection lost" screen is wired
@@ -115,7 +124,10 @@ const GLYPH = { warning: WifiOffIcon, neutral: LoaderCircleIcon, info: InfoIcon 
  * "Connected" on recovery (the `blockingReconnecting` and `blockingConnected` labels). It is drawn
  * just before the root, in both forms (in the overlay form beside the layer in the portal, outside
  * the panel), and stays there while `open` is false, so "Connected" is heard after the screen has
- * lifted. Keep the component mounted with `open` false for that.
+ * lifted. Keep the component mounted with `open` false for that. Each time `busy` turns on with
+ * the words unchanged, the family empties the region and writes them again 100 ms later, so a
+ * caller that keeps passing "Reconnecting…" is heard once per attempt and clears nothing itself;
+ * new words are written at once.
  *
  * Every other prop and `className` land on the root: the `main` in the page form, the layer in
  * the overlay form. Nothing is drawn on the server in the overlay form.
@@ -176,6 +188,27 @@ export function BlockingScreen({
         }
     }, [busy, status, title]);
 
+    // An attempt starting under the same words empties the region for a moment, so they are
+    // heard again; new words cancel that and are written at once.
+    const [muted, setMuted] = useState(false);
+    const last = useRef({ busy, announce });
+    const rewrite = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => {
+        const was = last.current;
+        last.current = { busy, announce };
+        if (announce !== was.announce) {
+            clearTimeout(rewrite.current);
+            setMuted(false);
+            return;
+        }
+        if (busy && !was.busy && announce) {
+            clearTimeout(rewrite.current);
+            setMuted(true);
+            rewrite.current = setTimeout(() => setMuted(false), REANNOUNCE_MS);
+        }
+    }, [busy, announce]);
+    useEffect(() => () => clearTimeout(rewrite.current), []);
+
     const Root = overlay ? 'div' : as;
     const Title = titleAs ?? (overlay ? 'h2' : 'h1');
     const Glyph = GLYPH[tone];
@@ -186,7 +219,7 @@ export function BlockingScreen({
             aria-live="polite"
             className="sr-only"
         >
-            {announce}
+            {muted ? '' : announce}
         </span>
     );
 

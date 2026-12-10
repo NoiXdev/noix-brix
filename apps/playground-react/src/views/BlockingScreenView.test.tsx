@@ -54,6 +54,36 @@ describe('the blocking screen page', () => {
         );
     });
 
+    it('says Reconnecting once per probe, and Connected once', async () => {
+        vi.useFakeTimers();
+        const { container } = render(<BlockingScreenView />);
+        const regions = Array.from(
+            container.querySelectorAll<HTMLElement>('[data-slot="blocking-screen-announce"]'),
+        );
+        const spoken: string[] = [];
+        const heard = new Map(regions.map((region) => [region, '']));
+        const observer = new MutationObserver(() => {
+            for (const region of regions) {
+                const text = region.textContent ?? '';
+                if (text !== heard.get(region)) {
+                    heard.set(region, text);
+                    if (text) spoken.push(text);
+                }
+            }
+        });
+        for (const region of regions) {
+            observer.observe(region, { childList: true, characterData: true, subtree: true });
+        }
+        act(() => fireEvent.click(button(container, 'Lose the connection')));
+        // The fake server answers from its third probe: 3 s, then 6 s, then 12 s apart.
+        // One act per step: React renders what an act scheduled when it ends.
+        for (const step of [3000, 100, 700, 6000, 100, 700, 12_000, 100, 700]) {
+            await act(() => vi.advanceTimersByTimeAsync(step));
+        }
+        observer.disconnect();
+        expect(spoken).toEqual(['Reconnecting…', 'Reconnecting…', 'Reconnecting…', 'Connected']);
+    });
+
     it('shows the overlay over the page and lifts it after a retry', async () => {
         vi.useFakeTimers();
         const { container } = render(<BlockingScreenView />);

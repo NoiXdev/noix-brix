@@ -197,7 +197,7 @@ export function BlockingScreenView() {
                     note="Core's reachability store with a fake server that answers from its third
                       probe. The countdown is the store's retryAt and is never announced; while a
                       probe runs Try now stays where it is, busy, so the focus never moves, and the
-                      status region says Reconnecting and, once, Connected."
+                      status region says Reconnecting once per probe and, once, Connected."
                 >
                     <div className="grid gap-3">
                         <div className="flex flex-wrap items-center gap-3">

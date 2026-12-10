@@ -40,14 +40,26 @@
  * "Connected" on recovery (the `blockingReconnecting` and `blockingConnected` labels). It is drawn
  * just before the root, in both forms (in the overlay form beside the layer in the body, outside
  * the hold), and stays there while `open` is false, so "Connected" is heard after the screen has
- * lifted. Keep the component mounted with `open` false for that.
+ * lifted. Keep the component mounted with `open` false for that. Each time `busy` turns on with
+ * the words unchanged, the family empties the region and writes them again 100 ms later, so a
+ * caller that keeps passing "Reconnecting…" is heard once per attempt and clears nothing itself;
+ * new words are written at once.
  *
  * Consumer attributes and the class land on the root: the `main` in the page form, the layer in
  * the overlay form. The component renders two roots in both forms (the status region and the
  * screen), so a `<Transition>` or `v-show` on it does nothing: put it on an element around it.
  */
 import { blockDocument, type BlockedDocument } from '@noix-dev/brix-core';
-import { computed, onBeforeUnmount, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    ref,
+    useAttrs,
+    useId,
+    useSlots,
+    useTemplateRef,
+    watch,
+} from 'vue';
 import { type ClassValue, cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { stateToneClasses } from '../badge';
@@ -75,7 +87,10 @@ const props = withDefaults(
          * action, the 28px spinner is drawn in its place.
          */
         busy?: boolean;
-        /** Written into a polite status region that exists before it has text. */
+        /**
+         * Written into a polite status region that exists before it has text, and written again
+         * each time `busy` turns on, so the same words are heard once per attempt.
+         */
         announce?: string;
         /** The page form's root element. */
         as?: 'main' | 'div';
@@ -178,7 +193,37 @@ watch(
     },
     { flush: 'post' },
 );
-onBeforeUnmount(release);
+
+/**
+ * How long the status region stays empty before an attempt's words are written again: long
+ * enough for a screen reader to see two changes, not one it can merge away.
+ */
+const REANNOUNCE_MS = 100;
+// An attempt starting under the same words empties the region for a moment, so they are heard
+// again; new words cancel that and are written at once. The `busy` watcher is declared first, so
+// words that change on the same tick as `busy` win.
+const muted = ref(false);
+let rewrite: ReturnType<typeof setTimeout> | undefined;
+watch(
+    () => props.busy,
+    (busy, was) => {
+        if (!busy || was || !props.announce) return;
+        clearTimeout(rewrite);
+        muted.value = true;
+        rewrite = setTimeout(() => (muted.value = false), REANNOUNCE_MS);
+    },
+);
+watch(
+    () => props.announce,
+    () => {
+        clearTimeout(rewrite);
+        muted.value = false;
+    },
+);
+onBeforeUnmount(() => {
+    clearTimeout(rewrite);
+    release();
+});
 </script>
 
 <template>
@@ -189,7 +234,7 @@ onBeforeUnmount(release);
             role="status"
             aria-live="polite"
             class="sr-only"
-            >{{ props.announce }}</span
+            >{{ muted ? '' : props.announce }}</span
         >
         <component
             :is="overlay ? 'div' : props.as"

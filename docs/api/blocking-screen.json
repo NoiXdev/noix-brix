@@ -88,7 +88,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "Written into a polite status region that exists before it has text.",
+            "description": "Written into a polite status region that exists before it has text, and written again each time `busy` turns on, so the same words are heard once per attempt.",
             "kind": "prop",
             "source": "brix"
           },
@@ -220,7 +220,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "Written into a polite status region that exists before it has text.",
+            "description": "Written into a polite status region that exists before it has text, and written again each time `busy` turns on, so the same words are heard once per attempt.",
             "kind": "prop",
             "source": "brix"
           },

@@ -174,6 +174,31 @@ describe('BlockingScreen, the page form', () => {
         expect(region().text()).toBe('Reconnecting…');
     });
 
+    it('announces once per attempt, with a caller that never clears', async () => {
+        vi.useFakeTimers();
+        try {
+            const wrapper = page();
+            const region = wrapper.get(ANNOUNCE).element;
+            const spoken: string[] = [];
+            const observer = new MutationObserver(() => {
+                const text = region.textContent ?? '';
+                if (text !== spoken[spoken.length - 1]) spoken.push(text);
+            });
+            observer.observe(region, { childList: true, characterData: true, subtree: true });
+            for (let attempt = 0; attempt < 3; attempt++) {
+                for (const busy of [true, false]) {
+                    await wrapper.setProps({ busy, announce: 'Reconnecting…' });
+                    await vi.advanceTimersByTimeAsync(1000);
+                }
+            }
+            observer.disconnect();
+            expect(spoken.filter((text) => text === 'Reconnecting…')).toHaveLength(3);
+            expect(region.textContent).toBe('Reconnecting…');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('keeps a consumer class and attributes on the root', () => {
         const wrapper = mount(BlockingScreen, {
             props: { title: 'Back shortly' },
