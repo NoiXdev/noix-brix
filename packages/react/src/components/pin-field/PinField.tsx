@@ -13,7 +13,11 @@ import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
-import { FormFieldContext, useFormFieldContext } from '../form-field/formFieldContext';
+import {
+    FormFieldContext,
+    useFormFieldContext,
+    withoutFieldWiring,
+} from '../form-field/formFieldContext';
 import { Label } from '../label';
 
 interface PinFieldLabels {
@@ -168,36 +172,42 @@ export type PinFieldProps = Omit<
  * points at, `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required`). With
  * boxes the group is named by the field's label, and the first box takes the id, the description
  * and `aria-required` while every box keeps its own "Digit 1 of 6" name. While the field shows an
- * error every drawn box carries `aria-invalid` and the control-state recipe's invalid edge, with
- * the focus ring over the halo. A field's `disabled` disables the boxes, and nothing inside the
- * PIN field reads the field. A consumer `id` gives way to the field's. Alone it is exactly what it
- * was.
+ * error every box a person types into carries `aria-invalid` and the control-state recipe's
+ * invalid edge, with the focus ring over the halo. Not interactive, the group is named by the
+ * field's label and described by its hint and error, and no element takes the id, since nothing
+ * there is a control: the readout draws no invalid edge. A field without a label leaves the
+ * contract's name (`pinFieldGroup`) in place, and a consumer's `aria-label` names the one input
+ * over the field's label. A field's `disabled` disables the boxes, and nothing inside the PIN
+ * field reads the field. A consumer `id` gives way to the field's, and the field's own attributes
+ * bound on the PIN field as well are taken once. Alone it is exactly what it was.
  *
  * Props that are not the field's own (`id`, `data-*`, `aria-*`) land on the group of boxes (on
  * the one input with `variant="single"`); `className` and `style` on the outer element.
  */
-export function PinField({
-    value,
-    defaultValue,
-    onValueChange,
-    onComplete,
-    length = 6,
-    interactive = true,
-    masked = true,
-    autofocus = false,
-    disabled: ownDisabled = false,
-    label,
-    labels,
-    autoComplete = 'off',
-    variant = 'boxes',
-    name,
-    className,
-    style,
-    ...rest
-}: PinFieldProps) {
-    const contract = useUiLabels();
-    // The surrounding `FormField`; the PIN field renders its own parts outside it (below).
+export function PinField(props: PinFieldProps) {
+    // The surrounding `FormField`; the PIN field renders its own parts outside it (below). Inside it,
+    // what the field supplies is taken out of the consumer's props, so spreading it too is harmless.
     const field = useFormFieldContext();
+    const {
+        value,
+        defaultValue,
+        onValueChange,
+        onComplete,
+        length = 6,
+        interactive = true,
+        masked = true,
+        autofocus = false,
+        disabled: ownDisabled = false,
+        label,
+        labels,
+        autoComplete = 'off',
+        variant = 'boxes',
+        name,
+        className,
+        style,
+        ...rest
+    } = withoutFieldWiring(props, field);
+    const contract = useUiLabels();
     const disabled = ownDisabled || Boolean(field?.disabled);
     const warnedInField = useRef(false);
     useEffect(() => {
@@ -365,8 +375,12 @@ export function PinField({
         return {
             ...(single
                 ? {
+                      // A consumer who names the input (`aria-label`) outranks the field's label.
                       'aria-labelledby':
-                          consumer['aria-labelledby'] ?? field.attrs['aria-labelledby'],
+                          consumer['aria-labelledby'] ??
+                          (givenName(consumer['aria-label'])
+                              ? undefined
+                              : field.attrs['aria-labelledby']),
                   }
                 : { id: field.id }),
             'aria-describedby':
@@ -488,7 +502,12 @@ export function PinField({
      */
     const singleAriaLabel = givenName(consumer['aria-label'])
         ? consumer['aria-label']
-        : field || label || givenName(consumer['aria-labelledby']) || consumer.id !== undefined
+        : // Inside a field the field's id is the input's, so only the field's label names it.
+          (
+                field
+                    ? Boolean(field.label) || givenName(consumer['aria-labelledby'])
+                    : label || givenName(consumer['aria-labelledby']) || consumer.id !== undefined
+            )
           ? undefined
           : text.pinFieldGroup;
 
@@ -606,6 +625,16 @@ export function PinField({
                 ) : (
                     <div
                         {...rest}
+                        // Inside a field the read-only group, which has no box to carry it, takes
+                        // the field's description.
+                        {...(field && !interactive
+                            ? {
+                                  'aria-describedby':
+                                      [rest['aria-describedby'], field.describedBy]
+                                          .filter(Boolean)
+                                          .join(' ') || undefined,
+                              }
+                            : {})}
                         role="group"
                         aria-labelledby={
                             field ? field.attrs['aria-labelledby'] : label ? labelId : undefined

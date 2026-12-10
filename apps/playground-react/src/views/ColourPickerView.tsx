@@ -145,7 +145,7 @@ export function ColourPickerView() {
                             <ColourPicker
                                 value={frame}
                                 onValueChange={setFrame}
-                                label="Frame colour"
+                                label="Mudguard colour"
                                 mixable
                                 className="w-64"
                             />

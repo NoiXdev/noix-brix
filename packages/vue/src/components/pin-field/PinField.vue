@@ -6,7 +6,11 @@ import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import type { Listener } from '../../lib/consumerFirst';
-import { injectFormField, provideNoFormField } from '../form-field/formFieldContext';
+import {
+    injectFormField,
+    provideNoFormField,
+    withoutFieldWiring,
+} from '../form-field/formFieldContext';
 import { Label } from '../label';
 
 /**
@@ -109,10 +113,14 @@ import { Label } from '../label';
  * points at, `aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required`). With
  * boxes the group is named by the field's label, and the first box takes the id, the description
  * and `aria-required` while every box keeps its own "Digit 1 of 6" name. While the field shows an
- * error every drawn box carries `aria-invalid` and the control-state recipe's invalid edge, with
- * the focus ring over the halo. A field's `disabled` disables the boxes, and nothing inside the
- * PIN field reads the field. A consumer `id` gives way to the field's. Alone it is exactly what it
- * was.
+ * error every box a person types into carries `aria-invalid` and the control-state recipe's
+ * invalid edge, with the focus ring over the halo. Not interactive, the group is named by the
+ * field's label and described by its hint and error, and no element takes the id, since nothing
+ * there is a control: the readout draws no invalid edge. A field without a label leaves the
+ * contract's name (`pinFieldGroup`) in place, and a consumer's `aria-label` names the one input
+ * over the field's label. A field's `disabled` disables the boxes, and nothing inside the PIN
+ * field reads the field. A consumer `id` gives way to the field's, and the field's own attributes
+ * bound on the PIN field as well are taken once. Alone it is exactly what it was.
  *
  * Attributes (`id`, `data-*`, `aria-*`) land on the group of boxes (on the one input with
  * `variant="single"`); `class` and `style` on the outer element.
@@ -343,9 +351,29 @@ onMounted(() => {
     }
 });
 
+/** Inside a field, what the field supplies is taken out, so a consumer who binds it gets it once. */
 const groupAttrs = computed(() =>
-    Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'style' && key !== 'class')),
+    withoutFieldWiring(
+        Object.fromEntries(
+            Object.entries(attrs).filter(([key]) => key !== 'style' && key !== 'class'),
+        ),
+        fieldWiring.value,
+    ),
 );
+
+/**
+ * The group's attributes. Inside a field the read-only group, which has no box to carry it, takes
+ * the field's description; every other group is given the consumer's attributes as they are.
+ */
+const groupBind = computed(() => {
+    const wiring = fieldWiring.value;
+    if (!wiring || props.interactive) return groupAttrs.value;
+    const own = groupAttrs.value['aria-describedby'] as string | undefined;
+    return {
+        ...groupAttrs.value,
+        'aria-describedby': [own, wiring.describedBy].filter(Boolean).join(' ') || undefined,
+    };
+});
 
 // --- One input under the boxes (`variant="single"`). ---
 
@@ -364,7 +392,12 @@ function fieldControlAttrs(single: boolean): Record<string, string | undefined> 
     const own = groupAttrs.value as Record<string, string | undefined>;
     return {
         ...(single
-            ? { 'aria-labelledby': own['aria-labelledby'] ?? wiring.attrs['aria-labelledby'] }
+            ? {
+                  // A consumer who names the input (`aria-label`) outranks the field's label.
+                  'aria-labelledby':
+                      own['aria-labelledby'] ??
+                      (givenName(own['aria-label']) ? undefined : wiring.attrs['aria-labelledby']),
+              }
             : { id: wiring.id }),
         'aria-describedby':
             [own['aria-describedby'], wiring.describedBy].filter(Boolean).join(' ') || undefined,
@@ -467,15 +500,15 @@ const givenName = (value: unknown): boolean =>
  * names it instead. An empty or blank `aria-label` or `aria-labelledby` is not a name.
  */
 const singleAriaLabel = computed(() => {
-    const given = attrs['aria-label'];
+    const own = groupAttrs.value;
+    const given = own['aria-label'];
     if (givenName(given)) {
         return given as string;
     }
-    const named =
-        fieldWiring.value ||
-        props.label ||
-        givenName(attrs['aria-labelledby']) ||
-        attrs.id !== undefined;
+    // Inside a field the field's id is the input's, so only the field's label names it.
+    const named = fieldWiring.value
+        ? Boolean(fieldWiring.value.label) || givenName(own['aria-labelledby'])
+        : props.label || givenName(own['aria-labelledby']) || own.id !== undefined;
     return named ? undefined : text.value.pinFieldGroup;
 });
 
@@ -584,7 +617,7 @@ const FIELD_INVALID_SINGLE_CURRENT =
         </div>
         <div
             v-else
-            v-bind="groupAttrs"
+            v-bind="groupBind"
             role="group"
             :aria-labelledby="
                 fieldWiring

@@ -354,8 +354,13 @@ their own there; alone each is pinned to the markup it drew before (`<Name>.fiel
   specificity, so a keyboard user on an invalid picker sees the halo and the destructive edge and
   no focus ring. Inside a field the box carries `aria-invalid` and one class string more, which
   puts the ring back (`fieldBoxCascade.test.*`); alone it is unchanged, because the picker drawn
-  alone is pinned byte for byte. Closing it alone is the same class string on the box, the
-  owner's call.
+  alone is pinned byte for byte. Closing it alone takes a different class string, not the same one:
+  the field's string keys on the box's own `aria-invalid`, which the box carries only inside a
+  field. Alone the box would take `has-[input[aria-invalid=true]]:focus-within:ring-2` with the
+  ring's colour and gap under the same variant (`has-[button[…]]` on `ColourPicker` and
+  `IconPicker`) and its `dark:` twin, which outranks the halo's `has-[…]` at (0,3,1) over (0,2,1).
+  It is class-only: no attribute and no element changes, only the class attribute in the alone
+  pins. `PinField` alone has no error state, so it has nothing to close. The owner's call.
 - **The native `required` is not set inside a field.** `FormField`'s `attrs` leave it out so that
   the browser's own validation is opt-in; the picker inside a field follows them and carries
   `aria-required` only. Alone, `required` still sets both.
@@ -371,8 +376,26 @@ their own there; alone each is pinned to the markup it drew before (`<Name>.fiel
   provide in Vue, a `null` context in React), and the pickers' probes cover that line.
 - **With boxes, only the first box takes the field's id and description.** The field's label
   points at one control, so it focuses the first box; the group is named by the field's label and
-  each box keeps its own "Digit n of m". Every box carries `aria-invalid` and the invalid edge.
-  Alone the PIN field has no error state, so none of this applies there.
+  each box keeps its own "Digit n of m". Every box a person types into carries `aria-invalid` and
+  the invalid edge. Not interactive, the group is named and described by the field and nothing
+  takes the id, so the field's `<label for>` points at no element, and the readout draws no
+  invalid edge. Alone the PIN field has no error state, so none of this applies there.
+- **`optional` is in the visible label and not in the trigger pickers' names** (owner). The
+  field's private context carries the bare `label`, so with `optional` the time input, named by
+  `aria-labelledby`, reads "Frame colour (optional)" while the colour and icon triggers and the
+  clock button read "Choose a colour, Frame colour". The visible label's words are in the name,
+  so WCAG 2.5.3 holds; `FormField`'s sentence that the word is part of every control's name is
+  not true of those three. Either the context carries the drawn text or the docblock says so.
+- **One self-labelled control per field** (owner). The wiring reaches the first of these controls
+  at any depth below the field, and every one of them: a field that names a group with two time
+  pickers in it gives both inputs the field's id and the field's name, and their own labels are
+  ignored (a development warning only). A docblock rule or a development warning when a second
+  control claims the same field would answer it.
+- **`MoneyField` and `DurationField` show typed text the parent did not accept.** Unchanged from
+  before the fix that forgets a field's last write: a parent that ignores the emit leaves the typed
+  text over an older value, a parent that clamps twice to the same value answers only the first
+  time, and with two commits in flight the first late echo drops the text being typed. If the
+  controlled value is to be the truth, the field has to re-read the model after its emit.
 
 ## Tokens and themes
 

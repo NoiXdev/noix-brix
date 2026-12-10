@@ -263,7 +263,7 @@
             "name": "mixable",
             "type": "boolean",
             "required": false,
-            "default": "false",
+            "default": null,
             "description": "Puts the system's colour picker in the custom row, where its dot sits, so a colour can be mixed by eye. `false` by default: the native picker differs by system.",
             "kind": "prop",
             "source": "brix"

@@ -37,6 +37,14 @@ function inField(
 ) {
     return render(<FormField {...field}>{() => <PinField {...picker} />}</FormField>);
 }
+
+/** A picker inside a `FormField` with the field's `attrs` spread on it as well, as its docblock shows. */
+function bound(
+    field: Omit<FormFieldProps, 'children'>,
+    picker: ComponentProps<typeof PinField> = {},
+) {
+    return render(<FormField {...field}>{(f) => <PinField {...f.attrs} {...picker} />}</FormField>);
+}
 const occurrences = (text: string) => document.body.textContent!.split(text).length - 1;
 
 /** The field's own markup, one tag per line, its generated ids numbered in order. */
@@ -183,5 +191,61 @@ describe('PinField inside a form field', () => {
         expect(callback).toHaveBeenCalledWith(expect.any(HTMLDivElement));
         view.unmount();
         expect(cleanupRef).toHaveBeenCalledTimes(1);
+    });
+
+    it("wires the first box once when the field's attrs are bound as well", () => {
+        bound(
+            { label: 'Workshop PIN', required: true, hint: 'Four digits', error: 'Enter the PIN' },
+            { length: 4 },
+        );
+        const label = document.querySelector('label')!;
+        const group = document.querySelector('[role="group"]')!;
+        const boxes = [...document.querySelectorAll<HTMLInputElement>('input')];
+        const id = label.getAttribute('for')!;
+        expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
+        expect(document.getElementById(id)).toBe(boxes[0]);
+        expect(boxes[0]!.getAttribute('aria-describedby')).toBe(`${id}-hint ${id}-error`);
+        expect(group.hasAttribute('id')).toBe(false);
+        expect(group.hasAttribute('aria-invalid')).toBe(false);
+        expect(group.hasAttribute('aria-required')).toBe(false);
+        expect(group.hasAttribute('aria-describedby')).toBe(false);
+        expect(group.getAttribute('aria-labelledby')).toBe(label.id);
+    });
+
+    it("wires the single input once when the field's attrs are bound as well", () => {
+        bound(
+            { label: 'Workshop PIN', required: true, hint: 'Four digits', error: 'Enter the PIN' },
+            { variant: 'single', length: 4 },
+        );
+        const label = document.querySelector('label')!;
+        const input = document.querySelector<HTMLInputElement>('input')!;
+        const id = label.getAttribute('for')!;
+        expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
+        expect(input.id).toBe(id);
+        expect(input.getAttribute('aria-describedby')).toBe(`${id}-hint ${id}-error`);
+        expect(input.getAttribute('aria-labelledby')).toBe(label.id);
+        expect(input.getAttribute('aria-label')).toBeNull();
+    });
+
+    it('keeps its own name on the single input in a field without a label', () => {
+        inField({ error: 'Enter the PIN' }, { variant: 'single' });
+        const input = document.querySelector<HTMLInputElement>('input')!;
+        expect(input.getAttribute('aria-label')).toBe('Security code');
+        expect(input.getAttribute('aria-labelledby')).toBeNull();
+    });
+
+    it("lets a consumer's aria-label name the single input over the field's label", () => {
+        inField({ label: 'Workshop PIN' }, { variant: 'single', 'aria-label': 'Door code' });
+        const input = document.querySelector<HTMLInputElement>('input')!;
+        expect(input.getAttribute('aria-label')).toBe('Door code');
+        expect(input.getAttribute('aria-labelledby')).toBeNull();
+    });
+
+    it("names and describes the read-only group by the field's label and hint", () => {
+        inField({ label: 'Workshop PIN', hint: 'Four digits' }, { interactive: false });
+        const label = document.querySelector('label')!;
+        const group = document.querySelector('[role="group"]')!;
+        expect(group.getAttribute('aria-labelledby')).toBe(label.id);
+        expect(group.getAttribute('aria-describedby')).toBe(`${label.getAttribute('for')}-hint`);
     });
 });

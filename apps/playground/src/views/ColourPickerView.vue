@@ -127,7 +127,7 @@ const openStates: OpenState[] = [
                       writes the hex field, and closing the system picker sets the colour once."
             >
                 <div class="grid max-w-xl gap-2">
-                    <ColourPicker v-model="frame" label="Frame colour" mixable class="w-64" />
+                    <ColourPicker v-model="frame" label="Mudguard colour" mixable class="w-64" />
                 </div>
             </DemoBlock>
         </template>
