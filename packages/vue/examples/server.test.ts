@@ -1,14 +1,15 @@
 // @vitest-environment node
 import { toast } from '@noix-dev/brix-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, type Component } from 'vue';
-import { renderToString } from 'vue/server-renderer';
-import { Button, Dialog, PopoverPanel, ToastHost } from '../src';
+import type { Component } from 'vue';
+import { renderToString, type SSRContext } from 'vue/server-renderer';
 import manifest from '../package.json';
 import {
     DOORS_COVERED,
     DOOR_FAMILIES,
     NOT_COVERED,
+    OVERLAYS,
+    OVERLAYS_NOT_COVERED,
     barrelExamples,
     doorExamples,
     exampleApp,
@@ -24,32 +25,45 @@ import {
 
 interface Rendered {
     html: string;
-    messages: string[];
-    timers: number;
+    /** What the render teleported, by target. */
+    teleports: Record<string, string>;
 }
 
 const text = (args: unknown[]): string =>
     args.map((arg) => (arg instanceof Error ? arg.message : String(arg))).join(' ');
 
-/** Renders the component twice, collecting every warning and error, and counts the timers. */
-async function renderTwice(component: Component): Promise<Rendered & { second: string }> {
+async function render(component: Component): Promise<Rendered> {
+    const context: SSRContext = {};
+    const html = await renderToString(exampleApp(component), context);
+    return { html, teleports: { ...context.teleports } };
+}
+
+/**
+ * Renders the component twice, collecting every warning and error, and counts the timers the
+ * renders armed.
+ */
+async function renderTwice(
+    component: Component,
+): Promise<{ first: Rendered; second: Rendered; messages: string[]; timers: number }> {
     vi.useFakeTimers();
     const messages: string[] = [];
     vi.spyOn(console, 'error').mockImplementation((...args) => void messages.push(text(args)));
     vi.spyOn(console, 'warn').mockImplementation((...args) => void messages.push(text(args)));
     const before = vi.getTimerCount();
-    const html = await renderToString(exampleApp(component));
-    const second = await renderToString(exampleApp(component));
-    return { html, second, messages, timers: vi.getTimerCount() - before };
+    const first = await render(component);
+    const second = await render(component);
+    return { first, second, messages, timers: vi.getTimerCount() - before };
 }
 
-async function expectClean(load: () => Promise<Component>): Promise<void> {
+/** Expects two clean, equal renders, teleports included, and returns the first. */
+async function expectClean(component: Component): Promise<Rendered> {
     expect(typeof document).toBe('undefined');
     expect(typeof window).toBe('undefined');
-    const { html, second, messages, timers } = await renderTwice(await load());
+    const { first, second, messages, timers } = await renderTwice(component);
     expect(messages[0]).toBeUndefined();
-    expect(second).toBe(html);
+    expect(second).toEqual(first);
     expect(timers).toBe(0);
+    return first;
 }
 
 afterEach(() => {
@@ -66,53 +80,28 @@ describe('usage examples on a server', () => {
             it.skip(`${title} (not covered: ${NOT_COVERED[family]})`, () => {});
             continue;
         }
-        it(title, () => expectClean(load));
+        it(title, async () => {
+            await expectClean(await load());
+        });
     }
 });
 
-/** The overlays an example draws shut, drawn open on the first render. */
-const overlays: { family: string; title: string; component: Component }[] = [
-    {
-        family: 'dialog',
-        title: 'an open Dialog',
-        component: defineComponent(
-            () => () => h(Dialog, { open: true, title: 'Repair job 1042' }, () => 'New tyre.'),
-        ),
-    },
-    {
-        family: 'popover-panel',
-        title: 'an open PopoverPanel',
-        component: defineComponent(
-            () => () =>
-                h(
-                    PopoverPanel,
-                    { open: true },
-                    {
-                        trigger: () => h(Button, null, () => 'Wheel sizes'),
-                        panel: () => h('p', '26, 28 and 29 inch wheels are in stock.'),
-                    },
-                ),
-        ),
-    },
-    {
-        family: 'toast',
-        title: 'a ToastHost with a queued toast',
-        component: defineComponent(() => () => h(ToastHost)),
-    },
-];
-
 describe('open overlays on a server', () => {
-    for (const { family, title, component } of overlays) {
-        const name = `${title} renders to a string without a warning`;
-        if (family in NOT_COVERED) {
-            it.skip(`${name} (not covered: ${NOT_COVERED[family]})`, () => {});
+    for (const { name, content, onServer, load, prepare } of OVERLAYS) {
+        const title = `${name} renders to a string without a warning`;
+        if (name in OVERLAYS_NOT_COVERED) {
+            it.skip(`${title} (not covered: ${OVERLAYS_NOT_COVERED[name]})`, () => {});
             continue;
         }
-        it(name, async () => {
-            // The toast is queued before the clock starts counting: its own timer is the
-            // store's, not the render's.
-            if (family === 'toast') toast.error('Brake cable is out of stock');
-            await expectClean(async () => component);
+        it(title, async () => {
+            const component = await load();
+            await prepare?.();
+            const { html, teleports } = await expectClean(component);
+            const teleported = Object.values(teleports).join('');
+            // What the server emits of the open overlay, pinned as a fact: either its content
+            // in the teleport buffer and not in the markup, or nothing of it at all.
+            expect(html).not.toContain(content);
+            expect(teleported.includes(content)).toBe(onServer === 'teleported');
         });
     }
 });
@@ -134,10 +123,11 @@ describe('door families on a server (recorded only)', () => {
                 return;
             }
             try {
-                const { html, second, messages, timers } = await renderTwice(component);
+                const { first, second, messages, timers } = await renderTwice(component);
+                const differ = JSON.stringify(first) !== JSON.stringify(second);
                 doorRecord[family] =
                     messages[0] ??
-                    (second !== html ? 'two renders differ' : timers > 0 ? `${timers} timers` : '');
+                    (differ ? 'two renders differ' : timers > 0 ? `${timers} timers` : '');
             } catch (error) {
                 doorRecord[family] = `throws: ${text([error])}`;
             }
@@ -158,7 +148,17 @@ describe('the server suite itself', () => {
                 expect(DOOR_FAMILIES.has(target.split('/')[3]!)).toBe(true);
             }
         }
-        expect(DOOR_FAMILIES.size).toBeGreaterThan(0);
+        expect([...DOOR_FAMILIES].sort()).toEqual([
+            'calendar-view',
+            'chart',
+            'code-editor',
+            'date-picker',
+            'date-range-picker',
+            'date-time-picker',
+            'image-crop-dialog',
+            'image-upload',
+            'rich-editor',
+        ]);
         expect([...DOOR_FAMILIES].every((family) => exampleFamilies.includes(family))).toBe(true);
         // The barrel's examples and the doors' together are every example, once.
         const split = [...barrelExamples(), ...doorExamples()].map(({ family }) => family);
@@ -168,7 +168,21 @@ describe('the server suite itself', () => {
     it('the not-covered list is exactly this', () => {
         const barrel = barrelExamples().map(({ family }) => family);
         expect(Object.keys(NOT_COVERED).filter((key) => !barrel.includes(key))).toEqual([]);
-        expect(Object.keys(NOT_COVERED)).toEqual(['context-menu', 'dialog', 'row-actions']);
+        expect(Object.keys(NOT_COVERED)).toEqual(['context-menu', 'row-actions']);
+    });
+
+    it('the overlays and those not covered are exactly these', () => {
+        const names = OVERLAYS.map(({ name }) => name);
+        expect(names).toEqual([
+            'an open Dialog',
+            'an open PopoverPanel',
+            'a ToastHost with a queued toast',
+        ]);
+        expect(
+            OVERLAYS.every(({ family }) => barrelExamples().some((e) => e.family === family)),
+        ).toBe(true);
+        expect(Object.keys(OVERLAYS_NOT_COVERED).filter((key) => !names.includes(key))).toEqual([]);
+        expect(Object.keys(OVERLAYS_NOT_COVERED)).toEqual(['an open Dialog']);
     });
 
     it('the covered doors are exactly these', () => {

@@ -1,9 +1,15 @@
-import { toast } from '@noix-dev/brix-core';
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, type App, type Component } from 'vue';
 import { renderToString, type SSRContext } from 'vue/server-renderer';
-import { NOT_COVERED, barrelExamples, doorExamples, exampleApp } from './serverHarness';
+import {
+    NOT_COVERED,
+    OVERLAYS,
+    OVERLAYS_NOT_COVERED,
+    barrelExamples,
+    doorExamples,
+    exampleApp,
+} from './serverHarness';
 import { installStandIns } from './setup';
 
 /**
@@ -11,41 +17,66 @@ import { installStandIns } from './setup';
  * hydrated from that string in jsdom. Any warning or error fails, and among them is Vue's own
  * report of a hydration mismatch: markup the server wrote that the client would not have.
  *
- * jsdom still holds `HTMLElement` and the rest while `document`, `window` and `navigator` are
- * hidden; the node suite (`server.test.ts`) is where nothing of the DOM exists at all.
+ * The server phase hides `HIDDEN` first, then resets the module registry and imports the example,
+ * so the modules Vitest transforms (this package's source, `@noix-dev/brix-core`, the example)
+ * are evaluated with those globals gone; the client phase resets the registry again and imports
+ * them afresh, as a browser loads its own bundle.
+ *
+ * What stays untrue of a real server here, and why the node suite (`server.test.ts`) exists:
+ * - Dependencies Vitest leaves external (`vue`, `@vueuse/core`, `reka-ui`) are not reset by
+ *   `vi.resetModules()`: they were evaluated once, in jsdom, so a load-time constant of theirs
+ *   (`@vueuse/core`'s `isClient`, `defaultWindow`) still says "browser" in the server phase.
+ *   Measured: after the stubs and a reset, a fresh import of `@vueuse/core` is the same module
+ *   object, with `isClient` true.
+ * - jsdom's other globals (`Element`, `Node`, `getComputedStyle`, ...) stay in place.
+ * - The examples are compiled the client way here and rendered from their vnodes; the node suite
+ *   is the one that compiles them with `ssrRender`, as a server bundle does.
  */
+
+/** The globals the server phase hides. */
+const HIDDEN = ['document', 'window', 'navigator', 'HTMLElement', 'matchMedia', 'localStorage'];
 
 const text = (args: unknown[]): string =>
     args.map((arg) => (arg instanceof Error ? arg.message : String(arg))).join(' ');
 
+interface Case {
+    load: () => Promise<Component>;
+    prepare?: () => Promise<void>;
+}
+
 /** The server's half: the markup, and what it teleported, with the DOM's globals hidden. */
-async function serverRender(component: Component): Promise<{ html: string; teleports: string }> {
-    vi.stubGlobal('document', undefined);
-    vi.stubGlobal('window', undefined);
-    vi.stubGlobal('navigator', undefined);
+async function serverRender({ load, prepare }: Case): Promise<{ html: string; teleports: string }> {
+    for (const name of HIDDEN) vi.stubGlobal(name, undefined);
     try {
+        vi.resetModules();
+        const component = await load();
+        await prepare?.();
         const context: SSRContext = {};
         const html = await renderToString(exampleApp(component), context);
         const elsewhere = Object.keys(context.teleports ?? {}).filter((to) => to !== 'body');
         if (elsewhere.length > 0) throw new Error(`a teleport to ${elsewhere.join(', ')}`);
         return { html, teleports: context.teleports?.body ?? '' };
     } finally {
+        // Safe to restore every stubbed global: this suite stubs nothing else, and the server
+        // phase is the only place it stubs at all.
         vi.unstubAllGlobals();
     }
 }
 
 /**
  * Renders on the server, hydrates on the client, and returns every warning and error of both
- * halves, the first one first.
+ * halves, the first one first, and the body's text after hydration and a flush.
  */
-async function renderAndHydrate(load: () => Promise<Component>): Promise<string[]> {
+async function renderAndHydrate(test: Case): Promise<{ messages: string[]; shown: string }> {
     vi.useFakeTimers();
     const messages: string[] = [];
     vi.spyOn(console, 'error').mockImplementation((...args) => void messages.push(text(args)));
     vi.spyOn(console, 'warn').mockImplementation((...args) => void messages.push(text(args)));
-    const component = await load();
-    const { html, teleports } = await serverRender(component);
+    const { html, teleports } = await serverRender(test);
     expect(typeof document).toBe('object');
+    vi.resetModules();
+    const component = await test.load();
+    await test.prepare?.();
     // A fresh body per case, as a fresh page load has: Vue keeps where the last teleport ended
     // on its target element, so a body that an earlier case hydrated into starts at a stale node.
     // A teleport to `body` hydrates from the start of the body, where the server's buffer goes.
@@ -54,22 +85,24 @@ async function renderAndHydrate(load: () => Promise<Component>): Promise<string[
     document.body.replaceWith(body);
     const undo = installStandIns();
     let app: App | undefined;
+    let shown = '';
     try {
         app = exampleApp(component);
         app.mount('#app');
         await nextTick();
         await flushPromises();
+        await nextTick();
+        shown = document.body.textContent ?? '';
     } finally {
         app?.unmount();
         vi.runOnlyPendingTimers();
         undo();
         document.body.innerHTML = '';
     }
-    return messages;
+    return { messages, shown };
 }
 
 afterEach(() => {
-    toast.clear();
     vi.clearAllTimers();
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -83,8 +116,23 @@ describe('usage examples hydrated from a server render', () => {
             continue;
         }
         it(title, async () => {
-            const messages = await renderAndHydrate(load);
+            const { messages } = await renderAndHydrate({ load });
             expect(messages[0]).toBeUndefined();
+        });
+    }
+});
+
+describe('open overlays hydrated from a server render', () => {
+    for (const { name, content, load, prepare } of OVERLAYS) {
+        const title = `${name} hydrates without a warning and shows its content`;
+        if (name in OVERLAYS_NOT_COVERED) {
+            it.skip(`${title} (not covered: ${OVERLAYS_NOT_COVERED[name]})`, () => {});
+            continue;
+        }
+        it(title, async () => {
+            const { messages, shown } = await renderAndHydrate({ load, prepare });
+            expect(messages[0]).toBeUndefined();
+            expect(shown).toContain(content);
         });
     }
 });
@@ -99,11 +147,22 @@ describe('door families hydrated (recorded only)', () => {
     for (const { family, load } of doorExamples()) {
         it(`${family} is recorded`, async () => {
             try {
-                doorRecord[family] = (await renderAndHydrate(load))[0] ?? '';
+                doorRecord[family] = (await renderAndHydrate({ load })).messages[0] ?? '';
             } catch (error) {
                 doorRecord[family] = `throws: ${text([error])}`;
             }
             expect(family in doorRecord).toBe(true);
         });
     }
+});
+
+describe('the hydration suite itself', () => {
+    it('sees a mismatch: a component that renders otherwise on the client warns', async () => {
+        const { messages } = await renderAndHydrate({
+            load: async () => ({
+                render: () => (typeof window === 'undefined' ? 'server' : 'client'),
+            }),
+        });
+        expect(messages[0]).toMatch(/Hydration/);
+    });
 });

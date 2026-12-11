@@ -1,4 +1,4 @@
-import { createSSRApp, type App, type Component } from 'vue';
+import { createSSRApp, defineComponent, h, type App, type Component } from 'vue';
 import manifest from '../package.json';
 import { appGlobal } from './setup';
 
@@ -55,9 +55,86 @@ export const DOOR_FAMILIES: ReadonlySet<string> = doorFamilies();
 export const NOT_COVERED: Record<string, string> = {
     'context-menu':
         'ReferenceError: window is not defined (RowActionsMenu.vue, an immediate watch in setup)',
-    dialog: 'an open Dialog leaves a timer armed after the render, one per render',
     'row-actions':
         'ReferenceError: window is not defined (RowActionsMenu.vue, an immediate watch in setup)',
+};
+
+/**
+ * An overlay an example draws shut, drawn open on the first render. `load` imports the barrel per
+ * case, as an example is loaded, and `prepare` puts in place what the overlay shows (a queued
+ * toast) in the module instances `load` reached. `content` is the text the open overlay shows,
+ * and `onServer` is what the server emits of it: `teleported`, into the render's teleport buffer,
+ * or `nothing`, where the overlay's engine draws its portal on the client only.
+ */
+export interface Overlay {
+    name: string;
+    family: string;
+    content: string;
+    onServer: 'teleported' | 'nothing';
+    load: () => Promise<Component>;
+    prepare?: () => Promise<void>;
+}
+
+export const OVERLAYS: readonly Overlay[] = [
+    {
+        name: 'an open Dialog',
+        family: 'dialog',
+        content: 'New rear tyre.',
+        // reka's `DialogPortal` renders its `Teleport` after mount only (no `forceMount`).
+        onServer: 'nothing',
+        load: async () => {
+            const { Dialog } = await import('../src');
+            return defineComponent(
+                () => () =>
+                    h(Dialog, { open: true, title: 'Repair job 1042' }, () => 'New rear tyre.'),
+            );
+        },
+    },
+    {
+        name: 'an open PopoverPanel',
+        family: 'popover-panel',
+        content: '26, 28 and 29 inch wheels are in stock.',
+        // reka's `PopoverPortal` the same: `usePortalBinding` passes no `forceMount`.
+        onServer: 'nothing',
+        load: async () => {
+            const { Button, PopoverPanel } = await import('../src');
+            return defineComponent(
+                () => () =>
+                    h(
+                        PopoverPanel,
+                        { open: true },
+                        {
+                            trigger: () => h(Button, null, () => 'Wheel sizes'),
+                            panel: () => h('p', '26, 28 and 29 inch wheels are in stock.'),
+                        },
+                    ),
+            );
+        },
+    },
+    {
+        name: 'a ToastHost with a queued toast',
+        family: 'toast',
+        content: 'Brake cable is out of stock',
+        // Vue's own `Teleport`, whose content goes to the render's teleport buffer.
+        onServer: 'teleported',
+        load: async () => {
+            const { ToastHost } = await import('../src');
+            return defineComponent(() => () => h(ToastHost));
+        },
+        prepare: async () => {
+            const { toast } = await import('@noix-dev/brix-core');
+            // An error toast stays until closed, so it arms no timer of its own.
+            toast.error('Brake cable is out of stock');
+        },
+    },
+];
+
+/**
+ * Overlay cases the suites cannot cover yet, by name, with the reason; skipped in both suites.
+ * Pinned by name. A family whose own example passes is not in `NOT_COVERED` for an overlay's sake.
+ */
+export const OVERLAYS_NOT_COVERED: Record<string, string> = {
+    'an open Dialog': 'leaves a timer armed after the render, one per render (the name check)',
 };
 
 /** Door families that render and hydrate cleanly, found by the suite. Pinned by name. */
