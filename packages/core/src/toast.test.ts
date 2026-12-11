@@ -445,3 +445,20 @@ describe('toast.promise', () => {
         });
     });
 });
+
+describe('toast queue in a document', () => {
+    afterEach(() => {
+        toast.clear();
+        vi.restoreAllMocks();
+    });
+
+    it('queues as it always has and gives no server warning', () => {
+        expect(typeof document).toBe('object');
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        toast.success('Job saved');
+        const task = toast.task('Uploading photos');
+        expect(task.id).toBeGreaterThan(0);
+        expect(getToasts().map((item) => item.title)).toEqual(['Uploading photos', 'Job saved']);
+        expect(warn).not.toHaveBeenCalled();
+    });
+});

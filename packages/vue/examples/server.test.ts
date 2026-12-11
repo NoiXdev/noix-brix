@@ -176,7 +176,7 @@ describe('the server suite itself', () => {
         expect(names).toEqual([
             'an open Dialog',
             'an open PopoverPanel',
-            'a ToastHost with a queued toast',
+            'a ToastHost after a toast raised on the server',
         ]);
         expect(
             OVERLAYS.every(({ family }) => barrelExamples().some((e) => e.family === family)),

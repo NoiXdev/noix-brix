@@ -126,6 +126,41 @@ function remove(id: number): void {
     }
 }
 
+/** Whether the one development warning about a server call has been given in this process. */
+let serverWarned = false;
+
+/**
+ * Whether this call is made where there is no document: a server render, where the queue would be
+ * module state shared by every request the process serves. There a toast does nothing, and the
+ * first such call in the process says so once in development. The guard is `process.env.NODE_ENV`,
+ * as `createReachability`'s warning is; `process` is read only on this path, and only where it
+ * exists.
+ */
+function onServer(): boolean {
+    if (typeof document !== 'undefined') {
+        return false;
+    }
+    if (!serverWarned) {
+        serverWarned = true;
+        if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
+            console.warn(
+                '[brix] toast: called where there is no document, as in a server render; nothing ' +
+                    'is queued. Raise a toast on the client, once the application has mounted.',
+            );
+        }
+    }
+    return true;
+}
+
+/** The handle `toast.task` returns on a server: a task that was never queued. */
+const SERVER_TASK: ToastTask = Object.freeze({
+    id: 0,
+    progress() {},
+    success() {},
+    error() {},
+    dismiss() {},
+});
+
 function createTask(title: string, message: string | null): ToastTask {
     const id = push({
         kind: 'task',
@@ -192,10 +227,20 @@ function createTask(title: string, message: string | null): ToastTask {
 /**
  * Shows a toast from anywhere: `success`, `error`, `task` (a running toast the caller settles),
  * `promise` (a task that settles as the given work does), `dismiss` by id, and `clear`. Every
- * call goes into the one queue `getToasts` and `subscribeToasts` read.
+ * call goes into the one queue `getToasts` and `subscribeToasts` read; on a server nothing is
+ * queued.
+ *
+ * Where there is no document (a server render) `success`, `error`, `task` and `promise` queue
+ * nothing, because the queue is module state that every request of a server process would share;
+ * `task` returns a handle whose methods do nothing (its `id` is 0, which no toast is given), and
+ * `promise` still returns the work's own promise. The first such call in a process gives one
+ * development warning. `dismiss`, `clear` and the readers stay harmless there.
  */
 export const toast = {
     success(title: string, link: ToastLink | null = null, options?: ToastOptions): void {
+        if (onServer()) {
+            return;
+        }
         push({
             kind: 'success',
             title,
@@ -206,6 +251,9 @@ export const toast = {
         });
     },
     error(title: string, message: string | null = null, options?: ToastOptions): void {
+        if (onServer()) {
+            return;
+        }
         push({
             kind: 'error',
             title,
@@ -216,6 +264,9 @@ export const toast = {
         });
     },
     task(title: string, message: string | null = null): ToastTask {
+        if (onServer()) {
+            return SERVER_TASK;
+        }
         return createTask(title, message);
     },
     /**
@@ -233,6 +284,13 @@ export const toast = {
         work: Promise<T> | ((report: ToastReport) => Promise<T>),
         words: ToastPromiseWords<T>,
     ): Promise<T> {
+        if (onServer()) {
+            // The caller's await is unchanged, and a rejection is handled here as it is below.
+            const result = (async () =>
+                typeof work === 'function' ? work(SERVER_TASK.progress) : work)();
+            result.then(undefined, () => {});
+            return result;
+        }
         const task = createTask(words.loading, null);
         // A words function that throws must neither leak nor leave the task spinning.
         // The async wrapper turns a synchronous throw into a rejection.

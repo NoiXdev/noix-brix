@@ -3521,7 +3521,7 @@
             "kind": "constant",
             "signature": null,
             "value": null,
-            "description": "Shows a toast from anywhere: `success`, `error`, `task` (a running toast the caller settles), `promise` (a task that settles as the given work does), `dismiss` by id, and `clear`. Every call goes into the one queue `getToasts` and `subscribeToasts` read."
+            "description": "Shows a toast from anywhere: `success`, `error`, `task` (a running toast the caller settles), `promise` (a task that settles as the given work does), `dismiss` by id, and `clear`. Every call goes into the one queue `getToasts` and `subscribeToasts` read; on a server nothing is queued."
           },
           {
             "name": "TOAST_MAX",

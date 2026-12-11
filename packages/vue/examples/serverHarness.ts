@@ -61,10 +61,10 @@ export const NOT_COVERED: Record<string, string> = {
 
 /**
  * An overlay an example draws shut, drawn open on the first render. `load` imports the barrel per
- * case, as an example is loaded, and `prepare` puts in place what the overlay shows (a queued
- * toast) in the module instances `load` reached. `content` is the text the open overlay shows,
- * and `onServer` is what the server emits of it: `teleported`, into the render's teleport buffer,
- * or `nothing`, where the overlay's engine draws its portal on the client only.
+ * case, as an example is loaded, and `prepare` runs before each render, in the module instances
+ * `load` reached. `content` is the text the open overlay shows, and `onServer` is what the server
+ * emits of it: `teleported`, into the render's teleport buffer, or `nothing`. `raise`, run on the
+ * client once hydration is done, puts in place what the overlay shows there (a toast).
  */
 export interface Overlay {
     name: string;
@@ -73,6 +73,7 @@ export interface Overlay {
     onServer: 'teleported' | 'nothing';
     load: () => Promise<Component>;
     prepare?: () => Promise<void>;
+    raise?: () => Promise<void>;
 }
 
 export const OVERLAYS: readonly Overlay[] = [
@@ -112,16 +113,30 @@ export const OVERLAYS: readonly Overlay[] = [
         },
     },
     {
-        name: 'a ToastHost with a queued toast',
+        name: 'a ToastHost after a toast raised on the server',
         family: 'toast',
         content: 'Brake cable is out of stock',
-        // Vue's own `Teleport`, whose content goes to the render's teleport buffer.
-        onServer: 'teleported',
+        // A toast raised on a server queues nothing, so the host renders empty there.
+        onServer: 'nothing',
         load: async () => {
             const { ToastHost } = await import('../src');
             return defineComponent(() => () => h(ToastHost));
         },
         prepare: async () => {
+            if (typeof document !== 'undefined') return;
+            const { getToasts, toast } = await import('@noix-dev/brix-core');
+            // The one development warning a server call gives is core's to pin
+            // (`toast.server.test.ts`); here it is set aside so the suites still fail on any other.
+            const warn = console.warn;
+            console.warn = () => {};
+            try {
+                toast.error('Brake cable is out of stock');
+            } finally {
+                console.warn = warn;
+            }
+            if (getToasts().length > 0) throw new Error('a toast was queued on the server');
+        },
+        raise: async () => {
             const { toast } = await import('@noix-dev/brix-core');
             // An error toast stays until closed, so it arms no timer of its own.
             toast.error('Brake cable is out of stock');

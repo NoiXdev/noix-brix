@@ -42,6 +42,8 @@ const text = (args: unknown[]): string =>
 interface Case {
     load: () => Promise<Component>;
     prepare?: () => Promise<void>;
+    /** Run on the client once hydration is done, before the body's text is read. */
+    raise?: () => Promise<void>;
 }
 
 /** The server's half: the markup, and what it teleported, with the DOM's globals hidden. */
@@ -92,6 +94,11 @@ async function renderAndHydrate(test: Case): Promise<{ messages: string[]; shown
         await nextTick();
         await flushPromises();
         await nextTick();
+        if (test.raise) {
+            await test.raise();
+            await nextTick();
+            await flushPromises();
+        }
         shown = document.body.textContent ?? '';
     } finally {
         app?.unmount();
@@ -123,14 +130,14 @@ describe('usage examples hydrated from a server render', () => {
 });
 
 describe('open overlays hydrated from a server render', () => {
-    for (const { name, content, load, prepare } of OVERLAYS) {
+    for (const { name, content, load, prepare, raise } of OVERLAYS) {
         const title = `${name} hydrates without a warning and shows its content`;
         if (name in OVERLAYS_NOT_COVERED) {
             it.skip(`${title} (not covered: ${OVERLAYS_NOT_COVERED[name]})`, () => {});
             continue;
         }
         it(title, async () => {
-            const { messages, shown } = await renderAndHydrate({ load, prepare });
+            const { messages, shown } = await renderAndHydrate({ load, prepare, raise });
             expect(messages[0]).toBeUndefined();
             expect(shown).toContain(content);
         });
