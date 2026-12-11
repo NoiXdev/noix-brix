@@ -5,9 +5,12 @@
  *
  * The colour itself is `--primary` in both modes and is never moved. The roles that carry text
  * or mark focus on a ground (`--primary-on-wash`, `--ring`) are the colour moved in OKLCH
- * lightness only, hue kept, until they reach their floor; chroma is given up only where the
- * moved colour would leave sRGB, and only as far as the gamut needs. Everything returned is a
- * `#rrggbb` hex value that `./contrast` reads.
+ * lightness only, hue kept, until they reach their floor on the grounds they are defined on and
+ * on every enforced contract entry that draws them as its ink and whose ground the theme's grounds
+ * give (a navigation row's `--sidebar-accent`, for one); where no lightness clears an entry, the
+ * role keeps the lightness its own grounds need and the entry fails in the report. Chroma is given
+ * up only where the moved colour would leave sRGB, and only as far as the gamut needs. Everything
+ * returned is a `#rrggbb` hex value that `./contrast` reads.
  *
  * `accentRoles` and `accentCss` are pure: no document, no stylesheet, no state. Built on
  * `./contrast` and `./perceptual`, so the figures they report are the ones the theme gate would
@@ -107,6 +110,31 @@ interface Ground {
 }
 
 /**
+ * One thing a searched role must read on: a ground of the role's own definition, or an enforced
+ * contract entry that draws the role as its ink. `ratio` is the figure for a trial value.
+ */
+interface Target {
+    label: string;
+    min: number;
+    ratio: (value: string) => number;
+    /** The opaque ground a plain reading is taken on, so an entry that repeats one is dropped. */
+    ground?: string;
+}
+
+/** A ground the role is defined on, as a target at `min`. */
+function onGround(ground: Ground, min: number): Target {
+    return {
+        label: ground.label,
+        min,
+        ratio: (value) => contrastRatio(value, ground.value),
+        ground: ground.value,
+    };
+}
+
+/** The two roles the lightness search moves. */
+const SEARCHED = ['--primary-on-wash', '--ring'] as const;
+
+/**
  * The derived roles for `colour` in one mode, over the theme's grounds in that mode, and a
  * report of every reading taken. Throws on a colour `parseColor` cannot read, on a translucent
  * colour, on a missing or unreadable ground, and on a value in `roles` that a contract entry
@@ -153,6 +181,28 @@ export function accentRoles(
     const foregroundReadings = [reading('--primary', foreground, primary, TEXT_FLOOR)];
     put('--primary-foreground', foreground, false, foregroundReadings);
 
+    // The roles that depend on the colour alone, for the entries the search reads: an entry's
+    // ground may be a wash of the primary, the tint, a rung. Neither searched role is among them.
+    const tint = wash(primary, background, WASH_SHARE);
+    const rungs = brandRungs(lch);
+    const fixed: Record<string, string> = {
+        '--primary': primary,
+        '--primary-foreground': foreground,
+        '--accent-base': primary,
+        '--accent-tint': tint,
+        '--sidebar-primary': primary,
+        '--sidebar-primary-foreground': foreground,
+        '--brand': primary,
+        ...Object.fromEntries(Object.entries(rungs).map(([token, rung]) => [token, rung.hex])),
+    };
+    const surfaces: Record<string, string> = {
+        '--background': background,
+        '--card': card,
+        '--popover': popover,
+    };
+    const others = options.roles ?? {};
+    const drawnOn = (token: string): Target[] => entryTargets(mode, token, fixed, surfaces, others);
+
     const washes: Ground[] = [
         {
             label: `--primary ${WASH_SHARE * 100}% over --background`,
@@ -167,50 +217,37 @@ export function accentRoles(
             value: wash(primary, popover, WASH_SHARE),
         },
     ];
-    const onWash = reach(primary, lch, mode, washes, TEXT_FLOOR, '--primary-on-wash');
-    put(
+    const onWashTargets = washes.map((ground) => onGround(ground, TEXT_FLOOR));
+    const onWash = reach(
+        primary,
+        lch,
+        mode,
+        onWashTargets,
+        drawnOn('--primary-on-wash'),
         '--primary-on-wash',
-        onWash,
-        onWash !== primary,
-        washes.map((ground) => reading(ground.label, onWash, ground.value, TEXT_FLOOR)),
     );
+    put('--primary-on-wash', onWash.value, onWash.value !== primary, readingsOf(onWash));
 
     const ringGrounds: Ground[] = [
         { label: '--background', value: background },
         { label: '--card', value: card },
     ];
-    const ring = reach(primary, lch, mode, ringGrounds, INDICATOR_FLOOR, '--ring');
-    put(
-        '--ring',
-        ring,
-        ring !== primary,
-        ringGrounds.map((ground) => reading(ground.label, ring, ground.value, INDICATOR_FLOOR)),
-    );
+    const ringTargets = ringGrounds.map((ground) => onGround(ground, INDICATOR_FLOOR));
+    const ring = reach(primary, lch, mode, ringTargets, drawnOn('--ring'), '--ring');
+    put('--ring', ring.value, ring.value !== primary, readingsOf(ring));
 
     put('--accent-base', primary, false);
-    put('--accent-tint', wash(primary, background, WASH_SHARE), false);
+    put('--accent-tint', tint, false);
     put('--sidebar-primary', primary, false);
     put('--sidebar-primary-foreground', foreground, false, foregroundReadings);
 
-    // The rungs carry no reading: components put no text on a rung. The factors are graphite's
-    // own rungs measured against its brand (0.79 and 0.63; its light rung at 0.70). The light
-    // rung never falls below the colour: the 0.9 cap alone would darken a colour lighter than it.
+    // The rungs carry no reading: components put no text on a rung.
     put('--brand', primary, false);
-    for (const [token, lightness] of [
-        ['--brand-light', Math.max(lch.L, Math.min(0.9, Math.max(lch.L + 0.2, 0.7)))],
-        ['--brand-dark', 0.8 * lch.L],
-        ['--brand-deep', 0.63 * lch.L],
-    ] as const) {
-        const rung = inGamut({ L: lightness, C: lch.C, h: lch.h });
+    for (const [token, rung] of Object.entries(rungs)) {
         put(token, rung.hex, rung.reduced);
     }
 
-    const surfaces: Record<string, string> = {
-        '--background': background,
-        '--card': card,
-        '--popover': popover,
-    };
-    const entries = contractEntries(mode, roles, surfaces, options.roles ?? {});
+    const entries = contractEntries(mode, roles, surfaces, others);
 
     const ok =
         reports.every((role) => role.readings.every((each) => each.passes)) &&
@@ -551,20 +588,51 @@ function reading(
 }
 
 /**
- * The colour moved in lightness until it reads `floor` against every ground: unmoved if it
- * already does; otherwise darker in light and lighter in dark, then the other way if the first
- * direction reaches its end without the floor. The first lightness that clears is taken.
+ * The colour moved in lightness until it reads its floor on every target: unmoved if it already
+ * does; otherwise darker in light and lighter in dark, then the other way if the first direction
+ * reaches its end without the floor. The first lightness that clears is taken.
+ *
+ * `own` are the grounds the role is defined on, and `entries` the enforced contract entries that
+ * draw the role as their ink. The search first asks for both; if no lightness clears them all, it
+ * asks for `own` alone, and the entry that cannot be met is left to fail in the report. Only `own`
+ * can make it throw. Every target is a reading of the result.
  */
 function reach(
     primary: string,
     lch: Lch,
     mode: AccentMode,
-    grounds: Ground[],
-    floor: number,
+    own: Target[],
+    entries: Target[],
     token: string,
-): string {
+): { value: string; targets: Target[] } {
+    // An entry on the very ground and floor of a reading already taken adds nothing.
+    const all = [...own];
+    for (const entry of entries) {
+        const seen = (target: Target): boolean =>
+            entry.ground !== undefined &&
+            target.ground === entry.ground &&
+            target.min === entry.min;
+        if (!all.some(seen)) {
+            all.push(entry);
+        }
+    }
+    const found = search(primary, lch, mode, all) ?? search(primary, lch, mode, own);
+    if (found === null) {
+        // Unreachable for opaque grounds, and kept as a guard: each direction ends at L 0 or 1,
+        // where chroma has collapsed to black or white, and the higher of black and white reads
+        // at least 4.58:1 on any opaque colour, above both floors. Only a ground this module
+        // refuses could get here.
+        throw new Error(
+            `${token}: no lightness between black and white reads its floor against ` +
+                `${own.map((target) => target.label).join(', ')} for ${primary}`,
+        );
+    }
+    return { value: found, targets: all };
+}
+
+function search(primary: string, lch: Lch, mode: AccentMode, targets: Target[]): string | null {
     const clears = (value: string): boolean =>
-        grounds.every((ground) => contrastRatio(value, ground.value) >= floor);
+        targets.every((target) => target.ratio(value) >= target.min);
     if (clears(primary)) {
         return primary;
     }
@@ -580,14 +648,113 @@ function reach(
             }
         }
     }
-    // Unreachable for opaque grounds, and kept as a guard: each direction ends at L 0 or 1, where
-    // chroma has collapsed to black or white, and the higher of black and white reads at least
-    // 4.58:1 on any opaque colour, above both floors. Only a ground this module refuses could
-    // get here.
-    throw new Error(
-        `${token}: no lightness between black and white reads ${floor}:1 against ` +
-            `${grounds.map((ground) => ground.label).join(', ')} for ${primary}`,
-    );
+    return null;
+}
+
+function readingsOf(found: { value: string; targets: Target[] }): AccentRoleReport['readings'] {
+    return found.targets.map((target) => {
+        const ratio = target.ratio(found.value);
+        return { against: target.label, ratio, min: target.min, passes: ratio >= target.min };
+    });
+}
+
+/**
+ * The brand rungs, which depend on the colour alone. The factors are graphite's own rungs
+ * measured against its brand (0.79 and 0.63; its light rung at 0.70). The light rung never falls
+ * below the colour: the 0.9 cap alone would darken a colour lighter than it.
+ */
+function brandRungs(lch: Lch): Record<string, { hex: string; reduced: boolean }> {
+    const out: Record<string, { hex: string; reduced: boolean }> = {};
+    for (const [token, lightness] of [
+        ['--brand-light', Math.max(lch.L, Math.min(0.9, Math.max(lch.L + 0.2, 0.7)))],
+        ['--brand-dark', 0.8 * lch.L],
+        ['--brand-deep', 0.63 * lch.L],
+    ] as const) {
+        out[token] = inGamut({ L: lightness, C: lch.C, h: lch.h });
+    }
+    return out;
+}
+
+/**
+ * The enforced `pairs` and `indicators` entries drawn in `mode` whose ink is `token` (named, or an
+ * optional role the grounds leave unbound that falls back to it), as search targets. Every other
+ * role of the entry must resolve from `fixed` (the roles of the colour alone), the surfaces or the
+ * theme's other roles; an entry that needs a role none of them gives, or either searched role, or a
+ * value the colour maths refuses, is skipped here (the report says so, or throws, as before).
+ */
+function entryTargets(
+    mode: AccentMode,
+    token: string,
+    fixed: Record<string, string>,
+    surfaces: Record<string, string>,
+    others: Record<string, string>,
+): Target[] {
+    const given = (name: string): string | undefined =>
+        fixed[name] ?? surfaces[name] ?? others[name];
+    const resolve = (name: string): string => {
+        if (given(name) !== undefined || (SEARCHED as readonly string[]).includes(name)) {
+            return name;
+        }
+        const fallback = OPTIONAL_FALLBACKS.get(name);
+        return fallback === undefined ? name : resolve(fallback);
+    };
+    const value = (name: string): string => {
+        const found = given(resolve(name));
+        if (found === undefined) {
+            throw new NotGiven(name);
+        }
+        return found;
+    };
+    const attempt = (build: () => Target): Target | null => {
+        try {
+            return build();
+        } catch {
+            return null;
+        }
+    };
+    const targets: (Target | null)[] = [];
+    for (const source of contractPairs) {
+        const pair = effective(source, mode);
+        if (pair === null || pair.enforced === false || resolve(pair.text) !== token) {
+            continue;
+        }
+        targets.push(
+            attempt(() => {
+                const ground = wash(value(pair.on), value(pair.over), pair.mix ?? 0);
+                parseColor(ground);
+                return {
+                    label: describePairGround(pair),
+                    min: pair.min,
+                    ratio: (trial) => contrastRatio(trial, ground),
+                    ground,
+                };
+            }),
+        );
+    }
+    for (const source of contractIndicators) {
+        const indicator = effective(source, mode);
+        if (
+            indicator === null ||
+            indicator.enforced === false ||
+            resolve(indicator.ink) !== token
+        ) {
+            continue;
+        }
+        targets.push(
+            attempt(() => {
+                const backdrop = value(indicator.over ?? indicator.against);
+                const against = value(indicator.against);
+                const alpha = indicator.alpha ?? 1;
+                contrastRatio(wash(fixed['--primary']!, backdrop, alpha), against);
+                return {
+                    label: indicator.against,
+                    min: indicator.min,
+                    ratio: (trial) => contrastRatio(wash(trial, backdrop, alpha), against),
+                };
+            }),
+        );
+    }
+    return targets.filter((target): target is Target => target !== null);
 }
 
 /**

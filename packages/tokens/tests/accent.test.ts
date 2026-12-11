@@ -81,8 +81,12 @@ describe('accentRoles', () => {
 
         const onWash = report.roles.find((role) => role.token === '--primary-on-wash')!;
         expect(onWash.value).toBe(roles['--primary-on-wash']);
-        expect(onWash.readings).toHaveLength(3);
-        for (const reading of onWash.readings) {
+        // The three washes the role is defined on; the enforced entries it is drawn on follow
+        // them (accent-search.test.ts).
+        const washes = onWash.readings.filter((each) => each.against.startsWith('--primary 10%'));
+        expect(washes).toHaveLength(3);
+        expect(onWash.readings.slice(0, 3)).toEqual(washes);
+        for (const reading of washes) {
             const recomputed = contrastRatio(
                 roles['--primary-on-wash']!,
                 wash('#0d4f4f', '#ffffff', 0.1),
@@ -237,10 +241,11 @@ describe('accentRoles', () => {
             };
             for (const [token, byLabel] of Object.entries(expected)) {
                 const role = report.roles.find((each) => each.token === token)!;
-                expect(role.readings.map((each) => each.against).sort()).toEqual(
-                    Object.keys(byLabel).sort(),
-                );
-                for (const reading of role.readings) {
+                // The role's own grounds come first; the enforced entries it is drawn on follow
+                // them (accent-search.test.ts).
+                const own = role.readings.slice(0, Object.keys(byLabel).length);
+                expect(own.map((each) => each.against).sort()).toEqual(Object.keys(byLabel).sort());
+                for (const reading of own) {
                     expect(reading.ratio, `${token} on ${reading.against}`).toBeCloseTo(
                         byLabel[reading.against]!,
                         6,
