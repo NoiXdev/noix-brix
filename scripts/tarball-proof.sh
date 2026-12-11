@@ -2016,26 +2016,34 @@ echo "plain editors: both editor doors type-check and build without their six op
 # Node imports the chunk and writes out its one export: the assertions read exactly the string
 # `replaceSync` is given, not a second copy built beside it.
 #
-# What it asserts on that text: no Preflight (none of `-webkit-text-size-adjust`, `font: inherit`,
-# or `box-sizing: border-box` on a universal selector); no rule whose selector starts with a type
-# selector and carries no class or attribute (`html`, `h1`, `button:hover`), with keyframe
-# selectors and at-rule preludes never read as selectors; the components' own rules (a class each
-# that only the button's, the dialog's and the select's source writes) and graphite's theme rule;
-# and `shadow.css`'s `@layer properties` block with `:host` in its selector. The gzip size is
-# printed and not gated on. What it does NOT prove: `vite build` runs nothing, so whether an
+# What it asserts on that text: the rule parse ends balanced, so no tail was swallowed (the step
+# prints how many rules it read); no Preflight (none of `-webkit-text-size-adjust`, `font: inherit`,
+# or `box-sizing: border-box` on a universal selector); no selector whose FIRST COMPOUND is a type
+# selector, in a selector with no class or attribute outside parentheses (`html`, `h1`,
+# `button:hover`), with keyframe selectors and at-rule preludes never read as selectors; the
+# components' own rules (a class each that only the button's, the dialog's and the select's source
+# writes) and graphite's theme rule; `shadow.css`'s `@layer properties` block with `:host` in its
+# selector; and the five layers in the order `shadow.css` states. The gzip size is printed and not
+# gated on. What it does NOT prove: `vite build` runs nothing, so whether an
 # overlay opens, positions and dismisses correctly inside a real shadow root is not established
 # here; that takes a browser.
 #
-# Regression-checked three times on 2026-12-11, each a whole run that passed sections 1 to 11 and
+# Regression-checked four times on 2026-12-11, each a whole run that passed sections 1 to 11 and
 # failed here, at the assertion meant:
 #   - the entry's two Tailwind lines replaced with `@import '@noix-dev/brix-tokens';`: the build
-#     passed and the proof failed on `-webkit-text-size-adjust`. (The same stylesheet also fails
-#     the `font: inherit`, universal `box-sizing` and bare-selector checks, read by hand.)
+#     passed and the proof failed on `-webkit-text-size-adjust`.
 #   - `h1 { margin: 0 }` added to the entry: the bare-selector check failed and listed `h1`.
 #   - `shadow.css` removed from the entry: the `@layer properties` check failed, no rule directly
 #     inside that layer naming `:host`.
-# And twice on this section alone: without the component stylesheet the button witness failed
-# (the dialog's and the select's were absent too), and without graphite its theme rule did.
+#   - `shadow.css` moved to the end of the entry: the `:host` check still passed, and the layer
+#     order check failed, reading `properties, theme, utilities, base, components`.
+# And four times on this section alone, against tarballs packed from the same tree: on the
+# Preflight stylesheet of the first break, with the `-webkit-text-size-adjust` check taken out the
+# `font: inherit` check failed, and with that one taken out too the universal `box-sizing` check
+# failed and listed `*,:after,:before,::backdrop`; without the component stylesheet the button
+# witness failed (the dialog's and the select's were absent too); and without graphite its theme
+# rule check did. The balance check was run by hand on the sheet cut short at 100000 bytes (one
+# block left open) and on one with a stray closing brace; it failed on both.
 step "building a custom element without Preflight, and reading the stylesheet its shadow root gets"
 ELEMENT_APP="$WORK/element-app"
 mkdir -p "$ELEMENT_APP/src"
@@ -2192,6 +2200,18 @@ text = re.sub(r"/\*.*?\*/", "", open(path, encoding="utf-8").read(), flags=re.S)
 
 rules = []  # (selector, declarations, the at-rule preludes around it, innermost last)
 stack = []
+layers = []  # the top-level layer names, in order of first appearance
+
+
+def note_layers(prelude, stack):
+    # A layer statement or block outside any other layer; the minifier drops `shadow.css`'s own
+    # statement, so the order is the order the names first appear in.
+    m = re.fullmatch(r"@layer\s+([\w\s,.-]+)", prelude)
+    if m and not any(s[0] == "at" and s[1].startswith("@layer") for s in stack):
+        for name in (part.strip() for part in m.group(1).split(",")):
+            if name and name not in layers:
+                layers.append(name)
+
 buf, i, n = "", 0, len(text)
 while i < n:
     c = text[i]
@@ -2224,6 +2244,7 @@ while i < n:
         continue
     if c == "{":
         prelude, buf = buf.strip(), ""
+        note_layers(prelude, stack)
         top = stack[-1] if stack else None
         if top and top[0] in ("keyframes", "declarations"):
             stack.append(("declarations",))
@@ -2240,6 +2261,10 @@ while i < n:
             rules.append(rule)
             stack.append(rule)
     elif c in ";}":
+        if c == ";":
+            note_layers(buf.strip(), stack)
+        if c == "}" and not stack:
+            sys.exit("the rule parse closed a block that was never opened: the sheet was not read whole")
         top = stack[-1] if stack else None
         if top and top[0] == "rule" and buf.strip():
             top[2].append(buf.strip())
@@ -2249,6 +2274,8 @@ while i < n:
     else:
         buf += c
     i += 1
+if stack or buf.strip():
+    sys.exit(f"the rule parse did not end balanced ({len(stack)} block(s) left open): the sheet was not read whole")
 
 
 def split_top(s, separators):
@@ -2308,6 +2335,13 @@ elif mode == "universal-box":
         if any(re.fullmatch(r"\*(:.*)?", item) for item in items(rule[1]))
         and any(re.fullmatch(r"box-sizing\s*:\s*border-box(\s*!important)?", d) for d in rule[2])
     ]
+elif mode == "parse":
+    print(f"{len(rules)} style rules read, the parse balanced")
+    found = []
+elif mode == "layer-order":
+    expected = ["properties", "theme", "base", "components", "utilities"]
+    seen = [name for name in layers if name in expected]
+    found = [] if seen == expected else [f"layers in order of first appearance: {', '.join(seen) or 'none'}"]
 elif mode == "host-properties":
     hosts = [
         rule[1]
@@ -2324,6 +2358,8 @@ for item in found[:10]:
 sys.exit(1 if found else 0)
 PY
 
+python3 "$ELEMENT_APP/rules.py" parse "$SHEET" ||
+    fail "the shadow root's stylesheet could not be read whole: the checks below would see only part of it"
 # No Preflight. Each is a declaration only Preflight writes in this build: the first two have no
 # utility at all, and the third is the `box-border` utility's too, so it counts only on `*`.
 grep -qF -- '-webkit-text-size-adjust' "$SHEET" &&
@@ -2332,11 +2368,13 @@ grep -qE 'font:[[:space:]]*inherit' "$SHEET" &&
     fail "the shadow root's stylesheet holds font: inherit: Preflight was compiled in"
 python3 "$ELEMENT_APP/rules.py" universal-box "$SHEET" ||
     fail "the shadow root's stylesheet sets box-sizing: border-box on a universal selector (listed above): Preflight was compiled in"
-# No type selector without a class or an attribute: such a rule would style elements the
-# component did not draw. `tr:hover>.x` (an arbitrary variant a table cell writes) is allowed, the
-# rule styling the class only.
+# No selector whose first compound is a type selector, unless the selector has a class or an
+# attribute outside parentheses. The first compound only: a type selector inside `:where(h1)` or
+# `:is(h1,h2)`, or after a combinator (`*>h1`, `[data-brix-theme] h1`) or after `:host`
+# (`:host h1`), is not seen. Nothing is allowed by name; `tr:hover>.x`, which an arbitrary variant
+# of a table cell compiles to, passes by the rule because of its class.
 python3 "$ELEMENT_APP/rules.py" bare "$SHEET" ||
-    fail "the shadow root's stylesheet has a rule on a bare type selector (listed above): it would style elements the components did not draw"
+    fail "the shadow root's stylesheet has a selector whose first compound is a type selector, with no class or attribute (listed above)"
 # The components' own rules, each a class written in one family's source and in nothing else this
 # application can see (not the tokens, not the component stylesheet, not this application's own
 # files): `active:not-aria-[haspopup]:translate-y-px` only in `components/button/index.ts`,
@@ -2355,7 +2393,12 @@ grep -qE "\[data-brix-theme=(graphite|'graphite'|\"graphite\")\]\{" "$SHEET" ||
 # Tailwind's own registrations of its custom properties do not count inside a shadow root, so
 # `shadow.css` declares them, and `:host` is how the host element gets them.
 python3 "$ELEMENT_APP/rules.py" host-properties "$SHEET" ||
-    fail "the shadow root's stylesheet has no @layer properties block naming :host: shadow.css did not arrive first in the entry"
+    fail "the shadow root's stylesheet has no rule directly inside @layer properties naming :host: shadow.css's declarations for the host did not arrive"
+# The order `shadow.css` states, read by first appearance because the minifier drops the statement:
+# `properties` lowest, and `base`, with its edge colour on every element, below the utilities that
+# set one. An entry that imports `shadow.css` after Tailwind's lines turns this around.
+python3 "$ELEMENT_APP/rules.py" layer-order "$SHEET" ||
+    fail "the shadow root's stylesheet does not order its layers properties, theme, base, components, utilities (read above): shadow.css was not first in the entry"
 ELEMENT_SHEET_BYTES="$(wc -c <"$SHEET" | tr -d ' ')"
 ELEMENT_SHEET_GZIP="$(gzip -c "$SHEET" | wc -c | tr -d ' ')"
 echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped (printed, not gated on)"
