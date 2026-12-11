@@ -18,6 +18,7 @@ import {
     type HTMLAttributes,
 } from 'vue';
 import { useUiLabels } from '../../labels';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { latchedModel } from '../../lib/latchedModel';
@@ -58,8 +59,9 @@ defineOptions({ inheritAttrs: false });
  * string (`2990`) or the empty string, never the text; the visible input carries no `name`, and
  * a `form` attribute goes on both, so a field outside its form posts into it.
  *
- * The locale is `locale`, else the document's `lang` when the field is set up, resolved as the date fields
- * resolve theirs (`de` when neither names one). A text input with `inputmode="decimal"`, not
+ * The locale is `locale`, else the provided language (`createUiLanguage`), else the document's
+ * `lang` once the field has mounted, resolved as the date fields resolve theirs (`de` when none
+ * names one). A text input with `inputmode="decimal"`, not
  * `type="number"` and no `spinbutton`. `class` and `style` land on the root; every other attribute
  * (`id`, `aria-*`, `disabled`, listeners) on the input, so `v-bind="attrs"` from a `FormField`
  * reaches it.
@@ -75,7 +77,9 @@ const props = withDefaults(
         currency: string;
         /** How many minor digits the value carries: what your backend stores. Else ISO 4217's. */
         fractionDigits?: number;
-        /** A BCP 47 tag, such as `de-DE`; else the document's `lang`. */
+        /**
+         * A BCP 47 tag, such as `de-DE`; else the provided language, else the document's `lang`.
+         */
         locale?: string;
         /** Takes a negative amount (a credit); refused otherwise. */
         allowNegative?: boolean;
@@ -112,10 +116,11 @@ const attrs = useAttrs();
 const labels = useUiLabels();
 const nameId = useId();
 
-// The document's language, read as the date fields read it; nothing on a server.
-const documentLang = typeof document !== 'undefined' ? document.documentElement.lang : '';
+// The page's language, read as the date fields read it: the provided language, else the
+// document's once the field has mounted, so a server render and the first client render agree.
+const pageLanguage = usePageLanguage();
 const format = computed(() => ({
-    locale: resolveDateLocale(props.locale || documentLang),
+    locale: resolveDateLocale(props.locale || pageLanguage.value),
     currency: props.currency,
     fractionDigits: props.fractionDigits,
 }));

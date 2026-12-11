@@ -31,10 +31,10 @@ import {
 // group's `types`, by name.
 //
 // ITS GROUP is the family whose `index.ts` the barrel or the door takes it from, else the module
-// (`./labels`, `./toasts`, `./lib/updateCheck`, `./lib/sessionMonitor` or `./sessionMonitor`,
-// `./lib/cn`, `./lib/useBreakpoint`). A name re-exported from another workspace package
-// (`@noix-dev/brix-core`) is read at its definition there, through the checker, and listed
-// under the door it is exported from.
+// (`./labels`, `./language`, `./toasts`, `./lib/updateCheck`, `./lib/sessionMonitor` or
+// `./sessionMonitor`, `./lib/cn`, `./lib/useBreakpoint`). A name re-exported from another
+// workspace package (`@noix-dev/brix-core`) is read at its definition there, through the
+// checker, and listed under the door it is exported from.
 // An export from any other module has no group: it is reported, not dropped.
 //
 // ITS KIND: `hook` for a function named `use…`, `component` for one that returns what React
@@ -65,6 +65,7 @@ const MAX_SIGNATURE = 160;
 /** The non-family modules, in the order their groups print, by path below `src/`. */
 const MODULES = [
     { id: 'labels', title: 'Labels', paths: ['labels'] },
+    { id: 'language', title: 'Language', paths: ['language'] },
     { id: 'toasts', title: 'Toasts', paths: ['toasts'] },
     { id: 'update-check', title: 'Update check', paths: ['lib/updateCheck'] },
     {

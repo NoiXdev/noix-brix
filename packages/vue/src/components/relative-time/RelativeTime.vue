@@ -7,6 +7,7 @@ import {
     subscribeRelativeTimeClock,
 } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
+import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import { Tooltip } from '../tooltip';
 
 /**
@@ -55,7 +56,10 @@ const props = withDefaults(
          * left out, the shared clock supplies it.
          */
         now?: Date | number | string;
-        /** BCP 47 tag. Left out: the document's `lang` where set, else the runtime's. */
+        /**
+         * BCP 47 tag. Left out: the provided language, else the document's `lang`, else the
+         * runtime's.
+         */
         locale?: string;
         /** IANA zone for the exact and absolute text and the day count. Default: the runtime's. */
         timeZone?: string;
@@ -81,10 +85,12 @@ const toMs = (value: Date | number | string): number =>
 // A `now` that is not a time is no `now`: the shared clock supplies it.
 const given = computed(() => props.now !== undefined && Number.isFinite(toMs(props.now)));
 const nowMs = computed(() => (given.value ? toMs(props.now!) : ticked.value));
+// The provided language, else the document's once the time has mounted, else the runtime's.
+const locale = useLanguageOrRuntime(() => props.locale);
 const result = computed(() =>
     formatRelativeTime(props.datetime, {
         now: nowMs.value,
-        locale: props.locale,
+        locale: locale.value,
         timeZone: props.timeZone,
         absoluteAfter: props.absoluteAfter,
         absoluteFormat: props.absoluteFormat,

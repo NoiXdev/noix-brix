@@ -9,6 +9,7 @@ import {
 } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import { useUiLabels } from '../../labels';
+import { usePageLanguage } from '../../lib/pageLanguage';
 
 /**
  * A word-sized trend line with no axes, drawn as plain SVG. It takes its size from its box (a
@@ -28,8 +29,9 @@ import { useUiLabels } from '../../labels';
  * NAME. Unless `decorative`, the svg is a `role="img"` named by `label`, then a summary, joined
  * with ", ". The summary is `summary` when given (an empty one with no `label` gives way to the
  * computed one, so the img is never unnamed), otherwise computed from the values in the
- * `<html lang>` locale (German when it is empty or a tag `Intl` refuses, the package's one rule
- * for a number or a time format): "1 to 5", "3 throughout" or "no data". Inside a tile whose
+ * page's language: the provided one (`createUiLanguage`), else `<html lang>` once mounted
+ * (German when it is empty or a tag `Intl` refuses, the package's one rule for a number or a time
+ * format): "1 to 5", "3 throughout" or "no data". Inside a tile whose
  * value already says it, pass `decorative`: the svg is then `aria-hidden` with no role and no
  * name. There is no hover readout; a chart is the place for that.
  *
@@ -59,9 +61,12 @@ const labels = useUiLabels();
 const ink = computed(() => (/^--[\w-]+$/.test(props.color) ? props.color : '--series-1'));
 const geometry = computed(() => sparklineGeometry(props.values, props.domain));
 
+// The provided language, else the document's once the sparkline has mounted.
+const pageLanguage = usePageLanguage();
+
 /** The number format of the page's language, at most two decimals; German when none is set. */
 function formatter(): Intl.NumberFormat {
-    const lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'de';
+    const lang = pageLanguage.value || 'de';
     try {
         return new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
     } catch {

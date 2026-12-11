@@ -97,7 +97,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "The language (a BCP 47 tag) of the calendar's names and of `format=\"locale\"`; the document's `<html lang>` when not given, German when that is empty or refused.",
+            "description": "The language (a BCP 47 tag) of the calendar's names and of `format=\"locale\"`; when not given, the provided language (`createUiLanguage`), else the document's `<html lang>` once the field has mounted, German when that is empty or refused.",
             "kind": "prop",
             "source": "brix"
           },

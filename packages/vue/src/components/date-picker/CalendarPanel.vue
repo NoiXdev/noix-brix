@@ -49,6 +49,7 @@ import { isWithin, resolveDateLocale } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import { ChevronLeftIcon, ChevronRightIcon } from '../icon';
 
 /**
@@ -77,7 +78,8 @@ const props = withDefaults(
         hint?: string;
         /**
          * The language of the month and weekday names, already resolved by the field. Without
-         * one the panel reads `<html lang>` as it mounts, German when that is empty or refused.
+         * one the panel takes the provided language, else `<html lang>` once it has mounted,
+         * German when that is empty or refused.
          */
         locale?: string;
         /** The first column of the grid, 0 for Sunday; Monday by default. */
@@ -117,12 +119,11 @@ function toDate(iso: string | undefined): CalendarDate | undefined {
     return iso && ISO_DATE.test(iso) ? parseDate(iso) : undefined;
 }
 
-// Month and weekday names follow the field's language, else the document's as the panel mounts.
-// A tag `Intl` refuses (the underscore form a server writes) gives German rather than a throw.
-const documentLocale = resolveDateLocale(
-    typeof document !== 'undefined' ? document.documentElement.lang : '',
-);
-const locale = computed(() => props.locale ?? documentLocale);
+// Month and weekday names follow the field's language, else the page's (`usePageLanguage`: the
+// provided language, else the document's once the panel has mounted). A tag `Intl` refuses (the
+// underscore form a server writes) gives German rather than a throw.
+const pageLanguage = usePageLanguage();
+const locale = computed(() => props.locale ?? resolveDateLocale(pageLanguage.value));
 
 /** The zone whose date is today: the given one when `Intl` knows it, else the browser's. */
 function todayZone(zone: string | undefined): string {

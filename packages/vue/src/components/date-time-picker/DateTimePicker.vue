@@ -26,6 +26,7 @@ import { useUiLabels } from '../../labels';
 import CalendarPanel, { resolveWeekStart } from '../date-picker/CalendarPanel.vue';
 import DateField from '../date-picker/DateField.vue';
 import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import { useDateField } from '../date-picker/useDateField';
 import { cn } from '../../lib/cn';
 
@@ -62,10 +63,11 @@ const READ_TYPED_ISO = true;
  * calendar open for the time. Picking a time commits and closes. A time picked before any day
  * waits for the day, which then commits both and closes.
  *
- * The language of the month and weekday names is `locale`, else `<html lang>`, else German when
- * that is empty or refused. The date part is typed and shown in `format` (`DD.MM.YYYY` when not
- * given); the time part is always `HH:MM` on a 24-hour clock. `week-start` sets the calendar's
- * first column (Monday when not given).
+ * The language of the month and weekday names is `locale`, else the provided language
+ * (`createUiLanguage`), else `<html lang>` once mounted, else German when that is empty or
+ * refused. The date part is typed and shown in `format` (`DD.MM.YYYY` when not given); the time
+ * part is always `HH:MM` on a 24-hour clock. `week-start` sets the calendar's first column
+ * (Monday when not given).
  */
 defineOptions({ inheritAttrs: false });
 
@@ -97,8 +99,9 @@ const props = withDefaults(
         /** What a cleared field emits: `null`, or `''`. */
         emptyValue?: null | '';
         /**
-         * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; the
-         * document's `<html lang>` when not given, German when that is empty or refused.
+         * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; when not
+         * given, the provided language (`createUiLanguage`), else the document's `<html lang>` once
+         * the field has mounted, German when that is empty or refused.
          */
         locale?: string;
         /**
@@ -138,11 +141,13 @@ const emit = defineEmits<{
 
 const labels = useUiLabels();
 const defaults = useDateDefaults();
+const pageLanguage = usePageLanguage();
 
 const settings = computed(() =>
     resolveDateSettings(
         { locale: props.locale, format: props.format, weekStart: props.weekStart },
         defaults.value,
+        pageLanguage.value,
     ),
 );
 const typedFormat = computed(() => settings.value.format);

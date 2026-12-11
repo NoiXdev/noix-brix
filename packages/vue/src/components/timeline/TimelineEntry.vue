@@ -132,7 +132,10 @@ const props = withDefaults(
         density?: TimelineDensity;
         /** IANA zone the time is worded and its tooltip written in. Default: the runtime's. */
         timeZone?: string;
-        /** BCP 47 tag for the time. Default: the document's `lang`, else the runtime's. */
+        /**
+         * BCP 47 tag for the time. Default: the provided language, else the document's `lang`,
+         * else the runtime's.
+         */
         locale?: string;
         /** The moment the time is measured from. Left out, the shared clock supplies it. */
         now?: Date | number | string;

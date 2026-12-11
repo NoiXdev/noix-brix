@@ -2,7 +2,7 @@ import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick } from 'vue';
 import CalendarPanel, { resolveWeekStart } from './CalendarPanel.vue';
 
 const mounted: VueWrapper[] = [];
@@ -168,6 +168,8 @@ describe('CalendarPanel locale', () => {
         const { default: Fresh } = await import('./CalendarPanel.vue');
         const wrapper = mount(Fresh, { props: { selected: '' }, attachTo: document.body });
         mounted.push(wrapper);
+        // The document's language is read once the panel has mounted, in the update after it.
+        await nextTick();
         return Array.from(select('date-picker-month').options).map((o) => o.textContent!.trim());
     }
 

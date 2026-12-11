@@ -405,7 +405,7 @@ describe('Timeline', () => {
         expect(first.attributes('aria-label')).toBe('Activity');
     });
 
-    it("takes the document's lang for the headings when no locale is given", () => {
+    it("takes the document's lang for the headings when no locale is given", async () => {
         expect(new Intl.DateTimeFormat().resolvedOptions().locale).not.toMatch(/^de/);
         document.documentElement.lang = 'de-DE';
         try {
@@ -413,6 +413,8 @@ describe('Timeline', () => {
                 locale: undefined,
                 items: [{ id: 1, at: '2026-12-05T10:00:00Z', text: 'older' }],
             });
+            // Read once the timeline has mounted, in the update after it.
+            await nextTick();
             expect(wrapper.get('[data-slot="timeline-day"]').text()).toBe('Samstag, 5. Dezember');
         } finally {
             document.documentElement.lang = '';

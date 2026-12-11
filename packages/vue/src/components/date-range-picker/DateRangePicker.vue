@@ -19,6 +19,7 @@ import { cn } from '../../lib/cn';
 import CalendarPanel, { resolveWeekStart } from '../date-picker/CalendarPanel.vue';
 import DateField from '../date-picker/DateField.vue';
 import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import { useDateField } from '../date-picker/useDateField';
 
 /**
@@ -40,9 +41,10 @@ const READ_TYPED_ISO = true;
  * Imported from `@noix-dev/brix-vue/date-range-picker`, and not through the root barrel: it draws the
  * calendar, which carries `@internationalized/date` (ADR 0014).
  *
- * The language of the month and weekday names is `locale`, else `<html lang>`, else German when
- * that is empty or refused. Each end is typed and shown in `format` (day first, `DD.MM.YYYY`, when
- * not given; `'locale'` for the language's own), ISO included. `week-start` sets the calendar's
+ * The language of the month and weekday names is `locale`, else the provided language
+ * (`createUiLanguage`), else `<html lang>` once mounted, else German when that is empty or
+ * refused. Each end is typed and shown in `format` (day first, `DD.MM.YYYY`, when not given;
+ * `'locale'` for the language's own), ISO included. `week-start` sets the calendar's
  * first column and the week "This week" counts (Monday when not given).
  *
  * The words in the field come from the `dateRangeFrom` and `dateRangeTo` labels, and typed text
@@ -59,8 +61,9 @@ const props = withDefaults(
         /** Greys the field out; it cannot be typed into and the calendar does not open. */
         disabled?: boolean;
         /**
-         * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; the
-         * document's `<html lang>` when not given, German when that is empty or refused.
+         * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; when not
+         * given, the provided language (`createUiLanguage`), else the document's `<html lang>` once
+         * the field has mounted, German when that is empty or refused.
          */
         locale?: string;
         /**
@@ -95,11 +98,13 @@ const emit = defineEmits<{
 
 const labels = useUiLabels();
 const defaults = useDateDefaults();
+const pageLanguage = usePageLanguage();
 
 const settings = computed(() =>
     resolveDateSettings(
         { locale: props.locale, format: props.format, weekStart: props.weekStart },
         defaults.value,
+        pageLanguage.value,
     ),
 );
 const typedFormat = computed(() => settings.value.format);

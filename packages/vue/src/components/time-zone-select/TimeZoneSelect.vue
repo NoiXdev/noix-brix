@@ -12,6 +12,7 @@ import {
 import type { TimeZoneOption, UiLabels } from '@noix-dev/brix-core';
 import { computed, ref } from 'vue';
 import { useUiLabels } from '../../labels';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import SearchSelect from '../search-select/SearchSelect.vue';
 import type { SearchSelectOption } from '../search-select/types';
 
@@ -38,8 +39,9 @@ import type { SearchSelectOption } from '../search-select/types';
  * A STORED ZONE THE LIST DOES NOT HOLD is shown as it is stored, marked unavailable, and is never
  * replaced: nothing is emitted until the reader picks.
  *
- * THE LANGUAGE of the generic names is the date families' (`locale`, else the document's `lang`,
- * resolved as a date field resolves it, German for one `Intl` refuses), spec 9.2.
+ * THE LANGUAGE of the generic names is the date families' (`locale`, else the provided language,
+ * else the document's `lang` once mounted, resolved as a date field resolves it, German for one
+ * `Intl` refuses), spec 9.2.
  * The words around them come from the labels contract (`timeZoneDevice`, `timeZoneSearch`,
  * `timeZoneNow`, `timeZonePlaceholder` and the `timeZoneRegion…` headings).
  *
@@ -53,7 +55,10 @@ const props = withDefaults(
         modelValue?: string | null;
         /** The zone ids on offer, in place of every zone the runtime knows. */
         zones?: readonly string[];
-        /** The language the zones' generic names are in; the document's `lang` without it. */
+        /**
+         * The language of the zones' generic names; without it the provided one, else the
+         * document's `lang`.
+         */
         locale?: string;
         /** The instant the offsets are read at; without it, the moment the list opens. */
         now?: Date;
@@ -113,11 +118,9 @@ const device = deviceTimeZone();
 // directory is behind a door, so nothing of that directory may be imported here.
 // The day a date defaults provider carries a locale, `dateDefaults` has to move out of the door
 // directory so that this family can read it too (spec 9.2); until then the two rules agree.
-const locale = computed(() =>
-    resolveDateLocale(
-        props.locale ?? (typeof document !== 'undefined' ? document.documentElement.lang : ''),
-    ),
-);
+// The page's language is the provided one, else the document's once the select has mounted.
+const pageLanguage = usePageLanguage();
+const locale = computed(() => resolveDateLocale(props.locale ?? pageLanguage.value));
 const zones = computed(() => props.zones ?? allTimeZones());
 
 /** The stored zone, `''` read as none. */

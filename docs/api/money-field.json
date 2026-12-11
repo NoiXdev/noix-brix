@@ -52,7 +52,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "A BCP 47 tag, such as `de-DE`; else the document's `lang`.",
+            "description": "A BCP 47 tag, such as `de-DE`; else the provided language, else the document's `lang`.",
             "kind": "prop",
             "source": "brix"
           },

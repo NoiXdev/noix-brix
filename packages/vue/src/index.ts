@@ -313,6 +313,7 @@ export {
 export { cn } from './lib/cn';
 export { useBreakpoint } from './lib/useBreakpoint';
 export { createUiLabels, provideUiLabels, useUiLabels } from './labels';
+export { createUiLanguage, provideUiLanguage, useUiLanguage } from './language';
 export {
     createLinkDoor,
     provideLinkDoor,

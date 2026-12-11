@@ -11,6 +11,7 @@ import { cn } from '../../lib/cn';
 import { useListened } from '../../lib/listened';
 import { useLinkDoor } from '../../lib/routerLink';
 import { useUiLabels } from '../../labels';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import { stateToneClasses, stateToneEdgeClasses } from '../badge';
 import { PauseIcon, PlayIcon, SquareIcon } from '../icon';
 import { timerControlOf, timerSuccessor } from './focusHandoff';
@@ -49,8 +50,9 @@ import type { TimerChipState } from './types';
  * the page is left alone, and a control that stays keeps being tracked.
  *
  * NAME. The running chip names its label and the time its current span began, in the
- * `<html lang>` locale (German when it is empty or a tag `Intl` refuses, as the sparkline's
- * number format and the date components do). After a resume that is when the last span began.
+ * page's language: the provided one (`createUiLanguage`), else `<html lang>` once mounted
+ * (German when it is empty or a tag `Intl` refuses, as the sparkline's number format and the date
+ * components do). After a resume that is when the last span began.
  *
  * LISTENERS. They are read at render, and Vue does not render a component again for a change
  * in its listeners alone: one that appears or goes away with no other prop changing shows at the
@@ -185,6 +187,9 @@ const time = computed(() =>
     ),
 );
 
+// The provided language, else the document's once the chip has mounted.
+const pageLanguage = usePageLanguage();
+
 /** The hour and minute the running span began, in the page's language. */
 function startedTime(): string {
     const at = props.startedAt === undefined ? now.value : props.startedAt;
@@ -194,7 +199,7 @@ function startedTime(): string {
     // German when the page language is empty or a tag `Intl` refuses, as the sparkline's number
     // format and the date components do.
     try {
-        return new Intl.DateTimeFormat(document.documentElement.lang || 'de', options).format(when);
+        return new Intl.DateTimeFormat(pageLanguage.value || 'de', options).format(when);
     } catch {
         return new Intl.DateTimeFormat('de', options).format(when);
     }

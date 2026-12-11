@@ -3,6 +3,7 @@ import { formatLabel, timelineDayHeading, timelineDays } from '@noix-dev/brix-co
 import { computed, nextTick, ref, useAttrs, useId, useSlots, watch } from 'vue';
 import { useUiLabels } from '../../labels';
 import { type ClassValue, cn } from '../../lib/cn';
+import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import { hasContent } from '../../lib/slotContent';
 import { Button } from '../button';
 import { EmptyState, Skeleton, SkeletonGroup } from '../empty-state';
@@ -55,7 +56,8 @@ import {
  * `label`.
  *
  * LOCALE. The headings, the times and the words follow one rule: the `locale` prop, else the
- * document's `lang`, else the runtime's. The words ("Today", "Load older activity") are the label
+ * provided language (`createUiLanguage`), else the document's `lang` once mounted, else the
+ * runtime's. The words ("Today", "Load older activity") are the label
  * contract's, which the application gives in its own language.
  *
  * RE-RENDERING. An entry is drawn again only when its own inputs change (its item, the density,
@@ -89,6 +91,8 @@ defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 const slots = useSlots();
 const labels = useUiLabels();
+// The provided language, else the document's once the timeline has mounted, else the runtime's.
+const locale = useLanguageOrRuntime(() => props.locale);
 
 const props = withDefaults(
     defineProps<{
@@ -105,8 +109,8 @@ const props = withDefaults(
         /** IANA zone the days are taken and the times worded in. Default: the runtime's. */
         timeZone?: string;
         /**
-         * BCP 47 tag for the headings and the times. Default: the document's `lang`, else the
-         * runtime's.
+         * BCP 47 tag for the headings and the times. Default: the provided language, else the
+         * document's `lang`, else the runtime's.
          */
         locale?: string;
         /** The moment "today" and the times are measured from. Default: the shared clock. */
@@ -192,7 +196,7 @@ const days = computed(() =>
             : timelineDayHeading(day.day, {
                   now: nowMs.value,
                   timeZone: props.timeZone,
-                  locale: props.locale,
+                  locale: locale.value,
                   labels: {
                       today: labels.value.timelineToday,
                       yesterday: labels.value.timelineYesterday,

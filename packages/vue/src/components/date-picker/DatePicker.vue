@@ -17,6 +17,7 @@ import type { HTMLAttributes } from 'vue';
 import CalendarPanel, { resolveWeekStart } from './CalendarPanel.vue';
 import DateField from './DateField.vue';
 import { resolveDateSettings, useDateDefaults } from './dateDefaults';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import { useDateField } from './useDateField';
 
 /**
@@ -41,8 +42,9 @@ const READ_TYPED_ISO = true;
  * `@internationalized/date`; this is why the component is published on its own subpath,
  * `@noix-dev/brix-vue/date-picker`, and not through the root barrel (ADR 0014).
  *
- * The language of the month and weekday names is `locale`, else `<html lang>`, else German when
- * that is empty or a tag `Intl` refuses. `week-start` sets the calendar's first column (Monday by
+ * The language of the month and weekday names is `locale`, else the provided language
+ * (`createUiLanguage`), else `<html lang>` once mounted, else German when that is empty or a tag
+ * `Intl` refuses. `week-start` sets the calendar's first column (Monday by
  * default; `'locale'` for the language's own).
  */
 defineOptions({ inheritAttrs: false });
@@ -58,8 +60,9 @@ const props = withDefaults(
         /** Greys the field out; it cannot be typed into and the calendar does not open. */
         disabled?: boolean;
         /**
-         * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; the
-         * document's `<html lang>` when not given, German when that is empty or refused.
+         * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; when not
+         * given, the provided language (`createUiLanguage`), else the document's `<html lang>` once
+         * the field has mounted, German when that is empty or refused.
          */
         locale?: string;
         /**
@@ -89,11 +92,13 @@ const emit = defineEmits<{
 
 const labels = useUiLabels();
 const defaults = useDateDefaults();
+const pageLanguage = usePageLanguage();
 
 const settings = computed(() =>
     resolveDateSettings(
         { locale: props.locale, format: props.format, weekStart: props.weekStart },
         defaults.value,
+        pageLanguage.value,
     ),
 );
 const typedFormat = computed(() => settings.value.format);

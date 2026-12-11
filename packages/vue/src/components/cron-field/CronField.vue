@@ -22,6 +22,7 @@ import {
 } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue';
 import { useUiLabels } from '../../labels';
+import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { latchedModel } from '../../lib/latchedModel';
@@ -83,7 +84,8 @@ defineOptions({ inheritAttrs: false });
  * runs before the field's own.
  *
  * Wording is the label contract's (`cron*`, with `cancel` for the dialog's other button); the
- * language of the weekday and month names and of the times is `locale`, else the document's.
+ * language of the weekday and month names and of the times is `locale`, else the provided language
+ * (`createUiLanguage`), else the document's once the field has mounted, else the runtime's.
  *
  * @slot builder-icon - - The glyph on the builder button, in place of the package's clock.
  */
@@ -101,7 +103,9 @@ const props = withDefaults(
         previewCount?: number;
         /** The zone the schedule runs in and the preview is drawn in; the environment's when not given. */
         timeZone?: string;
-        /** The language of names and times; the document's when not given. */
+        /**
+         * The language of names and times; when not given, the provided one, else the document's.
+         */
         locale?: string;
         /** The moment the preview counts from; the moment of the render when not given. */
         now?: Date;
@@ -178,12 +182,8 @@ watch(
     { immediate: true },
 );
 
-const locale = computed(
-    () =>
-        props.locale ||
-        (typeof document !== 'undefined' ? document.documentElement.lang : '') ||
-        undefined,
-);
+// The provided language, else the document's once the field has mounted, else the runtime's.
+const locale = useLanguageOrRuntime(() => props.locale);
 const zone = computed(() =>
     props.timeZone && isTimeZone(props.timeZone)
         ? props.timeZone

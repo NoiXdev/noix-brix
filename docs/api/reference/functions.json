@@ -36,6 +36,36 @@
         "types": []
       },
       {
+        "id": "language",
+        "title": "Language",
+        "family": null,
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "createUiLanguage",
+            "kind": "function",
+            "signature": "(language: string) => Plugin",
+            "value": null,
+            "description": "A Vue plugin: `app.use(createUiLanguage('de-CH'))` says the language once for the application. The families that write dates, times, numbers, money or time zones (the date components, the calendar view, the money field, the time zone select, the cron field, the relative time, the timeline, the sparkline and the timer chip) read it when they are given no `locale` of their own. A date defaults provider's `locale` still comes before it."
+          },
+          {
+            "name": "provideUiLanguage",
+            "kind": "function",
+            "signature": "(language: MaybeRefOrGetter<string>) => void",
+            "value": null,
+            "description": "The same for a subtree, called in `setup`: everything below the calling component reads this language when it is given no `locale` of its own, in place of an outer provider's. The source may be reactive, so switching it rewrites every family below that reads it."
+          },
+          {
+            "name": "useUiLanguage",
+            "kind": "hook",
+            "signature": "() => ComputedRef<string | undefined>",
+            "value": null,
+            "description": "The provided language, or `undefined` where nothing above the calling component provides one. Never the document's `lang`: a family reads that itself, after it has mounted."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "toasts",
         "title": "Toasts",
         "family": null,

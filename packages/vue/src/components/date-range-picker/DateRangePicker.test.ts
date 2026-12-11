@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { provideUiLabels } from '../../labels';
 import CalendarPanel from '../date-picker/CalendarPanel.vue';
 import Dialog from '../dialog/Dialog.vue';
@@ -851,11 +851,13 @@ describe('CalendarPanel with two months', () => {
         );
     }
 
-    it('lays the months out with titles, ‹ on the left and › on the right', () => {
+    it('lays the months out with titles, ‹ on the left and › on the right', async () => {
         const wrapper = mountPanel({
             months: 2,
             range: { from: '2026-10-05', to: '' },
         });
+        // The document's language (`en`, set above) is read once the panel has mounted.
+        await nextTick();
         const titles = wrapper.findAll('[data-testid="date-picker-month-title"]');
 
         expect(titles.map((t) => t.text())).toEqual(['October 2026', 'November 2026']);

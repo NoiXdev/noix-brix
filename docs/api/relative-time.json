@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "BCP 47 tag. Left out: the document's `lang` where set, else the runtime's.",
+            "description": "BCP 47 tag. Left out: the provided language, else the document's `lang`, else the runtime's.",
             "kind": "prop",
             "source": "brix"
           },

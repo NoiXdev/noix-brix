@@ -350,10 +350,12 @@ describe('CalendarView', () => {
         expect(sun.findAll('[role="columnheader"]').map((c) => c.text())[0]).toBe('Sun');
     });
 
-    it('reads the language from the document when it is given none', () => {
+    it('reads the language from the document when it is given none', async () => {
         document.documentElement.lang = 'de';
         try {
             const w = draw({ locale: undefined });
+            // Read once the calendar has mounted, in the update after it.
+            await nextTick();
             expect(w.get('[data-slot="calendar-view-title"]').text()).toBe('Dezember 2026');
         } finally {
             document.documentElement.lang = '';

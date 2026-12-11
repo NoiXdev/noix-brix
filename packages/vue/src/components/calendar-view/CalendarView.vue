@@ -31,6 +31,7 @@ import {
     watch,
 } from 'vue';
 import { useUiLabels } from '../../labels';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import { cn } from '../../lib/cn';
 import { Badge } from '../badge';
 import { Button } from '../button';
@@ -113,7 +114,8 @@ import {
  * one item on its first day in the month and the agenda and two blocks in the week, split at
  * midnight; one that began before the range shows its part in range in all three. One of 24
  * hours or more is a bar. ONE language writes every heading, weekday, date, day number and time:
- * `locale`, else the date defaults', else the document's `lang`, else the runtime's default, in
+ * `locale`, else the date defaults', else the provided language (`createUiLanguage`), else the
+ * document's `lang` once the calendar has mounted, else the runtime's default, in
  * the Gregorian calendar the grid is drawn in and in that language's digits. The week starts where
  * the date fields start it (`weekStart`, else the date defaults', else Monday; `'locale'` is the
  * language's week). Words come from the label contract. A `date` that is not a day ('YYYY-MM-DD',
@@ -253,12 +255,10 @@ watch(
     },
     { immediate: true },
 );
+// The provided language, else the document's once the calendar has mounted.
+const pageLanguage = usePageLanguage();
 const locale = computed(() =>
-    calendarLocale(
-        props.locale ??
-            defaults.value.locale ??
-            (typeof document !== 'undefined' ? document.documentElement.lang : undefined),
-    ),
+    calendarLocale(props.locale ?? defaults.value.locale ?? pageLanguage.value),
 );
 // Read as the date fields read it, so that one page has one week start.
 const weekStartDay = computed(() =>
