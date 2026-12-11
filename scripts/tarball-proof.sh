@@ -35,6 +35,9 @@
 #   @noix-dev/brix-tokens                    the token CSS
 #   @noix-dev/brix-tokens/themes/*.css       a theme stylesheet
 #   @noix-dev/brix-tokens/fonts.css          the optional font shortcut
+#   @noix-dev/brix-tokens/wiring.css         the entry without Tailwind or its Preflight, and
+#   @noix-dev/brix-tokens/shadow.css         Tailwind's custom properties for a shadow root: both
+#                                        opened by the custom element of section 12
 #   @noix-dev/brix-tokens/contrast           the shared colour maths
 #   @noix-dev/brix-tokens/contract.json      the role contract (read by the theme check below)
 #   @noix-dev/brix-tokens/themes/registry.json  the registered themes
@@ -1994,6 +1997,369 @@ grep -qF 'ProseMirror' "$PLAIN_REACT_APP"/dist/assets/*.js ||
 assert_no_lint_code "$PLAIN_REACT_APP"
 echo "plain editors: both editor doors type-check and build without their six optional libraries, each reached by import() only, with no preset module in the entry chunk and no lint code"
 
+# 12. A custom element: the components inside a shadow root, compiled without Preflight.
+#
+# The tokens package's entry imports all of Tailwind, Preflight with it, and Preflight's type
+# selectors would restyle the page around an embedded widget. `./wiring.css` is the entry without
+# Tailwind, and `./shadow.css` declares Tailwind's custom properties where a shadow root needs them
+# (its own header says why). This application is the consumer both exist for: installed from the
+# tarballs like the first, it defines `<workshop-bench>`, which attaches an open shadow root, adopts
+# one stylesheet built from the entry below, and mounts a Vue application inside it, with
+# `createPortalTarget` pointing the overlays at an element in the same root, rendering a `Button`,
+# a `Dialog` and a `Select`.
+#
+# How the stylesheet reaches the root, and why it is read from where it is: the entry is imported
+# with `?inline` and handed to a constructed sheet in `adoptedStyleSheets`. `?url` with a `<link>`
+# would not do: Tailwind's Vite plugin skips a stylesheet imported with `?url` (or `?raw`), so the
+# root would get the entry uncompiled. With `?inline` the compiled text exists only as a string in
+# the JavaScript, so the build puts that one module in a chunk of its own (`manualChunks`), and
+# Node imports the chunk and writes out its one export: the assertions read exactly the string
+# `replaceSync` is given, not a second copy built beside it.
+#
+# What it asserts on that text: no Preflight (none of `-webkit-text-size-adjust`, `font: inherit`,
+# or `box-sizing: border-box` on a universal selector); no rule whose selector starts with a type
+# selector and carries no class or attribute (`html`, `h1`, `button:hover`), with keyframe
+# selectors and at-rule preludes never read as selectors; the components' own rules (a class each
+# that only the button's, the dialog's and the select's source writes) and graphite's theme rule;
+# and `shadow.css`'s `@layer properties` block with `:host` in its selector. The gzip size is
+# printed and not gated on. What it does NOT prove: `vite build` runs nothing, so whether an
+# overlay opens, positions and dismisses correctly inside a real shadow root is not established
+# here; that takes a browser.
+#
+# Regression-checked three times on 2026-12-11, each a whole run that passed sections 1 to 11 and
+# failed here, at the assertion meant:
+#   - the entry's two Tailwind lines replaced with `@import '@noix-dev/brix-tokens';`: the build
+#     passed and the proof failed on `-webkit-text-size-adjust`. (The same stylesheet also fails
+#     the `font: inherit`, universal `box-sizing` and bare-selector checks, read by hand.)
+#   - `h1 { margin: 0 }` added to the entry: the bare-selector check failed and listed `h1`.
+#   - `shadow.css` removed from the entry: the `@layer properties` check failed, no rule directly
+#     inside that layer naming `:host`.
+# And twice on this section alone: without the component stylesheet the button witness failed
+# (the dialog's and the select's were absent too), and without graphite its theme rule did.
+step "building a custom element without Preflight, and reading the stylesheet its shadow root gets"
+ELEMENT_APP="$WORK/element-app"
+mkdir -p "$ELEMENT_APP/src"
+cat >"$ELEMENT_APP/package.json" <<JSON
+{
+  "name": "brix-proof-element-app",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "$PACKAGE_MANAGER",
+  "type": "module",
+  "scripts": { "build": "vite build" },
+  "dependencies": {
+    "@noix-dev/brix-vue": "file:$VUE_TGZ",
+    "@noix-dev/brix-core": "file:$CORE_TGZ",
+    "@noix-dev/brix-tokens": "file:$TOKENS_TGZ",
+    "vue": "^3.5.44"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.4",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "tailwindcss": "^4.3.4",
+    "vite": "^7.3.7"
+  },
+  "pnpm": {
+    "overrides": { "@noix-dev/brix-core": "file:$CORE_TGZ", "@noix-dev/brix-tokens": "file:$TOKENS_TGZ" }
+  }
+}
+JSON
+
+cat >"$ELEMENT_APP/vite.config.js" <<'JS'
+import tailwindcss from '@tailwindcss/vite';
+import vue from '@vitejs/plugin-vue';
+import { defineConfig } from 'vite';
+
+// The shadow root's stylesheet in a chunk of its own, so the proof can import it and read the
+// string the root adopts.
+export default defineConfig({
+    plugins: [vue(), tailwindcss()],
+    build: {
+        rollupOptions: {
+            output: { manualChunks: (id) => (id.includes('/src/element.css?inline') ? 'element-sheet' : undefined) },
+        },
+    },
+});
+JS
+
+cat >"$ELEMENT_APP/index.html" <<'HTML'
+<!doctype html>
+<html lang="en">
+    <head><meta charset="UTF-8" /><title>custom element</title></head>
+    <body><workshop-bench></workshop-bench><script type="module" src="/src/main.js"></script></body>
+</html>
+HTML
+
+# `shadow.css` first and no layer statement here: it states the layer order (see its header).
+cat >"$ELEMENT_APP/src/element.css" <<'CSS'
+@import '@noix-dev/brix-tokens/shadow.css';
+@import 'tailwindcss/theme' layer(theme);
+@import 'tailwindcss/utilities' layer(utilities);
+@import '@noix-dev/brix-tokens/wiring.css';
+@import '@noix-dev/brix-tokens/themes/graphite.css';
+@import '@noix-dev/brix-vue/styles.css';
+CSS
+
+cat >"$ELEMENT_APP/src/main.js" <<'JS'
+import { createApp, h, ref } from 'vue';
+import {
+    Button,
+    Dialog,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+    createPortalTarget,
+} from '@noix-dev/brix-vue';
+import css from './element.css?inline';
+
+class WorkshopBench extends HTMLElement {
+    connectedCallback() {
+        if (this.shadowRoot) return;
+        const root = this.attachShadow({ mode: 'open' });
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        root.adoptedStyleSheets = [sheet];
+        const wrapper = document.createElement('div');
+        wrapper.setAttribute('data-brix-theme', 'graphite');
+        wrapper.className = 'bg-background text-foreground font-sans';
+        // The overlays are drawn here, inside the root, where its stylesheet reaches them.
+        const target = document.createElement('div');
+        const mount = document.createElement('div');
+        wrapper.append(target, mount);
+        root.append(wrapper);
+        const open = ref(false);
+        const size = ref('28');
+        createApp({
+            render: () => [
+                h(Button, { onClick: () => (open.value = true) }, () => 'Book the bench'),
+                h(
+                    Dialog,
+                    { open: open.value, title: 'Book the bench', 'onUpdate:open': (value) => (open.value = value) },
+                    () => 'Thursday, 9:30',
+                ),
+                h(Select, { modelValue: size.value, 'onUpdate:modelValue': (value) => (size.value = value) }, () => [
+                    h(SelectTrigger, { 'aria-label': 'Wheel size' }, () => h(SelectValue)),
+                    h(SelectContent, null, () => [
+                        h(SelectItem, { value: '26' }, () => '26 inch'),
+                        h(SelectItem, { value: '28' }, () => '28 inch'),
+                        h(SelectItem, { value: '29' }, () => '29 inch'),
+                    ]),
+                ]),
+            ],
+        })
+            .use(createPortalTarget(target))
+            .mount(mount);
+    }
+}
+customElements.define('workshop-bench', WorkshopBench);
+JS
+
+(cd "$ELEMENT_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+    fail "the custom element install failed"
+assert_tarball_pins "$ELEMENT_APP"
+(cd "$ELEMENT_APP" && pnpm exec vite build) ||
+    fail "the custom element build failed (see the build output above)"
+
+# The one string the root adopts, out of the chunk that holds it. The entry chunk must import that
+# chunk, or the string read here is not the one `replaceSync` is given.
+SHEET_CHUNKS=("$ELEMENT_APP"/dist/assets/element-sheet-*.js)
+[ "${#SHEET_CHUNKS[@]}" = 1 ] && [ -e "${SHEET_CHUNKS[0]}" ] ||
+    fail "the custom element build has no single element-sheet chunk: the stylesheet the root adopts cannot be read"
+grep -qF "$(basename "${SHEET_CHUNKS[0]}")" "$ELEMENT_APP"/dist/assets/index-*.js ||
+    fail "the custom element's entry chunk does not import $(basename "${SHEET_CHUNKS[0]}"): the string read below is not the one the root gets"
+SHEET="$ELEMENT_APP/element-sheet.css"
+cp "${SHEET_CHUNKS[0]}" "$ELEMENT_APP/element-sheet.mjs"
+node --input-type=module -e "
+import { writeFileSync } from 'node:fs';
+const values = Object.values(await import('$ELEMENT_APP/element-sheet.mjs'));
+if (values.length !== 1 || typeof values[0] !== 'string' || values[0].length === 0) {
+    throw new Error('the element-sheet chunk does not export exactly one stylesheet string');
+}
+writeFileSync('$SHEET', values[0]);
+" || fail "the stylesheet string could not be read out of the element-sheet chunk"
+
+# Reads the stylesheet's rules and checks one property of them: `bare`, `universal-box` or
+# `host-properties`. Comments are stripped; an at-rule's prelude and a keyframe's selectors are
+# never collected as selectors. A selector list is split at its top-level commas and a selector's
+# first compound at its first top-level combinator.
+cat >"$ELEMENT_APP/rules.py" <<'PY'
+import re, sys
+
+mode, path = sys.argv[1], sys.argv[2]
+text = re.sub(r"/\*.*?\*/", "", open(path, encoding="utf-8").read(), flags=re.S)
+
+rules = []  # (selector, declarations, the at-rule preludes around it, innermost last)
+stack = []
+buf, i, n = "", 0, len(text)
+while i < n:
+    c = text[i]
+    if c in "\"'":
+        j = i + 1
+        while j < n and text[j] != c:
+            j += 2 if text[j] == "\\" else 1
+        buf += text[i : j + 1]
+        i = j + 1
+        continue
+    if c == "\\":
+        buf += text[i : i + 2]
+        i += 2
+        continue
+    if c in "([":
+        close, depth, j = ")" if c == "(" else "]", 0, i
+        while j < n:
+            if text[j] == "\\":
+                j += 2
+                continue
+            if text[j] == c:
+                depth += 1
+            elif text[j] == close:
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        buf += text[i : j + 1]
+        i = j + 1
+        continue
+    if c == "{":
+        prelude, buf = buf.strip(), ""
+        top = stack[-1] if stack else None
+        if top and top[0] in ("keyframes", "declarations"):
+            stack.append(("declarations",))
+        elif prelude.startswith("@"):
+            name = re.match(r"@([\w-]+)", prelude).group(1)
+            if name.endswith("keyframes"):
+                stack.append(("keyframes",))
+            elif name in ("property", "font-face", "page", "counter-style", "font-feature-values"):
+                stack.append(("declarations",))
+            else:
+                stack.append(("at", prelude))
+        else:
+            rule = ("rule", prelude, [], [s[1] for s in stack if s[0] == "at"])
+            rules.append(rule)
+            stack.append(rule)
+    elif c in ";}":
+        top = stack[-1] if stack else None
+        if top and top[0] == "rule" and buf.strip():
+            top[2].append(buf.strip())
+        buf = ""
+        if c == "}":
+            stack.pop()
+    else:
+        buf += c
+    i += 1
+
+
+def split_top(s, separators):
+    out, cur, depth, k = [], "", 0, 0
+    while k < len(s):
+        ch = s[k]
+        if ch == "\\":
+            cur += s[k : k + 2]
+            k += 2
+            continue
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        if depth == 0 and ch in separators:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+        k += 1
+    return out + [cur]
+
+
+def items(selector):
+    return [s.strip() for s in split_top(selector, ",") if s.strip()]
+
+
+def outside_parens(s):
+    out, depth, k = "", 0, 0
+    while k < len(s):
+        ch = s[k]
+        if ch == "\\":
+            out += s[k : k + 2] if depth == 0 else ""
+            k += 2
+            continue
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif depth == 0:
+            out += ch
+        k += 1
+    return out
+
+
+if mode == "bare":
+    found = [
+        item
+        for rule in rules
+        for item in items(rule[1])
+        if re.match(r"[a-zA-Z]", split_top(item, " >+~\n\t")[0]) and not re.search(r"[.\[]", outside_parens(item))
+    ]
+elif mode == "universal-box":
+    found = [
+        rule[1]
+        for rule in rules
+        if any(re.fullmatch(r"\*(:.*)?", item) for item in items(rule[1]))
+        and any(re.fullmatch(r"box-sizing\s*:\s*border-box(\s*!important)?", d) for d in rule[2])
+    ]
+elif mode == "host-properties":
+    hosts = [
+        rule[1]
+        for rule in rules
+        if rule[3] and re.fullmatch(r"@layer\s+properties", rule[3][-1]) and ":host" in items(rule[1])
+    ]
+    found = [] if hosts else ["no rule directly inside @layer properties names :host"]
+else:
+    sys.exit(f"unknown mode {mode}")
+if len(rules) == 0:
+    found = ["no style rule was read at all"]
+for item in found[:10]:
+    print(f"  {item}", file=sys.stderr)
+sys.exit(1 if found else 0)
+PY
+
+# No Preflight. Each is a declaration only Preflight writes in this build: the first two have no
+# utility at all, and the third is the `box-border` utility's too, so it counts only on `*`.
+grep -qF -- '-webkit-text-size-adjust' "$SHEET" &&
+    fail "the shadow root's stylesheet holds -webkit-text-size-adjust: Preflight was compiled in"
+grep -qE 'font:[[:space:]]*inherit' "$SHEET" &&
+    fail "the shadow root's stylesheet holds font: inherit: Preflight was compiled in"
+python3 "$ELEMENT_APP/rules.py" universal-box "$SHEET" ||
+    fail "the shadow root's stylesheet sets box-sizing: border-box on a universal selector (listed above): Preflight was compiled in"
+# No type selector without a class or an attribute: such a rule would style elements the
+# component did not draw. `tr:hover>.x` (an arbitrary variant a table cell writes) is allowed, the
+# rule styling the class only.
+python3 "$ELEMENT_APP/rules.py" bare "$SHEET" ||
+    fail "the shadow root's stylesheet has a rule on a bare type selector (listed above): it would style elements the components did not draw"
+# The components' own rules, each a class written in one family's source and in nothing else this
+# application can see (not the tokens, not the component stylesheet, not this application's own
+# files): `active:not-aria-[haspopup]:translate-y-px` only in `components/button/index.ts`,
+# `max-h-[90vh]` only in the dialog directory (`DialogSurface.vue`, and a comment in
+# `dialogEdges.ts`), `origin-(--reka-select-content-transform-origin)` only in
+# `components/select/SelectContent.vue`. Tailwind emits each only when it scanned that file, so
+# together they show `@source` reached the components through this entry.
+grep -qF '.active\:not-aria-\[haspopup\]\:translate-y-px' "$SHEET" ||
+    fail "the shadow root's stylesheet has no button rule: Tailwind did not compile the button's classes"
+grep -qF '.max-h-\[90vh\]' "$SHEET" ||
+    fail "the shadow root's stylesheet has no dialog rule: Tailwind did not compile the dialog's classes"
+grep -qF '.origin-\(--reka-select-content-transform-origin\)' "$SHEET" ||
+    fail "the shadow root's stylesheet has no select rule: Tailwind did not compile the select's classes"
+grep -qE "\[data-brix-theme=(graphite|'graphite'|\"graphite\")\]\{" "$SHEET" ||
+    fail "the shadow root's stylesheet has no graphite theme rule"
+# Tailwind's own registrations of its custom properties do not count inside a shadow root, so
+# `shadow.css` declares them, and `:host` is how the host element gets them.
+python3 "$ELEMENT_APP/rules.py" host-properties "$SHEET" ||
+    fail "the shadow root's stylesheet has no @layer properties block naming :host: shadow.css did not arrive first in the entry"
+ELEMENT_SHEET_BYTES="$(wc -c <"$SHEET" | tr -d ' ')"
+ELEMENT_SHEET_GZIP="$(gzip -c "$SHEET" | wc -c | tr -d ' ')"
+echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped (printed, not gated on)"
+
 OK=1
 echo "PROOF PASSED:"
 echo "  1. a throwaway application builds against the three packed packages, its date subpaths and"
@@ -2059,3 +2425,11 @@ echo "     reaches each preset library by import() only; the entry chunk's stati
 echo "     none of the presets' modules, the list, the table menu or the menu family, while a chunk"
 echo "     of its own holds their run time; and no lint code of the family's is in the bundle),"
 echo "     while the first and fourth carry all six with a witness each."
+echo "  8. a ninth installs the three Vue-side tarballs and builds a custom element whose shadow root"
+echo "     adopts one stylesheet: shadow.css first, Tailwind's theme and utilities, wiring.css, the"
+echo "     graphite theme and the component stylesheet, with a Button, a Dialog and a Select drawn"
+echo "     into a portal target inside the root (PROVES: wiring.css and shadow.css resolve from the"
+echo "     tarball, and the string the root adopts holds no Preflight, no bare type selector, the"
+echo "     three families' own rules, the theme rule and shadow.css's :host properties block; it"
+echo "     does NOT prove an overlay behaves in a real shadow root, which takes a browser)."
+echo "     That stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped."
