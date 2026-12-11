@@ -20,7 +20,7 @@ of them carry text or mark focus, and against which grounds the contract measure
   the readings the theme check takes all live there, so the report an accent returns is the figure
   `theme:check` would compute for the same values. Core would have had to import the tokens package
   for the maths, and a component package would have tied the derivation to one framework.
-- **Four calls.** `accentRoles(colour, { mode, background, card, popover, roles? })` is pure and
+- **Five functions.** `accentRoles(colour, { mode, background, card, popover, roles? })` is pure and
   returns the twelve roles and a report for one mode. `accentCss(colour, { selector, grounds })` is
   pure and returns a stylesheet of two rules: the light set under the selector, the dark set under
   both dark preludes. `applyAccent(element, colour, { grounds? })` and `clearAccent(element)` write
@@ -34,10 +34,32 @@ of them carry text or mark focus, and against which grounds the contract measure
   page and a card; chroma is given up only where the gamut needs it. `--primary-foreground` is
   black or white, whichever reads higher. The report lists each role's readings and every
   `pairs` and `indicators` entry whose roles resolve to a derived role, with its ratio, its floor,
-  whether it is enforced and whether it passes; `ok` counts the enforced entries only. The function
-  takes **one** colour for both modes, so a dark colour will fail the plain `--primary` entries in
-  dark: the caller decides, for example by passing a lighter colour for dark on an element of its
-  own.
+  whether it is enforced and whether it passes; `ok` counts the enforced entries only.
+- **The search also covers the enforced entries that draw a moved role** (the controller's ruling
+  after the final review). Besides its own grounds, `--primary-on-wash` and `--ring` must clear
+  every enforced contract entry drawn in the mode with that role as its ink, where the entry's
+  other roles resolve from the colour's own roles, the three surfaces or the theme's roles. For a
+  shipped theme that adds the active navigation row's `--sidebar-accent` and the shut group's
+  `--sidebar` for the ink, and the column for the ring. An unenforced entry never drives the
+  search, and each entry that does is a reading on the role. Where no lightness clears an entry,
+  the role keeps the lightness its own grounds need and the entry fails in the report; only the
+  role's own grounds can make the search throw. The cost: the ink can move further from the colour
+  than the three washes need, so it is a little less the colour a person picked. Without the
+  theme's roles, 3 of 1,728 sweep cases moved, each where the earlier ink failed the enforced
+  plain-on-card entry.
+- **One colour serves both modes.** The colour is never moved, so a colour that is dark enough for
+  light fails in dark wherever the colour itself is drawn. For `#3d6b8e` that is 12 enforced
+  entries in graphite dark and 6 in kingfisher and noix dark, and every one of them draws the
+  colour unmoved: `--primary` as a link's ink and the time and date footers' ink, on the page, a
+  card, a popover and that footer's hover wash, and as a bar against its `--muted` track and a
+  ticked box against the `--accent` fill; in graphite also `--primary` against a card and a
+  popover, `--accent-base` against the column, and `--info` (unbound, so the colour) against a
+  card, a popover and the column. No entry of a moved role fails. The caller decides, for example
+  by passing a lighter colour for dark on an element of its own.
+- **The sheet is derived at apply time.** `applyAccent` reads the theme's grounds once, and both
+  modes are in the one sheet, so a mode switch needs nothing. When the theme on or above the
+  element changes, the moved roles and the tint are still those of the old theme until
+  `applyAccent` is called again.
 - **A stylesheet, not inline properties.** An inline style cannot say "in dark mode": the dark set
   needs the two preludes `.dark <selector>` and `<selector>.dark`, which only a rule can carry. So
   `applyAccent` gives the element a generated attribute, `data-brix-accent-runtime`, whose value is
@@ -46,7 +68,8 @@ of them carry text or mark focus, and against which grounds the contract measure
   constructed sheets are missing). The rules name the attribute three times, (0,3,0) in light and
   (0,4,0) in dark, above the theme's rules and a named accent set's on the same element. A
   selector list is refused by `accentCss`, because the dark preludes would apply to only one part
-  of it.
+  of it, and so is any selector that would break the text: an empty part, a brace, a comment, a
+  trailing backslash, an unclosed bracket or quote.
 - **The grounds come from the theme.** For a shipped theme `applyAccent` reads the nearest
   `data-brix-theme` and takes `accentGrounds(theme)`; `tests/accentGrounds.test.ts` holds each value
   to its theme file. A theme of the consumer's own passes `grounds`, and a theme that is neither
@@ -75,8 +98,9 @@ of them carry text or mark focus, and against which grounds the contract measure
 Several of these are bound to a copy of a brand rung in a shipped theme's file, as a value and not
 as a `var()`, so they keep the theme's hue under an accent: `--sidebar-ring` in graphite (light,
 its `--brand-light`) and noix (both modes, its `--brand`); `--progress-high` in noix and
-kingfisher (`--brand-dark` and `--brand` in light, `--brand-light` in dark); `--chart-1` and
-`--chart-2` in noix; and `--code-selection` in all three, a rung at 40% alpha.
+kingfisher (`--brand-dark` and `--brand` in light, `--brand-light` in dark); `--chart-1` in noix
+(both modes) and `--chart-2` in noix light (its dark value is not a rung); and `--code-selection`
+in all three, a rung at 40% alpha.
 
 ## Consequence
 
@@ -88,19 +112,22 @@ kingfisher (`--brand-dark` and `--brand` in light, `--brand-light` in dark); `--
   keeps its sheet in the old one until it is applied again.
 - The tokens package's functions are not in the generated functions reference (it reads core, vue
   and react), so the user docs describe the accent by hand.
-- The tarball proof opens the door in section 6: the tokens-only page imports `accentRoles` and
-  `accentCss`, the bundle carries a sentence only the module writes, and the Node run derives
-  twelve roles in both modes over graphite's grounds and a two-rule stylesheet.
+- The tarball proof opens the door in section 6: the tokens-only page imports `accentRoles`,
+  `accentCss` and `accentGrounds`, the bundle carries a sentence only the module writes, and the
+  Node run derives twelve roles in both modes over graphite's grounds and a two-rule stylesheet.
+  `applyAccent` needs a browser and is not opened there.
 - The Vue playground's token page tries it on a preview box of its own, with the report for the
   current mode. The React reference has no token page and gets nothing.
-- Not checked in a browser when this was written: the adopted sheet and its specificity in
-  Chromium, Safari and Firefox; a consumer's own theme (`docs/residuals.md`).
+- Checked by hand in Chromium once, on the playground's preview box, before the search covered
+  the entries; not checked: the same-element specificity, Safari, Firefox, a shadow root and a
+  consumer's own theme (`docs/residuals.md`).
 
 ## If this turns out wrong
 
 If the owner wants a failing colour adjusted rather than reported, `--primary` can be moved the way
 `--primary-on-wash` is and the report keeps saying what moved; the twelve tokens and the
 stylesheet stay. If one colour for both modes is too little, a second, optional colour for dark is
-additive to all four calls. If a role excluded above turns out to need following the accent, it is
+additive to the four that take a colour. If the wider search moves the ink too far for an
+owner's taste, the entries can be reported instead, as before this ruling. If a role excluded above turns out to need following the accent, it is
 one more token in each rule and one more line in this record. If constructed stylesheets prove
 unreliable somewhere, the `<style>` path is already there and can become the only one.

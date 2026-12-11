@@ -94,7 +94,8 @@ repository.
 
 ## An accent from one colour
 
-`./accent` derives an accent at run time from one colour: `--primary`, its
+`./accent` derives an accent at run time from one colour, with five functions:
+`applyAccent`, `clearAccent`, `accentCss`, `accentRoles` and `accentGrounds`. It derives `--primary`, its
 foreground and on-wash ink, `--ring`, the sidebar primary and its foreground,
 `--accent-base`, `--accent-tint` and the four brand rungs, twelve roles in both
 modes.
@@ -115,9 +116,14 @@ gives the grounds of the three shipped themes; a theme of your own passes
 `grounds`.
 
 The colour is never changed. The on-wash ink and the ring move in lightness to
-reach 4.5:1 and 3:1; a colour that still fails somewhere is applied as given, and
+reach 4.5:1 and 3:1, on their own grounds and on every enforced contract entry
+that draws them; a colour that still fails somewhere is applied as given, and
 the report lists every reading and every contract entry it touches. One colour
-serves both modes, so a dark colour fails the plain `--primary` entries in dark.
+serves both modes, so a colour dark enough for light fails in dark wherever the
+colour itself is drawn (`--primary`, and `--accent-base` and an unbound
+`--info`, which are the colour). The sheet is derived from the theme's grounds
+when it is applied: call `applyAccent` again when the theme changes; a mode
+switch needs nothing.
 The info roles a theme binds, the chart and progress colours, the code selection,
 the alternate ramp, `--brand-ink` and `--sidebar-ring` keep the theme's hue. A
 runtime accent wins over a named accent set on the same element. In a shadow

@@ -238,7 +238,10 @@ hue follows:
 ### An accent from one colour, at run time
 
 When the colour is only known at run time (one a person picks, say),
-`@noix-dev/brix-tokens/accent` derives the accent from it. Three calls:
+`@noix-dev/brix-tokens/accent` derives the accent from it. Five functions:
+`applyAccent` and `clearAccent` put it on an element and take it off,
+`accentCss` gives the stylesheet text, `accentRoles` the roles and the report
+for one mode, and `accentGrounds` the grounds of a shipped theme.
 
 ```ts
 import {
@@ -269,15 +272,25 @@ Twelve roles are derived:
 **The colour itself is never changed.** It is `--primary` in both modes.
 `--primary-on-wash` and `--ring` are the colour made lighter or darker, hue
 kept, until the ink reads 4.5:1 on a 10% wash of the colour and the ring 3:1
-against the page and a card. A colour that still fails somewhere is applied as
-given and nothing throws. The report says where: each derived role's readings,
+against the page and a card, and both clear every enforced contract entry that
+draws them on a ground the theme gives (the active navigation row, for one). A
+colour that still fails somewhere is applied as given and nothing throws. The report says where: each derived role's readings,
 and every contract entry that reads a derived role, with its ratio, its floor,
 whether the entry is enforced and whether it passes. `report.ok` is false when a
 reading or an enforced entry fails. `applyAccent` returns a report for each mode.
 
-**One colour serves both modes.** A dark colour will fail the plain `--primary`
-entries in dark mode. That is the caller's decision: pass a lighter colour for
-dark, for example on an element of its own, or accept the report.
+**One colour serves both modes.** Since the colour is never moved, a colour
+dark enough for light fails in dark wherever the colour itself is drawn:
+`--primary` as a link's ink or a bar, and, where they are the colour,
+`--accent-base` and an unbound `--info`. `#3d6b8e` fails 12 enforced entries in
+graphite dark and 6 in kingfisher and noix dark, all of them of that kind; the
+moved ink and ring fail none. That is the caller's decision: pass a lighter
+colour for dark, for example on an element of its own, or accept the report.
+
+**Apply it again when the theme changes.** The sheet is derived from the
+theme's grounds when `applyAccent` runs. Both modes are in it, so a mode switch
+needs nothing; a switch of the theme on or above the element leaves the ink,
+the ring and the tint of the old theme until you call `applyAccent` again.
 
 These keep the theme's hue: the info roles when the theme binds them (an
 unbound info follows the accent through its fallback), `--chart-*`,

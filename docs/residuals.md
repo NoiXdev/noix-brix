@@ -5185,34 +5185,84 @@ it names no longer holds them.
 ADR 0033 records the decision; these are what it leaves open.
 
 **What is known, without a browser.** The tokens suites (`accent.test.ts`, `accent-entries.test.ts`,
-`accent-css.test.ts`, `accent-dom.test.ts`, `accentGrounds.test.ts`) hold the derivation, the
-report, the stylesheet's two rules and both dark preludes, the grounds against the theme files,
-and, in jsdom, the `<style>` path and the specificity over a theme and a named accent set as
-jsdom's cascade resolves them. The constructed-sheet path is exercised against a stand-in for
+`accent-search.test.ts`, `accent-css.test.ts`, `accent-dom.test.ts`, `accentGrounds.test.ts`) hold
+the derivation, the search over the enforced entries, the report, the stylesheet's two rules and
+both dark preludes, the selector refusal, the grounds against the theme files, and, in jsdom, the
+`<style>` path and the specificity over a theme and a named accent set as jsdom's cascade resolves
+them. The constructed-sheet path is exercised in the suites against a stand-in for
 `adoptedStyleSheets`, because jsdom has none. `pnpm proof` (section 6) imports the subpath from the
 tarball, finds the module in the bundle, and derives twelve roles in both modes and a two-rule
 stylesheet over graphite's grounds in Node.
 
-**One colour for both modes fails in dark.** `#3d6b8e`, the playground's default, passes everything
-in light over all three themes and fails 13 enforced entries in graphite dark and 7 in kingfisher
-and noix dark: the plain `--primary` entries, which the colour is never moved for. That is the
-owner's ruling (a failing colour is returned and reported); a second colour for dark is not in
-this slice.
+**One colour for both modes fails in dark, where the colour itself is drawn.** `#3d6b8e`, the
+playground's default, passes everything in light over all three themes. In dark it fails 12
+enforced entries in graphite and 6 in kingfisher and noix (re-derived after the search covered the
+entries). The six all three share: `--primary` as a link's ink on the page and on a card (4.5:1),
+as the time and date footers' ink on a popover and on that footer's 10% `--primary` hover wash
+(4.5:1), and as the task and dialog bar against its `--muted` track and the ticked option box
+against the highlighted row's `--accent` fill (3:1). Graphite adds `--primary` against a card and
+a popover, `--accent-base` against the column, and `--info`, unbound and so the colour, against a
+card, a popover and the column (3:1). Every one draws the colour unmoved; no entry of the moved ink
+or ring fails. That is the owner's ruling (a failing colour is returned and reported); a second
+colour for dark is not in this slice.
+
+**The search can move the ink further than the washes need.** `--primary-on-wash` and `--ring`
+also clear every enforced entry that draws them on a ground the theme gives (the navigation
+column and its active row for a shipped theme). For `#3d6b8e` in dark the ink went from `#6190b5`, `#5d8cb0` and `#608fb4`
+(graphite, kingfisher, noix: the colour moved for the washes alone, which read 4.24, 4.21 and 4.29
+on the active row) to `#6695ba`, `#6392b7` and `#6493b8`, so it is a little lighter than the colour picked. Over the suite's sweep (360 colours written, the
+ones in sRGB kept, the three themes, both modes) no enforced entry of either ink fails, so no case
+was found where the entries cannot all be cleared; the fallback to the role's own grounds is
+exercised by no shipped theme.
+
+**The sheet is derived at apply time.** After a theme switch on or above the element the moved
+roles and the tint are the old theme's until `applyAccent` runs again. The playground's tryout
+applies again on every appearance change; a consumer has to do the same, and nothing warns.
 
 **Roles that keep the theme's hue although a theme binds them to a copy of a brand rung**, as a
 value rather than a `var()`, so they do not follow an accent: `--sidebar-ring` (graphite light,
-noix both modes; no component names it), `--progress-high` (noix and kingfisher), `--chart-1` and
-`--chart-2` (noix), and `--code-selection` (all three, a rung at 40% alpha).
+noix both modes; no component names it), `--progress-high` (noix and kingfisher), `--chart-1`
+(noix, both modes), `--chart-2` (noix light; its dark value is not a rung), and `--code-selection`
+(all three, a rung at 40% alpha).
 
 **The React reference playground has no token page**, so the tryout is in the Vue playground only.
 
-**Not checked yet** (no real browser has looked at this slice when this was written):
+**Checked by hand in Chromium (2026-12-11), by the controller, before the search covered the
+entries.** The Vue playground's overview page, colour `#e8732a` through the tryout's input, a fresh
+load per combination: kingfisher light, kingfisher dark, graphite dark and noix light. Graphite
+light and noix dark were not looked at. The dark on-wash values below were read before the wider
+search and may now differ. Seen in all four:
 
-- the adopted stylesheet in a real browser: that it is adopted, that its rules beat the theme's and
-  a named accent set's on the same element, and that `clearAccent` takes it off;
-- the components under it: a button, an info badge, a link, a focus ring, the navigation's
-  active row;
+- the preview box carries `data-brix-accent-runtime="<random>-1"` and no `style` attribute, and
+  `document.adoptedStyleSheets` holds one sheet of two rules: the constructed-sheet path, in a real
+  browser;
+- `--primary` on the box computes to `#e8732a` while the document root keeps the theme's own
+  (`#0d4f4f`, `#5eead4`, `#90a4ae`, `#00707f`): the accent stays on the element;
+- `--primary-foreground` `#000000` and `--brand-light` `#ffcbb0`; in light `--primary-on-wash`
+  `#b75100` (adjusted) and `--ring` `#e8732a`; in dark both `#e8732a` (not adjusted);
+- the link draws `rgb(232, 115, 42)`, and the info badge the on-wash ink on a 10% wash of the
+  colour;
+- the button and the ticked checkbox draw `rgb(232, 115, 42)` with ink `rgb(0, 0, 0)` once their
+  150ms transition has run (read in noix light after five seconds; in a background tab the
+  transition does not tick and the old fill is read, which is the instrument, not the component);
+- Clear removes the attribute and the adopted sheet.
+
+The report's rows, read from the page: 6.92 for black on the colour; in light 4.52 on each wash and
+3.04 for the ring; kingfisher dark 5.89, 5.21 and 5.21 on the washes and 6.52 and 5.90 for the
+ring; graphite dark 5.30, 4.81 and 4.81, and 5.97 and 5.51. Recomputed by hand: 6.92 and 3.04
+agree.
+
+What that check did not exercise. The theme sits on the document root and the accent on the box,
+so the rules met on different elements: the same-element specificity, and a named accent set
+beside the runtime one, were not seen in a browser. Plan step 5 asked for the navigation's active
+row to follow the accent; it could not be looked at, because the tryout applies the accent to its
+preview box only and the box holds no navigation.
+
+**Not checked yet:**
+
+- the same-element specificity over a theme and a named accent set, in a browser;
+- a focus ring drawn under the accent, and a navigation row;
+- the `<style>` fallback, and a shadow root, in a browser;
 - Safari and Firefox at all;
-- a shadow root in a browser, and the `<style>` fallback in a browser;
 - the React playground (nothing to check: no page);
 - a consumer's own theme with its own `grounds`.
