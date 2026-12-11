@@ -545,6 +545,29 @@ describe('formatThemeReport', () => {
         expect(text).toContain(String(hit.floor));
     });
 
+    it('prints a distance to three decimals, so a near miss does not read as its floor', () => {
+        const blue =
+            "[data-brix-theme='harbor'] {\n    --info: #1d4ed8;\n    --info-foreground: #ffffff;\n" +
+            '    --info-on-wash: #1e40af;\n}\n' +
+            `${DARK_ABOVE('harbor')},\n${DARK_SAME('harbor')} {\n` +
+            '    --info: #60a5fa;\n    --info-foreground: #0b1220;\n    --info-on-wash: #93c5fd;\n}\n';
+        const report = checkTheme(`${renamed('harbor')}\n${blue}`, { theme: 'harbor' });
+        const miss = report.readings.find(
+            (reading) => reading.kind === 'set' && reading.floor < 1 && !reading.passes,
+        )!;
+        expect(miss).toBeDefined();
+        // A figure that two decimals would round up onto its own floor.
+        miss.value = 0.0884;
+        const text = formatThemeReport(report);
+        expect(text).toContain(`${miss.label}: 0.088 < 0.090`);
+        expect(text).not.toContain('0.09 < 0.09');
+        // A contrast ratio keeps two decimals.
+        const ratio = report.readings.find((reading) => reading.floor >= 3)!;
+        ratio.value = 2.5;
+        ratio.passes = false;
+        expect(formatThemeReport(report)).toContain(`${ratio.label}: 2.50 < ${ratio.floor} `);
+    });
+
     it('names a missing role with its mode and selector', () => {
         const css = renamed('harbor');
         const at = darkStart(css, 'harbor');

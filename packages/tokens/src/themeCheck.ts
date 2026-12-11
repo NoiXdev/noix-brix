@@ -493,6 +493,18 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
 }
 
 /** A report as plain text, with the roles, the selectors and the figures. */
+/**
+ * A distance reading: a series, syntax or set reading whose floor is a ΔEok, under 1. The report
+ * prints its value and floor to three decimals, because two would print a failing 0.088 as its
+ * own floor of 0.09; a contrast ratio keeps two decimals and its floor as written.
+ */
+function isDistance(reading: { kind: string; floor: number }): boolean {
+    return (
+        (reading.kind === 'series' || reading.kind === 'syntax' || reading.kind === 'set') &&
+        reading.floor < 1
+    );
+}
+
 export function formatThemeReport(report: ThemeReport): string {
     const lines: string[] = [];
     const failing = report.readings.filter((reading) => reading.enforced && !reading.passes);
@@ -537,9 +549,11 @@ export function formatThemeReport(report: ThemeReport): string {
     if (failing.length > 0) {
         lines.push('', 'Enforced readings below their floor:');
         for (const reading of failing) {
+            const distance = isDistance(reading);
+            const value = reading.value.toFixed(distance ? 3 : 2);
+            const floor = distance ? reading.floor.toFixed(3) : String(reading.floor);
             lines.push(
-                `  ${reading.label}: ${reading.value.toFixed(2)} < ${reading.floor} ` +
-                    `(${reading.mode}, ${reading.selector})`,
+                `  ${reading.label}: ${value} < ${floor} (${reading.mode}, ${reading.selector})`,
             );
         }
     }
