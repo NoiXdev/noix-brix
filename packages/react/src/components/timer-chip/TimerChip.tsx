@@ -56,7 +56,7 @@ const RESTING = 'border-border bg-muted/40 text-muted-foreground';
 const START =
     'ps-[7px] pe-[9px] border-border bg-background font-medium text-foreground cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 const TIME = 'font-semibold';
-const DOT = 'size-[7px] shrink-0 rounded-full bg-primary motion-safe:animate-pulse';
+const DOT = 'size-[7px] shrink-0 rounded-full bg-info motion-safe:animate-pulse';
 const LABEL = 'max-w-[16ch] truncate rounded-[3px] text-inherit';
 const LINK =
     'underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';

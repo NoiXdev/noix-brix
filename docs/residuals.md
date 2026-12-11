@@ -2711,7 +2711,7 @@ Listed only so this file is not read as the whole picture.
 
 ## Timer chip: what the work did not see
 
-- **Running over `--sidebar` is not an entry.** The info tone's ink over a 10% `--primary` wash is
+- **Running over `--sidebar` is not an entry.** The info tone's ink over a 10% `--info` wash is
   gated over the page and over a card. A chip in the navigation column sits on `--sidebar`, where
   the mockup's figures are 7.59 9.80 7.71 5.50 4.78 6.36 (house order); they are the mockup's own
   and were not measured by the gate here. They clear 4.5 in all six pairs, noix light thinnest.

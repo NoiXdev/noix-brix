@@ -325,7 +325,7 @@ describe('TimerChip', () => {
         for (const token of [
             'size-[7px]',
             'rounded-full',
-            'bg-primary',
+            'bg-info',
             'motion-safe:animate-pulse',
         ]) {
             expect(dot.classList.contains(token)).toBe(true);
