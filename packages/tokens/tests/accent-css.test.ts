@@ -85,6 +85,38 @@ describe('accentCss', () => {
         ).not.toThrow();
     });
 
+    it('refuses a selector that would break the stylesheet text', () => {
+        for (const selector of [
+            '[data-a],',
+            ',[data-a]',
+            '[data-a],,[data-b]',
+            ':is([data-a],)',
+            ':is(,[data-a])',
+            '[data-a]\\',
+            '[data-a] /* note',
+            '[data-a] /* note */',
+            "[data-x='a",
+            '[data-x="a]',
+            '[data-a',
+            ':is([data-a]',
+            '[data-a]]',
+            ':is([data-a)]',
+        ]) {
+            expect(() => accentCss('#5b3fd1', { selector, grounds }), selector).toThrow(
+                /not one selector/,
+            );
+        }
+        // Escaped and quoted characters are not structure.
+        for (const selector of [
+            "[data-x='a]b']",
+            '[data-x="/*"]',
+            '.a\\,b',
+            ":is([data-a], [data-b]) [data-x='a,b']",
+        ]) {
+            expect(() => accentCss('#5b3fd1', { selector, grounds }), selector).not.toThrow();
+        }
+    });
+
     it('is exported as a door of the package', () => {
         expect((pkg.exports as Record<string, string>)['./accent']).toBe('./src/accent.ts');
     });

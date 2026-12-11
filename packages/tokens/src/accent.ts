@@ -23,7 +23,6 @@ import { contrastRatio, formatHex, parseColor, wash } from './contrast';
 import contractJson from './contract.json';
 import { oklabOf } from './perceptual';
 import { accentGrounds } from './accentGrounds';
-import { splitTopLevel } from './css';
 import {
     contractIndicators,
     contractPairs,
@@ -276,15 +275,10 @@ export function accentCss(
     const { selector, grounds } = options;
     // The selector is written into the text twice and once with a class after it: a list would
     // give its later parts the dark values in light, and a brace would write rules of its own.
-    if (
-        typeof selector !== 'string' ||
-        selector.trim() === '' ||
-        /[{}]/.test(selector) ||
-        splitTopLevel(selector).length !== 1
-    ) {
+    if (typeof selector !== 'string' || selector.trim() === '' || !isOneSelector(selector)) {
         throw new Error(
             `accentCss: "${String(selector)}" is not one selector: give one compound or complex ` +
-                'selector, not a list, and no braces',
+                'selector, not a list, with no braces, no comment and every bracket and quote closed',
         );
     }
     const light = accentRoles(colour, { mode: 'light', ...grounds.light }).roles;
@@ -293,6 +287,54 @@ export function accentCss(
         `${selector} {\n${declarations(light)}}\n` +
         `.dark ${selector},\n${selector}.dark {\n${declarations(dark)}}\n`
     );
+}
+
+/**
+ * Whether `selector` is one selector the stylesheet text can carry as written: no comma, brace or
+ * comment outside a quote, and every bracket, parenthesis and quote closed in order. A backslash
+ * escapes the character after it. This is a guard on the text, not a selector parser: what it lets
+ * through can still be a selector no browser matches.
+ */
+function isOneSelector(selector: string): boolean {
+    const open: string[] = [];
+    const closer: Record<string, string> = { '[': ']', '(': ')' };
+    let quote: string | null = null;
+    for (let index = 0; index < selector.length; index++) {
+        const char = selector[index]!;
+        if (char === '\\') {
+            if (index === selector.length - 1) {
+                return false;
+            }
+            index++;
+            continue;
+        }
+        if (quote !== null) {
+            if (char === quote) {
+                quote = null;
+            }
+            continue;
+        }
+        if (char === '"' || char === "'") {
+            quote = char;
+        } else if (char === '[' || char === '(') {
+            if (char === '(' && /^\s*,/.test(selector.slice(index + 1))) {
+                return false;
+            }
+            open.push(closer[char]!);
+        } else if (char === ']' || char === ')') {
+            if (open.pop() !== char) {
+                return false;
+            }
+        } else if (char === '{' || char === '}' || (char === '/' && selector[index + 1] === '*')) {
+            return false;
+        } else if (char === ',' && open.length === 0) {
+            return false;
+        } else if (char === ',' && /^\s*[,)\]]/.test(selector.slice(index + 1))) {
+            // An empty part inside a function: `:is(a,)` or `:is(a,,b)`.
+            return false;
+        }
+    }
+    return quote === null && open.length === 0;
 }
 
 function declarations(roles: Record<string, string>): string {
