@@ -314,6 +314,20 @@
     "visions": ["normal", "deuteranopia", "protanopia", "tritanopia"],
     "site": "code-editor/CodeEditor.vue — the eight token colours on the code surface; three of them also draw the diagnostics: --syntax-invalid, --syntax-attribute and --syntax-meta mark an error, a warning and a hint in the lint column, underline its span and draw the mark in the problem list; json-viewer/JsonViewer.vue draws its filter's error line and the filter field's invalid edge in --syntax-invalid on the same surface"
   },
+  "sets": [
+    {
+      "name": "info-success",
+      "tokens": ["--info", "--success"],
+      "against": "--card",
+      "minAgainst": 3,
+      "minDistance": 0.09,
+      "visions": ["normal", "deuteranopia", "protanopia", "tritanopia"],
+      "site": "the info tone held apart from the success tone wherever a state is told by its hue: the badge's tones, the status dot, the timeline's markers and the calendar's bars and dots",
+      "enforced": false,
+      "why": "The shipped themes bind no info role, so --info reads as each theme's --primary, and a primary chosen as a brand colour is not chosen to stand apart from success. Under 0.09 in noix light in every vision (0.013 under tritanopia, where the two are one colour to that reader), under tritanopia in kingfisher dark and noix dark, and under deuteranopia in graphite dark. Binding info to a hue of its own is a palette decision with an owner, so the entry is recorded rather than enforced, and the figures are with the owner. That holds only for a theme that leaves the info roles unbound, where info is its primary by fallback: there the distance half is recorded at this range. A theme that binds the info roles chose the hue itself, so for it the distance half is enforced at 0.09 in every vision and `checkTheme` fails it below that.",
+      "recorded": [0.012, 0.16]
+    }
+  ],
   "pairs": [
     {
       "text": "--primary-on-wash",
@@ -930,6 +944,37 @@
       "over": "--popover",
       "min": 4.5,
       "site": "pin-field/ — the line under the second row that says the codes match, and its tick, plain on a --popover panel (a dialog)"
+    },
+    {
+      "text": "--info-on-wash",
+      "on": "--info",
+      "over": "--background",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "the semantic info tone: the badge's `tone=\"info\"` and `stateToneClasses.info`, and the families that draw it — the info tone's ink on a 10% wash of --info over the page. Unbound, --info and --info-on-wash read as --primary and --primary-on-wash, so this is the first pair's figure"
+    },
+    {
+      "text": "--info-on-wash",
+      "on": "--info",
+      "over": "--card",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "the semantic info tone: the badge's `tone=\"info\"` and `stateToneClasses.info`, and the families that draw it — the same on a card: a 10% wash of --info over --card"
+    },
+    {
+      "text": "--info-on-wash",
+      "on": "--info",
+      "over": "--popover",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "the semantic info tone: the badge's `tone=\"info\"` and `stateToneClasses.info`, and the families that draw it — the same on a popover panel: a 10% wash of --info over --popover"
+    },
+    {
+      "text": "--info-foreground",
+      "on": "--info",
+      "over": "--info",
+      "min": 4.5,
+      "site": "the info tone drawn solid: --info-foreground on a fill of --info, the shape the success and warning families are measured in. Unbound, the two read as --primary-foreground on --primary, the second pair"
     }
   ],
   "indicators": [
@@ -1433,6 +1478,30 @@
       "enforced": false,
       "why": "The calendar's bars and blocks take the inset `--ring` on their own tone wash. Under 3:1 in noix light only, where `--ring` is not `--primary`; every other theme and mode clears it with room. It is the same palette decision as the navigation row's ring on its filled row (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here. On a piece with a title the ring is a second cue beside the active day's own ring; on a later piece of a bar, which carries no text, it is the only one.",
       "recorded": [2.81, 10.66]
+    },
+    {
+      "ink": "--info",
+      "against": "--background",
+      "min": 3,
+      "site": "the info tone's dot or edge on the page: status-dot/StatusDot.vue's dot in the info tone and timeline/Timeline.vue's marker. Unbound, --info reads as --primary, the --primary against --background entry"
+    },
+    {
+      "ink": "--info",
+      "against": "--card",
+      "min": 3,
+      "site": "the info tone's dot or edge on a card: the status dot and the timeline marker, and calendar-view/'s info dot and the start edge of an info bar"
+    },
+    {
+      "ink": "--info",
+      "against": "--popover",
+      "min": 3,
+      "site": "the info tone's edge on a popover panel: toast/ToastHost.vue's 4px start edge of an info toast"
+    },
+    {
+      "ink": "--info",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "status-dot/StatusDot.vue — the dot in the info tone, in the build stamp's line at the foot of a navigation column"
     }
   ]
 }

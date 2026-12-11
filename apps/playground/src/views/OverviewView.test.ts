@@ -1,3 +1,4 @@
+import contract from '@noix-dev/brix-tokens/contract.json';
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { devView } from '../lib/devView';
@@ -48,7 +49,11 @@ describe('the token overview', () => {
         const armed = mount(OverviewView).text();
 
         expect(armed).toContain('readable on a tint of itself');
-        expect(armed).toContain('80 text-on-ground pairs and 62 indicators');
+        // The counts come from the contract, so the note is held to the file rather than to a
+        // figure copied here; `pnpm numbers:check` holds the note's own sentence too.
+        expect(armed).toContain(
+            `${contract.pairs.length} text-on-ground pairs and ${contract.indicators.length} indicators`,
+        );
         expect(armed).toContain('theme:check');
     });
 

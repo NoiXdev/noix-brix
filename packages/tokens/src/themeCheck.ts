@@ -9,7 +9,7 @@ import { perceptualDistance, type Vision } from './perceptual';
  *
  * It reads the contract from this package (`contract.json`), looks for the theme's light
  * selector and both of its dark preludes in the text it is given, and measures every `pairs`,
- * `indicators`, `series` and `syntax` entry the way this repository's own suites do — the same
+ * `indicators`, `series`, `syntax` and `sets` entry the way this repository's own suites do — the same
  * compositing, the same per-mode overrides, the same floors. The three shipped themes are held
  * to the bar through this very function, so there is one logic and it is the published one.
  *
@@ -30,7 +30,7 @@ import { perceptualDistance, type Vision } from './perceptual';
  */
 
 export type ThemeMode = 'light' | 'dark';
-export type ReadingKind = 'pair' | 'indicator' | 'series' | 'syntax';
+export type ReadingKind = 'pair' | 'indicator' | 'series' | 'syntax' | 'set';
 
 export interface ThemeReport {
     /** The theme name the check looked for. */
@@ -143,6 +143,20 @@ interface SetEntry {
     visions: Vision[];
 }
 
+/**
+ * A set of `sets`: a `SetEntry` with a name its readings carry. `enforced: false` and `recorded`
+ * apply to the distance half only, the tokens told apart from one another, and only to a theme
+ * that leaves the optional roles unbound: there an optional token is its fallback, a colour
+ * chosen for another job. A theme that binds the optional roles chose that hue itself, so a set
+ * naming one is enforced for it. Each token against the ground is held to `minAgainst` whatever
+ * the entry says.
+ */
+interface NamedSet extends SetEntry {
+    name: string;
+    enforced?: boolean;
+    recorded?: [number, number];
+}
+
 const contract = contractJson as unknown as {
     roles: Role[];
     optionalRoles: OptionalRole[];
@@ -150,6 +164,7 @@ const contract = contractJson as unknown as {
     indicators: Indicator[];
     series: SetEntry;
     syntax: SetEntry;
+    sets: NamedSet[];
 };
 
 /**
@@ -424,13 +439,25 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
             );
         }
 
-        for (const kind of ['series', 'syntax'] as const) {
-            const set = contract[kind];
+        // `series` and `syntax` are read under their own kind; a named set under `set`, its
+        // name in front of every label.
+        const sets: { kind: ReadingKind; prefix: string; set: NamedSet | SetEntry }[] = [
+            { kind: 'series', prefix: '', set: contract.series },
+            { kind: 'syntax', prefix: '', set: contract.syntax },
+            ...contract.sets.map((set) => ({ kind: 'set' as const, prefix: `${set.name}: `, set })),
+        ];
+        for (const { kind, prefix, set } of sets) {
+            const namesOptional = set.tokens.some((token) =>
+                contract.optionalRoles.some((role) => role.token === token),
+            );
+            const apartEnforced =
+                !('enforced' in set) || set.enforced !== false || (namesOptional && bindsOptional);
+            const recorded = 'recorded' in set ? set.recorded : undefined;
             for (const token of set.tokens) {
                 take(
                     {
                         kind,
-                        label: `${token} against ${set.against}`,
+                        label: `${prefix}${token} against ${set.against}`,
                         floor: set.minAgainst,
                         enforced: true,
                     },
@@ -443,9 +470,10 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
                         take(
                             {
                                 kind,
-                                label: `${first} and ${second} under ${vision}`,
+                                label: `${prefix}${first} and ${second} under ${vision}`,
                                 floor: set.minDistance,
-                                enforced: true,
+                                enforced: apartEnforced,
+                                ...(apartEnforced ? {} : { recorded }),
                             },
                             () => perceptualDistance(read(first), read(second), vision),
                         );

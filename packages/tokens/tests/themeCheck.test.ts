@@ -169,7 +169,7 @@ describe('checkTheme', () => {
     it('measures the series and the syntax sets as readings', () => {
         const report = checkTheme(renamed('harbor'), { theme: 'harbor' });
         const kinds = new Set(report.readings.map((reading) => reading.kind));
-        expect([...kinds].sort()).toEqual(['indicator', 'pair', 'series', 'syntax']);
+        expect([...kinds].sort()).toEqual(['indicator', 'pair', 'series', 'set', 'syntax']);
         const apart = report.readings.find(
             (reading) => reading.kind === 'series' && reading.label.includes('under deuteranopia'),
         );
@@ -309,8 +309,8 @@ describe('what a consumer will actually write', () => {
     });
 
     it('reads every top-level key of the contract, so a new one cannot pass unread', () => {
-        // checkTheme reads `roles`, `optionalRoles`, `pairs`, `indicators`, `series` and
-        // `syntax`; the contract has no metadata keys. Another key fails here until the check
+        // checkTheme reads `roles`, `optionalRoles`, `pairs`, `indicators`, `series`, `sets`
+        // and `syntax`; the contract has no metadata keys. Another key fails here until the check
         // reads it (ADR 0021).
         expect(Object.keys(contract).sort()).toEqual([
             'indicators',
@@ -318,6 +318,7 @@ describe('what a consumer will actually write', () => {
             'pairs',
             'roles',
             'series',
+            'sets',
             'syntax',
         ]);
     });
@@ -413,6 +414,103 @@ describe('optional roles', () => {
 
     it('names the three info roles', () => {
         expect(tokens).toEqual(['--info', '--info-foreground', '--info-on-wash']);
+    });
+});
+
+/**
+ * `sets` holds set entries beside `series` and `syntax`, each named, read by the same path: every
+ * token against the ground, and every two tokens apart in every vision. The first is the info
+ * tone held apart from success, because a status a reader tells by hue alone needs the two hues
+ * to differ for every reader.
+ */
+describe('the named sets', () => {
+    const VISIONS = ['normal', 'deuteranopia', 'protanopia', 'tritanopia'];
+    const apart = (report: ReturnType<typeof checkTheme>) =>
+        report.readings.filter(
+            (reading) =>
+                reading.kind === 'set' &&
+                reading.label.startsWith('info-success: --info and --success under '),
+        );
+
+    it('the info-success set is measured in every theme and vision', () => {
+        for (const theme of ['graphite', 'kingfisher', 'noix']) {
+            const css = readFileSync(
+                resolve(import.meta.dirname, `../src/themes/${theme}.css`),
+                'utf8',
+            );
+            const report = checkTheme(css, { theme });
+            const readings = apart(report);
+            // Four visions under each of the three selectors.
+            expect(readings, theme).toHaveLength(VISIONS.length * 3);
+            for (const vision of VISIONS) {
+                expect(
+                    readings.filter((reading) => reading.label.endsWith(`under ${vision}`)),
+                    `${theme} ${vision}`,
+                ).toHaveLength(3);
+            }
+            for (const reading of readings) {
+                expect(reading.floor).toBe(0.09);
+                expect(reading.value).toBeGreaterThan(0);
+            }
+            const against = report.readings.filter(
+                (reading) =>
+                    reading.kind === 'set' &&
+                    reading.label.startsWith('info-success: ') &&
+                    reading.label.includes(' against --card'),
+            );
+            expect(against, theme).toHaveLength(2 * 3);
+            expect(against.every((reading) => reading.enforced && reading.passes)).toBe(true);
+        }
+    });
+
+    it('a theme whose --info equals its --success fails it', () => {
+        const css = renamed('harbor').replace(
+            /(\[data-brix-theme='harbor'\] \{[\s\S]*?--success:)([^;]*);/,
+            '$1$2;\n    --info:$2;\n    --info-foreground: #ffffff;\n    --info-on-wash: #1e40af;',
+        );
+        const dark =
+            `\n${DARK_ABOVE('harbor')},\n${DARK_SAME('harbor')} {\n` +
+            '    --info: var(--success);\n    --info-foreground: #000000;\n' +
+            '    --info-on-wash: #93c5fd;\n}\n';
+        const report = checkTheme(css + dark, { theme: 'harbor' });
+        expect(report.partialOptionalRoles).toEqual([]);
+        const readings = apart(report);
+        expect(readings).toHaveLength(VISIONS.length * 3);
+        for (const reading of readings) {
+            expect(reading.value, reading.label).toBe(0);
+            expect(reading.passes, reading.label).toBe(false);
+            // The theme binds the info roles, so the distance is enforced for it.
+            expect(reading.enforced, reading.label).toBe(true);
+            expect(reading.recorded, reading.label).toBeUndefined();
+        }
+        expect(report.ok).toBe(false);
+        expect(formatThemeReport(report)).toContain(
+            'info-success: --info and --success under normal',
+        );
+    });
+
+    it('a theme that binds info to a hue of its own passes it', () => {
+        const infoBlue = readFileSync(
+            resolve(import.meta.dirname, 'fixtures/info-blue.css'),
+            'utf8',
+        );
+        const report = checkTheme(`${renamed('harbor')}\n${infoBlue}`, { theme: 'harbor' });
+        const readings = apart(report);
+        expect(readings).toHaveLength(VISIONS.length * 3);
+        for (const reading of readings) {
+            expect(reading.enforced, reading.label).toBe(true);
+            expect(reading.passes, reading.label).toBe(true);
+        }
+        expect(report.ok).toBe(true);
+    });
+
+    it('leaves the distance recorded for a theme that binds no info role', () => {
+        const readings = apart(checkTheme(renamed('harbor'), { theme: 'harbor' }));
+        expect(readings).toHaveLength(VISIONS.length * 3);
+        for (const reading of readings) {
+            expect(reading.enforced, reading.label).toBe(false);
+            expect(reading.recorded, reading.label).toBeDefined();
+        }
     });
 });
 

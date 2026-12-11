@@ -103,13 +103,14 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **80**
-`pairs`, ink on a ground at 4.5:1, **62** `indicators`, a shape against what surrounds
+theme, in light and under both dark preludes. It holds **five** kinds of entry — **84**
+`pairs`, ink on a ground at 4.5:1, **66** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
 all (ADR 0015), and one `syntax`, the eight code-editor colours (ADR 0016), which are held 4.5:1 off
-`--code-surface` and apart from one another under the same simulations:
+`--code-surface` and apart from one another under the same simulations, and `sets`, named sets of
+the same shape, which today holds one, `info-success`, the info tone held apart from success:
 
 ```
 --primary-on-wash     on a 10% wash of --primary      over --background
@@ -450,7 +451,7 @@ page, and all five against a card, were entries already; the comfortable marker 
 tones, gated pairs.
 
 **Five indicators arrived with the status dot**, three of them new entries, the fifty-sixth to
-the fifty-eighth and last of `indicators`: the dot of each of its five states against `--sidebar`,
+the fifty-eighth of `indicators`: the dot of each of its five states against `--sidebar`,
 where the build stamp puts it at the foot of a navigation column, all enforced at 3:1. The down dot
 and the unknown state's ring are the navigation's rail-dot entries, the forty-first and the
 forty-third, whose sites name the family. In house order the fine dot (`--success`)
@@ -531,8 +532,8 @@ today ring, the stepper's `--primary` against a card (the info dot and the now l
 state lines' dots. A bar's start edge, the tone role against the bar's own wash, has no spelling
 (an indicator's ground is a bare role) and is in `docs/residuals.md`.
 
-**Two pairs arrived with the PIN field's confirmation row**, the seventy-ninth and eightieth and
-last of `pairs`: the line that says the two codes match, `--success-on-wash` plain on the page and
+**Two pairs arrived with the PIN field's confirmation row**, the seventy-ninth and eightieth of
+`pairs`: the line that says the two codes match, `--success-on-wash` plain on the page and
 plain on `--popover` (a dialog), both enforced at 4.5:1. In house order it reads 7.68 12.99 7.68
 11.90 7.68 12.31 on the page and 7.68 11.76 7.68 10.98 7.68 11.26 on a popover, 7.68 in every light
 mode. On a card it is the toned stat tile's entry, the seventy-fifth, whose site names the field
@@ -540,7 +541,7 @@ too; the mismatch message is plain `--destructive`, the entries on the page, a c
 whose sites name it. Figures are the gate's own, pair path, in all three themes and both dark
 preludes.
 
-**Four indicators arrived with the calendar's fix wave**, the fifty-ninth to the sixty-second and last
+**Four indicators arrived with the calendar's fix wave**, the fifty-ninth to the sixty-second
 of `indicators`: the inset `--ring` of a bar or an hour block on its own 10% tone wash over a card,
 info, success, warning and danger, recorded and not enforced. They are spelled the other way round
 (the wash as the ink with `alpha` and `over`, the ring as the ground), because a ground is a bare
@@ -549,6 +550,30 @@ role and a ratio reads the same either way. In house order the info entry reads 
 nowhere else; they travel with the navigation-ring decision below. The same ring against the bare
 card (3.28), the neutral bar's `--muted` (3.01) and a hovered row's 50% `--muted` wash (3.15) clears
 3:1 by hand and is no entry. Figures are the gate's own, indicator path.
+
+**Four pairs, four indicators and a set arrived with the info roles**, the eighty-first to the
+eighty-fourth and last of `pairs` and the sixty-third to the sixty-sixth and last of `indicators`.
+`roles` stays at 71: `--info`, `--info-foreground` and `--info-on-wash` are **optional** roles
+(`optionalRoles`), which a theme may leave unbound and which then read as `--primary`,
+`--primary-foreground` and `--primary-on-wash`; a theme that binds one binds all three under all
+three selectors, or `theme:check` fails. The shipped themes bind none, so every figure here is its
+primary twin's. The pairs, all enforced at 4.5:1: `--info-on-wash` on a 10% wash of `--info` over
+the page (7.89 11.35 8.21 6.04 5.03 7.08 in house order), over a card and over a popover (7.89 9.80
+8.21 5.50 5.03 6.36 on both), and `--info-foreground` on `--info` (9.34 9.63 9.65 6.23 5.79 6.05).
+The indicators, all enforced at 3:1: `--info` against the page (9.34 13.38 9.65 7.00 5.79 8.21),
+against a card and a popover (9.34 12.11 9.65 6.46 5.79 7.51 on both) and against the column (8.95
+12.11 9.07 6.46 5.51 7.51). The set is the first of a new key, `sets`: `info-success` holds `--info`
+and `--success` at 3:1 against `--card` and apart from each other by the series' own 0.09 in ΔEok
+and under the three simulated dichromacies. For a theme that binds the info roles the distance
+half is enforced at 0.09 in every vision, and `checkTheme` fails it below that. For a theme that
+leaves them unbound, where info is its primary by fallback, the half is recorded rather than
+enforced, because a primary is not chosen to stand apart from success. The shipped themes are that
+case, recorded at 0.012 to 0.16: they read 0.013 to 0.159, under 0.09 in
+noix light in every vision (0.076 0.071 0.072 0.013, normal, deuteranopia, protanopia,
+tritanopia), under tritanopia in kingfisher dark (0.077) and noix dark (0.036), and under
+deuteranopia in graphite dark (0.088). Binding info to a hue of its own is the owner's palette
+decision. Figures are the gate's own, pair path for the pairs and indicator path for the
+indicators, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -720,8 +745,8 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 80 pairings
-over twenty inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 84 pairings
+over twenty-two inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
 change diff's Show more button sit, plain on the page, where that button also sits, and plain on
@@ -730,6 +755,7 @@ change diff's Show more button sit, plain on the page, where that button also si
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
 `--card-foreground` once, the stat tile's value on `--card`, `--primary-foreground`, `--warning-foreground`, `--success-on-wash` six times, over the page, over a card and over a popover and plain on the page, on a card and on a popover, `--success-foreground`,
+`--info-on-wash` three times, on a 10% wash of `--info` over the page, over a card and over a popover, `--info-foreground` once, on `--info`,
 `--muted-foreground`, whose twelve entries are the idle chip's resting ink over a sidebar,
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
@@ -744,7 +770,7 @@ latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`
 `--primary` four times, a link on the page and on a card, and the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, `--popover-foreground` once, the overlay's
 title on its `--popover` panel,
 `--destructive` five times, over the page, a card, a popover, the column and a board's tray, and
-`--destructive-on-wash`, which carries seven of the 80: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries seven of the 84: the resting wash over the page, over a card and over a
 popover, the hover wash over the page and over a card, an 8% wash over a card, and plain on a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -829,7 +855,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 80 entries and a gate that is
+Knowing this is the difference between a gate with 84 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 

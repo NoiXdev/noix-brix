@@ -677,6 +677,75 @@ describe.each([
     });
 });
 
+/**
+ * The named sets (`sets`), read off the same report under the kind `set`. Each token against the
+ * ground is held to its floor. The distance half of an entry recorded rather than enforced is held
+ * to the range it was recorded at, as the register holds an unenforced pair: a palette that drifts
+ * further apart under it fails, and one that clears the floor everywhere fails too, which is the
+ * signal to enforce it.
+ */
+const SET_RECORDED_TOLERANCE = 0.002;
+describe('the named sets', () => {
+    const named = (contract as unknown as { sets: { name: string; enforced?: boolean }[] }).sets;
+    const readings = Object.keys(registry).flatMap((theme) =>
+        reportOf(theme)
+            .readings.filter((reading) => reading.kind === 'set')
+            .map((reading) => ({ theme, ...reading })),
+    );
+
+    it('measures every named set in every theme and mode', () => {
+        for (const set of named) {
+            const own = readings.filter((reading) => reading.label.startsWith(`${set.name}: `));
+            expect(own.length, set.name).toBeGreaterThan(0);
+            expect(new Set(own.map((reading) => `${reading.theme} ${reading.selector}`)).size).toBe(
+                Object.keys(registry).length * MODES.length,
+            );
+        }
+    });
+
+    it('keeps every token at the floor against the ground', () => {
+        for (const { theme, selector, label, value, floor, enforced } of readings) {
+            if (!label.includes(' against ')) continue;
+            expect(enforced, label).toBe(true);
+            expect(value, `${theme} ${labelOf(theme, selector)}: ${label}`).toBeGreaterThanOrEqual(
+                floor,
+            );
+        }
+    });
+
+    it('holds the distance half to its floor, or to the range it was recorded at', () => {
+        for (const { theme, selector, label, value, floor, enforced, recorded } of readings) {
+            if (label.includes(' against ')) continue;
+            const where = `${theme} ${labelOf(theme, selector)}: ${label} is ${value.toFixed(3)}`;
+            if (enforced) {
+                expect(value, where).toBeGreaterThanOrEqual(floor);
+                continue;
+            }
+            expect(recorded, `${label} carries a recorded range`).toBeDefined();
+            const [low, high] = recorded!;
+            expect(value, `${where}, recorded ${low}-${high}`).toBeGreaterThanOrEqual(
+                low - SET_RECORDED_TOLERANCE,
+            );
+            expect(value, `${where}, recorded ${low}-${high}`).toBeLessThanOrEqual(
+                high + SET_RECORDED_TOLERANCE,
+            );
+        }
+        // An entry that clears its floor in every theme and mode is a recorded entry that has
+        // stopped recording anything: enforce it.
+        for (const set of named.filter((entry) => entry.enforced === false)) {
+            const apart = readings.filter(
+                (reading) =>
+                    reading.label.startsWith(`${set.name}: `) &&
+                    !reading.label.includes(' against '),
+            );
+            expect(
+                apart.some((reading) => !reading.passes),
+                `${set.name} clears its floor everywhere, so enforce it`,
+            ).toBe(true);
+        }
+    });
+});
+
 describe('the set gate on a partly bound theme', () => {
     /**
      * A theme that binds only some of the roles is not measured on only those. The fixture

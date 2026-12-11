@@ -63,6 +63,17 @@ interface Indicator extends Measured {
 const indicators = ((contract as { indicators?: unknown[] }).indicators ?? []) as Indicator[];
 const measured = [...(contract.pairs as Measured[]), ...indicators];
 
+/** The optional roles: a theme may leave them unbound, and they read as their fallback then. */
+const optionalRoles = (
+    contract as unknown as { optionalRoles: { token: string; fallback: string }[] }
+).optionalRoles;
+
+/** Every token an entry may name: the roles, and the optional roles with their fallback. */
+const nameable = new Set<string>([
+    ...contract.roles.map((role) => role.token),
+    ...optionalRoles.map((role) => role.token),
+]);
+
 describe('token contract', () => {
     it('registers at least one theme', () => {
         expect(Object.keys(registry).length).toBeGreaterThan(0);
@@ -130,9 +141,7 @@ describe('token contract', () => {
      */
     it('falls every optional role back to a role, and keeps optional roles out of roles', () => {
         const names = new Set<string>(contract.roles.map((role) => role.token));
-        const optional = (
-            contract as unknown as { optionalRoles: { token: string; fallback: string }[] }
-        ).optionalRoles;
+        const optional = optionalRoles;
         expect(optional.length).toBeGreaterThan(0);
         expect([...new Set(optional.map((role) => role.token))]).toHaveLength(optional.length);
         for (const role of optional) {
@@ -150,7 +159,7 @@ describe('token contract', () => {
     });
 
     it('points every contrast pair at role tokens', () => {
-        const names = new Set<string>(contract.roles.map((role) => role.token));
+        const names = nameable;
         // `mix` is optional in the shape: a pair without it is plain text on a surface, with
         // no wash. Where it is given it has to be a share of a wash — a `mix` of 0 or 1 says
         // the pair means something other than "this hue tinting that surface".
@@ -251,7 +260,7 @@ describe('token contract', () => {
      * mark, not that every entry stops at it.
      */
     it('points every indicator at role tokens and keeps it to the 3:1 floor', () => {
-        const names = new Set<string>(contract.roles.map((role) => role.token));
+        const names = nameable;
         expect(indicators.length).toBeGreaterThan(0);
         for (const indicator of indicators) {
             expect(names.has(indicator.ink), `${indicator.ink} is a role`).toBe(true);
@@ -332,6 +341,65 @@ describe('token contract', () => {
                 tritanopia: true,
             };
             expect([...entryOf(name).visions].sort()).toEqual(Object.keys(simulable).sort());
+        });
+    });
+
+    /**
+     * `sets` holds set entries of the same shape, each with a name its readings carry. A token
+     * may be an optional role, which is read at its fallback where a theme leaves it unbound. An
+     * entry recorded rather than enforced says why and carries the distance range it was
+     * measured at, as an unenforced pair or indicator does.
+     */
+    describe('the sets list', () => {
+        type NamedSet = SetEntry & {
+            name: string;
+            site?: string;
+            enforced?: boolean;
+            why?: string;
+            recorded?: [number, number];
+        };
+        const sets = (contract as unknown as { sets: NamedSet[] }).sets;
+
+        it('names each set once and points every token at a role or an optional role', () => {
+            expect(sets.length).toBeGreaterThan(0);
+            expect([...new Set(sets.map((set) => set.name))]).toHaveLength(sets.length);
+            for (const set of sets) {
+                expect(set.name, set.name).toMatch(/^[a-z0-9-]+$/);
+                expect(set.tokens.length, set.name).toBeGreaterThan(1);
+                expect([...new Set(set.tokens)]).toEqual(set.tokens);
+                for (const token of set.tokens) {
+                    expect(nameable.has(token), `${set.name}: ${token} is a role`).toBe(true);
+                }
+                expect(nameable.has(set.against), `${set.name}: ${set.against}`).toBe(true);
+                expect(set.minAgainst, set.name).toBeGreaterThanOrEqual(3);
+                expect(set.minDistance, set.name).toBeGreaterThan(0);
+                expect([...set.visions].sort(), set.name).toEqual(
+                    ['deuteranopia', 'normal', 'protanopia', 'tritanopia'].sort(),
+                );
+                expect(set.site, `${set.name} names where it is drawn`).toBeTruthy();
+            }
+        });
+
+        it('makes an unenforced set say why and carry its range', () => {
+            for (const set of sets) {
+                expect([true, false, undefined], `${set.name} enforced`).toContain(set.enforced);
+                if (set.enforced === false) {
+                    expect((set.why ?? '').length, `${set.name} why`).toBeGreaterThan(20);
+                    expect(set.recorded, `${set.name} recorded`).toHaveLength(2);
+                    expect(set.recorded![1]).toBeGreaterThanOrEqual(set.recorded![0]);
+                } else {
+                    expect(set.why, `${set.name} needs no reason`).toBeUndefined();
+                }
+            }
+        });
+
+        it("holds info apart from success by the series entry's own threshold", () => {
+            const info = sets.find((set) => set.name === 'info-success');
+            expect(info).toBeDefined();
+            expect(info!.tokens).toEqual(['--info', '--success']);
+            expect(info!.against).toBe('--card');
+            expect(info!.minAgainst).toBe(3);
+            expect(info!.minDistance).toBe(entryOf('series').minDistance);
         });
     });
 
