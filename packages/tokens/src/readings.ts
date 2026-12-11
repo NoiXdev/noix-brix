@@ -92,7 +92,11 @@ export function effective<T extends Pair | Indicator>(entry: T, mode: ReadingMod
     return { ...entry, ...(override ?? {}) };
 }
 
-/** Every role a pair reads. */
+/**
+ * Every role a pair reads. `on` is counted even where there is no `mix`, because `pairRatio`
+ * reads it there too (at a share of 0): the gate blocks such an entry on an unbound `on` as it
+ * would on any other role, and the accent selects entries by the roles it reads.
+ */
 export function pairTokens(pair: Pair): string[] {
     return [pair.text, pair.on, pair.over];
 }

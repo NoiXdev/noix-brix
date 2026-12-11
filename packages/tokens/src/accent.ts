@@ -59,13 +59,18 @@ export interface AccentEntryReport {
     /** `null`: the entry names a role the grounds do not give. */
     ratio: number | null;
     passes: boolean | null;
+    /** False for an entry the contract records instead of enforcing: it is measured and
+     *  reported, and its `passes` does not count toward `ok`. */
+    enforced: boolean;
 }
 
 export interface AccentReport {
     mode: AccentMode;
     roles: AccentRoleReport[];
     entries: AccentEntryReport[];
-    /** Every reading and every measured entry passes. */
+    /** Every role reading passes, and no enforced entry fails. An unenforced entry (one the
+     *  contract records instead of enforcing) and an unmeasured one (`ratio: null`) never make
+     *  it false. */
     ok: boolean;
 }
 
@@ -97,7 +102,13 @@ interface Ground {
 /**
  * The derived roles for `colour` in one mode, over the theme's grounds in that mode, and a
  * report of every reading taken. Throws on a colour `parseColor` cannot read, on a translucent
- * colour, and on a missing or unreadable ground.
+ * colour, on a missing or unreadable ground, and on a value in `roles` that a contract entry
+ * reads and the colour maths refuses (a translucent ground, a function it does not read); the
+ * message names the entry. A role no ground gives leaves its entries unmeasured instead.
+ *
+ * The grounds are read as given, not rounded: the theme gate reads a theme's values as written
+ * (`oklch()` included), and the report measures what the gate measures. Only the returned roles
+ * are written as hex.
  */
 export function accentRoles(
     colour: string,
@@ -108,9 +119,9 @@ export function accentRoles(
         throw new Error(`an accent is derived for "light" or "dark", not "${String(mode)}"`);
     }
     const primary = opaqueHex(colour, 'the accent colour');
-    const background = groundHex(options, 'background');
-    const card = groundHex(options, 'card');
-    const popover = groundHex(options, 'popover');
+    const background = groundValue(options, 'background');
+    const card = groundValue(options, 'card');
+    const popover = groundValue(options, 'popover');
     const lch = lchOf(primary);
 
     const reports: AccentRoleReport[] = [];
@@ -196,11 +207,8 @@ export function accentRoles(
 
     const ok =
         reports.every((role) => role.readings.every((each) => each.passes)) &&
-        entries.every((entry) => !entry.enforced || entry.report.passes !== false);
-    return {
-        roles,
-        report: { mode, roles: reports, entries: entries.map((entry) => entry.report), ok },
-    };
+        entries.every((entry) => !entry.enforced || entry.passes !== false);
+    return { roles, report: { mode, roles: reports, entries, ok } };
 }
 
 /** The optional roles, and the role each reads as where it is not bound. */
@@ -230,7 +238,7 @@ function contractEntries(
     derived: Record<string, string>,
     surfaces: Record<string, string>,
     others: Record<string, string>,
-): { enforced: boolean; report: AccentEntryReport }[] {
+): AccentEntryReport[] {
     const read = (token: string): string => {
         const value = derived[token] ?? surfaces[token] ?? others[token];
         if (value !== undefined) {
@@ -255,7 +263,7 @@ function contractEntries(
             throw new Error(`the contract entry ${label} cannot be measured: ${reason}`);
         }
     };
-    const out: { enforced: boolean; report: AccentEntryReport }[] = [];
+    const out: AccentEntryReport[] = [];
     const push = (
         kind: AccentEntryReport['kind'],
         index: number,
@@ -265,17 +273,15 @@ function contractEntries(
         ratio: number | null,
     ): void => {
         out.push({
+            kind,
+            index,
+            ink,
+            ground,
+            ...(entry.site === undefined ? {} : { site: entry.site }),
+            min: entry.min,
+            ratio,
+            passes: ratio === null ? null : ratio >= entry.min,
             enforced: entry.enforced !== false,
-            report: {
-                kind,
-                index,
-                ink,
-                ground,
-                ...(entry.site === undefined ? {} : { site: entry.site }),
-                min: entry.min,
-                ratio,
-                passes: ratio === null ? null : ratio >= entry.min,
-            },
         });
     };
     contractPairs.forEach((source, index) => {
@@ -398,7 +404,8 @@ function opaqueHex(value: string, what: string): string {
     return formatHex(color);
 }
 
-function groundHex(options: AccentGrounds, name: 'background' | 'card' | 'popover'): string {
+/** A ground as given, once it is known to be a colour the maths reads and opaque. */
+function groundValue(options: AccentGrounds, name: 'background' | 'card' | 'popover'): string {
     const value = options[name];
     if (typeof value !== 'string' || value.trim() === '') {
         throw new Error(`an accent needs the theme's --${name} as a ground, and none was given`);
@@ -409,5 +416,5 @@ function groundHex(options: AccentGrounds, name: 'background' | 'card' | 'popove
             `the ground --${name} "${value}" is translucent: composite it over what is behind it first`,
         );
     }
-    return formatHex(color);
+    return value.trim();
 }

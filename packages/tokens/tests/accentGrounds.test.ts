@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { accentRoles } from '../src/accent';
 import { accentGrounds } from '../src/accentGrounds';
 import contract from '../src/contract.json';
 import { rawDeclarations, resolveDeclaration } from '../src/css';
@@ -11,34 +12,40 @@ import { rawDeclarations, resolveDeclaration } from '../src/css';
  * the theme files: every one is read back from its theme under its mode's selector.
  */
 
-const DERIVED = new Set([
-    '--primary',
-    '--primary-foreground',
-    '--primary-on-wash',
-    '--ring',
-    '--accent-base',
-    '--accent-tint',
-    '--sidebar-primary',
-    '--sidebar-primary-foreground',
-    '--brand',
-    '--brand-light',
-    '--brand-dark',
-    '--brand-deep',
-]);
+/** The derived roles, as `accentRoles` returns them, so this suite follows the derivation. */
+const DERIVED = new Set(
+    Object.keys(
+        accentRoles('#0d4f4f', {
+            mode: 'light',
+            background: '#ffffff',
+            card: '#ffffff',
+            popover: '#ffffff',
+        }).roles,
+    ),
+);
 const GROUNDS = ['--background', '--card', '--popover'];
 
 interface Entry {
+    modes?: Record<string, Record<string, unknown> | null>;
     [key: string]: unknown;
 }
 
-/** Every role an entry names, in any mode. */
-function named(entry: Entry, keys: string[]): string[] {
+/** Every role an entry names in a mode, its `modes` override applied; none if not drawn there. */
+function named(entry: Entry, keys: string[], mode: 'light' | 'dark'): string[] {
+    const override = entry.modes?.[mode];
+    if (override === null) return [];
+    const drawn: Record<string, unknown> = { ...entry, ...(override ?? {}) };
     return keys
-        .map((key) => entry[key])
+        .map((key) => drawn[key])
         .filter((value): value is string => typeof value === 'string');
 }
 
-/** The non-derived roles the entries naming a derived role name, apart from the three grounds. */
+/**
+ * The non-derived roles the entries naming a derived role name, apart from the three grounds,
+ * over both modes. One table of roles serves both modes of a theme: a role named in one mode
+ * only (the calendar's today ring reads `--brand-alt` in light and `--brand-alt-light` in dark)
+ * is given in both, where it is harmless.
+ */
 function namedRoles(): Set<string> {
     const roles = new Set<string>();
     const take = (tokens: string[]): void => {
@@ -48,9 +55,13 @@ function namedRoles(): Set<string> {
             }
         }
     };
-    for (const pair of contract.pairs as Entry[]) take(named(pair, ['text', 'on', 'over']));
-    for (const indicator of contract.indicators as Entry[]) {
-        take(named(indicator, ['ink', 'against', 'over']));
+    for (const mode of ['light', 'dark'] as const) {
+        for (const pair of contract.pairs as Entry[]) {
+            take(named(pair, ['text', 'on', 'over'], mode));
+        }
+        for (const indicator of contract.indicators as Entry[]) {
+            take(named(indicator, ['ink', 'against', 'over'], mode));
+        }
     }
     return roles;
 }
