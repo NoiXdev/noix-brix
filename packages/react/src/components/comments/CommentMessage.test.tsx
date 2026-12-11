@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { toneClasses, type Tone } from '../badge';
+import { RICH_MENTION_RULES } from '../prose/contentRules';
 import { CommentMessage } from './CommentMessage';
 import { toneInk, type CommentLevel } from './commentLevels';
 
@@ -375,6 +376,18 @@ describe('CommentMessage', () => {
                 '[&_ul]:ps-[18px]',
                 '[&_ol]:ps-[18px]',
                 '[&_a]:text-primary-on-wash',
+            ]),
+        );
+    });
+
+    // Fails if: a sent mention stops reading like the composer's, or leaves the info tone.
+    it('draws a mention in the rich editor’s mention utilities, in the info tone', () => {
+        const body = classesOf(get(at({ body: '<p>b</p>' }), '[data-slot="comment-body"]'));
+        expect(body).toEqual(expect.arrayContaining(RICH_MENTION_RULES.split(' ')));
+        expect(body).toEqual(
+            expect.arrayContaining([
+                '[&_[data-type=mention]]:bg-info/10',
+                '[&_[data-type=mention]]:text-info-on-wash',
             ]),
         );
     });
