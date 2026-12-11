@@ -5064,10 +5064,11 @@ exhaustive `switch` over `ReadingKind` or a report built by hand.
 
 ADR 0032 records the decision; these are what it leaves open.
 
-**Checked once by hand in Chromium (2026-12-11), and nowhere else.** The page was the tarball
-proof's custom-element build (section 12 of `scripts/tarball-proof.sh`: graphite, Vue), served
-as it is, inside a host page with its own `h1`, paragraph and button, in one open shadow root
-with the stylesheet adopted. Seen:
+**Checked by hand in Chromium (2026-12-11), and nowhere else. The first pass** was on the
+tarball proof's custom-element build in the form it then had (section 12 of
+`scripts/tarball-proof.sh`: graphite, Vue, no Preflight in the root), served as it is, inside a
+host page with its own `h1`, paragraph and button, in one open shadow root with the stylesheet
+adopted. Seen:
 
 - The host page untouched at rest: the `h1` at 21.44px margin, weight 700, 32px; the host
   button with its native 2px outset border and `rgb(239, 239, 239)` fill; the body's 8px margin
@@ -5085,35 +5086,62 @@ with the stylesheet adopted. Seen:
   adopted sheet the dialog panel's computed `box-shadow` is `none`, and with it the ring and the
   shadow are there. Restored afterwards.
 
+**The second pass, after the final review, and the owner's decision.** In a dark wrapper with no
+reset at all, the dialog's ghost close button kept the browser's fill `rgb(239, 239, 239)`, Arial
+and padding `1px 6px`; the select trigger's ink was `rgb(0, 0, 0)` on the dark fill; the dialog's
+`h2` kept a 14.94px margin. With Tailwind's Preflight adopted inside the root as a second sheet,
+in `base`, the close button was transparent with no padding, the trigger's ink
+`rgb(233, 236, 238)`, the `h2`'s margin 0, and all three took the wrapper's font. The host page's
+`h1`, `button` and `body` read the same before and after. So the owner gave the shadow root
+Preflight: its recipe is now the ordinary entry with `shadow.css` beside it, and `shadow.css` lost
+its layer statement and its base rule. The section-12 build was changed to that recipe after this
+pass, and the controller's look at the new build is not recorded here.
+
+**Preflight's `html, :host` rule reaches the host element.** In the second pass the host element
+took a 24px line height and the default font family from it. The host element is the widget's
+own, and a host page that wants another line height or font on it sets them from outside, where
+its rules win over `:host`; nothing else of the page is reached.
+
 **For the owner: a modal dialog in a shadow root reaches the host page.** While it is open, the
 engine writes `pointer-events: none; overflow: hidden` inline on the host's `body` and
 `aria-hidden="true"` on the host's other children of `body`. After it closes, `body` is left with
 an empty `style` attribute. Nothing in this slice changes it: whether a dialog inside a widget
 should lock the page around the widget is a decision.
 
-**Not checked:** any browser but Chromium; the React package inside a shadow root; a closed
-shadow root; a host page that runs its own Tailwind; the overlays in dark mode; the density and
-touch-size attributes on the wrapper. A focus ring read on the frame it changes reads the
-transition's start: the first reading straight after Tab showed the ring still transparent (the
-trap in CLAUDE.md, "Measuring this system in a browser").
+**The components on the document recipe are not promised.** A page someone else owns takes the
+wiring without Preflight, and the components rely on Preflight's element resets, so there they
+keep the browser's control styles, as the second pass measured inside a root without a reset.
+That recipe is for utilities and tokens; the edge colour on every element is the consumer's own
+rule. Nothing measured the components on a document page.
 
-**`pnpm proof` has no browser.** Section 12 installs and builds and then reads the stylesheet's
-text; whether an overlay opens, positions and dismisses inside a real shadow root is the hand
-check above and nothing more.
+**Fonts inside a shadow root are not checked.** `fonts.css` is one `@import url(…)`, and a
+constructed stylesheet's `replaceSync` drops `@import` rules, so the docs say the host document
+loads the font. The proof and both browser passes used graphite, which names system families; a
+theme that names Figtree (kingfisher, noix) inside a shadow root was not looked at.
 
-**The proof's bare-selector check judges the first compound only.** A selector whose first
-compound is a type selector, with no class or attribute outside parentheses, fails it. A type
-selector inside `:where(h1)` or `:is(h1, h2)`, after a combinator (`*>h1`,
-`[data-brix-theme] h1`) or after `:host` (`:host h1`) is not seen; the section's comment names
-the same list. Widening it means deciding what a widget's stylesheet may write on a type inside
-its own root.
+**Not checked:** any browser but Chromium; the React package inside a shadow root (the user
+docs' React snippet for the portal target says so beside it); a closed shadow root; a
+host page that runs its own Tailwind; two widgets on one page; the overlays in dark mode; accent
+sets inside the wrapper; the density and `data-brix-control-size` attributes on the wrapper. A
+focus ring read on the frame it changes reads the transition's start: the first reading straight
+after Tab showed the ring still transparent (the trap in CLAUDE.md, "Measuring this system in a
+browser").
 
-**The minifier drops `shadow.css`'s layer statement.** The built sheet begins
-`@layer properties{…}` and the statement is gone, so the order holds by the layers' first
-appearance, which is the same order. The proof reads it that way and asserts it; it fails with
-`shadow.css` moved to the end of the entry, where the order reads
-`properties, theme, utilities, base, components`. A minifier that reordered the blocks would
-change it.
+**`pnpm proof` has no browser.** Section 12 installs and builds and then reads the two
+stylesheets' text; whether an overlay opens, positions and dismisses inside a real shadow root is
+the hand check above and nothing more.
+
+**The proof's bare-selector check judges the first compound only**, and now reads the document
+stylesheet, where Preflight is not. A selector whose first compound is a type selector, with no
+class or attribute outside parentheses, fails it. A type selector inside `:where(h1)` or
+`:is(h1, h2)`, after a combinator (`*>h1`, `[data-brix-theme] h1`) or after `:host` (`:host h1`)
+is not seen; the section's comment names the same list. Widening it means deciding what a
+widget's stylesheet may write on a type.
+
+**The layer order is held by first appearance.** The minifier may drop a layer statement, so the
+proof reads the order the five names first appear in. A minifier that reordered the blocks would
+change it. The tokens suite compiled the shadow-root entry with `shadow.css` first and last, and
+both read `properties, theme, base, components, utilities`; no other position was measured.
 
 **`shadow-css.test.ts` cannot see a property built from a template that only an arbitrary class
 registers.** The suite takes its names from two sources: the double-quoted literals in Tailwind's

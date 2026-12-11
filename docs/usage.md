@@ -244,69 +244,55 @@ application's choice. For the shortcut, `@import '@noix-dev/brix-tokens/fonts.cs
 fetches the family the shipped themes name — the main stylesheet never reaches
 the network on its own.
 
-## Use the stylesheet without Preflight, or inside a shadow root
+## Use the stylesheet inside a shadow root, or without Preflight
 
 `@noix-dev/brix-tokens` imports all of Tailwind, Preflight with it, and adds two
 page rules: an edge and outline colour on every element, and the body's ground,
-ink and font. A widget drawn into a page it does not own cannot take them, because
-they restyle that page. Two exports serve it (ADR 0032):
+ink and font. Two recipes cover a widget drawn where those rules do not fit
+(ADR 0032):
 
-- `@noix-dev/brix-tokens/wiring.css` is everything except Tailwind's entry and the
-  page rules: the role utilities, the variants, the density and touch-size rules,
-  the dark variant. It styles no page.
-- `@noix-dev/brix-tokens/shadow.css` is for a shadow root only (below).
+- **Inside a shadow root**, for a widget with its own components: the ordinary
+  entry, Preflight included, with `@noix-dev/brix-tokens/shadow.css` beside it.
+- **In a document page someone else owns, without Preflight**, for utilities and
+  tokens on that page: `@noix-dev/brix-tokens/wiring.css`, which is the role
+  utilities, the variants, the density and control-size rules and the dark variant,
+  without Tailwind's entry and without the page rules. It styles no page. The
+  components are not promised to look right there (below).
 
-**A page without Preflight, no shadow root.** Write the layer statement yourself,
-because only Tailwind's full entry declares it, then Tailwind's theme and
-utilities in their layers, then the wiring:
-
-```css
-@layer theme, base, components, utilities;
-@import 'tailwindcss/theme' layer(theme);
-@import 'tailwindcss/utilities' layer(utilities);
-@import '@noix-dev/brix-tokens/wiring.css';
-@import '@noix-dev/brix-tokens/themes/graphite.css';
-@import '@noix-dev/brix-vue/styles.css';
-```
-
-There the page gets no `--border` edge colour on every element. Write that rule
-yourself if you want it. Do not import `shadow.css` here: in a document Tailwind's
-own registrations count.
-
-**Inside a shadow root.** The entry is the same, with `shadow.css` first and no
-layer statement of your own:
+**Inside a shadow root.** One file, adopted by the root:
 
 ```css
 /* element.css — adopted by the shadow root */
 @import '@noix-dev/brix-tokens/shadow.css';
-@import 'tailwindcss/theme' layer(theme);
-@import 'tailwindcss/utilities' layer(utilities);
-@import '@noix-dev/brix-tokens/wiring.css';
+@import '@noix-dev/brix-tokens';
 @import '@noix-dev/brix-tokens/themes/graphite.css';
 @import '@noix-dev/brix-vue/styles.css';
 ```
 
-- `shadow.css` comes first because it states the layer order,
-  `properties, theme, base, components, utilities`. Tailwind registers its own
-  custom properties with `@property`, and a registration inside a shadow root is
-  ignored, so a ring or a shadow would draw wrong. The file declares them all, with
-  Tailwind's initial values, in `@layer properties`, and gives every element in the
-  root the `--border` edge colour in `@layer base`. Imported anywhere but first, it
-  lets Tailwind's lines set the order: measured, the layers then read
-  `properties, theme, utilities, base, components`, and the edge colour outranks
-  every `border-*` class.
-- The two Tailwind lines are its theme and its utilities, without Preflight.
-- The wiring turns the roles into utilities; the theme binds the roles; the
-  component stylesheet tells Tailwind where the components are, which is why all
-  six lines sit in this one file, as in "One file, not three imports" above.
-
-`shadow.css` needs no compiler, so a root can also adopt it on its own.
+- Preflight is in it, and inside a shadow root it resets the root's own elements
+  and nothing of the page: a shadow root's selectors match its own tree. It reaches
+  outside the tree only through its `html, :host` rule, which gives the host element
+  a line height and a font. The components rely on Preflight's resets: without
+  them, measured in Chromium, a ghost button keeps the browser's grey fill and
+  padding, a select trigger the browser's black ink, and a dialog's title its
+  heading margin.
+- `shadow.css` declares the initial values of Tailwind's registered custom
+  properties, because a registration inside a shadow root is ignored and a ring or
+  a shadow would draw wrong without them. It is for a shadow root only. It sits in
+  `@layer properties`, the lowest layer, and states no layer order: Tailwind's entry
+  does. Imported first or last, the entry compiles to the same order,
+  `properties, theme, base, components, utilities` (measured by the tokens suite);
+  this guide imports it first.
+- The entry's `*` rule gives every element in the root the `--border` edge colour;
+  its `body` rule matches nothing there.
+- The component stylesheet tells Tailwind where the components are, which is why
+  all four lines sit in this one file, as in "One file, not three imports" above.
 
 **The wrapper.** A theme selector matches an element, and a shadow root's
 stylesheet cannot reach the host element except through `:host`, which no theme
 uses. So one element inside the root carries the appearance: `data-brix-theme`,
-the `dark` class, and the density, touch-size and content-width attributes. It
-takes its ground, ink and font from utilities:
+the `dark` class, and the density, `data-brix-control-size` and content-width
+attributes. It takes its ground, ink and font from utilities:
 
 ```js
 const root = host.attachShadow({ mode: 'open' });
@@ -323,8 +309,9 @@ The appearance helpers in `@noix-dev/brix-core` write to the document root, so
 they do not reach the wrapper. Your widget writes its wrapper's attributes itself.
 
 **Overlays.** A dialog, a menu or a select list portalled to the document's body
-leaves the shadow root and its stylesheet. Give them a portal target inside the
-wrapper, or `null` to draw them in place (ADR 0030):
+leaves the shadow root and its stylesheet. Pass the portal target as an element
+inside the wrapper, not a selector string (a selector is looked up in the
+document and does not find it), or `null` to draw them in place (ADR 0030):
 
 ```js
 const target = document.createElement('div');
@@ -334,11 +321,46 @@ root.append(wrapper);
 createApp(App).use(createPortalTarget(target)).mount(mount);
 ```
 
-**Not promised.** The stylesheet's size: the tarball proof prints it and does not
-gate it (178,402 bytes, 25,555 gzipped, in its build today).
-Any browser but Chromium. The React package inside a shadow root, which has not
-been checked. `docs/residuals.md` lists what else was not checked, and one
-finding: a modal dialog reaches the host page's `body` while it is open.
+**Fonts.** A theme names a family; the host document loads it. `fonts.css` is one
+`@import url(…)`, and a constructed stylesheet's `replaceSync` drops `@import`
+rules, so in the shadow-root entry it would load nothing. Import `fonts.css`, or
+your own `@font-face` set, in the host page's stylesheet. This has not been checked
+in a browser: the proof and the browser check used graphite, which names system
+families.
+
+**In a document page, without Preflight.** Write the layer statement yourself,
+because only Tailwind's full entry declares it, then Tailwind's theme and
+utilities in their layers, then the wiring, a theme and the component stylesheet:
+
+```css
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme' layer(theme);
+@import 'tailwindcss/utilities' layer(utilities);
+@import '@noix-dev/brix-tokens/wiring.css';
+@import '@noix-dev/brix-tokens/themes/graphite.css';
+@import '@noix-dev/brix-vue/styles.css';
+```
+
+- Put `data-brix-theme` and, for dark, the `dark` class on the element your
+  widget draws into, or on any ancestor of it. The `dark` variant matches
+  descendants of `.dark`, and every theme's dark rule has a `.dark [data-brix-theme=…]`
+  prelude, so a host page's own `dark` class on an ancestor turns the widget dark.
+- The page gets no `--border` edge colour on every element. That rule is yours to
+  write, scoped to your widget.
+- The components rely on Preflight, so they are not promised to look right here:
+  buttons and fields keep the browser's own control styles, as measured inside a
+  shadow root without a reset (above).
+- Do not import `shadow.css` here: in a document Tailwind's own registrations
+  count.
+
+**Not promised.** The stylesheets' size: the tarball proof prints both and gates
+neither (the shadow root's 181,941 bytes, 26,514 gzipped; the document page's
+173,958 bytes, 25,123 gzipped, in its build today). Any browser but Chromium. The
+React package inside a shadow root, which has not been checked. A closed shadow
+root, a host page that runs its own Tailwind, two widgets on one page, accent sets
+inside the wrapper, and the density and control size on the wrapper.
+`docs/residuals.md` lists what else was not checked, and one finding: a modal
+dialog reaches the host page's `body` while it is open.
 
 ## Define a theme in your application
 

@@ -60,24 +60,37 @@ A theme names a font family in `--font-sans` and nothing fetches it. For the
 shortcut, `@import '@noix-dev/brix-tokens/fonts.css'` fetches the family the shipped
 themes name.
 
-## Without Preflight, or inside a shadow root
+## Inside a shadow root, or without Preflight
 
 The stylesheet imports all of Tailwind, Preflight with it, and styles the page's
-`body`. For a widget in a page you do not own, two exports leave both out:
+`body`. For a widget drawn where that does not fit, there are two recipes:
 
-- `./wiring.css` is the stylesheet without Tailwind's entry and without the page
-  rules: the role utilities, the variants, density, the touch size. Write the layer
-  statement `@layer theme, base, components, utilities;` yourself, import
-  `tailwindcss/theme` and `tailwindcss/utilities` in their layers, then this file.
-- `./shadow.css` is for a shadow root only, where Tailwind's `@property`
-  registrations are ignored: it declares their initial values and the `--border`
-  edge colour, in layers. Import it **first**, and then write no layer statement of
-  your own, because it states the order.
+- **Inside a shadow root**, one file the root adopts: `./shadow.css`, then the
+  stylesheet itself (`@noix-dev/brix-tokens`), a theme and the component
+  stylesheet. Preflight stays in: inside a shadow root it resets the root's own
+  elements, reaches the page only through its `html, :host` rule (the host
+  element), and the components rely on it. `./shadow.css` is for a shadow root
+  only: it declares the initial values of Tailwind's registered custom
+  properties, which a shadow root ignores, in `@layer properties`, and states no
+  layer order of its own.
+- **In a document page someone else owns, without Preflight**, for utilities and
+  tokens on that page: write the layer statement
+  `@layer theme, base, components, utilities;` yourself, import
+  `tailwindcss/theme` and `tailwindcss/utilities` in their layers, then
+  `./wiring.css` (the role utilities, the variants, density, the control size,
+  without Tailwind's entry and without the page rules), a theme and the component
+  stylesheet. The components are not promised to look right there, because they
+  rely on Preflight, and the edge colour on every element is your own rule to
+  write.
 
 Inside the root, one wrapper element carries `data-brix-theme`, the `dark` class
-and the density, touch-size and content-width attributes, and takes
-`bg-background text-foreground font-sans`. The whole entry, the wrapper and the
-overlays are in `docs/usage.md` and ADR 0032 in the repository.
+and the density, `data-brix-control-size` and content-width attributes, and takes
+`bg-background text-foreground font-sans`; your widget writes them. Pass the portal
+target as an element inside the root, not a selector, or `null`. A font is loaded
+by the host document: a constructed stylesheet drops `@import`, so `fonts.css` does
+nothing inside the root. Checked in Chromium only, with the Vue package. The whole
+entries, the wrapper and the overlays are in `docs/usage.md` and ADR 0032 in the
+repository.
 
 ## Check a theme of your own
 
