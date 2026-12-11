@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/index.css",
     "./wiring.css": "./src/wiring.css",
+    "./shadow.css": "./src/shadow.css",
     "./themes/*.css": "./src/themes/*.css",
     "./themes/registry.json": "./src/themes/registry.json",
     "./contract.json": "./src/contract.json",
