@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@noix-dev/brix-vue';
+import AccentTryout from '../components/AccentTryout.vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import DemoPage from '../components/DemoPage.vue';
 import { devView } from '../lib/devView';
@@ -220,6 +221,17 @@ const checklist = [
                 </div>
                 <Badge tone="teal">The same pair, as a badge</Badge>
             </div>
+        </DemoBlock>
+
+        <DemoBlock
+            title="An accent from one colour"
+            note="`applyAccent` from `@noix-dev/brix-tokens/accent` derives the primary family, the
+                  ring, the brand rungs, the sidebar primary and the accent base and tint from the
+                  colour, and applies them to the box below only. The colour itself is never moved;
+                  a colour that fails is applied as given and the report says where. The report is
+                  the current mode's, over the current theme's grounds."
+        >
+            <AccentTryout />
         </DemoBlock>
 
         <DemoBlock

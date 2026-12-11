@@ -71,6 +71,14 @@ describe('the token overview', () => {
         expect(armed).toContain('theme:check');
     });
 
+    it('offers the accent tryout for everyone, on a preview box of its own', () => {
+        const page = mount(OverviewView);
+
+        expect(page.text()).toContain('An accent from one colour');
+        expect(page.find('[data-testid="accent-preview"]').exists()).toBe(true);
+        expect(page.find('input[type="color"]').exists()).toBe(true);
+    });
+
     it('keeps the scanner card for whoever asked for it', () => {
         expect(mount(OverviewView).text()).not.toContain('sanity check');
 
