@@ -25,8 +25,13 @@ const EXTRA_CLASSES = [
 
 /**
  * `--tw-…` names Tailwind's own code writes that are not registered properties, each with what
- * it is. A name in Tailwind's code that is neither registered nor here fails the suite, so a new
- * Tailwind version with a new name is decided on rather than missed.
+ * it is. The scan reads the names `dist/lib.mjs` writes as double-quoted literals, and a literal
+ * name that is neither registered nor here fails the suite, so a new Tailwind version with a new
+ * literal name is decided on rather than missed. It does not see a name built in a template
+ * literal (`--tw-translate-${axis}`, `--tw-mask-${side}-from-color` and the like): those are
+ * covered only by the compile over `getClassList()` and `EXTRA_CLASSES`. A property with such a
+ * name that only an arbitrary class registers would be missed by both; in Tailwind 4.3.5 every
+ * name those templates build is registered by a listed class.
  */
 const NOT_REGISTERED: Record<string, string> = {
     '--tw-sort': 'an internal sort key on a utility, removed before any output',
@@ -195,7 +200,7 @@ describe('shadow.css', () => {
         expect(differing).toEqual([]);
     });
 
-    it('accounts for every --tw- name in Tailwind as registered or as named here', async () => {
+    it('accounts for every literal --tw- name in Tailwind as registered or as named here', async () => {
         const known = await registered();
         const lib = readFileSync(resolve(tailwindDir, 'dist/lib.mjs'), 'utf8');
         const names = new Set([...lib.matchAll(/"(--tw-[a-z0-9-]+)"/g)].map((match) => match[1]!));
