@@ -356,12 +356,12 @@
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "reka-ui"],
-    "files": 11,
+    "files": 12,
     "fixed": 1,
-    "lines": 3884,
+    "lines": 3916,
     "roles": 7,
     "source": "brix",
-    "tests": 4
+    "tests": 5
   },
   "diff-view": {
     "composes": {},

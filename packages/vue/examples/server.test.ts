@@ -182,7 +182,7 @@ describe('the server suite itself', () => {
             OVERLAYS.every(({ family }) => barrelExamples().some((e) => e.family === family)),
         ).toBe(true);
         expect(Object.keys(OVERLAYS_NOT_COVERED).filter((key) => !names.includes(key))).toEqual([]);
-        expect(Object.keys(OVERLAYS_NOT_COVERED)).toEqual(['an open Dialog']);
+        expect(Object.keys(OVERLAYS_NOT_COVERED)).toEqual([]);
     });
 
     it('the covered doors are exactly these', () => {

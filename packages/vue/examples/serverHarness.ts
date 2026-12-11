@@ -133,9 +133,7 @@ export const OVERLAYS: readonly Overlay[] = [
  * Overlay cases the suites cannot cover yet, by name, with the reason; skipped in both suites.
  * Pinned by name. A family whose own example passes is not in `NOT_COVERED` for an overlay's sake.
  */
-export const OVERLAYS_NOT_COVERED: Record<string, string> = {
-    'an open Dialog': 'leaves a timer armed after the render, one per render (the name check)',
-};
+export const OVERLAYS_NOT_COVERED: Record<string, string> = {};
 
 /** Door families that render and hydrate cleanly, found by the suite. Pinned by name. */
 export const DOORS_COVERED: readonly string[] = [];

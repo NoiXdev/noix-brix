@@ -3,7 +3,7 @@ import { focusDialogTarget, type PortalTarget } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { DialogClose, DialogDescription, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
-import { onBeforeUnmount, useAttrs, useSlots, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, useAttrs, useSlots, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { XIcon } from '../icon';
@@ -253,25 +253,26 @@ function stopNameCheck(): void {
     }
 }
 
-watch(
-    () => props.open,
-    (open) => {
-        stopNameCheck();
-        if (!open || process.env.NODE_ENV === 'production') {
-            return;
+function armNameCheck(open: boolean): void {
+    stopNameCheck();
+    if (!open || process.env.NODE_ENV === 'production') {
+        return;
+    }
+    nameTimer = setTimeout(() => {
+        nameTimer = undefined;
+        if (props.open && !isNamed()) {
+            console.warn(
+                'Warning: `Dialog` requires a title for the component to be accessible for screen reader users.\n\n' +
+                    'Give it a `title` prop, a `title` slot or an `aria-label` attribute.',
+            );
         }
-        nameTimer = setTimeout(() => {
-            nameTimer = undefined;
-            if (props.open && !isNamed()) {
-                console.warn(
-                    'Warning: `Dialog` requires a title for the component to be accessible for screen reader users.\n\n' +
-                        'Give it a `title` prop, a `title` slot or an `aria-label` attribute.',
-                );
-            }
-        }, NAME_GRACE_MS);
-    },
-    { immediate: true },
-);
+    }, NAME_GRACE_MS);
+}
+
+// Armed once the dialog has mounted, never in `setup`: a server render runs `setup` and never
+// mounts or unmounts, so a timer armed there would outlive the render, one per request.
+watch(() => props.open, armNameCheck);
+onMounted(() => armNameCheck(props.open));
 onBeforeUnmount(stopNameCheck);
 </script>
 
