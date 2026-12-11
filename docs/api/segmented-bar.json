@@ -97,7 +97,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "The locale numbers and shares are written in; the runtime's own when not given.",
+            "description": "The locale numbers and shares are written in; the provided language (`createUiLanguage`) when not given, else the runtime's own.",
             "kind": "prop",
             "source": "brix"
           }

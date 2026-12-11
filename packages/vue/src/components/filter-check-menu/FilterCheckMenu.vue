@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatLabel, movePanelFocus, panelFocusables } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { computed, nextTick, ref, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { buttonVariants } from '../button';
@@ -50,7 +51,8 @@ import type { FilterCheckOption } from './filterCheckOption';
  *
  * EVERY NUMBER IS GROUPED, through one `Intl.NumberFormat`: an entry's count, a group's child
  * count in both the label and the button, and the reveal's hidden count. `locale` names the
- * grouping; left out it is the runtime's own, as the charts in the same slice have it.
+ * grouping; left out it is the provided language (`createUiLanguage`), else the runtime's own,
+ * as the charts in the same slice have it.
  *
  * THE GLYPHS are slots (ADR 0013): `chevron-icon` (the trigger's), and `expand-icon` and
  * `collapse-icon`, which are shared by a group's toggle and by the reveal, closed and open.
@@ -108,10 +110,11 @@ const props = withDefaults(
         /** Overrides the contract's `reset`. */
         resetLabel?: string;
         /**
-         * The locale the counts are grouped in. Left out, `Intl.NumberFormat` takes the
-         * runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who
-         * supplies a catalogue in their language should not get American digit grouping
-         * beside it. A caller who wants a fixed grouping names it here.
+         * The locale the counts are grouped in. Left out, the provided language
+         * (`createUiLanguage`), else `Intl.NumberFormat` takes the runtime's own locale —
+         * deliberately, and not `'en-US'` or `'de-DE'`: a consumer who supplies a catalogue in
+         * their language should not get American digit grouping beside it. A caller who wants a
+         * fixed grouping names it here.
          */
         locale?: string;
     }>(),
@@ -159,7 +162,8 @@ function triggerAttrs(): Record<string, unknown> {
 
 // Every count this menu draws goes through one formatter: a four-digit facet count read 1234
 // beside a chart in the same slice reading 1.234.
-const numberFormatter = computed(() => new Intl.NumberFormat(props.locale));
+const language = useUiLanguage();
+const numberFormatter = computed(() => new Intl.NumberFormat(props.locale ?? language.value));
 function formatCount(value: number | undefined): string {
     return numberFormatter.value.format(value ?? 0);
 }

@@ -142,7 +142,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "The locale the counts are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who supplies a catalogue in their language should not get American digit grouping beside it. A caller who wants a fixed grouping names it here.",
+            "description": "The locale the counts are grouped in. Left out, the provided language (`createUiLanguage`), else `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who supplies a catalogue in their language should not get American digit grouping beside it. A caller who wants a fixed grouping names it here.",
             "kind": "prop",
             "source": "brix"
           }

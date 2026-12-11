@@ -14,10 +14,13 @@ import {
 import { renderToString } from 'vue/server-renderer';
 import CalendarView from './components/calendar-view/CalendarView.vue';
 import { CronField } from './components/cron-field';
+import { FilterCheckMenu } from './components/filter-check-menu';
 import CalendarPanel from './components/date-picker/CalendarPanel.vue';
 import { MoneyField } from './components/money-field';
 import { RelativeTime } from './components/relative-time';
+import { SegmentedBar } from './components/segmented-bar';
 import { Sparkline } from './components/sparkline';
+import { TextLimitCounter } from './components/textarea';
 import { TimeZoneSelect } from './components/time-zone-select';
 import { Timeline } from './components/timeline';
 import { createUiLanguage, provideUiLanguage, useUiLanguage } from './language';
@@ -346,6 +349,116 @@ describe.each(MORE)('$name and the language', ({ draw, read, de, fr, en, fallbac
         const result = await hydrate(draw(), [createUiLanguage('de')], read);
         expect(result.messages[0]).toBeUndefined();
         expect(result.after).toMatch(de);
+    });
+});
+
+/** 12345 grouped in `locale`, the runtime's own when it is `undefined`. */
+const grouped = (n: number, locale?: string) => new Intl.NumberFormat(locale).format(n);
+
+/**
+ * The families that group numbers with the runtime's own locale as their default: they take the
+ * provided language, and without one keep the runtime's, never the document's `lang`, so nothing
+ * changes for an application that provides nothing. `written` is every text a family writes in
+ * `locale`; `open`, where the numbers are drawn in a panel only after mount.
+ */
+const GROUPED: {
+    name: string;
+    draw: (locale?: string) => Component;
+    read: (container: HTMLElement) => string;
+    open?: () => Promise<void>;
+    written: (locale?: string) => string[];
+}[] = [
+    {
+        name: 'SegmentedBar',
+        draw: (locale) =>
+            defineComponent(
+                () => () =>
+                    h(SegmentedBar, {
+                        segments: [
+                            { id: 'brakes', label: 'Brakes', value: 12345 },
+                            { id: 'tyres', label: 'Tyres', value: 7655 },
+                        ],
+                        locale,
+                    }),
+            ),
+        // The legend writes each value and its share.
+        read: (container) => container.textContent ?? '',
+        written: (locale) => [
+            grouped(12345, locale),
+            new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(
+                0.617,
+            ),
+        ],
+    },
+    {
+        name: 'TextLimitCounter',
+        draw: (locale) =>
+            defineComponent(
+                () => () => h(TextLimitCounter, { count: 12345, limit: 10000, locale }),
+            ),
+        read: (container) => container.textContent ?? '',
+        written: (locale) => [
+            `${grouped(12345, locale)} / ${grouped(10000, locale)}`,
+            grouped(2345, locale),
+        ],
+    },
+    {
+        name: 'FilterCheckMenu',
+        draw: (locale) =>
+            defineComponent(
+                () => () =>
+                    h(FilterCheckMenu, {
+                        label: 'Stage',
+                        modelValue: [],
+                        options: [
+                            { key: 'intake', label: 'Taken in', values: ['intake'], count: 12345 },
+                        ],
+                        locale,
+                    }),
+            ),
+        // The counts are in the panel, which is portalled to the body once it opens.
+        read: () => document.body.textContent ?? '',
+        open: async () => {
+            document.querySelector<HTMLElement>('[data-testid="filter-check-trigger"]')!.click();
+            await flushPromises();
+        },
+        written: (locale) => [grouped(12345, locale)],
+    },
+];
+
+describe.each(GROUPED)('$name and the language', ({ draw, read, open, written }) => {
+    const expectWritten = (shown: string, locale?: string) => {
+        for (const part of written(locale)) expect(shown).toContain(part);
+    };
+
+    it('groups in the provided language on the server and hydrates without a warning', async () => {
+        expect(grouped(12345, 'de')).toBe('12.345');
+        const result = await hydrate(draw(), [createUiLanguage('de')], read, open);
+        expect(result.messages[0]).toBeUndefined();
+        if (open === undefined) {
+            expectWritten(result.server, 'de');
+            expectWritten(result.first, 'de');
+        }
+        expectWritten(result.after, 'de');
+    });
+
+    it('without one, keeps the runtime’s own locale and never takes the document’s', async () => {
+        expect(grouped(12345)).not.toBe(grouped(12345, 'fr'));
+        const result = await hydrate(draw(), [], read, open);
+        expect(result.messages[0]).toBeUndefined();
+        if (open === undefined) {
+            expectWritten(result.server);
+            expectWritten(result.first);
+        }
+        expectWritten(result.after);
+        expect(result.after).not.toContain(grouped(12345, 'fr'));
+    });
+
+    it('takes its own `locale` over the provided one', async () => {
+        const result = await hydrate(draw('en-GB'), [createUiLanguage('de')], read, open);
+        expect(result.messages[0]).toBeUndefined();
+        expectWritten(result.after, 'en-GB');
+        expect(result.after).not.toContain(grouped(12345, 'de'));
     });
 });
 

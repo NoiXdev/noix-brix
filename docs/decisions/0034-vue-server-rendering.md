@@ -54,17 +54,21 @@ would be shared by every request the process serves.
   reason. A family that writes dates, times, numbers, money or time zones takes, in this order:
   its own `locale`; for the date families and the calendar view, a date defaults provider's
   `locale`; the provided language; the document's `lang`, read only once it has mounted; its own
-  default. Twelve component files read it through one private module, `lib/pageLanguage.ts`,
-  which is the only place in the package's source that reads `documentElement.lang`. It is a module of its own
-  and not an option of `createUiLabels`, because labels are wording and the language also decides
-  how money, numbers and zones are written.
+  default. Three families that only group numbers, the segmented bar, the filter check menu and
+  the text limit counter (and so the limited textarea), take their own `locale`, then the
+  provided language, then the runtime's own, and never read the document's `lang`, so an
+  application that provides nothing sees what it saw before. Twelve component files read the
+  page's language through one private module, `lib/pageLanguage.ts`, which is the only place in
+  the package's source that reads `documentElement.lang`. The language is a module of its own and
+  not an option of `createUiLabels`, because labels are wording and the language also decides how
+  money, numbers and zones are written.
 - **A server-rendered application has to give the language**, as a prop or through the provider.
   Without one the server and the client's first render both write the family's default, and the
   document's language follows in the update after mount: no mismatch, but a first paint in the
   wrong language. Where a family's default is the runtime's own (the cron field, the relative
-  time, the timeline, the calendar view), a server and a browser whose runtimes default to
-  different languages write different words, which hydration reports (read from the code, not
-  measured).
+  time, the timeline, the calendar view, and the three number families above), a server and a
+  browser whose runtimes default to different languages write different words, which hydration
+  reports (read from the code, not measured).
 - **`toast()` and its siblings do nothing where there is no document**
   (`packages/core/src/toast.ts`), with one development warning per process. `toast.task` returns an inert handle and
   `toast.promise` still returns the work's own promise. The alternative, a queue per application,

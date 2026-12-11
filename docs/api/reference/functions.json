@@ -46,7 +46,7 @@
             "kind": "function",
             "signature": "(language: string) => Plugin",
             "value": null,
-            "description": "A Vue plugin: `app.use(createUiLanguage('de-CH'))` says the language once for the application. The families that write dates, times, numbers, money or time zones (the date components, the calendar view, the money field, the time zone select, the cron field, the relative time, the timeline, the sparkline and the timer chip) read it when they are given no `locale` of their own. A date defaults provider's `locale` still comes before it."
+            "description": "A Vue plugin: `app.use(createUiLanguage('de-CH'))` says the language once for the application. The families that write dates, times, numbers, money or time zones (the date components, the calendar view, the money field, the time zone select, the cron field, the relative time, the timeline, the sparkline, the timer chip, the segmented bar, the filter check menu and the text limit counter) read it when they are given no `locale` of their own. A date defaults provider's `locale` still comes before it."
           },
           {
             "name": "provideUiLanguage",

@@ -25,13 +25,16 @@ const LANGUAGE_KEY: InjectionKey<ComputedRef<string | undefined>> =
  * A Vue plugin: `app.use(createUiLanguage('de-CH'))` says the language once for the application.
  * The families that write dates, times, numbers, money or time zones (the date components, the
  * calendar view, the money field, the time zone select, the cron field, the relative time, the
- * timeline, the sparkline and the timer chip) read it when they are given no `locale` of their
- * own. A date defaults provider's `locale` still comes before it.
+ * timeline, the sparkline, the timer chip, the segmented bar, the filter check menu and the text
+ * limit counter) read it when they are given no `locale` of their own. A date defaults
+ * provider's `locale` still comes before it.
  *
  * Without it a family reads the document's `lang`, but only once it has mounted, so that a
  * server render and the client's first render agree; until then it writes in its own default
- * language. Give the language here when the application renders on a server, so the server's
- * markup is already in it. Nothing here touches `window` or `document`.
+ * language. The segmented bar, the filter check menu and the text limit counter never read the
+ * document's `lang`: without a language they keep the runtime's own, as they did before. Give
+ * the language here when the application renders on a server, so the server's markup is already
+ * in it. Nothing here touches `window` or `document`.
  */
 export function createUiLanguage(language: string): Plugin {
     return {

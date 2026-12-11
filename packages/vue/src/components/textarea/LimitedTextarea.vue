@@ -25,7 +25,10 @@ const props = defineProps<{
     reachedText?: string;
     /** Overrides the label contract's `textLimitOver`; receives the excess. */
     overText?: (excess: number) => string;
-    /** The locale the count is grouped in. Left out, the runtime's own locale is used. */
+    /**
+     * The locale the count is grouped in. Left out, the provided language (`createUiLanguage`),
+     * else the runtime's own locale.
+     */
     locale?: string;
 }>();
 

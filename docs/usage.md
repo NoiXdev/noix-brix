@@ -224,7 +224,8 @@ same.
   `provideUiLanguage(language)` sets it for a subtree and takes a ref or a getter. A family's
   own `locale` wins, and for the date families a date defaults provider's `locale` comes next.
   Where a family's default is the runtime's language (the cron field, the relative time, the
-  timeline, the calendar view), a server and a browser with different defaults write different
+  timeline, the calendar view, and the numbers of the segmented bar, the filter check menu and
+  the text limit counter, which take the provided language but never the document's), a server and a browser with different defaults write different
   words unless you give it.
 
 - **Raise toasts on the client.** Where there is no document, `toast()` and its siblings do

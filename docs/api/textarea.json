@@ -61,7 +61,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The locale the count is grouped in. Left out, the runtime's own locale is used.",
+            "description": "The locale the count is grouped in. Left out, the provided language (`createUiLanguage`), else the runtime's own locale.",
             "kind": "prop",
             "source": "brix"
           }
@@ -164,7 +164,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale, so the digits follow the reader's language. A caller who wants a fixed grouping names it here.",
+            "description": "The locale the numbers are grouped in. Left out, the provided language (`createUiLanguage`), else `Intl.NumberFormat` takes the runtime's own locale, so the digits follow the reader's language. A caller who wants a fixed grouping names it here.",
             "kind": "prop",
             "source": "brix"
           }

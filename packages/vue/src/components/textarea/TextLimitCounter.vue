@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { textLimitState } from './textLimit';
@@ -31,9 +32,9 @@ const props = withDefaults(
         // beside American digit grouping.
 
         /**
-         * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
-         * runtime's own locale, so the digits follow the reader's language. A caller who wants a
-         * fixed grouping names it here.
+         * The locale the numbers are grouped in. Left out, the provided language
+         * (`createUiLanguage`), else `Intl.NumberFormat` takes the runtime's own locale, so the
+         * digits follow the reader's language. A caller who wants a fixed grouping names it here.
          */
         locale?: string;
     }>(),
@@ -45,7 +46,8 @@ const props = withDefaults(
 
 const labels = useUiLabels();
 const state = computed(() => textLimitState(props.count, props.limit));
-const format = (n: number) => new Intl.NumberFormat(props.locale).format(n);
+const language = useUiLanguage();
+const format = (n: number) => new Intl.NumberFormat(props.locale ?? language.value).format(n);
 
 const message = computed(() => {
     if (state.value === 'reached') {

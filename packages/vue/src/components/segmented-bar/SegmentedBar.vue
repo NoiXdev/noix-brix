@@ -3,6 +3,7 @@ import { formatLabel, formatShare, segmentShares } from '@noix-dev/brix-core';
 import { computed } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import type { BarSegment } from './barSegment';
 import {
@@ -63,7 +64,10 @@ const props = withDefaults(
         palette?: 'series' | 'steps';
         /** `sm` draws the bar 10px tall, `md` 14px. */
         size?: 'sm' | 'md';
-        /** The locale numbers and shares are written in; the runtime's own when not given. */
+        /**
+         * The locale numbers and shares are written in; the provided language
+         * (`createUiLanguage`) when not given, else the runtime's own.
+         */
         locale?: string;
         /** Merged over the root's own classes, through `tailwind-merge`. */
         class?: HTMLAttributes['class'];
@@ -82,13 +86,15 @@ const props = withDefaults(
 );
 
 const labels = useUiLabels();
+const language = useUiLanguage();
 
 const ROLE = /^--[\w-]+$/;
 
 const parts = computed(() => {
     const fills = props.palette === 'steps' ? SEGMENTED_BAR_STEPS : SEGMENTED_BAR_SERIES;
     const shares = segmentShares(props.segments.map((segment) => segment.value));
-    const number = new Intl.NumberFormat(props.locale);
+    const locale = props.locale ?? language.value;
+    const number = new Intl.NumberFormat(locale);
     const counted = props.segments.map((segment) =>
         Number.isFinite(segment.value) && segment.value > 0 ? segment.value : 0,
     );
@@ -98,7 +104,7 @@ const parts = computed(() => {
         const role = segment.role !== undefined && ROLE.test(segment.role) ? segment.role : null;
         const written = props.format ? props.format(value) : number.format(value);
         const valueText = props.unit ? `${written}\u00a0${props.unit}` : written;
-        const shareText = formatShare(shares[index]!, props.locale);
+        const shareText = formatShare(shares[index]!, locale);
         return {
             segment,
             value,
