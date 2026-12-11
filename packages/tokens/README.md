@@ -92,6 +92,38 @@ nothing inside the root. Checked in Chromium only, with the Vue package. The who
 entries, the wrapper and the overlays are in `docs/usage.md` and ADR 0032 in the
 repository.
 
+## An accent from one colour
+
+`./accent` derives an accent at run time from one colour: `--primary`, its
+foreground and on-wash ink, `--ring`, the sidebar primary and its foreground,
+`--accent-base`, `--accent-tint` and the four brand rungs, twelve roles in both
+modes.
+
+```ts
+import { applyAccent, clearAccent } from '@noix-dev/brix-tokens/accent';
+
+const reports = applyAccent(section, '#3d6b8e'); // { light, dark }, or undefined on a server
+clearAccent(section); // when the element goes away
+```
+
+`applyAccent` writes one generated attribute on the element and one stylesheet
+on its root (the document, or the shadow root it is in), never inline styles.
+`accentCss(colour, { selector, grounds })` returns that stylesheet's text for one
+selector of your own, and `accentRoles(colour, { mode, background, card, popover })`
+the roles and a report for one mode, with nothing written. `accentGrounds(theme)`
+gives the grounds of the three shipped themes; a theme of your own passes
+`grounds`.
+
+The colour is never changed. The on-wash ink and the ring move in lightness to
+reach 4.5:1 and 3:1; a colour that still fails somewhere is applied as given, and
+the report lists every reading and every contract entry it touches. One colour
+serves both modes, so a dark colour fails the plain `--primary` entries in dark.
+The info roles a theme binds, the chart and progress colours, the code selection,
+the alternate ramp, `--brand-ink` and `--sidebar-ring` keep the theme's hue. A
+runtime accent wins over a named accent set on the same element. In a shadow
+root, put the `dark` class inside the root. ADR 0033 and `docs/usage.md` in the
+repository have the rest.
+
 ## Check a theme of your own
 
 A theme you write binds the same 71 roles in both modes. Three more are optional:
@@ -124,8 +156,8 @@ contract lists. There is no command, because Node does not run TypeScript from
 `node_modules`.
 
 Subpaths: `.` (the stylesheet), `./wiring.css`, `./shadow.css`, `./themes/*.css`, `./themes/registry.json`,
-`./contract.json`, `./theme-check`, `./fonts.css`, `./contrast`, `./canvasColor`
-and `./perceptual`.
+`./contract.json`, `./theme-check`, `./fonts.css`, `./contrast`, `./canvasColor`,
+`./perceptual` and `./accent`.
 
 ## Components
 

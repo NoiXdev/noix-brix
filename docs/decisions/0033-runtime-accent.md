@@ -1,0 +1,106 @@
+# 0033 — An accent from one colour, derived at run time by the tokens package
+
+Builds on [0021](0021-exported-theme-check.md) (the contract and the theme check are exported)
+and [0032](0032-shadow-root-wrapper.md) (inside a shadow root, an inner wrapper carries the theme).
+
+## Context
+
+A theme binds its primary family, its ring, its brand rungs and its accent base and tint in its
+own stylesheet, and an accent set rebinds them under `data-brix-accent`. Both are written ahead of
+time. An application that lets a person pick a colour (a tenant's own colour, a colour a user
+chooses for a section) has no stylesheet for it, and writing the twelve tokens by hand from one
+colour repeats invariant 2's trap: a token that points at another token is resolved where it is
+declared, so every derived token has to be restated beside the colour. It also has to know which
+of them carry text or mark focus, and against which grounds the contract measures them.
+
+## Decision
+
+- **The tokens package derives it**, in one framework-free module exported as
+  `@noix-dev/brix-tokens/accent`. The contract, the colour maths (`./contrast`, `./perceptual`) and
+  the readings the theme check takes all live there, so the report an accent returns is the figure
+  `theme:check` would compute for the same values. Core would have had to import the tokens package
+  for the maths, and a component package would have tied the derivation to one framework.
+- **Four calls.** `accentRoles(colour, { mode, background, card, popover, roles? })` is pure and
+  returns the twelve roles and a report for one mode. `accentCss(colour, { selector, grounds })` is
+  pure and returns a stylesheet of two rules: the light set under the selector, the dark set under
+  both dark preludes. `applyAccent(element, colour, { grounds? })` and `clearAccent(element)` write
+  and remove it. `accentGrounds(theme)` gives the three shipped themes' grounds for both modes.
+- **The twelve derived roles:** `--primary`, `--primary-foreground`, `--primary-on-wash`, `--ring`,
+  `--sidebar-primary`, `--sidebar-primary-foreground`, `--accent-base`, `--accent-tint`, `--brand`,
+  `--brand-light`, `--brand-dark` and `--brand-deep`. Each rule restates all twelve.
+- **`--primary` is the colour, never moved, and a failing colour is returned and reported**, never
+  thrown and never adjusted (the owner's decision). `--primary-on-wash` and `--ring` are the colour
+  moved in OKLCH lightness only, hue kept, until they read 4.5:1 on a 10% wash and 3:1 against the
+  page and a card; chroma is given up only where the gamut needs it. `--primary-foreground` is
+  black or white, whichever reads higher. The report lists each role's readings and every
+  `pairs` and `indicators` entry whose roles resolve to a derived role, with its ratio, its floor,
+  whether it is enforced and whether it passes; `ok` counts the enforced entries only. The function
+  takes **one** colour for both modes, so a dark colour will fail the plain `--primary` entries in
+  dark: the caller decides, for example by passing a lighter colour for dark on an element of its
+  own.
+- **A stylesheet, not inline properties.** An inline style cannot say "in dark mode": the dark set
+  needs the two preludes `.dark <selector>` and `<selector>.dark`, which only a rule can carry. So
+  `applyAccent` gives the element a generated attribute, `data-brix-accent-runtime`, whose value is
+  random per copy of the module and counts per element, and adopts one constructed stylesheet on
+  the element's root node (its document, or the shadow root it is in; a `<style>` where
+  constructed sheets are missing). The rules name the attribute three times, (0,3,0) in light and
+  (0,4,0) in dark, above the theme's rules and a named accent set's on the same element. A
+  selector list is refused by `accentCss`, because the dark preludes would apply to only one part
+  of it.
+- **The grounds come from the theme.** For a shipped theme `applyAccent` reads the nearest
+  `data-brix-theme` and takes `accentGrounds(theme)`; `tests/accentGrounds.test.ts` holds each value
+  to its theme file. A theme of the consumer's own passes `grounds`, and a theme that is neither
+  shipped nor given throws, naming it, before anything is written.
+- **Inside a shadow root** the sheet is adopted by that root, and its dark rules see only what is
+  inside it, as the theme's own rules do: the mode class sits on the wrapper of ADR 0032.
+- **Without a document** `applyAccent` returns `undefined` and `clearAccent` does nothing.
+
+### What is not derived, and why
+
+- **The info roles**, when a theme binds them: a bound info is the theme's own hue on purpose
+  (ADR 0031). An unbound info reads as its primary fallback and so follows the accent, and the
+  report measures its entries through that fallback.
+- **`--chart-*`**: the categorical series is held apart from itself in ΔEok and under three
+  simulated dichromacies (ADR 0015). One colour cannot be dropped into that set without measuring
+  the whole set again.
+- **`--progress-high`**: one of three steps of a scale whose other two are not the primary.
+- **`--code-selection`**: a band on the code surface, which does not follow the mode, held to its
+  own recorded figures.
+- **`--brand-alt`, `--brand-alt-light`, `--brand-alt-dark`**: a second hue, which one colour does
+  not give.
+- **`--brand-ink`**: a grey, the ink rung, not a shade of the brand.
+- **`--sidebar-ring`**: no component names it (the navigation row takes `--ring`, for the reason
+  `nav/navClasses.ts` records), so deriving it would change nothing that is drawn.
+
+Several of these are bound to a copy of a brand rung in a shipped theme's file, as a value and not
+as a `var()`, so they keep the theme's hue under an accent: `--sidebar-ring` in graphite (light,
+its `--brand-light`) and noix (both modes, its `--brand`); `--progress-high` in noix and
+kingfisher (`--brand-dark` and `--brand` in light, `--brand-light` in dark); `--chart-1` and
+`--chart-2` in noix; and `--code-selection` in all three, a rung at 40% alpha.
+
+## Consequence
+
+- A theme whose `--sidebar-primary` is not its primary changes there under an accent: kingfisher's
+  is a near-black grey in light and a blue in dark, and becomes the colour in both.
+- A runtime accent wins over a named accent set on the same element; the two are not meant to be
+  combined, and an element carrying both draws the runtime one.
+- The sheet stays on its root until `clearAccent` is called, and an element moved to another root
+  keeps its sheet in the old one until it is applied again.
+- The tokens package's functions are not in the generated functions reference (it reads core, vue
+  and react), so the user docs describe the accent by hand.
+- The tarball proof opens the door in section 6: the tokens-only page imports `accentRoles` and
+  `accentCss`, the bundle carries a sentence only the module writes, and the Node run derives
+  twelve roles in both modes over graphite's grounds and a two-rule stylesheet.
+- The Vue playground's token page tries it on a preview box of its own, with the report for the
+  current mode. The React reference has no token page and gets nothing.
+- Not checked in a browser when this was written: the adopted sheet and its specificity in
+  Chromium, Safari and Firefox; a consumer's own theme (`docs/residuals.md`).
+
+## If this turns out wrong
+
+If the owner wants a failing colour adjusted rather than reported, `--primary` can be moved the way
+`--primary-on-wash` is and the report keeps saying what moved; the twelve tokens and the
+stylesheet stay. If one colour for both modes is too little, a second, optional colour for dark is
+additive to all four calls. If a role excluded above turns out to need following the accent, it is
+one more token in each rule and one more line in this record. If constructed stylesheets prove
+unreliable somewhere, the `<style>` path is already there and can become the only one.

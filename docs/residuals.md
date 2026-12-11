@@ -5179,3 +5179,40 @@ equal), and `docs/decisions/0015-series-roles-for-categorical-charts.md:57`. Nei
 the theme files are frozen and the copy must stay identical, and an ADR is not rewritten to
 match what the code later became. What each says about the aliases is still true; only the file
 it names no longer holds them.
+
+## Runtime accent
+
+ADR 0033 records the decision; these are what it leaves open.
+
+**What is known, without a browser.** The tokens suites (`accent.test.ts`, `accent-entries.test.ts`,
+`accent-css.test.ts`, `accent-dom.test.ts`, `accentGrounds.test.ts`) hold the derivation, the
+report, the stylesheet's two rules and both dark preludes, the grounds against the theme files,
+and, in jsdom, the `<style>` path and the specificity over a theme and a named accent set as
+jsdom's cascade resolves them. The constructed-sheet path is exercised against a stand-in for
+`adoptedStyleSheets`, because jsdom has none. `pnpm proof` (section 6) imports the subpath from the
+tarball, finds the module in the bundle, and derives twelve roles in both modes and a two-rule
+stylesheet over graphite's grounds in Node.
+
+**One colour for both modes fails in dark.** `#3d6b8e`, the playground's default, passes everything
+in light over all three themes and fails 13 enforced entries in graphite dark and 7 in kingfisher
+and noix dark: the plain `--primary` entries, which the colour is never moved for. That is the
+owner's ruling (a failing colour is returned and reported); a second colour for dark is not in
+this slice.
+
+**Roles that keep the theme's hue although a theme binds them to a copy of a brand rung**, as a
+value rather than a `var()`, so they do not follow an accent: `--sidebar-ring` (graphite light,
+noix both modes; no component names it), `--progress-high` (noix and kingfisher), `--chart-1` and
+`--chart-2` (noix), and `--code-selection` (all three, a rung at 40% alpha).
+
+**The React reference playground has no token page**, so the tryout is in the Vue playground only.
+
+**Not checked yet** (no real browser has looked at this slice when this was written):
+
+- the adopted stylesheet in a real browser: that it is adopted, that its rules beat the theme's and
+  a named accent set's on the same element, and that `clearAccent` takes it off;
+- the components under it: a button, an info badge, a link, a focus ring, the navigation's
+  active row;
+- Safari and Firefox at all;
+- a shadow root in a browser, and the `<style>` fallback in a browser;
+- the React playground (nothing to check: no page);
+- a consumer's own theme with its own `grounds`.

@@ -41,6 +41,7 @@ The repository's own files are the long version. These say _why_.
 | [0030](0030-portal-target.md)                       | Every overlay is drawn where one portal target says, or in place                     |
 | [0031](0031-optional-info-roles.md)                 | The info tone has three optional roles that fall back to the primary family          |
 | [0032](0032-shadow-root-wrapper.md)                 | Inside a shadow root, an inner wrapper carries the theme, and no theme has `:host`   |
+| [0033](0033-runtime-accent.md)                      | An accent from one colour is derived at run time by the tokens package, as a sheet   |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

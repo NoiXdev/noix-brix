@@ -235,6 +235,74 @@ hue follows:
 <main data-brix-accent="indigo">…</main>
 ```
 
+### An accent from one colour, at run time
+
+When the colour is only known at run time (one a person picks, say),
+`@noix-dev/brix-tokens/accent` derives the accent from it. Three calls:
+
+```ts
+import {
+  accentCss,
+  accentGrounds,
+  accentRoles,
+  applyAccent,
+  clearAccent,
+} from '@noix-dev/brix-tokens/accent';
+
+// On an element: one stylesheet on its root, both modes, the grounds of its theme.
+const reports = applyAccent(section, '#3d6b8e');
+clearAccent(section); // when the element goes away
+
+// The stylesheet text, for a selector of your own (server-rendered, or a build step).
+const grounds = accentGrounds('graphite')!; // undefined for a theme the package does not ship
+const css = accentCss('#3d6b8e', { selector: '.workshop-section', grounds });
+
+// The roles and the report for one mode, with nothing written anywhere.
+const { roles, report } = accentRoles('#3d6b8e', { mode: 'light', ...grounds.light });
+```
+
+Twelve roles are derived:
+`--primary`, `--primary-foreground`, `--primary-on-wash`, `--ring`,
+`--sidebar-primary`, `--sidebar-primary-foreground`, `--accent-base`,
+`--accent-tint`, `--brand`, `--brand-light`, `--brand-dark` and `--brand-deep`.
+
+**The colour itself is never changed.** It is `--primary` in both modes.
+`--primary-on-wash` and `--ring` are the colour made lighter or darker, hue
+kept, until the ink reads 4.5:1 on a 10% wash of the colour and the ring 3:1
+against the page and a card. A colour that still fails somewhere is applied as
+given and nothing throws. The report says where: each derived role's readings,
+and every contract entry that reads a derived role, with its ratio, its floor,
+whether the entry is enforced and whether it passes. `report.ok` is false when a
+reading or an enforced entry fails. `applyAccent` returns a report for each mode.
+
+**One colour serves both modes.** A dark colour will fail the plain `--primary`
+entries in dark mode. That is the caller's decision: pass a lighter colour for
+dark, for example on an element of its own, or accept the report.
+
+These keep the theme's hue: the info roles when the theme binds them (an
+unbound info follows the accent through its fallback), `--chart-*`,
+`--progress-high`, `--code-selection`, `--brand-alt`, `--brand-alt-light`,
+`--brand-alt-dark`, `--brand-ink` and `--sidebar-ring`. A theme whose
+`--sidebar-primary` is not its primary changes there: kingfisher's is a grey in
+light and a blue in dark, and becomes the colour.
+
+- **A named accent set on the same element loses.** The runtime accent's rules
+  are more specific. The two are not meant to be combined.
+- **A theme of your own needs `grounds`.** `applyAccent` reads the nearest
+  `data-brix-theme` and knows the grounds of the three shipped themes. For any
+  other theme pass `{ grounds: { light, dark } }`, each with `background`,
+  `card` and `popover` (and in `roles` any other role a contract entry reads);
+  without them it throws and writes nothing.
+- **Inside a shadow root** the stylesheet is adopted by that root, and its dark
+  rules see only what is inside it: put the `dark` class on the wrapper (next section).
+- **`accentCss` takes one selector**, not a list; a list throws.
+- **On a server nothing happens**: `applyAccent` returns `undefined` and
+  `clearAccent` does nothing. `accentRoles` and `accentCss` are pure and work
+  anywhere.
+
+ADR 0033 has the reasons. The functions are not in the generated functions
+reference, which covers core and the component packages.
+
 Density is a user preference and never part of a theme. Table density uses
 `data-brix-table-density` and page density uses `data-brix-page-density`; both are set on the
 root element, and the value `normal` sets no attribute at all.
