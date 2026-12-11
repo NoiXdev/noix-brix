@@ -100,7 +100,9 @@ describe('accentRoles', () => {
         const foreground = report.roles.find((role) => role.token === '--primary-foreground')!;
         expect(foreground.readings[0]!.ratio).toBeCloseTo(contrastRatio('#ffffff', '#0d4f4f'), 6);
         expect(report.mode).toBe('light');
-        expect(report.entries).toEqual([]);
+        // The contract entries are their own suite (accent-entries.test.ts); this colour clears
+        // every one of them that three white grounds can measure.
+        expect(report.entries.length).toBeGreaterThan(0);
         expect(report.ok).toBe(true);
     });
 
@@ -140,7 +142,8 @@ describe('accentRoles', () => {
                         expect(reading.passes).toBe(true);
                     }
                 }
-                expect(report.ok).toBe(true);
+                // `ok` also covers the contract entries, which the primary itself may fail: a white
+                // primary on a white page is reported, not moved.
             });
         }
     }
@@ -332,7 +335,14 @@ describe('accentRoles over a sweep of colours', () => {
                     expect(() => parseColor(value)).not.toThrow();
                 }
                 expectFloors(roles, grounds);
-                expect(report.ok, colour).toBe(true);
+                for (const role of report.roles) {
+                    for (const reading of role.readings) {
+                        expect(
+                            reading.passes,
+                            `${colour} ${role.token} on ${reading.against}`,
+                        ).toBe(true);
+                    }
+                }
             }
         });
     }

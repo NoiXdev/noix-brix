@@ -1,0 +1,143 @@
+/**
+ * The shipped themes' grounds for an accent: the three surfaces an accent's own roles are searched
+ * against, and every other role a contract entry naming a derived role reads, in each mode. The
+ * values are typed in, so an accent can be measured with no stylesheet in reach;
+ * `tests/accentGrounds.test.ts` holds each of them to its theme file under that mode's selector.
+ *
+ * An optional role a theme leaves unbound (the info roles, in all three) is not listed: under an
+ * accent it reads as its fallback, which is a derived role. The three surfaces are given once, as
+ * `background`, `card` and `popover`, and not repeated in `roles`. No value here is translucent;
+ * kingfisher's translucent dark edges are named by no entry that names a derived role.
+ */
+
+import type { AccentGrounds } from './accent';
+
+const GROUNDS: Record<string, { light: AccentGrounds; dark: AccentGrounds }> = {
+    kingfisher: {
+        light: {
+            background: 'oklch(1 0 0)',
+            card: 'oklch(1 0 0)',
+            popover: 'oklch(1 0 0)',
+            roles: {
+                '--accent': 'oklch(0.97 0 0)',
+                '--brand-alt': '#e8732a',
+                '--brand-alt-light': '#fb923c',
+                '--destructive': '#e30117',
+                '--foreground': 'oklch(0.145 0 0)',
+                '--muted': 'oklch(0.97 0 0)',
+                '--sidebar': 'oklch(0.985 0 0)',
+                '--sidebar-accent': 'oklch(0.97 0 0)',
+                '--success': '#047857',
+                '--warning': '#b45309',
+            },
+        },
+        dark: {
+            background: 'oklch(0.145 0 0)',
+            card: 'oklch(0.205 0 0)',
+            popover: 'oklch(0.205 0 0)',
+            roles: {
+                '--accent': 'oklch(0.269 0 0)',
+                '--brand-alt': '#e8732a',
+                '--brand-alt-light': '#fb923c',
+                '--destructive': '#ff6568',
+                '--foreground': 'oklch(0.985 0 0)',
+                '--muted': 'oklch(0.269 0 0)',
+                '--sidebar': 'oklch(0.205 0 0)',
+                '--sidebar-accent': 'oklch(0.269 0 0)',
+                '--success': '#34d399',
+                '--warning': '#f0b429',
+            },
+        },
+    },
+    graphite: {
+        light: {
+            background: '#ffffff',
+            card: '#ffffff',
+            popover: '#ffffff',
+            roles: {
+                '--accent': '#eef0f2',
+                '--brand-alt': '#3d6b8e',
+                '--brand-alt-light': '#8fb6d1',
+                '--destructive': '#b42318',
+                '--foreground': '#16181a',
+                '--muted': '#f4f5f6',
+                '--sidebar': '#f7f8f9',
+                '--sidebar-accent': '#eceef0',
+                '--success': '#047857',
+                '--warning': '#b45309',
+            },
+        },
+        dark: {
+            background: '#141618',
+            card: '#1b1e21',
+            popover: '#1b1e21',
+            roles: {
+                '--accent': '#2b3035',
+                '--brand-alt': '#3d6b8e',
+                '--brand-alt-light': '#8fb6d1',
+                '--destructive': '#f27163',
+                '--foreground': '#e9ecee',
+                '--muted': '#262a2e',
+                '--sidebar': '#1b1e21',
+                '--sidebar-accent': '#262a2e',
+                '--success': '#34d399',
+                '--warning': '#f0b429',
+            },
+        },
+    },
+    noix: {
+        light: {
+            background: '#ffffff',
+            card: '#ffffff',
+            popover: '#ffffff',
+            roles: {
+                '--accent': '#e7f3f5',
+                '--brand-alt': '#5a4fcf',
+                '--brand-alt-light': '#a6a0f0',
+                '--destructive': '#c22d1f',
+                '--foreground': '#0f1c20',
+                '--muted': '#f1f6f7',
+                '--sidebar': '#f6fafb',
+                '--sidebar-accent': '#e7f3f5',
+                '--success': '#047857',
+                '--warning': '#b45309',
+            },
+        },
+        dark: {
+            background: '#0b1316',
+            card: '#121d21',
+            popover: '#121d21',
+            roles: {
+                '--accent': '#1f3137',
+                '--brand-alt': '#5a4fcf',
+                '--brand-alt-light': '#a6a0f0',
+                '--destructive': '#f08679',
+                '--foreground': '#e6eef0',
+                '--muted': '#1b2a2f',
+                '--sidebar': '#121d21',
+                '--sidebar-accent': '#1b2a2f',
+                '--success': '#34d399',
+                '--warning': '#f0b429',
+            },
+        },
+    },
+};
+
+/**
+ * The grounds of a shipped theme, in both modes, or `undefined` for a theme this package does
+ * not ship. A theme of one's own passes its grounds to `accentRoles` itself.
+ */
+export function accentGrounds(
+    theme: string,
+): { light: AccentGrounds; dark: AccentGrounds } | undefined {
+    if (!Object.hasOwn(GROUNDS, theme)) {
+        return undefined;
+    }
+    // A copy, so that a caller who edits what it was given cannot change the next caller's.
+    const { light, dark } = GROUNDS[theme]!;
+    return { light: copy(light), dark: copy(dark) };
+}
+
+function copy(grounds: AccentGrounds): AccentGrounds {
+    return { ...grounds, roles: { ...grounds.roles } };
+}

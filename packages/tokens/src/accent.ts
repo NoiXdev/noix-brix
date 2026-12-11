@@ -14,7 +14,19 @@
  */
 
 import { contrastRatio, formatHex, parseColor, wash } from './contrast';
+import contractJson from './contract.json';
 import { oklabOf } from './perceptual';
+import {
+    contractIndicators,
+    contractPairs,
+    describeIndicatorInk,
+    describePairGround,
+    effective,
+    indicatorRatio,
+    indicatorTokens,
+    pairRatio,
+    pairTokens,
+} from './readings';
 
 export type AccentMode = 'light' | 'dark';
 
@@ -175,8 +187,118 @@ export function accentRoles(
         put(token, rung.hex, rung.reduced);
     }
 
-    const ok = reports.every((role) => role.readings.every((each) => each.passes));
-    return { roles, report: { mode, roles: reports, entries: [], ok } };
+    const surfaces: Record<string, string> = {
+        '--background': background,
+        '--card': card,
+        '--popover': popover,
+    };
+    const entries = contractEntries(mode, roles, surfaces, options.roles ?? {});
+
+    const ok =
+        reports.every((role) => role.readings.every((each) => each.passes)) &&
+        entries.every((entry) => !entry.enforced || entry.report.passes !== false);
+    return {
+        roles,
+        report: { mode, roles: reports, entries: entries.map((entry) => entry.report), ok },
+    };
+}
+
+/** The optional roles, and the role each reads as where it is not bound. */
+const OPTIONAL_FALLBACKS = new Map(
+    (
+        contractJson as unknown as { optionalRoles: { token: string; fallback: string }[] }
+    ).optionalRoles.map((role) => [role.token, role.fallback]),
+);
+
+/** Thrown by a read of a role neither the derived set nor the grounds give. */
+class NotGiven extends Error {
+    constructor(readonly token: string) {
+        super(`${token} is not given`);
+    }
+}
+
+/**
+ * Every `pairs` and `indicators` entry that names a derived role and is drawn in `mode`, measured
+ * through the theme check's own readings. A role resolves from the derived set, then from the
+ * three surfaces, then from the theme's other roles, and an optional role the theme does not give
+ * reads as its fallback, as `var(--info, var(--primary))` draws. An entry that needs a role none
+ * of them gives is reported unmeasured. A given role the colour maths refuses (a translucent
+ * ground, an unknown function) throws, naming the entry.
+ */
+function contractEntries(
+    mode: AccentMode,
+    derived: Record<string, string>,
+    surfaces: Record<string, string>,
+    others: Record<string, string>,
+): { enforced: boolean; report: AccentEntryReport }[] {
+    const read = (token: string): string => {
+        const value = derived[token] ?? surfaces[token] ?? others[token];
+        if (value !== undefined) {
+            return value;
+        }
+        const fallback = OPTIONAL_FALLBACKS.get(token);
+        if (fallback !== undefined) {
+            return read(fallback);
+        }
+        throw new NotGiven(token);
+    };
+    const namesDerived = (tokens: string[]): boolean =>
+        tokens.some((token) => Object.hasOwn(derived, token));
+    const measure = (label: string, figure: () => number): number | null => {
+        try {
+            return figure();
+        } catch (error) {
+            if (error instanceof NotGiven) {
+                return null;
+            }
+            const reason = error instanceof Error ? error.message : String(error);
+            throw new Error(`the contract entry ${label} cannot be measured: ${reason}`);
+        }
+    };
+    const out: { enforced: boolean; report: AccentEntryReport }[] = [];
+    const push = (
+        kind: AccentEntryReport['kind'],
+        index: number,
+        entry: { min: number; site?: string; enforced?: boolean },
+        ink: string,
+        ground: string,
+        ratio: number | null,
+    ): void => {
+        out.push({
+            enforced: entry.enforced !== false,
+            report: {
+                kind,
+                index,
+                ink,
+                ground,
+                ...(entry.site === undefined ? {} : { site: entry.site }),
+                min: entry.min,
+                ratio,
+                passes: ratio === null ? null : ratio >= entry.min,
+            },
+        });
+    };
+    contractPairs.forEach((source, index) => {
+        const pair = effective(source, mode);
+        if (pair === null || !namesDerived(pairTokens(pair))) {
+            return;
+        }
+        const ground = describePairGround(pair);
+        const ratio = measure(`${pair.text} on ${ground}`, () => pairRatio(pair, read));
+        push('pair', index, pair, pair.text, ground, ratio);
+    });
+    contractIndicators.forEach((source, index) => {
+        const indicator = effective(source, mode);
+        if (indicator === null || !namesDerived(indicatorTokens(indicator))) {
+            return;
+        }
+        const ink = describeIndicatorInk(indicator);
+        const ratio = measure(`${ink} against ${indicator.against}`, () =>
+            indicatorRatio(indicator, read),
+        );
+        push('indicator', index, indicator, ink, indicator.against, ratio);
+    });
+    return out;
 }
 
 function reading(
