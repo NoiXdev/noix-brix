@@ -43,8 +43,9 @@
 #   @noix-dev/brix-tokens/contract.json      the role contract (read by the theme check below)
 #   @noix-dev/brix-tokens/themes/registry.json  the registered themes
 #   @noix-dev/brix-tokens/theme-check        `checkTheme`, run on the packed graphite stylesheet
-#   @noix-dev/brix-tokens/accent             `accentRoles` and `accentCss`, bundled in section 6's
-#                                        page and run there by Node on graphite's grounds
+#   @noix-dev/brix-tokens/accent             `accentRoles`, `accentCss` and `accentGrounds`, bundled
+#                                        in section 6's page and run there by Node on graphite's
+#                                        grounds (`applyAccent` needs a browser: not opened)
 #   @noix-dev/brix-react                     the React barrel: a Badge, a Button, the label provider and its hooks,
 #                                        four families built on `radix-ui` (a Checkbox, a Dialog
 #                                        holding a Select, a menu with one row) and three that
@@ -781,7 +782,7 @@ grep -q 'contrast' "${TOKENS_JS_FILES[@]}" >/dev/null 2>&1 ||
     grep -q '4\.5\|0\.1\|wash' "${TOKENS_JS_FILES[@]}" >/dev/null 2>&1 ||
     fail "the tokens-only bundle does not look like it holds the colour maths"
 # The accent door's witness: a sentence only `accent.ts` writes, in the error `accentRoles` throws
-# for a mode it does not know. The page calls both functions, so the module cannot be shaken out,
+# for a mode it does not know. The page calls all three functions, so the module cannot be shaken out,
 # and nothing else in the tokens package writes the words. Measured by taking the accent import
 # and its three calls out of the page on purpose (a run of sections 1 and 6 alone, from a copy of
 # this script): the build passed and this check failed, naming the door.
@@ -816,8 +817,10 @@ if (!report.ok || report.readings.length === 0) {
 }
 console.log(`theme check: graphite ok, ${report.readings.length} readings, ${contract.roles.length} roles`);
 
-// The accent door, run: graphite's own brand as the colour must read clean in both modes over
-// graphite's grounds, and the stylesheet must hold the two rules with both dark preludes.
+// The accent door, run: for graphite's own brand over graphite's grounds, in both modes, the
+// twelve roles with the colour unmoved as `--primary` and at least one contract entry reported,
+// and a stylesheet holding the two rules with both dark preludes. Whether the report is `ok` is
+// not asserted: one colour for both modes fails entries in dark, by design.
 const grounds = accentGrounds('graphite');
 if (grounds === undefined) {
     throw new Error('the packed accent module has no grounds for graphite');
