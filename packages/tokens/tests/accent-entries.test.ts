@@ -82,13 +82,33 @@ function withAccent(theme: string, roles: Record<AccentMode, Record<string, stri
     );
 }
 
+/** The optional roles and their fallbacks, from the contract. */
+const FALLBACK = Object.fromEntries(
+    contract.optionalRoles.map((role) => [role.token, role.fallback] as const),
+) as Record<string, string | undefined>;
+
+/**
+ * Whether a role reads as one of the derived roles: it is one, or it is an optional role the
+ * grounds leave unbound whose fallback does. `bound` holds the roles the grounds give.
+ */
+function isAccents(token: string, derived: Set<string>, bound: Set<string>): boolean {
+    if (derived.has(token)) return true;
+    if (bound.has(token)) return false;
+    const fallback = FALLBACK[token];
+    return fallback !== undefined && isAccents(fallback, derived, bound);
+}
+
 /**
  * The entries an accent must report in a mode, computed from the contract alone: every entry
- * drawn in the mode that names one of the derived roles. No `modes` override restates a role
+ * drawn in the mode with a role that reads as a derived role (`isAccents`). No `modes` override restates a role
  * today (only shares), so the top-level roles are the roles in every mode; the override keys are
  * read as well, so that one which did restate a role would still be counted.
  */
-function expectedEntries(mode: AccentMode, derived: Set<string>): string[] {
+function expectedEntries(
+    mode: AccentMode,
+    derived: Set<string>,
+    bound: Set<string> = new Set(),
+): string[] {
     const expected: string[] = [];
     for (const [kind, entries, keys] of [
         ['pair', contract.pairs as Entry[], ['text', 'on', 'over']],
@@ -102,7 +122,7 @@ function expectedEntries(mode: AccentMode, derived: Set<string>): string[] {
                 unknown
             >;
             const names = keys.map((key) => drawn[key]).filter((v) => typeof v === 'string');
-            if (names.some((name) => derived.has(name as string)))
+            if (names.some((name) => isAccents(name as string, derived, bound)))
                 expected.push(`${kind} ${index}`);
         });
     }
@@ -148,7 +168,11 @@ describe('accentRoles: the contract entries', () => {
                 });
                 const derived = new Set(Object.keys(roles));
                 expect(report.entries.map((entry) => `${entry.kind} ${entry.index}`)).toEqual(
-                    expectedEntries(mode, derived),
+                    expectedEntries(
+                        mode,
+                        derived,
+                        new Set(Object.keys(accentGrounds(theme)![mode].roles ?? {})),
+                    ),
                 );
             }
         }
@@ -162,6 +186,46 @@ describe('accentRoles: the contract entries', () => {
         expect(expectedEntries('light', derived)).not.toContain('indicator 13');
         expect(expectedEntries('dark', derived)).toContain('indicator 13');
         expect(expectedEntries('dark', derived)).not.toContain('indicator 12');
+    });
+
+    it('reports an entry on an unbound info role, and not once the grounds bind it', () => {
+        const grounds = accentGrounds('graphite')!.light;
+        const unbound = accentRoles('#5b3fd1', { mode: 'light', ...grounds });
+        const infoOnly = (contract.pairs as Entry[])
+            .map((entry, index) => ({ entry, index }))
+            .filter(
+                ({ entry }) =>
+                    [entry.text, entry.on, entry.over].every(
+                        (token) => token === undefined || !unbound.roles[token],
+                    ) &&
+                    [entry.text, entry.on, entry.over].some((token) => token?.startsWith('--info')),
+            )
+            .map(({ index }) => `pair ${index}`);
+        expect(infoOnly.length).toBeGreaterThan(0);
+        const reported = unbound.report.entries.map((entry) => `${entry.kind} ${entry.index}`);
+        for (const key of infoOnly) expect(reported).toContain(key);
+        // Through the fallback the info roles read as the derived primary family.
+        const first = unbound.report.entries.find(
+            (entry) => `${entry.kind} ${entry.index}` === infoOnly[0],
+        )!;
+        expect(first.ratio).not.toBeNull();
+
+        const roles = {
+            ...grounds.roles,
+            '--info': '#2563eb',
+            '--info-foreground': '#ffffff',
+            '--info-on-wash': '#1d4ed8',
+        };
+        const bound = accentRoles('#5b3fd1', { mode: 'light', ...grounds, roles });
+        const boundReported = bound.report.entries.map((entry) => `${entry.kind} ${entry.index}`);
+        for (const key of infoOnly) expect(boundReported).not.toContain(key);
+        expect(boundReported).toEqual(
+            expectedEntries(
+                'light',
+                new Set(Object.keys(bound.roles)),
+                new Set(Object.keys(roles)),
+            ),
+        );
     });
 
     it('says which entries the contract enforces', () => {

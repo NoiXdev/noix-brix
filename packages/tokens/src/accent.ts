@@ -20,6 +20,7 @@ import { contrastRatio, formatHex, parseColor, wash } from './contrast';
 import contractJson from './contract.json';
 import { oklabOf } from './perceptual';
 import { accentGrounds } from './accentGrounds';
+import { splitTopLevel } from './css';
 import {
     contractIndicators,
     contractPairs,
@@ -228,13 +229,27 @@ export interface AccentThemeGrounds {
  * the dark set under both dark preludes (`.dark <selector>` and `<selector>.dark`). Each rule
  * restates all twelve derived roles, because a `var()` inside a custom property is resolved
  * where it is declared and a role left out would keep a value derived from another colour.
- * Throws as `accentRoles` does.
+ * `selector` is one compound or complex selector, not a list; a top-level comma, a `{` or a `}`
+ * throws and names it. Throws as `accentRoles` does.
  */
 export function accentCss(
     colour: string,
     options: { selector: string; grounds: AccentThemeGrounds },
 ): string {
     const { selector, grounds } = options;
+    // The selector is written into the text twice and once with a class after it: a list would
+    // give its later parts the dark values in light, and a brace would write rules of its own.
+    if (
+        typeof selector !== 'string' ||
+        selector.trim() === '' ||
+        /[{}]/.test(selector) ||
+        splitTopLevel(selector).length !== 1
+    ) {
+        throw new Error(
+            `accentCss: "${String(selector)}" is not one selector: give one compound or complex ` +
+                'selector, not a list, and no braces',
+        );
+    }
     const light = accentRoles(colour, { mode: 'light', ...grounds.light }).roles;
     const dark = accentRoles(colour, { mode: 'dark', ...grounds.dark }).roles;
     return (
@@ -249,8 +264,15 @@ function declarations(roles: Record<string, string>): string {
         .join('');
 }
 
-/** The attribute `applyAccent` writes; its value is a counter, one per element. */
+/** The attribute `applyAccent` writes; its value is this module copy's own part and a counter. */
 const ATTRIBUTE = 'data-brix-accent-runtime';
+
+/**
+ * A random part of every value this copy of the module writes. Two copies of the module on one
+ * page (two versions resolved side by side), or markup that already carries the attribute, each
+ * count from 1: with the counter alone, one copy's rules would match the other copy's element.
+ */
+const INSTANCE = Math.random().toString(36).slice(2, 10).padEnd(8, '0');
 
 /** Where an element's accent sheet is: adopted on a root, or a `<style>` in it. */
 interface Applied {
@@ -259,30 +281,39 @@ interface Applied {
 }
 
 const applied = new WeakMap<Element, Applied>();
-const counters = new WeakMap<Element, number>();
+const counters = new WeakMap<Element, string>();
 let lastCounter = 0;
 
 /**
  * Derive an accent from `colour` and apply it to `element`, in both modes, as one stylesheet on
- * the element's root node (the document, or the shadow root it is in). The grounds are the
- * shipped theme's named by the nearest `data-brix-theme` at or above the element (across shadow
- * boundaries), unless `grounds` is given; a theme this package does not ship, or none, throws
- * and names it, and nothing is written.
+ * the element's root node: its document, or the shadow root it is in. The grounds are the shipped
+ * theme's named by the nearest `data-brix-theme` at or above the element, unless `grounds` is
+ * given; a theme this package does not ship, or none, throws and names it, and nothing is
+ * written. The lookup crosses a shadow root to its host, but only to pick the grounds.
  *
- * The element gets `data-brix-accent-runtime="<n>"`, a counter kept for that element, and the
- * rules name that attribute three times: the light rule's specificity is (0,3,0) and the dark
- * rules' (0,4,0), above the theme's own rules and a named accent set's on the same element.
- * Applying again replaces the element's sheet; the page's own adopted sheets are kept. Where
- * constructed stylesheets cannot be adopted, one `<style>` is appended instead (to the document's
- * head, or to the shadow root itself). Returns both modes' reports, or `undefined` without a
- * document.
+ * The element gets `data-brix-accent-runtime="<instance>-<n>"`, kept for that element, where
+ * `<instance>` is random per copy of this module, and the rules name that attribute three times:
+ * the light rule's specificity is (0,3,0) and the dark rules' (0,4,0), above the theme's own
+ * rules and a named accent set's on the same element. Applying again replaces the element's
+ * sheet; the page's own adopted sheets are kept. Where constructed stylesheets cannot be adopted,
+ * one `<style>` is appended instead (to the document's head, or to the shadow root itself).
+ *
+ * In a shadow root the dark rules see only what is inside that root, exactly as the theme's own
+ * rules do: a `.dark` on the page outside it does not reach them, so put the mode class inside the
+ * root, on the element or above it (the wrapper ADR 0032 describes).
+ *
+ * Call `clearAccent` when the element goes away: its sheet stays on the root until then. An
+ * element moved to another root keeps its sheet in the old one until it is applied again.
+ *
+ * Returns both modes' reports, or `undefined` without a document.
  */
 export function applyAccent(
     element: Element,
     colour: string,
     options: { grounds?: AccentThemeGrounds } = {},
 ): { light: AccentReport; dark: AccentReport } | undefined {
-    if (typeof document === 'undefined') {
+    const owner = documentOf(element);
+    if (owner === undefined) {
         return undefined;
     }
     let grounds = options.grounds;
@@ -305,16 +336,16 @@ export function applyAccent(
     const light = accentRoles(colour, { mode: 'light', ...grounds.light }).report;
     const dark = accentRoles(colour, { mode: 'dark', ...grounds.dark }).report;
 
-    const counter = counters.get(element) ?? ++lastCounter;
-    counters.set(element, counter);
-    const attribute = `[${ATTRIBUTE}='${counter}']`;
+    const value = counters.get(element) ?? `${INSTANCE}-${++lastCounter}`;
+    counters.set(element, value);
+    const attribute = `[${ATTRIBUTE}='${value}']`;
     const css = accentCss(colour, { selector: attribute.repeat(3), grounds });
 
     // Everything that can throw has run: from here on the element is written.
     remove(element);
-    const root = rootOf(element);
-    applied.set(element, { root, sheet: attach(root, css) });
-    element.setAttribute(ATTRIBUTE, String(counter));
+    const root = rootOf(element, owner);
+    applied.set(element, { root, sheet: attach(root, owner, css) });
+    element.setAttribute(ATTRIBUTE, value);
     return { light, dark };
 }
 
@@ -323,11 +354,20 @@ export function applyAccent(
  * element that has none, and without a document.
  */
 export function clearAccent(element: Element): void {
-    if (typeof document === 'undefined') {
+    if (documentOf(element) === undefined) {
         return;
     }
     remove(element);
     element.removeAttribute(ATTRIBUTE);
+}
+
+/** The element's own document, or the global one, or none. */
+function documentOf(element: Element): Document | undefined {
+    const owner = (element as Partial<Element> | null)?.ownerDocument;
+    if (owner) {
+        return owner;
+    }
+    return typeof document === 'undefined' ? undefined : document;
 }
 
 function remove(element: Element): void {
@@ -344,31 +384,38 @@ function remove(element: Element): void {
     }
 }
 
-function attach(root: Document | ShadowRoot, css: string): CSSStyleSheet | HTMLStyleElement {
-    if (adopts(root)) {
-        const sheet = new CSSStyleSheet();
+function attach(
+    root: Document | ShadowRoot,
+    owner: Document,
+    css: string,
+): CSSStyleSheet | HTMLStyleElement {
+    // A constructed sheet is adopted only by its own document, so it is built with that
+    // document's window's constructor.
+    const Sheet = owner.defaultView?.CSSStyleSheet;
+    if (
+        typeof Sheet === 'function' &&
+        typeof Sheet.prototype.replaceSync === 'function' &&
+        Array.isArray((root as { adoptedStyleSheets?: unknown }).adoptedStyleSheets)
+    ) {
+        const sheet = new Sheet();
         sheet.replaceSync(css);
         root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
         return sheet;
     }
-    const style = document.createElement('style');
+    const style = owner.createElement('style');
     style.textContent = css;
-    (root instanceof ShadowRoot ? root : (root.head ?? root.documentElement)).append(style);
+    (isShadowRoot(root) ? root : (root.head ?? root.documentElement)).append(style);
     return style;
 }
 
-/** Whether `root` takes constructed stylesheets. */
-function adopts(root: Document | ShadowRoot): boolean {
-    return (
-        typeof CSSStyleSheet === 'function' &&
-        typeof CSSStyleSheet.prototype.replaceSync === 'function' &&
-        Array.isArray((root as { adoptedStyleSheets?: unknown }).adoptedStyleSheets)
-    );
+/** A shadow root, told by its node type and its host, so no global constructor is named. */
+function isShadowRoot(node: Node): node is ShadowRoot {
+    return node.nodeType === 11 && 'host' in node;
 }
 
-function rootOf(element: Element): Document | ShadowRoot {
+function rootOf(element: Element, owner: Document): Document | ShadowRoot {
     const root = element.getRootNode();
-    return typeof ShadowRoot !== 'undefined' && root instanceof ShadowRoot ? root : document;
+    return isShadowRoot(root) ? root : owner;
 }
 
 /** The nearest `data-brix-theme` at or above the element, crossing into a shadow root's host. */
@@ -380,7 +427,7 @@ function themeOf(element: Element): string | null {
             return found.getAttribute('data-brix-theme');
         }
         const root = node.getRootNode();
-        node = typeof ShadowRoot !== 'undefined' && root instanceof ShadowRoot ? root.host : null;
+        node = isShadowRoot(root) ? root.host : null;
     }
     return null;
 }
@@ -400,7 +447,8 @@ class NotGiven extends Error {
 }
 
 /**
- * Every `pairs` and `indicators` entry that names a derived role and is drawn in `mode`, measured
+ * Every `pairs` and `indicators` entry drawn in `mode` with a role that resolves to a derived
+ * role (named, or an optional role the grounds leave unbound, through its fallback), measured
  * through the theme check's own readings. A role resolves from the derived set, then from the
  * three surfaces, then from the theme's other roles, and an optional role the theme does not give
  * reads as its fallback, as `var(--info, var(--primary))` draws. An entry that needs a role none
@@ -424,8 +472,19 @@ function contractEntries(
         }
         throw new NotGiven(token);
     };
-    const namesDerived = (tokens: string[]): boolean =>
-        tokens.some((token) => Object.hasOwn(derived, token));
+    // An entry is the accent's when one of its roles RESOLVES to a derived role: named outright,
+    // or an optional role the grounds do not bind, read through its fallback.
+    const resolvesToDerived = (token: string): boolean => {
+        if (Object.hasOwn(derived, token)) {
+            return true;
+        }
+        if (Object.hasOwn(surfaces, token) || Object.hasOwn(others, token)) {
+            return false;
+        }
+        const fallback = OPTIONAL_FALLBACKS.get(token);
+        return fallback !== undefined && resolvesToDerived(fallback);
+    };
+    const namesDerived = (tokens: string[]): boolean => tokens.some(resolvesToDerived);
     const measure = (label: string, figure: () => number): number | null => {
         try {
             return figure();

@@ -70,6 +70,21 @@ describe('accentCss', () => {
         expect(() => accentCss('not a colour', { selector: SELECTOR, grounds })).toThrow();
     });
 
+    it('refuses a selector list and braces, naming the selector', () => {
+        for (const selector of ['[data-a], [data-b]', '[data-a] { color: red }', 'a}b', '', ' ']) {
+            expect(() => accentCss('#5b3fd1', { selector, grounds }), selector).toThrow(
+                /not one selector/,
+            );
+        }
+        expect(() => accentCss('#5b3fd1', { selector: '[data-a], [data-b]', grounds })).toThrow(
+            '[data-a], [data-b]',
+        );
+        // A comma inside brackets or a function is not a list.
+        expect(() =>
+            accentCss('#5b3fd1', { selector: ":is([data-a], [data-b]) [data-x='a,b']", grounds }),
+        ).not.toThrow();
+    });
+
     it('is exported as a door of the package', () => {
         expect((pkg.exports as Record<string, string>)['./accent']).toBe('./src/accent.ts');
     });
@@ -191,4 +206,28 @@ describe('accentCss in the cascade', () => {
             }
         });
     }
+
+    it('wins on the element under an ancestor that carries a named set, and not below it', () => {
+        const colour = '#5b3fd1';
+        const css = `${accentCss(colour, { selector: SELECTOR, grounds })}\n${kingfisher}`;
+        const light = accentRoles(colour, { mode: 'light', ...grounds.light }).roles;
+        const page: Node = { attributes: { 'data-brix-theme': 'kingfisher' }, classes: [] };
+        const section: Node = { attributes: { 'data-brix-accent': 'teal' }, classes: [] };
+        // The named set on an ancestor reaches the element only by inheritance, which the
+        // element's own declaration beats; here the element declares the generated value.
+        const element: Node = { attributes: { 'data-x': '' }, classes: [] };
+        expect(cascade(css, element, [section, page], '--primary')).toBe(light['--primary']);
+        expect(cascade(css, section, [page], '--primary')).toBe('#0d4f4f');
+        // A named set on a descendant is that descendant's own, and wins there.
+        const host: Node = {
+            attributes: { 'data-brix-theme': 'kingfisher', 'data-x': '' },
+            classes: [],
+        };
+        const inner: Node = { attributes: { 'data-brix-accent': 'amber' }, classes: [] };
+        expect(cascade(css, host, [], '--primary')).toBe(light['--primary']);
+        const amber = cascade(css, inner, [host], '--primary');
+        expect(amber).toBeDefined();
+        expect(amber).not.toBe(light['--primary']);
+        expect(amber).toBe(cascade(kingfisher, inner, [host], '--primary'));
+    });
 });

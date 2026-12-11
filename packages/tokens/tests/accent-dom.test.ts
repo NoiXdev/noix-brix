@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { accentRoles, applyAccent, clearAccent } from '../src/accent';
 import { accentGrounds } from '../src/accentGrounds';
 
@@ -69,7 +69,7 @@ describe('applyAccent with a <style> (no constructed stylesheets)', () => {
     it('sets the attribute, writes no style attribute, and the cascade draws the accent', () => {
         const element = themed();
         const reports = applyAccent(element, '#5b3fd1');
-        expect(element.getAttribute(ATTRIBUTE)).toMatch(/^\d+$/);
+        expect(element.getAttribute(ATTRIBUTE)).toMatch(/^[a-z0-9]{8}-\d+$/);
         expect(element.hasAttribute('style')).toBe(false);
         expect(primaryOf(element)).toBe(derived('#5b3fd1', 'light')['--primary']);
         expect(reports!.light.mode).toBe('light');
@@ -259,5 +259,47 @@ describe('applyAccent with constructed stylesheets (a stand-in root)', () => {
         expect(shadow.querySelectorAll('style')).toHaveLength(0);
         clearAccent(element);
         expect(shadowRoot.sheets()).toHaveLength(0);
+    });
+});
+
+describe('applyAccent across module copies and documents', () => {
+    it('keeps two copies of the module apart on one document', async () => {
+        const first = themed();
+        const second = document.createElement('section');
+        document.body.append(second);
+        vi.resetModules();
+        const copyA = await import('../src/accent');
+        vi.resetModules();
+        const copyB = await import('../src/accent');
+        expect(copyA.applyAccent).not.toBe(copyB.applyAccent);
+        copyA.applyAccent(first, '#5b3fd1');
+        copyB.applyAccent(second, '#e8732a');
+        const a = first.getAttribute(ATTRIBUTE)!;
+        const b = second.getAttribute(ATTRIBUTE)!;
+        // Both copies count from 1; the random part is what keeps the values apart.
+        expect(a.split('-')[1]).toBe('1');
+        expect(b.split('-')[1]).toBe('1');
+        expect(a).not.toBe(b);
+        expect(primaryOf(first)).toBe('#5b3fd1');
+        expect(primaryOf(second)).toBe('#e8732a');
+        copyA.clearAccent(first);
+        copyB.clearAccent(second);
+    });
+
+    it('writes into the element own document, not the global one', () => {
+        const other = document.implementation.createHTMLDocument('another');
+        other.documentElement.setAttribute('data-brix-theme', 'noix');
+        const element = other.createElement('div');
+        other.body.append(element);
+        const reports = applyAccent(element, '#5b3fd1');
+        expect(reports).toBeDefined();
+        expect(other.head.querySelectorAll('style')).toHaveLength(1);
+        expect(document.querySelectorAll('style')).toHaveLength(0);
+        expect(other.head.querySelector('style')!.textContent).toContain(
+            element.getAttribute(ATTRIBUTE)!,
+        );
+        clearAccent(element);
+        expect(other.head.querySelectorAll('style')).toHaveLength(0);
+        expect(element.hasAttribute(ATTRIBUTE)).toBe(false);
     });
 });
