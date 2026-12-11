@@ -347,9 +347,11 @@ utilities in their layers, then the wiring, a theme and the component stylesheet
   prelude, so a host page's own `dark` class on an ancestor turns the widget dark.
 - The page gets no `--border` edge colour on every element. That rule is yours to
   write, scoped to your widget.
-- The components rely on Preflight, so they are not promised to look right here:
-  buttons and fields keep the browser's own control styles, as measured inside a
-  shadow root without a reset (above).
+- The components rely on Preflight, so they are not promised to look right here.
+  Measured without it, in a shadow root and not on a document page: the dialog's
+  ghost close button kept the browser's grey fill and padding, the select trigger
+  the browser's black ink, and the dialog's title its heading margin (above). The
+  document recipe has not been looked at with a component.
 - Do not import `shadow.css` here: in a document Tailwind's own registrations
   count.
 

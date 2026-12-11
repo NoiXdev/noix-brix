@@ -5119,7 +5119,8 @@ the ordinary entry, one adopted sheet, graphite), in the same kind of host page.
 **Preflight's `html, :host` rule reaches the host element.** In the second and third passes the
 host element took a 24px line height and the default font family from it. The host element is the widget's
 own, and a host page that wants another line height or font on it sets them from outside, where
-its rules win over `:host`; nothing else of the page is reached.
+its rules win over `:host` by the cascade (not checked in a browser); nothing else of the page
+is reached.
 
 **For the owner: a modal dialog in a shadow root reaches the host page.** While it is open, the
 engine writes `pointer-events: none; overflow: hidden` inline on the host's `body` and
@@ -5128,8 +5129,10 @@ an empty `style` attribute. Nothing in this slice changes it: whether a dialog i
 should lock the page around the widget is a decision.
 
 **The components on the document recipe are not promised.** A page someone else owns takes the
-wiring without Preflight, and the components rely on Preflight's element resets, so there they
-keep the browser's control styles, as the second pass measured inside a root without a reset.
+wiring without Preflight, and the components rely on Preflight's element resets. Measured
+without it, in a shadow root (the second pass): the dialog's ghost close button kept the
+browser's fill and padding, the select trigger the browser's ink, and the dialog's title its
+margin. Fields were not measured.
 That recipe is for utilities and tokens; the edge colour on every element is the consumer's own
 rule. Nothing measured the components on a document page.
 

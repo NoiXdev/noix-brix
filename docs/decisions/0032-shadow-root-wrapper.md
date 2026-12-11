@@ -99,7 +99,7 @@ statement and its base layer.
 and font. Both reach only the host element, which is the widget's own element in the page: the
 widget's author places it and owns its box. Nothing of the page around it is restyled. A host
 page that wants the host element to take its own line height or font sets them on the element
-from outside, where its own rules win over `:host`.
+from outside, where its own rules win over `:host` by the cascade; not checked in a browser.
 
 ### Refused: `:host` twins of every theme selector
 
