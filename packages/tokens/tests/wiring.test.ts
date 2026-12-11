@@ -58,6 +58,9 @@ describe('the wiring', () => {
         expect(css).toContain('var(--info-on-wash, var(--primary-on-wash))');
         expect(css).toMatch(/\.dark\b/);
         expect(css).toContain('var(--font-heading)');
+        // The variant `variants.css` defines: Tailwind's built-in `data-open` compiles to a bare
+        // `[data-open]` instead, so this reddens when the wiring stops importing the variants.
+        expect(css).toContain(":where([data-open]:not([data-open='false']))");
         expect(css).not.toContain('box-sizing: border-box');
         expect(css).not.toContain('-webkit-text-size-adjust');
         expect(css).not.toMatch(/(^|[\s,}])body\b/);
