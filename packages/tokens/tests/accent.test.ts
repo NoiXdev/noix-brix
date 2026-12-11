@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { accentRoles, type AccentMode } from '../src/accent';
+import { accentRoles, applyAccent, clearAccent, type AccentMode } from '../src/accent';
 import { contrastRatio, formatHex, parseColor, wash } from '../src/contrast';
 import { rawDeclarations, resolveDeclaration } from '../src/css';
 import { oklabOf } from '../src/perceptual';
@@ -346,4 +346,13 @@ describe('accentRoles over a sweep of colours', () => {
             }
         });
     }
+});
+
+describe('applyAccent and clearAccent without a document', () => {
+    it('return undefined and do nothing', () => {
+        expect(typeof document).toBe('undefined');
+        const element = {} as Element;
+        expect(applyAccent(element, '#0d4f4f')).toBeUndefined();
+        expect(() => clearAccent(element)).not.toThrow();
+    });
 });

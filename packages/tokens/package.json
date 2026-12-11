@@ -19,6 +19,7 @@
     "./contrast": "./src/contrast.ts",
     "./canvasColor": "./src/canvasColor.ts",
     "./perceptual": "./src/perceptual.ts",
+    "./accent": "./src/accent.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -37,6 +38,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "jsdom": "^27.0.0",
     "typescript": "~5.8.3",
     "vite": "^7.3.7",
     "vitest": "^4.1.12"

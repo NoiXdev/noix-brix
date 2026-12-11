@@ -9,13 +9,17 @@
  * moved colour would leave sRGB, and only as far as the gamut needs. Everything returned is a
  * `#rrggbb` hex value that `./contrast` reads.
  *
- * Pure: no document, no stylesheet, no state. Built on `./contrast` and `./perceptual`, so the
- * figures it reports are the ones the theme gate would compute for the same values.
+ * `accentRoles` and `accentCss` are pure: no document, no stylesheet, no state. Built on
+ * `./contrast` and `./perceptual`, so the figures they report are the ones the theme gate would
+ * compute for the same values. `applyAccent` and `clearAccent` write the result onto an element as
+ * one generated attribute and one stylesheet on the element's root, never inline; without a
+ * document they do nothing.
  */
 
 import { contrastRatio, formatHex, parseColor, wash } from './contrast';
 import contractJson from './contract.json';
 import { oklabOf } from './perceptual';
+import { accentGrounds } from './accentGrounds';
 import {
     contractIndicators,
     contractPairs,
@@ -27,6 +31,8 @@ import {
     pairRatio,
     pairTokens,
 } from './readings';
+
+export { accentGrounds };
 
 export type AccentMode = 'light' | 'dark';
 
@@ -209,6 +215,174 @@ export function accentRoles(
         reports.every((role) => role.readings.every((each) => each.passes)) &&
         entries.every((entry) => !entry.enforced || entry.passes !== false);
     return { roles, report: { mode, roles: reports, entries, ok } };
+}
+
+/** The grounds of both modes, as `accentGrounds` gives them for a shipped theme. */
+export interface AccentThemeGrounds {
+    light: AccentGrounds;
+    dark: AccentGrounds;
+}
+
+/**
+ * The derived accent as a stylesheet of exactly two rules: the light set under `selector`, and
+ * the dark set under both dark preludes (`.dark <selector>` and `<selector>.dark`). Each rule
+ * restates all twelve derived roles, because a `var()` inside a custom property is resolved
+ * where it is declared and a role left out would keep a value derived from another colour.
+ * Throws as `accentRoles` does.
+ */
+export function accentCss(
+    colour: string,
+    options: { selector: string; grounds: AccentThemeGrounds },
+): string {
+    const { selector, grounds } = options;
+    const light = accentRoles(colour, { mode: 'light', ...grounds.light }).roles;
+    const dark = accentRoles(colour, { mode: 'dark', ...grounds.dark }).roles;
+    return (
+        `${selector} {\n${declarations(light)}}\n` +
+        `.dark ${selector},\n${selector}.dark {\n${declarations(dark)}}\n`
+    );
+}
+
+function declarations(roles: Record<string, string>): string {
+    return Object.entries(roles)
+        .map(([token, value]) => `    ${token}: ${value};\n`)
+        .join('');
+}
+
+/** The attribute `applyAccent` writes; its value is a counter, one per element. */
+const ATTRIBUTE = 'data-brix-accent-runtime';
+
+/** Where an element's accent sheet is: adopted on a root, or a `<style>` in it. */
+interface Applied {
+    root: Document | ShadowRoot;
+    sheet: CSSStyleSheet | HTMLStyleElement;
+}
+
+const applied = new WeakMap<Element, Applied>();
+const counters = new WeakMap<Element, number>();
+let lastCounter = 0;
+
+/**
+ * Derive an accent from `colour` and apply it to `element`, in both modes, as one stylesheet on
+ * the element's root node (the document, or the shadow root it is in). The grounds are the
+ * shipped theme's named by the nearest `data-brix-theme` at or above the element (across shadow
+ * boundaries), unless `grounds` is given; a theme this package does not ship, or none, throws
+ * and names it, and nothing is written.
+ *
+ * The element gets `data-brix-accent-runtime="<n>"`, a counter kept for that element, and the
+ * rules name that attribute three times: the light rule's specificity is (0,3,0) and the dark
+ * rules' (0,4,0), above the theme's own rules and a named accent set's on the same element.
+ * Applying again replaces the element's sheet; the page's own adopted sheets are kept. Where
+ * constructed stylesheets cannot be adopted, one `<style>` is appended instead (to the document's
+ * head, or to the shadow root itself). Returns both modes' reports, or `undefined` without a
+ * document.
+ */
+export function applyAccent(
+    element: Element,
+    colour: string,
+    options: { grounds?: AccentThemeGrounds } = {},
+): { light: AccentReport; dark: AccentReport } | undefined {
+    if (typeof document === 'undefined') {
+        return undefined;
+    }
+    let grounds = options.grounds;
+    if (grounds === undefined) {
+        const theme = themeOf(element);
+        if (theme === null) {
+            throw new Error(
+                'applyAccent: no data-brix-theme at or above the element, and no grounds were ' +
+                    'given to measure the accent against',
+            );
+        }
+        grounds = accentGrounds(theme);
+        if (grounds === undefined) {
+            throw new Error(
+                `applyAccent: the theme "${theme}" is not one this package ships, so its grounds ` +
+                    'are not known: pass them as options.grounds',
+            );
+        }
+    }
+    const light = accentRoles(colour, { mode: 'light', ...grounds.light }).report;
+    const dark = accentRoles(colour, { mode: 'dark', ...grounds.dark }).report;
+
+    const counter = counters.get(element) ?? ++lastCounter;
+    counters.set(element, counter);
+    const attribute = `[${ATTRIBUTE}='${counter}']`;
+    const css = accentCss(colour, { selector: attribute.repeat(3), grounds });
+
+    // Everything that can throw has run: from here on the element is written.
+    remove(element);
+    const root = rootOf(element);
+    applied.set(element, { root, sheet: attach(root, css) });
+    element.setAttribute(ATTRIBUTE, String(counter));
+    return { light, dark };
+}
+
+/**
+ * Remove the accent `applyAccent` gave `element`: its attribute and its stylesheet. Silent on an
+ * element that has none, and without a document.
+ */
+export function clearAccent(element: Element): void {
+    if (typeof document === 'undefined') {
+        return;
+    }
+    remove(element);
+    element.removeAttribute(ATTRIBUTE);
+}
+
+function remove(element: Element): void {
+    const record = applied.get(element);
+    if (record === undefined) {
+        return;
+    }
+    applied.delete(element);
+    const { root, sheet } = record;
+    if ('replaceSync' in sheet) {
+        root.adoptedStyleSheets = root.adoptedStyleSheets.filter((each) => each !== sheet);
+    } else {
+        sheet.remove();
+    }
+}
+
+function attach(root: Document | ShadowRoot, css: string): CSSStyleSheet | HTMLStyleElement {
+    if (adopts(root)) {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+        return sheet;
+    }
+    const style = document.createElement('style');
+    style.textContent = css;
+    (root instanceof ShadowRoot ? root : (root.head ?? root.documentElement)).append(style);
+    return style;
+}
+
+/** Whether `root` takes constructed stylesheets. */
+function adopts(root: Document | ShadowRoot): boolean {
+    return (
+        typeof CSSStyleSheet === 'function' &&
+        typeof CSSStyleSheet.prototype.replaceSync === 'function' &&
+        Array.isArray((root as { adoptedStyleSheets?: unknown }).adoptedStyleSheets)
+    );
+}
+
+function rootOf(element: Element): Document | ShadowRoot {
+    const root = element.getRootNode();
+    return typeof ShadowRoot !== 'undefined' && root instanceof ShadowRoot ? root : document;
+}
+
+/** The nearest `data-brix-theme` at or above the element, crossing into a shadow root's host. */
+function themeOf(element: Element): string | null {
+    let node: Element | null = element;
+    while (node !== null) {
+        const found: Element | null = node.closest('[data-brix-theme]');
+        if (found !== null) {
+            return found.getAttribute('data-brix-theme');
+        }
+        const root = node.getRootNode();
+        node = typeof ShadowRoot !== 'undefined' && root instanceof ShadowRoot ? root.host : null;
+    }
+    return null;
 }
 
 /** The optional roles, and the role each reads as where it is not bound. */
