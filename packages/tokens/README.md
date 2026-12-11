@@ -62,8 +62,11 @@ themes name.
 
 ## Check a theme of your own
 
-A theme you write binds the same 71 roles in both modes. The package exports the
-contract and a check, so you can test that yours does:
+A theme you write binds the same 71 roles in both modes. Three more are optional:
+`--info`, `--info-foreground` and `--info-on-wash`, which fall back to `--primary`,
+`--primary-foreground` and `--primary-on-wash` in a theme that binds none of them,
+as the shipped themes do. A theme that binds one binds all three, in both modes.
+The package exports the contract and a check, so you can test that yours does:
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -83,7 +86,8 @@ package's source.
 `checkTheme` never throws on your stylesheet: a value it cannot read is in the
 report, and so is a role whose `var()` is dangling, circular or written with a
 fallback (declare the property instead); each fails `report.ok`. It does not walk accent sets, does not apply the contract's recorded
-ranges (they describe the shipped palettes) and measures only the pairings the
+ranges (they describe the shipped palettes; the one exception is the distance between info and
+success, enforced for a theme that binds the info roles) and measures only the pairings the
 contract lists. There is no command, because Node does not run TypeScript from
 `node_modules`.
 

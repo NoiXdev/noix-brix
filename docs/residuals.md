@@ -2741,7 +2741,8 @@ Listed only so this file is not read as the whole picture.
   `hover:bg-foreground/10` on the paused ground (a 40% `--muted` wash) reads, ink against hovered
   ground, in house order over the page: 3.69 5.39 4.41 5.46 4.38 5.92, and over a card 3.69 4.87
   4.41 5.16 4.38 5.50 (the resting figures are 4.57 7.04 5.41 7.20 5.34 7.69 and 4.57 6.50 5.41
-  6.80 5.34 7.21). On the running ground (a 10% `--primary` wash, `--primary-on-wash` ink) it reads
+  6.80 5.34 7.21). On the running ground (a 10% `--info` wash, `--info-on-wash` ink, which are the primary family's in
+  the shipped themes) it reads
   6.36 8.49 6.74 4.57 4.14 5.42 over the page and 6.36 7.19 6.74 4.16 4.14 4.83 over a card. The
   worst is 3.69, kingfisher light, paused. The hover is not a contract entry.
 - **The outset focus ring of a 20px control exceeds the 26px chip.** The chip has no `overflow`,
@@ -5032,3 +5033,15 @@ stepper's current step (`Stepper.vue:127` / `Stepper.tsx:34`) and the confirm di
 - The status dot's "active" state moved, because its API is `tone="info"` and it draws through the
   shared dot map. If "active" is an activity state rather than the info tone, it needs a class of
   its own.
+
+**The `info-success` distance is recorded, not enforced, for the shipped themes.** None of them
+binds an info role, so `--info` reads as each theme's `--primary`, and four of the six theme/mode
+pairs read under the 0.09 floor in at least one vision: noix light in all four, kingfisher dark and
+noix dark under tritanopia, graphite dark under deuteranopia. The range is 0.012 to 0.16 (0.013 in
+noix light under tritanopia, where the two are practically one colour). A theme that binds the info
+roles is held to the floor. Closing it for the shipped themes is a palette decision: binding info
+to a hue of its own in each, which changes how six families look and needs a mockup first.
+
+**The calendar bar's inline edge was checked in jsdom only.** `EDGE_ROLE.info` is written into a
+`style` attribute, as `--brix-tone-edge: var(--info, var(--primary))`, so no built stylesheet
+carries it; jsdom keeps the value as written, and no browser has painted the fallback.

@@ -277,6 +277,49 @@ serving light values, because the light selector matches that element too and a
 declaration on the element beats anything inherited. Role names are identical
 across themes, which is what makes themes interchangeable.
 
+### The optional info roles
+
+Three roles are optional: `--info`, `--info-foreground` and `--info-on-wash`.
+The contract lists them under `optionalRoles`, each with the role it falls back
+to: `--primary`, `--primary-foreground` and `--primary-on-wash`. Every part that
+draws the info tone (a badge, a callout, a status dot, a timeline marker, a
+calendar bar, a running timer chip, and the rest) names them with that fallback,
+so a theme that binds none of them draws info in its primary family. The three
+shipped themes bind none of them.
+
+To give info a hue of its own, bind all three, in both modes:
+
+```css
+[data-brix-theme='harbor'] {
+  /* ...every role... */
+  --info: #5b21b6;
+  --info-foreground: #ffffff;
+  --info-on-wash: #4c1d95;
+}
+
+.dark [data-brix-theme='harbor'],
+[data-brix-theme='harbor'].dark {
+  /* ...every role... */
+  --info: #818cf8;
+  --info-foreground: #0b1220;
+  --info-on-wash: #a5b4fc;
+}
+```
+
+It is all three or none. A theme that binds one of them and leaves another out,
+in either mode, fails the check below: a part would draw the bound one beside the
+primary fallback of the other, and a role left out of the dark block keeps its
+light value there.
+
+Once a theme binds them, the check also holds info apart from success: the two
+must be at least 0.09 apart in perceived colour (ΔEok) in normal vision and
+under three simulated colour-vision deficiencies, deuteranopia, protanopia and
+tritanopia. An ordinary blue beside a green success can fail it under
+tritanopia: `#1d4ed8`, `#2563eb` and `#4338ca` read 0.054 to 0.085 beside the
+shipped themes' green. The hue above leans to violet for that reason, and passes
+beside each shipped theme's success at 0.13 or more. Raw CSS that names an info
+role writes its fallback too: `var(--info, var(--primary))`.
+
 ### Check your theme
 
 The package exports the contract and the check that holds this repository's own
@@ -333,7 +376,9 @@ What the check does **not** cover:
 - **The recorded ranges** are not applied. The contract marks some entries as
   recorded rather than enforced, with the range they read in the three shipped
   palettes. Your theme gets their figures in the report, never a failure: those
-  ranges describe other palettes.
+  ranges describe other palettes. One entry is the exception: the distance
+  between info and success is recorded for a theme that binds no info role, and
+  enforced for a theme that binds them.
 - **Pairings the contract does not list.** Passing means the contract's
   pairings are readable, not that your theme is accessible. A component can draw
   a combination of roles that no entry measures.
