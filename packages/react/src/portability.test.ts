@@ -125,17 +125,20 @@ describe('portability', () => {
     const LIBRARY = /^--radix-[\w-]+$/;
 
     /** Every role-shaped name `source` uses that the contract does not define. */
-    const unknownRoles = (source: string): string[] => {
+    /** Every role-shaped name `source` uses. */
+    const namedRoles = (source: string): string[] => {
         const named = new Set<string>();
         for (const match of source.matchAll(/var\((--[\w-]+)\)/g)) named.add(match[1]!);
         const utility =
             /(?:bg|text|border|ring|from|via|to|shadow|outline|decoration|divide|accent|caret|fill|stroke)-(brand(?:-[a-z]+)*|primary(?:-[a-z-]+)*|info(?:-[a-z-]+)*)\b/g;
         for (const match of source.matchAll(utility)) named.add(`--${match[1]}`);
+        return [...named];
+    };
 
-        return [...named].filter(
+    const unknownRoles = (source: string): string[] =>
+        namedRoles(source).filter(
             (token) => !DERIVED.has(token) && !LIBRARY.test(token) && !roles.has(token),
         );
-    };
 
     // A utility naming a role that does not exist compiles to nothing, and no test says a
     // word. Every role a component names must be in `contract.json`, which is read across the
@@ -153,9 +156,15 @@ describe('portability', () => {
     });
 
     it('names only roles the token contract defines', () => {
+        // A walk over no file, or one that sees no role name, passes this vacuously.
+        expect(componentFiles.length).toBeGreaterThan(0);
+        let seen = 0;
         for (const file of componentFiles) {
-            expect(unknownRoles(read(file)), file).toEqual([]);
+            const source = read(file);
+            seen += namedRoles(source).length;
+            expect(unknownRoles(source), file).toEqual([]);
         }
+        expect(seen).toBeGreaterThan(0);
     });
 
     it('knows the optional roles and the fallback each takes', () => {

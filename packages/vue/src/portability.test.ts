@@ -136,8 +136,8 @@ describe('portability', () => {
     // roles — and spelled out here so a typo in one is still a failure.
     const DERIVED = new Set(['--radius-sm', '--radius-md', '--radius-lg', '--radius-xl']);
 
-    /** Every role-shaped name `source` uses that the contract does not define. */
-    const unknownRoles = (source: string): string[] => {
+    /** Every role-shaped name `source` uses. */
+    const namedRoles = (source: string): string[] => {
         const named = new Set<string>();
         // Raw values: `var(--x)`.
         for (const match of source.matchAll(/var\((--[\w-]+)\)/g)) named.add(match[1]!);
@@ -145,8 +145,12 @@ describe('portability', () => {
         const utility =
             /(?:bg|text|border|ring|from|via|to|shadow|outline|decoration|divide|accent|caret|fill|stroke)-(brand(?:-[a-z]+)*|primary(?:-[a-z-]+)*|info(?:-[a-z-]+)*)\b/g;
         for (const match of source.matchAll(utility)) named.add(`--${match[1]}`);
-        return [...named].filter((token) => !DERIVED.has(token) && !roles.has(token));
+        return [...named];
     };
+
+    /** Every role-shaped name `source` uses that the contract does not define. */
+    const unknownRoles = (source: string): string[] =>
+        namedRoles(source).filter((token) => !DERIVED.has(token) && !roles.has(token));
 
     it('knows the contract it reads, the optional roles included', () => {
         expect(roles.has('--primary')).toBe(true);
@@ -160,9 +164,15 @@ describe('portability', () => {
     });
 
     it('names only roles the token contract defines', () => {
+        // A walk over no file, or one that sees no role name, passes this vacuously.
+        expect(componentFiles.length).toBeGreaterThan(0);
+        let seen = 0;
         for (const file of componentFiles) {
-            expect(unknownRoles(read(file)), file).toEqual([]);
+            const source = read(file);
+            seen += namedRoles(source).length;
+            expect(unknownRoles(source), file).toEqual([]);
         }
+        expect(seen).toBeGreaterThan(0);
     });
 
     describe('the optional roles', () => {
