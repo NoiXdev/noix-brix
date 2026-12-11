@@ -5,9 +5,10 @@
    `box-shadow`, a transform several into one `translate`, and a property that is unset makes the
    whole declaration invalid, so the effect disappears. A registration only counts in the
    document's own stylesheets. Inside a shadow root it is ignored, and Tailwind's fallback block,
-   which declares the same values on every element, is only emitted for browsers that lack
-   `@property`. So this file declares them all, unconditionally, with the values Tailwind's
-   fallback block writes. `:host` is in that list so the host element, which a shadow
+   which declares the same values on every element, is always emitted but sits inside an
+   `@supports` that only holds in browsers that lack `@property`, so it stays inert wherever
+   `@property` works, inside a shadow root too. So this file declares them all, unconditionally,
+   with the values Tailwind's fallback block writes. `:host` is in that list so the host element, which a shadow
    stylesheet reaches only through `:host`, starts from the same values as the tree inside.
 
    The base layer restates the declarations the `*` rule of this package's entry compiles to: the
