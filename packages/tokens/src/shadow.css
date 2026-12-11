@@ -1,4 +1,5 @@
-/* For a shadow root, or any page that compiles Tailwind without its Preflight.
+/* For a shadow root only: the initial values Tailwind registers, declared where a shadow root
+   can see them.
 
    Tailwind registers its own custom properties with `@property`, and a utility relies on each
    registration's initial value: a ring or a shadow composes several of them into one
@@ -8,28 +9,21 @@
    which declares the same values on every element, is always emitted but sits inside an
    `@supports` that only holds in browsers that lack `@property`, so it stays inert wherever
    `@property` works, inside a shadow root too. So this file declares them all, unconditionally,
-   with the values Tailwind's fallback block writes. `:host` is in that list so the host element, which a shadow
-   stylesheet reaches only through `:host`, starts from the same values as the tree inside.
+   with the values Tailwind's fallback block writes.
 
-   The base layer restates the declarations the `*` rule of this package's entry compiles to: the
-   edge colour `var(--border)`, the outline colour `var(--ring)`, and, where `color-mix()` is
-   supported, the outline at half strength. The declarations are the same; the selector list is
-   not. The entry's rule names only `*`, so a pseudo-element's edge there keeps the
-   `currentColor` that Preflight's `border: 0 solid` leaves it; this one also names `::before`,
-   `::after`, `::backdrop` and `::file-selector-button`, the list Preflight's own reset uses. It
-   leaves `:host` out on purpose, because the host element belongs to the page.
+   `:host` is in the selector list so the host element, which a shadow stylesheet reaches only
+   through `:host`, starts from the same values as the tree inside. Those are custom properties
+   named `--tw-*` and nothing else, on an element the widget owns, so the page around it is not
+   restyled.
 
-   Everything is in a cascade layer, and the layer statement comes first, so the properties sit
-   below every utility and the base rule below the utilities that set an edge colour, as they do
-   in Tailwind's own output. An unlayered declaration here would beat them all.
+   The block is in the `properties` layer, the lowest of Tailwind's order, so every utility
+   wins over it; an unlayered declaration here would beat them all. The file states no layer
+   order of its own: the shadow root's entry is this package's ordinary entry with this file
+   imported beside it, and Tailwind's entry states the order.
 
-   The file needs no compiler: a shadow root can adopt it as it is, and a Tailwind entry imports
-   it first, before any other import and with no layer statement of its own, because this file
-   states the layer order. It is kept by hand. `tests/shadow-css.test.ts` compiles every
+   The file needs no compiler and is kept by hand. `tests/shadow-css.test.ts` compiles every
    class the installed Tailwind knows and fails when a property is missing, stale or at another
    value, so a Tailwind version that adds a property fails there until it is added here. */
-
-@layer properties, theme, base, components, utilities;
 
 @layer properties {
     :host,
@@ -183,26 +177,5 @@
         --tw-exit-scale: 1;
         --tw-exit-translate-x: 0;
         --tw-exit-translate-y: 0;
-    }
-}
-
-@layer base {
-    *,
-    ::before,
-    ::after,
-    ::backdrop,
-    ::file-selector-button {
-        border-color: var(--border);
-        outline-color: var(--ring);
-    }
-
-    @supports (color: color-mix(in lab, red, red)) {
-        *,
-        ::before,
-        ::after,
-        ::backdrop,
-        ::file-selector-button {
-            outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
-        }
     }
 }

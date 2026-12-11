@@ -7,9 +7,10 @@ import { loadStylesheet, NO_PREFLIGHT_ENTRY, srcDir } from './tailwind';
 
 /**
  * The package's entry is three imports: Tailwind's own entry, the wiring and the base rules. An
- * application that imports the entry gets what it always got; one that cannot take Tailwind's
- * Preflight (a page it does not own, a shadow root) imports Tailwind's theme and utilities
- * itself and then the wiring alone, which must therefore carry nothing that styles a page.
+ * application that imports the entry gets what it always got, and so does a shadow root, whose
+ * entry adds `shadow.css`. One that cannot take Tailwind's Preflight (a page it does not own)
+ * imports Tailwind's theme and utilities itself and then the wiring alone, which must therefore
+ * carry nothing that styles a page.
  */
 const read = (file: string): string => readFileSync(resolve(srcDir, file), 'utf8');
 const withoutComments = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '');

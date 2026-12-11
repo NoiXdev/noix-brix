@@ -128,55 +128,6 @@ function onlyRule(body: string): { selectors: string[]; body: string } {
 
 const declared = declarations(onlyRule(layerBody('properties')).body);
 
-const squash = (text: string): string => text.replace(/\s+/g, ' ').trim();
-
-/**
- * The rules of a block, with any `@supports` around them unwrapped, as one list of selectors
- * per rule and one `condition | declaration` line per declaration. Tailwind writes a conditional
- * declaration nested inside its rule and `shadow.css` writes the rule inside the condition, so
- * both shapes give the same lines.
- */
-function flatten(
-    css: string,
-    condition = '',
-    selectors: string[] | null = null,
-): { rules: string[][]; lines: string[] } {
-    const rules: string[][] = [];
-    const lines: string[] = [];
-    for (const item of topLevel(css)) {
-        if (item.body === null) {
-            lines.push(`${condition} | ${squash(item.prelude)}`);
-            continue;
-        }
-        const prelude = squash(item.prelude);
-        const inner = prelude.startsWith('@supports')
-            ? flatten(item.body, prelude, selectors)
-            : flatten(
-                  item.body,
-                  condition,
-                  prelude.split(',').map((s) => s.trim()),
-              );
-        if (!prelude.startsWith('@supports')) rules.push(prelude.split(',').map((s) => s.trim()));
-        rules.push(...inner.rules);
-        lines.push(...inner.lines);
-    }
-    return { rules, lines };
-}
-
-/** What `base.css`'s `*` rule compiles to under the wiring, as `flatten` lines. */
-async function compiledBaseRule(): Promise<string[]> {
-    const entry = `${NO_PREFLIGHT_ENTRY}@import './base.css';\n`;
-    const css = (await compile(entry, { base: srcDir, loadStylesheet })).build([]);
-    const universal: string[] = [];
-    for (const match of css.matchAll(/^@layer base \{/gm)) {
-        for (const item of topLevel(blockAt(css, match.index).body)) {
-            if (item.body !== null && squash(item.prelude) === '*') universal.push(item.body);
-        }
-    }
-    expect(universal, "the compiled base layer holds one '*' rule").toHaveLength(1);
-    return flatten(universal[0]!).lines;
-}
-
 describe('shadow.css', () => {
     it('reads more than a hundred registered properties, so the cases below are not vacuous', async () => {
         expect((await registered()).size).toBeGreaterThan(100);
@@ -215,57 +166,61 @@ describe('shadow.css', () => {
         expect(wrong, 'in NOT_REGISTERED but registered, or no longer in Tailwind').toEqual([]);
     });
 
-    it('opens with the layer order and puts every declaration in one of its two layers', () => {
-        expect(statements[0]).toEqual({
-            prelude: '@layer properties, theme, base, components, utilities',
-            body: null,
-        });
-        expect(statements.slice(1).map((s) => s.prelude)).toEqual([
-            '@layer properties',
-            '@layer base',
-        ]);
-        expect(statements.slice(1).every((s) => s.body !== null)).toBe(true);
+    it('puts every declaration in one @layer properties block, and states no layer order', () => {
+        expect(statements.map((s) => s.prelude)).toEqual(['@layer properties']);
+        expect(statements[0]!.body).not.toBeNull();
     });
 
-    it('gives the properties to the host and the base rule to the shadow tree only', () => {
+    it('gives the properties to the host as well as to the shadow tree', () => {
         expect(onlyRule(layerBody('properties')).selectors).toContain(':host');
-        const { rules } = flatten(layerBody('base'));
-        expect(rules.length, 'the base layer holds rules').toBeGreaterThan(0);
-        for (const selectors of rules) {
-            expect(selectors).toEqual([
-                '*',
-                '::before',
-                '::after',
-                '::backdrop',
-                '::file-selector-button',
-            ]);
-        }
     });
 
-    it("restates what base.css's '*' rule compiles to, condition by condition", async () => {
-        const restated = flatten(layerBody('base')).lines.sort();
-        expect(restated).toEqual((await compiledBaseRule()).sort());
-    });
-
-    it('states the layer order for an entry that imports it first and states none itself', async () => {
-        // The entry a shadow root's stylesheet is compiled from: no layer statement of its own,
-        // so the order in the output is the one `shadow.css` states. Tailwind always opens its
-        // output with `@layer properties;`, so the names after that one are what this measures.
-        const entry = [
-            "@import './shadow.css';",
-            "@import 'tailwindcss/theme' layer(theme);",
-            "@import 'tailwindcss/utilities' layer(utilities);",
-            "@import './wiring.css';",
-        ].join('\n');
-        const css = (await compile(entry, { base: srcDir, loadStylesheet })).build(['ring-2']);
+    /** The top-level layer names of a compiled sheet, in the order each first appears. */
+    function layerOrder(css: string): string[] {
         const order: string[] = [];
-        for (const match of css.matchAll(/^@layer\s+([\w\s,-]+?)\s*[;{]/gm)) {
-            for (const name of match[1]!.split(',').map((s) => s.trim())) {
-                if (!order.includes(name)) order.push(name);
+        let depth = 0;
+        for (const match of css.matchAll(/@layer\s+([\w\s,-]+?)\s*([;{])|[{}]/g)) {
+            if (match[0] === '{' || match[0] === '}') {
+                depth += match[0] === '{' ? 1 : -1;
+                continue;
             }
+            if (depth === 0) {
+                for (const name of match[1]!.split(',').map((s) => s.trim())) {
+                    if (!order.includes(name)) order.push(name);
+                }
+            }
+            if (match[2] === '{') depth++;
         }
-        expect(order).toEqual(['properties', 'theme', 'base', 'components', 'utilities']);
-    });
+        return order;
+    }
+
+    // The shadow root's entry: this package's ordinary entry (`./index.css` here, the package
+    // name in an application), a theme and `shadow.css`. Tailwind's entry states the order.
+    const entryWith = (shadowFirst: boolean): string => {
+        const rest = ["@import './index.css';", "@import './themes/graphite.css';"];
+        const own = "@import './shadow.css';";
+        return (shadowFirst ? [own, ...rest] : [...rest, own]).join('\n');
+    };
+
+    it.each([
+        ['first', true],
+        ['last', false],
+    ])(
+        'compiles, imported %s in the shadow-root entry, to the layers properties, theme, base, components, utilities',
+        async (_, shadowFirst) => {
+            const options = { base: srcDir, loadStylesheet };
+            const css = (await compile(entryWith(shadowFirst), options)).build(['ring-2']);
+            expect(layerOrder(css)).toEqual([
+                'properties',
+                'theme',
+                'base',
+                'components',
+                'utilities',
+            ]);
+            // The declarations arrive: the host is named inside a properties block.
+            expect(css).toMatch(/@layer properties \{\s*:host,/);
+        },
+    );
 
     it('is an export', () => {
         expect((pkg.exports as Record<string, string>)['./shadow.css']).toBe('./src/shadow.css');
