@@ -329,6 +329,21 @@ the timer is armed once per rendered dialog.
 **Repair:** guard the arming on a client check, the way any other browser-only effect in this
 package is guarded. The package ships no SSR entry today, which is why it has cost nothing yet.
 
+### An open timeline group's list id counts across server renders
+
+`packages/vue/src/components/timeline/TimelineEntry.vue:6` keeps `groupIds`, a module-level
+counter, and `:224` takes a group's list id from it the first time the group draws its list
+(`brix-timeline-group-N`). A group drawn open on the first render (`defaultOpen` or `open`) takes
+its id during a server render, so a long-lived server hands out a higher number on every request
+and the client, counting from its own start, draws another: two server renders would differ and
+the hydration would mismatch on `id` and `aria-controls` (read from the code, not measured). The
+usage example opens no group, so neither server suite reaches it
+(`packages/vue/examples/server.test.ts`, `hydrate.test.ts`).
+
+**Repair:** `useId()` in place of the counter, which the comment at `:219` rejects because it would
+move every generated id after it in an entry that is not a group: a change to the client's markup,
+and so the owner's. A case first: a timeline with a group open, rendered twice on a server.
+
 ### The centred frame's bar has an offset no consumer can set
 
 `packages/vue/src/components/frames/FrameCentred.vue:80` wraps the `bar` slot in
