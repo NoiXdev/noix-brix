@@ -18,6 +18,12 @@ import { perceptualDistance, type Vision } from './perceptual';
  * `unreadable` entry carrying the maths' own message, because a check that crashes on the
  * theme it was written to help is no check.
  *
+ * The optional roles (`optionalRoles`) are tokens a theme may leave unbound. Under a selector
+ * that binds one, it is read at its own value; under one that does not, it is read at the value
+ * of the role it falls back to, which is what `var(--info, var(--primary))` draws there. A theme
+ * that binds any optional role binds every one of them under all three selectors, and
+ * `partialOptionalRoles` names each it leaves out.
+ *
  * What it does not do, and the report does not say it did: accent sets are not walked, the
  * `recorded` ranges of the contract are not applied (they describe the palettes in this
  * repository, not yours), and a pairing the contract does not list is not measured.
@@ -33,6 +39,10 @@ export interface ThemeReport {
      *  measurements that needed the role and so could not be taken; they are folded in here
      *  and not repeated as `unreadable` entries. */
     missingRoles: { role: string; mode: ThemeMode; selector: string; blocks: Blocked[] }[];
+    /** Optional roles the theme binds somewhere and leaves out under `selector`. A theme that
+     *  binds none is complete; one that binds any binds them all, under every selector, because
+     *  a role bound in light and forgotten in dark keeps its light value there. */
+    partialOptionalRoles: { token: string; selector: string }[];
     /** Selectors, of the three looked for, under which the sheet declares nothing at all. A
      *  selector listed here is not measured: its roles and readings are not repeated. */
     missingSelectors: string[];
@@ -68,7 +78,7 @@ export interface ThemeReport {
         enforced: boolean;
         blocks?: Blocked[];
     }[];
-    /** No missing role, no missing selector, no enforced reading under its floor and nothing
+    /** No missing role, no partly bound optional role, no missing selector, no enforced reading under its floor and nothing
      *  unreadable in an enforced entry. */
     ok: boolean;
 }
@@ -95,6 +105,12 @@ interface Override {
 interface Role {
     token: string;
     modes: ThemeMode[];
+}
+
+/** A role a theme may leave unbound, and the role read in its place when it does. */
+interface OptionalRole {
+    token: string;
+    fallback: string;
 }
 
 interface Pair {
@@ -129,6 +145,7 @@ interface SetEntry {
 
 const contract = contractJson as unknown as {
     roles: Role[];
+    optionalRoles: OptionalRole[];
     pairs: Pair[];
     indicators: Indicator[];
     series: SetEntry;
@@ -195,11 +212,35 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
     const report: ThemeReport = {
         theme,
         missingRoles: [],
+        partialOptionalRoles: [],
         missingSelectors: [],
         readings: [],
         unreadable: [],
         ok: true,
     };
+
+    // Which optional roles the sheet binds under which selector, read before any measuring:
+    // binding one anywhere obliges every selector the theme declares to bind them all.
+    const boundOptional = new Map<string, Set<string>>();
+    for (const { selector: selectorOf } of SELECTORS) {
+        const selector = selectorOf(theme);
+        try {
+            const raw = rawDeclarations(css, selector);
+            if (Object.keys(raw).length > 0) {
+                boundOptional.set(
+                    selector,
+                    new Set(
+                        contract.optionalRoles
+                            .map((role) => role.token)
+                            .filter((token) => raw[token] !== undefined),
+                    ),
+                );
+            }
+        } catch {
+            // The measuring loop below reports an unreadable stylesheet.
+        }
+    }
+    const bindsOptional = [...boundOptional.values()].some((bound) => bound.size > 0);
 
     for (const { mode, selector: selectorOf } of SELECTORS) {
         const selector = selectorOf(theme);
@@ -253,6 +294,33 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
                 blockers.set(role.token, blocks);
             }
         }
+        // An optional role is resolved where the rule binds it and otherwise read through its
+        // fallback, so an entry naming it measures what the alias draws under this selector.
+        const fallbacks = new Map<string, string>();
+        for (const role of contract.optionalRoles) {
+            if (raw[role.token] === undefined) {
+                fallbacks.set(role.token, role.fallback);
+                if (bindsOptional) {
+                    report.partialOptionalRoles.push({ token: role.token, selector });
+                }
+                continue;
+            }
+            const blocks: Blocked[] = [];
+            try {
+                resolved.set(role.token, resolveDeclaration(raw, role.token, selector));
+            } catch (error) {
+                report.unreadable.push({
+                    kind: 'role',
+                    label: role.token,
+                    mode,
+                    selector,
+                    reason: messageOf(error),
+                    enforced: true,
+                    blocks,
+                });
+                blockers.set(role.token, blocks);
+            }
+        }
         const read = (token: string): string => {
             const value = resolved.get(token);
             if (value !== undefined) {
@@ -260,6 +328,10 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
             }
             if (blockers.has(token)) {
                 throw new BlockedBy(token);
+            }
+            const fallback = fallbacks.get(token);
+            if (fallback !== undefined) {
+                return read(fallback);
             }
             // Not a role of the contract at all: resolve it as it stands.
             return resolveDeclaration(raw, token, selector);
@@ -385,6 +457,7 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
 
     report.ok =
         report.missingRoles.length === 0 &&
+        report.partialOptionalRoles.length === 0 &&
         report.missingSelectors.length === 0 &&
         report.readings.every((reading) => !reading.enforced || reading.passes) &&
         report.unreadable.every((entry) => !entry.enforced);
@@ -422,6 +495,15 @@ export function formatThemeReport(report: ThemeReport): string {
         lines.push('', 'Roles not declared:');
         for (const { role, mode, selector, blocks } of report.missingRoles) {
             lines.push(`  ${role} (${mode}) under ${selector}${blocking(blocks)}`);
+        }
+    }
+    if (report.partialOptionalRoles.length > 0) {
+        lines.push(
+            '',
+            'Optional roles bound in part (a theme that binds one binds all of them, under every selector):',
+        );
+        for (const { token, selector } of report.partialOptionalRoles) {
+            lines.push(`  ${token} not declared under ${selector}`);
         }
     }
     if (failing.length > 0) {

@@ -1,0 +1,22 @@
+/*
+ * A fixture, not a theme: the three optional info roles bound to a fixed hue of their own, in
+ * light and under both dark preludes, for a theme named `harbor`. The suite appends it to a
+ * renamed copy of graphite, so the bound path of the fallback resolution is measured as well as
+ * the unbound one the shipped themes take.
+ *
+ * The hue leans to violet on purpose. A plain blue (`#1d4ed8`, `#2563eb`, `#4338ca`) reads within
+ * 0.09 of graphite's green under tritanopia (0.054 to 0.085), and a theme that binds the info
+ * roles is held to the `info-success` distance.
+ */
+[data-brix-theme='harbor'] {
+    --info: #5b21b6;
+    --info-foreground: #ffffff;
+    --info-on-wash: #4c1d95;
+}
+
+.dark [data-brix-theme='harbor'],
+[data-brix-theme='harbor'].dark {
+    --info: #818cf8;
+    --info-foreground: #0b1220;
+    --info-on-wash: #a5b4fc;
+}

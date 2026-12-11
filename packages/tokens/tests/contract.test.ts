@@ -123,6 +123,26 @@ describe('token contract', () => {
         }
     });
 
+    /**
+     * The optional roles are not in `roles`: a theme that binds none of them is valid, and a
+     * role every theme must bind is a breaking change for every theme already written. Each
+     * names the role it falls back to, and that role has to be one every theme binds.
+     */
+    it('falls every optional role back to a role, and keeps optional roles out of roles', () => {
+        const names = new Set<string>(contract.roles.map((role) => role.token));
+        const optional = (
+            contract as unknown as { optionalRoles: { token: string; fallback: string }[] }
+        ).optionalRoles;
+        expect(optional.length).toBeGreaterThan(0);
+        expect([...new Set(optional.map((role) => role.token))]).toHaveLength(optional.length);
+        for (const role of optional) {
+            expect(role.token, role.token).toMatch(/^--[a-z0-9-]+$/);
+            expect(names.has(role.token), `${role.token} is not in roles`).toBe(false);
+            expect(names.has(role.fallback), `${role.fallback} is a role`).toBe(true);
+        }
+        expect(contract.roles).toHaveLength(71);
+    });
+
     it('asks for both modes on every role', () => {
         for (const role of contract.roles) {
             expect(role.modes, role.token).toEqual(['light', 'dark']);

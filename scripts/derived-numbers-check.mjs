@@ -34,6 +34,8 @@ import { fileURLToPath } from 'node:url';
 
 const FACTS = 'apps/playground/src/facts.generated.json';
 const CONTRACT = 'packages/tokens/src/contract.json';
+// The contract's keys that hold names a theme binds rather than readability entries.
+const NAME_KEYS = ['roles', 'optionalRoles'];
 const LIB = 'packages/vue/src/lib';
 const SPEC = 'docs/specs/2026-11-25-wave-2-component-catalogue.md';
 
@@ -148,14 +150,15 @@ export function derive(root) {
         // different floors and the prose names them apart.
         indicators: contract.indicators.length,
         // HOW MANY KINDS OF READABILITY ENTRY the contract holds, from its own top-level keys.
-        // `roles` is left out by name and nothing else is: that key is the NAME contract —
-        // every theme binds every role, invariant 1 — and its size is the `roles` figure
+        // `roles` and `optionalRoles` are left out by name and nothing else is: those two keys
+        // are the NAME contract — every theme binds every role, invariant 1, and may bind the
+        // optional ones with a fallback — and the size of the first is the `roles` figure
         // above. Every other top-level key is a kind of readability promise, which is the
         // thing the sentence this gates is counting. So adding one adds a kind here and
         // reddens that claim until the sentence names it, which is the point: the sentence
         // said "two kinds" while the contract held three, and the claim anchored on that very
         // sentence read only the word "eleven" and passed over its stale half.
-        entryKinds: Object.keys(contract).filter((key) => key !== 'roles').length,
+        entryKinds: Object.keys(contract).filter((key) => !NAME_KEYS.includes(key)).length,
     };
 }
 

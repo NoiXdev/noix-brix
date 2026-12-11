@@ -285,6 +285,11 @@
       "modes": ["light", "dark"]
     }
   ],
+  "optionalRoles": [
+    { "token": "--info", "fallback": "--primary" },
+    { "token": "--info-foreground", "fallback": "--primary-foreground" },
+    { "token": "--info-on-wash", "fallback": "--primary-on-wash" }
+  ],
   "series": {
     "tokens": ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5"],
     "against": "--card",

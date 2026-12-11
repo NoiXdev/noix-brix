@@ -51,6 +51,8 @@ const contract = (roles, pairs, indicators) =>
             token: `--role-${i}`,
             modes: ['light', 'dark'],
         })),
+        // Names a theme may bind with a fallback, which is not a kind of readability entry.
+        optionalRoles: [{ token: '--optional-0', fallback: '--role-0' }],
         // The third kind of entry, and not a count: one `series` object, whatever it holds.
         // It is in the fixture because `entryKinds` is read off the contract's own top-level
         // keys, so a fixture without it would make every case here count two kinds while the
@@ -124,7 +126,8 @@ describe('derive', () => {
             roles: 4,
             pairs: 2,
             indicators: 3,
-            // `series`, `pairs` and `indicators`: the contract's top-level keys less `roles`.
+            // `series`, `pairs` and `indicators`: the contract's top-level keys less `roles` and
+            // `optionalRoles`.
             entryKinds: 3,
         });
     });

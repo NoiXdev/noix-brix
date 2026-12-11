@@ -309,15 +309,110 @@ describe('what a consumer will actually write', () => {
     });
 
     it('reads every top-level key of the contract, so a new one cannot pass unread', () => {
-        // checkTheme reads `roles`, `pairs`, `indicators`, `series` and `syntax`; the contract
-        // has no metadata keys. A sixth key fails here until the check reads it (ADR 0021).
+        // checkTheme reads `roles`, `optionalRoles`, `pairs`, `indicators`, `series` and
+        // `syntax`; the contract has no metadata keys. Another key fails here until the check
+        // reads it (ADR 0021).
         expect(Object.keys(contract).sort()).toEqual([
             'indicators',
+            'optionalRoles',
             'pairs',
             'roles',
             'series',
             'syntax',
         ]);
+    });
+});
+
+/**
+ * The optional roles: tokens a theme may bind, each with a role it falls back to. A theme that
+ * binds none of them is valid and every entry naming one is read at the fallback's value; a theme
+ * that binds one binds all of them, in light and under both dark preludes (invariant 1: a role
+ * bound in light and forgotten in dark keeps its light value).
+ */
+describe('optional roles', () => {
+    const infoBlue = readFileSync(resolve(import.meta.dirname, 'fixtures/info-blue.css'), 'utf8');
+    const optional = (contract as unknown as { optionalRoles: { token: string }[] }).optionalRoles;
+    const tokens = optional.map((role) => role.token).sort();
+
+    /** Run `body` with one more pair in the contract, and take it out again whatever happens. */
+    function withPair<T>(pair: Record<string, unknown>, body: () => T): T {
+        const pairs = contract.pairs as unknown[];
+        pairs.push(pair);
+        try {
+            return body();
+        } finally {
+            pairs.splice(pairs.indexOf(pair), 1);
+        }
+    }
+
+    it('a theme that binds no optional role passes and reads info entries at the fallback value', () => {
+        const css = renamed('harbor');
+        const shape = { on: '--primary', over: '--background', mix: 0.1, min: 4.5 };
+        const info = withPair({ text: '--info-on-wash', ...shape }, () =>
+            checkTheme(css, { theme: 'harbor' }),
+        );
+        expect(info.ok).toBe(true);
+        expect(info.partialOptionalRoles).toEqual([]);
+        const label = (text: string): string => `${text} on 10% --primary over --background`;
+        const ofInfo = info.readings.filter((reading) => reading.label === label('--info-on-wash'));
+        const ofPrimary = info.readings.filter(
+            (reading) => reading.label === label('--primary-on-wash'),
+        );
+        expect(ofInfo).toHaveLength(3);
+        expect(ofInfo.map((reading) => reading.value)).toEqual(
+            ofPrimary.map((reading) => reading.value),
+        );
+    });
+
+    it('a theme that binds all three in both modes is read at its own values', () => {
+        const css = `${renamed('harbor')}\n${infoBlue}`;
+        const shape = { on: '--background', over: '--background', min: 4.5 };
+        const report = withPair({ text: '--info-on-wash', ...shape }, () =>
+            checkTheme(css, { theme: 'harbor' }),
+        );
+        expect(report.ok).toBe(true);
+        expect(report.partialOptionalRoles).toEqual([]);
+        const fallback = withPair({ text: '--info-on-wash', ...shape }, () =>
+            checkTheme(renamed('harbor'), { theme: 'harbor' }),
+        );
+        const value = (r: typeof report): number[] =>
+            r.readings
+                .filter((reading) => reading.label === '--info-on-wash on --background')
+                .map((reading) => reading.value);
+        expect(value(report)).toHaveLength(3);
+        // The fixture's blue, not graphite's primary ink.
+        expect(value(report)).not.toEqual(value(fallback));
+    });
+
+    it('a theme that binds --info in light and not in dark fails, naming the dark selectors', () => {
+        const css = `${renamed('harbor')}\n${LIGHT('harbor')} { --info: #1d4ed8; }\n`;
+        const report = checkTheme(css, { theme: 'harbor' });
+        expect(report.ok).toBe(false);
+        const info = report.partialOptionalRoles.filter((entry) => entry.token === '--info');
+        expect(info.map((entry) => entry.selector).sort()).toEqual(
+            [DARK_ABOVE('harbor'), DARK_SAME('harbor')].sort(),
+        );
+        const text = formatThemeReport(report);
+        expect(text).toContain('--info');
+        expect(text).toContain(DARK_SAME('harbor'));
+    });
+
+    it('a theme that binds --info and not --info-on-wash fails, naming --info-on-wash', () => {
+        const without = infoBlue.replace(/^\s*--info-on-wash:.*$/gm, '');
+        expect(without).not.toContain('--info-on-wash');
+        const report = checkTheme(`${renamed('harbor')}\n${without}`, { theme: 'harbor' });
+        expect(report.ok).toBe(false);
+        expect([...new Set(report.partialOptionalRoles.map((entry) => entry.token))]).toEqual([
+            '--info-on-wash',
+        ]);
+        expect(report.partialOptionalRoles.map((entry) => entry.selector).sort()).toEqual(
+            [LIGHT('harbor'), DARK_ABOVE('harbor'), DARK_SAME('harbor')].sort(),
+        );
+        expect(formatThemeReport(report)).toContain('--info-on-wash');
+    });
+
+    it('names the three info roles', () => {
+        expect(tokens).toEqual(['--info', '--info-foreground', '--info-on-wash']);
     });
 });
 
