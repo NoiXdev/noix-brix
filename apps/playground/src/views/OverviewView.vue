@@ -52,6 +52,16 @@ const progressRoles = ['progress-high', 'progress-mid', 'progress-low'];
 const chartRoles = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'];
 
 /**
+ * The optional roles, each with the role it falls back to (`optionalRoles` in `contract.json`).
+ * A tile names both, so a theme that binds none of them shows its primary family here.
+ */
+const optionalRoles = [
+    { role: 'info', fallback: 'primary' },
+    { role: 'info-foreground', fallback: 'primary-foreground' },
+    { role: 'info-on-wash', fallback: 'primary-on-wash' },
+];
+
+/**
  * Two notes for one block, because the pair on it is worth seeing for its own sake and the
  * gate that measures it is not. The second is behind the dev view (`lib/devView.ts`), which
  * is also why it stays in this file rather than being deleted: `numbers:check` derives both of
@@ -136,7 +146,9 @@ const checklist = [
         <DemoBlock
             title="State, accents and charts"
             note="`--accent-tint` is the wash behind a table header and `--accent-base` the bar
-                  beside a section; both are rebound inside a `data-brix-accent` subtree."
+                  beside a section; both are rebound inside a `data-brix-accent` subtree. The three
+                  info roles are optional: a theme that binds none of them draws info in its primary
+                  family."
         >
             <div class="grid gap-4">
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
@@ -167,6 +179,19 @@ const checklist = [
                         />
                         <span class="text-muted-foreground font-mono text-[11px]"
                             >--{{ role }}</span
+                        >
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
+                    <div v-for="entry in optionalRoles" :key="entry.role" class="grid gap-1">
+                        <div
+                            class="ring-foreground/10 h-8 rounded-lg ring-1"
+                            :style="{
+                                background: `var(--${entry.role}, var(--${entry.fallback}))`,
+                            }"
+                        />
+                        <span class="text-muted-foreground font-mono text-[11px]"
+                            >--{{ entry.role }}, else --{{ entry.fallback }}</span
                         >
                     </div>
                 </div>

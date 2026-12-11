@@ -38,6 +38,20 @@ describe('the token overview', () => {
         expect(page.text()).toContain('Ink on its own wash');
     });
 
+    it('paints every optional role over its fallback', () => {
+        const page = mount(OverviewView);
+        const text = page.text();
+        const backgrounds = page
+            .findAll('div[style]')
+            .map((tile) => (tile.element as HTMLElement).style.background);
+
+        expect(contract.optionalRoles.length).toBeGreaterThan(0);
+        for (const { token, fallback } of contract.optionalRoles) {
+            expect(text).toContain(`${token}, else ${fallback}`);
+            expect(backgrounds).toContain(`var(${token}, var(${fallback}))`);
+        }
+    });
+
     it('keeps the gate out of the note, and the wash in it', () => {
         const plain = mount(OverviewView).text();
 
