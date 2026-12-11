@@ -130,6 +130,26 @@ server rendering give a selector. A template ref is `null` before mount, and `nu
 place, so pass `() => frame.value ?? undefined`. Inside a target the overlays stack by their
 layers; in place, an ancestor with `overflow: hidden` clips them.
 
+## Server rendering
+
+Every family in the root barrel renders under a server and hydrates without a warning, and so do
+the `calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker` and `rich-editor`
+paths. `chart`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload` are
+client-only: render them, and import the last two, on the client only.
+
+Give the language, so the server writes dates, numbers and money in it:
+
+```ts
+import { createUiLanguage } from '@noix-dev/brix-vue';
+
+app.use(createUiLanguage('en-GB'));
+```
+
+Without it a family reads `<html lang>` once it has mounted, so the first paint is in its default.
+Raise toasts on the client: where there is no document `toast()` does nothing. An open dialog or
+popover appears after hydration. Call `start()` of a session monitor or an update check on the
+client. The repository's `docs/usage.md` has the details and what was not checked.
+
 ## Families behind their own path
 
 A family that carries a third-party library is not in the root barrel, and its library is an

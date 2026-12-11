@@ -46,7 +46,9 @@ application that never imports those two paths installs and builds without it.
 The date fields take their language, their typed format and their week start as props, and
 the defaults stay what they were:
 
-- **Month and weekday names** follow `locale`, else `<html lang>`. When that is empty, or a
+- **Month and weekday names** follow `locale`, else the language a date defaults provider or
+  `createUiLanguage` gives, else `<html lang>`, read once the field has mounted (see "Server
+  rendering" below). When that is empty, or a
   tag the browser refuses (`en_US`), the calendar falls back to German (`de`), so pass
   `locale` or set the attribute if your application is not German.
 - **The typed format is day first**, `DD.MM.YYYY` (and `DD.MM.YYYY HH:MM` for the date
@@ -178,6 +180,70 @@ and keep the same defaults: month and weekday names follow `locale`, else `<html
 when that is empty or refused (`en_US`), the typed format is `DD.MM.YYYY` (`DD.MM.YYYY HH:MM`
 with a time), the week starts on Monday, the time list is 24-hour, and the range field reads its
 own labels' words back.
+
+## Server rendering
+
+Every family in the root barrel of `@noix-dev/brix-vue` renders under a server and hydrates
+without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do five doors:
+`calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker` and `rich-editor`. The
+other doors are client-only: `chart`, `code-editor`, `comment-composer`, `image-crop-dialog` and
+`image-upload`. The crop dialog and the image field cannot even be imported where there is no
+`HTMLElement`, so import them on the client only, for example as an async component that is
+rendered once the page has mounted:
+
+```vue
+<script setup lang="ts">
+import { defineAsyncComponent, onMounted, ref } from 'vue';
+
+const mounted = ref(false);
+onMounted(() => (mounted.value = true));
+const ImageUpload = defineAsyncComponent(() =>
+  import('@noix-dev/brix-vue/image-upload').then((module) => module.ImageUpload),
+);
+</script>
+
+<template>
+  <ImageUpload v-if="mounted" />
+</template>
+```
+
+That is plain Vue, and no suite here runs it; a framework's own client-only wrapper does the
+same.
+
+- **Give the language.** The families that write dates, times, numbers, money or time zones
+  read the document's `lang` only once they have mounted, so that the server's markup and the
+  client's first render agree. Without a language the first paint is in each family's default
+  and switches after mount. Give it once, and the server writes it too:
+
+  ```ts
+  import { createUiLanguage } from '@noix-dev/brix-vue';
+
+  app.use(createUiLanguage('en-GB'));
+  ```
+
+  `provideUiLanguage(language)` sets it for a subtree and takes a ref or a getter. A family's
+  own `locale` wins, and for the date families a date defaults provider's `locale` comes next.
+  Where a family's default is the runtime's language (the cron field, the relative time, the
+  timeline, the calendar view), a server and a browser with different defaults write different
+  words unless you give it.
+
+- **Raise toasts on the client.** Where there is no document, `toast()` and its siblings do
+  nothing, with one warning per process in development, because the queue would be shared by
+  every request. Raise a toast from an event handler or after mount.
+- **Overlays appear after hydration.** An open `Dialog` or `PopoverPanel` writes none of its
+  panel in the server's markup and appears once the page has hydrated; a `ToastHost` writes only
+  its anchors. Under a server, give a portal target as a selector.
+- **Start the session monitor and the update check on the client.** `start()` of
+  `createSessionMonitor` and of `createUpdateCheck` reads `window` and `document`.
+- **A timeline group open on the first render is the one known exception**: its list id comes
+  from a counter, so two server renders differ (`docs/residuals.md`).
+- **What was checked, and what was not.** Every covered example is rendered twice where there is
+  no DOM and hydrated in jsdom, failing on any warning. No real browser hydrated anything, nothing
+  was streamed, no framework's own server build was run, and server and client always shared one
+  time zone, one locale and one clock. A date and time field shows an instant in a zone: give it
+  `time-zone` when the server's zone is not the reader's.
+
+`@noix-dev/brix-react` makes no such promise: nothing in it is tested under a server.
 
 ## Use the stylesheet
 

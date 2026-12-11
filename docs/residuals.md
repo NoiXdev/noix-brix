@@ -319,15 +319,46 @@ source only, and **probed** that it was run outside the repository.
   **Repair:** a label of its own in the label contract for a task's close control, which is a new
   key in both catalogues.
 
-### A dialog's name check arms a timer that a server never disarms
+### What the Vue server suites do not check
 
-`packages/vue/src/components/dialog/Dialog.vue` arms a `NAME_GRACE_MS = 1500` timer from a watcher
-declared `{ immediate: true }` (lines 153 and 180) and clears it in `onBeforeUnmount` (line 182).
-On the client that pairs correctly. A server render never unmounts, so the hook never runs and
-the timer is armed once per rendered dialog.
+`packages/vue/examples/server.test.ts` and `hydrate.test.ts` hold the promise of ADR 0034 over
+the usage examples. `NOT_COVERED` and `OVERLAYS_NOT_COVERED` in `serverHarness.ts` are empty;
+what the suites leave unchecked is this:
 
-**Repair:** guard the arming on a client check, the way any other browser-only effect in this
-package is guarded. The package ships no SSR entry today, which is why it has cost nothing yet.
+- **No real browser hydrated anything.** The hydration suite hydrates in jsdom.
+- **The hydration suite's server phase is not a server.** The dependencies Vitest leaves external
+  (`vue`, `@vueuse/core`, `reka-ui`) were evaluated once in jsdom and are not reset by
+  `vi.resetModules()`, so a load-time constant of theirs (`@vueuse/core`'s `isClient`) still says
+  "browser"; jsdom's other globals (`Element`, `Node`, `getComputedStyle`) stay, and the examples
+  are compiled the client way. Only the node suite evaluates everything without a DOM and
+  compiles with `ssrRender`.
+- **No framework.** No framework's own server build compiled or rendered the package; the next
+  slice exercises one.
+- **No streaming.** Every render is `renderToString`.
+- **One time zone, one locale, one clock.** Server and client always ran in one process, so a
+  server in another zone or language than its reader (a date and time field's instant, a family
+  whose default is the runtime's language), and the time between a server render and hydration
+  (the relative time), are not tested.
+- **The client-only doors** (`DOORS_CLIENT_ONLY`): `chart` hydrates into a stack overflow in
+  chart.js's animator, probably the harness's doing (chart.js fixes its frame helper when it first
+  loads, in the server phase with `window` hidden), so whether it hydrates in a real browser is
+  not known; `code-editor` gives a hydration node mismatch; `image-crop-dialog` and `image-upload`
+  do not import without `HTMLElement`; `comment-composer` has no example and is not measured.
+- **Exceptions inside the barrel, each read from the code and not covered by a case:** the
+  timeline group's list id (the entry below); `start()` of `createSessionMonitor` and
+  `createUpdateCheck` reads `window` and `document`, so it throws on a server and is the client's
+  to call; `Tabs` draws its menu mode on the client only, by design (the server draws the bar, a
+  narrow client switches after mount).
+- **The toast guard's reach.** `toast()` in core does nothing where there is no document, for
+  React applications too, and so also in a web worker and in a consumer's node-environment unit
+  test; a runtime without `process` gets no warning. The hydration suite sets the one expected
+  warning aside by hand (`serverHarness.ts`, the toast overlay's `prepare`); a second expected
+  warning would want an allow-list.
+- **The document's language is read once, after mount**, so a family no longer follows a later
+  change of `<html lang>`; `provideUiLanguage` with a ref is the way to switch.
+
+**Repair:** a real browser hydrating the examples, and the next slice's framework build; each
+door moves into `DOORS_COVERED` once shown clean.
 
 ### An open timeline group's list id counts across server renders
 
@@ -882,9 +913,9 @@ fault had already been repaired was removed.
 
 ### Server rendering is not promised
 
-The package is written and tested for the client: `packages/react/vitest.config.ts:11` sets the
-test environment to `jsdom`, and no suite renders under a server. The package
-ships no server entry.
+The React package is written and tested for the client: `packages/react/vitest.config.ts:11`
+sets the test environment to `jsdom`, and no suite renders under a server. The package ships no
+server entry. The Vue package's promise is ADR 0034's, and its limits are under "Components".
 
 **Repair:** a case that renders each family to a string under a server renderer, and a decision
 whether the package promises it at all.
@@ -2397,8 +2428,9 @@ Listed only so this file is not read as the whole picture.
   components pass `waitMs`, which is an absolute target, so they are not affected; a listener that
   throws is reported and no longer stops the others or the clock. Owner note, no code.
 - **Server rendering.** The Vue family subscribes in setup through an immediate watcher; under
-  server rendering Vue 3.5 runs it once and stops it, which runs the cleanup (read from Vue's
-  source, not run). Server rendering is not promised. Owner note.
+  server rendering Vue 3.5 runs it once and stops it, which runs the cleanup. The Vue server
+  suites render the family's example under a server without a warning or an armed timer (ADR
+  0034); the React family is not rendered under one. Owner note.
 - **The `?dev` instrument was not run** on the two pages, and nothing was seen in a browser: the
   suites run under jsdom.
 
@@ -3887,7 +3919,8 @@ not), that a stretched button fills a box whose `height` a density set under the
 - **The treegrid's role and name are written imperatively.** `role="treegrid"` and the table's
   `aria-label` / `aria-labelledby` are written on the `table` element by the family after each
   render, because `Table` lands every attribute on its scrolling box. A server render carries
-  neither (server rendering is not promised).
+  neither: the Vue family's example hydrates without a warning (ADR 0034), and the role and the
+  name arrive after mount.
 - **The reading direction is read from the row** on every side-arrow press: the computed
   `direction` decides, and the nearest `dir` attribute is read only when that is empty, so it never
   overrules a computed `ltr`. A page that flips direction while a row holds focus is followed on
@@ -4749,7 +4782,9 @@ never read as saying anything about the scripts.
 ## TimeZoneSelect
 
 - **The device's zone is the runtime's.** There is no server-safe answer: a page rendered on a
-  server would read the server's zone, which is why nothing here promises server rendering.
+  server reads the server's zone. The Vue family's example renders and hydrates without a
+  warning (ADR 0034), but server and client ran in one zone there, so a difference was not
+  tested.
 - **The offsets are read when the list opens** (or for `now`). The closed trigger's offset is read
   at mount or at the last opening and never refreshes on its own, and a list left open across a
   change of summer time shows the old offsets until it is opened again. An offset is kept per zone

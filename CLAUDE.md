@@ -1131,7 +1131,8 @@ same key. The React package keeps its own key and does not meet this one (see "F
 contributors"). If the dependency tree ever resolves two copies of the package (two versions
 hoisted differently, a `link:` beside a registry install), a module-level `Symbol()` gives
 each copy its own key, `inject` falls back to the English defaults, and the application's
-own wording disappears with no error anywhere. Do not "modernise" it.
+own wording disappears with no error anywhere. Do not "modernise" it. The language provider
+(`packages/vue/src/language.ts`) takes its key from the same registry, for the same reason.
 
 ### 8. `@source` lives in the package that owns the components, relative to itself
 
@@ -2162,6 +2163,14 @@ code:
   The exceptions are listed in the script, with their reason and the suite that covers them,
   they must be private — a part exported from `src/index.ts` loses the exception — and the
   list is pinned by name in the script's suite, so adding one is a visible edit.
+- **The Vue barrel renders under a server and hydrates without a warning** (ADR 0034), and so do
+  the doors in `DOORS_COVERED`; every other door is client-only. Two suites in
+  `packages/vue/examples/`, `server.test.ts` (no DOM at all) and `hydrate.test.ts` (jsdom, the
+  DOM's globals hidden while rendering), hold it over every usage example, and their lists in
+  `serverHarness.ts` are pinned by name. A family that reads `window`, `document` or `<html lang>`
+  while it renders, or arms a timer there, fails them: read the document in `onMounted`, and a
+  language through `lib/pageLanguage.ts`. The React package makes no such promise ("For React
+  contributors").
 - **A part with a listener of its own states its order.** In new work, a listener of the part's
   own on an element a consumer's listeners reach is bound through
   `packages/vue/src/lib/consumerFirst.ts`, so a consumer's handler for the same event runs first;
