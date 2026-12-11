@@ -35,9 +35,10 @@
 #   @noix-dev/brix-tokens                    the token CSS
 #   @noix-dev/brix-tokens/themes/*.css       a theme stylesheet
 #   @noix-dev/brix-tokens/fonts.css          the optional font shortcut
-#   @noix-dev/brix-tokens/wiring.css         the entry without Tailwind or its Preflight, and
+#   @noix-dev/brix-tokens/wiring.css         the wiring without Tailwind's entry or the page rules,
+#                                        for a page someone else owns, and
 #   @noix-dev/brix-tokens/shadow.css         Tailwind's custom properties for a shadow root: both
-#                                        opened by the custom element of section 12
+#                                        opened by the application of section 12
 #   @noix-dev/brix-tokens/contrast           the shared colour maths
 #   @noix-dev/brix-tokens/contract.json      the role contract (read by the theme check below)
 #   @noix-dev/brix-tokens/themes/registry.json  the registered themes
@@ -1997,54 +1998,71 @@ grep -qF 'ProseMirror' "$PLAIN_REACT_APP"/dist/assets/*.js ||
 assert_no_lint_code "$PLAIN_REACT_APP"
 echo "plain editors: both editor doors type-check and build without their six optional libraries, each reached by import() only, with no preset module in the entry chunk and no lint code"
 
-# 12. A custom element: the components inside a shadow root, compiled without Preflight.
+# 12. A custom element: the components inside a shadow root, and the same components' stylesheet
+# for a page someone else owns, compiled without Preflight.
 #
-# The tokens package's entry imports all of Tailwind, Preflight with it, and Preflight's type
-# selectors would restyle the page around an embedded widget. `./wiring.css` is the entry without
-# Tailwind, and `./shadow.css` declares Tailwind's custom properties where a shadow root needs them
-# (its own header says why). This application is the consumer both exist for: installed from the
-# tarballs like the first, it defines `<workshop-bench>`, which attaches an open shadow root, adopts
-# one stylesheet built from the entry below, and mounts a Vue application inside it, with
-# `createPortalTarget` pointing the overlays at an element in the same root, rendering a `Button`,
-# a `Dialog` and a `Select`.
+# Two recipes, two stylesheets, one application. The SHADOW ROOT takes the tokens package's
+# ordinary entry, Preflight included: inside a shadow root Preflight's selectors match that tree
+# only, and reach the page around it through `html, :host` alone, which is the host element, the
+# widget's own. `./shadow.css` is imported beside the entry, because Tailwind's registrations of
+# its custom properties do not count inside a shadow root (its header says why). The DOCUMENT
+# recipe is for a page someone else owns: Tailwind's theme and utilities, `./wiring.css`, a theme
+# and the components' stylesheet, and no Preflight, because Preflight's type selectors would
+# restyle that page.
 #
-# How the stylesheet reaches the root, and why it is read from where it is: the entry is imported
-# with `?inline` and handed to a constructed sheet in `adoptedStyleSheets`. `?url` with a `<link>`
-# would not do: Tailwind's Vite plugin skips a stylesheet imported with `?url` (or `?raw`), so the
-# root would get the entry uncompiled. With `?inline` the compiled text exists only as a string in
-# the JavaScript, so the build puts that one module in a chunk of its own (`manualChunks`), and
-# Node imports the chunk and writes out its one export: the assertions read exactly the string
-# `replaceSync` is given, not a second copy built beside it.
+# This application is the consumer both exist for. Installed from the tarballs like the first, it
+# defines `<workshop-bench>`, which attaches an open shadow root, adopts one stylesheet built from
+# `element.css`, and mounts a Vue application inside it, with `createPortalTarget` pointing the
+# overlays at an element in the same root, rendering a `Button`, a `Dialog` and a `Select`. A
+# second page, `document.html`, links `document.css`, the document recipe, and nothing else; the
+# element never adopts it.
 #
-# What it asserts on that text: the rule parse ends balanced, so no tail was swallowed (the step
-# prints how many rules it read); no Preflight (none of `-webkit-text-size-adjust`, `font: inherit`,
-# or `box-sizing: border-box` on a universal selector); no selector whose FIRST COMPOUND is a type
-# selector, in a selector with no class or attribute outside parentheses (`html`, `h1`,
-# `button:hover`), with keyframe selectors and at-rule preludes never read as selectors; the
-# components' own rules (a class each that only the button's, the dialog's and the select's source
-# writes) and graphite's theme rule; `shadow.css`'s `@layer properties` block with `:host` in its
-# selector; and the five layers in the order `shadow.css` states. The gzip size is printed and not
-# gated on. What it does NOT prove: `vite build` runs nothing, so whether an
-# overlay opens, positions and dismisses correctly inside a real shadow root is not established
-# here; that takes a browser.
+# How the element's stylesheet reaches the root, and why it is read from where it is: the entry is
+# imported with `?inline` and handed to a constructed sheet in `adoptedStyleSheets`. `?url` with a
+# `<link>` would not do: Tailwind's Vite plugin skips a stylesheet imported with `?url` (or `?raw`),
+# so the root would get the entry uncompiled. With `?inline` the compiled text exists only as a
+# string in the JavaScript, so the build puts that one module in a chunk of its own
+# (`manualChunks`), and Node imports the chunk and writes out its one export: the assertions read
+# exactly the string `replaceSync` is given, not a second copy built beside it. The document
+# stylesheet is an ordinary CSS asset of the build, the one `document.html` links, and is read as
+# built.
 #
-# Regression-checked four times on 2026-12-11, each a whole run that passed sections 1 to 11 and
-# failed here, at the assertion meant:
-#   - the entry's two Tailwind lines replaced with `@import '@noix-dev/brix-tokens';`: the build
-#     passed and the proof failed on `-webkit-text-size-adjust`.
-#   - `h1 { margin: 0 }` added to the entry: the bare-selector check failed and listed `h1`.
-#   - `shadow.css` removed from the entry: the `@layer properties` check failed, no rule directly
-#     inside that layer naming `:host`.
-#   - `shadow.css` moved to the end of the entry: the `:host` check still passed, and the layer
-#     order check failed, reading `properties, theme, utilities, base, components`.
-# And four times on this section alone, against tarballs packed from the same tree: on the
-# Preflight stylesheet of the first break, with the `-webkit-text-size-adjust` check taken out the
-# `font: inherit` check failed, and with that one taken out too the universal `box-sizing` check
-# failed and listed `*,:after,:before,::backdrop`; without the component stylesheet the button
-# witness failed (the dialog's and the select's were absent too); and without graphite its theme
-# rule check did. The balance check was run by hand on the sheet cut short at 100000 bytes (one
-# block left open) and on one with a stray closing brace; it failed on both.
-step "building a custom element without Preflight, and reading the stylesheet its shadow root gets"
+# What it asserts on the element's stylesheet: the rule parse ends balanced (the step prints how
+# many rules it read); `shadow.css`'s `@layer properties` block with `:host` in its selector; the
+# five layers in the order properties, theme, base, components, utilities; the components' own
+# rules (a class each that only the button's, the dialog's and the select's source writes) and
+# graphite's theme rule; and Preflight PRESENT (`-webkit-text-size-adjust`, which only Preflight
+# writes), so the recipe cannot lose it unnoticed. On the document stylesheet: the parse balanced;
+# the same three component rules and the theme rule, so the checks below are not vacuous; no
+# Preflight (none of `-webkit-text-size-adjust`, `font: inherit`, or `box-sizing: border-box` on a
+# universal selector); and no selector whose FIRST COMPOUND is a type selector, in a selector with
+# no class or attribute outside parentheses (`html`, `h1`, `button:hover`), with keyframe
+# selectors and at-rule preludes never read as selectors. Both sizes are printed and not gated on.
+# What it does NOT prove: `vite build` runs nothing, so whether an overlay opens, positions and
+# dismisses correctly inside a real shadow root, or how the components look on the document
+# stylesheet, is not established here; that takes a browser.
+#
+# Regression-checked on 2026-12-11, in the form this section has since the owner gave the shadow
+# root Preflight. Three whole runs, each passing sections 1 to 11 and failing here, at the
+# assertion meant:
+#   - `shadow.css` removed from the element's entry: the `:host` check failed.
+#   - the element's `@import '@noix-dev/brix-tokens';` replaced by the three lines of the document
+#     recipe (theme, utilities, wiring): the Preflight witness failed. (A first run, with the
+#     witness after the layer order check, failed at the order instead, reading `properties,
+#     theme, utilities`; the witness was moved ahead and the run repeated.)
+#   - `@import 'tailwindcss/preflight' layer(base);` added to the document entry: the
+#     `-webkit-text-size-adjust` check on the document stylesheet failed.
+# And on this section alone, against tarballs packed from the same tree: a layer statement
+# `@layer utilities, theme;` first in the element's entry failed the layer order check; without
+# the component stylesheet in the element's entry the button witness failed, and in the document
+# entry too; without graphite in the document entry its theme rule check failed; on the document
+# entry with Preflight, with the `-webkit-text-size-adjust` check taken out the `font: inherit`
+# check failed, and with that one taken out too the universal `box-sizing` check did; `h1 { margin:
+# 0 }` added to the document entry failed the bare-selector check and listed `h1`; and
+# `document.html` linking no stylesheet failed the single-asset check. The balance check was run
+# by hand in the earlier form of this section, on a sheet cut short at 100000 bytes (one block
+# left open) and on one with a stray closing brace; it failed on both.
+step "building a custom element and a document page, and reading the stylesheet each gets"
 ELEMENT_APP="$WORK/element-app"
 mkdir -p "$ELEMENT_APP/src"
 cat >"$ELEMENT_APP/package.json" <<JSON
@@ -2078,12 +2096,14 @@ import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vite';
 
-// The shadow root's stylesheet in a chunk of its own, so the proof can import it and read the
+// Two pages: the custom element's, and the document page that links the document recipe. The
+// shadow root's stylesheet goes in a chunk of its own, so the proof can import it and read the
 // string the root adopts.
 export default defineConfig({
     plugins: [vue(), tailwindcss()],
     build: {
         rollupOptions: {
+            input: { index: 'index.html', document: 'document.html' },
             output: { manualChunks: (id) => (id.includes('/src/element.css?inline') ? 'element-sheet' : undefined) },
         },
     },
@@ -2098,9 +2118,26 @@ cat >"$ELEMENT_APP/index.html" <<'HTML'
 </html>
 HTML
 
-# `shadow.css` first and no layer statement here: it states the layer order (see its header).
+cat >"$ELEMENT_APP/document.html" <<'HTML'
+<!doctype html>
+<html lang="en">
+    <head><meta charset="UTF-8" /><title>document page</title><link rel="stylesheet" href="/src/document.css" /></head>
+    <body><div data-brix-theme="graphite" class="bg-background text-foreground font-sans">document page</div></body>
+</html>
+HTML
+
+# The shadow root's recipe: the ordinary entry, Preflight included, with `shadow.css` beside it.
 cat >"$ELEMENT_APP/src/element.css" <<'CSS'
 @import '@noix-dev/brix-tokens/shadow.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/graphite.css';
+@import '@noix-dev/brix-vue/styles.css';
+CSS
+
+# The document recipe, for a page someone else owns: no Preflight, and the layer order stated here
+# because Tailwind's own entry, which states it, is not imported.
+cat >"$ELEMENT_APP/src/document.css" <<'CSS'
+@layer theme, base, components, utilities;
 @import 'tailwindcss/theme' layer(theme);
 @import 'tailwindcss/utilities' layer(utilities);
 @import '@noix-dev/brix-tokens/wiring.css';
@@ -2188,10 +2225,21 @@ if (values.length !== 1 || typeof values[0] !== 'string' || values[0].length ===
 writeFileSync('$SHEET', values[0]);
 " || fail "the stylesheet string could not be read out of the element-sheet chunk"
 
-# Reads the stylesheet's rules and checks one property of them: `bare`, `universal-box` or
-# `host-properties`. Comments are stripped; an at-rule's prelude and a keyframe's selectors are
-# never collected as selectors. A selector list is split at its top-level commas and a selector's
-# first compound at its first top-level combinator.
+# The document stylesheet: the one CSS asset of the build, and the one `document.html` links.
+DOC_SHEETS=("$ELEMENT_APP"/dist/assets/*.css)
+[ "${#DOC_SHEETS[@]}" = 1 ] && [ -e "${DOC_SHEETS[0]}" ] ||
+    fail "the custom element build has not exactly one CSS asset: the document stylesheet cannot be read"
+grep -qF "/assets/$(basename "${DOC_SHEETS[0]}")" "$ELEMENT_APP/dist/document.html" ||
+    fail "the built document.html does not link $(basename "${DOC_SHEETS[0]}"): the text read below is not the page's"
+DOC_SHEET="${DOC_SHEETS[0]}"
+
+# Reads a stylesheet's rules and checks one property of them, by mode: `parse` (the parse ends
+# balanced; prints the rule count), `layer-order` (the five layers in Tailwind's order, by first
+# appearance), `host-properties` (a rule directly inside `@layer properties` names `:host`),
+# `universal-box` (`box-sizing: border-box` on a universal selector) and `bare` (a selector whose
+# first compound is a type selector). Comments are stripped; an at-rule's prelude and a keyframe's
+# selectors are never collected as selectors. A selector list is split at its top-level commas and
+# a selector's first compound at its first top-level combinator.
 cat >"$ELEMENT_APP/rules.py" <<'PY'
 import re, sys
 
@@ -2204,8 +2252,8 @@ layers = []  # the top-level layer names, in order of first appearance
 
 
 def note_layers(prelude, stack):
-    # A layer statement or block outside any other layer; the minifier drops `shadow.css`'s own
-    # statement, so the order is the order the names first appear in.
+    # A layer statement or block outside any other layer; the minifier may drop a statement, so
+    # the order is the order the names first appear in.
     m = re.fullmatch(r"@layer\s+([\w\s,.-]+)", prelude)
     if m and not any(s[0] == "at" and s[1].startswith("@layer") for s in stack):
         for name in (part.strip() for part in m.group(1).split(",")):
@@ -2360,48 +2408,64 @@ PY
 
 python3 "$ELEMENT_APP/rules.py" parse "$SHEET" ||
     fail "the shadow root's stylesheet could not be read whole: the checks below would see only part of it"
-# No Preflight. Each is a declaration only Preflight writes in this build: the first two have no
-# utility at all, and the third is the `box-border` utility's too, so it counts only on `*`.
-grep -qF -- '-webkit-text-size-adjust' "$SHEET" &&
-    fail "the shadow root's stylesheet holds -webkit-text-size-adjust: Preflight was compiled in"
-grep -qE 'font:[[:space:]]*inherit' "$SHEET" &&
-    fail "the shadow root's stylesheet holds font: inherit: Preflight was compiled in"
-python3 "$ELEMENT_APP/rules.py" universal-box "$SHEET" ||
-    fail "the shadow root's stylesheet sets box-sizing: border-box on a universal selector (listed above): Preflight was compiled in"
-# No selector whose first compound is a type selector, unless the selector has a class or an
-# attribute outside parentheses. The first compound only: a type selector inside `:where(h1)` or
-# `:is(h1,h2)`, or after a combinator (`*>h1`, `[data-brix-theme] h1`) or after `:host`
-# (`:host h1`), is not seen. Nothing is allowed by name; `tr:hover>.x`, which an arbitrary variant
-# of a table cell compiles to, passes by the rule because of its class.
-python3 "$ELEMENT_APP/rules.py" bare "$SHEET" ||
-    fail "the shadow root's stylesheet has a selector whose first compound is a type selector, with no class or attribute (listed above)"
+# Tailwind's own registrations of its custom properties do not count inside a shadow root, so
+# `shadow.css` declares them, and `:host` is how the host element gets them.
+python3 "$ELEMENT_APP/rules.py" host-properties "$SHEET" ||
+    fail "the shadow root's stylesheet has no rule directly inside @layer properties naming :host: shadow.css's declarations did not arrive"
+# Preflight is in the shadow root's recipe: the components rely on its element resets there. A
+# declaration only Preflight writes, so an entry that loses it fails here, ahead of
+# the layer order check, which such an entry fails too.
+grep -qF -- '-webkit-text-size-adjust' "$SHEET" ||
+    fail "the shadow root's stylesheet holds no -webkit-text-size-adjust: Preflight is not in it, and the components rely on it"
+# Tailwind's order, read by first appearance: `properties` lowest, and `base`, with its edge colour
+# on every element, below the utilities that set one. Tailwind's entry states it; `shadow.css`
+# states none, and gives the same order imported first or last (`tests/shadow-css.test.ts`).
+python3 "$ELEMENT_APP/rules.py" layer-order "$SHEET" ||
+    fail "the shadow root's stylesheet does not order its layers properties, theme, base, components, utilities (read above): something in the entry states another order"
 # The components' own rules, each a class written in one family's source and in nothing else this
 # application can see (not the tokens, not the component stylesheet, not this application's own
 # files): `active:not-aria-[haspopup]:translate-y-px` only in `components/button/index.ts`,
 # `max-h-[90vh]` only in the dialog directory (`DialogSurface.vue`, and a comment in
 # `dialogEdges.ts`), `origin-(--reka-select-content-transform-origin)` only in
 # `components/select/SelectContent.vue`. Tailwind emits each only when it scanned that file, so
-# together they show `@source` reached the components through this entry.
-grep -qF '.active\:not-aria-\[haspopup\]\:translate-y-px' "$SHEET" ||
-    fail "the shadow root's stylesheet has no button rule: Tailwind did not compile the button's classes"
-grep -qF '.max-h-\[90vh\]' "$SHEET" ||
-    fail "the shadow root's stylesheet has no dialog rule: Tailwind did not compile the dialog's classes"
-grep -qF '.origin-\(--reka-select-content-transform-origin\)' "$SHEET" ||
-    fail "the shadow root's stylesheet has no select rule: Tailwind did not compile the select's classes"
-grep -qE "\[data-brix-theme=(graphite|'graphite'|\"graphite\")\]\{" "$SHEET" ||
-    fail "the shadow root's stylesheet has no graphite theme rule"
-# Tailwind's own registrations of its custom properties do not count inside a shadow root, so
-# `shadow.css` declares them, and `:host` is how the host element gets them.
-python3 "$ELEMENT_APP/rules.py" host-properties "$SHEET" ||
-    fail "the shadow root's stylesheet has no rule directly inside @layer properties naming :host: shadow.css's declarations for the host did not arrive"
-# The order `shadow.css` states, read by first appearance because the minifier drops the statement:
-# `properties` lowest, and `base`, with its edge colour on every element, below the utilities that
-# set one. An entry that imports `shadow.css` after Tailwind's lines turns this around.
-python3 "$ELEMENT_APP/rules.py" layer-order "$SHEET" ||
-    fail "the shadow root's stylesheet does not order its layers properties, theme, base, components, utilities (read above): shadow.css was not first in the entry"
+# together they show `@source` reached the components through the entry. Checked on both sheets.
+assert_component_rules() {
+    local sheet="$1" which="$2"
+    grep -qF '.active\:not-aria-\[haspopup\]\:translate-y-px' "$sheet" ||
+        fail "the $which has no button rule: Tailwind did not compile the button's classes"
+    grep -qF '.max-h-\[90vh\]' "$sheet" ||
+        fail "the $which has no dialog rule: Tailwind did not compile the dialog's classes"
+    grep -qF '.origin-\(--reka-select-content-transform-origin\)' "$sheet" ||
+        fail "the $which has no select rule: Tailwind did not compile the select's classes"
+    grep -qE "\[data-brix-theme=(graphite|'graphite'|\"graphite\")\]\{" "$sheet" ||
+        fail "the $which has no graphite theme rule"
+}
+assert_component_rules "$SHEET" "shadow root's stylesheet"
+
+python3 "$ELEMENT_APP/rules.py" parse "$DOC_SHEET" ||
+    fail "the document stylesheet could not be read whole: the checks below would see only part of it"
+assert_component_rules "$DOC_SHEET" "document stylesheet"
+# No Preflight in the document recipe. Each is a declaration only Preflight writes in this build:
+# the first two have no utility at all, and the third is the `box-border` utility's too, so it
+# counts only on `*`.
+grep -qF -- '-webkit-text-size-adjust' "$DOC_SHEET" &&
+    fail "the document stylesheet holds -webkit-text-size-adjust: Preflight was compiled in"
+grep -qE 'font:[[:space:]]*inherit' "$DOC_SHEET" &&
+    fail "the document stylesheet holds font: inherit: Preflight was compiled in"
+python3 "$ELEMENT_APP/rules.py" universal-box "$DOC_SHEET" ||
+    fail "the document stylesheet sets box-sizing: border-box on a universal selector (listed above): Preflight was compiled in"
+# No selector whose first compound is a type selector, unless the selector has a class or an
+# attribute outside parentheses. The first compound only: a type selector inside `:where(h1)` or
+# `:is(h1,h2)`, or after a combinator (`*>h1`, `[data-brix-theme] h1`) or after `:host`
+# (`:host h1`), is not seen. Nothing is allowed by name; `tr:hover>.x`, which an arbitrary variant
+# of a table cell compiles to, passes by the rule because of its class.
+python3 "$ELEMENT_APP/rules.py" bare "$DOC_SHEET" ||
+    fail "the document stylesheet has a selector whose first compound is a type selector, with no class or attribute (listed above)"
 ELEMENT_SHEET_BYTES="$(wc -c <"$SHEET" | tr -d ' ')"
 ELEMENT_SHEET_GZIP="$(gzip -c "$SHEET" | wc -c | tr -d ' ')"
-echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped (printed, not gated on)"
+DOC_SHEET_BYTES="$(wc -c <"$DOC_SHEET" | tr -d ' ')"
+DOC_SHEET_GZIP="$(gzip -c "$DOC_SHEET" | wc -c | tr -d ' ')"
+echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped; the document stylesheet is $DOC_SHEET_BYTES bytes, $DOC_SHEET_GZIP gzipped (printed, not gated on)"
 
 OK=1
 echo "PROOF PASSED:"
@@ -2469,10 +2533,15 @@ echo "     none of the presets' modules, the list, the table menu or the menu fa
 echo "     of its own holds their run time; and no lint code of the family's is in the bundle),"
 echo "     while the first and fourth carry all six with a witness each."
 echo "  8. a ninth installs the three Vue-side tarballs and builds a custom element whose shadow root"
-echo "     adopts one stylesheet: shadow.css first, Tailwind's theme and utilities, wiring.css, the"
-echo "     graphite theme and the component stylesheet, with a Button, a Dialog and a Select drawn"
-echo "     into a portal target inside the root (PROVES: wiring.css and shadow.css resolve from the"
-echo "     tarball, and the string the root adopts holds no Preflight, no bare type selector, the"
-echo "     three families' own rules, the theme rule and shadow.css's :host properties block; it"
-echo "     does NOT prove an overlay behaves in a real shadow root, which takes a browser)."
-echo "     That stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped."
+echo "     adopts one stylesheet: shadow.css, the tokens entry with Preflight, the graphite theme and"
+echo "     the component stylesheet, with a Button, a Dialog and a Select drawn into a portal target"
+echo "     inside the root; and, in the same build, a document page linking the document recipe:"
+echo "     Tailwind's theme and utilities, wiring.css, graphite and the component stylesheet (PROVES:"
+echo "     wiring.css and shadow.css resolve from the tarball; the string the root adopts holds"
+echo "     shadow.css's :host properties block, the layers properties, theme, base, components,"
+echo "     utilities in that order, Preflight, the three families' own rules and the theme rule; the"
+echo "     document stylesheet holds the same rules and no Preflight, and no selector whose first"
+echo "     compound is a bare type selector; it does NOT prove an overlay behaves in a real shadow"
+echo "     root, or how the components look on the document stylesheet, which takes a browser)."
+echo "     The shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped; the"
+echo "     document stylesheet $DOC_SHEET_BYTES bytes, $DOC_SHEET_GZIP gzipped."
