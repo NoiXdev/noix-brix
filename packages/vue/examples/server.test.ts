@@ -17,14 +17,15 @@ import {
     doorExamples,
     exampleApp,
     exampleFamilies,
+    expectDoorOutcome,
 } from './serverHarness';
 
 /**
  * Every barrel family's usage example, and every covered door's (`DOORS_COVERED`), rendered to a
  * string where there is no DOM at all: no `document`, no `window`, no `HTMLElement`. A render that
  * throws, warns, depends on the request before it (two renders differ) or leaves a timer armed
- * fails. A family the suite cannot cover
- * yet is named in `NOT_COVERED` with its reason; a client-only door is only recorded.
+ * fails. A family the suite cannot cover yet is named in `NOT_COVERED` with its reason; a
+ * client-only door is recorded and held to the outcome `DOORS_CLIENT_ONLY` pins for this suite.
  */
 
 interface Rendered {
@@ -111,31 +112,35 @@ describe('open overlays on a server', () => {
 });
 
 /**
- * What each client-only door's example does on a server, recorded and never failed
- * (`DOORS_CLIENT_ONLY`).
+ * What each client-only door's example does on a server, recorded and held to the node half of
+ * its outcome in `DOORS_CLIENT_ONLY`, never to the barrel's strictness.
  */
 export const doorRecord: Record<string, string> = {};
 
-describe('client-only door families on a server (recorded only)', () => {
+/** The node suite's record of one client-only door's example: `''` for a clean run. */
+async function recordDoor(load: () => Promise<Component>): Promise<string> {
+    let component: Component;
+    try {
+        component = await load();
+    } catch (error) {
+        return `does not import: ${text([error])}`;
+    }
+    try {
+        const { first, second, messages, timers } = await renderTwice(component);
+        const differ = JSON.stringify(first) !== JSON.stringify(second);
+        return (
+            messages[0] ?? (differ ? 'two renders differ' : timers > 0 ? `${timers} timers` : '')
+        );
+    } catch (error) {
+        return `throws: ${text([error])}`;
+    }
+}
+
+describe('client-only door families on a server (recorded)', () => {
     for (const { family, load } of clientOnlyDoorExamples()) {
-        it(`${family} is recorded`, async () => {
-            let component: Component;
-            try {
-                component = await load();
-            } catch (error) {
-                doorRecord[family] = `does not import: ${text([error])}`;
-                return;
-            }
-            try {
-                const { first, second, messages, timers } = await renderTwice(component);
-                const differ = JSON.stringify(first) !== JSON.stringify(second);
-                doorRecord[family] =
-                    messages[0] ??
-                    (differ ? 'two renders differ' : timers > 0 ? `${timers} timers` : '');
-            } catch (error) {
-                doorRecord[family] = `throws: ${text([error])}`;
-            }
-            expect(family in doorRecord).toBe(true);
+        it(`${family} records what DOORS_CLIENT_ONLY pins for this suite`, async () => {
+            doorRecord[family] = await recordDoor(load);
+            expectDoorOutcome(family, 'node', doorRecord[family]);
         });
     }
 });
@@ -205,6 +210,17 @@ describe('the server suite itself', () => {
             'image-crop-dialog',
             'image-upload',
         ]);
+        // A door with an example pins an outcome for both suites, and one without pins none.
+        const withExample = clientOnlyDoorExamples().map(({ family }) => family);
+        for (const [door, { node, hydrate }] of Object.entries(DOORS_CLIENT_ONLY)) {
+            const pinned = [node, hydrate].filter((outcome) => outcome !== undefined).length;
+            expect([door, pinned]).toEqual([door, withExample.includes(door) ? 2 : 0]);
+        }
+        // A door clean in both suites is not client-only.
+        const cleanInBoth = Object.entries(DOORS_CLIENT_ONLY)
+            .filter(([, { node, hydrate }]) => node === 'clean' && hydrate === 'clean')
+            .map(([door]) => `${door}: move it to DOORS_COVERED`);
+        expect(cleanInBoth).toEqual([]);
         // Every door of the exports map, by its subpath, is in exactly one of the two.
         const doors = Object.keys(manifest.exports)
             .filter((subpath) => !['.', './styles.css', './package.json'].includes(subpath))

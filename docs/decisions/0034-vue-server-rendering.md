@@ -43,7 +43,11 @@ would be shared by every request the process serves.
     `ToastHost` after a toast raised on the server.
   - The lists are pinned by name: `NOT_COVERED` and `OVERLAYS_NOT_COVERED` are empty,
     `DOORS_COVERED` and `DOORS_CLIENT_ONLY` together are every door of the `exports` map, and a
-    covered door runs at the barrel's strictness, so a regression fails.
+    covered door runs at the barrel's strictness, so a regression fails. A client-only door
+    with an example pins what each suite records for it (`'clean'`, or a piece of its first
+    error), and each suite holds its own record to that: a door whose error changes or goes away
+    fails, and one pinned clean in both suites fails the node suite's own check, because it
+    belongs in `DOORS_COVERED`.
 - **An overlay draws nothing of its panel on a server.** The overlay engine renders its portal
   after mount only, so an open `Dialog` or `PopoverPanel` emits none of its content in the
   server's markup and appears on the client once hydration is done, without a warning. A

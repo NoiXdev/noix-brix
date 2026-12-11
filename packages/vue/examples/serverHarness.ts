@@ -158,31 +158,96 @@ export const DOORS_COVERED: readonly string[] = [
     'rich-editor',
 ];
 
+/** What one suite records for a client-only door: nothing at all, or a first error. */
+export type DoorOutcome = 'clean' | { fails: string };
+
+/** A client-only door: what each suite records for its example, and why it is client-only. */
+export interface ClientOnlyDoor {
+    /**
+     * What the node suite records (`server.test.ts`): `'clean'`, or a piece of the first error it
+     * gives. Left out with `hydrate` for a door that has no example of its own.
+     */
+    node?: DoorOutcome;
+    /** What the hydration suite records (`hydrate.test.ts`), the same way. */
+    hydrate?: DoorOutcome;
+    /** The first error or warning each suite gave, as last measured, in words. */
+    why: string;
+}
+
 /**
- * Every other door, by its subpath, with the first error or warning the suites give for it, as
- * last measured. These are client-only: their examples are recorded and never failed. Pinned by
- * name.
+ * Every other door, by its subpath. These are client-only: their examples are recorded and
+ * never failed for what they record. Each suite holds its own half of the record to the outcome
+ * pinned here, so a door whose error changes or goes away fails that suite, and a door pinned
+ * clean in both suites fails the node suite's own check: it belongs in `DOORS_COVERED`. Pinned
+ * by name.
  */
-export const DOORS_CLIENT_ONLY: Record<string, string> = {
-    chart:
-        'renders in node; hydrating throws RangeError: Maximum call stack size exceeded ' +
-        "(chart.js's Animator: its frame helper is fixed when the module loads, and it first " +
-        'loaded while the server phase hid window)',
-    'code-editor':
-        'renders in node; hydrating warns [Vue warn]: Hydration node mismatch: rendered on ' +
-        'server: [object Comment], expected on client: Symbol(v-fgt), at <CodeEditor>',
-    'comment-composer':
-        'no example of its own: the comments example imports the barrel, not this door, so no ' +
-        'suite renders it',
-    'image-crop-dialog':
-        'does not import in node: HTMLElement is not defined (the cropper library defines custom ' +
-        'elements when it loads); hydrating throws Class extends value undefined is not a ' +
-        'constructor or null',
-    'image-upload':
-        'does not import in node: HTMLElement is not defined (it imports the crop dialog and so ' +
-        'the cropper library); hydrating throws Class extends value undefined is not a ' +
-        'constructor or null',
+export const DOORS_CLIENT_ONLY: Record<string, ClientOnlyDoor> = {
+    chart: {
+        node: 'clean',
+        hydrate: { fails: 'Maximum call stack size exceeded' },
+        why:
+            'renders in node; hydrating throws RangeError: Maximum call stack size exceeded ' +
+            "(chart.js's Animator: its frame helper is fixed when the module loads, and it first " +
+            'loaded while the server phase hid window)',
+    },
+    'code-editor': {
+        node: 'clean',
+        hydrate: { fails: 'Hydration node mismatch' },
+        why:
+            'renders in node; hydrating warns [Vue warn]: Hydration node mismatch: rendered on ' +
+            'server: [object Comment], expected on client: Symbol(v-fgt), at <CodeEditor>',
+    },
+    'comment-composer': {
+        why:
+            'no example of its own: the comments example imports the barrel, not this door, so ' +
+            'no suite renders it',
+    },
+    'image-crop-dialog': {
+        node: { fails: 'HTMLElement is not defined' },
+        hydrate: { fails: 'Class extends value undefined is not a constructor or null' },
+        why:
+            'does not import in node: HTMLElement is not defined (the cropper library defines ' +
+            'custom elements when it loads); hydrating throws Class extends value undefined is ' +
+            'not a constructor or null',
+    },
+    'image-upload': {
+        node: { fails: 'HTMLElement is not defined' },
+        hydrate: { fails: 'Class extends value undefined is not a constructor or null' },
+        why:
+            'does not import in node: HTMLElement is not defined (it imports the crop dialog and ' +
+            'so the cropper library); hydrating throws Class extends value undefined is not a ' +
+            'constructor or null',
+    },
 };
+
+/**
+ * Holds one suite's record of a client-only door to the outcome `DOORS_CLIENT_ONLY` pins for
+ * that suite. A record of `''` is a clean run.
+ */
+export function expectDoorOutcome(
+    family: string,
+    suite: 'node' | 'hydrate',
+    recorded: string,
+): void {
+    const outcome = DOORS_CLIENT_ONLY[family]?.[suite];
+    if (outcome === undefined) {
+        throw new Error(`${family} has an example and no ${suite} outcome in DOORS_CLIENT_ONLY`);
+    }
+    if (outcome === 'clean') {
+        if (recorded !== '') {
+            throw new Error(
+                `${family} is pinned clean in the ${suite} suite and gave: ${recorded}`,
+            );
+        }
+    } else if (!recorded.includes(outcome.fails)) {
+        throw new Error(
+            `${family} is pinned to fail in the ${suite} suite with "${outcome.fails}" and gave: ` +
+                (recorded === ''
+                    ? 'nothing (if it is clean in both suites, move it to DOORS_COVERED)'
+                    : recorded),
+        );
+    }
+}
 
 interface Example {
     family: string;

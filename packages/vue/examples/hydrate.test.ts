@@ -9,13 +9,16 @@ import {
     clientOnlyDoorExamples,
     coveredExamples,
     exampleApp,
+    expectDoorOutcome,
 } from './serverHarness';
 import { installStandIns, installViewport } from './setup';
 
 /**
  * Every barrel family's usage example, and every covered door's (`DOORS_COVERED`), rendered to a
- * string with the DOM's globals hidden, then hydrated from that string in jsdom. Any warning or error fails, and among them is Vue's own
- * report of a hydration mismatch: markup the server wrote that the client would not have.
+ * string with the DOM's globals hidden, then hydrated from that string in jsdom. Any warning or
+ * error fails, and among them is Vue's own report of a hydration mismatch: markup the server
+ * wrote that the client would not have. The client hydrates with a viewport (`installViewport`),
+ * which the server has not, so a family that reads a breakpoint while it hydrates fails too.
  *
  * The server phase hides `HIDDEN` first, then resets the module registry and imports the example,
  * so the modules Vitest transforms (this package's source, `@noix-dev/brix-core`, the example)
@@ -187,20 +190,21 @@ describe('open overlays hydrated from a server render', () => {
 });
 
 /**
- * What each client-only door's example does when hydrated, recorded and never failed
- * (`DOORS_CLIENT_ONLY`, pinned in `server.test.ts`).
+ * What each client-only door's example does when hydrated, recorded and held to the hydration
+ * half of its outcome in `DOORS_CLIENT_ONLY` (pinned in `server.test.ts`), never to the barrel's
+ * strictness.
  */
 export const doorRecord: Record<string, string> = {};
 
-describe('client-only door families hydrated (recorded only)', () => {
+describe('client-only door families hydrated (recorded)', () => {
     for (const { family, load } of clientOnlyDoorExamples()) {
-        it(`${family} is recorded`, async () => {
+        it(`${family} records what DOORS_CLIENT_ONLY pins for this suite`, async () => {
             try {
                 doorRecord[family] = (await renderAndHydrate({ load })).messages[0] ?? '';
             } catch (error) {
                 doorRecord[family] = `throws: ${text([error])}`;
             }
-            expect(family in doorRecord).toBe(true);
+            expectDoorOutcome(family, 'hydrate', doorRecord[family]);
         });
     }
 });
