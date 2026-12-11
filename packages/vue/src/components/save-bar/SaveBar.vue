@@ -112,7 +112,9 @@ watch(
     (state) => {
         clearTimer();
         expired.value = false;
-        if (state === 'saved') {
+        // Not on a server: it never unmounts there, so the timer would outlive the render. The
+        // client arms it in its own setup, as it always did, so its timing does not move.
+        if (state === 'saved' && typeof document !== 'undefined') {
             timer = setTimeout(() => {
                 timer = undefined;
                 expired.value = true;

@@ -1,6 +1,7 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { h } from 'vue';
+import { createSSRApp, h, nextTick } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import SaveBar from './SaveBar.vue';
 
 enableAutoUnmount(afterEach);
@@ -240,5 +241,43 @@ describe('SaveBar', () => {
         await wrapper.setProps({ state: 'saving' });
         await wrapper.setProps({ state: 'saved' });
         expect(wrapper.get('[role="status"]').element).toBe(status);
+    });
+});
+
+describe('SaveBar hydrated from a server render', () => {
+    // Fails if: the saved clock is armed on the client from the first render's setup no more,
+    // or the server's markup and the client's first render part.
+    it('hydrates the saved state without a warning and still leaves after savedFor', async () => {
+        const root = () => h(SaveBar, { state: 'saved' });
+        vi.stubGlobal('document', undefined);
+        vi.stubGlobal('window', undefined);
+        let html: string;
+        try {
+            html = await renderToString(createSSRApp(root));
+        } finally {
+            vi.unstubAllGlobals();
+        }
+        expect(vi.getTimerCount()).toBe(0);
+        const messages: unknown[] = [];
+        vi.spyOn(console, 'warn').mockImplementation((...args) => void messages.push(args[0]));
+        vi.spyOn(console, 'error').mockImplementation((...args) => void messages.push(args[0]));
+        const container = document.createElement('div');
+        container.innerHTML = html;
+        document.body.append(container);
+        const app = createSSRApp(root);
+        app.mount(container);
+        try {
+            expect(messages).toEqual([]);
+            expect(container.querySelector('[role="status"]')?.textContent).toBe('Saved');
+            await vi.advanceTimersByTimeAsync(1999);
+            expect(container.querySelector('[role="status"]')?.textContent).toBe('Saved');
+            await vi.advanceTimersByTimeAsync(1);
+            await nextTick();
+            expect(container.querySelector('[role="status"]')?.textContent).toBe('');
+        } finally {
+            app.unmount();
+            container.remove();
+            vi.restoreAllMocks();
+        }
     });
 });
