@@ -5,22 +5,26 @@ import type { Component } from 'vue';
 import { renderToString, type SSRContext } from 'vue/server-renderer';
 import manifest from '../package.json';
 import {
+    DOORS_CLIENT_ONLY,
     DOORS_COVERED,
     DOOR_FAMILIES,
     NOT_COVERED,
     OVERLAYS,
     OVERLAYS_NOT_COVERED,
     barrelExamples,
+    clientOnlyDoorExamples,
+    coveredExamples,
     doorExamples,
     exampleApp,
     exampleFamilies,
 } from './serverHarness';
 
 /**
- * Every barrel family's usage example, rendered to a string where there is no DOM at all: no
- * `document`, no `window`, no `HTMLElement`. A render that throws, warns, depends on the request
- * before it (two renders differ) or leaves a timer armed fails. A family the suite cannot cover
- * yet is named in `NOT_COVERED` with its reason; a door family is only recorded.
+ * Every barrel family's usage example, and every covered door's (`DOORS_COVERED`), rendered to a
+ * string where there is no DOM at all: no `document`, no `window`, no `HTMLElement`. A render that
+ * throws, warns, depends on the request before it (two renders differ) or leaves a timer armed
+ * fails. A family the suite cannot cover
+ * yet is named in `NOT_COVERED` with its reason; a client-only door is only recorded.
  */
 
 interface Rendered {
@@ -74,7 +78,7 @@ afterEach(() => {
 });
 
 describe('usage examples on a server', () => {
-    for (const { family, load } of barrelExamples()) {
+    for (const { family, load } of coveredExamples()) {
         const title = `${family} renders to a string without a warning`;
         if (family in NOT_COVERED) {
             it.skip(`${title} (not covered: ${NOT_COVERED[family]})`, () => {});
@@ -107,13 +111,13 @@ describe('open overlays on a server', () => {
 });
 
 /**
- * What each door family's example does on a server, recorded and never failed: doors are
- * client-only unless the suites show otherwise (`DOORS_COVERED`).
+ * What each client-only door's example does on a server, recorded and never failed
+ * (`DOORS_CLIENT_ONLY`).
  */
 export const doorRecord: Record<string, string> = {};
 
-describe('door families on a server (recorded only)', () => {
-    for (const { family, load } of doorExamples()) {
+describe('client-only door families on a server (recorded only)', () => {
+    for (const { family, load } of clientOnlyDoorExamples()) {
         it(`${family} is recorded`, async () => {
             let component: Component;
             try {
@@ -185,8 +189,26 @@ describe('the server suite itself', () => {
         expect(Object.keys(OVERLAYS_NOT_COVERED)).toEqual([]);
     });
 
-    it('the covered doors are exactly these', () => {
+    it('the covered doors are exactly these, and every other door is client-only', () => {
         expect(DOORS_COVERED.filter((key) => !DOOR_FAMILIES.has(key))).toEqual([]);
-        expect([...DOORS_COVERED]).toEqual([]);
+        expect([...DOORS_COVERED]).toEqual([
+            'calendar-view',
+            'date-picker',
+            'date-range-picker',
+            'date-time-picker',
+            'rich-editor',
+        ]);
+        expect(Object.keys(DOORS_CLIENT_ONLY)).toEqual([
+            'chart',
+            'code-editor',
+            'comment-composer',
+            'image-crop-dialog',
+            'image-upload',
+        ]);
+        // Every door of the exports map, by its subpath, is in exactly one of the two.
+        const doors = Object.keys(manifest.exports)
+            .filter((subpath) => !['.', './styles.css', './package.json'].includes(subpath))
+            .map((subpath) => subpath.slice(2));
+        expect([...DOORS_COVERED, ...Object.keys(DOORS_CLIENT_ONLY)].sort()).toEqual(doors.sort());
     });
 });

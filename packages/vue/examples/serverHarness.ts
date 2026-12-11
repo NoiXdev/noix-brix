@@ -145,8 +145,44 @@ export const OVERLAYS: readonly Overlay[] = [
  */
 export const OVERLAYS_NOT_COVERED: Record<string, string> = {};
 
-/** Door families that render and hydrate cleanly, found by the suite. Pinned by name. */
-export const DOORS_COVERED: readonly string[] = [];
+/**
+ * Door families that render and hydrate cleanly, found by the suites. Pinned by name. Their
+ * examples run in the covered loops beside the barrel's, at the same strictness, so a regression
+ * fails. None of the date doors' examples gives a language: they pass on the default.
+ */
+export const DOORS_COVERED: readonly string[] = [
+    'calendar-view',
+    'date-picker',
+    'date-range-picker',
+    'date-time-picker',
+    'rich-editor',
+];
+
+/**
+ * Every other door, by its subpath, with the first error or warning the suites give for it, as
+ * last measured. These are client-only: their examples are recorded and never failed. Pinned by
+ * name.
+ */
+export const DOORS_CLIENT_ONLY: Record<string, string> = {
+    chart:
+        'renders in node; hydrating throws RangeError: Maximum call stack size exceeded ' +
+        "(chart.js's Animator: its frame helper is fixed when the module loads, and it first " +
+        'loaded while the server phase hid window)',
+    'code-editor':
+        'renders in node; hydrating warns [Vue warn]: Hydration node mismatch: rendered on ' +
+        'server: [object Comment], expected on client: Symbol(v-fgt), at <CodeEditor>',
+    'comment-composer':
+        'no example of its own: the comments example imports the barrel, not this door, so no ' +
+        'suite renders it',
+    'image-crop-dialog':
+        'does not import in node: HTMLElement is not defined (the cropper library defines custom ' +
+        'elements when it loads); hydrating throws Class extends value undefined is not a ' +
+        'constructor or null',
+    'image-upload':
+        'does not import in node: HTMLElement is not defined (it imports the crop dialog and so ' +
+        'the cropper library); hydrating throws Class extends value undefined is not a ' +
+        'constructor or null',
+};
 
 interface Example {
     family: string;
@@ -166,6 +202,16 @@ export function barrelExamples(): Example[] {
 /** The door families' examples. */
 export function doorExamples(): Example[] {
     return exampleFamilies.filter((family) => DOOR_FAMILIES.has(family)).map(example);
+}
+
+/** What the covered loops run: the barrel's examples and the covered doors'. */
+export function coveredExamples(): Example[] {
+    return [...barrelExamples(), ...DOORS_COVERED.map(example)];
+}
+
+/** The examples of the doors that are client-only: recorded, never failed. */
+export function clientOnlyDoorExamples(): Example[] {
+    return doorExamples().filter(({ family }) => !DOORS_COVERED.includes(family));
 }
 
 /**

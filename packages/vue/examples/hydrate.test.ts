@@ -6,15 +6,15 @@ import {
     NOT_COVERED,
     OVERLAYS,
     OVERLAYS_NOT_COVERED,
-    barrelExamples,
-    doorExamples,
+    clientOnlyDoorExamples,
+    coveredExamples,
     exampleApp,
 } from './serverHarness';
 import { installStandIns } from './setup';
 
 /**
- * Every barrel family's usage example, rendered to a string with the DOM's globals hidden, then
- * hydrated from that string in jsdom. Any warning or error fails, and among them is Vue's own
+ * Every barrel family's usage example, and every covered door's (`DOORS_COVERED`), rendered to a
+ * string with the DOM's globals hidden, then hydrated from that string in jsdom. Any warning or error fails, and among them is Vue's own
  * report of a hydration mismatch: markup the server wrote that the client would not have.
  *
  * The server phase hides `HIDDEN` first, then resets the module registry and imports the example,
@@ -116,7 +116,7 @@ afterEach(() => {
 });
 
 describe('usage examples hydrated from a server render', () => {
-    for (const { family, load } of barrelExamples()) {
+    for (const { family, load } of coveredExamples()) {
         const title = `${family} hydrates without a warning`;
         if (family in NOT_COVERED) {
             it.skip(`${title} (not covered: ${NOT_COVERED[family]})`, () => {});
@@ -145,13 +145,13 @@ describe('open overlays hydrated from a server render', () => {
 });
 
 /**
- * What each door family's example does when hydrated, recorded and never failed: doors are
- * client-only unless the suites show otherwise (`DOORS_COVERED`, pinned in `server.test.ts`).
+ * What each client-only door's example does when hydrated, recorded and never failed
+ * (`DOORS_CLIENT_ONLY`, pinned in `server.test.ts`).
  */
 export const doorRecord: Record<string, string> = {};
 
-describe('door families hydrated (recorded only)', () => {
-    for (const { family, load } of doorExamples()) {
+describe('client-only door families hydrated (recorded only)', () => {
+    for (const { family, load } of clientOnlyDoorExamples()) {
         it(`${family} is recorded`, async () => {
             try {
                 doorRecord[family] = (await renderAndHydrate({ load })).messages[0] ?? '';
