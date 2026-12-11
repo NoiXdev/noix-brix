@@ -5231,7 +5231,7 @@ noix both modes; no component names it), `--progress-high` (noix and kingfisher)
 entries.** The Vue playground's overview page, colour `#e8732a` through the tryout's input, a fresh
 load per combination: kingfisher light, kingfisher dark, graphite dark and noix light. Graphite
 light and noix dark were not looked at. The dark on-wash values below were read before the wider
-search and may now differ. Seen in all four:
+search and may now differ; one combination was read again afterwards (below). Seen in all four:
 
 - the preview box carries `data-brix-accent-runtime="<random>-1"` and no `style` attribute, and
   `document.adoptedStyleSheets` holds one sheet of two rules: the constructed-sheet path, in a real
@@ -5251,6 +5251,15 @@ The report's rows, read from the page: 6.92 for black on the colour; in light 4.
 3.04 for the ring; kingfisher dark 5.89, 5.21 and 5.21 on the washes and 6.52 and 5.90 for the
 ring; graphite dark 5.30, 4.81 and 4.81, and 5.97 and 5.51. Recomputed by hand: 6.92 and 3.04
 agree.
+
+**Read again after the search was widened**, by the controller: Chromium, the Vue playground's
+overview page, kingfisher dark, colour `#3d6b8e`, a fresh load. `--primary` `#3d6b8e`,
+`--primary-on-wash` `#6392b7` (adjusted), `--ring` `#3d6b8e` (not adjusted), one adopted sheet. The
+page's line reads "Dark mode: a reading or an enforced entry fails", and the entries table shows six
+enforced entries failing. The on-wash row lists readings on the sidebar grounds too, 4.56 on
+`--sidebar-accent`. Clear removes the attribute and the sheet. Graphite dark and noix dark were not
+looked at again after the change. The whole `pnpm proof` was also run once more on the final state
+and passed.
 
 What that check did not exercise. The theme sits on the document root and the accent on the box,
 so the rules met on different elements: the same-element specificity, and a named accent set
