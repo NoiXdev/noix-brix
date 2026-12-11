@@ -43,6 +43,8 @@
 #   @noix-dev/brix-tokens/contract.json      the role contract (read by the theme check below)
 #   @noix-dev/brix-tokens/themes/registry.json  the registered themes
 #   @noix-dev/brix-tokens/theme-check        `checkTheme`, run on the packed graphite stylesheet
+#   @noix-dev/brix-tokens/accent             `accentRoles` and `accentCss`, bundled in section 6's
+#                                        page and run there by Node on graphite's grounds
 #   @noix-dev/brix-react                     the React barrel: a Badge, a Button, the label provider and its hooks,
 #                                        four families built on `radix-ui` (a Checkbox, a Dialog
 #                                        holding a Select, a menu with one row) and three that
@@ -749,10 +751,15 @@ HTML
 # arrived inside the tarball.
 cat >"$TOKENS_APP/src/main.js" <<'JS'
 import { contrastRatio, parseColor, wash } from '@noix-dev/brix-tokens/contrast';
+import { accentCss, accentGrounds, accentRoles } from '@noix-dev/brix-tokens/accent';
 
 const over = wash('#e30117', '#ffffff', 0.1);
+const grounds = accentGrounds('graphite');
+const { report } = accentRoles('#3d6b8e', { mode: 'light', ...grounds.light });
+const sheet = accentCss('#3d6b8e', { selector: '.workshop-preview', grounds });
 document.getElementById('app').textContent =
-    `${parseColor(over).alpha} ${contrastRatio('#e30117', over).toFixed(2)}`;
+    `${parseColor(over).alpha} ${contrastRatio('#e30117', over).toFixed(2)} ` +
+    `${report.ok} ${sheet.length}`;
 JS
 
 (cd "$TOKENS_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
@@ -773,6 +780,13 @@ TOKENS_JS_FILES=("$TOKENS_APP"/dist/assets/*.js)
 grep -q 'contrast' "${TOKENS_JS_FILES[@]}" >/dev/null 2>&1 ||
     grep -q '4\.5\|0\.1\|wash' "${TOKENS_JS_FILES[@]}" >/dev/null 2>&1 ||
     fail "the tokens-only bundle does not look like it holds the colour maths"
+# The accent door's witness: a sentence only `accent.ts` writes, in the error `accentRoles` throws
+# for a mode it does not know. The page calls both functions, so the module cannot be shaken out,
+# and nothing else in the tokens package writes the words. Measured by taking the accent import
+# and its three calls out of the page on purpose (a run of sections 1 and 6 alone, from a copy of
+# this script): the build passed and this check failed, naming the door.
+grep -qF 'an accent is derived for' "${TOKENS_JS_FILES[@]}" ||
+    fail "the tokens-only bundle does not carry @noix-dev/brix-tokens/accent (no accentRoles text)"
 echo "tokens-only js: $(cat "${TOKENS_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#TOKENS_JS_FILES[@]} file(s), totals across chunks, typescript not installed"
 
 # The theme check, run for real. A consumer's test runner transpiles `.ts` out of
@@ -784,6 +798,7 @@ import { readFileSync } from 'node:fs';
 import contract from '@noix-dev/brix-tokens/contract.json';
 import registry from '@noix-dev/brix-tokens/themes/registry.json';
 import { checkTheme, formatThemeReport } from '@noix-dev/brix-tokens/theme-check';
+import { accentCss, accentGrounds, accentRoles } from '@noix-dev/brix-tokens/accent';
 
 if (!Array.isArray(contract.roles) || contract.roles.length === 0) {
     throw new Error('the packed contract has no roles');
@@ -800,6 +815,29 @@ if (!report.ok || report.readings.length === 0) {
     throw new Error(formatThemeReport(report));
 }
 console.log(`theme check: graphite ok, ${report.readings.length} readings, ${contract.roles.length} roles`);
+
+// The accent door, run: graphite's own brand as the colour must read clean in both modes over
+// graphite's grounds, and the stylesheet must hold the two rules with both dark preludes.
+const grounds = accentGrounds('graphite');
+if (grounds === undefined) {
+    throw new Error('the packed accent module has no grounds for graphite');
+}
+for (const mode of ['light', 'dark']) {
+    const accent = accentRoles('#37474f', { mode, ...grounds[mode] });
+    if (Object.keys(accent.roles).length !== 12 || accent.roles['--primary'] !== '#37474f') {
+        throw new Error(`the packed accent derived ${JSON.stringify(accent.roles)} in ${mode}`);
+    }
+    if (accent.report.entries.length === 0) {
+        throw new Error(`the packed accent reported no contract entry in ${mode}`);
+    }
+}
+const sheet = accentCss('#37474f', { selector: '.workshop-preview', grounds });
+for (const needle of ['.workshop-preview {', '.dark .workshop-preview,', '.workshop-preview.dark {', '--primary-on-wash:']) {
+    if (!sheet.includes(needle)) {
+        throw new Error(`the packed accent stylesheet has no "${needle}":\n${sheet}`);
+    }
+}
+console.log(`accent: 12 roles in both modes over graphite's grounds, ${sheet.split('\n').length} lines of stylesheet`);
 JS
 cat >"$TOKENS_APP/vite.check.config.js" <<'JS'
 export default {
@@ -815,7 +853,7 @@ JS
 (cd "$TOKENS_APP" && pnpm exec vite build --config vite.check.config.js) ||
     fail "the theme check did not build from the packed subpaths (contract.json, themes/registry.json, theme-check)"
 (cd "$TOKENS_APP" && node dist-check/check.mjs) ||
-    fail "the theme check did not run, or did not call the packed graphite stylesheet ok"
+    fail "the theme check did not run, or did not call the packed graphite stylesheet ok, or the accent did not derive"
 
 # 7. The optional half: nothing in the root barrel may import `@internationalized/date`,
 # `cropperjs`, `chart.js`, or any of the fourteen editor packages.
@@ -2481,7 +2519,10 @@ echo "     own, only a static import of the rich editor's family, resolves and r
 echo "  2. a second builds against @noix-dev/brix-tokens alone with no typescript (PROVES: a lone .ts"
 echo "     export needs no typescript peer), and runs checkTheme on the packed graphite stylesheet"
 echo "     through the contract.json, themes/registry.json and theme-check subpaths (PROVES: the"
-echo "     consumer's theme check resolves from the tarball and calls a complete theme ok)."
+echo "     consumer's theme check resolves from the tarball and calls a complete theme ok). The"
+echo "     same application imports the accent subpath in its page and in that Node run (PROVES:"
+echo "     ./accent resolves from the tarball, reaches the bundle, and derives twelve roles and a"
+echo "     two-rule stylesheet over graphite's grounds; it does NOT prove applyAccent in a browser)."
 echo "  3. a third installs WITHOUT cropperjs and imports the root barrel. By the INSTALL it PROVES that"
 echo "     the barrel builds with the cropper absent (what a consumer who never renders one gets); it"
 echo "     would NOT catch the barrel reaching the cropper, which still builds. By the MODULE GRAPH it"
