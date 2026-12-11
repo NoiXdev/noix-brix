@@ -4976,3 +4976,59 @@ ADR 0030 records the decision; these are what it leaves open.
   React warns in development; neither falls back to the body, so a typo hides every overlay.
 - **The blocking screen in place**: its hold makes every sibling of the screen and of its
   ancestors `inert` (core's `blockDocument` with a layer), which was checked in jsdom only.
+
+## The info tone: which sites moved onto the info roles
+
+The semantic info tone names `--info`, `--info-foreground` and `--info-on-wash`, optional roles
+that read as the primary family in a theme that binds none of them (all three shipped themes).
+Every site below was sorted before it was changed. Lines are the Vue file's, then the React
+twin's.
+
+**Moved.** Through the shared maps in `badge/index.ts`: `stateToneClasses.info` (118 / 117),
+`stateToneDotClasses.info` (133 / 132) and `stateToneEdgeClasses.info` (147 / 146). They are
+drawn by the badge's `tone="info"` (`badge/index.ts` 227-228 / 226-227), the callout's info tone,
+its default (`Callout.vue:148` / `Callout.tsx:151`), the chip (`Chip.vue:180` / `Chip.tsx:212`),
+the blocking screen's default tile (`BlockingScreen.vue:151` / `BlockingScreen.tsx:59`), the
+comment event row's marker (`CommentEventRow.vue:40` / `CommentEventRow.tsx:39`), a tab's count
+with `countTone` `info` (`Tabs.vue:291` / `Tabs.tsx:294`), a choice card's badge
+(`ChoiceCards.vue:193` / `ChoiceCards.tsx:196`), the stat tile's state and trend badges, the
+timeline's marker and compact dot (`timelineItem.ts:109`, both), the calendar view's info bar wash
+and event dots (`calendarClasses.ts:264-265`, both), the status dot's info state, "active"
+(`StatusDot.vue:99` / `StatusDot.tsx:100`) and the timer chip's running ground, ink and edge
+(`TimerChip.vue:269` / `TimerChip.tsx:254`). Sites of their own: the stat tile's info value
+(`StatTile.vue:269` / `StatTile.tsx:76`), the calendar's `EDGE_ROLE.info`, now
+`var(--info, var(--primary))` (`calendarClasses.ts:215`, both), the timer chip's running dot
+(`TimerChip.vue:239` / `TimerChip.tsx:59`), the mention atom of `RICH_MENTION_RULES`
+(`prose/contentRules.ts:49`, both, drawn by the rich editor) and its restatement on a sent message
+(`CommentMessage.vue:143` / `CommentMessage.tsx:82`). The board, the search select and the empty
+state import the shared maps but draw no info tone.
+
+**Stays on primary, because it is the primary action.** Links: the stat tile's retry
+(`StatTile.vue:289` / `StatTile.tsx:96`), the calendar's "+n more" (`calendarClasses.ts:153`,
+both), the timeline's links and group toggles (`timelineClasses.ts:60,111,115`, both), prose links
+(`contentRules.ts:41`, both), the toast's link (`ToastHost.vue:583` / `ToastHost.tsx:657`).
+Selection and the current place: the active tab and the untoned count (`Tabs.vue:307,316` /
+`Tabs.tsx:272,278`, owner decision O13), the chosen segment (`SegmentedChoice.vue:134` /
+`SegmentedChoice.tsx:151`), the active navigation row (`navClasses.ts:53`, both), a pressed filter
+chip (`FilterCheckMenu.vue:415` / `FilterCheckMenu.tsx:467`), a day in a range
+(`CalendarPanel.vue:277` / `CalendarPanel.tsx:712`), a selected table cell (`RichEditor.vue:216` /
+`RichEditor.tsx:187`) and the quick-create row (`optionRowClasses.ts:110`, both). Progress: the
+stepper's current step (`Stepper.vue:127` / `Stepper.tsx:34`) and the confirm dialog's bar
+(`ConfirmDialog.vue:198,202` / `ConfirmDialog.tsx:252,255`). And the badge's `teal` hue
+(`badge/index.ts:87` / `:86`), which is a hue and not the semantic tone.
+
+**Unclear, stays on primary, for the owner.**
+
+- The toast's task kind: its 4px edge (`ToastHost.vue:471` / `ToastHost.tsx:529`), its glyph badge
+  (`ToastHost.vue:486` / `ToastHost.tsx:544`) and its bars (`ToastHost.vue:542,546,609,613` /
+  `ToastHost.tsx:609,614,691,696`). The toast has no info kind: its kinds are success, error and
+  task, and these are the task's.
+- The calendar's now line and its dot (`calendarClasses.ts:194-195`, both).
+- A comment's unread dot (`CommentMessage.vue:196` / `CommentMessage.tsx:226`) and the notification
+  list's unread dot (`NotificationList.vue:376` / `NotificationList.tsx:384`), one shape.
+- The session dialog's ended tile (`SessionDialogs.vue:375` / `SessionDialogs.tsx:398`), drawn by
+  hand in the look of the blocking screen's info tile.
+- The file upload's icon tile (`FileUpload.vue:569` / `FileUpload.tsx:640`).
+- The status dot's "active" state moved, because its API is `tone="info"` and it draws through the
+  shared dot map. If "active" is an activity state rather than the info tone, it needs a class of
+  its own.

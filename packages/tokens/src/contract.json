@@ -490,7 +490,7 @@
       "over": "--card",
       "mix": 0.1,
       "min": 4.5,
-      "site": "badge/index.ts; callout/Callout.vue — the info tone on a card: a 10% wash of --primary over --card, read in its on-wash ink"
+      "site": "stepper/Stepper.vue — the current step's marker, a 10% wash of --primary over --card under its on-wash ink; badge/index.ts — the `teal` hue in light, the same wash and ink. The semantic info tone left this entry for the --info-on-wash on a 10% --info wash over --card entry"
     },
     {
       "text": "--success-on-wash",
@@ -592,7 +592,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, and a tile's value with valueTone under an info state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; filter-bar/FilterBar.vue — Reset filters, a text link, where the bar sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row; timeline/ — a group's toggle (\"Show 4 entries\", or the count at compact density), unwashed, on a card"
+      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; filter-bar/FilterBar.vue — Reset filters, a text link, where the bar sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row; timeline/ — a group's toggle (\"Show 4 entries\", or the count at compact density), unwashed, on a card"
     },
     {
       "text": "--muted-foreground",
@@ -951,7 +951,7 @@
       "over": "--background",
       "mix": 0.1,
       "min": 4.5,
-      "site": "the semantic info tone: the badge's `tone=\"info\"` and `stateToneClasses.info`, and the families that draw it — the info tone's ink on a 10% wash of --info over the page. Unbound, --info and --info-on-wash read as --primary and --primary-on-wash, so this is the first pair's figure"
+      "site": "the semantic info tone: the badge's `tone=\"info\"` and `stateToneClasses.info`, and the families that draw it (callout/, chip/, blocking-screen/ (the default tile), comments/ (the event row's marker), tabs/ (a toned count tag, the default tone), radio-group/ChoiceCards.vue (a card's badge), stat-tile/ (the badges), timeline/ (the marker), calendar-view/ (the bars) and timer-chip/ (the running chip)), and prose/contentRules.ts's mention atom, drawn by rich-editor/ and restated by comments/CommentMessage.vue — the info tone's ink on a 10% wash of --info over the page. Unbound, --info and --info-on-wash read as --primary and --primary-on-wash, so this is the first pair's figure"
     },
     {
       "text": "--info-on-wash",
@@ -959,7 +959,7 @@
       "over": "--card",
       "mix": 0.1,
       "min": 4.5,
-      "site": "the semantic info tone: the badge's `tone=\"info\"` and `stateToneClasses.info`, and the families that draw it — the same on a card: a 10% wash of --info over --card"
+      "site": "the semantic info tone: `stateToneClasses.info` and the families that draw it, as the --info-on-wash over --background entry lists them — the same on a card: a 10% wash of --info over --card"
     },
     {
       "text": "--info-on-wash",
@@ -967,7 +967,7 @@
       "over": "--popover",
       "mix": 0.1,
       "min": 4.5,
-      "site": "the semantic info tone: the badge's `tone=\"info\"` and `stateToneClasses.info`, and the families that draw it — the same on a popover panel: a 10% wash of --info over --popover"
+      "site": "the semantic info tone: `stateToneClasses.info` and the families that draw it, as the --info-on-wash over --background entry lists them — the same on a popover panel: a 10% wash of --info over --popover"
     },
     {
       "text": "--info-foreground",
@@ -975,6 +975,13 @@
       "over": "--info",
       "min": 4.5,
       "site": "the info tone drawn solid: --info-foreground on a fill of --info, the shape the success and warning families are measured in. Unbound, the two read as --primary-foreground on --primary, the second pair"
+    },
+    {
+      "text": "--info-on-wash",
+      "on": "--card",
+      "over": "--card",
+      "min": 4.5,
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under an info state, plain on the card. Unbound, --info-on-wash reads as --primary-on-wash, so this is the plain --primary-on-wash on --card entry's figure"
     }
   ],
   "indicators": [
@@ -1264,13 +1271,13 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker); sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; calendar-view/ — an info event's 7px dot and the week's 2px now line with its 8px dot, on a card"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card"
     },
     {
       "ink": "--primary",
       "against": "--background",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker); repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page"
     },
     {
       "ink": "--warning",
@@ -1430,23 +1437,6 @@
       "site": "status-dot/StatusDot.vue — the slow dot, in the build stamp's line at the foot of a navigation column; 4.72 at worst, graphite light"
     },
     {
-      "ink": "--primary",
-      "against": "--sidebar",
-      "min": 3,
-      "site": "status-dot/StatusDot.vue — the active dot (the `info` tone), in the build stamp's line at the foot of a navigation column; 5.51 at worst, noix light"
-    },
-    {
-      "ink": "--primary",
-      "alpha": 0.1,
-      "over": "--card",
-      "against": "--ring",
-      "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the info tone, on its 10% wash of --primary over the card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round",
-      "enforced": false,
-      "why": "The calendar's bars and blocks take the inset `--ring` on their own tone wash. Under 3:1 in noix light only, where `--ring` is not `--primary`; every other theme and mode clears it with room. It is the same palette decision as the navigation row's ring on its filled row (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here. On a piece with a title the ring is a second cue beside the active day's own ring; on a later piece of a bar, which carries no text, it is the only one.",
-      "recorded": [2.85, 9.8]
-    },
-    {
       "ink": "--success",
       "alpha": 0.1,
       "over": "--card",
@@ -1483,25 +1473,36 @@
       "ink": "--info",
       "against": "--background",
       "min": 3,
-      "site": "the info tone's dot or edge on the page: status-dot/StatusDot.vue's dot in the info tone and timeline/Timeline.vue's marker. Unbound, --info reads as --primary, the --primary against --background entry"
+      "site": "the info tone's dot on the page: status-dot/StatusDot.vue's dot in the info tone, timeline/Timeline.vue's dot of a compact info entry, and badge/index.ts's dot of an info badge (`stateToneDotClasses.info`). Unbound, --info reads as --primary, the --primary against --background entry"
     },
     {
       "ink": "--info",
       "against": "--card",
       "min": 3,
-      "site": "the info tone's dot or edge on a card: the status dot and the timeline marker, and calendar-view/'s info dot and the start edge of an info bar"
+      "site": "the info tone's dot or edge on a card: the status dot, the timeline's compact dot and the badge's dot, and calendar-view/'s info event dot. An info bar's 3px start edge sits on the bar's own 10% --info wash, not on the card, and is not measured (docs/residuals.md)"
     },
     {
       "ink": "--info",
       "against": "--popover",
       "min": 3,
-      "site": "the info tone's edge on a popover panel: toast/ToastHost.vue's 4px start edge of an info toast"
+      "site": "the info tone's dot on a popover panel: calendar-view/'s info event dot in the \"+n more\" panel, and an info badge's dot where a badge sits in a popover. The toast has no info kind: its task edge stays --primary, the --primary against --popover entry"
     },
     {
       "ink": "--info",
       "against": "--sidebar",
       "min": 3,
-      "site": "status-dot/StatusDot.vue — the dot in the info tone, in the build stamp's line at the foot of a navigation column"
+      "site": "status-dot/StatusDot.vue — the active dot (the `info` tone), in the build stamp's line at the foot of a navigation column. Unbound, --info reads as --primary; this entry replaced the --primary against --sidebar entry, whose only site this was"
+    },
+    {
+      "ink": "--info",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--ring",
+      "min": 3,
+      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the info tone, on its 10% wash of --info over the card (`bg-info/10`). An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round. Unbound, --info reads as --primary, so these are the figures of the --primary wash this entry replaced, whose only site this was",
+      "enforced": false,
+      "why": "The calendar's bars and blocks take the inset `--ring` on their own tone wash. Under 3:1 in noix light only, where `--ring` is not `--primary`; every other theme and mode clears it with room. It is the same palette decision as the navigation row's ring on its filled row (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here. On a piece with a title the ring is a second cue beside the active day's own ring; on a later piece of a bar, which carries no text, it is the only one.",
+      "recorded": [2.85, 9.8]
     }
   ]
 }
