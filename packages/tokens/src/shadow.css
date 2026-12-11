@@ -23,8 +23,9 @@
    below every utility and the base rule below the utilities that set an edge colour, as they do
    in Tailwind's own output. An unlayered declaration here would beat them all.
 
-   The file needs no compiler: a shadow root can adopt it as it is, and a Tailwind entry can
-   import it after its own imports. It is kept by hand. `tests/shadow-css.test.ts` compiles every
+   The file needs no compiler: a shadow root can adopt it as it is, and a Tailwind entry imports
+   it first, before any other import and with no layer statement of its own, because this file
+   states the layer order. It is kept by hand. `tests/shadow-css.test.ts` compiles every
    class the installed Tailwind knows and fails when a property is missing, stale or at another
    value, so a Tailwind version that adds a property fails there until it is added here. */
 
