@@ -393,9 +393,13 @@ function onOpenChange(next: boolean): void {
 // again does not show a tooltip nobody is on the trigger for. It runs at mount as well, so a
 // tooltip that mounts open and disabled is closed and reported at once.
 // A tooltip whose text is found to fit is closed the same way, once it has been measured.
+// Not on a server: the skip window there is module state every request would share, and its
+// timer would outlive the render. The server draws such a tooltip shut anyway (`shut()`), which
+// is what the client's first render draws once its own setup has closed it.
 watch(
     () => props.disabled || (props.onlyWhenTruncated && measured.value && !cut.value),
     (now) => {
+        if (typeof document === 'undefined') return;
         if (now && open.value) onOpenChange(false);
     },
     { immediate: true },
