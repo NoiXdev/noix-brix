@@ -466,3 +466,13 @@ describe('Prose', () => {
         expect(markup).not.toContain('aria-level');
     });
 });
+
+describe('RICH_MENTION_RULES', () => {
+    // Fails if: the mention atom leaves the info tone, or draws it from the primary family.
+    it('draws the mention atom in the info tone', () => {
+        const tokens = RICH_MENTION_RULES.split(' ');
+        expect(tokens).toContain('[&_[data-type=mention]]:bg-info/10');
+        expect(tokens).toContain('[&_[data-type=mention]]:text-info-on-wash');
+        expect(tokens.some((token) => token.includes('primary'))).toBe(false);
+    });
+});

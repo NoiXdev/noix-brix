@@ -44,9 +44,9 @@ export const RICH_CONTENT_RULES = [
     '[&_hr]:border-border [&_hr]:my-4 [&_hr]:border-t',
 ].join(' ');
 
-/** The mention atom, in the info tone: `--primary-on-wash` on a 10% `--primary` wash. */
+/** The mention atom, in the info tone: `--info-on-wash` on a 10% `--info` wash. */
 export const RICH_MENTION_RULES =
-    '[&_[data-type=mention]]:bg-primary/10 [&_[data-type=mention]]:text-primary-on-wash [&_[data-type=mention]]:rounded-md [&_[data-type=mention]]:px-1.5 [&_[data-type=mention]]:py-px [&_[data-type=mention]]:font-semibold [&_[data-type=mention]]:whitespace-nowrap';
+    '[&_[data-type=mention]]:bg-info/10 [&_[data-type=mention]]:text-info-on-wash [&_[data-type=mention]]:rounded-md [&_[data-type=mention]]:px-1.5 [&_[data-type=mention]]:py-px [&_[data-type=mention]]:font-semibold [&_[data-type=mention]]:whitespace-nowrap';
 
 /** A picture from an upload: as wide as the text at most. */
 export const RICH_IMAGE_RULES = '[&_img]:my-3 [&_img]:max-w-full [&_img]:rounded-md';

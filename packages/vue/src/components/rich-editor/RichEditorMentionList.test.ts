@@ -208,8 +208,8 @@ describe('RichEditorMentionList', () => {
     it('draws the atom in the info tone', async () => {
         const wrapper = await mountEditor(async () => PEOPLE);
         const classes = editorOf(wrapper).view.dom.className;
-        expect(classes).toContain('[&_[data-type=mention]]:bg-primary/10');
-        expect(classes).toContain('[&_[data-type=mention]]:text-primary-on-wash');
+        expect(classes).toContain('[&_[data-type=mention]]:bg-info/10');
+        expect(classes).toContain('[&_[data-type=mention]]:text-info-on-wash');
     });
 
     it('removes the atom whole with Backspace', async () => {
