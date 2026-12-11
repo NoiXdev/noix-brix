@@ -1,6 +1,16 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApp, defineComponent, h, nextTick, ref, type Ref } from 'vue';
+import {
+    createApp,
+    createSSRApp,
+    defineComponent,
+    h,
+    nextTick,
+    ref,
+    type Component,
+    type Ref,
+} from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import { useBreakpoint } from './useBreakpoint';
 
 afterEach(() => {
@@ -173,5 +183,85 @@ describe('useBreakpoint', () => {
         await nextTick();
         expect(seen).toEqual(['watcher getter']);
         expect(value.value).toBe(true);
+    });
+
+    describe('while its component is hydrated', () => {
+        /** A component that asks for `md`, recording what it saw in setup. */
+        function asker() {
+            const seen: boolean[] = [];
+            const Asker = defineComponent({
+                setup() {
+                    const wide = useBreakpoint('md');
+                    seen.push(wide.value);
+                    return () => h('span', String(wide.value));
+                },
+            });
+            return { Asker, seen };
+        }
+
+        /**
+         * Renders `root` where there is no `matchMedia`, as a server does, then hydrates that
+         * markup with a `matchMedia` that answers true, and returns the warnings and errors it
+         * gave.
+         */
+        async function hydrate(root: Component) {
+            const html = await renderToString(createSSRApp(root));
+            stubMatchMedia(true);
+            const container = document.createElement('div');
+            container.innerHTML = html;
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const app = createSSRApp(root);
+            app.mount(container);
+            const warnings = [...warn.mock.calls, ...error.mock.calls].map((call) =>
+                String(call[0]),
+            );
+            warn.mockRestore();
+            error.mockRestore();
+            return { app, container, warnings };
+        }
+
+        // Fails if: the first client render reads the real answer while it hydrates, so the
+        // markup differs from what the server sent and Vue reports a hydration mismatch. Vue
+        // gives a hydrated component's vnode its server node before setup runs; if a release
+        // stops doing that, this case and the hydration suite's phone and desktop cases fail.
+        it('starts from the server answer for a root component and reads on mount', async () => {
+            const { Asker, seen } = asker();
+            const { app, container, warnings } = await hydrate(Asker);
+            expect(seen).toEqual([false, false]);
+            expect(warnings).toEqual([]);
+            await nextTick();
+            expect(container.textContent).toBe('true');
+            app.unmount();
+        });
+
+        it('starts from the server answer for a nested component', async () => {
+            const { Asker, seen } = asker();
+            const Root = defineComponent(() => () => h('div', [h('p', 'Bench'), h(Asker)]));
+            const { app, container, warnings } = await hydrate(Root);
+            expect(seen).toEqual([false, false]);
+            expect(warnings).toEqual([]);
+            await nextTick();
+            expect(container.textContent).toBe('Benchtrue');
+            app.unmount();
+        });
+
+        // Fails if: a component mounted after hydration is taken for one being hydrated, which
+        // would hold its first frame at false where an ordinary client mount reads the answer.
+        it('reads at once for a component that a v-if mounts after hydration', async () => {
+            const { Asker, seen } = asker();
+            const show = ref(false);
+            const Root = defineComponent(
+                () => () => h('div', [h('p', 'Bench'), show.value ? h(Asker) : null]),
+            );
+            const { app, container, warnings } = await hydrate(Root);
+            expect(seen).toEqual([]);
+            expect(warnings).toEqual([]);
+            show.value = true;
+            await nextTick();
+            expect(seen).toEqual([true]);
+            expect(container.textContent).toBe('Benchtrue');
+            app.unmount();
+        });
     });
 });

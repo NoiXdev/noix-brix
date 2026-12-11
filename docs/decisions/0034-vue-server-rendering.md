@@ -31,7 +31,12 @@ would be shared by every request the process serves.
   - `hydrate.test.ts` runs in jsdom. For each example it hides `document`, `window`,
     `navigator`, `HTMLElement`, `matchMedia` and `localStorage`, resets the module registry,
     renders, restores the globals, resets the registry again and hydrates that markup into a
-    fresh body, failing on any warning or error. A permanent canary, a component that renders
+    fresh body, failing on any warning or error. The client hydrates with a `matchMedia` that
+    answers as a 1280px viewport would, and the families whose markup switches on a breakpoint
+    once more at 375px, because jsdom has none and would answer `false` as the server does. A
+    component being hydrated starts `useBreakpoint` from the server's answer and reads the
+    viewport on mount (`lib/hydrating.ts`); an ordinary client mount still reads it in setup. A
+    permanent canary, a component that renders
     one word on a server and another on a client, has to produce Vue's hydration warning, so a
     suite that has stopped seeing mismatches fails.
   - Three overlays are held drawn open on the first render: a `Dialog`, a `PopoverPanel`, and a

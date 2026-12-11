@@ -1,4 +1,5 @@
 import { breakpointQuery, type BreakpointName } from '@noix-dev/brix-core';
+import { isHydrating } from './hydrating';
 import {
     getCurrentInstance,
     onMounted,
@@ -28,10 +29,11 @@ function matcher(): ((query: string) => MediaQueryList) | undefined {
  * logs it) and the value stays what it was.
  *
  * On the server, and wherever `window.matchMedia` does not exist (jsdom included), the value is
- * `options.initial ?? false`. Without `initial`, the client reads the query synchronously in
- * setup, so the first render already has the real answer. With `initial`, the first client render
- * uses `initial` as well and the real value arrives on mount, which keeps the markup of a
- * server-rendered page identical to what the server sent until hydration is done. It follows the
+ * `options.initial ?? false`. Without `initial`, a client mount reads the query synchronously in
+ * setup, so the first render already has the real answer. With `initial`, and for any component
+ * being hydrated from a server's markup, the first client render uses `initial ?? false` as well
+ * and the real value arrives on mount, which keeps the markup of a server-rendered page identical
+ * to what the server sent until hydration is done. It follows the
  * query's `change` event, stops listening when the calling scope is disposed, and asks again when
  * a ref or getter `target` changes.
  *
@@ -44,7 +46,9 @@ export function useBreakpoint(
     target: MaybeRefOrGetter<BreakpointName | string>,
     options: { initial?: boolean } = {},
 ): Readonly<Ref<boolean>> {
-    const deferred = options.initial !== undefined;
+    // A component being hydrated starts from the server's answer whatever `initial` says: the
+    // markup it hydrates was written without a viewport.
+    const deferred = options.initial !== undefined || isHydrating();
     const fallback = options.initial ?? false;
     const matches = ref(fallback);
     let list: MediaQueryList | undefined;

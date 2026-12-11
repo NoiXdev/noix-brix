@@ -10,7 +10,7 @@ import {
     coveredExamples,
     exampleApp,
 } from './serverHarness';
-import { installStandIns } from './setup';
+import { installStandIns, installViewport } from './setup';
 
 /**
  * Every barrel family's usage example, and every covered door's (`DOORS_COVERED`), rendered to a
@@ -44,7 +44,12 @@ interface Case {
     prepare?: () => Promise<void>;
     /** Run on the client once hydration is done, before the body's text is read. */
     raise?: () => Promise<void>;
+    /** The client's viewport width in pixels, which its `matchMedia` answers for. */
+    width?: number;
 }
+
+/** A desktop browser's viewport, the width the client phase hydrates at unless a case says. */
+const DESKTOP = 1280;
 
 /** The server's half: the markup, and what it teleported, with the DOM's globals hidden. */
 async function serverRender({ load, prepare }: Case): Promise<{ html: string; teleports: string }> {
@@ -76,19 +81,25 @@ async function renderAndHydrate(test: Case): Promise<{ messages: string[]; shown
     vi.spyOn(console, 'warn').mockImplementation((...args) => void messages.push(text(args)));
     const { html, teleports } = await serverRender(test);
     expect(typeof document).toBe('object');
-    vi.resetModules();
-    const component = await test.load();
-    await test.prepare?.();
-    // A fresh body per case, as a fresh page load has: Vue keeps where the last teleport ended
-    // on its target element, so a body that an earlier case hydrated into starts at a stale node.
-    // A teleport to `body` hydrates from the start of the body, where the server's buffer goes.
-    const body = document.createElement('body');
-    body.innerHTML = `${teleports}<div id="app">${html}</div>`;
-    document.body.replaceWith(body);
-    const undo = installStandIns();
+    // The client has a viewport and the server does not: a family that reads a breakpoint while
+    // it hydrates would write markup the server did not, and jsdom alone answers `false` as the
+    // server does, which is why the stand-in is there.
+    const viewport = installViewport(test.width ?? DESKTOP);
+    let undo = (): void => {};
     let app: App | undefined;
     let shown = '';
     try {
+        vi.resetModules();
+        const component = await test.load();
+        await test.prepare?.();
+        // A fresh body per case, as a fresh page load has: Vue keeps where the last teleport
+        // ended on its target element, so a body that an earlier case hydrated into starts at a
+        // stale node. A teleport to `body` hydrates from the start of the body, where the
+        // server's buffer goes.
+        const body = document.createElement('body');
+        body.innerHTML = `${teleports}<div id="app">${html}</div>`;
+        document.body.replaceWith(body);
+        undo = installStandIns();
         app = exampleApp(component);
         app.mount('#app');
         await nextTick();
@@ -104,6 +115,7 @@ async function renderAndHydrate(test: Case): Promise<{ messages: string[]; shown
         app?.unmount();
         vi.runOnlyPendingTimers();
         undo();
+        viewport();
         document.body.innerHTML = '';
     }
     return { messages, shown };
@@ -127,6 +139,36 @@ describe('usage examples hydrated from a server render', () => {
             expect(messages[0]).toBeUndefined();
         });
     }
+});
+
+/**
+ * The families whose markup switches on a breakpoint, hydrated once more at a phone's width, the
+ * other side of every switch they make: the wide layouts above go narrow here, and the date
+ * pickers' and the cron field's narrow forms turn on.
+ */
+const SWITCHES_ON_A_BREAKPOINT = [
+    'cron-field',
+    'date-picker',
+    'date-range-picker',
+    'date-time-picker',
+    'detail-layout',
+    'filter-bar',
+    'section-nav',
+];
+
+describe('usage examples hydrated at a phone width', () => {
+    for (const { family, load } of coveredExamples()) {
+        if (!SWITCHES_ON_A_BREAKPOINT.includes(family)) continue;
+        it(`${family} hydrates without a warning at 375px`, async () => {
+            const { messages } = await renderAndHydrate({ load, width: 375 });
+            expect(messages[0]).toBeUndefined();
+        });
+    }
+
+    it('runs every family it names', () => {
+        const covered = coveredExamples().map(({ family }) => family);
+        expect(SWITCHES_ON_A_BREAKPOINT.filter((family) => !covered.includes(family))).toEqual([]);
+    });
 });
 
 describe('open overlays hydrated from a server render', () => {

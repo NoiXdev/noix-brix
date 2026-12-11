@@ -23,6 +23,57 @@ export const appGlobal: GlobalMountOptions = {
     },
 };
 
+/** The root font size a `rem` in a media query is measured against, as a browser's default. */
+const REM = 16;
+
+/** Whether one parenthesised media feature holds for a viewport `width` pixels wide. */
+function featureHolds(feature: string, width: number): boolean {
+    const size = /^\((min|max)-width:\s*(\d+(?:\.\d+)?)(px|rem|em)\)$/.exec(feature);
+    if (size !== null) {
+        const pixels = Number(size[2]) * (size[3] === 'px' ? 1 : REM);
+        return size[1] === 'min' ? width >= pixels : width <= pixels;
+    }
+    // A light scheme and no motion preference: the defaults of a browser nobody has set up.
+    if (feature === '(prefers-color-scheme: dark)') return false;
+    if (feature === '(prefers-color-scheme: light)') return true;
+    if (feature === '(prefers-reduced-motion: reduce)') return false;
+    throw new Error(`the viewport stand-in cannot answer ${JSON.stringify(feature)}`);
+}
+
+/**
+ * A `matchMedia` that answers as a viewport `width` pixels wide would, for the queries this package
+ * writes: `min-width` and `max-width` in px, rem or em (joined by `and`), the colour scheme and
+ * reduced motion. Any other query throws rather than answering `false`, because a stand-in that
+ * says no to what it does not understand would hide the very difference it is there to show.
+ * The lists never change, as a viewport that is not resized does not.
+ *
+ * Returns the undo. Used by the hydration suite's client phase: jsdom has no `matchMedia`, so
+ * without it the server and the client both read `false` and no breakpoint mismatch is seen.
+ */
+export function installViewport(width: number): () => void {
+    const had = Object.prototype.hasOwnProperty.call(window, 'matchMedia');
+    const previous = window.matchMedia;
+    window.matchMedia = ((media: string) => {
+        const matches = media
+            .split(/\s+and\s+/)
+            .every((feature) => featureHolds(feature.trim(), width));
+        return {
+            matches,
+            media,
+            onchange: null,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            addListener: () => {},
+            removeListener: () => {},
+            dispatchEvent: () => false,
+        } as MediaQueryList;
+    }) as typeof window.matchMedia;
+    return () => {
+        if (had) window.matchMedia = previous;
+        else delete (window as { matchMedia?: unknown }).matchMedia;
+    };
+}
+
 /**
  * What jsdom lacks and an example needs. Each stand-in names the family that needs it. It never
  * stubs a module of brix or of a peer library, and it never changes an example.
