@@ -52,12 +52,7 @@ function doorFamilies(): ReadonlySet<string> {
 export const DOOR_FAMILIES: ReadonlySet<string> = doorFamilies();
 
 /** Barrel families the suites cannot cover yet, with the reason. Pinned by name in the suite. */
-export const NOT_COVERED: Record<string, string> = {
-    'context-menu':
-        'ReferenceError: window is not defined (RowActionsMenu.vue, an immediate watch in setup)',
-    'row-actions':
-        'ReferenceError: window is not defined (RowActionsMenu.vue, an immediate watch in setup)',
-};
+export const NOT_COVERED: Record<string, string> = {};
 
 /**
  * An overlay an example draws shut, drawn open on the first render. `load` imports the barrel per

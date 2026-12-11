@@ -239,6 +239,8 @@ watch(
     (isOpen) => {
         release?.();
         release = undefined;
+        // A server has no window to listen on and no focus to hold: the menu claims nothing there.
+        if (typeof window === 'undefined') return;
         if (isOpen) {
             // Read before the claim: in a switch, focus still sits in the menu being replaced.
             before = typeof document === 'undefined' ? null : focusBeforeRowMenu(document);

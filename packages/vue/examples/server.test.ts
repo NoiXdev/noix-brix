@@ -168,7 +168,7 @@ describe('the server suite itself', () => {
     it('the not-covered list is exactly this', () => {
         const barrel = barrelExamples().map(({ family }) => family);
         expect(Object.keys(NOT_COVERED).filter((key) => !barrel.includes(key))).toEqual([]);
-        expect(Object.keys(NOT_COVERED)).toEqual(['context-menu', 'row-actions']);
+        expect(Object.keys(NOT_COVERED)).toEqual([]);
     });
 
     it('the overlays and those not covered are exactly these', () => {
