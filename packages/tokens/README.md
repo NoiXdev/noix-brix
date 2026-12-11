@@ -60,6 +60,25 @@ A theme names a font family in `--font-sans` and nothing fetches it. For the
 shortcut, `@import '@noix-dev/brix-tokens/fonts.css'` fetches the family the shipped
 themes name.
 
+## Without Preflight, or inside a shadow root
+
+The stylesheet imports all of Tailwind, Preflight with it, and styles the page's
+`body`. For a widget in a page you do not own, two exports leave both out:
+
+- `./wiring.css` is the stylesheet without Tailwind's entry and without the page
+  rules: the role utilities, the variants, density, the touch size. Write the layer
+  statement `@layer theme, base, components, utilities;` yourself, import
+  `tailwindcss/theme` and `tailwindcss/utilities` in their layers, then this file.
+- `./shadow.css` is for a shadow root only, where Tailwind's `@property`
+  registrations are ignored: it declares their initial values and the `--border`
+  edge colour, in layers. Import it **first**, and then write no layer statement of
+  your own, because it states the order.
+
+Inside the root, one wrapper element carries `data-brix-theme`, the `dark` class
+and the density, touch-size and content-width attributes, and takes
+`bg-background text-foreground font-sans`. The whole entry, the wrapper and the
+overlays are in `docs/usage.md` and ADR 0032 in the repository.
+
 ## Check a theme of your own
 
 A theme you write binds the same 71 roles in both modes. Three more are optional:
@@ -91,7 +110,7 @@ success, enforced for a theme that binds the info roles) and measures only the p
 contract lists. There is no command, because Node does not run TypeScript from
 `node_modules`.
 
-Subpaths: `.` (the stylesheet), `./themes/*.css`, `./themes/registry.json`,
+Subpaths: `.` (the stylesheet), `./wiring.css`, `./shadow.css`, `./themes/*.css`, `./themes/registry.json`,
 `./contract.json`, `./theme-check`, `./fonts.css`, `./contrast`, `./canvasColor`
 and `./perceptual`.
 

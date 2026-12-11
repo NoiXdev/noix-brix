@@ -1164,11 +1164,18 @@ measured and rejected — in the one-file layout it duplicates the preflight and
 declaration for +4,094 bytes and not one new selector. The README carries the warning;
 that is the whole defence, so do not quietly reword it away.
 
+The same holds for `@noix-dev/brix-tokens/wiring.css`, the entry without Tailwind (ADR 0032). It
+holds no `@import 'tailwindcss'` either, so its `@theme inline` aliases, its variants and its
+`font-heading` utility bind to the Tailwind root the file is imported **into**, as `styles.css`'s
+`@source` does. An entry without Preflight therefore puts Tailwind's theme and utilities, the
+wiring, the theme and `styles.css` in one file, and inside a shadow root `shadow.css` comes first
+in that file because it states the layer order.
+
 ### 9. The packages ship source, not a build
 
 There is no compile step and no `dist`. Each package's `files` names `src` and nothing
 else — the three packages whose suites live inside `src` exclude them there — and the
-`exports` map points straight at source: `.css`, `.ts` (the colour maths, the theme check) and `.json` (the contract, the registry; ADR 0021) in the tokens package — where `src/css.ts`, the reader the check uses, ships in the tarball but is not an export and is private, reachable only through `./theme-check` — `.ts`, `.tsx` and `.css`
+`exports` map points straight at source: `.css` (the entry; `./wiring.css`, the entry without Tailwind and its page rules; `./shadow.css`, Tailwind's properties for a shadow root; the themes; the fonts; ADR 0032), `.ts` (the colour maths, the theme check) and `.json` (the contract, the registry; ADR 0021) in the tokens package — where `src/css.ts`, the reader the check uses, ships in the tarball but is not an export and is private, reachable only through `./theme-check`, and `src/base.css`, the entry's page rules, ships and is imported by the entry alone — `.ts`, `.tsx` and `.css`
 in the components packages (the React package's barrel is a `.ts` file that re-exports `.tsx`
 components), and in `core` both `.ts` and the label catalogues as
 `./catalogues/*.json` (`de.json` and `en.json` are public API, not internals), plus

@@ -40,6 +40,7 @@ The repository's own files are the long version. These say _why_.
 | [0029](0029-link-door.md)                           | Every link goes through one door, which carries the application's link component     |
 | [0030](0030-portal-target.md)                       | Every overlay is drawn where one portal target says, or in place                     |
 | [0031](0031-optional-info-roles.md)                 | The info tone has three optional roles that fall back to the primary family          |
+| [0032](0032-shadow-root-wrapper.md)                 | Inside a shadow root, an inner wrapper carries the theme, and no theme has `:host`   |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

@@ -5059,3 +5059,73 @@ does not read it. One that defines `--color-info` in its own `@theme` collides w
 **For the changelog: two type changes in the theme check.** `ThemeReport` gains a required
 `partialOptionalRoles`, and `ReadingKind` gains `'set'`. Both are type-only, and either breaks an
 exhaustive `switch` over `ReadingKind` or a report built by hand.
+
+## Tokens without Preflight and inside a shadow root
+
+ADR 0032 records the decision; these are what it leaves open.
+
+**Checked once by hand in Chromium (2026-12-11), and nowhere else.** The page was the tarball
+proof's custom-element build (section 12 of `scripts/tarball-proof.sh`: graphite, Vue), served
+as it is, inside a host page with its own `h1`, paragraph and button, in one open shadow root
+with the stylesheet adopted. Seen:
+
+- The host page untouched at rest: the `h1` at 21.44px margin, weight 700, 32px; the host
+  button with its native 2px outset border and `rgb(239, 239, 239)` fill; the body's 8px margin
+  and the paragraph's 16px.
+- The wrapper in light: ground `rgb(255, 255, 255)`, ink `rgb(22, 24, 26)`. With `dark` on the
+  wrapper: ground `rgb(20, 22, 24)`, ink `rgb(233, 236, 238)`, and the button's fill follows
+  (`rgb(55, 71, 79)` to `rgb(144, 164, 174)`).
+- The adopted sheet's layers in rule order: `properties, theme, base, components, utilities`.
+- The select opens inside the root, not in the document, with its panel styled and its ring and
+  shadow drawn; the arrow keys and Enter choose, and the focus returns to the trigger.
+- The dialog is drawn inside the root, its panel and scrim styled (the scrim
+  `oklab(0 0 0 / 0.4)`); Tab stays in the panel, the close button's focus ring draws (a 2px gap
+  and a 4px ring), and Escape closes it, the focus back on the opening button with its ring.
+- The registration case seen to fail once: with the `@layer properties` rule deleted from the
+  adopted sheet the dialog panel's computed `box-shadow` is `none`, and with it the ring and the
+  shadow are there. Restored afterwards.
+
+**For the owner: a modal dialog in a shadow root reaches the host page.** While it is open, the
+engine writes `pointer-events: none; overflow: hidden` inline on the host's `body` and
+`aria-hidden="true"` on the host's other children of `body`. After it closes, `body` is left with
+an empty `style` attribute. Nothing in this slice changes it: whether a dialog inside a widget
+should lock the page around the widget is a decision.
+
+**Not checked:** any browser but Chromium; the React package inside a shadow root; a closed
+shadow root; a host page that runs its own Tailwind; the overlays in dark mode; the density and
+touch-size attributes on the wrapper. A focus ring read on the frame it changes reads the
+transition's start: the first reading straight after Tab showed the ring still transparent (the
+trap in CLAUDE.md, "Measuring this system in a browser").
+
+**`pnpm proof` has no browser.** Section 12 installs and builds and then reads the stylesheet's
+text; whether an overlay opens, positions and dismisses inside a real shadow root is the hand
+check above and nothing more.
+
+**The proof's bare-selector check judges the first compound only.** A selector whose first
+compound is a type selector, with no class or attribute outside parentheses, fails it. A type
+selector inside `:where(h1)` or `:is(h1, h2)`, after a combinator (`*>h1`,
+`[data-brix-theme] h1`) or after `:host` (`:host h1`) is not seen; the section's comment names
+the same list. Widening it means deciding what a widget's stylesheet may write on a type inside
+its own root.
+
+**The minifier drops `shadow.css`'s layer statement.** The built sheet begins
+`@layer properties{…}` and the statement is gone, so the order holds by the layers' first
+appearance, which is the same order. The proof reads it that way and asserts it; it fails with
+`shadow.css` moved to the end of the entry, where the order reads
+`properties, theme, utilities, base, components`. A minifier that reordered the blocks would
+change it.
+
+**`shadow-css.test.ts` cannot see a property built from a template that only an arbitrary class
+registers.** The suite takes its names from two sources: the double-quoted literals in Tailwind's
+`dist/lib.mjs`, and the compile over `getClassList()` with `EXTRA_CLASSES`. A name built in a
+template literal (`--tw-translate-${…}`, the `--tw-mask-${…}` family) is seen only by the compile,
+so a future Tailwind property of that shape that no listed class registers would be missed by
+both. In Tailwind 4.3.5 every name those templates build is registered by a listed class.
+
+**Two prose readers still name `index.css` as the home of the `@theme inline` aliases**, which
+now live in `wiring.css`: the DORMANT note in `packages/tokens/src/themes/kingfisher.css:312`
+(and its byte-identical copy `docs/design/tokens/kingfisher.css:312`, which `records:check` holds
+equal), and `docs/decisions/0015-series-roles-for-categorical-charts.md:57`. Neither is edited:
+the theme files are frozen and the copy must stay identical, and an ADR is not rewritten to
+match what the code later became. What each says about the aliases is still true; only the file
+it names no longer holds them.
