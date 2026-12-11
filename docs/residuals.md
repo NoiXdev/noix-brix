@@ -5095,10 +5095,29 @@ in `base`, the close button was transparent with no padding, the trigger's ink
 `h1`, `button` and `body` read the same before and after. So the owner gave the shadow root
 Preflight: its recipe is now the ordinary entry with `shadow.css` beside it, and `shadow.css` lost
 its layer statement and its base rule. The section-12 build was changed to that recipe after this
-pass, and the controller's look at the new build is not recorded here.
+pass.
 
-**Preflight's `html, :host` rule reaches the host element.** In the second pass the host element
-took a 24px line height and the default font family from it. The host element is the widget's
+**The third pass, on the shipped recipe.** The section-12 build in its new form (`shadow.css` and
+the ordinary entry, one adopted sheet, graphite), in the same kind of host page. Seen:
+
+- The host page unchanged: the `h1` at 21.44px margin, weight 700, 32px; the host button
+  `rgb(239, 239, 239)` with its outset border, in Arial; the body's 8px margin and `normal` line
+  height; the paragraph's 16px margin. The host element itself took a 24px line height and
+  Preflight's default font family.
+- The adopted sheet's layers in rule order: `properties, theme, base, components, utilities`.
+- The wrapper in light: ground `rgb(255, 255, 255)`, ink `rgb(22, 24, 26)`; with `dark` on it,
+  `rgb(20, 22, 24)` and `rgb(233, 236, 238)`.
+- Dark, the dialog open: the close button transparent, padding 0, in the wrapper's font, ink
+  `rgb(163, 171, 178)`; the title's margin 0; the select trigger's ink `rgb(233, 236, 238)`; the
+  panel's edge colour `rgb(47, 52, 57)`. With the `@layer properties` rule deleted from the
+  adopted sheet the dialog's computed `box-shadow` is `none`; restored afterwards.
+- Dark, the select open inside the root: panel `rgb(27, 30, 33)`, ink `rgb(233, 236, 238)`, the
+  rows in the wrapper's font. Escape closes both overlays.
+- `document.html`, the document recipe: it loads its one stylesheet, the wrapper draws, and the
+  body's margin stays 8px. Nothing else was looked at there; the page holds no component.
+
+**Preflight's `html, :host` rule reaches the host element.** In the second and third passes the
+host element took a 24px line height and the default font family from it. The host element is the widget's
 own, and a host page that wants another line height or font on it sets them from outside, where
 its rules win over `:host`; nothing else of the page is reached.
 
@@ -5116,12 +5135,12 @@ rule. Nothing measured the components on a document page.
 
 **Fonts inside a shadow root are not checked.** `fonts.css` is one `@import url(…)`, and a
 constructed stylesheet's `replaceSync` drops `@import` rules, so the docs say the host document
-loads the font. The proof and both browser passes used graphite, which names system families; a
+loads the font. The proof and all three browser passes used graphite, which names system families; a
 theme that names Figtree (kingfisher, noix) inside a shadow root was not looked at.
 
 **Not checked:** any browser but Chromium; the React package inside a shadow root (the user
 docs' React snippet for the portal target says so beside it); a closed shadow root; a
-host page that runs its own Tailwind; two widgets on one page; the overlays in dark mode; accent
+host page that runs its own Tailwind; two widgets on one page; accent
 sets inside the wrapper; the density and `data-brix-control-size` attributes on the wrapper. A
 focus ring read on the frame it changes reads the transition's start: the first reading straight
 after Tab showed the ring still transparent (the trap in CLAUDE.md, "Measuring this system in a

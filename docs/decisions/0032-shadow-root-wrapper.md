@@ -128,8 +128,10 @@ that forgot one twin would draw unthemed inside a shadow root with nothing to sa
 - Checked by hand in Chromium, on the proof's build inside a host page with its own `h1`,
   paragraph and button: the host page kept its own look, the wrapper followed light and dark, a
   dialog and a select opened inside the root, styled, and the ring and the shadow drew (and drew
-  `none` with the `@layer properties` rule deleted). The modal dialog reached the host page's
-  `body` while open; that is in `docs/residuals.md` for the owner.
+  `none` with the `@layer properties` rule deleted). A third look, on the shipped recipe in a dark
+  wrapper, saw the same, with the dialog's close button, title and the select trigger drawn
+  without the browser's control styles. The modal dialog reached the host page's `body` while
+  open; that is in `docs/residuals.md` for the owner.
 - Not promised: the stylesheet's size (the proof prints both and gates neither: the shadow root's
   is 181,941 bytes and 26,514 gzipped today, the document page's 173,958 and 25,123); any browser
   but Chromium; the React package inside a shadow root, which has not been checked; a closed
