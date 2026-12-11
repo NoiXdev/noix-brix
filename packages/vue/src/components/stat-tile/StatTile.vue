@@ -46,10 +46,11 @@ import type { StatTileState, StatTileTrend } from './types';
  * is a dotted badge at the end of the label line; `neutral` is the unknown or stale case.
  *
  * A TONED VALUE. With `valueTone` and a `state`, the 28px value takes the state tone's ink, drawn
- * plain on the card: `info` `--primary-on-wash`, `success` `--success-on-wash`, `warning`
- * `--warning-on-wash`, `danger` `--destructive-on-wash`, and `neutral` `--muted-foreground`, so a
- * stale reading does not look like a fresh one. Without a state the value keeps the card's ink.
- * The badge stays and carries the word, so the tone is never colour alone. Each ink is a gated
+ * plain on the card: `info` `--info-on-wash` (`--primary-on-wash` in a theme that binds no
+ * info role), `success` `--success-on-wash`, `warning` `--warning-on-wash`, `danger`
+ * `--destructive-on-wash`, and `neutral` `--muted-foreground`, so a stale reading does not look
+ * like a fresh one. Without a state the value keeps the card's ink. The badge stays and carries
+ * the word, so the tone is never colour alone. Each ink is a gated
  * pair on `--card`; on an interactive tile's hover ground they read 4.53 at worst (the muted
  * value, kingfisher light), and the value is large text besides. The `summary` size takes no
  * tone: it sits on the page, where none of these inks is measured.
@@ -265,7 +266,7 @@ const VALUE =
 const SUMMARY_VALUE = 'text-base font-bold tabular-nums';
 /** The value's ink under `valueTone`, by the state's tone: each a gated pair plain on `--card`. */
 const VALUE_INK = {
-    info: 'text-primary-on-wash',
+    info: 'text-info-on-wash',
     success: 'text-success-on-wash',
     warning: 'text-warning-on-wash',
     danger: 'text-destructive-on-wash',

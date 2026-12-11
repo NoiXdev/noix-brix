@@ -531,7 +531,7 @@ describe('StatTile without valueTone', () => {
 
 describe('StatTile valueTone', () => {
     const INK = {
-        info: 'text-primary-on-wash',
+        info: 'text-info-on-wash',
         success: 'text-success-on-wash',
         warning: 'text-warning-on-wash',
         danger: 'text-destructive-on-wash',
