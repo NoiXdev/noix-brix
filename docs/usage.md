@@ -225,8 +225,18 @@ same.
   own `locale` wins, and for the date families a date defaults provider's `locale` comes next.
   Where a family's default is the runtime's language (the cron field, the relative time, the
   timeline, the calendar view, and the numbers of the segmented bar, the filter check menu and
-  the text limit counter, which take the provided language but never the document's), a server and a browser with different defaults write different
-  words unless you give it.
+  the text limit counter, which take the provided language but never the document's), a
+  server and a browser with different defaults write different words unless you give it. The
+  document's `lang` is read once, after mount: an application that switches language at runtime
+  provides a ref through `provideUiLanguage`.
+
+- **Give the time zone and the moment where a family takes them.** Neither is provided, and a
+  server and a browser in different zones, or on different sides of midnight, a minute or (a
+  running timer chip in seconds) a second, can write different markup, which hydration reports:
+  the timer chip (the running chip's accessible name writes its start in the process's own zone,
+  and it has no `timeZone` prop; its running time is read from the clock), the cron field's
+  preview (`timeZone`, `now`), the timeline (`timeZone`, `now`), the relative time (`now`,
+  `timeZone`) and the calendar view (`timeZone`, `now`; its today and now line follow the clock).
 
 - **Raise toasts on the client.** Where there is no document, `toast()` and its siblings do
   nothing, with one warning per process in development, because the queue would be shared by

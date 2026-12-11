@@ -337,8 +337,10 @@ what the suites leave unchecked is this:
 - **No streaming.** Every render is `renderToString`.
 - **One time zone, one locale, one clock.** Server and client always ran in one process, so a
   server in another zone or language than its reader (a date and time field's instant, a family
-  whose default is the runtime's language), and the time between a server render and hydration
-  (the relative time), are not tested.
+  whose default is the runtime's language), and the time between a server render and hydration,
+  are not tested. The families a zone or the clock reaches are named in ADR 0034's consequences:
+  the timer chip (the entry below), the cron field's preview, the timeline, the relative time and
+  the calendar view.
 - **The client-only doors** (`DOORS_CLIENT_ONLY`): `chart` hydrates into a stack overflow in
   chart.js's animator, probably the harness's doing (chart.js fixes its frame helper when it first
   loads, in the server phase with `window` hidden), so whether it hydrates in a real browser is
@@ -374,6 +376,22 @@ usage example opens no group, so neither server suite reaches it
 **Repair:** `useId()` in place of the counter, which the comment at `:219` rejects because it would
 move every generated id after it in an entry that is not a group: a change to the client's markup,
 and so the owner's. A case first: a timeline with a group open, rendered twice on a server.
+
+### A running timer chip's name writes its start in the process's zone
+
+`packages/vue/src/components/timer-chip/TimerChip.vue:193-206` (`startedTime`) formats the hour
+and minute a running span began with `Intl.DateTimeFormat` and no `timeZone`, so in the zone of
+whatever runs it, and writes it into the running chip's accessible name (`timerChipRunning`). On
+a server that is the server's zone: a server and a browser in different zones write different
+names, and the hydration reports a mismatch on `aria-label` (read from the code, not measured).
+The family has no `timeZone` prop, so a caller cannot give it one. Its running time, read from
+`Date.now()` in setup, differs too once a second (or a minute, at `precision="minutes"`) passes
+between the render and hydration. The usage example's chip runs, and both server suites pass on
+it only because the server and the client share one process and so one zone, and the hydration
+suite fakes the clock for both phases.
+
+**Repair:** a `timeZone` prop (a new prop, so the owner's), or the start written only after
+mount. A case first: a running chip rendered with `TZ` set apart from the hydrating process's.
 
 ### The centred frame's bar has an offset no consumer can set
 

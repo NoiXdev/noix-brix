@@ -26,8 +26,8 @@ const LANGUAGE_KEY: InjectionKey<ComputedRef<string | undefined>> =
  * The families that write dates, times, numbers, money or time zones (the date components, the
  * calendar view, the money field, the time zone select, the cron field, the relative time, the
  * timeline, the sparkline, the timer chip, the segmented bar, the filter check menu and the text
- * limit counter) read it when they are given no `locale` of their own. A date defaults
- * provider's `locale` still comes before it.
+ * limit counter) read it when they are given no `locale` of their own. For the date pickers and
+ * the calendar view, a date defaults provider's `locale` still comes before it.
  *
  * Without it a family reads the document's `lang`, but only once it has mounted, so that a
  * server render and the client's first render agree; until then it writes in its own default
@@ -61,7 +61,8 @@ export function provideUiLanguage(language: MaybeRefOrGetter<string>): void {
 
 /**
  * The provided language, or `undefined` where nothing above the calling component provides one.
- * Never the document's `lang`: a family reads that itself, after it has mounted.
+ * Never the document's `lang`: a family reads that itself, after it has mounted. Called in
+ * `setup`.
  */
 export function useUiLanguage(): ComputedRef<string | undefined> {
     const provided = inject(LANGUAGE_KEY, null);

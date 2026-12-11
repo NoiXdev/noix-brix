@@ -8,8 +8,12 @@ behind a door) and [0030](0030-portal-target.md) (an overlay is drawn where the 
 The package was written and tested for the client. An application that renders on a server and
 hydrates in the browser had no promise to rely on, and the first families it tried did not hold
 up: the row menu read `window` in setup, an open dialog armed a timer per render that a server
-never cleared, and every family that writes a date, a number or a time read `<html lang>` while it
-rendered, which a server has no answer for. The toast queue is module state, so on a server it
+never cleared, and the families that write a date, a time, money or a time zone (the date
+components, the calendar view, the money field, the time zone select, the sparkline, the timer
+chip, and through core's functions the cron field, the relative time and the timeline) read
+`<html lang>` while they rendered, which a server has no answer for. Others that only grouped a
+number (the segmented bar, the filter check menu, the text limit counter) took the runtime's
+default language and no provided one. The toast queue is module state, so on a server it
 would be shared by every request the process serves.
 
 ## Decision
@@ -95,6 +99,20 @@ would be shared by every request the process serves.
   DOM.
 - No real browser hydrated anything; there is no streaming render; server and client always ran
   in one process, so in one time zone, one locale environment and one clock.
+- A time zone and the clock are not provided, and some families read both while they render.
+  Where a server and a browser are in different zones, or on different sides of midnight, of a
+  minute or (a running timer chip in seconds) of a second, these can write different markup, which hydration reports (read from the
+  code, not measured): the timer chip, whose running accessible name writes the start in the
+  process's local zone, with no `timeZone` prop to give it (`docs/residuals.md`), and whose
+  running time is read from the clock in setup; the cron field's preview, in the runtime's zone
+  without `timeZone` and from `new Date()` without `now`; the timeline, whose days and times are
+  measured from the moment it was set up without `now`, in the runtime's zone without
+  `timeZone`; the relative time, on its shared clock without `now`; and the calendar view, whose
+  today and now line follow the clock without `now`, in the runtime's zone without `timeZone` or
+  a date defaults' zone. Giving `now` and `timeZone` where a family takes them closes it.
+- The document's language is read once, after mount: a family no longer follows a later change of
+  `<html lang>` on its own. An application that switches language at runtime provides a ref
+  through `provideUiLanguage`.
 - The chart's hydration failure is probably the harness's: chart.js fixes its frame helper when
   it loads, it first loads in the hydration suite's server phase with `window` hidden, and the
   registry reset does not reach it. Whether it hydrates cleanly in a real browser is not known, so
@@ -108,8 +126,6 @@ would be shared by every request the process serves.
 - The toast guard is core's, so it holds for React applications too, and one React test file
   changed for it. A web worker and a consumer's node-environment unit test that call `toast()`
   now queue nothing, and a runtime without `process` gets no warning.
-- The document's language is read once, after mount: a family no longer follows a later change of
-  `<html lang>` on its own. `provideUiLanguage` with a ref is the way to switch.
 - React is unchanged: server rendering is not promised for `@noix-dev/brix-react`, and nothing is
   tested under it.
 
