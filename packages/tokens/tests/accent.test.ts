@@ -179,6 +179,87 @@ describe('accentRoles', () => {
         }
     });
 
+    it('keeps the light rung at or above a colour lighter than its cap', () => {
+        for (const colour of ['#ffff00', '#ffffff', '#f0f8ff']) {
+            const { roles } = accentRoles(colour, { mode: 'light', ...WHITE });
+            expect(oklabOf(roles['--brand-light']!).L).toBeGreaterThanOrEqual(
+                oklabOf(colour).L - 0.005,
+            );
+        }
+        expect(accentRoles('#ffff00', { mode: 'light', ...WHITE }).roles['--brand-light']).toBe(
+            '#ffff00',
+        );
+    });
+
+    for (const [label, mode, grounds] of [
+        [
+            'kingfisher dark',
+            'dark',
+            themeGrounds().find((set) => set.label === 'kingfisher dark')!.grounds,
+        ],
+        [
+            'three distinct dark grounds',
+            'dark',
+            { background: '#101418', card: '#1c2026', popover: '#2a2f36' },
+        ],
+        [
+            'three distinct light grounds',
+            'light',
+            { background: '#ffffff', card: '#f4f4f5', popover: '#e4e4e7' },
+        ],
+    ] as const) {
+        it(`reports each reading against the ground its label names, on ${label}`, () => {
+            const colour = '#0d4f4f';
+            const { roles, report } = accentRoles(colour, { mode, ...grounds });
+            const washOf = (ground: string): string => wash(roles['--primary']!, ground, 0.1);
+            const expected: Record<string, Record<string, number>> = {
+                '--primary-on-wash': {
+                    '--primary 10% over --background': contrastRatio(
+                        roles['--primary-on-wash']!,
+                        washOf(grounds.background),
+                    ),
+                    '--primary 10% over --card': contrastRatio(
+                        roles['--primary-on-wash']!,
+                        washOf(grounds.card),
+                    ),
+                    '--primary 10% over --popover': contrastRatio(
+                        roles['--primary-on-wash']!,
+                        washOf(grounds.popover),
+                    ),
+                },
+                '--ring': {
+                    '--background': contrastRatio(roles['--ring']!, grounds.background),
+                    '--card': contrastRatio(roles['--ring']!, grounds.card),
+                },
+            };
+            for (const [token, byLabel] of Object.entries(expected)) {
+                const role = report.roles.find((each) => each.token === token)!;
+                expect(role.readings.map((each) => each.against).sort()).toEqual(
+                    Object.keys(byLabel).sort(),
+                );
+                for (const reading of role.readings) {
+                    expect(reading.ratio, `${token} on ${reading.against}`).toBeCloseTo(
+                        byLabel[reading.against]!,
+                        6,
+                    );
+                }
+            }
+        });
+    }
+
+    it('throws on a translucent colour', () => {
+        expect(() => accentRoles('#0d4f4f80', { mode: 'light', ...WHITE })).toThrow(/translucent/);
+        expect(() => accentRoles('rgb(13 79 79 / 0.5)', { mode: 'light', ...WHITE })).toThrow(
+            /translucent/,
+        );
+    });
+
+    it('throws on a translucent ground and names it', () => {
+        expect(() =>
+            accentRoles('#0d4f4f', { mode: 'dark', ...DARK, card: 'oklch(1 0 0 / 10%)' }),
+        ).toThrow(/--card.*translucent/);
+    });
+
     it('throws on a colour it cannot read', () => {
         expect(() => accentRoles('not a colour', { mode: 'light', ...WHITE })).toThrow();
     });

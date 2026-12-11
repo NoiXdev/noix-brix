@@ -29,6 +29,9 @@ export interface AccentGrounds {
 export interface AccentRoleReport {
     token: string;
     value: string;
+    /** On `--primary-on-wash` and `--ring`: the value differs from the colour (moved in lightness,
+     *  and in chroma where the gamut needed it). On a brand rung: its chroma was reduced into sRGB
+     *  (a rung is always at a lightness of its own, so moving it is not an adjustment). */
     adjusted: boolean;
     readings: { against: string; ratio: number; min: number; passes: boolean }[];
 }
@@ -160,10 +163,11 @@ export function accentRoles(
     put('--sidebar-primary-foreground', foreground, false, foregroundReadings);
 
     // The rungs carry no reading: components put no text on a rung. The factors are graphite's
-    // own rungs measured against its brand (0.79 and 0.63; its light rung at 0.70).
+    // own rungs measured against its brand (0.79 and 0.63; its light rung at 0.70). The light
+    // rung never falls below the colour: the 0.9 cap alone would darken a colour lighter than it.
     put('--brand', primary, false);
     for (const [token, lightness] of [
-        ['--brand-light', Math.min(0.9, Math.max(lch.L + 0.2, 0.7))],
+        ['--brand-light', Math.max(lch.L, Math.min(0.9, Math.max(lch.L + 0.2, 0.7)))],
         ['--brand-dark', 0.8 * lch.L],
         ['--brand-deep', 0.63 * lch.L],
     ] as const) {
@@ -215,6 +219,10 @@ function reach(
             }
         }
     }
+    // Unreachable for opaque grounds, and kept as a guard: each direction ends at L 0 or 1, where
+    // chroma has collapsed to black or white, and the higher of black and white reads at least
+    // 4.58:1 on any opaque colour, above both floors. Only a ground this module refuses could
+    // get here.
     throw new Error(
         `${token}: no lightness between black and white reads ${floor}:1 against ` +
             `${grounds.map((ground) => ground.label).join(', ')} for ${primary}`,
