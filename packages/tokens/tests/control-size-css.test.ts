@@ -19,7 +19,7 @@ import { normalise, splitTopLevel } from '../src/css';
 const raw = readFileSync(resolve(import.meta.dirname, '../src/control-size.css'), 'utf8');
 // Comments out, whitespace collapsed: the formatter wraps long selectors over several lines.
 const css = normalise(raw);
-const index = normalise(readFileSync(resolve(import.meta.dirname, '../src/index.css'), 'utf8'));
+const wiring = normalise(readFileSync(resolve(import.meta.dirname, '../src/wiring.css'), 'utf8'));
 
 /** Every rule as its selectors (split on top-level commas) and its declarations. */
 const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, prelude, body]) => ({
@@ -43,9 +43,9 @@ const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, prelude, body]) 
 const selectors = rules.flatMap((rule) => rule.selectors);
 
 describe('control size CSS', () => {
-    it('is imported by the tokens entry, beside the density rules', () => {
-        expect(index).toContain("@import './density.css';");
-        expect(index).toContain("@import './control-size.css';");
+    it('is imported by the tokens wiring, beside the density rules', () => {
+        expect(wiring).toContain("@import './density.css';");
+        expect(wiring).toContain("@import './control-size.css';");
     });
 
     it('has rules', () => {

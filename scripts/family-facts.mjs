@@ -65,7 +65,7 @@ import { stripComments, withoutComments } from './source-comments.mjs';
 // vanishes from `composes`, so their bars omit its roles and dependencies. A slice is owed.
 //
 // WHICH NAMES ARE ROLES: the `--color-<x>: var(--<x>)` entries of the `@theme inline` block in
-// `packages/tokens/src/index.css`. Only those become utilities, so counting from the contract
+// `packages/tokens/src/wiring.css`. Only those become utilities, so counting from the contract
 // would look for classes that cannot exist (`bg-progress-high`).
 //
 // WHAT IS COUNTED, and what is not:
@@ -117,7 +117,7 @@ const framework_ = (name) => {
     return config;
 };
 
-const TOKENS_CSS = 'packages/tokens/src/index.css';
+const TOKENS_CSS = 'packages/tokens/src/wiring.css';
 
 /** @type {Record<string, string>} family -> "upstream · <path>" | "sibling · <path>" */
 const SOURCES = {};

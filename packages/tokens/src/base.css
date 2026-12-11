@@ -1,0 +1,11 @@
+/* The page rules of the package's entry: an edge and an outline colour for every element, and
+   the body's ground, ink and font. Private: only `index.css` imports this file. */
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground;
+        @apply font-sans;
+    }
+}

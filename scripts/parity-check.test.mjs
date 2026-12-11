@@ -118,7 +118,7 @@ describe('parity', () => {
 
 describe('parityCheck, over a throwaway tree', () => {
     const tokens = {
-        'packages/tokens/src/index.css':
+        'packages/tokens/src/wiring.css':
             '@theme inline {\n    --color-primary: var(--primary);\n}\n',
     };
     const vue = {

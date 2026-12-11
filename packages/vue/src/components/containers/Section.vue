@@ -51,7 +51,7 @@
  * three themes, so an accented section draws a brand-coloured bar under every theme. What only
  * kingfisher ships is accent SETS, which rebind per name: an accent name changes the colours
  * only under kingfisher, while under graphite and noix every name draws the same brand-coloured
- * bar (`packages/tokens/src/index.css` documents the role). That is the honest outcome of the
+ * bar (`packages/tokens/src/wiring.css` documents the role). That is the honest outcome of the
  * mechanism, not a defect to work around. The accent rules the spec writes under the navigation
  * family (`NavSection`) are applied here by this plan's reading, not by quotation.
  *

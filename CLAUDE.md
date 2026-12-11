@@ -1065,7 +1065,7 @@ nothing at all.
 
 ### 4. In raw CSS, write `var(--brand)`, not `var(--color-brand)`
 
-`--color-*` are Tailwind's `@theme inline` aliases in `packages/tokens/src/index.css`. They
+`--color-*` are Tailwind's `@theme inline` aliases in `packages/tokens/src/wiring.css`. They
 exist so that `bg-primary` and `text-brand-alt-dark` resolve; the **utility** names are
 fine and expected. But a raw CSS value — a gradient stop, a `color-mix()`, a shadow — names
 the role token, because the alias is an implementation detail of `@theme inline` that has
@@ -1308,7 +1308,7 @@ three reasons at once:
 - it is **not a role**. `contract.json` does not list it, so no theme is required to bind
   it — and graphite and noix do not, not even as a theme-level fallback. Under either of
   them `var(--accent-head-ink)` resolves to nothing.
-- it has **no `@theme inline` alias**. `packages/tokens/src/index.css` carries
+- it has **no `@theme inline` alias**. `packages/tokens/src/wiring.css` carries
   `--color-accent-base` and `--color-accent-tint` and no counterpart for this one, so
   `text-accent-head-ink` does not compile at all (invariant 3's last paragraph: a utility
   naming a token the wiring does not alias compiles to nothing).
@@ -1334,7 +1334,7 @@ Making it work takes all three of these, together:
 1. an entry in `contract.json`'s `roles` for both modes — which makes `theme:check` demand
    it from graphite and noix as well, and is the point of doing it;
 2. a theme-level fallback in every theme, so `var()` resolves outside `[data-brix-accent]`;
-3. `--color-accent-head-ink: var(--accent-head-ink)` in `index.css`'s `@theme inline`.
+3. `--color-accent-head-ink: var(--accent-head-ink)` in `wiring.css`'s `@theme inline`.
 
 Doing one or two of them is worse than doing none: a role in the contract with no alias is a
 token the gate demands and no utility can use, and an alias with no contract entry compiles

@@ -418,15 +418,15 @@ describe('token contract', () => {
 });
 
 /**
- * The `@theme inline` map in index.css is what turns a role token into a Tailwind
+ * The `@theme inline` map in wiring.css is what turns a role token into a Tailwind
  * utility, and it is the reason this package exists: a role nothing maps is a token the
  * applications cannot reach, and a mapping that points at a name no theme binds is a
  * utility that resolves to nothing. Neither shows up anywhere else, so both directions
  * are checked here.
  */
 describe('the Tailwind map', () => {
-    const indexCss = readFileSync(resolve(srcDir, 'index.css'), 'utf8');
-    const map = rawDeclarations(indexCss, '@theme inline');
+    const wiringCss = readFileSync(resolve(srcDir, 'wiring.css'), 'utf8');
+    const map = rawDeclarations(wiringCss, '@theme inline');
     const roles = contract.roles.map((role) => role.token);
 
     /** Every role the map refers to, directly or inside a `calc()`. */

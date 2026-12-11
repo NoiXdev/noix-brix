@@ -10,12 +10,12 @@ import contract from '../src/contract.json';
  * primary family instead of nothing. Compiled with the workspace's Tailwind, because `inline`
  * writes the alias's value into the utility and that value is what a page gets.
  */
-const indexCss = readFileSync(resolve(import.meta.dirname, '../src/index.css'), 'utf8');
+const wiringCss = readFileSync(resolve(import.meta.dirname, '../src/wiring.css'), 'utf8');
 
-/** The `@theme inline { … }` block of `index.css`, braces matched. */
+/** The `@theme inline { … }` block of `wiring.css`, braces matched. */
 function themeInline(css: string): string {
     const start = css.indexOf('@theme inline');
-    expect(start, 'index.css has a @theme inline block').toBeGreaterThanOrEqual(0);
+    expect(start, 'wiring.css has a @theme inline block').toBeGreaterThanOrEqual(0);
     let depth = 0;
     for (let i = css.indexOf('{', start); i < css.length; i++) {
         if (css[i] === '{') depth++;
@@ -25,7 +25,7 @@ function themeInline(css: string): string {
 }
 
 async function build(classes: string[]): Promise<string> {
-    const compiler = await compile(`${themeInline(indexCss)}\n@tailwind utilities;`, {
+    const compiler = await compile(`${themeInline(wiringCss)}\n@tailwind utilities;`, {
         base: '/',
     });
     return compiler.build(classes);

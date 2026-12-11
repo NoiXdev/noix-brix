@@ -1,0 +1,120 @@
+/* Tailwind v4 only auto-scans the tree of the application it runs in, which does not
+   reach an installed package. Any class that exists only inside a component of this
+   design system — a dialog overlay's `fixed`/`z-50`, say — therefore never compiles,
+   silently: the markup ships, the rule does not. A package whose classes must survive
+   that declares its own component files with `@source`, with a path relative to the
+   file that declares it.
+
+   That declaration is deliberately not here. `@source` resolves against its own file,
+   and the distance from this file to the components is not the same in both layouts:
+   inside this repository they are at ../../ui/src, while under an install they are at
+   ../../brix/src. No single path is right in both, and a wrong `@source` path fails
+   exactly as quietly as a missing one. So the component package declares its own
+   sources, beside them, as `./components`: see `@noix-dev/brix-vue/styles.css`, which a
+   consuming application imports next to this file. */
+
+@import 'tw-animate-css';
+
+@import './variants.css';
+@import './density.css';
+@import './control-size.css';
+
+/* A descendant variant, like shadcn's: `dark:bg-card` fires on anything *under* the
+   element carrying `class="dark"`, never on that element itself. Harmless in practice,
+   because the class goes on the document root and the markup is below it — but it is the
+   same mirror trap the theme rules have to solve, and it is why each theme's dark rule
+   carries both `.dark [data-brix-theme=…]` and `[data-brix-theme=…].dark`: a theme bound only
+   as a descendant would never match the root it is set on. */
+@custom-variant dark (&:is(.dark *));
+
+/* The Tailwind wiring for the token contract. Every entry is `inline`, so Tailwind puts
+   the reference into the utility rather than resolving it once at build time — which is
+   what lets a theme, a mode and an accent set all change the same utility's colour at
+   runtime. The role tokens themselves are not declared here: a theme declares them, and
+   this package ships no default theme, so an application picks one deliberately. */
+@theme inline {
+    /* Surfaces and ink. */
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+
+    /* The brand ramp. It is part of the contract rather than an implementation detail
+       because these become utilities (`text-brand`, `bg-brand-alt`, …) that application
+       code uses directly, most often as a light/dark pair. A theme that bound only
+       `--primary` would leave every one of those sites unthemed. */
+    --color-brand: var(--brand);
+    --color-brand-light: var(--brand-light);
+    --color-brand-dark: var(--brand-dark);
+    --color-brand-deep: var(--brand-deep);
+    --color-brand-alt: var(--brand-alt);
+    --color-brand-alt-light: var(--brand-alt-light);
+    --color-brand-alt-dark: var(--brand-alt-dark);
+    --color-brand-ink: var(--brand-ink);
+
+    /* State. */
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-ring: var(--ring);
+    --color-primary-on-wash: var(--primary-on-wash);
+    --color-destructive: var(--destructive);
+    --color-destructive-on-wash: var(--destructive-on-wash);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-warning-on-wash: var(--warning-on-wash);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-success-on-wash: var(--success-on-wash);
+    /* The info tone's optional roles. A theme may leave them unbound, so each alias names the
+       primary role it falls back to; the fallback resolves on the element that draws, so an
+       unbound info follows an accent section's hue as the primary family does. */
+    --color-info: var(--info, var(--primary));
+    --color-info-foreground: var(--info-foreground, var(--primary-foreground));
+    --color-info-on-wash: var(--info-on-wash, var(--primary-on-wash));
+
+    /* Section accents, rebound under `[data-brix-accent]`. `--accent-base` is the bar and
+       the group dot, `--accent-tint` the wash behind a table header. */
+    --color-accent-base: var(--accent-base);
+    --color-accent-tint: var(--accent-tint);
+
+    /* Charts. */
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    /* Sidebar. */
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    /* Shape. One theme token, four radii derived from it. */
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Tailwind already turns its own `--font-sans` theme variable into `font-sans`, so a
+   theme that declares `--font-sans` redirects that utility by itself. There is no
+   `font-heading` counterpart, and it cannot be declared in `@theme` without a variable
+   referring to itself, so the utility is written out instead. */
+@utility font-heading {
+    font-family: var(--font-heading);
+}

@@ -21,7 +21,7 @@ function tree(files) {
 
 const UI = 'packages/vue/src';
 const TOKENS = {
-    'packages/tokens/src/index.css':
+    'packages/tokens/src/wiring.css':
         '@theme inline {\n    --color-primary: var(--primary);\n    --color-muted-foreground: var(--muted-foreground);\n    --radius-sm: calc(var(--radius) - 4px);\n}\n',
 };
 const FACTS_PATH = 'apps/playground/src/facts.generated.json';
@@ -290,7 +290,7 @@ describe('familyFacts, over a throwaway tree', () => {
     it('fails loudly when it finds no family or no role map', () => {
         assert.throws(() => familyFacts(tree({ [`${UI}/index.ts`]: '', ...TOKENS })), /no famil/i);
         assert.throws(
-            () => familyFacts(tree({ ...base, 'packages/tokens/src/index.css': '' })),
+            () => familyFacts(tree({ ...base, 'packages/tokens/src/wiring.css': '' })),
             /role/i,
         );
     });
@@ -482,7 +482,7 @@ describe('familySignatures, over the committed tree', () => {
 describe('familyFacts, over the React tree', () => {
     const REACT = 'packages/react/src';
     const roleTokens = {
-        'packages/tokens/src/index.css':
+        'packages/tokens/src/wiring.css':
             '@theme inline {\n    --color-primary: var(--primary);\n    --color-primary-foreground: var(--primary-foreground);\n}\n',
     };
     const reactTree = {
