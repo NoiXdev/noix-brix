@@ -180,8 +180,16 @@ describe('shadow.css', () => {
         expect(base.selectors).toContain('*');
     });
 
-    it('leaves the properties layer first when imported after the no-Preflight entry', async () => {
-        const entry = `${NO_PREFLIGHT_ENTRY}@import './shadow.css';\n`;
+    it('states the layer order for an entry that imports it first and states none itself', async () => {
+        // The entry a shadow root's stylesheet is compiled from: no layer statement of its own,
+        // so the order in the output is the one `shadow.css` states. Tailwind always opens its
+        // output with `@layer properties;`, so the names after that one are what this measures.
+        const entry = [
+            "@import './shadow.css';",
+            "@import 'tailwindcss/theme' layer(theme);",
+            "@import 'tailwindcss/utilities' layer(utilities);",
+            "@import './wiring.css';",
+        ].join('\n');
         const css = (await compile(entry, { base: srcDir, loadStylesheet })).build(['ring-2']);
         const order: string[] = [];
         for (const match of css.matchAll(/^@layer\s+([\w\s,-]+?)\s*[;{]/gm)) {
