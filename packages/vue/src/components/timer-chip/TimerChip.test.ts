@@ -316,7 +316,7 @@ describe('TimerChip', () => {
     // Fails if: the tones swap, the dot goes, or the dot's pulse stops being motion-safe.
     it('running takes the info tone and paused the resting look', () => {
         const run = timerEl(chip(running()))!;
-        for (const token of ['border-primary/40', 'bg-primary/10', 'text-primary-on-wash']) {
+        for (const token of ['border-info/40', 'bg-info/10', 'text-info-on-wash']) {
             expect(run.classList.contains(token)).toBe(true);
         }
         expect(run.classList.contains('bg-muted/40')).toBe(false);
@@ -334,7 +334,7 @@ describe('TimerChip', () => {
         for (const token of ['border-border', 'bg-muted/40', 'text-muted-foreground']) {
             expect(paused.classList.contains(token)).toBe(true);
         }
-        expect(paused.classList.contains('bg-primary/10')).toBe(false);
+        expect(paused.classList.contains('bg-info/10')).toBe(false);
         const time = paused.querySelector('[data-slot="timer-chip-time"]')!;
         expect(time.classList.contains('text-foreground')).toBe(true);
         expect(

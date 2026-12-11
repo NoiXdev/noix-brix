@@ -241,7 +241,7 @@
             "kind": "constant",
             "signature": null,
             "value": null,
-            "description": "The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the label says the state), so it is a graphic and no contract entry holds it to a figure."
+            "description": "The fill of a semantic tone's dot: the role itself, at full strength. The label says the state; a dot is held to 3:1 where an `indicators` entry names its site, as the `--info` entries do."
           },
           {
             "name": "stateToneEdgeClasses",
@@ -823,7 +823,7 @@
             "kind": "constant",
             "signature": null,
             "value": null,
-            "description": "The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the label says the state), so it is a graphic and no contract entry holds it to a figure."
+            "description": "The fill of a semantic tone's dot: the role itself, at full strength. The label says the state; a dot is held to 3:1 where an `indicators` entry names its site, as the `--info` entries do."
           },
           {
             "name": "stateToneEdgeClasses",

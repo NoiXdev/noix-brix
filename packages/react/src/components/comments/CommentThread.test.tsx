@@ -574,7 +574,7 @@ describe('CommentThread: events', () => {
         const root = at({ comments: [EVENT, { kind: 'event', id: 'e2', text: 'Quote sent' }] });
         const marks = [...root.querySelectorAll('[data-slot="comment-event-marker"] > span')];
         expect([...marks[0]!.classList]).toEqual(
-            expect.arrayContaining(['size-6', 'bg-primary/10', 'text-primary-on-wash']),
+            expect.arrayContaining(['size-6', 'bg-info/10', 'text-info-on-wash']),
         );
         expect([...marks[1]!.classList]).toEqual(
             expect.arrayContaining(['bg-muted', 'text-foreground']),

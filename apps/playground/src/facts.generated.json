@@ -38,7 +38,7 @@
     "deps": ["class-variance-authority"],
     "files": 3,
     "fixed": 20,
-    "lines": 565,
+    "lines": 566,
     "roles": 30,
     "source": "brix",
     "tests": 1

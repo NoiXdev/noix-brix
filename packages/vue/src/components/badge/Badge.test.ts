@@ -82,7 +82,7 @@ describe('Badge semantic tones', () => {
     it('pins the state tones to the gated role pairs', () => {
         expect(stateToneClasses).toEqual({
             neutral: 'bg-muted text-foreground',
-            info: 'bg-primary/10 text-primary-on-wash',
+            info: 'bg-info/10 text-info-on-wash',
             success: 'bg-success/10 text-success-on-wash',
             warning: 'bg-warning/10 text-warning-on-wash',
             danger: 'bg-destructive/10 text-destructive-on-wash',
@@ -160,7 +160,7 @@ describe('Badge semantic tones', () => {
     it('pins each state tone to its dot role', () => {
         expect(stateToneDotClasses).toEqual({
             neutral: 'bg-muted-foreground',
-            info: 'bg-primary',
+            info: 'bg-info',
             success: 'bg-success',
             warning: 'bg-warning',
             danger: 'bg-destructive',
@@ -225,7 +225,7 @@ describe('Badge semantic tones', () => {
     it('pins the edge of each state tone, which the badge itself does not draw', () => {
         expect(stateToneEdgeClasses).toEqual({
             neutral: 'border-border',
-            info: 'border-primary/40',
+            info: 'border-info/40',
             success: 'border-success/40',
             warning: 'border-warning/40',
             danger: 'border-destructive/40',

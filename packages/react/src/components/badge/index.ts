@@ -102,8 +102,9 @@ export type Tone = keyof typeof toneClasses;
  * and dark, and every pairing is a `pairs` entry of `contract.json`, so `pnpm theme:check`
  * measures it over the page, a card and a popover in every theme and mode.
  *
- * - `info` has no role of its own: it is `--primary` and `--primary-on-wash`, so inside an accent
- *   set it follows the section's hue.
+ * - `info` is `--info` and `--info-on-wash`, two optional roles: a theme that binds no info role draws
+ *   `--primary` and `--primary-on-wash` in their place, so inside an accent set it follows the
+ *   section's hue.
  * - `neutral` is `--foreground` on `--muted`, not the hue tone's `--muted-foreground`. It reads
  *   "no state" and clears 12 to 18:1, where the hue tone reads 4.34 in one theme and mode.
  *
@@ -113,7 +114,7 @@ export type Tone = keyof typeof toneClasses;
  */
 export const stateToneClasses = {
     neutral: 'bg-muted text-foreground',
-    info: 'bg-primary/10 text-primary-on-wash',
+    info: 'bg-info/10 text-info-on-wash',
     success: 'bg-success/10 text-success-on-wash',
     warning: 'bg-warning/10 text-warning-on-wash',
     danger: 'bg-destructive/10 text-destructive-on-wash',
@@ -123,12 +124,12 @@ export const stateToneClasses = {
 export type StateTone = keyof typeof stateToneClasses;
 
 /**
- * The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the
- * label says the state), so it is a graphic and no contract entry holds it to a figure.
+ * The fill of a semantic tone's dot: the role itself, at full strength. The label says the state;
+ * a dot is held to 3:1 where an `indicators` entry names its site, as the `--info` entries do.
  */
 export const stateToneDotClasses = {
     neutral: 'bg-muted-foreground',
-    info: 'bg-primary',
+    info: 'bg-info',
     success: 'bg-success',
     warning: 'bg-warning',
     danger: 'bg-destructive',
@@ -142,7 +143,7 @@ export const stateToneDotClasses = {
  */
 export const stateToneEdgeClasses = {
     neutral: 'border-border',
-    info: 'border-primary/40',
+    info: 'border-info/40',
     success: 'border-success/40',
     warning: 'border-warning/40',
     danger: 'border-destructive/40',

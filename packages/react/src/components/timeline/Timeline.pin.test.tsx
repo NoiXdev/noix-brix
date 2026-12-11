@@ -77,8 +77,8 @@ describe('Timeline markup without groups', () => {
           </li>
           <li data-slot="timeline-item" class="relative pb-4">
           <div data-slot="timeline-entry" data-density="comfortable" data-tone="info" class="grid grid-cols-[28px_minmax(0,1fr)] gap-x-3">
-          <span data-slot="timeline-marker" aria-hidden="true" class="grid size-7 place-items-center rounded-full [&amp;_svg]:size-3.5 bg-primary/10 text-primary-on-wash">
-          <span class="size-1.5 rounded-full bg-primary">
+          <span data-slot="timeline-marker" aria-hidden="true" class="grid size-7 place-items-center rounded-full [&amp;_svg]:size-3.5 bg-info/10 text-info-on-wash">
+          <span class="size-1.5 rounded-full bg-info">
           </span>
           </span>
           <div class="min-w-0">
@@ -149,7 +149,7 @@ describe('Timeline markup without groups', () => {
           <span aria-hidden="true" class="absolute start-[13px] top-8 bottom-0.5 w-0.5 rounded-[1px] bg-border">
           </span>
           <div data-slot="timeline-entry" data-density="comfortable" data-tone="info" class="grid grid-cols-[28px_minmax(0,1fr)] gap-x-3">
-          <span data-slot="timeline-marker" aria-hidden="true" class="grid size-7 place-items-center rounded-full [&amp;_svg]:size-3.5 bg-primary/10 text-primary-on-wash">
+          <span data-slot="timeline-marker" aria-hidden="true" class="grid size-7 place-items-center rounded-full [&amp;_svg]:size-3.5 bg-info/10 text-info-on-wash">
           <svg data-glyph="">
           </svg>
           </span>
@@ -223,7 +223,7 @@ describe('Timeline markup without groups', () => {
           </span>
           <div data-slot="timeline-entry" data-density="compact" data-tone="info" class="grid grid-cols-[16px_minmax(0,1fr)] gap-x-2">
           <span data-slot="timeline-marker" aria-hidden="true" class="grid h-5 w-4 place-items-center">
-          <span class="size-2 rounded-full bg-primary">
+          <span class="size-2 rounded-full bg-info">
           </span>
           </span>
           <div class="min-w-0">
@@ -285,7 +285,7 @@ describe('Timeline markup without groups', () => {
           </span>
           <div data-slot="timeline-entry" data-density="compact" data-tone="info" class="grid grid-cols-[16px_minmax(0,1fr)] gap-x-2">
           <span data-slot="timeline-marker" aria-hidden="true" class="grid h-5 w-4 place-items-center">
-          <span class="size-2 rounded-full bg-primary">
+          <span class="size-2 rounded-full bg-info">
           </span>
           </span>
           <div class="min-w-0">

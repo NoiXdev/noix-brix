@@ -17,7 +17,7 @@ describe('CalendarEventButton', () => {
         });
         expect(w.attributes('type')).toBe('button');
         expect(w.attributes('data-tone')).toBe('info');
-        expect(w.find('.bg-primary').exists()).toBe(true);
+        expect(w.find('.bg-info').exists()).toBe(true);
         expect(w.text()).toBe('11:30Wheel build');
     });
 

@@ -551,7 +551,7 @@ describe('CommentThread: events', () => {
         });
         const marks = wrapper.findAll('[data-slot="comment-event-marker"] > span');
         expect(marks[0]!.classes()).toEqual(
-            expect.arrayContaining(['size-6', 'bg-primary/10', 'text-primary-on-wash']),
+            expect.arrayContaining(['size-6', 'bg-info/10', 'text-info-on-wash']),
         );
         expect(marks[1]!.classes()).toEqual(
             expect.arrayContaining(['bg-muted', 'text-foreground']),
