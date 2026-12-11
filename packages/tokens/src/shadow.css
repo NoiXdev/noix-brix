@@ -10,9 +10,13 @@
    fallback block writes. `:host` is in that list so the host element, which a shadow
    stylesheet reaches only through `:host`, starts from the same values as the tree inside.
 
-   The second rule restates the base rule of this package's entry for the elements inside the
-   tree: an edge and an outline colour from the theme. It leaves `:host` out on purpose, because
-   the host element belongs to the page.
+   The base layer restates the declarations the `*` rule of this package's entry compiles to: the
+   edge colour `var(--border)`, the outline colour `var(--ring)`, and, where `color-mix()` is
+   supported, the outline at half strength. The declarations are the same; the selector list is
+   not. The entry's rule names only `*`, so a pseudo-element's edge there keeps the
+   `currentColor` that Preflight's `border: 0 solid` leaves it; this one also names `::before`,
+   `::after`, `::backdrop` and `::file-selector-button`, the list Preflight's own reset uses. It
+   leaves `:host` out on purpose, because the host element belongs to the page.
 
    Everything is in a cascade layer, and the layer statement comes first, so the properties sit
    below every utility and the base rule below the utilities that set an edge colour, as they do
@@ -187,6 +191,16 @@
     ::backdrop,
     ::file-selector-button {
         border-color: var(--border);
-        outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+        outline-color: var(--ring);
+    }
+
+    @supports (color: color-mix(in lab, red, red)) {
+        *,
+        ::before,
+        ::after,
+        ::backdrop,
+        ::file-selector-button {
+            outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+        }
     }
 }

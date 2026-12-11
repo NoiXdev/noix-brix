@@ -123,6 +123,55 @@ function onlyRule(body: string): { selectors: string[]; body: string } {
 
 const declared = declarations(onlyRule(layerBody('properties')).body);
 
+const squash = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+/**
+ * The rules of a block, with any `@supports` around them unwrapped, as one list of selectors
+ * per rule and one `condition | declaration` line per declaration. Tailwind writes a conditional
+ * declaration nested inside its rule and `shadow.css` writes the rule inside the condition, so
+ * both shapes give the same lines.
+ */
+function flatten(
+    css: string,
+    condition = '',
+    selectors: string[] | null = null,
+): { rules: string[][]; lines: string[] } {
+    const rules: string[][] = [];
+    const lines: string[] = [];
+    for (const item of topLevel(css)) {
+        if (item.body === null) {
+            lines.push(`${condition} | ${squash(item.prelude)}`);
+            continue;
+        }
+        const prelude = squash(item.prelude);
+        const inner = prelude.startsWith('@supports')
+            ? flatten(item.body, prelude, selectors)
+            : flatten(
+                  item.body,
+                  condition,
+                  prelude.split(',').map((s) => s.trim()),
+              );
+        if (!prelude.startsWith('@supports')) rules.push(prelude.split(',').map((s) => s.trim()));
+        rules.push(...inner.rules);
+        lines.push(...inner.lines);
+    }
+    return { rules, lines };
+}
+
+/** What `base.css`'s `*` rule compiles to under the wiring, as `flatten` lines. */
+async function compiledBaseRule(): Promise<string[]> {
+    const entry = `${NO_PREFLIGHT_ENTRY}@import './base.css';\n`;
+    const css = (await compile(entry, { base: srcDir, loadStylesheet })).build([]);
+    const universal: string[] = [];
+    for (const match of css.matchAll(/^@layer base \{/gm)) {
+        for (const item of topLevel(blockAt(css, match.index).body)) {
+            if (item.body !== null && squash(item.prelude) === '*') universal.push(item.body);
+        }
+    }
+    expect(universal, "the compiled base layer holds one '*' rule").toHaveLength(1);
+    return flatten(universal[0]!).lines;
+}
+
 describe('shadow.css', () => {
     it('reads more than a hundred registered properties, so the cases below are not vacuous', async () => {
         expect((await registered()).size).toBeGreaterThan(100);
@@ -175,9 +224,22 @@ describe('shadow.css', () => {
 
     it('gives the properties to the host and the base rule to the shadow tree only', () => {
         expect(onlyRule(layerBody('properties')).selectors).toContain(':host');
-        const base = onlyRule(layerBody('base'));
-        expect(base.selectors).not.toContain(':host');
-        expect(base.selectors).toContain('*');
+        const { rules } = flatten(layerBody('base'));
+        expect(rules.length, 'the base layer holds rules').toBeGreaterThan(0);
+        for (const selectors of rules) {
+            expect(selectors).toEqual([
+                '*',
+                '::before',
+                '::after',
+                '::backdrop',
+                '::file-selector-button',
+            ]);
+        }
+    });
+
+    it("restates what base.css's '*' rule compiles to, condition by condition", async () => {
+        const restated = flatten(layerBody('base')).lines.sort();
+        expect(restated).toEqual((await compiledBaseRule()).sort());
     });
 
     it('states the layer order for an entry that imports it first and states none itself', async () => {
