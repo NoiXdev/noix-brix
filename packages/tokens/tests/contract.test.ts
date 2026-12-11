@@ -481,7 +481,7 @@ describe('the Tailwind map', () => {
     });
 
     it('points every mapping at a role in the contract', () => {
-        const names = new Set(roles);
+        const names = nameable;
         for (const [key, value] of Object.entries(map)) {
             for (const match of value.matchAll(/var\((--[\w-]+)/g)) {
                 expect(names.has(match[1]!), `${key}: ${value}`).toBe(true);
@@ -499,6 +499,17 @@ describe('the Tailwind map', () => {
         for (const [token, reason] of Object.entries(UNMAPPED)) {
             expect(names.has(token), `${token} is a role`).toBe(true);
             expect(reason.length, `${token} has a reason`).toBeGreaterThan(20);
+        }
+    });
+
+    /**
+     * An optional role is aliased with its fallback, so a utility naming it draws the fallback
+     * under a theme that leaves it unbound instead of resolving to nothing.
+     */
+    it('maps every optional role through its fallback', () => {
+        for (const role of optionalRoles) {
+            const key = `--color-${role.token.slice(2)}`;
+            expect(map[key], key).toBe(`var(${role.token}, var(${role.fallback}))`);
         }
     });
 

@@ -27,6 +27,37 @@ const manifest = JSON.parse(read('package.json')) as {
     files: string[];
 };
 
+/**
+ * Every raw `var()` in `source` that names an optional role without its fallback, whole, as
+ * written. An optional role is one a theme may leave unbound, so a raw value has to say what to
+ * draw then, and what it says is the fallback the contract names: `var(--info, var(--primary))`.
+ * Whitespace and `_` are dropped before comparing, so the spellings a Tailwind arbitrary value
+ * needs (`var(--info,var(--primary))`, `var(--info,_var(--primary))`) count as written. A utility
+ * needs no such care, because its alias carries the fallback.
+ */
+function bareOptionalRoles(source: string, fallbacks: Map<string, string>): string[] {
+    const found: string[] = [];
+    for (const match of source.matchAll(/var\(\s*(--[\w-]+)(?![\w-])/g)) {
+        const fallback = fallbacks.get(match[1]!);
+        if (fallback === undefined) continue;
+        // The whole `var(...)`, its parentheses matched, or the rest of the source if unclosed.
+        let depth = 0;
+        let end = source.length;
+        for (let i = match.index; i < source.length; i++) {
+            if (source[i] === '(') depth++;
+            if (source[i] === ')' && --depth === 0) {
+                end = i + 1;
+                break;
+            }
+        }
+        const written = source.slice(match.index, end);
+        if (written.replace(/[\s_]/g, '') !== `var(${match[1]},var(${fallback}))`) {
+            found.push(written);
+        }
+    }
+    return found;
+}
+
 describe('portability', () => {
     const files = sourceFiles('src');
 
@@ -74,8 +105,16 @@ describe('portability', () => {
 
     const contract = JSON.parse(
         readFileSync(resolve(root, '../tokens/src/contract.json'), 'utf8'),
-    ) as { roles: { token: string }[] };
-    const roles = new Set(contract.roles.map((role) => role.token));
+    ) as {
+        roles: { token: string }[];
+        optionalRoles: { token: string; fallback: string }[];
+    };
+    // The optional roles are named like any role; a raw value of one carries its fallback, which
+    // the cases below hold.
+    const roles = new Set([...contract.roles, ...contract.optionalRoles].map((role) => role.token));
+    const fallbacks = new Map(
+        contract.optionalRoles.map((role) => [role.token, role.fallback] as const),
+    );
     // Derived by the token wiring rather than bound by a theme, so not contract roles.
     const DERIVED = new Set(['--radius-sm', '--radius-md', '--radius-lg', '--radius-xl']);
 
@@ -90,7 +129,7 @@ describe('portability', () => {
         const named = new Set<string>();
         for (const match of source.matchAll(/var\((--[\w-]+)\)/g)) named.add(match[1]!);
         const utility =
-            /(?:bg|text|border|ring|from|via|to|shadow|outline|decoration|divide|accent|caret|fill|stroke)-(brand(?:-[a-z]+)*|primary(?:-[a-z-]+)*)\b/g;
+            /(?:bg|text|border|ring|from|via|to|shadow|outline|decoration|divide|accent|caret|fill|stroke)-(brand(?:-[a-z]+)*|primary(?:-[a-z-]+)*|info(?:-[a-z-]+)*)\b/g;
         for (const match of source.matchAll(utility)) named.add(`--${match[1]}`);
 
         return [...named].filter(
@@ -116,6 +155,39 @@ describe('portability', () => {
     it('names only roles the token contract defines', () => {
         for (const file of componentFiles) {
             expect(unknownRoles(read(file)), file).toEqual([]);
+        }
+    });
+
+    it('knows the optional roles and the fallback each takes', () => {
+        expect(unknownRoles('class="bg-info/10 text-info-on-wash text-info-foreground"')).toEqual(
+            [],
+        );
+        expect(unknownRoles('class="bg-info/10 text-info-onwash"')).toEqual(['--info-onwash']);
+        expect(
+            bareOptionalRoles(
+                'a:var(--info, var(--primary)) b:var(--info-on-wash, var(--primary-on-wash)) ' +
+                    'f:bg-[var(--info,var(--primary))] g:bg-[var(--info,_var(--primary))] ' +
+                    'h:var( --info-foreground ,  var( --primary-foreground ) )',
+                fallbacks,
+            ),
+        ).toEqual([]);
+        expect(
+            bareOptionalRoles(
+                'a:var(--info) b:var(--info-foreground) c:var(--info-on-wash, #000) ' +
+                    'd:var(--info, var(--primary-on-wash)) e:var(--information)',
+                fallbacks,
+            ),
+        ).toEqual([
+            'var(--info)',
+            'var(--info-foreground)',
+            'var(--info-on-wash, #000)',
+            'var(--info, var(--primary-on-wash))',
+        ]);
+    });
+
+    it('writes a raw value of an optional role with its fallback', () => {
+        for (const file of componentFiles) {
+            expect(bareOptionalRoles(read(file), fallbacks), file).toEqual([]);
         }
     });
 });

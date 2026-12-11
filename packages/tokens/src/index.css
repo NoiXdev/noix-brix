@@ -77,6 +77,12 @@
     --color-success: var(--success);
     --color-success-foreground: var(--success-foreground);
     --color-success-on-wash: var(--success-on-wash);
+    /* The info tone's optional roles. A theme may leave them unbound, so each alias names the
+       primary role it falls back to; the fallback resolves on the element that draws, so an
+       unbound info follows an accent section's hue as the primary family does. */
+    --color-info: var(--info, var(--primary));
+    --color-info-foreground: var(--info-foreground, var(--primary-foreground));
+    --color-info-on-wash: var(--info-on-wash, var(--primary-on-wash));
 
     /* Section accents, rebound under `[data-brix-accent]`. `--accent-base` is the bar and
        the group dot, `--accent-tint` the wash behind a table header. */
