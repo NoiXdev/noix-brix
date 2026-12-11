@@ -1,7 +1,16 @@
 import contractJson from './contract.json';
-import { contrastRatio, wash } from './contrast';
+import { contrastRatio } from './contrast';
 import { rawDeclarations, resolveDeclaration } from './css';
 import { perceptualDistance, type Vision } from './perceptual';
+import {
+    describeIndicator,
+    describePair,
+    effective,
+    indicatorRatio,
+    pairRatio,
+    type Indicator,
+    type Pair,
+} from './readings';
 
 /**
  * The theme check: what `pnpm theme:check` measures, as a function a consumer can call on a
@@ -93,15 +102,6 @@ export type Reading = ThemeReport['readings'][number];
 export type Unreadable = ThemeReport['unreadable'][number];
 export type MissingRole = ThemeReport['missingRoles'][number];
 
-/** What a per-mode override may restate; everything else about the entry is shared. */
-interface Override {
-    over?: string;
-    against?: string;
-    mix?: number;
-    alpha?: number;
-    min?: number;
-}
-
 interface Role {
     token: string;
     modes: ThemeMode[];
@@ -111,28 +111,6 @@ interface Role {
 interface OptionalRole {
     token: string;
     fallback: string;
-}
-
-interface Pair {
-    text: string;
-    on: string;
-    over: string;
-    mix?: number;
-    min: number;
-    modes?: Record<string, Override | null>;
-    enforced?: boolean;
-    recorded?: [number, number];
-}
-
-interface Indicator {
-    ink: string;
-    against: string;
-    over?: string;
-    alpha?: number;
-    min: number;
-    modes?: Record<string, Override | null>;
-    enforced?: boolean;
-    recorded?: [number, number];
 }
 
 interface SetEntry {
@@ -188,33 +166,6 @@ class BlockedBy extends Error {
 
 function messageOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
-}
-
-/** How a pair names itself in a report. */
-function describePair(pair: Pair): string {
-    return pair.mix === undefined
-        ? `${pair.text} on ${pair.over}`
-        : `${pair.text} on ${pair.mix * 100}% ${pair.on} over ${pair.over}`;
-}
-
-/** How an indicator names itself in a report. */
-function describeIndicator(entry: Indicator): string {
-    const ink =
-        entry.alpha === undefined
-            ? entry.ink
-            : `${entry.alpha * 100}% ${entry.ink} over ${entry.over}`;
-    return `${ink} against ${entry.against}`;
-}
-
-/** Whether the contract's `modes` say a pairing is drawn in this mode, and what it restates. */
-function effective<T extends Pair | Indicator>(entry: T, mode: ThemeMode): T | null {
-    const override = entry.modes?.[mode];
-    // `null` says the pairing is not drawn in this mode, and measuring it there would report a
-    // figure for something no screen shows.
-    if (override === null) {
-        return null;
-    }
-    return { ...entry, ...(override ?? {}) };
 }
 
 /**
@@ -401,12 +352,7 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
                     enforced: entry.enforced !== false,
                     recorded: entry.recorded,
                 },
-                // With no `mix` the share is zero and `over` stands as it is.
-                () =>
-                    contrastRatio(
-                        read(pair.text),
-                        wash(read(pair.on), read(pair.over), pair.mix ?? 0),
-                    ),
+                () => pairRatio(pair, read),
             );
         }
 
@@ -423,19 +369,7 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
                     enforced: entry.enforced !== false,
                     recorded: entry.recorded,
                 },
-                // The ink and the ground come apart for an indicator: a translucent edge
-                // composites over what is behind the element and is read against what it
-                // has to be told apart from. `wash(ink, ground, 1)` is the identity for an
-                // opaque ink and spends a role's own declared alpha on the ground.
-                () =>
-                    contrastRatio(
-                        wash(
-                            read(indicator.ink),
-                            read(indicator.over ?? indicator.against),
-                            indicator.alpha ?? 1,
-                        ),
-                        read(indicator.against),
-                    ),
+                () => indicatorRatio(indicator, read),
             );
         }
 
