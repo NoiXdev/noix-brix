@@ -5042,6 +5042,20 @@ noix light under tritanopia, where the two are practically one colour). A theme 
 roles is held to the floor. Closing it for the shipped themes is a palette decision: binding info
 to a hue of its own in each, which changes how six families look and needs a mockup first.
 
-**The calendar bar's inline edge was checked in jsdom only.** `EDGE_ROLE.info` is written into a
-`style` attribute, as `--brix-tone-edge: var(--info, var(--primary))`, so no built stylesheet
-carries it; jsdom keeps the value as written, and no browser has painted the fallback.
+**The calendar bar's inline edge was checked in Chromium, on the Vue playground only.**
+`EDGE_ROLE.info` is written into a `style` attribute, as
+`--brix-tone-edge: var(--info, var(--primary))`, so no built stylesheet carries it. On the Vue
+playground's calendar view, in kingfisher light: unbound, the edge draws the primary; with `--info`
+set on the root, it follows; removed again, it returns to the primary. Other browsers and the React
+reference were not checked.
+
+**For the changelog: what the optional roles cost a theme that already uses the names.** Nothing
+changes for an application that declares none of `--info`, `--info-foreground` and
+`--info-on-wash`. An application whose theme already sets `--info` sees its info-tone components
+take that colour, and `theme:check` fails until it binds all three in both modes. One that sets
+`--info` outside the theme selector (on `:root`) has its components drawn with it, while the check
+does not read it. One that defines `--color-info` in its own `@theme` collides with the new alias.
+
+**For the changelog: two type changes in the theme check.** `ThemeReport` gains a required
+`partialOptionalRoles`, and `ReadingKind` gains `'set'`. Both are type-only, and either breaks an
+exhaustive `switch` over `ReadingKind` or a report built by hand.

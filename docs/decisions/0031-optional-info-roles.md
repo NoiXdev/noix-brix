@@ -63,6 +63,19 @@ read 0.054 to 0.085 beside the shipped green), so `docs/usage.md` shows a hue th
 The shipped themes read under the floor in four of their six theme/mode pairs, recorded and not
 enforced; closing that is a palette decision with an owner.
 
+"Nothing changes" holds only for an application that declares none of `--info`,
+`--info-foreground` and `--info-on-wash`. An application whose theme already sets `--info` sees its
+info-tone components take that colour, and its `theme:check` fails until it binds all three in
+both modes. One that sets `--info` outside the theme selector, on `:root` say, has its components
+drawn with it while the check does not read it. One that defines `--color-info` in its own `@theme`
+collides with the new alias.
+
+Inside a `[data-brix-accent]` section an unbound info follows the section's hue, because its
+fallback is resolved on the element that draws it. A theme-level bound info keeps the theme's own
+hue there: the accent sets do not restate it. A theme that wants info to follow its sections leaves
+the roles unbound. Binding `--info: var(--primary)` does not do it, because that `var()` resolves on
+the theme element (invariant 2) and the value stops following the sections.
+
 ## If this turns out wrong
 
 If info should always be its own hue, the three names move from `optionalRoles` into `roles` and

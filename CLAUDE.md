@@ -81,6 +81,11 @@ dark, and lists every way its three attributes can be arranged (four combination
 two in light), because a descendant-only rule gives no accent at all to an application that
 puts `data-brix-accent` on the root beside `data-brix-theme`.
 
+The three optional info roles are the same rule with an escape: a theme binds none of them, or
+all three under the light selector and both dark preludes, because one bound in light and left
+out of dark keeps its light value there just as silently. `theme:check` fails a partial binding
+(`partialOptionalRoles`); ADR 0031 records why.
+
 ### 2. A `var()` inside a custom property is substituted on the element that declares it
 
 `--primary-on-wash: var(--primary)` written on the theme element resolves **there**, and
@@ -247,7 +252,9 @@ and against its `--muted` track (4.50, kingfisher light again), both enforced at
 **Nine pairs and two indicators arrived with stage 2**, ahead of the families that draw them, and
 all nine pairs follow the twenty earlier ones in `pairs` (the twenty-first to the twenty-ninth), so the ordinals
 above still name the same rows. Five are the semantic tones on a ground the earlier entries did not
-cover: info on a card (`--primary-on-wash`, 5.03 at worst, noix light), success on a card and on a
+cover: info on a card as it was drawn then (`--primary-on-wash` on a 10% `--primary` wash, 5.03 at
+worst, noix light), an entry that now names the stepper's current marker and the badge's `teal` hue,
+since the info tone moved to the `--info-on-wash` card entry; success on a card and on a
 popover (6.70 in light, in all three themes), warning on a popover (6.95, kingfisher light) and danger on
 a popover (4.63, kingfisher light, the thinnest of the nine). The sixth is the neutral tone, `--foreground` on
 `--muted`, 12.18 at worst (graphite dark), where the ink the badge draws today reads 4.34. Two are

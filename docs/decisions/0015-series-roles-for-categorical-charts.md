@@ -1,5 +1,8 @@
 # 0015 — One categorical series palette, shared by every theme, gated in ΔEok
 
+Amended by [0031](0031-optional-info-roles.md): a second set, `info-success`, is held apart by
+this entry's distance and visions, enforced for a theme that binds the info roles.
+
 ## Context
 
 A multi-series chart has to name a colour per series, and naming a value is forbidden here

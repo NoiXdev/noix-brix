@@ -3,6 +3,9 @@
 Amended by [0021](0021-exported-theme-check.md): the consumer limit described under
 "Consequence" is closed; the contract and a runnable check are now export subpaths.
 
+Amended by [0031](0031-optional-info-roles.md): the contract gains `optionalRoles`, three info
+roles a theme may bind, all three or none, which fall back to the primary family.
+
 ## Context
 
 Themes are only interchangeable if they bind the same names. Left to prose, a new theme

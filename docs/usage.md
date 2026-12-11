@@ -320,6 +320,19 @@ shipped themes' green. The hue above leans to violet for that reason, and passes
 beside each shipped theme's success at 0.13 or more. Raw CSS that names an info
 role writes its fallback too: `var(--info, var(--primary))`.
 
+Inside a `[data-brix-accent]` section an unbound info follows the section's
+hue. A bound info keeps the theme's own hue there, because the accent sets do
+not restate it. To have info follow the sections, leave the roles unbound.
+Never bind `--info: var(--primary)`: that `var()` resolves on the theme element,
+so the value stops following the sections.
+
+Nothing changes for a theme that declares none of the three names. If yours
+already sets `--info`, your info-tone components take that colour, and the
+check fails until you bind all three in both modes. If you set `--info` outside
+the theme selector, on `:root` for example, the components are drawn with it
+and the check does not read it. If your own `@theme` defines `--color-info`, it
+collides with the alias the package now declares.
+
 ### Check your theme
 
 The package exports the contract and the check that holds this repository's own
@@ -366,6 +379,9 @@ or `node10` the compiler rejects the package's source.
 
 `report.ok` is true when no role is missing in either mode, all three selectors
 exist, no enforced entry is under its floor and no enforced entry is unreadable.
+It is false when the theme binds some of the optional info roles and not all of
+them, in either mode (`report.partialOptionalRoles` lists them), and when a
+theme that binds them reads under the info-success distance.
 The report also holds the figure and the floor of every reading, so a failure
 names the pairing, the mode, the selector and the number.
 
