@@ -216,8 +216,11 @@ describe('CalendarPanel week start, language and zone', () => {
 
         const wednesday = day('2026-11-11');
         wednesday.focus();
-        // A real timer first: Vue drops an event stamped no later than its listener.
+        // A real timer first: Vue drops an event stamped no later than its listener. The faked
+        // Date only advances in 20 ms steps (`shouldAdvanceTime`), so the clock is moved on too,
+        // or a keydown in the same step as the mount is dropped.
         await new Promise((resolve) => setTimeout(resolve, 5));
+        vi.advanceTimersByTime(1);
         wednesday.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
         await flushPromises();
         await new Promise((resolve) => setTimeout(resolve, 0));

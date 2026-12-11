@@ -306,7 +306,7 @@
     "deps": ["@internationalized/date", "@noix-dev/brix-core", "reka-ui"],
     "files": 13,
     "fixed": 0,
-    "lines": 3202,
+    "lines": 3205,
     "roles": 58,
     "source": "brix",
     "tests": 5
