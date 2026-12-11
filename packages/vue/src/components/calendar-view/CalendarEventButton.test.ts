@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import CalendarEventButton from './CalendarEventButton.vue';
+import { toneParts } from './calendarClasses';
 
 const event = { id: 7, title: 'Wheel build', start: '2026-12-09T11:30:00Z', tone: 'info' as const };
 
@@ -41,7 +42,7 @@ describe('CalendarEventButton', () => {
         expect(w.classes()).not.toContain('border-s-(color:--brix-tone-edge)');
         expect(w.text()).toBe('');
         expect((w.element as HTMLElement).style.getPropertyValue('--brix-tone-edge')).toBe(
-            'var(--primary)',
+            'var(--info, var(--primary))',
         );
     });
 
@@ -67,5 +68,18 @@ describe('CalendarEventButton', () => {
         expect(held.defaultPrevented).toBe(true);
         await w.trigger('click');
         expect(w.emitted('open')?.[0]?.[0]).toBe(event);
+    });
+});
+
+describe('toneParts', () => {
+    // Fails if: a state tone's start edge stops naming its role, or info loses its fallback.
+    it('draws each state tone edge in its role, info with the primary as fallback', () => {
+        const edge = (tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger') =>
+            toneParts(tone).style['--brix-tone-edge'];
+        expect(edge('neutral')).toBe('var(--muted-foreground)');
+        expect(edge('info')).toBe('var(--info, var(--primary))');
+        expect(edge('success')).toBe('var(--success)');
+        expect(edge('warning')).toBe('var(--warning)');
+        expect(edge('danger')).toBe('var(--destructive)');
     });
 });

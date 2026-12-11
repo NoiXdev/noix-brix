@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CalendarView, type CalendarViewProps } from './CalendarView';
+import { toneParts } from './calendarClasses';
 import type { CalendarEvent } from './calendarEvent';
 
 afterEach(cleanup);
@@ -774,5 +775,18 @@ describe('CalendarView, after the review', () => {
         expect(vi.getTimerCount()).toBe(0);
         render(<CalendarView events={[]} now={NOW} timeZone="UTC" locale="en-GB" />);
         expect(vi.getTimerCount()).toBe(0);
+    });
+});
+
+describe('toneParts', () => {
+    // Fails if: a state tone's start edge stops naming its role, or info loses its fallback.
+    it('draws each state tone edge in its role, info with the primary as fallback', () => {
+        const edge = (tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger') =>
+            toneParts(tone).style['--brix-tone-edge'];
+        expect(edge('neutral')).toBe('var(--muted-foreground)');
+        expect(edge('info')).toBe('var(--info, var(--primary))');
+        expect(edge('success')).toBe('var(--success)');
+        expect(edge('warning')).toBe('var(--warning)');
+        expect(edge('danger')).toBe('var(--destructive)');
     });
 });

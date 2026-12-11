@@ -212,7 +212,7 @@ export const CALENDAR_STATUS = 'sr-only';
 /** The role a tone's start edge and now dot are drawn in. */
 const EDGE_ROLE: Record<StateTone, string> = {
     neutral: 'var(--muted-foreground)',
-    info: 'var(--primary)',
+    info: 'var(--info, var(--primary))',
     success: 'var(--success)',
     warning: 'var(--warning)',
     danger: 'var(--destructive)',

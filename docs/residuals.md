@@ -4552,8 +4552,9 @@ never read as saying anything about the scripts.
   "+n more" panel are read from the class strings and the suites; no browser has painted them, and
   the `?dev` instrument was not run on the pages.
 - **A bar's start edge is not measured.** It is the tone's role as a 3px start border beside the bar's own
-  10% wash of that role, and an indicator's ground is a bare role, so the contract has no spelling
-  for it. The title ink on the wash is the badge tones' entries.
+  10% wash of that role (for the info tone `--info`, written `var(--info, var(--primary))` in
+  `EDGE_ROLE`, on a 10% `--info` wash), and an indicator's ground is a bare role, so the contract
+  has no spelling for it. The title ink on the wash is the badge tones' entries.
 - **The focus ring on a tone wash is recorded, not enforced**: `--ring` on a bar's or a block's 10%
   tone wash over a card reads 2.85 / 2.86 / 2.87 / 2.81 (info, success, warning, danger) in noix
   light, under 3:1 there only (four unenforced indicators, spelled with the wash as the ink). An
