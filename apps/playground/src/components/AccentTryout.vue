@@ -13,7 +13,7 @@ import {
     TableRow,
 } from '@noix-dev/brix-vue';
 import { applyAccent, clearAccent, type AccentReport } from '@noix-dev/brix-tokens/accent';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 /**
  * A runtime accent from one colour, tried on a preview box of its own and never on the document
@@ -48,6 +48,10 @@ function apply(): void {
         problem.value = '';
         applied.value = true;
     } catch (error) {
+        // `applyAccent` throws before it writes, so the sheet of the last colour would stay on
+        // the box under a theme it was not derived for.
+        clearAccent(preview.value);
+        applied.value = false;
         reports.value = null;
         problem.value = error instanceof Error ? error.message : String(error);
     }
@@ -86,7 +90,9 @@ onMounted(() => {
     unsubscribe = subscribeAppearance(refresh);
 });
 
-onUnmounted(() => {
+// Before the unmount, not after: by `onUnmounted` the template ref is already null, and the
+// sheet would stay on the document with nothing left to take it off.
+onBeforeUnmount(() => {
     unsubscribe?.();
     unsubscribe = null;
     if (preview.value !== null) {
@@ -110,7 +116,12 @@ onUnmounted(() => {
             <Button size="sm" variant="outline" :disabled="!applied" @click="clear">Clear</Button>
         </div>
 
-        <div ref="preview" data-testid="accent-preview" class="grid gap-3 rounded-lg border p-4">
+        <div
+            id="accent-preview"
+            ref="preview"
+            data-testid="accent-preview"
+            class="grid gap-3 rounded-lg border p-4"
+        >
             <div class="flex flex-wrap items-center gap-3">
                 <Button>Book the service</Button>
                 <Badge tone="info">Waiting for a part</Badge>

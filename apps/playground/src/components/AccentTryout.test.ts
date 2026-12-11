@@ -21,19 +21,25 @@ function rowsOf(page: ReturnType<typeof mount>, testid: string): string[][] {
         .map((row) => row.findAll('td').map((cell) => cell.text()));
 }
 
+/** The accent sheets in the document: jsdom takes the `<style>` path. */
+function sheets(): number {
+    return document.head.querySelectorAll('style').length;
+}
+
 async function choose(page: ReturnType<typeof mount>, colour: string): Promise<void> {
     await page.find('[data-testid="accent-colour"]').setValue(colour);
 }
 
 describe('the accent tryout', () => {
     beforeEach(() => {
+        // Nothing removes a sheet between cases: one a case left behind fails the next one here.
+        expect(sheets()).toBe(0);
         document.documentElement.setAttribute('data-brix-theme', 'graphite');
         document.documentElement.classList.remove('dark');
     });
     afterEach(() => {
         document.documentElement.removeAttribute('data-brix-theme');
         document.documentElement.classList.remove('dark');
-        document.head.querySelectorAll('style').forEach((style) => style.remove());
     });
 
     it('applies nothing until a colour is chosen, and labels its input', () => {
@@ -88,11 +94,47 @@ describe('the accent tryout', () => {
         const page = mount(AccentTryout, { attachTo: document.body });
         await choose(page, '#3d6b8e');
         const clear = page.findAll('button').find((button) => button.text() === 'Clear')!;
+        expect(sheets()).toBe(1);
         await clear.trigger('click');
+
+        expect(sheets()).toBe(0);
 
         expect(page.find('[data-testid="accent-preview"]').attributes(ATTRIBUTE)).toBeUndefined();
         expect(page.find('[data-testid="accent-roles"]').exists()).toBe(false);
         expect(page.text()).toContain('No accent applied');
+    });
+
+    it('takes its sheet with it when it unmounts', async () => {
+        const page = mount(AccentTryout, { attachTo: document.body });
+        await choose(page, '#3d6b8e');
+        expect(sheets()).toBe(1);
+
+        page.unmount();
+
+        expect(sheets()).toBe(0);
+    });
+
+    it('clears the old sheet when the theme switches to one with no grounds', async () => {
+        const page = mount(AccentTryout, { attachTo: document.body });
+        await choose(page, '#3d6b8e');
+        expect(sheets()).toBe(1);
+
+        applyThemeName('harbor', KEY);
+        await page.vm.$nextTick();
+
+        expect(page.find('[role="alert"]').text()).toContain('"harbor"');
+        expect(sheets()).toBe(0);
+        expect(page.find('[data-testid="accent-preview"]').attributes(ATTRIBUTE)).toBeUndefined();
+        const clear = page.findAll('button').find((button) => button.text() === 'Clear')!;
+        expect(clear.attributes('disabled')).toBeDefined();
+    });
+
+    it('points its link at something in the box', () => {
+        const page = mount(AccentTryout, { attachTo: document.body });
+        const href = page.find('[data-testid="accent-preview"] a').attributes('href')!;
+
+        expect(href.startsWith('#')).toBe(true);
+        expect(document.getElementById(href.slice(1))).not.toBeNull();
     });
 
     it('says why when the theme is not one the package ships', async () => {
