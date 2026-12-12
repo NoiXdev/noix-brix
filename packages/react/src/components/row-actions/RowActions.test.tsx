@@ -1428,7 +1428,7 @@ describe('RowActions without the new fields', () => {
     it("keeps today's menu without icons", async () => {
         const { row } = await mountRow(pinned());
         expect(mask(row.outerHTML)).toMatchInlineSnapshot(
-            `"<div data-slot="row-actions" class="border-border relative flex items-center gap-3 border-b py-2.5 last:border-b-0"><span data-testid="row-content">Courier bike</span><button data-testid="kebab" aria-label="More actions" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2" type="button" id="…" aria-haspopup="menu" aria-expanded="false" data-state="closed">⋮</button></div>"`,
+            `"<div data-slot="row-actions" class="border-border relative flex items-center gap-3 border-b py-2.5 last:border-b-0"><span data-testid="row-content">Courier bike</span><button data-slot="row-actions-trigger" data-testid="kebab" aria-label="More actions" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2" type="button" id="…" aria-haspopup="menu" aria-expanded="false" data-state="closed">⋮</button></div>"`,
         );
 
         await rightClick(row);
@@ -1904,7 +1904,7 @@ describe('RowActions: the kebab tooltip', () => {
         const { container } = await mountRow();
         const mask = (html: string): string => html.replace(/ id="[^"]*"/g, ' id="…"');
         expect(mask(container.innerHTML)).toMatchInlineSnapshot(
-            `"<div data-slot="row-actions" class="border-border relative flex items-center gap-3 border-b py-2.5 last:border-b-0"><span data-testid="row-content">Courier bike</span><button data-testid="kebab" aria-label="More actions" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2" type="button" id="…" aria-haspopup="menu" aria-expanded="false" data-state="closed">⋮</button></div>"`,
+            `"<div data-slot="row-actions" class="border-border relative flex items-center gap-3 border-b py-2.5 last:border-b-0"><span data-testid="row-content">Courier bike</span><button data-slot="row-actions-trigger" data-testid="kebab" aria-label="More actions" class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2" type="button" id="…" aria-haspopup="menu" aria-expanded="false" data-state="closed">⋮</button></div>"`,
         );
     });
 

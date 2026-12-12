@@ -17,6 +17,7 @@ import {
     Combobox,
     CopyButton,
     CopyField,
+    DataTable,
     FilterBar,
     FormField,
     IconPicker,
@@ -33,11 +34,10 @@ import {
     MenuSubTrigger,
     MenuTrigger,
     MultiSelect,
-    NavGroup,
-    NavItem,
     NavSidebar,
     PinField,
     RadioGroup,
+    RowActions,
     SearchField,
     SearchSelect,
     SegmentedChoice,
@@ -476,6 +476,59 @@ function expectCalendarView(root: ParentNode, view: 'month' | 'week' | 'agenda')
         expect(kinds('agenda').length).toBeGreaterThanOrEqual(2);
         for (const row of kinds('agenda')) expect(declared(row).size).toBe(0);
     }
+}
+
+const JOB_COLUMNS = [
+    { key: 'tag', label: 'Tag', sortable: true },
+    { key: 'job', label: 'Job', sortable: true },
+    { key: 'bay', label: 'Bay' },
+];
+const JOB_ROWS = [
+    { tag: 'W-1043', job: 'New chain', bay: '2' },
+    { tag: 'W-1044', job: 'Tyre change', bay: '1' },
+];
+const jobTable = () =>
+    h(
+        DataTable,
+        {
+            columns: JOB_COLUMNS,
+            rows: JOB_ROWS,
+            rowKey: (row: { tag: string }) => row.tag,
+            rowLabel: (row: { tag: string }) => row.tag,
+            rowActions: () => [{ label: 'Reorder', handler: () => undefined }],
+            sort: null,
+        },
+        {
+            'cell:tag': ({ row }: { row: { tag: string } }) => row.tag,
+            'cell:job': ({ row }: { row: { job: string } }) => row.job,
+            'cell:bay': ({ row }: { row: { bay: string } }) => row.bay,
+        },
+    );
+const KEBAB = new Set([
+    'display',
+    'place-items',
+    'min-width',
+    'min-height',
+    'padding',
+    'border-radius',
+]);
+
+/** The sort heads at 48, every kebab 48 x 48 with its glyph, and only the actions cell unpadded. */
+function expectTable(root: ParentNode): void {
+    const sorts = root.querySelectorAll('[data-slot="data-table-sort"]');
+    expect(sorts).toHaveLength(2);
+    for (const sort of sorts) expect(declared(sort)).toEqual(new Set(['min-height']));
+    for (const head of root.querySelectorAll('[data-slot="table-head"]'))
+        expect(declared(head).size).toBe(0);
+    const kebabs = root.querySelectorAll('[data-slot="row-actions-trigger"]');
+    expect(kebabs).toHaveLength(2);
+    for (const kebab of kebabs) expect(declared(kebab)).toEqual(new Set([...KEBAB, 'font-size']));
+    const cells = root.querySelectorAll('[data-slot="table-cell"]');
+    expect(cells).toHaveLength(8);
+    for (const cell of cells)
+        expect(declared(cell)).toEqual(
+            new Set(cell.hasAttribute('data-actions-cell') ? ['padding-block'] : []),
+        );
 }
 
 describe('the touch size reaches', () => {
@@ -1228,6 +1281,71 @@ describe('the touch size reaches', () => {
                         expectCalendarView(page.element, view);
                         page.unmount();
                     }
+                },
+            );
+        });
+    }
+    it("a data table's sort heads, its row kebabs and their cells", () => {
+        expectTable(touch(jobTable));
+    });
+
+    it("a row-actions list's kebab, and the row menu, portalled, through a touch root", async () => {
+        await onRoot(TOUCH, async () => {
+            const wrapper = mount(
+                () =>
+                    h(
+                        RowActions,
+                        { actions: [{ label: 'Reorder', handler: () => undefined }] },
+                        { default: () => 'Courier bike' },
+                    ),
+                { attachTo: document.body },
+            );
+            mounted.push(wrapper);
+            const kebab = one(wrapper.element, '[data-slot="row-actions-trigger"]');
+            // Outside a table the kebab takes the size and keeps its own glyph.
+            expect(declared(kebab)).toEqual(KEBAB);
+            expect(wrapper.element.getAttribute('data-slot')).toBe('row-actions');
+            expect(declared(wrapper.element).size).toBe(0);
+            kebab.click();
+            await flushPromises();
+            const menu = one(document.body, '[data-slot="menu-content"]');
+            expect(wrapper.element.contains(menu)).toBe(false);
+            expect(declared(one(menu, '[data-slot="menu-item"]'))).toEqual(
+                new Set(['min-height', 'font-size']),
+            );
+        });
+    });
+
+    for (const density of ['compact', 'dense']) {
+        it(`a data table beside both densities at ${density}`, async () => {
+            await onRoot(
+                {
+                    ...TOUCH,
+                    'data-brix-table-density': density,
+                    'data-brix-page-density': density,
+                },
+                async () => {
+                    const page = mount(
+                        {
+                            render: () => h('div', { 'data-brix-page-shape': '' }, [jobTable()]),
+                        } as Component,
+                        { attachTo: document.body },
+                    );
+                    mounted.push(page);
+                    expectTable(page.element);
+                    // Density sets the cell's padding and, dense, the kebab's type; the touch
+                    // rules that win are the ones the stylesheet suite ranks above density's.
+                    const cell = one(page.element, '[data-actions-cell]');
+                    expect(
+                        cell.matches(
+                            "[data-brix-control-size='touch'] [data-slot='table-cell'][data-actions-cell]",
+                        ),
+                    ).toBe(true);
+                    expect(
+                        cell.matches(
+                            `[data-brix-table-density='${density}'] [data-slot='table-cell']`,
+                        ),
+                    ).toBe(true);
                 },
             );
         });

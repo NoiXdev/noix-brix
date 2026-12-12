@@ -142,6 +142,7 @@ export function SortableHead({
                     <MenuTrigger asChild>
                         <button
                             type="button"
+                            data-slot="data-table-sort"
                             data-testid="sortable-head-button"
                             className={cn(
                                 BUTTON,
@@ -223,6 +224,7 @@ export function SortableHead({
             ) : column.sortable ? (
                 <button
                     type="button"
+                    data-slot="data-table-sort"
                     data-testid="sortable-head-button"
                     className={cn(
                         BUTTON,

@@ -146,6 +146,7 @@ const BUTTON =
             <MenuTrigger as-child>
                 <button
                     type="button"
+                    data-slot="data-table-sort"
                     data-testid="sortable-head-button"
                     :class="
                         cn(
@@ -212,6 +213,7 @@ const BUTTON =
         <button
             v-else-if="column.sortable"
             type="button"
+            data-slot="data-table-sort"
             data-testid="sortable-head-button"
             :class="
                 cn(

@@ -3914,19 +3914,25 @@ slot in a family another stream was editing at the time, so it waits for that st
 - **`search-select`**: the clear button (`search-select-clear`) is 16 x 48, the width of its glyph,
   inside the trigger: **under WCAG 2.5.8's 24px**, a defect, left because its slot was not
   reachable here. `search-select-trigger` and `search-select-option` would retire the structural
-  steps. **Owner:** follow-up slots stream (search-select clear, row-actions kebab), before the
+  steps. **Owner:** follow-up slots stream (search-select clear), before the
   axis is called complete.
-- **`row-actions`**: the kebab (`row-actions-trigger`, about 22px high: **under 24px**, a defect,
-  left for the same reason), in a table or not. **Owner:** follow-up slots stream (search-select
-  clear, row-actions kebab), before the axis is called complete.
+- **`row-actions`** and **`data-table`**: reached since stage 4, as its approved page draws them.
+  The kebab (`row-actions-trigger`) is 48 x 48 with a 12px radius and its glyph unchanged, in a
+  row-actions list and in a data table's actions cell, which drops its block padding so the row is
+  the kebab's 48px. The sort head's button (`data-table-sort`) is at least 48px high with its
+  capitals' type unchanged, so a table's header row with a sortable column is 48px. Beside a table
+  density the cell's padding and the kebab's glyph are restated by rules that outrank density's.
+  What is left: a header row with no sortable column keeps density's head height (the page draws
+  every head 48, but only a sort head is a target); a row-actions list row keeps its own 10px block
+  padding, so with the 48px kebab it is 68px, which the page does not draw. Computed, not seen in a
+  browser.
 - **`multi-select`** and **`tag-input`**: reached since the closing round. The box
   (`multi-select-box`, `tag-input-box`) is 48px with 18px type and the 12px radius, and the rows
   (`multi-select-option`, `tag-input-suggestion`) are 48px with 18px type and the search select's
   row padding, as they are drawn from its row strings. Both lists are drawn in place under the
   field, so a subtree's attribute reaches them too.
-- **`data-table`** (the sort head's button), **`nav`** (the rows) and the rest of **`tabs`** and
-  **`dialog`**: no slot name was proposed by the review; the stream that owns each names its parts.
-  Tabs' triggers and the dialog's close button are reached today.
+- the rest of **`tabs`** and **`dialog`**: no slot name was proposed by the review; the stream
+  that owns each names its parts. Tabs' triggers and the dialog's close button are reached today.
 - **`pin-field`**: reached by `> [role='group'] >`, from the field for the first row and from
   `pin-field-repeat` for the second (`confirm`), whose boxes take the first row's 64 x 48 and 28px
   digit; `pin-field-box` would retire the step.
@@ -3996,8 +4002,7 @@ a case in each package's `controlSize.test`, and the entry moved out of `UNREACH
   WCAG 2.5.8's 24px);
 - a calendar view's event row, all-day bar in a month, "+n more" and hour block, 32 high (stage
   4's page: three 48px events would need a 170px week and a month would no longer fit a screen);
-- unreached: the search select's clear button 16 x 48 and the row kebab about 22 high (both under
-  24px).
+- unreached: the search select's clear button 16 x 48 (under 24px).
 
 **Parked from the review.** The page's switch row is 64px with 14px 16px padding where the build
 draws 48px with none; option rows keep their own 6 to 8px inline padding where the page draws

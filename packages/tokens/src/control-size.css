@@ -587,6 +587,36 @@
     min-height: 2rem;
 }
 
+/* ---- The row kebab and the sort head -------------------------------------------
+   Stage 4's approved page. The row kebab (`row-actions-trigger`) is 48 x 48 with a 12px radius
+   and its glyph unchanged, centred; a data table's actions cell drops its block padding, so its
+   row is the kebab's 48px. Its menu's rows are the menu's rows, above. The sort head's button
+   (`data-table-sort`) is at least 48px high, its capitals' type unchanged; a table's header row
+   is as tall as its tallest head. Beside a table density both hold: the cell's padding and the
+   kebab's glyph are restated by rules that outrank density's (`tests/control-size-css.test.ts`),
+   and density's head height is a table cell's, which grows to its content. The rings stay as
+   they are: the kebab's outset, the sort head's inset. */
+[data-brix-control-size='touch'] [data-slot='row-actions-trigger'] {
+    display: inline-grid;
+    place-items: center;
+    min-width: 3rem;
+    min-height: 3rem;
+    padding: 0;
+    border-radius: 0.75rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='table-cell']
+    [data-slot='row-actions']
+    > [data-slot='row-actions-trigger'] {
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='table-cell'][data-actions-cell] {
+    padding-block: 0;
+}
+[data-brix-control-size='touch'] [data-slot='data-table-sort'] {
+    min-height: 3rem;
+}
+
 /* ---- Beside a page density: touch wins the size ------------------------------
    Under the touch size no control's height, type or hit area is reduced by either density
    axis; density keeps what it does to the spacing between things (section padding, gaps, the

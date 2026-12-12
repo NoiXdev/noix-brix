@@ -151,6 +151,13 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     // The user menu's two triggers: the row as wide as its column, the avatar 48 x 48.
     "[data-slot='user-menu-trigger'][data-trigger='row']": {},
     "[data-slot='user-menu-trigger'][data-trigger='avatar']": { width: true },
+    // The row kebab, in a row-actions list and in a data table's actions cell, and the sort head's
+    // button, which fills its head. In a table the kebab's twin keeps its glyph beside a dense table.
+    "[data-slot='row-actions-trigger']": { width: true },
+    "[data-slot='table-cell'] [data-slot='row-actions'] > [data-slot='row-actions-trigger']": {
+        from: "[data-slot='row-actions-trigger']",
+    },
+    "[data-slot='data-table-sort']": {},
 };
 
 /**
@@ -240,9 +247,7 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
  * the slot the follow-up gives it. A rule that starts naming that slot fails the last case here,
  * so the entry has to move into the tables above with its figure.
  */
-const UNREACHED: Record<string, { slot: string; figure: string }> = {
-    'RowActions kebab': { slot: 'row-actions-trigger', figure: 'about 22 high' },
-};
+const UNREACHED: Record<string, { slot: string; figure: string }> = {};
 
 /** Parts drawn inside a target, which take a size but are not themselves pressed apart from it. */
 const INSIDE = new Set([
@@ -315,6 +320,8 @@ const NOT_A_TARGET = new Set([
     // dot of a timed row is 8px.
     `${MONTH} [data-slot='calendar-view-day']`,
     "[data-slot='calendar-view-event'][data-kind='timed'] > span:first-child",
+    // A data table's actions cell drops its block padding, so its row is the kebab's 48px.
+    "[data-slot='table-cell'][data-actions-cell]",
 ]);
 
 describe('touch hit targets', () => {

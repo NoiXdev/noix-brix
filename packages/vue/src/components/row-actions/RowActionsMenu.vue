@@ -355,6 +355,7 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
                 <button
                     ref="kebabEl"
                     type="button"
+                    data-slot="row-actions-trigger"
                     :data-testid="props.kebabTestid"
                     :aria-label="props.kebabTooltip ? undefined : kebabName"
                     class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background ml-auto rounded-md px-1.5 py-0.5 text-lg leading-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"

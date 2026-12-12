@@ -412,6 +412,50 @@ describe('control size CSS beside a page density', () => {
         ).toEqual([]);
     });
 
+    it("keeps the row kebab's glyph and its cell's padding beside a table density", () => {
+        // Density sets the cell's block padding and, when dense, the kebab's type; touch drops the
+        // actions cell's padding to 0 and keeps the kebab's 18px glyph, each a rule that outranks
+        // density's at both settings. The sort head's button is a minimum height in a head whose
+        // density height is a table cell's, which grows to its content: no twin is needed.
+        const twins = [
+            {
+                twin: "[data-brix-control-size='touch'] [data-slot='table-cell'][data-actions-cell]",
+                property: 'padding-block',
+                tail: /\[data-slot='table-cell'\]$/,
+            },
+            {
+                twin: "[data-brix-control-size='touch'] [data-slot='table-cell'] [data-slot='row-actions'] > [data-slot='row-actions-trigger']",
+                property: 'font-size',
+                tail: /\[data-slot='row-actions'\] > button$/,
+            },
+        ];
+        for (const { twin, property, tail } of twins) {
+            const rivals = densityRules.flatMap((rule) =>
+                rule.properties.includes(property)
+                    ? rule.selectors.filter((s) => tail.test(s))
+                    : [],
+            );
+            expect(rivals.length, twin).toBeGreaterThan(0);
+            const twinRule = rules.find((rule) => rule.selectors.includes(twin));
+            expect(twinRule, twin).toBeDefined();
+            expect(twinRule!.declarations.map((d) => d.property)).toContain(property);
+            for (const rival of rivals)
+                expect(above(specificity(twin), specificity(rival)), rival).toBeGreaterThan(0);
+        }
+        expect(
+            densityRules.flatMap((rule) =>
+                rule.properties.includes('padding-block')
+                    ? rule.selectors.filter((s) => /\[data-slot='table-cell'\]$/.test(s))
+                    : [],
+            ),
+        ).toEqual([
+            "[data-brix-table-density='compact'] [data-slot='table-cell']",
+            "[data-brix-table-density='dense'] [data-slot='table-cell']",
+        ]);
+        // Density names neither new slot.
+        expect(naming(['row-actions-trigger', 'data-table-sort'])).toEqual([]);
+    });
+
     it('lets no density height shrink a target, because every target is a minimum', () => {
         // A `height` under a `min-height` loses in layout whatever the cascade, so density can
         // shrink a touch target only through a `min-height` of its own, which it never sets.
