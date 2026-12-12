@@ -265,6 +265,42 @@ describe('control size CSS beside a page density', () => {
         });
     }
 
+    it('needs no twin for the calendar and the until picker, on which density sets nothing', () => {
+        // The calendar's parts and the until picker's own parts are named by no density rule. Its
+        // date box is the date fields' box, whose type has its twin above; density sets no radius
+        // on it, so the square join holds beside either density.
+        for (const slot of [
+            'calendar-day',
+            'calendar-nav',
+            'calendar-select',
+            'calendar-footer-button',
+            'until-date-picker',
+            'until-date-picker-toggle',
+            'until-date-picker-label',
+        ]) {
+            const naming = densityRules.flatMap((rule) =>
+                rule.selectors.filter((s) => s.includes(`[data-slot='${slot}']`)),
+            );
+            expect(naming, slot).toEqual([]);
+        }
+        const radius = densityRules.filter((rule) =>
+            rule.properties.some((p) => p.startsWith('border') && p.endsWith('radius')),
+        );
+        expect(radius.flatMap((rule) => rule.selectors).filter((s) => s.endsWith('> div'))).toEqual(
+            [],
+        );
+        // The join beats the date fields' radius by specificity, so it squares the box it rounds.
+        const join =
+            "[data-brix-control-size='touch'] [data-slot='until-date-picker'] > [data-slot='date-picker'] > div";
+        expect(rules.some((rule) => rule.selectors.includes(join))).toBe(true);
+        expect(
+            above(
+                specificity(join),
+                specificity(`[data-brix-control-size='touch'] ${DATES} > div`),
+            ),
+        ).toBeGreaterThan(0);
+    });
+
     it('lets no density height shrink a target, because every target is a minimum', () => {
         // A `height` under a `min-height` loses in layout whatever the cascade, so density can
         // shrink a touch target only through a `min-height` of its own, which it never sets.

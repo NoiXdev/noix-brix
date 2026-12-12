@@ -3890,13 +3890,17 @@ sized them, and reached the copy family, the split button's arrow, the choice ca
 and icon pickers' trigger and a field's hint through slots they already had. What is left needs a
 slot in a family another stream was editing at the time, so it waits for that stream to land:
 
-- **`date-picker`**: the calendar's day cells (`calendar-day`, 32px; the picture's 48px) and its
-  month buttons (`calendar-nav`), portalled. **`UntilDatePicker`** is left whole: its inner date box
-  is 48px with all four corners rounded while its toggle (`until-date-picker-toggle`, 32 x 32) and
-  its open-end label box (`until-date-picker-label`, 32 high) keep their size, so the joined control
-  is broken under touch the way the split button was until this wave. The date fields' box and
+- **`date-picker`**: reached since the closing round. The calendar's days (`calendar-day`), month
+  buttons (`calendar-nav`), selects (`calendar-select`) and footer buttons
+  (`calendar-footer-button`) are 48px high with 18px type, the month buttons 48 x 48, in the
+  popover and the phone sheet, while the attribute is on the document root. What is left: a day's
+  **width** is its grid column's, which the panel's own width sets (`w-63`, 252px, so a day is
+  about 34px wide in the popover; the sheet is the screen's width), and the panel takes no touch
+  width; the two-month view's header spacers stay 28px beside 48px month buttons. The until
+  picker's toggle and open-end label are 48px with the join square. The date fields' box and
   buttons are reached by structural steps today (`date-field-box`, `date-field-clear`,
-  `date-field-open` would retire them).
+  `date-field-open` would retire them), and so is the until picker's date box
+  (`> [data-slot='date-picker'] > div`).
 - **`time-picker`**: the option rows (`time-picker-option`, 30 high) and the clock button
   (`time-picker-trigger`, 36 x 46, the field's only pointer way to its list). Its text also starts
   10px in where every other field starts 16px in.
@@ -3958,8 +3962,7 @@ a case in each package's `controlSize.test`, and the entry moved out of `UNREACH
   consumer draws, which no rule can reach;
 - a segmented choice's option, 44 high in a track of 50;
 - unreached: the search select's clear button 16 x 48 and the row kebab about 22 high (both under
-  24px), the time picker's clock 36 x 46 and its rows 30 high, the calendar day 32, the until
-  picker's toggle 32 x 32.
+  24px), the time picker's clock 36 x 46 and its rows 30 high.
 
 **Parked from the review.** The page's switch row is 64px with 14px 16px padding where the build
 draws 48px with none; option rows keep their own 6 to 8px inline padding where the page draws

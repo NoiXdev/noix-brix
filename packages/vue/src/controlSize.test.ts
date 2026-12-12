@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h, nextTick, type Component, type VNodeChild } from 'vue';
 import { normalise, splitTopLevel } from '../../tokens/src/css';
-import { DatePicker } from './components/date-picker';
+import { DatePicker, UntilDatePicker } from './components/date-picker';
 import { DateRangePicker } from './components/date-range-picker';
 import { DateTimePicker } from './components/date-time-picker';
 import {
@@ -98,6 +98,83 @@ const one = (root: ParentNode, selector: string): HTMLElement => {
     expect(found, selector).not.toBeNull();
     return found!;
 };
+
+/** The size attribute, and any density attributes beside it, on the document root. */
+async function onRoot(attributes: Record<string, string>, run: () => Promise<void>): Promise<void> {
+    const root = document.documentElement;
+    for (const [name, value] of Object.entries(attributes)) root.setAttribute(name, value);
+    try {
+        await run();
+    } finally {
+        for (const name of Object.keys(attributes)) root.removeAttribute(name);
+    }
+}
+
+const TOUCH = { 'data-brix-control-size': 'touch' };
+
+/** A date field mounted to the body with its calendar opened, which portals to the body. */
+async function openCalendar(component: Component, props: Record<string, unknown>) {
+    const wrapper = mount(component, { props, attachTo: document.body });
+    mounted.push(wrapper);
+    one(wrapper.element, '[data-testid="date-field-open"]').click();
+    await flushPromises();
+    const panel = one(document.body, '[data-testid="date-picker-panel"]');
+    // Drawn outside the field: only a rule from the document root reaches it.
+    expect(wrapper.element.contains(panel)).toBe(false);
+    return panel;
+}
+
+/** The calendar's parts and the exact rules each takes; the cells and the day's text take none. */
+function expectCalendar(panel: HTMLElement, footer: number): void {
+    const days = panel.querySelectorAll('[data-slot="calendar-day"]');
+    expect(days.length).toBeGreaterThanOrEqual(28);
+    for (const day of days) {
+        expect(declared(day)).toEqual(new Set(['min-height', 'font-size']));
+        expect(day.textContent).toMatch(/^\d+$/);
+        for (const inner of day.querySelectorAll('*')) expect(declared(inner).size).toBe(0);
+    }
+    for (const cell of panel.querySelectorAll('td'))
+        expect(declared(cell).size, cell.outerHTML).toBe(0);
+    const navs = panel.querySelectorAll('[data-slot="calendar-nav"]');
+    expect(navs).toHaveLength(2);
+    for (const nav of navs) expect(declared(nav)).toEqual(new Set(['min-width', 'min-height']));
+    for (const select of panel.querySelectorAll('[data-slot="calendar-select"]'))
+        expect(declared(select)).toEqual(new Set(['min-height', 'font-size']));
+    const buttons = panel.querySelectorAll('[data-slot="calendar-footer-button"]');
+    expect(buttons).toHaveLength(footer);
+    for (const button of buttons)
+        expect(declared(button)).toEqual(new Set(['min-height', 'font-size']));
+}
+
+const JOINED_DATE_BOX = new Set([
+    'min-height',
+    'border-radius',
+    'font-size',
+    'border-start-end-radius',
+    'border-end-end-radius',
+]);
+const UNTIL_PART = new Set([
+    'min-height',
+    'font-size',
+    'border-start-start-radius',
+    'border-end-start-radius',
+    'border-start-end-radius',
+    'border-end-end-radius',
+]);
+
+/** An until picker in both states: the date box and the toggle joined, the label and the toggle. */
+function expectUntil(root: ParentNode): void {
+    const [open, ended] = root.querySelectorAll('[data-slot="until-date-picker"]');
+    expect(declared(one(open!, '[data-slot="date-picker"] > div'))).toEqual(JOINED_DATE_BOX);
+    expect(declared(one(open!, '[data-slot="until-date-picker-toggle"]'))).toEqual(UNTIL_PART);
+    expect(declared(one(ended!, '[data-slot="until-date-picker-label"]'))).toEqual(UNTIL_PART);
+    expect(declared(one(ended!, '[data-slot="until-date-picker-toggle"]'))).toEqual(UNTIL_PART);
+}
+
+const untilPickers = () => [
+    h(UntilDatePicker, { modelValue: '2026-12-10', openEnd: false, 'aria-label': 'Return by' }),
+    h(UntilDatePicker, { modelValue: '', openEnd: true, 'aria-label': 'Hire until' }),
+];
 
 describe('the touch size reaches', () => {
     it('nothing without the attribute', () => {
@@ -561,4 +638,96 @@ describe('the touch size reaches', () => {
             new Set(['width', 'height']),
         );
     });
+    it("the calendar's days, month buttons, selects and footer buttons in its popover, through a touch root", async () => {
+        await onRoot(TOUCH, async () => {
+            const panel = await openCalendar(DatePicker, {
+                modelValue: '2026-12-10',
+                'aria-label': 'Drop-off',
+            });
+            expect(panel.querySelectorAll('[data-slot="calendar-select"]')).toHaveLength(2);
+            expectCalendar(panel, 2);
+        });
+    });
+
+    it("the two-month calendar's parts and none of its spacer cells", async () => {
+        await onRoot(TOUCH, async () => {
+            const panel = await openCalendar(DateRangePicker, {
+                from: '2026-12-10',
+                to: '2026-12-14',
+                'aria-label': 'Booking',
+            });
+            const spacers = panel.querySelectorAll(
+                'span[aria-hidden="true"], td[aria-hidden="true"]',
+            );
+            expect(spacers.length).toBeGreaterThan(0);
+            for (const spacer of spacers) expect(declared(spacer).size).toBe(0);
+            expectCalendar(panel, 1);
+        });
+    });
+
+    it("the calendar's parts in the phone sheet, through a touch root", async () => {
+        vi.stubGlobal('matchMedia', (media: string) => ({
+            matches: true,
+            media,
+            onchange: null,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            addListener: () => {},
+            removeListener: () => {},
+            dispatchEvent: () => false,
+        }));
+        try {
+            await onRoot(TOUCH, async () => {
+                const panel = await openCalendar(DatePicker, {
+                    modelValue: '2026-12-10',
+                    'aria-label': 'Drop-off',
+                });
+                expect(panel.closest('[data-testid="date-field-sheet"]')).not.toBeNull();
+                expectCalendar(panel, 2);
+            });
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it("an until picker's date box, open-end label and toggle, with the join square", () => {
+        expectUntil(touch(untilPickers));
+        // A date picker of its own keeps all four corners.
+        const alone = touch(() => h(DatePicker, { modelValue: '', 'aria-label': 'Drop-off' }));
+        expect(
+            declared(one(alone, '[data-slot="date-picker"] > div')).has('border-start-end-radius'),
+        ).toBe(false);
+    });
+
+    for (const density of ['compact', 'dense']) {
+        it(`the calendar and the until picker beside both densities at ${density}`, async () => {
+            await onRoot(
+                {
+                    ...TOUCH,
+                    'data-brix-table-density': density,
+                    'data-brix-page-density': density,
+                },
+                async () => {
+                    const page = mount(
+                        {
+                            render: () =>
+                                h('div', { 'data-brix-page-shape': '' }, [
+                                    h('div', { 'data-slot': 'form-section' }, [
+                                        h('div', { 'data-slot': 'form-field' }, untilPickers()),
+                                    ]),
+                                ]),
+                        } as Component,
+                        { attachTo: document.body },
+                    );
+                    mounted.push(page);
+                    expectUntil(page.element);
+                    const panel = await openCalendar(DatePicker, {
+                        modelValue: '2026-12-10',
+                        'aria-label': 'Drop-off',
+                    });
+                    expectCalendar(panel, 2);
+                },
+            );
+        });
+    }
 });

@@ -112,6 +112,14 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     // The switch and the radio circle are smaller than a target; their row is the target.
     "[data-slot='switch-field']": {},
     "[data-slot='radio-option']": {},
+    // The calendar's parts, in its popover and its phone sheet: a day 48px high (its width is
+    // the panel's seventh), the month buttons 48 x 48, the two selects and the footer's buttons.
+    "[data-slot='calendar-day']": {},
+    "[data-slot='calendar-nav']": { width: true },
+    "[data-slot='calendar-select']": {},
+    "[data-slot='calendar-footer-button']": {},
+    // The until picker's open-end button, joined to the date box or the open-end label.
+    "[data-slot='until-date-picker-toggle']": {},
 };
 
 /**
@@ -159,11 +167,9 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
  * so the entry has to move into the tables above with its figure.
  */
 const UNREACHED: Record<string, { slot: string; figure: string }> = {
-    'calendar day cell': { slot: 'calendar-day', figure: '32 x 32' },
     'TimePicker option row': { slot: 'time-picker-option', figure: '30 high' },
     'TimePicker clock button': { slot: 'time-picker-trigger', figure: '36 x 46' },
     'RowActions kebab': { slot: 'row-actions-trigger', figure: 'about 22 high' },
-    'UntilDatePicker toggle': { slot: 'until-date-picker-toggle', figure: '32 x 32' },
 };
 
 /** Parts drawn inside a target, which take a size but are not themselves pressed apart from it. */
@@ -197,6 +203,10 @@ const NOT_A_TARGET = new Set([
     `${FIELD} [data-slot='input'][data-pin-box][data-slot]`,
     "[data-brix-page-shape] [data-slot='tabs-list'][data-variant] [data-slot='tabs-trigger'][data-slot]",
     "[data-slot='split-button'] > [data-slot='button']:not(:last-child)",
+    // The until picker's open-end label is read, not pressed (48px high beside its toggle), and
+    // its date box's end corners are the join.
+    "[data-slot='until-date-picker-label']",
+    "[data-slot='until-date-picker'] > [data-slot='date-picker'] > div",
     "input[data-slot='input']",
     "[data-slot='input'] > input",
     `${DATES} > div > input`,
@@ -298,6 +308,43 @@ describe('touch hit targets', () => {
         ]).toEqual(['0', '0', '0.75rem', '0.75rem']);
     });
 
+    it("squares the until picker's join and rounds its outer corners", () => {
+        const corners = (selector: string) => {
+            const box = declared.get(selector)!;
+            return [
+                box.get('border-start-start-radius'),
+                box.get('border-end-start-radius'),
+                box.get('border-start-end-radius'),
+                box.get('border-end-end-radius'),
+            ];
+        };
+        // The date box takes the field's 12px radius from the date rule; its end corners are the join.
+        expect(declared.get(`${DATES} > div`)!.get('border-radius')).toBe('0.75rem');
+        const box = declared.get(
+            "[data-slot='until-date-picker'] > [data-slot='date-picker'] > div",
+        )!;
+        expect([...box.keys()]).toEqual(['border-start-end-radius', 'border-end-end-radius']);
+        expect([box.get('border-start-end-radius'), box.get('border-end-end-radius')]).toEqual([
+            '0',
+            '0',
+        ]);
+        expect(corners("[data-slot='until-date-picker-label']")).toEqual([
+            '0.75rem',
+            '0.75rem',
+            '0',
+            '0',
+        ]);
+        expect(corners("[data-slot='until-date-picker-toggle']")).toEqual([
+            '0',
+            '0',
+            '0.75rem',
+            '0.75rem',
+        ]);
+        expect(px(declared.get("[data-slot='until-date-picker-label']")!.get('min-height'))).toBe(
+            MIN,
+        );
+    });
+
     it('draws the PinField box at 64 x 48 and the type at 18px', () => {
         const box = declared.get("[data-slot='input'][data-pin-box]")!;
         expect(px(box.get('min-width'))).toBe(64);
@@ -306,6 +353,11 @@ describe('touch hit targets', () => {
             "[data-slot='button']",
             "[data-slot='input']",
             "[data-slot='select-item']",
+            "[data-slot='calendar-day']",
+            "[data-slot='calendar-select']",
+            "[data-slot='calendar-footer-button']",
+            "[data-slot='until-date-picker-toggle']",
+            "[data-slot='until-date-picker-label']",
         ]) {
             expect(px(declared.get(selector)!.get('font-size')), selector).toBe(18);
         }

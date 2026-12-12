@@ -29,6 +29,7 @@
 
    Every rule addresses a part by its `data-slot`, or by a structural step from a slot
    where the part has none: `> div` and `> div > input|button` for the date fields' box,
+   `> [data-slot='date-picker'] > div` for the until picker's date box,
    `> button` for the search select's two buttons, `> [role='group'] >` for a PinField's boxes,
    `> input` and `> button` inside the `input` slot, `> label` and `> [data-slot='switch']`
    inside a SwitchField, `[role='option']` for the search select's rows. Each such step is a
@@ -340,6 +341,49 @@
     min-height: 3rem;
     padding-inline: 1rem;
     font-size: 1rem;
+}
+
+/* ---- The calendar: 48px days, 48 x 48 month buttons, 48px selects and footer ----
+   The panel the date fields open, in its popover and in the phone sheet. Both are portalled to
+   the body, so these reach it only from the document root, as the select's and the menu's rows
+   do. A day keeps the width its grid column gives it; the cells, the spacer cells of the
+   two-month view and the day's number take nothing. The inset focus rings stay as they are. */
+[data-brix-control-size='touch'] [data-slot='calendar-day'],
+[data-brix-control-size='touch'] [data-slot='calendar-select'],
+[data-brix-control-size='touch'] [data-slot='calendar-footer-button'] {
+    min-height: 3rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-nav'] {
+    min-width: 3rem;
+    min-height: 3rem;
+}
+
+/* ---- The until picker: one control, its join square --------------------------
+   The date box (the date rule above, 48px with the 12px radius) or the open-end label, joined
+   to the open-end button. The radius is restated on every part so the touch radius rounds the
+   outer corners only: the label's and the date box's end corners and the button's start corners
+   are the join, as a split button's are. */
+[data-brix-control-size='touch'] [data-slot='until-date-picker-label'],
+[data-brix-control-size='touch'] [data-slot='until-date-picker-toggle'] {
+    min-height: 3rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='until-date-picker-label'] {
+    border-start-start-radius: 0.75rem;
+    border-end-start-radius: 0.75rem;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+[data-brix-control-size='touch'] [data-slot='until-date-picker'] > [data-slot='date-picker'] > div {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+[data-brix-control-size='touch'] [data-slot='until-date-picker-toggle'] {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    border-start-end-radius: 0.75rem;
+    border-end-end-radius: 0.75rem;
 }
 
 /* ---- Beside a page density: touch wins the size ------------------------------
