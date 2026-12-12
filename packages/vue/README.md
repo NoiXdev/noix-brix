@@ -148,7 +148,8 @@ app.use(createUiLanguage('en-GB'));
 Without it a family reads `<html lang>` once it has mounted, so the first paint is in its default.
 Raise toasts on the client: where there is no document `toast()` does nothing. An open dialog or
 popover appears after hydration. Call `start()` of a session monitor or an update check on the
-client. The repository's `docs/usage.md` has the details and what was not checked.
+client. The repository's `docs/usage.md` has the details and what was not checked, and a Nuxt
+application, file by file, that the package's release builds and serves from the packed packages.
 
 ## Families behind their own path
 

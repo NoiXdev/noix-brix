@@ -249,12 +249,265 @@ same.
 - **A timeline group open on the first render is the one known exception**: its list id comes
   from a counter, so two server renders differ (`docs/residuals.md`).
 - **What was checked, and what was not.** Every covered example is rendered twice where there is
-  no DOM and hydrated in jsdom, failing on any warning. No real browser hydrated anything, nothing
-  was streamed, no framework's own server build was run, and server and client always shared one
-  time zone, one locale and one clock. A date and time field shows an instant in a zone: give it
-  `time-zone` when the server's zone is not the reader's.
+  no DOM and hydrated in jsdom, failing on any warning. One framework's server build is run: the
+  tarball proof builds and serves a Nuxt application (the next section), and a browser hydrated
+  that application once, by hand. Otherwise no real browser hydrated anything, nothing was
+  streamed, and server and client always shared one time zone, one locale and one clock. A date
+  and time field shows an instant in a zone: give it `time-zone` when the server's zone is not the
+  reader's.
 
 `@noix-dev/brix-react` makes no such promise: nothing in it is tested under a server.
+
+## Use brix from Nuxt
+
+Nuxt renders on the server by default, so everything under "Server rendering" holds there. The
+application below is the one the tarball proof builds from the packed packages with Nuxt 4.7.1,
+serves with its built server and with `nuxt dev`, and reads the server's markup from
+(`scripts/tarball-proof.sh`, section 13). It is the smallest application that passed: each setting
+was removed once and kept only if something failed without it, apart from `lang` and the link
+door, which are kept although nothing fails without them. Its manifest installs `nuxt`, the three
+Vue-side packages, `chart.js` and `vue-chartjs`, and as development dependencies `tailwindcss`
+and `@tailwindcss/vite`.
+
+**`nuxt.config.ts`.** The Tailwind Vite plugin goes in `vite.plugins`: without it the CSS was not
+compiled and no component class was in it. `css` names one file. `app.head.htmlAttrs` holds the
+document's language.
+
+<!-- prettier-ignore -->
+```ts
+import tailwindcss from '@tailwindcss/vite';
+
+export default defineNuxtConfig({
+    css: ['~/assets/app.css'],
+    vite: { plugins: [tailwindcss()] },
+    app: { head: { htmlAttrs: { lang: 'de' } } },
+});
+```
+
+**Not needed, measured with Nuxt 4.7.1:** `build.transpile` for the packages, `vite.optimizeDeps`
+and `ssr: true`. Each was removed once, and the build, the built server and `nuxt dev` all passed:
+Nuxt compiles the packages' source, and its dev server pre-bundles the barrel and the doors on its
+own.
+
+**`assets/app.css`: one file, the fonts first.** Every import is in the one entry of `css`, for
+the reason under "Use the stylesheet": three entries, one import each, built green and lost every
+component class. The font shortcut comes first: as the last import the build warned that
+`@import` rules must precede all other rules, and the built CSS held no `@import` at all, so the
+fonts were silently gone. The second theme is there because the reader can choose.
+
+<!-- prettier-ignore -->
+```css
+@import '@noix-dev/brix-tokens/fonts.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-tokens/themes/graphite.css';
+@import '@noix-dev/brix-vue/styles.css';
+```
+
+**`plugins/brix.ts`: labels, language, link door and the stored appearance.**
+
+- `createUiLabels` with a catalogue, German here, and `createUiLanguage('de')`. Without the
+  catalogue the date field's clear button was named "Clear"; without the language the calendar
+  view's title read "December 2026".
+- `createLinkDoor` with `NuxtLink`. Without the door brix draws the `RouterLink` Nuxt registers,
+  and the served anchor is the same; the door is what makes brix draw `NuxtLink`. The proof cannot
+  tell the two apart in markup.
+- The boot script is set here with `useHead`, not in `nuxt.config.ts`: imported there,
+  `@noix-dev/brix-core` made `nuxt dev` warn under Node 24 ("Stripping types is currently
+  unsupported for files under node_modules"), because the packages ship TypeScript source.
+- **One fixed theme and no choice:** write `'data-brix-theme': 'kingfisher'` beside `lang` in
+  `app.head.htmlAttrs`, and the cookie code below is not needed.
+- **A theme and mode the reader chooses:** do not write the theme in `htmlAttrs`. A constant
+  `data-brix-theme` there was seen in a browser to be written back over the stored theme on
+  hydration. Keep the stored appearance in cookies instead (`setAppearanceStorage(cookieStorage())`
+  and the boot script with `source: 'cookie'`), read them on the server with `useCookie`, and give
+  `useHead` reactive `htmlAttrs`, so the server renders the stored theme and dark class. On the
+  client the two refs mirror the document after `initAppearance` and after every change, so a later
+  render of the head writes the current choice. A stored `system` mode cannot be known on a
+  server: the server writes no dark class, and the boot script sets it from the reader's scheme
+  before the page paints.
+- **Caching.** The served HTML varies by the two cookies, so a shared cache (a CDN, `routeRules`
+  with `swr` or `isr`) must vary by them or not cache the page. A prerendered page sees no cookie
+  and carries the fallback until the boot script applies the stored values.
+
+<!-- prettier-ignore -->
+```ts
+import {
+    appearanceBootScript,
+    asThemeName,
+    asThemePreference,
+    cookieStorage,
+    initAppearance,
+    setAppearanceStorage,
+    subscribeAppearance,
+} from '@noix-dev/brix-core';
+import labels from '@noix-dev/brix-core/catalogues/de.json';
+import { createLinkDoor, createUiLabels, createUiLanguage } from '@noix-dev/brix-vue';
+import { NuxtLink } from '#components';
+
+const PREFIX = 'workshop';
+const THEMES = ['kingfisher', 'graphite'];
+const FALLBACK_THEME = 'kingfisher';
+
+/** A cookie's value as `cookieStorage` wrote it, or `null` when it cannot be decoded. */
+function decode(value: string): string | null {
+    try {
+        return decodeURIComponent(value);
+    } catch {
+        return null;
+    }
+}
+
+export default defineNuxtPlugin((nuxtApp) => {
+    nuxtApp.vueApp.use(createUiLabels(labels));
+    nuxtApp.vueApp.use(createUiLanguage('de'));
+    nuxtApp.vueApp.use(createLinkDoor({ component: NuxtLink, prop: 'to' }));
+
+    // The stored appearance lives in cookies, so the server renders it: the theme, and the dark
+    // class for a stored dark mode. A stored `system` cannot be known on a server, so the class
+    // is left to the boot script then. The served HTML therefore varies by these two cookies: a
+    // shared cache (a CDN, `routeRules` with `swr` or `isr`) must vary by them or not cache the
+    // page, and a prerendered page sees no cookie and carries the fallback, which the boot script
+    // replaces with the stored values before the page paints.
+    const storedTheme = useCookie<string | null>(`${PREFIX}.theme`, { decode, readonly: true });
+    const storedMode = useCookie<string | null>(`${PREFIX}.mode`, { decode, readonly: true });
+    const theme = ref(asThemeName(storedTheme.value, THEMES, FALLBACK_THEME));
+    const mode = asThemePreference(storedMode.value);
+    const dark = ref<boolean | null>(mode === 'system' ? null : mode === 'dark');
+
+    useHead({
+        htmlAttrs: {
+            'data-brix-theme': theme,
+            class: computed(() => (dark.value === true ? 'dark' : undefined)),
+        },
+        script: [
+            {
+                innerHTML: appearanceBootScript({
+                    prefix: PREFIX,
+                    fallbackTheme: FALLBACK_THEME,
+                    knownThemes: THEMES,
+                    source: 'cookie',
+                }),
+            },
+        ],
+    });
+
+    if (import.meta.client) {
+        setAppearanceStorage(cookieStorage());
+        // The head manager writes these two values on every render of the head, so they mirror
+        // the document: once now, after the boot script and `initAppearance` have applied the
+        // stored values (under `system`, the class the OS scheme gave), and after every change.
+        const mirror = () => {
+            const root = document.documentElement;
+            theme.value = root.dataset.brixTheme ?? FALLBACK_THEME;
+            dark.value = root.classList.contains('dark');
+        };
+        initAppearance(PREFIX, FALLBACK_THEME, THEMES);
+        mirror();
+        subscribeAppearance(mirror);
+    }
+});
+```
+
+**`pages/index.vue`.** The barrel families, the date picker and the calendar view render on the
+server; `@internationalized/date` did not need to be in the manifest, because `reka-ui` brings it.
+The chart is a client-only door: draw it inside `<ClientOnly>`, here with a fallback text, and
+install its optional peers, or the build fails although the server never draws it. The other
+client-only doors take the same wrapper, and the crop dialog and the image field are also imported
+on the client only (above). A toast is raised on the client, from an event handler. The dialog
+and the date field's calendar draw nothing on the server and appear after hydration.
+
+<!-- prettier-ignore -->
+```vue
+<script setup lang="ts">
+import { toast } from '@noix-dev/brix-core';
+import {
+    Badge,
+    Breadcrumbs,
+    Button,
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    DataTable,
+    Dialog,
+    ToastHost,
+    type BreadcrumbItem,
+    type DataTableColumn,
+    type TableSort,
+} from '@noix-dev/brix-vue';
+import { CalendarView, type CalendarEvent } from '@noix-dev/brix-vue/calendar-view';
+import { DatePicker } from '@noix-dev/brix-vue/date-picker';
+import { BarChart } from '@noix-dev/brix-vue/chart';
+import { ref } from 'vue';
+
+const trail: BreadcrumbItem[] = [
+    { label: 'Workshop', to: '/customers' },
+    { label: 'Job 1042' },
+];
+const columns: DataTableColumn[] = [
+    { key: 'tag', label: 'Tag' },
+    { key: 'job', label: 'Job' },
+];
+const rows = [
+    { tag: 'W-1043', job: 'New chain' },
+    { tag: 'W-1044', job: 'Tyre change' },
+];
+const visibleKeys = ref(['tag', 'job']);
+const sort = ref<TableSort>(null);
+const dropOff = ref('2026-12-10');
+const open = ref(false);
+const events: CalendarEvent[] = [{ id: 1, title: 'Wheel build', start: '2026-12-09T11:30:00+01:00' }];
+</script>
+
+<template>
+    <main>
+        <Breadcrumbs :items="trail" />
+        <Card>
+            <CardHeader>
+                <CardTitle>Repair job 1042</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <Badge>In workshop</Badge>
+                <Button @click="open = true">Show job</Button>
+                <Button @click="toast.success('Job W-1043 is ready for pick-up')">Mark as ready</Button>
+                <Dialog v-model:open="open" title="Repair job 1042">New rear tyre.</Dialog>
+                <DatePicker v-model="dropOff" aria-label="Drop-off date" />
+            </CardContent>
+        </Card>
+        <CalendarView
+            :events="events"
+            date="2026-12-09"
+            time-zone="Europe/Berlin"
+            now="2026-12-09T10:00:00+01:00"
+        />
+        <DataTable
+            v-model:visible-keys="visibleKeys"
+            v-model:sort="sort"
+            :columns="columns"
+            :rows="rows"
+            :row-key="(row) => row.tag"
+        >
+            <template #cell:tag="{ row }">{{ row.tag }}</template>
+            <template #cell:job="{ row }">{{ row.job }}</template>
+        </DataTable>
+        <ClientOnly>
+            <template #fallback><p>The chart is drawn in the browser.</p></template>
+            <BarChart :labels="['Mon', 'Tue', 'Wed']" :values="[4, 7, 5]" />
+        </ClientOnly>
+        <ToastHost />
+    </main>
+</template>
+```
+
+**What the proof asserts, and what it does not.** On the built server's answer: each family's
+markup, the breadcrumb's anchor, German from the language and from the catalogue, the boot script,
+`<html>` with the stored theme and dark class (the fallback without cookies, or for an unknown
+theme, and no dark class for a stored `system` mode), no chart canvas, and in the built CSS the
+component classes, both themes and the font import. `nuxt dev` serves the same page, the page
+module and the optimized modules with no error in its log. The proof has no browser and runs in
+the release and publish workflows only, so hydration is not part of it: it was looked at once, by
+hand, on 2026-12-12 (`docs/residuals.md`).
 
 ## Use the stylesheet
 
@@ -400,7 +653,9 @@ root element, and the value `normal` sets no attribute at all.
 A theme names a font family in `--font-sans`; delivering it stays the
 application's choice. For the shortcut, `@import '@noix-dev/brix-tokens/fonts.css'`
 fetches the family the shipped themes name — the main stylesheet never reaches
-the network on its own.
+the network on its own. Make it the first import of the file: after the others the
+build warns that `@import` rules must precede all other rules and drops it, so the
+fonts are silently gone.
 
 ## Use the stylesheet inside a shadow root, or without Preflight
 

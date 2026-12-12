@@ -1282,6 +1282,9 @@ throwaway application names the root `packageManager`, and after each install th
 tarball overrides the proof asserts that pnpm version and that core and
 tokens came from the tarballs: measured, without the pin a newer pnpm on the same machine ignored
 the overrides and installed core from the registry.
+The proof also serves its first application with Vite's dev server, and builds a Nuxt
+application from the tarballs and serves it with the built server and with `nuxt dev`
+(`docs/usage.md`, "Use brix from Nuxt", is that application file by file); it starts no browser.
 
 Outside the barrel and those subpaths a component is private (see `AppearanceSegment`). The suites are the one thing
 deliberately left out of the tarball. Each package also ships a `README.md` of its own —
@@ -2261,7 +2264,7 @@ pnpm facts:check      # both playgrounds' generated facts bars, against the sour
 pnpm parity:check     # every ported React family against its Vue family: every utility, slots, exports
 pnpm api:check        # docs/api/ (families and reference/functions.json) against the source; every family has a summary and a page; every export is documented; every family has an example of at most 40 lines
 pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
-pnpm proof            # packs the four packages and builds strangers' applications from the tarballs, a React one and a framework-free one among them
+pnpm proof            # packs the four packages and builds strangers' applications from the tarballs, a React one, a framework-free one and a Nuxt one among them, and serves two with a dev server
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources
 pnpm census           # not a gate: per family, which props the playground pages set (exit 0)
 ```

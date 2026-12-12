@@ -332,8 +332,9 @@ what the suites leave unchecked is this:
   "browser"; jsdom's other globals (`Element`, `Node`, `getComputedStyle`) stay, and the examples
   are compiled the client way. Only the node suite evaluates everything without a DOM and
   compiles with `ssrRender`.
-- **No framework.** No framework's own server build compiled or rendered the package; the next
-  slice exercises one.
+- **One framework, outside these suites.** The suites compile no framework's server build. The
+  tarball proof builds and serves a Nuxt application from the packed packages (the entry below);
+  no other framework's server build has compiled the package.
 - **No streaming.** Every render is `renderToString`.
 - **One time zone, one locale, one clock.** Server and client always ran in one process, so a
   server in another zone or language than its reader (a date and time field's instant, a family
@@ -359,8 +360,47 @@ what the suites leave unchecked is this:
 - **The document's language is read once, after mount**, so a family no longer follows a later
   change of `<html lang>`; `provideUiLanguage` with a ref is the way to switch.
 
-**Repair:** a real browser hydrating the examples, and the next slice's framework build; each
-door moves into `DOORS_COVERED` once shown clean.
+**Repair:** a real browser hydrating the examples; each door moves into `DOORS_COVERED` once
+shown clean.
+
+### What the Nuxt application does not check
+
+Section 13 of `scripts/tarball-proof.sh` builds a Nuxt 4.7.1 application from the tarballs and
+reads what its built server and `nuxt dev` answer; `docs/usage.md` ("Use brix from Nuxt") is that
+application file by file. The proof has no browser, and it runs in the release and publish
+workflows only, not in `ci.yml`. So no gate hydrates the page: a hydration mismatch, the dialog
+opening and the chart drawing are not established by it.
+
+**Looked at by hand, once, on 2026-12-12**, and repeated by no gate: the kept copy of the final
+application, in the desktop application's built-in Chromium pane at about 800px wide, served by
+the built server and by `nuxt dev`.
+
+- No cookie: served and hydrated with the fallback theme and no dark class.
+- A stored second theme and dark mode in the cookies: the served `<html>` carried `lang`, the
+  stored `data-brix-theme` and `class="dark"`, and so did the hydrated one, on the built server
+  and under `nuxt dev`; `--primary` was the stored theme's.
+- A stored `system` mode: served without a dark class; under an emulated dark scheme the class was
+  `dark` after hydration, under a light one absent.
+- An unknown theme name in the cookie: the fallback theme.
+- `nuxt dev`, the console on load, with and without the cookies: no hydration warning and no
+  error.
+- A button opened the dialog, Escape closed it and focus returned to the button; a button raised a
+  toast and it showed; the date field's calendar opened with a German month name; the chart drew
+  one canvas after mount; the font family loaded.
+
+Before the cookie repair the same check saw a defect: with a constant `data-brix-theme` in
+`app.head.htmlAttrs`, the boot script applied a stored theme and Nuxt's head manager wrote the
+constant back over it on hydration. That is why the application keeps the appearance in cookies
+and gives the head manager refs that mirror the document.
+
+**Not looked at:** Safari and Firefox; a phone width; a live change of the system scheme while
+the page is open under `system`; a navigation between two pages; streaming; whether anything
+flashes before paint on a slow connection (only the served attributes were read). A prerendered
+page, which sees no cookie, was looked at once in scratch, behind a proxy that stripped the
+cookies: after hydration and a later title change `<html>` held the stored theme and class.
+
+**Repair:** a browser in the proof, or a gate that hydrates the Nuxt page; until then the check
+above is repeated by hand when the application or Nuxt changes.
 
 ### An open timeline group's list id counts across server renders
 

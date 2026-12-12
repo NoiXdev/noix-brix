@@ -58,7 +58,8 @@ keeps its sizes: density then changes only the spacing between things.
 
 A theme names a font family in `--font-sans` and nothing fetches it. For the
 shortcut, `@import '@noix-dev/brix-tokens/fonts.css'` fetches the family the shipped
-themes name.
+themes name. Make it the first import of the file: after the others the build warns that
+`@import` rules must precede all other rules and drops it, so the fonts are silently gone.
 
 ## Inside a shadow root, or without Preflight
 

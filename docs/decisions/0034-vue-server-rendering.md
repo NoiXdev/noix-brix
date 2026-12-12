@@ -3,6 +3,8 @@
 Builds on [0014](0014-subpath-exports-for-optional-peers.md) (a family that carries a library is
 behind a door) and [0030](0030-portal-target.md) (an overlay is drawn where the portal target says).
 
+Amended on 2026-12-12: a framework's server build is exercised ("Amendment (2026-12-12)" below).
+
 ## Context
 
 The package was written and tested for the client. An application that renders on a server and
@@ -139,3 +141,31 @@ server after all, for a toast drawn in the server's markup, the queue becomes pe
 provided by the host, and `toast()` keeps its shape as the default queue's caller. If reading the
 document's language only after mount proves too slow for a client-only application, the
 provider is the cure; reading it in setup again would break hydration.
+
+## Amendment (2026-12-12): a framework's server build is exercised
+
+The first consequence above said no framework's server build had been run against the package.
+One is now: section 13 of `scripts/tarball-proof.sh` builds a Nuxt 4.7.1 application from the
+packed packages with `nuxt build`, serves it with the built server and with `nuxt dev`, and reads
+the answers. On the built server's page the barrel families (a Button, a Badge, a Card, a
+DataTable, a Breadcrumbs with a `to` link, a Dialog, a ToastHost) and two covered doors (a
+DatePicker and a CalendarView) are in the markup, with German from the provided language and the
+label catalogue, and `<html>` carries the theme and mode stored in cookies; the client-only chart,
+drawn inside `<ClientOnly>`, is not. The decision does not change, and no family needed a repair.
+
+What the application needed is in `docs/usage.md` ("Use brix from Nuxt"), and it differs from
+what was assumed before it was built: `build.transpile` and `vite.optimizeDeps` were not needed
+with Nuxt 4.7.1 (each removed once, and the build, the built server and `nuxt dev` passed), while
+a constant `data-brix-theme` in `app.head.htmlAttrs` lost a stored theme on hydration, so the
+application keeps the appearance in cookies and the server renders it.
+
+The proof has no browser and runs in the release and publish workflows only. Hydration was looked
+at once, by hand, on 2026-12-12, in the desktop application's built-in Chromium pane at about
+800px wide, on the built server and under `nuxt dev`: the stored theme and dark class held after
+hydration, a stored `system` mode followed the emulated scheme, an unknown theme fell back, the
+console showed no hydration warning and no error on load, the dialog opened and closed with focus
+returned, a toast showed, the date field's calendar opened with a German month name, the chart
+drew one canvas after mount, and the font family loaded. Safari, Firefox, a phone width, a live
+scheme change, a navigation between pages, streaming and a flash before paint were not looked at.
+`docs/residuals.md` ("What the Nuxt application does not check") has the full record, the defect
+the same check saw before the cookie repair, and the repair still open: a browser in a gate.
