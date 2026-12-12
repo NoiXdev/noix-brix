@@ -606,6 +606,21 @@ describe('FileUpload', () => {
             expect(w.get('li').text()).toContain('Crop rear-hub-crack.jpg');
         });
 
+        it('draws no remove button when removable is false, and keeps the actions slot', () => {
+            const slots = {
+                actions: ({ file }: { file: { name: string } }) => h('button', `Crop ${file.name}`),
+            };
+            const kept = mount(FileUpload, { props: { file: stored }, slots });
+            const left = mount(FileUpload, { props: { file: stored, removable: false }, slots });
+            expect(kept.find('button[aria-label="Remove rear-hub-crack.jpg"]').exists()).toBe(true);
+            expect(left.find('button[aria-label="Remove rear-hub-crack.jpg"]').exists()).toBe(
+                false,
+            );
+            expect(left.get('li').text()).toContain('Crop rear-hub-crack.jpg');
+            expect(left.get('li').findAll('button')).toHaveLength(1);
+            expect(left.get('li').text()).toContain('Open');
+        });
+
         it('words the readout in German', async () => {
             const de = (await import('@noix-dev/brix-core/catalogues/de.json')).default;
             const Host = defineComponent({

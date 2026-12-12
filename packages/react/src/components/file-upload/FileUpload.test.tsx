@@ -821,6 +821,23 @@ describe('FileUpload', () => {
             expect(container.querySelector('li')!.textContent).toContain('Crop rear-hub-crack.jpg');
         });
 
+        it('draws no remove button when removable is false, and keeps the actions slot', () => {
+            const actions = (file: { name: string }) => (
+                <button type="button">Crop {file.name}</button>
+            );
+            const kept = render(<FileUpload file={stored} actions={actions} />).container;
+            const left = render(
+                <FileUpload file={stored} removable={false} actions={actions} />,
+            ).container;
+            const remove = 'button[aria-label="Remove rear-hub-crack.jpg"]';
+            expect(kept.querySelector(remove)).not.toBeNull();
+            expect(left.querySelector(remove)).toBeNull();
+            const row = left.querySelector('li')!;
+            expect(row.textContent).toContain('Crop rear-hub-crack.jpg');
+            expect(row.querySelectorAll('button')).toHaveLength(1);
+            expect(row.textContent).toContain('Open');
+        });
+
         it('words the readout in German', () => {
             const { container, getByRole } = render(
                 <UiLabelsProvider labels={de}>

@@ -80,6 +80,8 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
     files?: readonly StoredFile[];
     /** The headline while a stored file is shown; the contract's `uploadReplace` when left out. */
     replaceLabel?: string;
+    /** Draws a remove button in each stored file's row; `false` leaves it out. */
+    removable?: boolean;
     /** The remove button of a stored file was pressed; the field deletes nothing itself. */
     onRemove?: (file: StoredFile) => void;
     /** The stored file's own actions, before its remove button. */
@@ -133,7 +135,8 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
  * focus moves to the dropzone if it was still in the field (or nowhere); a press the caller
  * declines is forgotten at the next change of the stored files, and a file replaced by another
  * is not announced as removed. Remove follows the field: `disabled`, `loading` and `uploading`
- * disable it, while Open and Download stay. While one is stored the dropzone is slim and, without
+ * disable it, while Open and Download stay. `removable: false` draws no remove button at all, and
+ * the rest of the row stays as it is. While one is stored the dropzone is slim and, without
  * `multiple`, its headline is `replaceLabel` (the contract's `uploadReplace`) and its glyph the
  * upload arrow.
  *
@@ -190,6 +193,7 @@ export function FileUpload({
     file = null,
     files,
     replaceLabel,
+    removable = true,
     onRemove,
     actions,
     icon,
@@ -573,18 +577,20 @@ export function FileUpload({
                                 </div>
                                 <div className={READOUT_ACTIONS}>
                                     {actions?.(entry)}
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        disabled={isInactive}
-                                        aria-label={formatLabel(labels.uploadRemoveName, {
-                                            name: spoken,
-                                        })}
-                                        onClick={() => remove(entry)}
-                                    >
-                                        <Trash2Icon />
-                                    </Button>
+                                    {removable ? (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            disabled={isInactive}
+                                            aria-label={formatLabel(labels.uploadRemoveName, {
+                                                name: spoken,
+                                            })}
+                                            onClick={() => remove(entry)}
+                                        >
+                                            <Trash2Icon />
+                                        </Button>
+                                    ) : null}
                                 </div>
                             </li>
                         );

@@ -74,7 +74,8 @@ import type { StoredFile } from './readout';
  * focus moves to the dropzone if it was still in the field (or nowhere); a press the caller
  * declines is forgotten at the next change of the stored files, and a file replaced by another
  * is not announced as removed. Remove follows the field: `disabled`, `loading` and `uploading`
- * disable it, while Open and Download stay. While one is stored the dropzone is slim and, without
+ * disable it, while Open and Download stay. `removable: false` draws no remove button at all, and
+ * the rest of the row stays as it is. While one is stored the dropzone is slim and, without
  * `multiple`, its headline is `replaceLabel` (the contract's `uploadReplace`) and its glyph the
  * upload arrow.
  *
@@ -149,6 +150,8 @@ const props = withDefaults(
         files?: readonly StoredFile[];
         /** The headline while a stored file is shown; the contract's `uploadReplace` when left out. */
         replaceLabel?: string;
+        /** Draws a remove button in each stored file's row; `false` leaves it out. */
+        removable?: boolean;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -156,6 +159,7 @@ const props = withDefaults(
         file: null,
         files: undefined,
         replaceLabel: undefined,
+        removable: true,
     },
 );
 
@@ -502,6 +506,7 @@ function onChange(event: Event): void {
                 <div :class="READOUT_ACTIONS">
                     <slot name="actions" :file="row.file" />
                     <Button
+                        v-if="removable"
                         type="button"
                         variant="ghost"
                         size="icon-sm"

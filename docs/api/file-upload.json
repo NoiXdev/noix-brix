@@ -127,6 +127,15 @@
             "description": "The headline while a stored file is shown; the contract's `uploadReplace` when left out.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "removable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws a remove button in each stored file's row; `false` leaves it out.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -293,6 +302,15 @@
             "required": false,
             "default": null,
             "description": "The headline while a stored file is shown; the contract's `uploadReplace` when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "removable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws a remove button in each stored file's row; `false` leaves it out.",
             "kind": "prop",
             "source": "brix"
           },
