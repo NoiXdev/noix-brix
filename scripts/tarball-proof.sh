@@ -176,6 +176,14 @@
 # `react-aria/useCalendar` and `react-stately/useCalendarState`. `DateRangePicker` reaches the
 # libraries only through `../date-picker`, and the check caught it there all the same.
 #
+# A TENTH is a Nuxt 4 application with server rendering (section 13), installing the three
+# Vue-side tarballs. It is built with `nuxt build`, served by its built server on a free port,
+# and asked for its page: the barrel families and two covered doors must be in the server's
+# markup, with German from the provided language and the label catalogue, the client-only chart
+# must not be, and the component classes must be in the built CSS. The same application is then
+# served by `nuxt dev`, told to fail rather than move ports, and its page, page module and
+# optimized modules must answer 200 with nothing wrong in its log.
+#
 # Not part of `pnpm test`: it installs and builds a whole application. Run it with
 # `pnpm proof` at the end of every slice.
 set -euo pipefail
@@ -2762,6 +2770,326 @@ DOC_SHEET_BYTES="$(wc -c <"$DOC_SHEET" | tr -d ' ')"
 DOC_SHEET_GZIP="$(gzip -c "$DOC_SHEET" | wc -c | tr -d ' ')"
 echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped; the document stylesheet is $DOC_SHEET_BYTES bytes, $DOC_SHEET_GZIP gzipped (printed, not gated on)"
 
+# 13. A Nuxt application, rendered on the server.
+#
+# A Nuxt 4 application (pinned to the exact version below, which a run of this section installed
+# and named) installs the three Vue-side tarballs, builds with `nuxt build`, and is served by the
+# built server, `node .output/server/index.mjs`, on a free port on 127.0.0.1. Nuxt renders on the
+# server by default, so the configuration says nothing about it. What the page holds is what ADR
+# 0034 promises a server: barrel families (a Button, a Badge, a Card, a DataTable with two rows,
+# a Breadcrumbs with a `to` link, a Dialog opened on a click, a ToastHost) and two covered doors
+# (a DatePicker and a CalendarView); the one client-only door, the chart's, is imported at the top
+# of the page and drawn inside Nuxt's `<ClientOnly>`.
+#
+# The application is the smallest one that passes. Each setting below was removed once, on
+# 2026-12-12, and kept only if something failed without it:
+#   - `css: ['~/assets/app.css']`: without it the built CSS was 4651 bytes, with none of the
+#     component classes and no theme rule.
+#   - the Tailwind Vite plugin: without it the CSS was not compiled (`Unknown at rule: @theme`
+#     from the minifier) and no component class was in it.
+#   - `app.head.htmlAttrs`: without it `<html>` in the served markup carries no `lang` and no
+#     `data-brix-theme`, so until a script runs no theme binds a role.
+#   - `createUiLabels` with the German catalogue: without it the date field's clear button is
+#     named "Clear".
+#   - `createUiLanguage('de')`: without it the calendar view's title read "December 2026".
+#   - `chart.js` and `vue-chartjs`: without them the build failed (`"Bar" is not exported by
+#     "__vite-optional-peer-dep:vue-chartjs:@noix-dev/brix-vue"`).
+#   - the boot script is written by the plugin with `useHead`, not in `nuxt.config.ts`: imported
+#     there, `@noix-dev/brix-core` (which ships `.ts`) made `nuxt dev` warn "Failed to load
+#     nuxt.config.ts: Stripping types is currently unsupported for files under node_modules".
+#   - the font shortcut is the FIRST import of `app.css`: as the last one the build warned
+#     "@import rules must precede all other rules" and the built CSS held no `@import` at all, so
+#     the fonts were silently gone; first, it builds without the warning and keeps the import.
+# And removed because nothing failed without them: `ssr: true` (the default), `compatibilityDate`,
+# `build.transpile` for the three packages (the build, the served page and `nuxt dev` all passed
+# without it), `vite.optimizeDeps` (never needed), `tagPosition` on the script, `createLinkDoor`
+# with `NuxtLink` (Nuxt registers vue-router's `RouterLink`, which the breadcrumb draws without a
+# door, to the same anchor), an `app.vue`, and `vue`, `vue-router` and `@internationalized/date`
+# in the manifest (Nuxt brings the first two, and `reka-ui` the third).
+#
+# What it asserts on the built server's answer to `/`: status 200; `lang="de"` and
+# `data-brix-theme` on `<html>`; the boot script; a `data-slot` of each barrel family and both
+# covered doors; the breadcrumb's link as an anchor at the route's `href`; German from both sides
+# of the setup: the calendar view's title, "Dezember 2026" (the language), the date field's
+# value, "10.12.2026", and its clear button's name, "Leeren" (the labels) — the date picker
+# writes no month name, because its calendar is a popover and a server draws no overlay; no
+# `<canvas>` (the chart is client-only); a payload that rendered (`serverRendered`) and holds no
+# error (`statusCode`, which Nuxt's error page writes); and no `[Vue warn]`, `Hydration` or error
+# in the server's log. On the built CSS: the component classes (Review Focus 4), the theme rule
+# and a role, and the font import kept. Then `nuxt dev` serves the same application with
+# `--strictPort` (without it, a taken port moves the server to another one), and the page must
+# answer 200 with the same `data-slot` values, the page module and the optimized barrel and doors
+# it imports must answer 200, and the log must hold no optimizer, transform or config error.
+#
+# Regression-checked on 2026-12-12: the three imports spread over three entries of `css`, one
+# import each, built green and failed the component-class assertion below (each entry is its own
+# Tailwind root, so `styles.css`'s `@source` bound to a root with no utilities).
+# What it does NOT prove: no browser hydrates the page, so a hydration mismatch, the dialog
+# opening and the chart drawing are not established here.
+step "building and serving a Nuxt application from the tarballs"
+NUXT_VERSION=4.7.1
+NUXT_APP="$WORK/nuxt-app"
+mkdir -p "$NUXT_APP/assets" "$NUXT_APP/plugins" "$NUXT_APP/pages"
+cat >"$NUXT_APP/package.json" <<JSON
+{
+  "name": "brix-proof-nuxt",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "$PACKAGE_MANAGER",
+  "type": "module",
+  "scripts": { "build": "nuxt build", "dev": "nuxt dev" },
+  "dependencies": {
+    "@noix-dev/brix-vue": "file:$VUE_TGZ",
+    "@noix-dev/brix-core": "file:$CORE_TGZ",
+    "@noix-dev/brix-tokens": "file:$TOKENS_TGZ",
+    "chart.js": "^4.6.1",
+    "nuxt": "$NUXT_VERSION",
+    "vue-chartjs": "^5.3.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.4",
+    "tailwindcss": "^4.3.4"
+  },
+  "pnpm": {
+    "overrides": { "@noix-dev/brix-core": "file:$CORE_TGZ", "@noix-dev/brix-tokens": "file:$TOKENS_TGZ" }
+  }
+}
+JSON
+cat >"$NUXT_APP/nuxt.config.ts" <<'TS'
+import tailwindcss from '@tailwindcss/vite';
+
+export default defineNuxtConfig({
+    css: ['~/assets/app.css'],
+    vite: { plugins: [tailwindcss()] },
+    app: { head: { htmlAttrs: { lang: 'de', 'data-brix-theme': 'kingfisher' } } },
+});
+TS
+# All four lines in ONE file, the one entry of `css`: see invariant 8. The font shortcut first,
+# because a remote `@import` after the others is dropped with a warning.
+cat >"$NUXT_APP/assets/app.css" <<'CSS'
+@import '@noix-dev/brix-tokens/fonts.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-vue/styles.css';
+CSS
+cat >"$NUXT_APP/plugins/brix.ts" <<'TS'
+import { appearanceBootScript } from '@noix-dev/brix-core';
+import labels from '@noix-dev/brix-core/catalogues/de.json';
+import { createUiLabels, createUiLanguage } from '@noix-dev/brix-vue';
+
+export default defineNuxtPlugin((nuxtApp) => {
+    nuxtApp.vueApp.use(createUiLabels(labels));
+    nuxtApp.vueApp.use(createUiLanguage('de'));
+    // The stored appearance, applied in the head before the page paints.
+    useHead({
+        script: [
+            {
+                innerHTML: appearanceBootScript({
+                    prefix: 'workshop',
+                    fallbackTheme: 'kingfisher',
+                    knownThemes: ['kingfisher'],
+                }),
+            },
+        ],
+    });
+});
+TS
+cat >"$NUXT_APP/pages/index.vue" <<'VUE'
+<script setup lang="ts">
+import {
+    Badge,
+    Breadcrumbs,
+    Button,
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    DataTable,
+    Dialog,
+    ToastHost,
+    type BreadcrumbItem,
+    type DataTableColumn,
+    type TableSort,
+} from '@noix-dev/brix-vue';
+import { CalendarView, type CalendarEvent } from '@noix-dev/brix-vue/calendar-view';
+import { DatePicker } from '@noix-dev/brix-vue/date-picker';
+import { BarChart } from '@noix-dev/brix-vue/chart';
+import { ref } from 'vue';
+
+const trail: BreadcrumbItem[] = [
+    { label: 'Workshop', to: '/customers' },
+    { label: 'Job 1042' },
+];
+const columns: DataTableColumn[] = [
+    { key: 'tag', label: 'Tag' },
+    { key: 'job', label: 'Job' },
+];
+const rows = [
+    { tag: 'W-1043', job: 'New chain' },
+    { tag: 'W-1044', job: 'Tyre change' },
+];
+const visibleKeys = ref(['tag', 'job']);
+const sort = ref<TableSort>(null);
+const dropOff = ref('2026-12-10');
+const open = ref(false);
+const events: CalendarEvent[] = [{ id: 1, title: 'Wheel build', start: '2026-12-09T11:30:00+01:00' }];
+</script>
+
+<template>
+    <main>
+        <Breadcrumbs :items="trail" />
+        <Card>
+            <CardHeader>
+                <CardTitle>Repair job 1042</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <Badge>In workshop</Badge>
+                <Button @click="open = true">Show job</Button>
+                <Dialog v-model:open="open" title="Repair job 1042">New rear tyre.</Dialog>
+                <DatePicker v-model="dropOff" aria-label="Drop-off date" />
+            </CardContent>
+        </Card>
+        <CalendarView
+            :events="events"
+            date="2026-12-09"
+            time-zone="Europe/Berlin"
+            now="2026-12-09T10:00:00+01:00"
+        />
+        <DataTable
+            v-model:visible-keys="visibleKeys"
+            v-model:sort="sort"
+            :columns="columns"
+            :rows="rows"
+            :row-key="(row) => row.tag"
+        >
+            <template #cell:tag="{ row }">{{ row.tag }}</template>
+            <template #cell:job="{ row }">{{ row.job }}</template>
+        </DataTable>
+        <ClientOnly>
+            <BarChart :labels="['Mon', 'Tue', 'Wed']" :values="[4, 7, 5]" />
+        </ClientOnly>
+        <ToastHost />
+    </main>
+</template>
+VUE
+(cd "$NUXT_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) || fail "the Nuxt application's install failed"
+assert_tarball_pins "$NUXT_APP"
+NUXT_USED="$(cd "$NUXT_APP" && node -p "require('nuxt/package.json').version")"
+[ "$NUXT_USED" = "$NUXT_VERSION" ] || fail "the Nuxt application installed nuxt $NUXT_USED, not $NUXT_VERSION"
+(cd "$NUXT_APP" && pnpm exec nuxt build) >"$WORK/nuxt-build.log" 2>&1 || {
+    cat "$WORK/nuxt-build.log" >&2
+    fail "nuxt build failed (the output is above)"
+}
+if grep -qF 'must precede' "$WORK/nuxt-build.log"; then
+    cat "$WORK/nuxt-build.log" >&2
+    fail "nuxt build warned that an @import came after other rules (the output is above)"
+fi
+
+# The built CSS, every file of it.
+NUXT_CSS=("$NUXT_APP"/.output/public/_nuxt/*.css)
+[ -e "${NUXT_CSS[0]}" ] || fail "nuxt build emitted no CSS"
+# Review Focus 4: the component classes compiled. Tailwind scans the whole `./components`
+# directory, so these hold whichever family the page draws; they are absent only when
+# `styles.css` was compiled under a root of its own, apart from the other imports.
+grep -q 'linear-gradient(135deg' "${NUXT_CSS[@]}" ||
+    fail "the Nuxt CSS has no brand-button gradient: the component stylesheet compiled under a Tailwind root of its own"
+grep -q 'group\\/button' "${NUXT_CSS[@]}" ||
+    fail "the Nuxt CSS has no group/button rule: the component stylesheet compiled under a Tailwind root of its own"
+grep -q '@keyframes table-progress' "${NUXT_CSS[@]}" ||
+    fail "the Nuxt CSS has no table-progress keyframes: the component @theme block did not arrive"
+grep -q 'data-brix-theme=kingfisher\|data-brix-theme="kingfisher"' "${NUXT_CSS[@]}" ||
+    fail "the Nuxt CSS has no kingfisher theme rule"
+grep -q -- '--primary-on-wash:' "${NUXT_CSS[@]}" ||
+    fail "the Nuxt CSS binds no --primary-on-wash: the theme's roles did not arrive"
+grep -q '@import "https://' "${NUXT_CSS[@]}" ||
+    fail "the Nuxt CSS has no remote @import: the font shortcut was dropped"
+
+NUXT_PORT="$(free_port)"
+NUXT_URL="http://127.0.0.1:$NUXT_PORT"
+# Nitro's server exits on a taken port (EADDRINUSE) rather than moving: measured.
+start_server nuxt "$NUXT_APP" "$NUXT_PORT" env PORT="$NUXT_PORT" HOST=127.0.0.1 node "$NUXT_APP/.output/server/index.mjs"
+wait_for_http "$NUXT_URL/" 60
+NUXT_HTML="$WORK/nuxt-index.html"
+code="$(curl -s -o "$NUXT_HTML" -w '%{http_code}' --max-time 60 "$NUXT_URL/" || true)"
+[ "$code" = 200 ] || {
+    print_server_log "$NUXT_URL/"
+    fail "the Nuxt server answered / with status ${code:-none}, not 200"
+}
+# nuxt_page_holds <file> <fixed string> <what>: fails, naming what is missing, unless it is there.
+nuxt_page_holds() {
+    grep -qF -- "$2" "$1" || fail "the Nuxt page ($(basename "$1")) has no $3: '$2' is not in it"
+}
+NUXT_HTML_TAG="$(grep -o '<html[^>]*>' "$NUXT_HTML" | head -n 1)"
+case "$NUXT_HTML_TAG" in *'lang="de"'*) ;; *) fail "the Nuxt page's <html> has no lang=\"de\": $NUXT_HTML_TAG" ;; esac
+case "$NUXT_HTML_TAG" in *'data-brix-theme="kingfisher"'*) ;; *) fail "the Nuxt page's <html> has no data-brix-theme: $NUXT_HTML_TAG" ;; esac
+nuxt_page_holds "$NUXT_HTML" '(function(){try{var o={"prefix":"workshop"' "appearance boot script"
+for slot in button badge card table breadcrumbs date-picker calendar-view; do
+    nuxt_page_holds "$NUXT_HTML" "data-slot=\"$slot\"" "$slot"
+done
+grep -o '<a [^>]*data-slot="breadcrumbs-link"[^>]*>' "$NUXT_HTML" | grep -qF 'href="/customers"' ||
+    fail "the Nuxt page's breadcrumb link is not an anchor at href=\"/customers\""
+nuxt_page_holds "$NUXT_HTML" 'Dezember 2026' "German month name in the calendar view's title (the provided language)"
+nuxt_page_holds "$NUXT_HTML" 'value="10.12.2026"' "date field value"
+nuxt_page_holds "$NUXT_HTML" 'aria-label="Leeren"' "German clear button name (the label catalogue)"
+nuxt_page_holds "$NUXT_HTML" '"serverRendered"' "server-rendered payload"
+if grep -qF '<canvas' "$NUXT_HTML"; then
+    fail "the Nuxt page holds a <canvas>: the client-only chart was drawn on the server"
+fi
+if grep -qF 'statusCode' "$NUXT_HTML"; then
+    fail "the Nuxt page holds statusCode: Nuxt rendered its error page"
+fi
+for marker in '[Vue warn]' 'Hydration' 'Error' 'ERROR'; do
+    if grep -qF -- "$marker" "$WORK/server-nuxt.log"; then
+        print_server_log "$NUXT_URL/"
+        fail "the Nuxt server's log holds '$marker' (the log is above)"
+    fi
+done
+echo "nuxt: the built server answered / with $(wc -c <"$NUXT_HTML" | tr -d ' ') bytes holding every family, the boot script and the German month name"
+stop_servers
+
+# The same application under `nuxt dev`. `--strictPort` makes it fail on a taken port: without
+# it the CLI moves to a port between 3000 and 3100 (measured). It answers 503 while it builds, so
+# the page is asked for until it answers 200.
+NUXT_DEV_PORT="$(free_port)"
+NUXT_DEV_URL="http://127.0.0.1:$NUXT_DEV_PORT"
+start_server nuxt-dev "$NUXT_APP" "$NUXT_DEV_PORT" "$NUXT_APP/node_modules/.bin/nuxt" dev \
+    --host 127.0.0.1 --port "$NUXT_DEV_PORT" --strictPort
+wait_for_http "$NUXT_DEV_URL/" 120
+NUXT_DEV_HTML="$WORK/nuxt-dev-index.html"
+deadline=$(($(date +%s) + 120))
+while :; do
+    code="$(curl -s -o "$NUXT_DEV_HTML" -w '%{http_code}' --max-time 120 "$NUXT_DEV_URL/" || true)"
+    [ "$code" = 200 ] && break
+    [ "$(date +%s)" -lt "$deadline" ] || {
+        print_server_log "$NUXT_DEV_URL/"
+        fail "nuxt dev answered / with status ${code:-none}, not 200, for 120s"
+    }
+    sleep 1
+done
+for slot in button badge card table breadcrumbs date-picker calendar-view; do
+    nuxt_page_holds "$NUXT_DEV_HTML" "data-slot=\"$slot\"" "$slot"
+done
+# The page module, and the optimized modules it imports, each must answer 200.
+code="$(curl -s -o "$WORK/nuxt-dev-page.js" -w '%{http_code}' --max-time 120 "$NUXT_DEV_URL/_nuxt/pages/index.vue" || true)"
+[ "$code" = 200 ] || fail "nuxt dev answered the page module with status ${code:-none}, not 200"
+NUXT_DEPS="$(grep -o '/_nuxt/node_modules/[^"]*/deps/@noix-dev_brix-vue[^"]*' "$WORK/nuxt-dev-page.js" || true)"
+grep -q 'deps/@noix-dev_brix-vue\.js' <<<"$NUXT_DEPS" ||
+    fail "nuxt dev's page module does not import the optimized barrel"
+for dep in $NUXT_DEPS; do
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 "$NUXT_DEV_URL$dep" || true)"
+    [ "$code" = 200 ] || fail "nuxt dev answered $dep with status ${code:-none}, not 200"
+done
+settle_log "$WORK/server-nuxt-dev.log" 2 15
+for marker in 'Failed to resolve' 'Failed to load' 'error while updating dependencies' \
+    'Outdated Optimize Dep' 'Pre-transform error' 'Internal server error' '[Vue warn]' 'ERROR'; do
+    if grep -qF -- "$marker" "$WORK/server-nuxt-dev.log"; then
+        print_server_log "$NUXT_DEV_URL/"
+        fail "nuxt dev's log holds '$marker' (the log is above)"
+    fi
+done
+echo "nuxt dev: the page, the page module and $(wc -w <<<"$NUXT_DEPS" | tr -d ' ') optimized modules answered 200"
+stop_servers
+
 OK=1
 echo "PROOF PASSED:"
 echo "  1. a throwaway application builds against the three packed packages, its date subpaths and"
@@ -2847,3 +3175,11 @@ echo "     compound is a bare type selector; it does NOT prove an overlay behave
 echo "     root, or how the components look on the document stylesheet, which takes a browser)."
 echo "     The shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped; the"
 echo "     document stylesheet $DOC_SHEET_BYTES bytes, $DOC_SHEET_GZIP gzipped."
+echo "  9. a tenth installs the three Vue-side tarballs into a Nuxt $NUXT_VERSION application, builds it"
+echo "     and serves it with the built server (PROVES: a Button, a Badge, a Card, a DataTable, a"
+echo "     Breadcrumbs with its link, a DatePicker and a CalendarView render on the server, the"
+echo "     provided language writes a German month name there, the label catalogue German words,"
+echo "     the boot script and <html>'s lang and theme are in the markup, the client-only chart is"
+echo "     not, and one css entry holding the imports compiles the component classes); nuxt dev"
+echo "     then serves the same page, page module and optimized modules with no error logged."
+echo "     It does NOT prove hydration: no browser runs the page."
