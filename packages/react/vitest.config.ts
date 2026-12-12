@@ -10,6 +10,9 @@ export default defineConfig({
     test: {
         environment: 'jsdom',
         globals: false,
+        // A case's first import compiles what it reaches, and on a loaded two-core runner that
+        // alone has taken longer than the default five seconds (measured on the hosted runner).
+        testTimeout: 30_000,
         include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'examples/**/*.test.tsx'],
     },
 });
