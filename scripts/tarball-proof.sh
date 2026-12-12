@@ -78,9 +78,11 @@
 # road a stranger takes first and a different one from the build: the barrel is pre-bundled by
 # the dependency optimizer rather than by Rollup. The server binds 127.0.0.1 on a port the
 # system reports free, fails rather than moving to another (`--strictPort`), and is asked for
-# the page, the entry module, the optimized barrel and two of its `.vue` modules. Every server the proof starts runs in a
-# process group of its own and is stopped with that group on success, on failure and on
-# interruption (see `start_server` and `stop_servers`).
+# the page, the entry module, the optimized barrel and two of its `.vue` modules. Every server
+# the proof starts runs in a process group of its own and is stopped with that group on
+# success, on failure and on interruption (see `start_server` and `stop_servers`), and its
+# answers are trusted only while a process of that group is what listens on the port
+# (`wait_for_http`).
 #
 # A SECOND application then installs `@noix-dev/brix-tokens` alone, with no `typescript`
 # anywhere, and imports `./contrast` from it. That scenario exists to answer one question
@@ -226,11 +228,14 @@ free_port() {
 
 # start_server <name> <dir> <port> <command...>: runs the command in <dir>, in the background and
 # in its own process group, with its output in $WORK/server-<name>.log. The command must bind
-# 127.0.0.1:<port> and fail rather than move to another port; a port that already answers is
-# refused here, so a request can never reach a process this run did not start.
+# 127.0.0.1:<port> and fail rather than move to another port. A port that already answers is
+# refused here; a stranger that binds the port after this check is caught by `wait_for_http`,
+# which trusts an answer only once the server's own group is what listens on the port.
 start_server() {
     local name="$1" dir="$2" port="$3" pid
     shift 3
+    command -v lsof >/dev/null ||
+        fail "$name: lsof is not installed, and without it no answer on port $port can be told apart from a stranger's"
     if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
         fail "$name: port $port on 127.0.0.1 is already taken, before the server was started"
     fi
@@ -264,47 +269,77 @@ print_server_log() {
     fi
 }
 
-# wait_for_http <url> <seconds>: polls until the URL answers with any HTTP status. Fails, with the
-# server's log, on the timeout, as soon as the server's own process has exited (a server told
-# not to move ports exits when its port is taken, and that is reported at once), or when the
-# answer came while the server was exiting.
+# server_index <url>: prints the index of the started server whose port the URL names, or
+# nothing when no started server owns that port.
+server_index() {
+    local url="$1" i
+    for ((i = 0; i < ${#SERVER_PIDS[@]}; i++)); do
+        case "$url" in
+        *":${SERVER_PORTS[$i]}/"* | *":${SERVER_PORTS[$i]}") echo "$i" && return 0 ;;
+        esac
+    done
+}
+
+# listens_in_group <port> <group>: succeeds when at least one process listens on the TCP port and
+# every process that does belongs to the process group, so a stranger listening beside the server
+# (on another address of the same port) fails it as well as one listening in its place.
+listens_in_group() {
+    local port="$1" group="$2" pids pid found=0
+    pids="$(lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null || true)"
+    for pid in $pids; do
+        [ "$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ')" = "$group" ] || return 1
+        found=1
+    done
+    [ "$found" = 1 ]
+}
+
+# wait_for_http <url> <seconds>: polls until the URL answers with any HTTP status, and trusts that
+# answer only when it came from the started server that owns the URL's port: that server's group
+# must still be alive and every process listening on the port must belong to it. A URL whose port
+# no started server owns fails at once, so a typo cannot pass on anyone's answer. Fails, with the
+# server's log, on the timeout, as soon as the server has exited (a server told not to move ports
+# exits when its port is taken), and when the answer came from a process outside its group (a
+# stranger that bound the port after `start_server` checked it, while the server was still
+# starting).
 wait_for_http() {
     local url="$1" seconds="$2" deadline code i
+    i="$(server_index "$url")"
+    [ -n "$i" ] || fail "no server this run started listens on the port of $url"
     deadline=$(($(date +%s) + seconds))
     while :; do
-        for ((i = 0; i < ${#SERVER_PIDS[@]}; i++)); do
-            case "$url" in
-            *":${SERVER_PORTS[$i]}/"* | *":${SERVER_PORTS[$i]}") ;;
-            *) continue ;;
-            esac
-            if ! kill -0 "${SERVER_PIDS[$i]}" 2>/dev/null; then
-                print_server_log "$url"
-                fail "${SERVER_NAMES[$i]} exited before $url answered"
-            fi
-        done
+        if ! kill -0 "${SERVER_PIDS[$i]}" 2>/dev/null; then
+            print_server_log "$url"
+            fail "${SERVER_NAMES[$i]} exited before $url answered"
+        fi
         code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url" || true)"
         if [ -n "$code" ] && [ "$code" != 000 ]; then
-            # An answer is only the server's if the server is still there a second later: one
-            # told not to move ports exits when its port is taken, while the answer came from the
-            # process that took it. `start_server` refuses a taken port; this holds the gap after.
-            sleep 1
-            for ((i = 0; i < ${#SERVER_PIDS[@]}; i++)); do
-                case "$url" in
-                *":${SERVER_PORTS[$i]}/"* | *":${SERVER_PORTS[$i]}") ;;
-                *) continue ;;
-                esac
-                if ! kill -0 "${SERVER_PIDS[$i]}" 2>/dev/null; then
-                    print_server_log "$url"
-                    fail "$url answered, but ${SERVER_NAMES[$i]} had exited: another process holds the port"
-                fi
-            done
-            return 0
+            if listens_in_group "${SERVER_PORTS[$i]}" "${SERVER_PIDS[$i]}" &&
+                kill -0 "${SERVER_PIDS[$i]}" 2>/dev/null; then
+                return 0
+            fi
+            print_server_log "$url"
+            echo "--- listeners on port ${SERVER_PORTS[$i]} ---" >&2
+            lsof -nP -iTCP:"${SERVER_PORTS[$i]}" -sTCP:LISTEN >&2 || true
+            fail "$url answered, but not from ${SERVER_NAMES[$i]} (process group ${SERVER_PIDS[$i]}): another process holds the port"
         fi
         if [ "$(date +%s)" -ge "$deadline" ]; then
             print_server_log "$url"
             fail "$url did not answer within ${seconds}s"
         fi
         sleep 0.5
+    done
+}
+
+# settle_log <file> <quiet> <limit>: returns once the file has not grown for <quiet> seconds, or
+# after <limit> seconds in all, whichever comes first. Never fails: what follows reads the log.
+settle_log() {
+    local file="$1" quiet="$2" limit="$3" size last start still=0
+    start="$(date +%s)"
+    last="$(wc -c <"$file" | tr -d ' ')"
+    while [ "$still" -lt $((quiet * 2)) ] && [ $(($(date +%s) - start)) -lt "$limit" ]; do
+        sleep 0.5
+        size="$(wc -c <"$file" | tr -d ' ')"
+        if [ "$size" = "$last" ]; then still=$((still + 1)); else still=0 last="$size"; fi
     done
 }
 
@@ -847,12 +882,13 @@ echo "css: $(cat "${CSS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#CSS_FILES[@]
 # 5b. The same application under Vite's dev server, which takes a different road from the build:
 # the barrel is not bundled by Rollup but pre-bundled by the dependency optimizer, which leaves
 # every `.vue` file to the Vue plugin, so a package the optimizer cannot read fails here and
-# nowhere above. The server
-# binds 127.0.0.1 on a port the system reports free and is told to fail rather than move
-# (`--strictPort`), so nothing below can be answered by a process this run did not start. It is
-# asked for the page, the entry module, the optimized module the entry's barrel import was
-# rewritten to and two of the `.vue` modules that one imports, and every answer must be 200. No browser runs: what is proven is that the server
-# serves what a browser would ask for first, not that the page renders.
+# nowhere above. The server binds 127.0.0.1 on a port the system reports free and is told to fail
+# rather than move (`--strictPort`), and `wait_for_http` trusts its answer only while the
+# server's own process group is what listens there, so nothing below is answered by a process
+# this run did not start. It is asked for the page, the entry module, the optimized module the
+# entry's barrel import was rewritten to and two of the `.vue` modules that one imports, and
+# every answer must be 200. No browser runs: what is proven is that the server serves what a
+# browser would ask for first, not that the page renders.
 step "serving the first application with Vite's dev server"
 DEV_PORT="$(free_port)"
 DEV_URL="http://127.0.0.1:$DEV_PORT"
@@ -885,7 +921,9 @@ dev_get "$BARREL_DEP" "$DEV_DIR/barrel.js"
 # The optimizer pre-bundles the barrel's TypeScript and leaves each `.vue` file out, as a module
 # of its own that the barrel imports by path and the Vue plugin compiles on request. So the page
 # is not empty only if those modules answer too: two of them are fetched, and each must hold a
-# `data-slot` value written in that family's source alone, and no error.
+# `data-slot` value written in that family's source alone, the compiled component's `_sfc_main`,
+# which the Vue plugin writes and the source does not, and no `<template>` or `<script` tag,
+# which a module served as raw source would still hold.
 for family in search-select/SearchSelect tabs/Tabs; do
     case "$family" in
     search-select/*) slot=search-select-panel ;;
@@ -896,12 +934,21 @@ for family in search-select/SearchSelect tabs/Tabs; do
     [ -n "$module" ] || fail "the optimized barrel served by the dev server does not import $family.vue"
     dev_get "$module" "$DEV_DIR/$(basename "$family").js"
     grep -q "$slot" "$DEV_DIR/$(basename "$family").js" ||
-        fail "the dev server's $family.vue has no '$slot': it did not compile the family"
+        fail "the dev server's $family.vue has no '$slot': the family's own source did not arrive"
+    grep -q '_sfc_main' "$DEV_DIR/$(basename "$family").js" ||
+        fail "the dev server's $family.vue has no _sfc_main: the Vue plugin did not compile the family"
+    if grep -qE '^<(template|script)' "$DEV_DIR/$(basename "$family").js"; then
+        fail "the dev server's $family.vue still holds a <template> or <script> tag: it was served as source"
+    fi
 done
 # The optimizer's failures show in the server's log, not in a status: a dependency it cannot
 # resolve, a re-run that failed, a module it served as outdated (a 504 the browser would retry),
-# or a module that failed to compile. Read before the server is stopped, because a stop cuts the
-# transforms still in flight and each of those logs a pre-transform error of its own.
+# or a module that failed to compile. A re-run the last request set off can log after that
+# request has answered, so the log is first given a bounded settle: it is read once it has not
+# grown for two seconds, or after fifteen, whichever comes first. It is read before the server is
+# stopped, because a stop cuts the transforms still in flight and each of those logs a
+# pre-transform error of its own.
+settle_log "$WORK/server-vite-dev.log" 2 15
 for marker in 'Failed to resolve' 'error while updating dependencies' 'Outdated Optimize Dep' ' 504 ' \
     'Pre-transform error' 'Internal server error'; do
     if grep -qF -- "$marker" "$WORK/server-vite-dev.log"; then
