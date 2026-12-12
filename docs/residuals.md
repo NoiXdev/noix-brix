@@ -3917,16 +3917,25 @@ slot in a family another stream was editing at the time, so it waits for that st
 - **`row-actions`**: the kebab (`row-actions-trigger`, about 22px high: **under 24px**, a defect,
   left for the same reason), in a table or not. **Owner:** follow-up slots stream (search-select
   clear, row-actions kebab), before the axis is called complete.
-- **`multi-select`**, **`data-table`** (the sort head's button), **`nav`** (the rows) and the
-  rest of **`tabs`** and **`dialog`**: no slot name was proposed by the review; the stream that
-  owns each names its parts. Tabs' triggers and the dialog's close button are reached today.
-- **`pin-field`**: reached by `> [role='group'] >`; `pin-field-box` would retire the step.
-- **`search-field`** and **`filter-bar`** (stage 3, merged after the axis): no touch rule yet. The
-  field's box (`search-field`, `h-8`) and its clear button (`search-field-clear`, the `icon-xs`
-  `Button`), the folded bar's Filter button (`filter-bar-fold`, the `sm` `Button`) and Reset
-  (`filter-bar-reset`, a text link) keep their normal size under `touch`; the pills' remove buttons
-  are the `Chip`'s, already reached. The slots exist, so each needs only a rule and a case.
-  **Owner:** the touch follow-up, before the axis is called complete.
+- **`multi-select`** and **`tag-input`**: reached since the closing round. The box
+  (`multi-select-box`, `tag-input-box`) is 48px with 18px type and the 12px radius, and the rows
+  (`multi-select-option`, `tag-input-suggestion`) are 48px with 18px type and the search select's
+  row padding, as they are drawn from its row strings. Both lists are drawn in place under the
+  field, so a subtree's attribute reaches them too.
+- **`data-table`** (the sort head's button), **`nav`** (the rows) and the rest of **`tabs`** and
+  **`dialog`**: no slot name was proposed by the review; the stream that owns each names its parts.
+  Tabs' triggers and the dialog's close button are reached today.
+- **`pin-field`**: reached by `> [role='group'] >`, from the field for the first row and from
+  `pin-field-repeat` for the second (`confirm`), whose boxes take the first row's 64 x 48 and 28px
+  digit; `pin-field-box` would retire the step.
+- **`search-field`** and **`filter-bar`**: reached since the closing round. The field's box
+  (`search-field`) is 48px with 18px type and the 12px radius, its clear button
+  (`search-field-clear`) 48 x 48, and the folded bar's Filter button (`filter-bar-fold`) 48px high
+  with 18px type, the button's padding and radius. What is left: the box's `h-8` is a height, so
+  the 48px minimum makes it 48 with 46 inside its 1px edges, and the 48px clear button overhangs
+  that by 1px at the top and the bottom (computed, not seen in a browser); Reset
+  (`filter-bar-reset`, a text link) keeps its normal size under `touch`, for the follow-up that
+  names it. The pills' remove buttons are the `Chip`'s, already reached.
 - **`calendar-view`** (stage 3, merged after the axis): no touch rule yet. The toolbar's buttons,
   the day cells and week columns (`calendar-view-day`), the event rows, bars and hour blocks
   (`calendar-view-event`, a month row 18px tall, **under 24px**) and "+n more"

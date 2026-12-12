@@ -233,6 +233,12 @@ describe('control size CSS beside a page density', () => {
             property: 'font-size',
         },
         {
+            part: "a PinField's second-row box (density's field rule reaches it)",
+            density: /\[data-slot='form-field'\] \[data-slot='input'\]$/,
+            twin: `${FIELD} [data-slot='pin-field-repeat'] > [role='group'] > [data-slot='input'][data-slot]`,
+            property: 'font-size',
+        },
+        {
             part: 'a tab, in both looks (dense sets its type)',
             density:
                 /\[data-slot='tabs-list'\]\[data-variant='(underline|pill)'\] \[data-slot='tabs-trigger'\]$/,
@@ -319,6 +325,40 @@ describe('control size CSS beside a page density', () => {
         expect(
             padded.flatMap((rule) => rule.selectors).filter((s) => /input\b[^\]]*$/.test(s)),
         ).toEqual([]);
+    });
+
+    it('needs no twin for the list fields, the search field and the fold, on which density sets nothing', () => {
+        // None of these parts is named by a density rule, nor reached by one through another slot:
+        // density's field rules name the `input`, `select-trigger`, `search-select` and date
+        // slots, and its page-head rules only a head's own children.
+        for (const slot of [
+            'multi-select',
+            'multi-select-box',
+            'multi-select-option',
+            'tag-input',
+            'tag-input-box',
+            'tag-input-suggestion',
+            'search-field',
+            'search-field-clear',
+            'filter-bar',
+            'filter-bar-fold',
+            'pin-field-repeat',
+        ]) {
+            const naming = densityRules.flatMap((rule) =>
+                rule.selectors.filter((s) => s.includes(`[data-slot='${slot}']`)),
+            );
+            expect(naming, slot).toEqual([]);
+        }
+        // A second-row PinField box is an `input` slot in a field, so density's type rule does reach
+        // it; its twin (the case above) also outranks the touch field twin, so the box keeps 28px.
+        expect(
+            above(
+                specificity(
+                    `${FIELD} [data-slot='pin-field-repeat'] > [role='group'] > [data-slot='input'][data-slot]`,
+                ),
+                specificity(`${FIELD} [data-slot='input'][data-slot]`),
+            ),
+        ).toBeGreaterThan(0);
     });
 
     it('lets no density height shrink a target, because every target is a minimum', () => {

@@ -122,6 +122,21 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='until-date-picker-toggle']": {},
     // The time picker's hour and minute rows, in its popover; their width is the column's.
     "[data-slot='time-picker-option']": {},
+    // The list fields' boxes (a press hands the caret to the input) and their rows.
+    "[data-slot='multi-select-box']": {},
+    "[data-slot='multi-select-option']": {},
+    "[data-slot='tag-input-box']": {},
+    "[data-slot='tag-input-suggestion']": {},
+    // The search field's box and its clear button, square.
+    "[data-slot='search-field']": {},
+    "[data-slot='search-field-clear']": { width: true },
+    // The folded filter bar's Filter button; its width is its label's.
+    "[data-slot='filter-bar-fold']": {},
+    // A PinField's second row (`confirm`), the first row's 64 x 48 box.
+    "[data-slot='pin-field-repeat'] > [role='group'] > [data-slot='input']": {
+        from: "[data-slot='input']",
+        width: true,
+    },
 };
 
 /**
@@ -212,6 +227,7 @@ const NOT_A_TARGET = new Set([
     `${FIELD} [data-slot='label'][data-slot]`,
     `${FIELD} > [role='group'] > [data-slot='input'][data-slot]`,
     `${FIELD} [data-slot='input'][data-pin-box][data-slot]`,
+    `${FIELD} [data-slot='pin-field-repeat'] > [role='group'] > [data-slot='input'][data-slot]`,
     "[data-brix-page-shape] [data-slot='tabs-list'][data-variant] [data-slot='tabs-trigger'][data-slot]",
     "[data-slot='split-button'] > [data-slot='button']:not(:last-child)",
     // The until picker's open-end label is read, not pressed (48px high beside its toggle), and
@@ -393,6 +409,10 @@ describe('touch hit targets', () => {
     it('draws the PinField box at 64 x 48 and the type at 18px', () => {
         const box = declared.get("[data-slot='input'][data-pin-box]")!;
         expect(px(box.get('min-width'))).toBe(64);
+        // The second row's box is the first row's, declaration for declaration.
+        expect(
+            declared.get("[data-slot='pin-field-repeat'] > [role='group'] > [data-slot='input']"),
+        ).toEqual(declared.get("[data-slot='form-field'] > [role='group'] > [data-slot='input']"));
         expect(px(declared.get("[data-slot='input']")!.get('min-height'))).toBe(48);
         for (const selector of [
             "[data-slot='button']",
@@ -404,6 +424,12 @@ describe('touch hit targets', () => {
             "[data-slot='until-date-picker-toggle']",
             "[data-slot='until-date-picker-label']",
             "[data-slot='time-picker-option']",
+            "[data-slot='multi-select-box']",
+            "[data-slot='multi-select-option']",
+            "[data-slot='tag-input-box']",
+            "[data-slot='tag-input-suggestion']",
+            "[data-slot='search-field']",
+            "[data-slot='filter-bar-fold']",
         ]) {
             expect(px(declared.get(selector)!.get('font-size')), selector).toBe(18);
         }

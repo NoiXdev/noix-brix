@@ -16,6 +16,7 @@ import {
     Combobox,
     CopyButton,
     CopyField,
+    FilterBar,
     FormField,
     IconPicker,
     Input,
@@ -30,8 +31,10 @@ import {
     MenuSubContent,
     MenuSubTrigger,
     MenuTrigger,
+    MultiSelect,
     PinField,
     RadioGroup,
+    SearchField,
     SearchSelect,
     SegmentedChoice,
     SplitButton,
@@ -43,6 +46,7 @@ import {
     SelectValue,
     SwitchField,
     Tabs,
+    TagInput,
     Textarea,
     TimePicker,
 } from './index';
@@ -199,6 +203,88 @@ const untilPickers = (
 
 const dropOff = <DatePicker value="2026-12-10" onValueChange={noop} aria-label="Drop-off" />;
 
+const MECHANICS = [
+    { value: 'mara', label: 'Mara Linden' },
+    { value: 'pavel', label: 'Pavel Idris' },
+];
+const TAGS = [
+    { value: 'wheel-truing', label: 'wheel-truing' },
+    { value: 'wheel-build', label: 'wheel-build' },
+];
+const FIELD_BOX = new Set(['min-height', 'border-radius', 'font-size']);
+const LIST_ROW = new Set(['min-height', 'font-size', 'padding-block']);
+const PIN_BOX = new Set([
+    'min-height',
+    'border-radius',
+    'font-size',
+    'padding-inline',
+    'min-width',
+]);
+
+/** The list fields, the search field, a folded filter bar and a confirming PinField. */
+const fields = (
+    <>
+        <MultiSelect
+            value={['mara']}
+            onValueChange={noop}
+            options={MECHANICS}
+            aria-label="Mechanics"
+        />
+        <TagInput
+            value={['warranty']}
+            onValueChange={noop}
+            suggestions={TAGS}
+            aria-label="Job tags"
+        />
+        <SearchField value="brake" onValueChange={noop} label="Search jobs" />
+        <FilterBar label="Filter jobs" activeCount={1} search="Search" />
+        <PinField value="12" onValueChange={noop} label="Locker" confirm />
+    </>
+);
+
+/**
+ * The boxes and buttons of `fields`, then the rows of both lists, opened in place: the panels
+ * are drawn inside the field, not portalled, so a subtree's attribute reaches them as well.
+ */
+async function expectFields(root: HTMLElement): Promise<void> {
+    for (const slot of ['multi-select-box', 'tag-input-box', 'search-field'])
+        expect(declared(one(root, `[data-slot="${slot}"]`)), slot).toEqual(FIELD_BOX);
+    for (const slot of ['multi-select-input', 'tag-input-input', 'search-field-input'])
+        expect(declared(one(root, `[data-slot="${slot}"]`)).size, slot).toBe(0);
+    expect(declared(one(root, '[data-slot="search-field-clear"]'))).toEqual(
+        new Set(['min-width', 'min-height']),
+    );
+    const fold = one(root, '[data-slot="filter-bar-fold"]');
+    expect(declared(fold)).toEqual(
+        new Set(['min-height', 'font-size', 'padding-inline', 'border-radius']),
+    );
+    expect(declared(one(fold, 'svg')).size).toBe(0);
+    // The second row's boxes take exactly what the first row's take.
+    const pin = one(root, '[data-slot="pin-field-repeat"]').closest('[data-slot="form-field"]')!;
+    const first = pin.querySelectorAll(':scope > [role="group"] > [data-slot="input"]');
+    const second = pin.querySelectorAll(
+        '[data-slot="pin-field-repeat"] > [role="group"] > [data-slot="input"]',
+    );
+    expect(second).toHaveLength(first.length);
+    for (const box of [...first, ...second]) expect(declared(box), box.outerHTML).toEqual(PIN_BOX);
+
+    fireEvent.click(one(root, '[data-slot="multi-select-input"]'));
+    await waitFor(() =>
+        expect(root.querySelector('[data-slot="multi-select-option"]')).not.toBeNull(),
+    );
+    const rows = root.querySelectorAll('[data-slot="multi-select-option"]');
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(declared(row)).toEqual(LIST_ROW);
+    const tags = one(root, '[data-slot="tag-input"]');
+    fireEvent.change(one(tags, '[data-slot="tag-input-input"]'), { target: { value: 'wh' } });
+    await waitFor(() =>
+        expect(tags.querySelector('[data-slot="tag-input-suggestion"]')).not.toBeNull(),
+    );
+    const suggestions = tags.querySelectorAll('[data-slot="tag-input-suggestion"]');
+    expect(suggestions).toHaveLength(2);
+    for (const row of suggestions) expect(declared(row)).toEqual(LIST_ROW);
+}
+
 /** A time picker's box, its input 16px in and clear of the clock, and the clock 48 wide. */
 function expectTimeField(root: ParentNode): void {
     const box = one(root, 'div[data-slot="input"]');
@@ -345,6 +431,7 @@ describe('the touch size reaches', () => {
                 <PinField value="12" onValueChange={noop} label="Locker" />
                 <PinField value="12" onValueChange={noop} label="Readout" interactive={false} />
                 <PinField value="12" onValueChange={noop} label="One input" variant="single" />
+                <PinField value="12" onValueChange={noop} label="Twice" confirm />
             </>,
         );
         const boxes = host.querySelectorAll('[data-slot="form-field"] [data-slot="input"]');
@@ -795,6 +882,32 @@ describe('the touch size reaches', () => {
             declared(one(alone, '[data-slot="date-picker"] > div')).has('border-start-end-radius'),
         ).toBe(false);
     });
+
+    it("the list fields, a search field, a folded filter bar and a PinField's second row", async () => {
+        await expectFields(touch(fields));
+    });
+
+    for (const density of ['compact', 'dense']) {
+        it(`those fields beside both densities at ${density}`, async () => {
+            await onRoot(
+                {
+                    ...TOUCH,
+                    'data-brix-table-density': density,
+                    'data-brix-page-density': density,
+                },
+                async () => {
+                    const { container } = render(
+                        <div data-brix-page-shape="">
+                            <div data-slot="form-section">
+                                <div data-slot="form-field">{fields}</div>
+                            </div>
+                        </div>,
+                    );
+                    await expectFields(container);
+                },
+            );
+        });
+    }
 
     it("a time picker's hour and minute rows in its popover, through a touch root", async () => {
         await onRoot(TOUCH, async () => {

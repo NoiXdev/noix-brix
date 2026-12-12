@@ -31,7 +31,8 @@
    Every rule addresses a part by its `data-slot`, or by a structural step from a slot
    where the part has none: `> div` and `> div > input|button` for the date fields' box,
    `> [data-slot='date-picker'] > div` for the until picker's date box,
-   `> button` for the search select's two buttons, `> [role='group'] >` for a PinField's boxes,
+   `> button` for the search select's two buttons, `> [role='group'] >` for a PinField's boxes
+   (from the field, and from `pin-field-repeat` for the second row),
    `> input` and `> button` inside the `input` slot (and `> input` beside a time picker's
    clock), `> label` and `> [data-slot='switch']`
    inside a SwitchField, `[role='option']` for the search select's rows. Each such step is a
@@ -106,8 +107,13 @@
     align-self: stretch;
 }
 /* A PinField box: 64 x 48 with the digit at 28px. Both modes' boxes carry the input slot; the
-   interactive boxes are the `<input>`s of the field's group, the others carry `data-pin-box`. */
+   interactive boxes are the `<input>`s of the field's group, and of the second row's group with
+   `confirm` (`pin-field-repeat`), the others carry `data-pin-box`. */
 [data-brix-control-size='touch'] [data-slot='form-field'] > [role='group'] > [data-slot='input'],
+[data-brix-control-size='touch']
+    [data-slot='pin-field-repeat']
+    > [role='group']
+    > [data-slot='input'],
 [data-brix-control-size='touch'] [data-slot='input'][data-pin-box] {
     min-width: 4rem;
     padding-inline: 0;
@@ -149,6 +155,27 @@
     padding-block: 0.6875rem;
     font-size: 1.125rem;
 }
+/* The multi select's and the tag input's box: a field's 48px, type and radius. A press on it hands
+   the caret to the input inside, which takes the box's type; the chips in it are the chip's own,
+   and a removable chip's 48px grows the box. Their rows are the option rows below. */
+[data-brix-control-size='touch'] [data-slot='multi-select-box'],
+[data-brix-control-size='touch'] [data-slot='tag-input-box'] {
+    min-height: 3rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+}
+/* The search field's box, and its clear button 48 x 48 inside it. The box's `h-8` is a height,
+   which the 48px minimum outranks in layout, so the box is 48 with 46 inside its 1px edges, and
+   the clear button overhangs that inner height by 1px at the top and the bottom. */
+[data-brix-control-size='touch'] [data-slot='search-field'] {
+    min-height: 3rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='search-field-clear'] {
+    min-width: 3rem;
+    min-height: 3rem;
+}
 
 /* ---- Buttons: at least 48px, 18px type, 12px radius, whatever the `size` ------
    Every target's size here is a minimum, never a fixed size: `size="xl"` (52px) stays 52, a
@@ -185,6 +212,16 @@
     border-radius: 0.75rem;
 }
 
+/* The folded filter bar's Filter button. It is drawn with the button's class strings and a slot
+   of its own, so it takes the button's size here: 48px high, 18px type, the inline padding and
+   the radius. */
+[data-brix-control-size='touch'] [data-slot='filter-bar-fold'] {
+    min-height: 3rem;
+    padding-inline: 1.25rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+}
+
 /* A split button is ONE control: both parts at least 48px high, the arrow at least 48 x 48, and
    the join's inner corners square, so the touch radius rounds the outer corners only. Without a
    menu the main part is the last child, and the whole control, and keeps all four corners. */
@@ -206,17 +243,23 @@
 
 /* ---- Option rows: 48px, 18px type ----------------------------------------
    The select's items and the menu's four row kinds are flex rows that centre their content,
-   so a minimum height is enough; the search select's rows are blocks and take padding too. */
+   so a minimum height is enough; the search select's rows are blocks and take padding too, and so
+   do the multi select's and the tag input's, drawn from the same row strings (a block, or a flex
+   row aligned to its start) and drawn in place under their field rather than portalled. */
 [data-brix-control-size='touch'] [data-slot='select-item'],
 [data-brix-control-size='touch'] [data-slot='menu-item'],
 [data-brix-control-size='touch'] [data-slot='menu-checkbox-item'],
 [data-brix-control-size='touch'] [data-slot='menu-radio-item'],
 [data-brix-control-size='touch'] [data-slot='menu-sub-trigger'],
-[data-brix-control-size='touch'] [data-slot='search-select'] [role='option'] {
+[data-brix-control-size='touch'] [data-slot='search-select'] [role='option'],
+[data-brix-control-size='touch'] [data-slot='multi-select-option'],
+[data-brix-control-size='touch'] [data-slot='tag-input-suggestion'] {
     min-height: 3rem;
     font-size: 1.125rem;
 }
-[data-brix-control-size='touch'] [data-slot='search-select'] [role='option'] {
+[data-brix-control-size='touch'] [data-slot='search-select'] [role='option'],
+[data-brix-control-size='touch'] [data-slot='multi-select-option'],
+[data-brix-control-size='touch'] [data-slot='tag-input-suggestion'] {
     padding-block: 0.6875rem;
 }
 
@@ -486,7 +529,14 @@
     [data-brix-page-shape]
     [data-slot='form-section']
     [data-slot='form-field']
-    [data-slot='input'][data-pin-box][data-slot] {
+    [data-slot='input'][data-pin-box][data-slot],
+[data-brix-control-size='touch']
+    [data-brix-page-shape]
+    [data-slot='form-section']
+    [data-slot='form-field']
+    [data-slot='pin-field-repeat']
+    > [role='group']
+    > [data-slot='input'][data-slot] {
     font-size: 1.75rem;
 }
 [data-brix-control-size='touch']
