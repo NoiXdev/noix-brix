@@ -92,7 +92,7 @@ jobs:
   # The tag's changelog was written when the release ran.
   gates:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
