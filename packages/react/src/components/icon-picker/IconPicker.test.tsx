@@ -1219,7 +1219,9 @@ describe('IconPicker', () => {
             option('🎾').click();
             await settle();
             expect(panel()).toBeNull();
-            expect(document.activeElement).toBe(trigger());
+            // The focus comes back a task after the panel has gone, and on a loaded machine that
+            // task has not always run when the fixed wait ends, so this waits for it.
+            await vi.waitFor(() => expect(document.activeElement).toBe(trigger()));
         });
     });
 
