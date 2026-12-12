@@ -912,8 +912,8 @@ echo "css: $(cat "${CSS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#CSS_FILES[@]
 step "serving the first application with Vite's dev server"
 DEV_PORT="$(free_port)"
 DEV_URL="http://127.0.0.1:$DEV_PORT"
-# By its absolute path, so the server's own command line names the work directory and a
-# `pgrep -f` on that directory finds it (`./node_modules/.bin/vite` would leave Node's argv relative).
+# By its absolute path, so the server's own command line names the work directory. The server is
+# stopped with its process group (`stop_servers`), and trusted only while that group listens.
 start_server vite-dev "$APP" "$DEV_PORT" "$APP/node_modules/.bin/vite" --host 127.0.0.1 --port "$DEV_PORT" --strictPort
 wait_for_http "$DEV_URL/" 60
 DEV_DIR="$WORK/dev-responses"
@@ -2857,7 +2857,8 @@ echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes
 # overlay. The chart: no `<canvas>` (the bar chart writes no `data-slot` of its own, so the
 # canvas is its mark), and the `<ClientOnly>` fallback's text in its place; a payload that
 # rendered (`serverRendered`) and holds no error (`statusCode`, which Nuxt's error page writes);
-# and no `[Vue warn]`, `Hydration` or error in the server's log. On the built CSS: the component classes (Review Focus 4), both theme
+# and no `[Vue warn]` or error in the server's log (a server never hydrates, so it can log no
+# hydration warning: that takes a browser). On the built CSS: the component classes (Review Focus 4), both theme
 # rules and a role, and the font import kept. Then `nuxt dev` serves the same application with
 # `--strictPort` (without it, a taken port moves the server to another one), and the page must
 # answer 200 with the same `data-slot` values, the page module, the optimized barrel and doors it
@@ -3176,13 +3177,13 @@ fi
 if grep -qF 'statusCode' "$NUXT_HTML"; then
     fail "the Nuxt page holds statusCode: Nuxt rendered its error page"
 fi
-for marker in '[Vue warn]' 'Hydration' 'Error' 'ERROR'; do
+for marker in '[Vue warn]' 'Error' 'ERROR'; do
     if grep -qF -- "$marker" "$WORK/server-nuxt.log"; then
         print_server_log "$NUXT_URL/"
         fail "the Nuxt server's log holds '$marker' (the log is above)"
     fi
 done
-echo "nuxt: the built server answered / with $(wc -c <"$NUXT_HTML" | tr -d ' ') bytes holding every family, the boot script and the German month name"
+echo "nuxt: the built server answered / with $(wc -c <"$NUXT_HTML" | tr -d ' ') bytes holding a Button, a Badge, a Card, a DataTable, a Breadcrumbs, a DatePicker and a CalendarView, the boot script and the German month name"
 stop_servers
 
 # The same application under `nuxt dev`. `--strictPort` makes it fail on a taken port: without
