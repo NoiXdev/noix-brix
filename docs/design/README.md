@@ -5273,3 +5273,53 @@ Every reading the field draws is an existing contract entry, whose site now name
 entry was added. Not seen in a real browser: the arrangement, the focus ring, the sheet and the
 focus return were checked in jsdom only, and the builder button's ring over the dark field wash is
 not measured.
+
+## Stage 4: closing the open issues (`stage-4-closing.html`, 2026-12-12)
+
+**Status: PROPOSED, NOT APPROVED.** This page is a proposal drawn for the owner before any of its
+code is written; nothing on it has been approved, and no shipped component is checked against it
+until the owner says so. It draws the looks the stage's spec lists under "Mockup first", each as
+the shipped normal size beside the proposal, once in a light pane and once in a dark pane (the
+pane carries the theme and the `dark` class, the second dark prelude); the review bar switches the
+theme and hides the dashed hit boxes. No colour changes on the page: the touch size is geometry
+only, so every pairing is the normal size's existing entry, and no contract entry is proposed. The
+page was **not seen in a browser** by the agent that wrote it; its sizes are CSS figures, not
+readings.
+
+What each section proposes:
+
+1. **Navigation and the user menu** (`nav-item`, `nav-group-trigger`, the rail, the user menu's
+   triggers). Rows at least 48px with 18px type and 20px icons (31px and 13px today); nested rows
+   44px (28px today), for `UNDER`; the section title 12px. The rail's cells 48 x 48 (38 x 34
+   today), and the rail 60px wide in place of 56 so the 6px gutter the current cell's bar hangs into
+   survives. The column stays 216px, so a long nested label truncates sooner. The user menu's row
+   trigger at least 48px high (40px today) with its contents unchanged; its avatar trigger 48 x 48
+   around the unchanged 32px avatar. The two are told apart by a new
+   `data-trigger="row" | "avatar"` beside the slot they share.
+2. **Calendar view** (`calendar-view-day`, `calendar-view-event`, `calendar-view-more`). Event rows
+   and "+n more" at least 32px with 15px type (18px and 11.5px today, under the 24px of WCAG
+   2.5.8). The day cell's three event slots grow from 20 to 34px, so a month week is at least 134px
+   in place of 108px; the day number keeps 22px. Kept under 48 on purpose and recorded in `UNDER`
+   with that reason. Hour blocks keep their computed height with a 32px minimum and their type; a
+   short block that grows overlaps what follows it.
+3. **Table parts**. The row kebab (`row-actions-trigger`, new) 48 x 48 (about 22px high today),
+   its cell without block padding so a row with actions is 48px and not 60. The sort head's button
+   (`data-table-sort`, new) and the head row at least 48px high (32px today), their 10px capitals
+   unchanged.
+4. **The search select's clear button** (`search-select-clear`, new). 48 wide and as high as the
+   box inside its edges (48 x 46, the combobox's clear) in the approved 48px box, before the
+   chevron, its glyph 20px; 16 x 16 today. The label reserves 54px in place of 24px.
+5. **Small controls**. The chart's legend buttons (`line-chart-series`) at least 48px high with
+   18px type, 12px padding and radius (about 25px and 12.5px today). The filter bar's Reset
+   (`filter-bar-reset`) a link at 18px in a box at least 48px high, the count beside it 15px. The
+   colour picker's mix well (`colour-picker-well`, new) 48 x 48 (20 x 20 today), still round, in a
+   custom row 56px high with the hex at 18px.
+6. **The stored file's row with a `md` or `lg` thumbnail** (`FileUpload`'s `previewSize`, default
+   `sm`). `sm` unchanged: a 40px frame, parts centred. `md` and `lg` draw `FilePreview`'s 120 x 160
+   and 180 x 240 frames; the row aligns its parts to the top, the thumbnail leads, the name and the
+   line of type, size and links beside it, the actions (the `actions` slot, then Remove) at the top
+   end. Nothing else in the row grows.
+
+The page also lists five questions for the owner: approval of the six looks, the 18px type of a
+nested row (16px is the alternative), the 60px rail, the actions cell without block padding, and
+the 20px icons, for which the spec gives no figure.

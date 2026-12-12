@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 4, the touch looks and the larger file row</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 4 mockups — the touch looks nobody has seen yet, and the stored file's
+   row with a larger thumbnail. A PROPOSAL awaiting approval, not a record of one.
+
+   Every colour in this stylesheet is a role, and no colour differs between the
+   normal and the touch column: the touch size changes geometry only, so every
+   pairing drawn here is the normal size's, an existing contract entry. The
+   normal column restates the shipped class strings (`navClasses.ts`,
+   `UserMenu.vue`, `calendarClasses.ts`, `RowActionsMenu.vue`, `SortableHead.vue`,
+   `SearchSelect.vue`, `LineChart.vue`'s LEGEND_BUTTON, `filterBarClasses.ts`,
+   `ColourPicker.vue`'s WELL, `file-upload/readout.ts`, `file-preview/frame.ts`)
+   at kingfisher's radius; the touch column is scoped under `.touch`, as the
+   approved touch page (`stage-3b-inputs.html#touch-size`) scopes it.
+
+   Each comparison is drawn twice: once in light, and once in a pane that carries
+   the theme and the `dark` class itself (the second dark prelude every theme
+   writes, `[data-brix-theme='x'].dark`), filled from the light pane by the script.
+   --------------------------------------------------------------------------- */
+main{max-width:1180px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:80ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.ns code,.kb code,.lab code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:60ch}
+.tok{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--primary-on-wash)}
+.fig{font-variant-numeric:tabular-nums}
+.note{margin-top:var(--s5);padding:var(--s4);border-left:3px solid var(--primary);background:var(--muted);border-radius:0 var(--radius) var(--radius) 0}
+.note p{margin:0;max-width:90ch}
+.note p+p{margin-top:var(--s3)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:6px;max-width:92ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:92ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:92ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4)}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+
+/* ---- focus: the control-state recipe ------------------------------------ */
+main :is(button,a,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- panes: one light, one dark, each holding normal beside touch -------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:start}
+@media(max-width:980px){.cmp{grid-template-columns:1fr}}
+.cmp>*{min-width:0}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.stack{display:grid;gap:16px;justify-items:start}
+.cap2{font-size:11.5px;color:var(--muted-foreground)}
+
+/* ---- hit boxes: a review aid, toggled from the bar ----------------------- */
+body.hits .t{outline:1px dashed color-mix(in oklab,var(--primary) 70%,transparent);outline-offset:0}
+
+/* ---- avatar ------------------------------------------------------------ */
+.av{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--primary);color:var(--primary-foreground);font-weight:700}
+.av.s7{width:28px;height:28px;font-size:11px}
+.av.s8{width:32px;height:32px;font-size:12px}
+
+/* ---- 1. navigation: navClasses.ts restated ------------------------------- */
+.shell{display:flex;align-items:stretch;gap:16px}
+.side{display:flex;flex-direction:column;gap:1px;flex:none;width:216px;padding:8px 8px 12px;border-right:1px solid var(--sidebar-border);background:var(--sidebar);color:var(--sidebar-foreground);border-radius:10px 0 0 10px}
+.side.rail{width:56px;padding:8px 6px 12px;align-items:center}
+.nhead{display:flex;align-items:center;gap:6px;padding:11px 8px 4px}
+.nhead .dt{width:7px;height:7px;flex:none;border-radius:2px;background:var(--accent-base)}
+.nhead .tt{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.nrow{position:relative;display:flex;align-items:center;gap:9px;width:100%;min-width:0;height:31px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:500;color:var(--sidebar-foreground);text-decoration:none;cursor:pointer}
+.nrow:hover{background:var(--sidebar-accent)}
+.nrow .ic{width:15px;height:15px;opacity:.72}
+.nrow .nl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
+.nrow .chv{margin-left:auto;opacity:.5}
+.nrow.d1{height:28px;font-size:12.5px}
+.nrow.cur{background:var(--sidebar-accent);color:var(--primary-on-wash);font-weight:650}
+.nrow.cur .ic{opacity:1}
+.nrow.cur::before{content:"";position:absolute;left:-8px;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--accent-base)}
+.kids{position:relative;display:grid;gap:1px;margin:1px 0 2px;padding-left:22px}
+.kids::before{content:"";position:absolute;left:14px;top:3px;bottom:3px;width:1px;background:var(--sidebar-border)}
+.rail .nrow{width:38px;height:34px;justify-content:center;padding:0}
+.rail .nrow .ic{width:16px;height:16px}
+.rail .nrow.cur::before{left:-6px}
+.rail .sep{width:24px;height:1px;margin:6px 0;background:var(--sidebar-border)}
+.side .foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--sidebar-border)}
+.utrig{display:flex;align-items:center;gap:9px;width:100%;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--sidebar-foreground);text-align:start;cursor:pointer;font:inherit}
+.utrig:hover{background:var(--sidebar-accent)}
+.utrig .who{display:grid;min-width:0;flex:1}
+.utrig .nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.utrig .rl{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.utrig .ic{width:15px;height:15px;color:var(--muted-foreground)}
+.atrig{display:inline-grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+.topbar{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:13px;font-weight:600}
+.topbar .sp{margin-left:auto}
+
+.touch .nrow{height:auto;min-height:48px;font-size:18px;gap:12px;padding:0 10px}
+.touch .nrow .ic{width:20px;height:20px}
+.touch .nrow.d1{min-height:44px;font-size:18px}
+.touch .nrow.cur::before{top:10px;bottom:10px}
+.touch .nhead{padding:14px 10px 6px}
+.touch .nhead .tt{font-size:12px}
+.touch .side.rail{width:60px}
+.touch .rail .nrow{width:48px;min-height:48px;height:48px;padding:0}
+.touch .rail .nrow .ic{width:20px;height:20px}
+.touch .utrig{min-height:48px}
+.touch .atrig{width:48px;height:48px}
+
+/* ---- 2. calendar view: calendarClasses.ts restated ----------------------- */
+.cbox{overflow:hidden;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.chead{border-bottom:1px solid var(--border)}
+.chead>div{padding:7px 8px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.cweek{min-height:108px;border-bottom:1px solid var(--border)}
+.cweek:last-child{border-bottom:0}
+.cday{display:grid;grid-template-rows:24px repeat(3,20px);align-content:start;min-width:0;padding:4px;border-left:1px solid var(--border)}
+.cday:first-child{border-left:0}
+.cnum{display:inline-grid;place-items:center;justify-self:start;height:22px;min-width:22px;margin-left:2px;padding:0 4px;border-radius:99px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.cnum.today{box-shadow:inset 0 0 0 1.5px var(--primary)}
+.crow{position:relative;display:flex;align-items:center;gap:5px;min-width:0;margin:1px 0;padding:0 6px;border-radius:4px;font-size:11.5px;line-height:18px;white-space:nowrap;color:var(--foreground);cursor:pointer}
+.crow:hover{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.crow .cd{width:7px;height:7px;flex:none;border-radius:50%}
+.crow .tm{flex:none;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.crow .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.crow.bar{font-weight:600;border-left:3px solid var(--te);padding-left:3px;background:var(--tw);color:var(--ti)}
+.cmore{justify-self:start;margin:1px 0;padding:0 6px;border-radius:4px;font-size:11.5px;line-height:18px;font-weight:600;color:var(--primary-on-wash);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tn-s{--te:var(--success);--tw:color-mix(in oklab,var(--success) 10%,transparent);--ti:var(--success-on-wash)}
+.tn-w{--te:var(--warning);--tw:color-mix(in oklab,var(--warning) 10%,transparent);--ti:var(--warning-on-wash)}
+.tn-i{--te:var(--primary);--tw:color-mix(in oklab,var(--primary) 10%,transparent);--ti:var(--primary-on-wash)}
+.cwk{display:flex}
+.chours{width:52px;flex:none}
+.chours>div{height:40px;padding:0 6px;font-size:10.5px;text-align:right;color:var(--muted-foreground);font-variant-numeric:tabular-nums;transform:translateY(-6px)}
+.chours>div:first-child{transform:none}
+.ccols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1;min-width:0}
+.ccol{position:relative;height:160px;border-left:1px solid var(--border);background:repeating-linear-gradient(to bottom,transparent 0 39px,var(--border) 39px 40px)}
+.cblk{position:absolute;left:2px;right:2px;display:grid;align-content:start;gap:1px;overflow:hidden;padding:3px 6px;border-radius:5px;border-left:3px solid var(--te);background:var(--tw);color:var(--ti);font-size:11.5px;line-height:15px;cursor:pointer}
+.cblk b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cblk span{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.touch .cweek{min-height:134px}
+.touch .cday{grid-template-rows:24px repeat(3,34px)}
+.touch .crow{min-height:32px;font-size:15px;line-height:20px;gap:7px}
+.touch .crow .cd{width:8px;height:8px}
+.touch .cmore{min-height:32px;display:inline-flex;align-items:center;font-size:15px;line-height:20px}
+.touch .cblk.short{min-height:32px}
+
+/* ---- 3. table: Table*.vue, SortableHead.vue, RowActionsMenu.vue ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{height:32px;padding:0 10px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.025em;text-transform:uppercase;white-space:nowrap;color:var(--muted-foreground);border-bottom:1px solid var(--border)}
+.tbl th.so{padding:0}
+.tbl td{padding:6px 10px;white-space:nowrap;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:hover td{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.tbl td.act{width:1%;text-align:right}
+.sbtn{display:flex;align-items:center;gap:4px;width:100%;height:32px;padding:0 10px;border:0;border-radius:2px;background:transparent;color:inherit;font:inherit;text-transform:uppercase;cursor:pointer}
+.sbtn:hover{background:color-mix(in oklab,var(--muted) 50%,transparent);color:var(--foreground)}
+.sbtn.on{color:var(--foreground)}
+.sbtn .ind{font-size:8px;line-height:1}
+.sbtn .ind.none{opacity:.4}
+.kebab{margin-left:auto;padding:2px 6px;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground);font-size:18px;line-height:1;cursor:pointer}
+.kebab:hover{background:var(--muted);color:var(--foreground)}
+.bdg{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:10.5px;line-height:15px;font-weight:700;background:var(--tw);color:var(--ti)}
+
+.touch .tbl th{height:48px}
+.touch .sbtn{height:auto;min-height:48px}
+.touch .tbl td.act{padding-block:0}
+.touch .kebab{display:inline-grid;place-items:center;min-width:48px;min-height:48px;padding:0;border-radius:12px}
+
+/* ---- 4. search select: the trigger and its clear button ------------------ */
+.fld{position:relative;display:grid;gap:6px;width:100%;max-width:380px}
+.fld>.lg{font-size:14px;line-height:1;font-weight:500}
+.ss{position:relative}
+.strig{display:flex;align-items:center;gap:6px;width:100%;height:32px;padding:4px 10px;border:1px solid var(--muted-foreground);border-radius:10px;background:transparent;color:var(--foreground);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.dark .strig{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.strig .v{flex:1;min-width:0;padding-right:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strig .chev{flex:none;color:var(--muted-foreground)}
+.sclr{position:absolute;top:50%;right:32px;transform:translateY(-50%);display:grid;place-items:center;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted-foreground);cursor:pointer}
+.sclr:hover{color:var(--foreground)}
+
+.touch .fld>.lg{font-size:18px}
+.touch .strig{height:auto;min-height:48px;padding:0 16px;border-radius:12px;font-size:18px}
+.touch .strig .chev .ic{width:20px;height:20px}
+.touch .strig .v{padding-right:54px}
+.touch .sclr{top:1px;bottom:1px;right:42px;transform:none;width:48px;border-radius:0}
+.touch .sclr .ic{width:20px;height:20px}
+
+/* ---- 5. small controls: legend, Reset, the mix well ---------------------- */
+.leg{display:flex;flex-wrap:wrap;gap:4px}
+.lgb{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;border:0;border-radius:8px;background:transparent;color:var(--foreground);font:inherit;font-size:12.5px;cursor:pointer}
+.lgb:hover{background:var(--muted)}
+.lgb[aria-pressed=false]{color:var(--muted-foreground)}
+.lgb svg{display:block;width:14px;height:10px;flex:none}
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%;font-size:12.5px;color:var(--muted-foreground)}
+.fbar .rst{margin-left:auto;padding:0;border:0;border-radius:4px;background:transparent;color:var(--primary-on-wash);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.cust{display:flex;align-items:center;gap:8px;width:100%;max-width:300px;padding:6px 8px;border:1px solid var(--muted-foreground);border-radius:4px;background:var(--popover)}
+.well{position:relative;display:block;width:20px;height:20px;flex:none;overflow:hidden;border-radius:50%;background:#2f7d5b;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 15%,transparent);cursor:pointer}
+.cust .vr{width:1px;height:16px;flex:none;background:var(--border)}
+.cust .hx{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
+.panel2{width:100%;max-width:320px;padding:8px;border-radius:10px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 10px 24px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.panel2 .pt{padding:2px 6px 6px;font-size:12px;font-weight:600}
+
+.touch .lgb{min-height:48px;padding:0 12px;font-size:18px;gap:10px;border-radius:12px}
+.touch .lgb svg{width:18px;height:12px}
+.touch .fbar{font-size:15px}
+.touch .fbar .rst{display:inline-flex;align-items:center;min-height:48px;padding:0 4px;font-size:18px}
+.touch .cust{min-height:56px;padding:3px 12px 3px 3px;border-radius:12px;gap:12px}
+.touch .well{width:48px;height:48px}
+.touch .cust .vr{height:24px}
+.touch .cust .hx{font-size:18px}
+.touch .panel2{max-width:360px}
+.touch .panel2 .pt{font-size:15px}
+
+/* ---- 6. the stored file's row: readout.ts and frame.ts restated ---------- */
+.flist{display:grid;gap:8px;width:100%}
+.frow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.frow.top{align-items:flex-start}
+.fmeta{display:grid;gap:2px;min-width:0;flex:1}
+.fname{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12px;color:var(--muted-foreground)}
+.fsub .lk{display:inline-flex;align-items:center;gap:4px;border-radius:3px}
+.fsub .lk .ic{width:12px;height:12px}
+.fact{display:flex;flex:none;align-items:center;gap:4px}
+.ibtn{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--foreground);cursor:pointer}
+.ibtn:hover{background:var(--muted)}
+.ibtn .ic{width:15px;height:15px}
+.frame{position:relative;flex:none;overflow:hidden;display:grid;place-items:center;background:var(--muted);color:var(--muted-foreground)}
+.frame.sm{width:40px;height:40px;border-radius:6px}
+.frame.md{width:120px;height:160px;border-radius:8px}
+.frame.lg{width:180px;height:240px;border-radius:10px}
+.frame.pic{background:linear-gradient(160deg,color-mix(in oklab,var(--primary) 30%,var(--muted)) 0%,var(--muted) 55%,color-mix(in oklab,var(--foreground) 18%,var(--muted)) 100%)}
+.frame.pic .ic{width:45%;height:45%;stroke-width:1.2;color:color-mix(in oklab,var(--foreground) 45%,transparent)}
+.frame.sm.pic .ic{width:22px;height:22px}
+.tl{display:grid;justify-items:center;gap:4px;color:var(--foreground);font-weight:700;letter-spacing:.04em}
+.tl .ic{color:var(--muted-foreground)}
+.frame.sm .tl{font-size:12px;font-weight:600;letter-spacing:0}
+.frame.md .tl{font-size:11px}
+.frame.md .tl .ic{width:22px;height:22px}
+.frame.lg .tl{font-size:13px}
+.frame.lg .tl .ic{width:32px;height:32px}
+.szl{margin:14px 0 6px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.szl:first-child{margin-top:0}
+</style>
+</head>
+<body class="hits">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.5-8.5"/><path d="M14.5 6.5 17 4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-5 8-5s6.5 1 8 5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-updown" viewBox="0 0 24 24"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-bike" viewBox="0 0 24 24"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8 8 5H6M12 16l3-8"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>Hit boxes</span><div class="opts" data-bar="hits"></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 4 — the touch looks and the larger file row</h1>
+<p class="lede"><b>Proposed, not approved.</b> Six looks that have no approved picture yet, drawn for the owner before their code is written: the <b>navigation and the user menu</b>, the <b>calendar view</b>, the <b>table's kebab and sort head</b>, the <b>search select's clear button</b>, three <b>small controls</b> (the chart legend's buttons, the filter bar's Reset and the colour picker's mix well), all at the touch size, and the <b>stored file's row</b> with a <code>md</code> and a <code>lg</code> thumbnail. The first five extend the approved touch page (<a class="lk" href="stage-3b-inputs.html#touch-size">stage 3b, touch size</a>: 48px controls and rows, 18px type, a 12px radius) to parts it did not draw.</p>
+<p class="lede">Each section draws the shipped normal size on the left and the proposal on the right, once in light and once in dark (the review bar switches the theme; both modes are always on the page). The dashed outlines are the hit boxes, a review aid the bar turns off. No colour changes anywhere: the touch size is geometry only, so every pairing drawn here is the normal size's, already an entry in the contract or already recorded where it is not.</p>
+<p class="toc"><a class="lk" href="#nav">Navigation and user menu</a><a class="lk" href="#calendar">Calendar view</a><a class="lk" href="#table">Table kebab and sort head</a><a class="lk" href="#search-select">Search select clear</a><a class="lk" href="#small">Legend, Reset, mix well</a><a class="lk" href="#file-row">Stored file row</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= 1. NAVIGATION ======================= -->
+<section class="sec" id="nav">
+  <header>
+    <p class="n">Stage 4 · 1 of 6 · touch</p>
+    <h2>Navigation and the user menu</h2>
+    <p><code>nav-item</code>, <code>nav-group-trigger</code>, the rail, and the user menu's two triggers. In the column a row is at least 48px with 18px type and a nested row 44px; the rail's cells are 48 × 48; the user menu's row trigger is at least 48px high and its avatar trigger 48 × 48 around the unchanged 32px avatar.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cmp">
+      <div>
+        <p class="colh">Normal <span>· as shipped: rows 31px · 13px, nested 28px · 12.5px, rail cells 38 × 34</span></p>
+        <div class="shell">
+          <nav class="side" aria-label="Workshop, normal size">
+            <div class="nhead"><span class="dt" aria-hidden="true"></span><span class="tt">Workshop</span></div>
+            <button class="nrow t" type="button" aria-expanded="true"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg><span class="nl">Repair jobs</span><svg class="ic chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
+            <div class="kids">
+              <a class="nrow d1 cur t" href="#nav" aria-current="page"><span class="nl">On the bench</span></a>
+              <a class="nrow d1 t" href="#nav"><span class="nl">Waiting for parts</span></a>
+            </div>
+            <a class="nrow t" href="#nav"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span class="nl">Customers</span></a>
+            <a class="nrow t" href="#nav"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span class="nl">Parts on the shelf</span></a>
+            <a class="nrow t" href="#nav"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span class="nl">Calendar</span></a>
+            <div class="foot">
+              <button class="utrig t" type="button" data-trigger="row" aria-haspopup="menu"><span class="av s7" aria-hidden="true">ML</span><span class="who"><span class="nm">Mara Linden</span><span class="rl">Front desk</span></span><svg class="ic" aria-hidden="true"><use href="#i-updown"/></svg></button>
+            </div>
+          </nav>
+          <nav class="side rail" aria-label="Workshop rail, normal size">
+            <a class="nrow t" href="#nav" aria-label="Repair jobs"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></a>
+            <a class="nrow cur t" href="#nav" aria-label="Customers" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></a>
+            <span class="sep" aria-hidden="true"></span>
+            <a class="nrow t" href="#nav" aria-label="Parts on the shelf"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg></a>
+            <a class="nrow t" href="#nav" aria-label="Calendar"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></a>
+          </nav>
+        </div>
+        <div class="topbar" style="margin-top:14px"><span>Repair jobs</span><span class="sp"></span><button class="atrig t" type="button" data-trigger="avatar" aria-label="Mara Linden" aria-haspopup="menu"><span class="av s8" aria-hidden="true">ML</span></button></div>
+        <p class="lab">Row trigger 40px (a 28px avatar and 6px above and below); avatar trigger 32 × 32.</p>
+      </div>
+
+      <div class="touch">
+        <p class="colh">Touch <span>· proposed</span></p>
+        <div class="shell">
+          <nav class="side" aria-label="Workshop, touch size">
+            <div class="nhead"><span class="dt" aria-hidden="true"></span><span class="tt">Workshop</span></div>
+            <button class="nrow t" type="button" aria-expanded="true"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg><span class="nl">Repair jobs</span><svg class="ic chv" aria-hidden="true"><use href="#i-chev"/></svg></button>
+            <div class="kids">
+              <a class="nrow d1 cur t" href="#nav" aria-current="page"><span class="nl">On the bench</span></a>
+              <a class="nrow d1 t" href="#nav"><span class="nl">Waiting for parts</span></a>
+            </div>
+            <a class="nrow t" href="#nav"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span class="nl">Customers</span></a>
+            <a class="nrow t" href="#nav"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span class="nl">Parts on the shelf</span></a>
+            <a class="nrow t" href="#nav"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span class="nl">Calendar</span></a>
+            <div class="foot">
+              <button class="utrig t" type="button" data-trigger="row" aria-haspopup="menu"><span class="av s7" aria-hidden="true">ML</span><span class="who"><span class="nm">Mara Linden</span><span class="rl">Front desk</span></span><svg class="ic" aria-hidden="true"><use href="#i-updown"/></svg></button>
+            </div>
+          </nav>
+          <nav class="side rail" aria-label="Workshop rail, touch size">
+            <a class="nrow t" href="#nav" aria-label="Repair jobs"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></a>
+            <a class="nrow cur t" href="#nav" aria-label="Customers" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></a>
+            <span class="sep" aria-hidden="true"></span>
+            <a class="nrow t" href="#nav" aria-label="Parts on the shelf"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg></a>
+            <a class="nrow t" href="#nav" aria-label="Calendar"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></a>
+          </nav>
+        </div>
+        <div class="topbar" style="margin-top:14px"><span>Repair jobs</span><span class="sp"></span><button class="atrig t" type="button" data-trigger="avatar" aria-label="Mara Linden" aria-haspopup="menu"><span class="av s8" aria-hidden="true">ML</span></button></div>
+        <p class="lab">Rows 48px · 18px with 20px icons, nested rows 44px · 18px, the section title 12px. Rail cells 48 × 48, so the rail is 60px wide (48 and its two 6px gutters, where the current cell's bar hangs). Row trigger 48px with its contents unchanged; avatar trigger 48 × 48 round, the avatar still 32px.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Rows</b> (<code>nav-item</code>, <code>nav-group-trigger</code>) at least 48px high with 18px type; <b>nested rows</b> 44px, recorded in <code>UNDER</code> with that figure and the reason (a nested row keeps a step below its parent, and 44 still clears the 24px of WCAG 2.5.8 nearly twice).</li>
+    <li><b>The rail's cells</b> 48 × 48. The rail widens from 56 to <b>60px</b> so the 6px gutter the current cell's bar hangs into survives.</li>
+    <li><b>The column stays 216px.</b> At 18px a long nested label truncates sooner ("Waiting for parts" is close to the edge); the truncation is drawn, not hidden.</li>
+    <li><b>The user menu's triggers</b>: the row trigger at least 48px high, its avatar, name and role unchanged; the avatar trigger 48 × 48 around the unchanged 32px avatar. The two share a slot, so each carries a new <code>data-trigger="row" | "avatar"</code> beside it for the rule to tell them apart.</li>
+    <li><b>Focus and colour</b> are the normal size's: the inset ring on the row, its figures in <code>CLAUDE.md</code> (3.12 at worst against the column, the recorded 2.90 against a filled row in noix light).</li>
+  </ul>
+</section>
+
+<!-- ======================= 2. CALENDAR VIEW ======================= -->
+<section class="sec" id="calendar">
+  <header>
+    <p class="n">Stage 4 · 2 of 6 · touch</p>
+    <h2>Calendar view, month and week</h2>
+    <p><code>calendar-view-day</code>, <code>calendar-view-event</code>, <code>calendar-view-more</code>. A month event row is 18px today, under the 24px of WCAG 2.5.8. Proposed: event rows and "+n more" 32px with 15px type, the month's rows growing with them, kept under 48 on purpose; hour blocks keep their computed height with a 32px minimum.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cmp">
+      <div class="stack" style="justify-items:stretch">
+        <p class="colh" style="margin:0">Normal <span>· event rows 18px · 11.5px, a week at least 108px</span></p>
+        <div class="cbox">
+          <div class="cgrid chead"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div></div>
+          <div class="cgrid cweek">
+            <div class="cday t" tabindex="0"><span class="cnum">9</span><span class="crow tn-i bar t"><span class="lb">Spring check week</span></span><span class="crow t"><span class="cd" style="background:var(--success)"></span><span class="tm">09:00</span><span class="lb">Brake service</span></span></div>
+            <div class="cday t" tabindex="0"><span class="cnum today">10</span><span class="crow tn-i bar t"><span class="lb">&nbsp;</span></span><span class="crow t"><span class="cd" style="background:var(--warning)"></span><span class="tm">10:30</span><span class="lb">Wheel truing</span></span><span class="crow t"><span class="cd" style="background:var(--primary)"></span><span class="tm">14:00</span><span class="lb">Puncture repair</span></span></div>
+            <div class="cday t" tabindex="0"><span class="cnum">11</span><span class="crow t"><span class="cd" style="background:var(--success)"></span><span class="tm">08:30</span><span class="lb">Full service</span></span><span class="crow t"><span class="cd" style="background:var(--primary)"></span><span class="tm">11:00</span><span class="lb">Chain swap</span></span><span class="cmore t" tabindex="0">+2 more</span></div>
+            <div class="cday t" tabindex="0"><span class="cnum">12</span></div>
+          </div>
+        </div>
+        <div class="cbox">
+          <div class="cwk">
+            <div class="chours"><div>08:00</div><div>09:00</div><div>10:00</div><div>11:00</div></div>
+            <div class="ccols">
+              <div class="ccol"><div class="cblk tn-s t" style="top:40px;height:40px"><b>Brake service</b><span>09:00–10:00</span></div></div>
+              <div class="ccol"><div class="cblk tn-w short t" style="top:100px;height:20px"><b>Wheel truing</b><span>10:30–11:00</span></div></div>
+              <div class="ccol"><div class="cblk tn-i short t" style="top:20px;height:10px"><b>Pump check</b><span>08:30–08:45</span></div></div>
+            </div>
+          </div>
+        </div>
+        <p class="lab" style="margin:0">A 30-minute block is 20px and a 15-minute one 10px, the hour's 40px shared out.</p>
+      </div>
+
+      <div class="touch stack" style="justify-items:stretch">
+        <p class="colh" style="margin:0">Touch <span>· proposed</span></p>
+        <div class="cbox">
+          <div class="cgrid chead"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div></div>
+          <div class="cgrid cweek">
+            <div class="cday t" tabindex="0"><span class="cnum">9</span><span class="crow tn-i bar t"><span class="lb">Spring check week</span></span><span class="crow t"><span class="cd" style="background:var(--success)"></span><span class="tm">09:00</span><span class="lb">Brake service</span></span></div>
+            <div class="cday t" tabindex="0"><span class="cnum today">10</span><span class="crow tn-i bar t"><span class="lb">&nbsp;</span></span><span class="crow t"><span class="cd" style="background:var(--warning)"></span><span class="tm">10:30</span><span class="lb">Wheel truing</span></span><span class="crow t"><span class="cd" style="background:var(--primary)"></span><span class="tm">14:00</span><span class="lb">Puncture repair</span></span></div>
+            <div class="cday t" tabindex="0"><span class="cnum">11</span><span class="crow t"><span class="cd" style="background:var(--success)"></span><span class="tm">08:30</span><span class="lb">Full service</span></span><span class="crow t"><span class="cd" style="background:var(--primary)"></span><span class="tm">11:00</span><span class="lb">Chain swap</span></span><span class="cmore t" tabindex="0">+2 more</span></div>
+            <div class="cday t" tabindex="0"><span class="cnum">12</span></div>
+          </div>
+        </div>
+        <div class="cbox">
+          <div class="cwk">
+            <div class="chours"><div>08:00</div><div>09:00</div><div>10:00</div><div>11:00</div></div>
+            <div class="ccols">
+              <div class="ccol"><div class="cblk tn-s t" style="top:40px;height:40px"><b>Brake service</b><span>09:00–10:00</span></div></div>
+              <div class="ccol"><div class="cblk tn-w short t" style="top:100px;height:20px"><b>Wheel truing</b><span>10:30–11:00</span></div></div>
+              <div class="ccol"><div class="cblk tn-i short t" style="top:20px;height:10px"><b>Pump check</b><span>08:30–08:45</span></div></div>
+            </div>
+          </div>
+        </div>
+        <p class="lab" style="margin:0">Event rows and "+2 more" 32px · 15px; the day's three event slots grow from 20 to 34px (the row and its 1px above and below), so a week is at least 134px. The day number keeps its 22px. Blocks keep their start and their computed height, with a 32px floor: the 20px and 10px blocks draw 32px and overlap the hour line below rather than move.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Event rows</b> (<code>calendar-view-event</code>) and <b>"+n more"</b> (<code>calendar-view-more</code>) at least 32px with 15px type, in the month, the week's all-day row and the "+n more" panel.</li>
+    <li><b>The month's rows grow with them</b>: a day cell's three slots are 34px, a week at least 134px in place of 108px. The day cell (<code>calendar-view-day</code>) is already far over 48 in both directions and changes no size of its own.</li>
+    <li><b>Kept under 48 on purpose</b>, and recorded in <code>UNDER</code> with that reason: at 48px three events would need a 170px week, and a month of six weeks would no longer fit a screen. 32 clears the 24px of WCAG 2.5.8.</li>
+    <li><b>Hour blocks</b> keep the height their time computes, with a 32px minimum; the type inside them is unchanged. A short block that grows overlaps what follows it in its column, as a long block already does today.</li>
+    <li><b>Colours</b> are unchanged: the tone washes and the inset ring are the normal size's entries, including the recorded ring on a tone wash (2.81–2.87 at worst, noix light).</li>
+  </ul>
+</section>
+
+<!-- ======================= 3. TABLE ======================= -->
+<section class="sec" id="table">
+  <header>
+    <p class="n">Stage 4 · 3 of 6 · touch</p>
+    <h2>The table's kebab and sort head</h2>
+    <p>The row kebab (<code>row-actions-trigger</code>, new) 48 × 48, which makes every row of a table with actions at least 48px high; the sort head's button (<code>data-table-sort</code>, new) at least 48px high.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cmp">
+      <div>
+        <p class="colh">Normal <span>· head 32px, kebab about 22px, rows 33px</span></p>
+        <table class="tbl">
+          <thead><tr><th class="so" aria-sort="ascending"><button class="sbtn on t" type="button">Job <span class="ind" aria-hidden="true">▲</span></button></th><th class="so"><button class="sbtn t" type="button">Customer <span class="ind none" aria-hidden="true">▲▼</span></button></th><th>Status</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Actions</span></th></tr></thead>
+          <tbody>
+            <tr><td>#1042</td><td>Mara Linden</td><td><span class="bdg tn-w">On the bench</span></td><td class="act"><button class="kebab t" type="button" aria-label="Actions for job 1042" aria-haspopup="menu">⋮</button></td></tr>
+            <tr><td>#1046</td><td>Hannah Voss</td><td><span class="bdg tn-i">Waiting</span></td><td class="act"><button class="kebab t" type="button" aria-label="Actions for job 1046" aria-haspopup="menu">⋮</button></td></tr>
+            <tr><td>#1047</td><td>Ilse Okafor</td><td><span class="bdg tn-s">Ready</span></td><td class="act"><button class="kebab t" type="button" aria-label="Actions for job 1047" aria-haspopup="menu">⋮</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="touch">
+        <p class="colh">Touch <span>· proposed</span></p>
+        <table class="tbl">
+          <thead><tr><th class="so" aria-sort="ascending"><button class="sbtn on t" type="button">Job <span class="ind" aria-hidden="true">▲</span></button></th><th class="so"><button class="sbtn t" type="button">Customer <span class="ind none" aria-hidden="true">▲▼</span></button></th><th>Status</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Actions</span></th></tr></thead>
+          <tbody>
+            <tr><td>#1042</td><td>Mara Linden</td><td><span class="bdg tn-w">On the bench</span></td><td class="act"><button class="kebab t" type="button" aria-label="Actions for job 1042" aria-haspopup="menu">⋮</button></td></tr>
+            <tr><td>#1046</td><td>Hannah Voss</td><td><span class="bdg tn-i">Waiting</span></td><td class="act"><button class="kebab t" type="button" aria-label="Actions for job 1046" aria-haspopup="menu">⋮</button></td></tr>
+            <tr><td>#1047</td><td>Ilse Okafor</td><td><span class="bdg tn-s">Ready</span></td><td class="act"><button class="kebab t" type="button" aria-label="Actions for job 1047" aria-haspopup="menu">⋮</button></td></tr>
+          </tbody>
+        </table>
+        <p class="lab">The head and its sort buttons 48px, their 10px capitals unchanged. The kebab 48 × 48 with a 12px radius; its cell drops its 6px block padding, so a row is 48px and not 60. The cells' own type and padding are the table density's, untouched.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The row kebab</b> (<code>row-actions-trigger</code>, a new slot) 48 × 48, its glyph unchanged. Every row of a table with actions is then at least 48px high.</li>
+    <li><b>The actions cell takes no block padding</b> under touch, so the kebab sets the row at 48px rather than 48 plus the cell's 12px.</li>
+    <li><b>The sort head's button</b> (<code>data-table-sort</code>, a new slot) at least 48px high, and the head row with it; the head's capitals keep their size, as a table head is read, not aimed at.</li>
+    <li><b>Focus</b> is unchanged: the sort head keeps its inset ring (the fourth kind) and the kebab its outset one.</li>
+  </ul>
+</section>
+
+<!-- ======================= 4. SEARCH SELECT ======================= -->
+<section class="sec" id="search-select">
+  <header>
+    <p class="n">Stage 4 · 4 of 6 · touch</p>
+    <h2>The search select's clear button</h2>
+    <p><code>search-select-clear</code>, new. Today it is 16px wide and sits before the chevron, and the touch rule leaves it at 16 (it is in <code>UNDER</code>). Proposed: 48 wide and as high as the box, the label reserving the room.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cmp">
+      <div>
+        <p class="colh">Normal <span>· box 32px, clear 16 × 16</span></p>
+        <div class="fld">
+          <span class="lg">Customer</span>
+          <div class="ss">
+            <button class="strig" type="button" role="combobox" aria-expanded="false" aria-label="Customer"><span class="v">Hannah Voss, Linden Street workshop account</span><span class="chev"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
+            <button class="sclr t" type="button" aria-label="Clear selection"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+        </div>
+        <p class="lab">The label stops 24px before the chevron for the clear button.</p>
+      </div>
+      <div class="touch">
+        <p class="colh">Touch <span>· proposed</span></p>
+        <div class="fld">
+          <span class="lg">Customer</span>
+          <div class="ss">
+            <button class="strig t" type="button" role="combobox" aria-expanded="false" aria-label="Customer"><span class="v">Hannah Voss, Linden Street workshop account</span><span class="chev"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></button>
+            <button class="sclr t" type="button" aria-label="Clear selection"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+        </div>
+        <p class="lab">Box 48px · 18px, 12px radius (the approved field). The clear button 48 wide and as high as the box inside its 1px edges (48 × 46, the combobox's clear), its glyph 20px, still before the chevron; the label reserves 54px (the 48 and the 6px gap).</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>The clear button</b> (<code>search-select-clear</code>, a new slot) 48 wide and as high as the box, before the chevron; it leaves <code>UNDER</code> for <code>TARGETS</code>.</li>
+    <li><b>The label reserves its room</b>: the value truncates 54px before the chevron in place of 24px, so the clear button never sits on the words.</li>
+    <li><b>The chevron stays part of the trigger</b>; pressing it opens the list as today. The clear button keeps its name ("Clear selection") and its outset ring.</li>
+  </ul>
+</section>
+
+<!-- ======================= 5. SMALL CONTROLS ======================= -->
+<section class="sec" id="small">
+  <header>
+    <p class="n">Stage 4 · 5 of 6 · touch</p>
+    <h2>Small controls: legend buttons, Reset, the mix well</h2>
+    <p>The chart's legend buttons (<code>line-chart-series</code>) and the filter bar's Reset (<code>filter-bar-reset</code>) at least 48px high with 18px type; the colour picker's mix well (<code>colour-picker-well</code>, new) 48 × 48.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cmp">
+      <div class="stack">
+        <p class="colh" style="margin:0">Normal <span>· legend 25px · 12.5px, Reset a 12.5px link, well 20px</span></p>
+        <div class="leg" role="group" aria-label="Series">
+          <button class="lgb t" type="button" aria-pressed="true"><svg viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h12" stroke="var(--series-1)" stroke-width="2.5" stroke-linecap="round"/></svg>Repairs</button>
+          <button class="lgb t" type="button" aria-pressed="true"><svg viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h12" stroke="var(--series-2)" stroke-width="2.5" stroke-linecap="round"/></svg>Services</button>
+          <button class="lgb t" type="button" aria-pressed="false"><svg viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h12" stroke="var(--series-3)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 3"/></svg>Parts sold</button>
+        </div>
+        <div class="fbar"><span>12 of 48 jobs</span><button class="rst t" type="button">Reset filters</button></div>
+        <div class="panel2">
+          <p class="pt">Custom</p>
+          <div class="cust"><label class="well t" aria-label="Mix a colour"></label><span class="vr" aria-hidden="true"></span><span class="hx">#2f7d5b</span></div>
+        </div>
+      </div>
+      <div class="touch stack">
+        <p class="colh" style="margin:0">Touch <span>· proposed</span></p>
+        <div class="leg" role="group" aria-label="Series">
+          <button class="lgb t" type="button" aria-pressed="true"><svg viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h12" stroke="var(--series-1)" stroke-width="2.5" stroke-linecap="round"/></svg>Repairs</button>
+          <button class="lgb t" type="button" aria-pressed="true"><svg viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h12" stroke="var(--series-2)" stroke-width="2.5" stroke-linecap="round"/></svg>Services</button>
+          <button class="lgb t" type="button" aria-pressed="false"><svg viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h12" stroke="var(--series-3)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 3"/></svg>Parts sold</button>
+        </div>
+        <div class="fbar"><span>12 of 48 jobs</span><button class="rst t" type="button">Reset filters</button></div>
+        <div class="panel2">
+          <p class="pt">Custom</p>
+          <div class="cust"><label class="well t" aria-label="Mix a colour"></label><span class="vr" aria-hidden="true"></span><span class="hx">#2f7d5b</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Legend buttons</b> (<code>line-chart-series</code>) at least 48px high, 18px type, 12px padding and a 12px radius; the line sample 18 × 12. They wrap as today. Pressing one still hides or shows its series.</li>
+    <li><b>Reset</b> (<code>filter-bar-reset</code>) stays a link, underlined, at 18px, in a box at least 48px high; the count beside it takes 15px, a hint's size at touch.</li>
+    <li><b>The mix well</b> (<code>colour-picker-well</code>, a new slot) 48 × 48, still a circle, the native colour input filling it. The custom row around it grows to hold it (56px with its 3px inset), and the hex beside it takes 18px.</li>
+    <li><b>The well's edge</b> stays the recorded <span class="tok">--foreground</span> at 15&nbsp;% against a popover (1.36–1.55), decoration on a filled swatch.</li>
+  </ul>
+</section>
+
+<!-- ======================= 6. STORED FILE ROW ======================= -->
+<section class="sec" id="file-row">
+  <header>
+    <p class="n">Stage 4 · 6 of 6 · <code>previewSize</code></p>
+    <h2>The stored file's row with a larger thumbnail</h2>
+    <p><code>FileUpload</code>'s new <code>previewSize?: 'sm' | 'md' | 'lg'</code>, default <code>'sm'</code>. The frames are <code>FilePreview</code>'s own: <code>sm</code> 40 × 40, <code>md</code> 120 × 160, <code>lg</code> 180 × 240. With <code>md</code> or <code>lg</code> the row aligns its parts to the top, the thumbnail leads, the name and the links sit beside it, the actions at the top end. Normal size; not a touch look.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cmp" style="grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)">
+      <div>
+        <p class="colh">sm <span>· as shipped, centred</span></p>
+        <div class="flist">
+          <div class="frow">
+            <span class="frame sm pic" aria-hidden="true"><svg class="ic"><use href="#i-bike"/></svg></span>
+            <div class="fmeta"><span class="fname">frame-crack-1042.jpg</span><span class="fsub"><span>JPEG · 2.4 MB</span><a class="lk t" href="#file-row" aria-label="Open frame-crack-1042.jpg"><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg>Open</a><a class="lk t" href="#file-row" aria-label="Download frame-crack-1042.jpg"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download</a></span></div>
+            <div class="fact"><button class="ibtn t" type="button" aria-label="Remove frame-crack-1042.jpg"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+          </div>
+          <div class="frow">
+            <span class="frame sm" aria-hidden="true"><span class="tl">PDF</span></span>
+            <div class="fmeta"><span class="fname">estimate-1042.pdf</span><span class="fsub"><span>PDF · 84 kB</span><a class="lk t" href="#file-row" aria-label="Open estimate-1042.pdf"><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg>Open</a></span></div>
+            <div class="fact"><button class="ibtn t" type="button" aria-label="Remove estimate-1042.pdf"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+          </div>
+        </div>
+        <p class="szl" style="margin-top:18px">md <span style="font-weight:500">· proposed</span></p>
+        <div class="flist">
+          <div class="frow top">
+            <span class="frame md pic" aria-hidden="true"><svg class="ic"><use href="#i-bike"/></svg></span>
+            <div class="fmeta"><span class="fname">frame-crack-1042.jpg</span><span class="fsub"><span>JPEG · 2.4 MB</span><a class="lk t" href="#file-row" aria-label="Open frame-crack-1042.jpg"><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg>Open</a><a class="lk t" href="#file-row" aria-label="Download frame-crack-1042.jpg"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download</a></span></div>
+            <div class="fact"><button class="ibtn t" type="button" aria-label="Remove frame-crack-1042.jpg"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+          </div>
+          <div class="frow top">
+            <span class="frame md" aria-hidden="true"><span class="tl"><svg class="ic"><use href="#i-file"/></svg>PDF</span></span>
+            <div class="fmeta"><span class="fname">estimate-1042.pdf</span><span class="fsub"><span>PDF · 84 kB</span><a class="lk t" href="#file-row" aria-label="Open estimate-1042.pdf"><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg>Open</a></span></div>
+            <div class="fact"><button class="ibtn t" type="button" aria-label="Remove estimate-1042.pdf"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <p class="colh">lg <span>· proposed</span></p>
+        <div class="flist">
+          <div class="frow top">
+            <span class="frame lg pic" aria-hidden="true"><svg class="ic"><use href="#i-bike"/></svg></span>
+            <div class="fmeta"><span class="fname">frame-crack-1042.jpg</span><span class="fsub"><span>JPEG · 2.4 MB</span><a class="lk t" href="#file-row" aria-label="Open frame-crack-1042.jpg"><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg>Open</a><a class="lk t" href="#file-row" aria-label="Download frame-crack-1042.jpg"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download</a></span></div>
+            <div class="fact"><button class="ibtn t" type="button" aria-label="Remove frame-crack-1042.jpg"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+          </div>
+          <div class="frow top">
+            <span class="frame lg" aria-hidden="true"><span class="tl"><svg class="ic"><use href="#i-file"/></svg>PDF</span></span>
+            <div class="fmeta"><span class="fname">estimate-1042.pdf</span><span class="fsub"><span>PDF · 84 kB</span><a class="lk t" href="#file-row" aria-label="Open estimate-1042.pdf"><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg>Open</a></span></div>
+            <div class="fact"><button class="ibtn t" type="button" aria-label="Remove estimate-1042.pdf"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+          </div>
+        </div>
+        <p class="lab">A file with no picture draws its type in the frame, the word and the glyph at the frame's size (11px and 22px at <code>md</code>, 13px and 32px at <code>lg</code>), in the gated neutral pair. The row's padding, ring, name, links and remove button are the <code>sm</code> row's.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b><code>sm</code> is unchanged</b>: a 40px frame and the row's parts centred on one line.</li>
+    <li><b><code>md</code> and <code>lg</code></b> draw <code>FilePreview</code>'s 120 × 160 and 180 × 240 frames and align the row to the top (<code>items-start</code> in place of <code>items-center</code>): the thumbnail leads, the name and the line of type, size and links sit at its top beside it, the actions (the <code>actions</code> slot, then Remove) at the top end.</li>
+    <li><b>Nothing else in the row grows.</b> The name stays 14px, the line 12px, Remove 28px; the space under the meta is left empty rather than filled.</li>
+    <li><b>The pending frame and the type word</b> are <code>FilePreview</code>'s at the chosen size, as they are today at <code>md</code> and <code>lg</code> in the preview family.</li>
+  </ul>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 4 · for the owner</p>
+    <h2>Decisions and what the page does not settle</h2>
+  </header>
+  <ol class="dec">
+    <li><b>Approve the six looks as drawn</b>, or name the section to redraw. Until then the parts in sections 1 to 5 stay in <code>UNREACHED</code> or <code>UNDER</code> as they are, and <code>previewSize</code> is not built.</li>
+    <li><b>Nested navigation rows: 44px at 18px type.</b> The figures given were the height only; the page draws the column's 18px. The alternative is a smaller step (16px) to keep the depth cue the normal size has.</li>
+    <li><b>The rail at 60px under touch</b>, to keep the 6px gutter for the current cell's bar. The alternative is a 56px rail with a 4px gutter and the bar 2px over the column's edge.</li>
+    <li><b>The table's actions cell without block padding</b> under touch, so a row is 48 and not 60.</li>
+    <li><b>Icons at touch size</b>: 20px in a navigation row and on the search select's clear button, the approved page's button icon size. The spec gives no figure for them.</li>
+  </ol>
+  <table class="ch">
+    <thead><tr><th>part (slot)</th><th>normal</th><th>touch, proposed</th><th>reach suite</th></tr></thead>
+    <tbody>
+      <tr><td><code>nav-item</code>, <code>nav-group-trigger</code></td><td>31px · 13px; nested 28px · 12.5px</td><td><b>48px · 18px</b>; nested <b>44px</b></td><td>TARGETS; nested in UNDER</td></tr>
+      <tr><td>rail cell</td><td>38 × 34</td><td><b>48 × 48</b>, rail 60px</td><td>TARGETS</td></tr>
+      <tr><td><code>user-menu-trigger</code> with <code>data-trigger="row"</code></td><td>40px</td><td><b>at least 48px</b></td><td>TARGETS</td></tr>
+      <tr><td><code>user-menu-trigger</code> with <code>data-trigger="avatar"</code></td><td>32 × 32</td><td><b>48 × 48</b>, avatar 32</td><td>TARGETS</td></tr>
+      <tr><td><code>calendar-view-event</code>, <code>calendar-view-more</code></td><td>18px · 11.5px</td><td><b>32px · 15px</b></td><td>UNDER, with the reason</td></tr>
+      <tr><td>hour block</td><td>its computed height</td><td>its computed height, <b>at least 32px</b></td><td>UNDER, with the reason</td></tr>
+      <tr><td><code>row-actions-trigger</code> (new)</td><td>about 22px high</td><td><b>48 × 48</b></td><td>TARGETS</td></tr>
+      <tr><td><code>data-table-sort</code> (new)</td><td>32px</td><td><b>at least 48px</b></td><td>TARGETS</td></tr>
+      <tr><td><code>search-select-clear</code> (new)</td><td>16 × 16</td><td><b>48 wide</b>, the box's height</td><td>TARGETS (was UNDER)</td></tr>
+      <tr><td><code>line-chart-series</code></td><td>25px · 12.5px</td><td><b>48px · 18px</b></td><td>TARGETS</td></tr>
+      <tr><td><code>filter-bar-reset</code></td><td>a 12.5px link</td><td><b>48px · 18px</b></td><td>TARGETS</td></tr>
+      <tr><td><code>colour-picker-well</code> (new)</td><td>20 × 20</td><td><b>48 × 48</b></td><td>TARGETS</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>No contract entry is added or changed.</b> Every colour on this page is the normal size's pairing, and the stored file row's larger frames draw the preview family's existing pairs. Figures here are CSS sizes; this page was not measured in a browser.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher',hits:'on'};
+  var q=new URLSearchParams(location.search);
+  ['theme','hits'].forEach(function(k){if(q.get(k))state[k]=q.get(k)});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  function bar(name,items){
+    document.querySelector('[data-bar='+name+']').innerHTML=items.map(function(it){
+      return '<button type="button" data-bar-k="'+name+'" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+    }).join('');
+  }
+  bar('theme',THEMES);bar('hits',[['on','Shown'],['off','Hidden']]);
+
+  // The one live part: a legend button hides or shows its series.
+  document.addEventListener('click',function(e){
+    var lg=e.target.closest('.lgb');
+    if(lg){lg.setAttribute('aria-pressed',String(lg.getAttribute('aria-pressed')!=='true'));return;}
+    var b=e.target.closest('[data-bar-k]');if(!b)return;
+    state[b.dataset.barK]=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.body.classList.toggle('hits',state.hits==='on');
+    document.querySelectorAll('[data-bar-k]').forEach(function(b){b.setAttribute('aria-pressed',String(state[b.dataset.barK]===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
