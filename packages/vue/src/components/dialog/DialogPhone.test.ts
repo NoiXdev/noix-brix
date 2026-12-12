@@ -354,6 +354,34 @@ describe('Dialog on phones: the sheet', () => {
         }
     });
 
+    // Fails if: `sheetHandle` reaches the full-screen form, or turns a sheet's handle back on
+    // when `fullscreenBelow` stands beside it.
+    it('pairs sheetHandle=false with fullscreenBelow', async () => {
+        stubMatchMedia([BELOW_SM]);
+        const markup = (): string =>
+            panel().outerHTML.replace(
+                /\s(id|aria-labelledby|aria-describedby|aria-controls)="[^"]*"/g,
+                ' $1=""',
+            );
+        await mountJob({ fullscreenBelow: 'sm' });
+        const full = markup();
+        expect(tokens()).toContain('h-[100dvh]');
+        for (const wrapper of mounted.splice(0)) wrapper.unmount();
+        document.body.innerHTML = '';
+        await mountJob({ fullscreenBelow: 'sm', sheetHandle: false });
+        expect(markup()).toBe(full);
+        expect(handles()).toEqual([]);
+
+        // With a sheet the sheet wins, as it does over `fullscreenBelow` alone, and has no handle.
+        for (const wrapper of mounted.splice(0)) wrapper.unmount();
+        document.body.innerHTML = '';
+        await mountJob({ fullscreenBelow: 'sm', sheet: true, sheetHandle: false });
+        expect(handles()).toEqual([]);
+        expect(tokens()).not.toContain('h-[100dvh]');
+        expect(tokens()).toContain('max-h-[85dvh]');
+        expect(tokens()).not.toContain('pt-0');
+    });
+
     it('draws no handle on the bare surface when sheetHandle is false', async () => {
         stubMatchMedia([]);
         const wrapper = mount(DialogSurface, {

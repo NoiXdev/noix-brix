@@ -1528,6 +1528,19 @@ describe('RowActions: the kebab tooltip', () => {
         expect(nameOf(kebabOf(wrapper).element)).toBe('More actions');
     });
 
+    // Fails if: the tooltip wraps the kebab in an element, so the density and touch rules'
+    // `[data-slot='row-actions'] > [data-slot='row-actions-trigger']` no longer reach it.
+    it('keeps the kebab a direct child of the row', () => {
+        vi.stubGlobal('ResizeObserver', Observer);
+        const wrapper = mountRow(actions, { kebabTooltip: true });
+        expect(kebabOf(wrapper).element.parentElement).toBe(wrapper.element);
+        expect(
+            wrapper.element.querySelector(
+                ':scope > [data-slot="row-actions-trigger"][data-testid="kebab"]',
+            ),
+        ).toBe(kebabOf(wrapper).element);
+    });
+
     // Fails if: the kebab under a tooltip stops opening its menu.
     it('still opens the menu', async () => {
         vi.stubGlobal('ResizeObserver', Observer);

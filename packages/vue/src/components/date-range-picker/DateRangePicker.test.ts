@@ -335,6 +335,7 @@ describe('DateRangePicker at the touch size', () => {
         expect(layout()).toBe('one');
         await input(wrapper).trigger('keydown', { key: 'Escape' });
         await settle();
+        expect(panel()).toBeNull();
 
         root.removeAttribute('data-brix-control-size');
         await open(wrapper);

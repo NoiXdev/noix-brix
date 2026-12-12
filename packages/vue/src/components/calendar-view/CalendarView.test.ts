@@ -51,15 +51,52 @@ const events: CalendarEvent[] = [
  * A week's lane-sized lengths at the normal size: `var(--brix-calendar-lane, 20px)` takes its
  * fallback, as it does with no touch size, and the `calc()` and `max()` around it are worked out,
  * so a figure can be held to the pixel value the component drew before the lane was a property.
+ * The lengths are sums of products (`calc(40px + 2 * 20px)`) and a `max()` of such sums, nested
+ * in a `calc()` or not; this reads exactly those, by hand, and fails on anything else.
  */
 function atNormalLane(value: string): number {
-    const expression = value
-        .replaceAll('var(--brix-calendar-lane, 20px)', '20px')
-        .replaceAll('calc(', '(')
-        .replaceAll('max(', 'Math.max(')
-        .replaceAll('px', '');
-    expect(expression).toMatch(/^[\d\s.+*()\-,Mathmx]+$/);
-    return Number(new Function(`return ${expression};`)());
+    const source = value.replaceAll('var(--brix-calendar-lane, 20px)', '20px');
+    const tokens = source.match(/calc\(|max\(|\d+(?:\.\d+)?(?:px)?|[+*(),]/g) ?? [];
+    expect(tokens.join('')).toBe(source.replaceAll(' ', ''));
+    let at = 0;
+    const sum = (): number => {
+        let total = product();
+        while (tokens[at] === '+') {
+            at += 1;
+            total += product();
+        }
+        return total;
+    };
+    const product = (): number => {
+        let total = term();
+        while (tokens[at] === '*') {
+            at += 1;
+            total *= term();
+        }
+        return total;
+    };
+    const term = (): number => {
+        const token = tokens[at++];
+        if (token === 'calc(' || token === '(') {
+            const inner = sum();
+            expect(tokens[at++]).toBe(')');
+            return inner;
+        }
+        if (token === 'max(') {
+            const values = [sum()];
+            while (tokens[at] === ',') {
+                at += 1;
+                values.push(sum());
+            }
+            expect(tokens[at++]).toBe(')');
+            return Math.max(...values);
+        }
+        expect(token).toMatch(/^\d/);
+        return Number.parseFloat(token!);
+    };
+    const result = sum();
+    expect(at).toBe(tokens.length);
+    return result;
 }
 
 let wrapper: VueWrapper | undefined;

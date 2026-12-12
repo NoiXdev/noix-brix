@@ -3978,10 +3978,10 @@ the bullets marked **Owner** are still not built:
   digit; `pin-field-box` would retire the step.
 - **`search-field`** and **`filter-bar`**: reached since the closing round. The field's box
   (`search-field`) is 48px with 18px type and the 12px radius, its clear button
-  (`search-field-clear`) 48 x 48, and the folded bar's Filter button (`filter-bar-fold`) 48px high
-  with 18px type, the button's padding and radius. What is left: the box's `h-8` is a height, so
-  the 48px minimum makes it 48 with 46 inside its 1px edges, and the 48px clear button overhangs
-  that by 1px at the top and the bottom (computed, not seen in a browser). Reset
+  (`search-field-clear`) **48 x 46**, and the folded bar's Filter button (`filter-bar-fold`) 48px
+  high with 18px type, the button's padding and radius. The box's `h-8` is a height, so the 48px
+  minimum makes it 48 with 46 inside its 1px edges, and the clear button is exactly that inside's
+  height, so it overhangs nothing (computed, not seen in a browser). Reset
   (`filter-bar-reset`, a text link) is reached since stage 4, as its approved page draws it: a
   48px-high box with 18px type and 4px of inline padding, the count beside it (`filter-bar-status`)
   at 15px. The pills' remove buttons are the `Chip`'s, already reached.
@@ -4021,18 +4021,21 @@ the bullets marked **Owner** are still not built:
   button and the drawer's close button are `Button`s, already reached. Computed, not seen in a
   browser.
 - **`tabs` and `notification-list`'s stage-3 additions** (merged after the axis): the tabs' menu
-  button is a `Button` and its rows `menu-item`s, which are reached; nothing else of these
-  additions is named by a touch rule. Recorded, not built. **Owner:** the touch follow-up, before
-  the axis is called complete.
-- **`search-select`'s marks, `colour-picker`'s well, `date-time-picker`'s zone and the new
-  `time-zone-select`** (stage 3, merged after the axis): the trigger (48px) and the option rows are
-  the search select's, already reached, and the zone select is a search select, so its trigger and
-  rows take the touch size too. What keeps its normal size under `touch`: the colour dot (10px) and
-  the mark glyph (16px, `search-select-mark`), which centre on a 20px line and sit about 3px high in
-  an 18px-type row; the trigger's hint (`search-select-trigger-hint`, 11px) and the unavailable tag
-  (`search-select-unavailable`); and the date-time picker's zone
-  (`date-time-zone`, 12.5px type in a 48px box). Recorded, not built. **Owner:** the touch
-  follow-up, before the axis is called complete.
+  button is a `Button` and its rows `menu-item`s, which are reached. The other parts are read, not
+  pressed, so they are not targets and keep their normal size under `touch`, left as recorded: a
+  tab's toned count tag, **16px** high with 10px type (`leading-4`), and the notification list's
+  foot line, 12.5px type in **about 38px** (`py-2.5`). The see-all link in that line is the
+  caller's own slot content, sized by the caller.
+- **`search-select`'s marks, `date-time-picker`'s zone and the new `time-zone-select`** (stage 3,
+  merged after the axis): the trigger (48px) and the option rows are the search select's, already
+  reached, and the zone select is a search select, so its trigger and rows take the touch size too.
+  Not targets, read beside a press rather than pressed, and left at their normal size under
+  `touch` as recorded: the colour dot (**10px**) and the mark glyph (**16px**,
+  `search-select-mark`), which centre on a 20px line and sit about 3px high in an 18px-type row;
+  the trigger's hint (`search-select-trigger-hint`, **11px** type) and the unavailable tag
+  (`search-select-unavailable`), which take only the room after themselves that the clear button
+  needs; and the date-time picker's zone (`date-time-zone`, **12.5px** type in a 48px box). The
+  colour picker's mix well is reached (the next entry).
 - **`colour-picker`**'s mix well (`colour-picker-well`, with `mixable`): reached since stage 4, as
   its approved page draws it: 48 x 48, the system picker filling it with its 8px overhang, in a
   56px custom row with 3px of padding at the well's side and 12px at the other, a 12px radius and
@@ -4053,8 +4056,8 @@ a case in each package's `controlSize.test`, and the entry moved out of `UNREACH
 **Targets under 48 by the picture's own scale**, every one in that test with its figure:
 
 - a chip's remove button, 32 x 32 inside the 48px chip (the approved figure);
-- a date field's two icon buttons, the combobox's clear button and the time picker's clock, 48 x 46
-  (the box's height less its 1px edges);
+- a date field's two icon buttons, the combobox's clear button, the time picker's clock and the
+  search field's clear button, 48 x 46 (the box's height less its 1px edges);
 - a calendar day in the phone sheet, the sheet's seventh: **46.7** wide on a 375px screen, 48 from
   384px (7 x 48, the grid's 8 x 2px spacing and the sheet's 2 x 16px padding), where the popover's
   day is 48 x 48;

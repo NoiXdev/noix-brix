@@ -697,7 +697,7 @@ function expectTrailRoom(root: ParentNode, slot: string): void {
     const trail = one(trigger, `[data-slot="${slot}"]`);
     // The chevron's span is the trigger's last child in both packages; the trail sits before it.
     expect(trail.nextElementSibling).toBe(trigger.lastElementChild);
-    expect(declared(trail)).toEqual(new Set(['margin-inline-end']));
+    expect(declared(trail)).toEqual(new Set(['margin-right']));
     // The value then keeps no room of its own: the trail holds it.
     for (const span of trigger.querySelectorAll(':scope > span:not([data-slot])'))
         expect(declared(span).has('padding-right')).toBe(false);

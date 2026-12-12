@@ -131,9 +131,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='multi-select-option']": {},
     "[data-slot='tag-input-box']": {},
     "[data-slot='tag-input-suggestion']": {},
-    // The search field's box and its clear button, square.
+    // The search field's box; its clear button is in `UNDER`.
     "[data-slot='search-field']": {},
-    "[data-slot='search-field-clear']": { width: true },
     // The folded filter bar's Filter button; its width is its label's.
     "[data-slot='filter-bar-fold']": {},
     // A PinField's second row (`confirm`), the first row's 64 x 48 box.
@@ -198,6 +197,11 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
     "[data-slot='time-picker-trigger']": {
         declares: { 'min-width': '3rem' },
         why: "48 x 46, over the field box's end: the box's height less its 1px edges",
+    },
+    // Inside the search field's box, top to foot of its inside, so it overhangs nothing.
+    "[data-slot='search-field-clear']": {
+        declares: { 'min-width': '3rem', 'min-height': '2.875rem' },
+        why: "48 x 46: 48px wide and the box's height less its 1px edges",
     },
     "[data-slot='checkbox']": {
         declares: { 'min-width': '1.75rem', 'min-height': '1.75rem' },
@@ -581,7 +585,16 @@ describe('touch hit targets', () => {
         const trail = declared.get(
             "[data-slot='search-select']:has(> [data-slot='search-select-clear']) > button[role='combobox'] > :is([data-slot='search-select-trigger-hint'], [data-slot='search-select-unavailable']):nth-last-child(2)",
         )!;
-        expect(trail.get('margin-inline-end')).toBe(value.get('padding-right'));
+        // Physical, as the clear button's `right` and the value's `padding-right` are.
+        expect(trail.get('margin-right')).toBe(value.get('padding-right'));
+        expect(trail.has('margin-inline-end')).toBe(false);
+    });
+
+    it("fits the search field's clear button inside the box's 1px edges", () => {
+        const box = px(declared.get("[data-slot='search-field']")!.get('min-height'));
+        const clear = declared.get("[data-slot='search-field-clear']")!;
+        expect(px(clear.get('min-height'))).toBe(box - 2);
+        expect(px(clear.get('min-width'))).toBe(MIN);
     });
 
     it("sets the week's lane to a 32px bar and its 1px margins, its titles centred on it", () => {

@@ -22,23 +22,31 @@
    whose travel is computed from them, and a radio circle (28px). Not every reached part
    is 48 x 48: a chip's remove button (32), the checkbox (28), a bare switch (32 high),
    a segmented option and a nested navigation row (44 high), a date field's icon buttons, the
-   combobox's clear button, the time picker's clock and the search select's clear button (46
-   high) and the calendar view's events (32 high) stay under it, each in
-   `tests/control-size-targets.test.ts`'s `UNDER` with its figure. Beside a page
+   combobox's clear button, the time picker's clock, the search select's clear button and the
+   search field's clear button (46 high), the calendar view's events (32 high) and a calendar
+   day in the phone sheet (the sheet's seventh, 46.7 wide on a 375px screen) stay under it,
+   each in `tests/control-size-targets.test.ts`'s `UNDER` with its figure. Beside a page
    density, touch wins the size: density keeps only the spacing between things (the
    last block below, and ADR 0027).
 
    Every rule addresses a part by its `data-slot`, or by a structural step from a slot
    where the part has none: `> div` and `> div > input|button` for the date fields' box,
    `> [data-slot='date-picker'] > div` for the until picker's date box,
-   `> button` for the search select's two buttons, `> [role='group'] >` for a PinField's boxes
-   (from the field, and from `pin-field-repeat` for the second row),
+   `> button` for the search select's two buttons, with `> span:last-child > svg` for its chevron
+   and `> span:not([data-slot]):nth-last-child(2)` for its value, `> [role='group'] >` for a
+   PinField's boxes (from the field, and from `pin-field-repeat` for the second row),
    `> input` and `> button` inside the `input` slot (and `> input` beside a time picker's
    clock), `> label` and `> [data-slot='switch']`
    inside a SwitchField, `[role='option']` for the search select's rows, `> span:first-child`
-   for the dot of a calendar view's row. Two attributes beside a
-   slot tell parts of one family apart: `data-rail` on the navigation column that is a rail, and
-   `data-trigger` on the user menu's row and avatar triggers. Each such step is a
+   for the dot of a calendar view's row, `svg` and `> svg` for a glyph inside a slotted part, and
+   for the colour picker's custom row `div:has(> [data-slot='colour-picker-well'])` up from the
+   well, `+ span` for the divider after it and `~ input` for the hex field. Five attributes
+   beside a slot tell parts or layouts of one family apart: `data-rail` on the navigation column
+   that is a rail, `data-trigger` on the user menu's row and avatar triggers, `data-layout` on
+   the calendar panel (one month, two, or the phone sheet), `data-view` on the calendar view
+   (month or week) and `data-actions-cell` on a table's actions cell. The others a selector names
+   (`data-size`, `data-kind`, `data-state`, `data-variant`, `data-pin-box`) are a family's own
+   state or variant, each said at its rule. Each such step is a
    place a wrapper added to the family drops the size, which the reach suites catch. A part
    with neither is out of reach and is listed in `docs/residuals.md`; the families' own class
    strings are not edited for this axis. `tests/control-size-css.test.ts` pins the selector
@@ -124,7 +132,9 @@
     padding-right: 3.375rem;
 }
 /* A trailing hint or unavailable tag, when it is the last thing before the chevron, takes that
-   room after itself in place of its 24px, so the clear button covers none of it. */
+   room after itself in place of its 24px, so the clear button covers none of it. The margin is
+   physical (`margin-right`), as the clear button's `right` and the value's `padding-right` are,
+   so the three agree in either direction. */
 [data-brix-control-size='touch']
     [data-slot='search-select']:has(> [data-slot='search-select-clear'])
     > button[role='combobox']
@@ -132,7 +142,7 @@
         [data-slot='search-select-trigger-hint'],
         [data-slot='search-select-unavailable']
     ):nth-last-child(2) {
-    margin-inline-end: 3.375rem;
+    margin-right: 3.375rem;
 }
 /* The three date fields draw their box as the slot's one `<div>` child, with the input and two
    icon buttons inside; the buttons take a 48px width and stretch to the box's height, so they
@@ -217,9 +227,10 @@
     border-radius: 0.75rem;
     font-size: 1.125rem;
 }
-/* The search field's box, and its clear button 48 x 48 inside it. The box's `h-8` is a height,
-   which the 48px minimum outranks in layout, so the box is 48 with 46 inside its 1px edges, and
-   the clear button overhangs that inner height by 1px at the top and the bottom. */
+/* The search field's box, and its clear button inside it. The box's `h-8` is a height, which the
+   48px minimum outranks in layout, so the box is 48 with 46 inside its 1px edges; the clear
+   button is 48 wide and exactly that inner height (48 x 46, `UNDER`), so it fills the box's
+   inside top to foot and overhangs nothing. */
 [data-brix-control-size='touch'] [data-slot='search-field'] {
     min-height: 3rem;
     border-radius: 0.75rem;
@@ -227,7 +238,7 @@
 }
 [data-brix-control-size='touch'] [data-slot='search-field-clear'] {
     min-width: 3rem;
-    min-height: 3rem;
+    min-height: 2.875rem;
 }
 
 /* ---- Buttons: at least 48px, 18px type, 12px radius, whatever the `size` ------
