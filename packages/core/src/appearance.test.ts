@@ -229,6 +229,32 @@ describe('appearance', () => {
         });
     });
 
+    describe('readControlSize', () => {
+        afterEach(() => root().removeAttribute('data-brix-control-size'));
+
+        it('reads the root attribute, whoever wrote it', () => {
+            expect(m.readControlSize()).toBe('normal');
+            m.applyControlSize('touch', KEY);
+            expect(m.readControlSize()).toBe('touch');
+            m.applyControlSize('normal', KEY);
+            expect(m.readControlSize()).toBe('normal');
+            // Written into the application's own markup, with nothing stored.
+            root().setAttribute('data-brix-control-size', 'touch');
+            expect(m.readControlSize()).toBe('touch');
+        });
+
+        it('reads an unknown value, and a size on a subtree only, as normal', () => {
+            root().setAttribute('data-brix-control-size', 'large');
+            expect(m.readControlSize()).toBe('normal');
+            root().removeAttribute('data-brix-control-size');
+            const subtree = document.createElement('main');
+            subtree.setAttribute('data-brix-control-size', 'touch');
+            document.body.append(subtree);
+            expect(m.readControlSize()).toBe('normal');
+            subtree.remove();
+        });
+    });
+
     describe('applyControlSize', () => {
         it('marks the document root as data-brix-control-size and remembers the choice', () => {
             m.applyControlSize('touch', KEY);

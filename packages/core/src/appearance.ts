@@ -315,6 +315,19 @@ export function asControlSize(value: unknown): ControlSize {
 }
 
 /**
+ * The control size the document root carries now: 'touch' while `data-brix-control-size` says
+ * so, 'normal' otherwise, and 'normal' where there is no document (a server render). It reads
+ * the attribute, whoever wrote it: `applyControlSize`, the boot script, or the application's own
+ * markup. A size set on a subtree is not the root's and reads as 'normal' here. Call it when a
+ * layout decision is made (a panel opening), not while rendering: the attribute is not known to
+ * a server, so a render that read it would differ between server and client.
+ */
+export function readControlSize(): ControlSize {
+    if (typeof document === 'undefined') return 'normal';
+    return asControlSize(document.documentElement.dataset.brixControlSize);
+}
+
+/**
  * The density axes' rule (invariant 5): every touch rule is keyed on `touch`, so 'normal'
  * leaves no `data-brix-control-size` attribute behind rather than writing the value.
  */

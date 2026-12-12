@@ -318,7 +318,12 @@ describe('package exports', () => {
     it('offers the control size axis from the barrel and the appearance entry', async () => {
         const barrel = await import('./index');
         const entry = await import('./appearance');
-        for (const name of ['asControlSize', 'applyControlSize', 'initControlSize'] as const) {
+        for (const name of [
+            'asControlSize',
+            'readControlSize',
+            'applyControlSize',
+            'initControlSize',
+        ] as const) {
             expect(typeof barrel[name], name).toBe('function');
             expect(entry[name], name).toBe(barrel[name]);
         }

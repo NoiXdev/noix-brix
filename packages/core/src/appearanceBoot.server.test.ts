@@ -19,6 +19,10 @@ describe('appearance on the server', () => {
         expect(() => storage.write('k.mode', 'dark')).not.toThrow();
     });
 
+    it('reads the control size as normal without a document', () => {
+        expect(appearance.readControlSize()).toBe('normal');
+    });
+
     it('takes a storage and gives it back', () => {
         expect(() => appearance.setAppearanceStorage(appearance.cookieStorage())).not.toThrow();
         expect(() => appearance.setAppearanceStorage(null)).not.toThrow();
