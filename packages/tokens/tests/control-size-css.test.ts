@@ -476,6 +476,24 @@ describe('control size CSS beside a page density', () => {
         expect(naming(['search-select-clear'])).toEqual([]);
     });
 
+    it('needs no twin for the legend, Reset, the mix well and the presets, on which density sets nothing', () => {
+        expect(
+            naming([
+                'line-chart',
+                'line-chart-series',
+                'filter-bar',
+                'filter-bar-reset',
+                'filter-bar-status',
+                'filter-bar-summary',
+                'filter-bar-active',
+                'colour-picker',
+                'colour-picker-well',
+                'popover-panel',
+                'date-range-picker-preset',
+            ]),
+        ).toEqual([]);
+    });
+
     it('lets no density height shrink a target, because every target is a minimum', () => {
         // A `height` under a `min-height` loses in layout whatever the cascade, so density can
         // shrink a touch target only through a `min-height` of its own, which it never sets.

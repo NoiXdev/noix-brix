@@ -560,7 +560,7 @@ const FIELD_FOCUS_OVER_HALO =
                             class="border-muted-foreground bg-background mx-0.5 mt-1 flex items-center gap-2 rounded-[calc(var(--radius)-6px)] border px-2 py-1.5"
                         >
                             <template v-if="props.mixable">
-                                <span :class="WELL">
+                                <span data-slot="colour-picker-well" :class="WELL">
                                     <input
                                         type="color"
                                         :value="wellValue"

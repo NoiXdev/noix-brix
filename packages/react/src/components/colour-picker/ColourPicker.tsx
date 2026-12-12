@@ -580,7 +580,10 @@ export function ColourPicker(props: ColourPickerProps) {
                                     >
                                         {mixable ? (
                                             <>
-                                                <span className={WELL}>
+                                                <span
+                                                    data-slot="colour-picker-well"
+                                                    className={WELL}
+                                                >
                                                     <input
                                                         ref={well}
                                                         type="color"

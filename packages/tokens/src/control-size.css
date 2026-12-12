@@ -488,7 +488,10 @@
     padding-left: 1rem;
     padding-right: 3rem;
 }
-[data-brix-control-size='touch'] [data-slot='time-picker-option'] {
+/* The range picker's presets (`date-range-picker-preset`) take the option's look, as stage 4's
+   page draws them: rows in the popover, chips above the month in the phone sheet. */
+[data-brix-control-size='touch'] [data-slot='time-picker-option'],
+[data-brix-control-size='touch'] [data-slot='date-range-picker-preset'] {
     min-height: 3rem;
     font-size: 1.125rem;
 }
@@ -654,6 +657,58 @@
 }
 [data-brix-control-size='touch'] [data-slot='data-table-sort'] {
     min-height: 3rem;
+}
+
+/* ---- The legend, Reset and the mix well ------------------------------------------
+   Stage 4's approved page. A line chart's legend button (`line-chart-series`) is at least 48px
+   high with 18px type, 12px of inline padding, a 10px gap and a 12px radius; its line glyph is
+   18 x 12. The filter bar's Reset (`filter-bar-reset`, a text link) is a 48px-high box with 18px
+   type and 4px of inline padding, and the count beside it takes 15px. The colour picker's mix
+   well (`colour-picker-well`) is 48 x 48, the system picker inside it filling it with its 8px
+   overhang; its custom row is 56px with 3px of padding at the well's side and 12px at the other,
+   a 12px radius and gap, a 24px divider and 18px type in the hex field. The row is reached
+   through the well, so a row with no well (no `mixable`) keeps its size; the panel is portalled
+   and reached from the document root. Density sets nothing on these parts. */
+[data-brix-control-size='touch'] [data-slot='line-chart-series'] {
+    min-height: 3rem;
+    gap: 0.625rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='line-chart-series'] > svg {
+    width: 1.125rem;
+    height: 0.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='filter-bar-reset'] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    padding-inline: 0.25rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='filter-bar-status'] {
+    font-size: 0.9375rem;
+}
+[data-brix-control-size='touch'] [data-slot='colour-picker-well'] {
+    min-width: 3rem;
+    min-height: 3rem;
+}
+[data-brix-control-size='touch'] [data-slot='colour-picker-well'] > input {
+    width: 4rem;
+    height: 4rem;
+}
+[data-brix-control-size='touch'] div:has(> [data-slot='colour-picker-well']) {
+    min-height: 3.5rem;
+    gap: 0.75rem;
+    padding: 0.1875rem 0.75rem 0.1875rem 0.1875rem;
+    border-radius: 0.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='colour-picker-well'] + span {
+    height: 1.5rem;
+}
+[data-brix-control-size='touch'] [data-slot='colour-picker-well'] ~ input {
+    font-size: 1.125rem;
 }
 
 /* ---- Beside a page density: touch wins the size ------------------------------

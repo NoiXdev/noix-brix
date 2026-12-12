@@ -162,6 +162,12 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     // The selector is the trigger AND the clear button beside it; the trigger is the target, and
     // the clear button's own rule (`UNDER`) takes the height back to the trigger's inside.
     "[data-slot='search-select'] > button": {},
+    // The line chart's legend buttons, the filter bar's Reset, the colour picker's mix well and the
+    // range picker's presets (the time picker option's look), as stage 4's page draws them.
+    "[data-slot='line-chart-series']": {},
+    "[data-slot='filter-bar-reset']": {},
+    "[data-slot='colour-picker-well']": { width: true },
+    "[data-slot='date-range-picker-preset']": {},
 };
 
 /**
@@ -254,6 +260,8 @@ const UNREACHED: Record<string, { slot: string; figure: string }> = {};
 
 /** Parts drawn inside a target, which take a size but are not themselves pressed apart from it. */
 const INSIDE = new Set([
+    // The system picker fills the mix well, past its edges as it does at the normal size.
+    "[data-slot='colour-picker-well'] > input",
     "[data-slot='switch-field'] > [data-slot='switch']",
     "[data-slot='switch-thumb']",
     "[data-slot='switch-thumb'][data-state='checked']",
@@ -331,6 +339,13 @@ const NOT_A_TARGET = new Set([
     "[data-slot='search-select'] > [data-slot='search-select-clear'] > svg",
     "[data-slot='search-select']:has(> [data-slot='search-select-clear']) > button[role='combobox'] > span:not([data-slot]):nth-last-child(2)",
     `${FIELD} [data-slot='search-select'][data-slot] > [data-slot='search-select-clear']`,
+    // A legend button's line, the count beside Reset, and the custom row around the mix well: its
+    // 56px row, its divider and the hex field's type.
+    "[data-slot='line-chart-series'] > svg",
+    "[data-slot='filter-bar-status']",
+    "div:has(> [data-slot='colour-picker-well'])",
+    "[data-slot='colour-picker-well'] + span",
+    "[data-slot='colour-picker-well'] ~ input",
 ]);
 
 describe('touch hit targets', () => {
@@ -530,6 +545,22 @@ describe('touch hit targets', () => {
         )!;
         // The value clears the clear button and the gap before the chevron: 48 + 6.
         expect(px(value.get('padding-right'))).toBe(px(clear.get('min-width')) + 6);
+    });
+
+    it("draws the custom row 56px around the 48px well, 4px clear of the row's edges", () => {
+        const row = declared.get("div:has(> [data-slot='colour-picker-well'])")!;
+        const well = px(declared.get("[data-slot='colour-picker-well']")!.get('min-height'));
+        expect(px(row.get('min-height'))).toBe(56);
+        // 3px of padding and the row's 1px edge above and below the well.
+        expect(px(row.get('min-height'))).toBe(well + 2 * 3 + 2 * 1);
+        expect(row.get('padding')).toBe('0.1875rem 0.75rem 0.1875rem 0.1875rem');
+        // The system picker keeps its 8px overhang past the well on every side.
+        const input = declared.get("[data-slot='colour-picker-well'] > input")!;
+        expect(px(input.get('width'))).toBe(well + 2 * 8);
+        // The preset rows take the time picker option's look.
+        const preset = declared.get("[data-slot='date-range-picker-preset']")!;
+        const option = declared.get("[data-slot='time-picker-option']")!;
+        expect([...preset]).toEqual([...option]);
     });
 
     it("starts the time picker's text 16px in and clears its 48px clock", () => {

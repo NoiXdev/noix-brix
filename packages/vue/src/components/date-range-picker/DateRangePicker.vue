@@ -310,6 +310,7 @@ const activePreset = computed<RangePresetKey | null>(() => {
                     v-for="key in RANGE_PRESETS"
                     :key="key"
                     type="button"
+                    data-slot="date-range-picker-preset"
                     :data-testid="`date-range-preset-${key}`"
                     :aria-pressed="activePreset === key ? 'true' : 'false'"
                     :class="

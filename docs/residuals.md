@@ -3943,9 +3943,18 @@ slot in a family another stream was editing at the time, so it waits for that st
   (`search-field-clear`) 48 x 48, and the folded bar's Filter button (`filter-bar-fold`) 48px high
   with 18px type, the button's padding and radius. What is left: the box's `h-8` is a height, so
   the 48px minimum makes it 48 with 46 inside its 1px edges, and the 48px clear button overhangs
-  that by 1px at the top and the bottom (computed, not seen in a browser); Reset
-  (`filter-bar-reset`, a text link) keeps its normal size under `touch`, for the follow-up that
-  names it. The pills' remove buttons are the `Chip`'s, already reached.
+  that by 1px at the top and the bottom (computed, not seen in a browser). Reset
+  (`filter-bar-reset`, a text link) is reached since stage 4, as its approved page draws it: a
+  48px-high box with 18px type and 4px of inline padding, the count beside it (`filter-bar-status`)
+  at 15px. The pills' remove buttons are the `Chip`'s, already reached.
+- **`line-chart`**'s legend buttons (`line-chart-series`): reached since stage 4, at least 48px
+  high with 18px type, 12px of inline padding, a 10px gap and a 12px radius, the line glyph 18 x
+  12, as its approved page draws them. The chart's own canvas, its tooltip and the readout are
+  not controls the axis reaches.
+- **`date-range-picker`**'s presets (`date-range-picker-preset`): reached since stage 4, with the
+  time picker option's look, 48px high with 18px type, in the popover's column and as the chips
+  above the month in the phone sheet, which the page does not draw (computed, not seen in a
+  browser).
 - **`calendar-view`**: the events reached since stage 4, as its approved page draws them, and kept
   **under 48 on purpose**. A month's event row and all-day bar, a "+n more" button and the rows of
   its panel (portalled, so from the document root) are **32px** with 15px type; a month's day cell
@@ -3980,10 +3989,17 @@ slot in a family another stream was editing at the time, so it waits for that st
   rows take the touch size too. What keeps its normal size under `touch`: the colour dot (10px) and
   the mark glyph (16px, `search-select-mark`), which centre on a 20px line and sit about 3px high in
   an 18px-type row; the trigger's hint (`search-select-trigger-hint`, 11px) and the unavailable tag
-  (`search-select-unavailable`); the colour picker's well (20px, a `type="color"` input with no
-  slot of its own, **under 24px** as a target); and the date-time picker's zone
+  (`search-select-unavailable`); and the date-time picker's zone
   (`date-time-zone`, 12.5px type in a 48px box). Recorded, not built. **Owner:** the touch
   follow-up, before the axis is called complete.
+- **`colour-picker`**'s mix well (`colour-picker-well`, with `mixable`): reached since stage 4, as
+  its approved page draws it: 48 x 48, the system picker filling it with its 8px overhang, in a
+  56px custom row with 3px of padding at the well's side and 12px at the other, a 12px radius and
+  gap, a 24px divider and 18px type in the hex field. The panel is portalled and reached from the
+  document root. What is left: the row without a well (no `mixable`) keeps its size; the panel
+  keeps its width, where the page's stand-in panel grows from 320 to 360px and its "Custom" title
+  from 12 to 15px, which the picker draws as a disclosure button with no slot; and the swatches
+  and "No colour" keep their size, which the page does not draw. Computed, not seen in a browser.
 - **The select's and the menu's panels** are reached through their rows' own slots, so only
   while the attribute is on an ancestor of the portal target (the document root); set on a
   subtree, a portalled panel keeps its normal rows. That is the axis's shape, not a slot gap.

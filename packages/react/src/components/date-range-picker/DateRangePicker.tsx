@@ -345,6 +345,7 @@ export function DateRangePicker({
                         <button
                             key={key}
                             type="button"
+                            data-slot="date-range-picker-preset"
                             data-testid={`date-range-preset-${key}`}
                             aria-pressed={activePreset === key ? 'true' : 'false'}
                             className={cn(

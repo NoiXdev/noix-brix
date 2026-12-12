@@ -4,7 +4,20 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h, nextTick, type Component, type VNodeChild } from 'vue';
 import { normalise, splitTopLevel } from '../../tokens/src/css';
+
+// The chart library draws on a canvas jsdom has no context for; the legend is the component's own.
+vi.mock('vue-chartjs', async () => {
+    const { h: draw } = await import('vue');
+    return {
+        Line: {
+            name: 'LineStub',
+            props: ['data', 'options', 'plugins'],
+            render: () => draw('canvas'),
+        },
+    };
+});
 import { CalendarView } from './components/calendar-view';
+import { LineChart } from './components/chart';
 import { DatePicker, UntilDatePicker } from './components/date-picker';
 import { DateRangePicker } from './components/date-range-picker';
 import { DateTimePicker } from './components/date-time-picker';
@@ -564,6 +577,105 @@ function expectSearchClear(clear: Element, trigger: Element, inField: boolean): 
     expect(declared(one(trigger, ':scope > span:last-child > svg'))).toEqual(
         new Set(['width', 'height']),
     );
+}
+
+const HOUR = 3_600_000;
+const START = Date.parse('2026-12-09T13:00:00Z');
+const workshopChart = () =>
+    h(LineChart, {
+        label: 'Bikes in the workshop',
+        timestamps: [START, START + HOUR, START + 2 * HOUR],
+        series: [
+            { id: 'bench', label: 'On the bench', values: [6, 7, 8] },
+            { id: 'parts', label: 'Waiting for parts', values: [5, 4, 4] },
+        ],
+        locale: 'en-GB',
+        timeZone: 'UTC',
+    });
+/** The roles the chart reads off the document as it paints, there only while `run` runs. */
+async function withChartRoles(run: () => void | Promise<void>): Promise<void> {
+    const roles = {
+        '--card': '#ffffff',
+        '--border': '#dddddd',
+        '--muted-foreground': '#666666',
+        '--series-1': '#010101',
+        '--series-2': '#020202',
+    };
+    const style = document.documentElement.style;
+    for (const [name, value] of Object.entries(roles)) style.setProperty(name, value);
+    try {
+        await run();
+    } finally {
+        for (const name of Object.keys(roles)) style.removeProperty(name);
+    }
+}
+const filterBar = () =>
+    h(
+        FilterBar,
+        { label: 'Filter jobs', activeCount: 1 },
+        {
+            search: () => 'Search',
+            active: () => h('span', 'Brakes'),
+            count: () => '12 jobs',
+        },
+    );
+const colourPicker = () =>
+    h(ColourPicker, { modelValue: '#0f766e', label: 'Frame colour', mixable: true });
+
+/** The legend's buttons and their lines, Reset and the count beside it. */
+function expectLegendAndReset(root: ParentNode): void {
+    const legend = root.querySelectorAll('[data-slot="line-chart-series"]');
+    expect(legend).toHaveLength(2);
+    for (const button of legend) {
+        expect(declared(button)).toEqual(
+            new Set(['min-height', 'gap', 'padding-inline', 'border-radius', 'font-size']),
+        );
+        expect(declared(one(button, ':scope > svg'))).toEqual(new Set(['width', 'height']));
+    }
+    expect(declared(one(root, '[data-slot="filter-bar-reset"]'))).toEqual(
+        new Set(['display', 'align-items', 'min-height', 'padding-inline', 'font-size']),
+    );
+    expect(declared(one(root, '[data-slot="filter-bar-status"]'))).toEqual(new Set(['font-size']));
+}
+
+/** Opens a mixable colour picker's panel and its custom row, outside the picker. */
+async function openCustomRow(within: Element): Promise<HTMLElement> {
+    one(within, '[data-slot="input"] > button').click();
+    await flushPromises();
+    const panel = one(document.body, '[data-slot="popover-panel"]');
+    expect(within.contains(panel)).toBe(false);
+    const disclosure = one(panel, 'button[aria-controls]');
+    if (disclosure.getAttribute('aria-expanded') !== 'true') {
+        disclosure.click();
+        await flushPromises();
+    }
+    return panel;
+}
+
+/** The mix well 48 x 48, its system picker, its 56px row, the divider and the hex field. */
+function expectWell(panel: Element): void {
+    const well = one(panel, '[data-slot="colour-picker-well"]');
+    expect(declared(well)).toEqual(new Set(['min-width', 'min-height']));
+    expect(declared(one(well, ':scope > input[type="color"]'))).toEqual(
+        new Set(['width', 'height']),
+    );
+    expect(declared(well.parentElement!)).toEqual(
+        new Set(['min-height', 'gap', 'padding', 'border-radius']),
+    );
+    expect(declared(well.nextElementSibling!)).toEqual(new Set(['height']));
+    expect(declared(one(well.parentElement!, ':scope > input[type="text"]'))).toEqual(
+        new Set(['font-size']),
+    );
+    // The disclosure above the row keeps its size: the page draws it as it is.
+    expect(declared(one(panel, 'button[aria-controls]')).size).toBe(0);
+}
+
+/** The range picker's presets, at the time picker option's 48px and 18px. */
+function expectPresets(within: ParentNode): void {
+    const presets = within.querySelectorAll('[data-slot="date-range-picker-preset"]');
+    expect(presets.length).toBeGreaterThanOrEqual(3);
+    for (const preset of presets)
+        expect(declared(preset)).toEqual(new Set(['min-height', 'font-size']));
 }
 
 describe('the touch size reaches', () => {
@@ -1436,6 +1548,84 @@ describe('the touch size reaches', () => {
                     ).toBe(true);
                     expectSearchClear(clear, one(page.element, '[role="combobox"]'), true);
                 },
+            );
+        });
+    }
+
+    it("a line chart's legend, and a filter bar's Reset and its count", async () => {
+        await withChartRoles(() =>
+            expectLegendAndReset(touch(() => [workshopChart(), filterBar()])),
+        );
+    });
+
+    it("a colour picker's mix well and its custom row, portalled, through a touch root", async () => {
+        await onRoot(TOUCH, async () => {
+            const wrapper = mount(colourPicker, { attachTo: document.body });
+            mounted.push(wrapper);
+            expectWell(await openCustomRow(wrapper.element));
+        });
+    });
+
+    it("a range picker's presets, portalled, through a touch root", async () => {
+        await onRoot(TOUCH, async () => {
+            await openCalendar(DateRangePicker, {
+                from: '2026-12-10',
+                to: '2026-12-14',
+                'aria-label': 'Booking',
+            });
+            expectPresets(document.body);
+        });
+    });
+
+    for (const density of ['compact', 'dense']) {
+        it(`the legend, Reset, the mix well and the presets beside both densities at ${density}`, async () => {
+            await withChartRoles(() =>
+                onRoot(
+                    {
+                        ...TOUCH,
+                        'data-brix-table-density': density,
+                        'data-brix-page-density': density,
+                    },
+                    async () => {
+                        const field = (child: VNodeChild) =>
+                            h('div', { 'data-slot': 'form-section' }, [
+                                h('div', { 'data-slot': 'form-field' }, [child]),
+                            ]);
+                        const page = mount(
+                            {
+                                render: () =>
+                                    h('div', { 'data-brix-page-shape': '' }, [
+                                        workshopChart(),
+                                        filterBar(),
+                                        // The picker draws its own form field, given a label.
+                                        h(
+                                            'div',
+                                            {
+                                                'data-slot': 'form-section',
+                                                'data-testid': 'colour',
+                                            },
+                                            [colourPicker()],
+                                        ),
+                                        field(
+                                            h(DateRangePicker, {
+                                                from: '2026-12-10',
+                                                to: '2026-12-14',
+                                                'aria-label': 'Booking',
+                                            }),
+                                        ),
+                                    ]),
+                            } as Component,
+                            { attachTo: document.body },
+                        );
+                        mounted.push(page);
+                        expectLegendAndReset(page.element);
+                        const picker = one(page.element, '[data-testid="colour"]');
+                        expectWell(await openCustomRow(picker));
+                        one(page.element, '[data-testid="date-field-open"]').click();
+                        await flushPromises();
+                        expectPresets(document.body);
+                    },
+                ),
             );
         });
     }
