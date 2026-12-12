@@ -1163,7 +1163,7 @@ describe('TimePicker typed forms on Enter and blur', () => {
             await open();
             expect(panel()!.querySelectorAll('button:not([role="option"])')).toHaveLength(0);
             expect(panel()!.innerHTML.slice(-600)).toMatchInlineSnapshot(
-                `"olors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">30</button><button type="button" role="option" data-value="45" aria-selected="false" tabindex="-1" class="text-foreground hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:hover:bg-primary block w-full rounded-[calc(var(--radius)-6px)] px-2 py-[5px] text-left text-sm tabular-nums transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">45</button></div></div></div>"`,
+                `"e:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">30</button><button type="button" data-slot="time-picker-option" role="option" data-value="45" aria-selected="false" tabindex="-1" class="text-foreground hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:hover:bg-primary block w-full rounded-[calc(var(--radius)-6px)] px-2 py-[5px] text-left text-sm tabular-nums transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">45</button></div></div></div>"`,
             );
         });
 

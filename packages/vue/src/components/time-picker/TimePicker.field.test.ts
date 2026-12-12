@@ -90,7 +90,7 @@ describe('TimePicker inside a form field', () => {
                                   outset ring would land on those same 4px. The inset ring says which of
                                   the two has it, inside the box.
                               -->
-          <button id="reka-popover-trigger-id2" type="button" aria-haspopup="dialog" aria-expanded="false" data-state="closed" aria-label="Choose a time" class="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none">
+          <button id="reka-popover-trigger-id2" type="button" aria-haspopup="dialog" aria-expanded="false" data-state="closed" data-slot="time-picker-trigger" aria-label="Choose a time" class="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4">
           <circle cx="12" cy="12" r="9">
           </circle>
@@ -131,7 +131,7 @@ describe('TimePicker inside a form field', () => {
                                   outset ring would land on those same 4px. The inset ring says which of
                                   the two has it, inside the box.
                               -->
-          <button id="reka-popover-trigger-id3" type="button" aria-haspopup="dialog" aria-expanded="false" data-state="closed" aria-label="Choose a time, Pick-up time" class="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none">
+          <button id="reka-popover-trigger-id3" type="button" aria-haspopup="dialog" aria-expanded="false" data-state="closed" data-slot="time-picker-trigger" aria-label="Choose a time, Pick-up time" class="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4">
           <circle cx="12" cy="12" r="9">
           </circle>
@@ -160,7 +160,7 @@ describe('TimePicker inside a form field', () => {
                                   outset ring would land on those same 4px. The inset ring says which of
                                   the two has it, inside the box.
                               -->
-          <button disabled="" id="reka-popover-trigger-id2" type="button" aria-haspopup="dialog" aria-expanded="false" data-state="closed" aria-label="Choose a time, Pick-up time" class="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none">
+          <button disabled="" id="reka-popover-trigger-id2" type="button" aria-haspopup="dialog" aria-expanded="false" data-state="closed" data-slot="time-picker-trigger" aria-label="Choose a time, Pick-up time" class="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4">
           <circle cx="12" cy="12" r="9">
           </circle>

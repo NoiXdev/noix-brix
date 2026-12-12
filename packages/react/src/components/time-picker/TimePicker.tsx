@@ -625,6 +625,7 @@ export function TimePicker(props: TimePickerProps) {
                              */
                             <button
                                 type="button"
+                                data-slot="time-picker-trigger"
                                 aria-label={triggerName}
                                 disabled={disabled}
                                 className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none"
@@ -652,6 +653,7 @@ export function TimePicker(props: TimePickerProps) {
                                                 <button
                                                     key={hour}
                                                     type="button"
+                                                    data-slot="time-picker-option"
                                                     role="option"
                                                     data-value={hour}
                                                     aria-selected={chosenHour === hour}
@@ -689,6 +691,7 @@ export function TimePicker(props: TimePickerProps) {
                                                 <button
                                                     key={minute}
                                                     type="button"
+                                                    data-slot="time-picker-option"
                                                     role="option"
                                                     data-value={minute}
                                                     aria-selected={chosenMinute === minute}
