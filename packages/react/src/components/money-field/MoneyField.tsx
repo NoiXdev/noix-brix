@@ -9,6 +9,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ComponentPropsWithRef, FocusEvent, KeyboardEvent } from 'react';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { FIELD_ADORNMENT, FIELD_BOX, FIELD_BOX_INPUT } from './fieldBoxClasses';
@@ -29,7 +30,7 @@ export type MoneyFieldProps = Omit<
     currency: string;
     /** How many minor digits the value carries: what your backend stores. Else ISO 4217's. */
     fractionDigits?: number;
-    /** A BCP 47 tag, such as `de-DE`; else the document's `lang`. */
+    /** A BCP 47 tag, such as `de-DE`; else the provided language, else the document's `lang`. */
     locale?: string;
     /** Takes a negative amount (a credit); refused otherwise. */
     allowNegative?: boolean;
@@ -77,8 +78,8 @@ const posted = (value: number | null | undefined) => (holdable(value) ? String(v
  * string (`2990`) or the empty string, never the text; the visible input carries no `name`, and
  * a `form` attribute goes on both, so a field outside its form posts into it.
  *
- * The locale is `locale`, else the document's `lang` when the field mounts, resolved as the date fields
- * resolve theirs (`de` when neither names one). A text input with `inputMode="decimal"`, not
+ * The locale is `locale`, else the provided language, else the document's `lang` when the field
+ * mounts, resolved as the date fields resolve theirs (`de` when none names one). A text input with `inputMode="decimal"`, not
  * `type="number"` and no `spinbutton`. `className` and `style` land on the root; every other prop
  * (`id`, `aria-*`, `disabled`, handlers) on the input, so `{...field.attrs}` from a `FormField`
  * reaches it. A consumer's `onChange`, `onBlur` and `onKeyDown` run before the field's
@@ -106,6 +107,7 @@ export function MoneyField({
     ...rest
 }: MoneyFieldProps) {
     const labels = useUiLabels();
+    const provided = useUiLanguage();
     const nameId = useId();
     // The document's language when the field mounts, as the Vue field and the date fields read
     // it; nothing on a server.
@@ -113,7 +115,7 @@ export function MoneyField({
         typeof document !== 'undefined' ? document.documentElement.lang : '',
     );
     const format = {
-        locale: resolveDateLocale(locale || documentLang),
+        locale: resolveDateLocale(locale || provided || documentLang),
         currency,
         fractionDigits,
     };

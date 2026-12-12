@@ -6,6 +6,7 @@ import {
     SPARKLINE_VIEWBOX,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 
 type SparklineProps = Omit<
@@ -26,9 +27,13 @@ type SparklineProps = Omit<
     decorative?: boolean;
 };
 
-/** The number format of the page's language, at most two decimals; German when none is set. */
-function formatter(): Intl.NumberFormat {
-    const lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'de';
+/**
+ * The number format of the provided language, else the page's, at most two decimals; German when
+ * neither is set.
+ */
+function formatter(provided: string | undefined): Intl.NumberFormat {
+    const lang =
+        provided || (typeof document !== 'undefined' && document.documentElement.lang) || 'de';
     try {
         return new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
     } catch {
@@ -56,8 +61,8 @@ const SIZE = 'block h-7 w-full overflow-visible text-(color:--brix-spark-ink)';
  * NAME. Unless `decorative`, the svg is a `role="img"` named by `label`, then a summary, joined
  * with ", ". The summary is `summary` when given (an empty one with no `label` gives way to the
  * computed one, so the img is never unnamed), otherwise computed from the values in the
- * `<html lang>` locale (German when it is empty or a tag `Intl` refuses, the package's one rule
- * for a number or a time format): "1 to 5", "3 throughout" or "no data". Inside a tile whose
+ * provided language, else the `<html lang>` locale (German when it is empty or a tag `Intl`
+ * refuses, the package's one rule for a number or a time format): "1 to 5", "3 throughout" or "no data". Inside a tile whose
  * value already says it, pass `decorative`: the svg is then `aria-hidden` with no role and no
  * name. There is no hover readout; a chart is the place for that.
  *
@@ -76,6 +81,7 @@ export function Sparkline({
     ...rest
 }: SparklineProps) {
     const labels = useUiLabels();
+    const provided = useUiLanguage();
     const ink = /^--[\w-]+$/.test(color) ? color : '--series-1';
     const geometry = sparklineGeometry(values, domain);
 
@@ -83,7 +89,7 @@ export function Sparkline({
     let computed: string;
     if (range === null || range.count < 2) computed = labels.sparklineEmpty;
     else {
-        const format = formatter();
+        const format = formatter(provided);
         computed =
             range.min === range.max
                 ? formatLabel(labels.sparklineFlatText, { value: format.format(range.min) })

@@ -223,7 +223,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The language the zones' generic names are in; the document's `lang` without it.",
+            "description": "The language the zones' generic names are in; without it the provided one, else the document's `lang`.",
             "kind": "prop",
             "source": "brix"
           },

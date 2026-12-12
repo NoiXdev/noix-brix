@@ -45,16 +45,18 @@ export interface ResolvedDateSettings {
 
 /**
  * Resolves a field's language, format and week start: its own prop, then the defaults, then the
- * built-in value. Without a language of its own the field reads `<html lang>`, as the panel does
- * when it mounts, and hands the panel none, so the panel keeps reading the document itself.
+ * built-in value. Without a language of its own the field reads `provided`, the language a
+ * `UiLanguageProvider` gives, else `<html lang>`, as the panel does when it mounts, and hands the
+ * panel none, so the panel keeps reading the provider and the document itself.
  */
 export function resolveDateSettings(
     own: { locale?: string; format?: 'locale' | DateFormatPattern; weekStart?: WeekStart },
     defaults: Readonly<DateDefaultSettings>,
+    provided?: string,
 ): ResolvedDateSettings {
     const given = own.locale ?? defaults.locale;
     const documentLang = typeof document !== 'undefined' ? document.documentElement.lang : '';
-    const locale = resolveDateLocale(given ?? documentLang);
+    const locale = resolveDateLocale(given ?? (provided || documentLang));
 
     return {
         locale,

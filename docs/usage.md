@@ -89,6 +89,13 @@ Requires React 19.
 - `UiLabelsProvider` takes `labels`, a partial `UiLabels`, and overrides the English defaults
   for everything below it. A nested provider drops what an outer one set.
 - `useUiLabels` returns the labels in force.
+- `UiLanguageProvider` takes `language`, a BCP 47 tag, and is the language of every family below
+  it that writes dates, times, numbers, money or time zones (the families the Vue package's
+  `createUiLanguage` reaches) when the family is given no `locale` of its own. A nested provider
+  wins over an outer one. Without one a family reads `<html lang>` where it read it before, and
+  the segmented bar, the filter check menu and the text limit counter keep the runtime's own
+  language. It is the React package's own: a Vue `createUiLanguage` does not reach a React tree.
+- `useUiLanguage` returns the provided language, or `undefined` where none is provided.
 - `useToasts` returns the live toasts from the core store. Raise one with `toast` from
   `@noix-dev/brix-core`.
 - `cn` joins class lists and lets the last utility of a kind win.
@@ -176,7 +183,8 @@ are optional peer dependencies of `@noix-dev/brix-react`. If you render a date f
 yourself. Nothing in the root barrel imports the paths or the libraries, so an application that
 never imports them installs and builds without them. The date fields take the same props as the Vue
 ones (`locale`, `format`, `weekStart`, and on the date and time field its zone, model and bounds)
-and keep the same defaults: month and weekday names follow `locale`, else `<html lang>`, German
+and keep the same defaults: month and weekday names follow `locale`, else the language a
+`UiLanguageProvider` gives, else `<html lang>`, German
 when that is empty or refused (`en_US`), the typed format is `DD.MM.YYYY` (`DD.MM.YYYY HH:MM`
 with a time), the week starts on Monday, the time list is 24-hour, and the range field reads its
 own labels' words back.

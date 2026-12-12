@@ -11,6 +11,7 @@ import {
 } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { Button } from '../button';
@@ -53,8 +54,8 @@ export type TimelineProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
         /** IANA zone the days are taken and the times worded in. Default: the runtime's. */
         timeZone?: string;
         /**
-         * BCP 47 tag for the headings and the times. Default: the document's `lang`, else the
-         * runtime's.
+         * BCP 47 tag for the headings and the times. Default: the provided language, else the
+         * document's `lang`, else the runtime's.
          */
         locale?: string;
         /** The moment "today" and the times are measured from. Default: the shared clock. */
@@ -116,8 +117,9 @@ const FOCUSABLE =
  * `label`.
  *
  * LOCALE. The headings, the times and the words follow one rule: the `locale` prop, else the
- * document's `lang`, else the runtime's. The words ("Today", "Load older activity") are the label
- * contract's, which the application gives in its own language.
+ * language a `UiLanguageProvider` gives, else the document's `lang`, else the runtime's. The
+ * words ("Today", "Load older activity") are the label contract's, which the application gives
+ * in its own language.
  *
  * RE-RENDERING. An entry is drawn again only when its own props change (its item, the density,
  * `timeZone`, `locale`, `now`, whether it is under a heading, whether it is open, and `icon`,
@@ -176,6 +178,7 @@ export function Timeline({
     ...rest
 }: TimelineProps) {
     const labels = useUiLabels();
+    const provided = useUiLanguage();
     const uid = useId();
     const rootRef = useRef<HTMLDivElement | null>(null);
     const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -325,7 +328,7 @@ export function Timeline({
                           : timelineDayHeading(day.day, {
                                 now: nowMs,
                                 timeZone,
-                                locale,
+                                locale: locale || provided || undefined,
                                 labels: {
                                     today: labels.timelineToday,
                                     yesterday: labels.timelineYesterday,

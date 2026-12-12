@@ -133,6 +133,7 @@ An application that never imports the paths installs and builds without the libr
 
 - `cn`: joins class lists and lets the last utility of a kind win.
 - `UiLabelsProvider` and `useUiLabels`: the label contract for a subtree.
+- `UiLanguageProvider` and `useUiLanguage`: the language for a subtree, see "The language" below.
 - `useToasts`: the live toasts from the core store.
 - `LinkDoorProvider`, with the types `LinkDoor`, `LinkAddressProp` and `LinkTarget`: the link door,
   see "Links through your router" below.
@@ -929,6 +930,22 @@ matches nothing draws nothing. An element held in state is `null` until its ref 
 means in place, so pass `frame ?? undefined`. Inside a target the overlays stack by their layers;
 in place, an ancestor with `overflow: hidden` clips them, and their events reach the handlers
 above them.
+
+## The language
+
+The families that write dates, times, numbers, money or time zones take a `locale` prop. Say the
+language once for a tree instead:
+
+```tsx
+import { UiLanguageProvider } from '@noix-dev/brix-react';
+
+<UiLanguageProvider language="en-GB">{app}</UiLanguageProvider>;
+```
+
+A family's own `locale` wins. A provider further down sets one for a subtree and wins over an
+outer one. Without a provider a family reads `<html lang>` where it read it before, and the
+segmented bar, the filter check menu and the text limit counter keep the runtime's own language.
+It is not the Vue package's provider: a Vue `createUiLanguage` does not reach a React tree.
 
 ## Showing `UpdateNotice`
 

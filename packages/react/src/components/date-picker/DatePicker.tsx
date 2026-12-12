@@ -12,6 +12,7 @@ import {
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { useControllableState } from '../../lib/useControllableState';
 import { CalendarPanel, resolveWeekStart, type CalendarPanelHandle } from './CalendarPanel';
 import { DateField, type DateFieldHandle } from './DateField';
@@ -41,8 +42,9 @@ export type DatePickerProps = Omit<
     /** Greys the field out; it cannot be typed into and the calendar does not open. */
     disabled?: boolean;
     /**
-     * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; the
-     * document's `<html lang>` when not given, German when that is empty or refused.
+     * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; when not
+     * given, the provided language (`UiLanguageProvider`), else the document's `<html lang>`,
+     * German when that is empty or refused.
      */
     locale?: string;
     /**
@@ -85,7 +87,8 @@ function localToday(): string {
  * `react-stately` and `@internationalized/date`; this is why the component is published on its
  * own subpath, `@noix-dev/brix-react/date-picker`, and not through the root barrel (ADR 0014).
  *
- * The language of the month and weekday names is `locale`, else `<html lang>`, else German when
+ * The language of the month and weekday names is `locale`, else the provided language, else
+ * `<html lang>`, else German when
  * that is empty or a tag `Intl` refuses such as `en_US`. `weekStart` sets the calendar's first
  * column (Monday by default; `'locale'` for the language's own).
  */
@@ -108,6 +111,7 @@ export function DatePicker({
     const settings = resolveDateSettings(
         { locale, format: formatSetting, weekStart },
         useDateDefaults(),
+        useUiLanguage(),
     );
     const format = settings.format;
     const weekday = resolveWeekStart(settings.weekStart, settings.locale);

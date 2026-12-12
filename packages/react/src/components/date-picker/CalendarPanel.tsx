@@ -26,6 +26,7 @@ import { I18nProvider } from 'react-aria/I18nProvider';
 import { useCalendar, useCalendarCell, useCalendarGrid } from 'react-aria/useCalendar';
 import { useCalendarState, type CalendarState } from 'react-stately/useCalendarState';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { ChevronLeftIcon, ChevronRightIcon } from '../icon';
@@ -49,7 +50,8 @@ export interface CalendarPanelProps {
     hint?: string;
     /**
      * The language of the month and weekday names, already resolved by the field. Without one
-     * the panel reads `<html lang>` as it mounts, German when that is empty or refused.
+     * the panel takes the provided language, else `<html lang>` as it mounts, German when that is
+     * empty or refused.
      */
     locale?: string;
     /** The first column of the grid, 0 for Sunday; Monday by default. */
@@ -236,7 +238,9 @@ const footerButton =
  */
 export function CalendarPanel({ ref, locale, weekStart = 1, ...props }: CalendarPanelProps) {
     const [mountLocale] = useState(documentLocale);
-    const shown = locale ?? mountLocale;
+    // Its own `locale`, then the provided language, then the document's, read once on mount.
+    const provided = useUiLanguage();
+    const shown = locale ?? (provided ? resolveDateLocale(provided) : mountLocale);
     // Not named `names`: the parity check reads a constant by its name, and the day context's
     // `names` key would then read this one's initialiser, the heading's words included.
     const panelNames = useMemo(() => readNames(shown, weekStart), [shown, weekStart]);

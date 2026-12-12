@@ -1,6 +1,7 @@
 import { formatLabel, formatShare, segmentShares } from '@noix-dev/brix-core';
 import type { ComponentPropsWithRef } from 'react';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import type { BarSegment } from './barSegment';
 import {
@@ -36,7 +37,10 @@ export type SegmentedBarProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     palette?: 'series' | 'steps';
     /** `sm` draws the bar 10px tall, `md` 14px. */
     size?: 'sm' | 'md';
-    /** The locale numbers and shares are written in; the runtime's own when not given. */
+    /**
+     * The locale numbers and shares are written in; the provided language
+     * (`UiLanguageProvider`) when not given, else the runtime's own.
+     */
     locale?: string;
 };
 
@@ -80,9 +84,11 @@ export function SegmentedBar({
     ...rest
 }: SegmentedBarProps) {
     const labels = useUiLabels();
+    const provided = useUiLanguage();
     const fills = palette === 'steps' ? SEGMENTED_BAR_STEPS : SEGMENTED_BAR_SERIES;
     const shares = segmentShares(segments.map((segment) => segment.value));
-    const number = new Intl.NumberFormat(locale);
+    const language = locale ?? provided;
+    const number = new Intl.NumberFormat(language);
     const counted = segments.map((segment) =>
         Number.isFinite(segment.value) && segment.value > 0 ? segment.value : 0,
     );
@@ -92,7 +98,7 @@ export function SegmentedBar({
         const role = segment.role !== undefined && ROLE.test(segment.role) ? segment.role : null;
         const written = format ? format(value) : number.format(value);
         const valueText = unit ? `${written}\u00a0${unit}` : written;
-        const shareText = formatShare(shares[index]!, locale);
+        const shareText = formatShare(shares[index]!, language);
         return {
             segment,
             value,

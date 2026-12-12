@@ -7,6 +7,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, ElementType, MouseEvent } from 'react';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useLinkDoor } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
@@ -98,8 +99,9 @@ const ICON = 'size-3';
  * the page is left alone, and a control that stays keeps being tracked.
  *
  * NAME. The running chip names its label and the time its current span began, in the
- * `<html lang>` locale (German when it is empty or a tag `Intl` refuses, as the sparkline's
- * number format and the date components do). After a resume that is when the last span began.
+ * provided language, else the `<html lang>` locale (German when it is empty or a tag `Intl`
+ * refuses, as the sparkline's number format and the date components do). After a resume that is
+ * when the last span began.
  *
  * The attributes you pass and `className` land on the root; `data-slot` and `data-state` are
  * written after them, and `ref` reaches the root. The label link is drawn through the
@@ -124,6 +126,7 @@ export function TimerChip({
     ...rest
 }: TimerChipProps) {
     const labels = useUiLabels();
+    const provided = useUiLanguage();
     const linkDoor = useLinkDoor();
     const [, setTick] = useState(0);
     const [status, setStatus] = useState('');
@@ -175,11 +178,12 @@ export function TimerChip({
         const when = Number.isFinite(date.getTime()) ? date : new Date(now);
         const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
         try {
-            // German when the page language is empty or a tag `Intl` refuses, as the sparkline's
-            // number format and the date components do.
-            return new Intl.DateTimeFormat(document.documentElement.lang || 'de', options).format(
-                when,
-            );
+            // The provided language, else the page's; German when both are empty or a tag `Intl`
+            // refuses, as the sparkline's number format and the date components do.
+            return new Intl.DateTimeFormat(
+                provided || document.documentElement.lang || 'de',
+                options,
+            ).format(when);
         } catch {
             return new Intl.DateTimeFormat('de', options).format(when);
         }

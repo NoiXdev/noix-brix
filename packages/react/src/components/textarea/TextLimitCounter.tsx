@@ -1,6 +1,7 @@
 import { formatLabel } from '@noix-dev/brix-core';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { textLimitState } from './textLimit';
 
@@ -18,9 +19,9 @@ export type TextLimitCounterProps = Omit<ComponentProps<'div'>, 'id' | 'children
     // beside American digit grouping.
 
     /**
-     * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
-     * runtime's own locale, so the digits follow the reader's language. A caller who wants a
-     * fixed grouping names it here.
+     * The locale the numbers are grouped in. Left out, the provided language
+     * (`UiLanguageProvider`), else `Intl.NumberFormat` takes the runtime's own locale, so the
+     * digits follow the reader's language. A caller who wants a fixed grouping names it here.
      */
     locale?: string;
     /** Lands on the root, so a field can name the counter as its description. */
@@ -56,7 +57,8 @@ export function TextLimitCounter({
 }: TextLimitCounterProps) {
     const labels = useUiLabels();
     const state = textLimitState(count, limit);
-    const format = (n: number) => new Intl.NumberFormat(locale).format(n);
+    const provided = useUiLanguage();
+    const format = (n: number) => new Intl.NumberFormat(locale ?? provided).format(n);
 
     let message = '';
     if (state === 'reached') {

@@ -12,6 +12,7 @@ import {
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import {
@@ -55,8 +56,9 @@ export type DateRangePickerProps = Omit<
     /** Greys the field out; it cannot be typed into and the calendar does not open. */
     disabled?: boolean;
     /**
-     * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; the
-     * document's `<html lang>` when not given, German when that is empty or refused.
+     * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; when not
+     * given, the provided language (`UiLanguageProvider`), else the document's `<html lang>`,
+     * German when that is empty or refused.
      */
     locale?: string;
     /**
@@ -93,7 +95,8 @@ export type DateRangePickerProps = Omit<
  * draws the calendar, which needs the optional peers `react-aria`, `react-stately` and
  * `@internationalized/date` (ADR 0014).
  *
- * The language of the month and weekday names is `locale`, else `<html lang>`, else German when
+ * The language of the month and weekday names is `locale`, else the provided language, else
+ * `<html lang>`, else German when
  * that is empty or a tag `Intl` refuses such as `en_US`. Each end is typed and shown in `format`
  * (day first, `DD.MM.YYYY`, when not given; `'locale'` for the language's own), ISO included.
  * `weekStart` sets the calendar's first column and the week "This week" counts (Monday when not
@@ -123,6 +126,7 @@ export function DateRangePicker({
     const settings = resolveDateSettings(
         { locale, format: formatSetting, weekStart },
         useDateDefaults(),
+        useUiLanguage(),
     );
     const typedFormat = settings.format;
     const weekday = resolveWeekStart(settings.weekStart, settings.locale);

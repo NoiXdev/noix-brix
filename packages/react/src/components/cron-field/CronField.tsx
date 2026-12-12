@@ -22,6 +22,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ComponentPropsWithRef, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { useBreakpoint } from '../../lib/useBreakpoint';
@@ -67,7 +68,7 @@ export type CronFieldProps = Omit<
     previewCount?: number;
     /** The zone the schedule runs in and the preview is drawn in; the environment's when not given. */
     timeZone?: string;
-    /** The language of names and times; the document's when not given. */
+    /** The language of names and times; when not given, the provided one, else the document's. */
     locale?: string;
     /** The moment the preview counts from; the moment of the render when not given. */
     now?: Date;
@@ -129,7 +130,8 @@ function tokensOf(expression: string): string[] | null {
  * its own words and the field's label. A consumer's `onChange` runs before the field's own.
  *
  * Wording is the label contract's (`cron*`, with `cancel` for the dialog's other button); the
- * language of the weekday and month names and of the times is `locale`, else the document's.
+ * language of the weekday and month names and of the times is `locale`, else the provided language,
+ * else the document's.
  */
 export function CronField({
     value,
@@ -205,8 +207,10 @@ export function CronField({
         latestValidity.current?.(cronValidity(text));
     }, [text, touched]);
 
+    const provided = useUiLanguage();
     const locale =
         localeProp ||
+        provided ||
         (typeof document !== 'undefined' ? document.documentElement.lang : '') ||
         undefined;
     const zone =

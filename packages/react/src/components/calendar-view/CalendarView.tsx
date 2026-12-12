@@ -31,6 +31,7 @@ import {
     type ReactNode,
 } from 'react';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { Badge } from '../badge';
@@ -347,7 +348,8 @@ function ListRow({
  * one item on its first day in the month and the agenda and two blocks in the week, split at
  * midnight; one that began before the range shows its part in range in all three. One of 24
  * hours or more is a bar. ONE language writes every heading, weekday, date, day number and time:
- * `locale`, else the date defaults', else the document's `lang`, else the runtime's default, in
+ * `locale`, else the date defaults', else the provided language (`UiLanguageProvider`), else the
+ * document's `lang`, else the runtime's default, in
  * the Gregorian calendar the grid is drawn in and in that language's digits. The week starts where
  * the date fields start it (`weekStart`, else the date defaults', else Monday; `'locale'` is the
  * language's week). Words come from the label contract. A `date` that is not a day ('YYYY-MM-DD',
@@ -407,6 +409,7 @@ export function CalendarView({
     ...rest
 }: CalendarViewProps) {
     const labels = useUiLabels();
+    const provided = useUiLanguage();
     const defaults = useDateDefaults();
 
     // --- language, zone and week start ----------------------------------------------------------
@@ -415,7 +418,8 @@ export function CalendarView({
     const locale = `${calendarLocale(
         localeProp ??
             defaults.locale ??
-            (typeof document !== 'undefined' ? document.documentElement.lang : undefined),
+            (provided ||
+                (typeof document !== 'undefined' ? document.documentElement.lang : undefined)),
     )}`;
     // Read as the date fields read it, so that one page has one week start.
     const weekStartDay = +resolveWeekStart(weekStart ?? defaults.weekStart ?? 'mon', locale);

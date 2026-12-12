@@ -237,7 +237,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The language of names and times; the document's when not given.",
+            "description": "The language of names and times; when not given, the provided one, else the document's.",
             "kind": "prop",
             "source": "brix"
           },

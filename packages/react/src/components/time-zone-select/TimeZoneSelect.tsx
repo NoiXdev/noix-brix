@@ -11,6 +11,7 @@ import {
 import type { TimeZoneOption, UiLabels } from '@noix-dev/brix-core';
 import { useMemo, useState } from 'react';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { useControllableState } from '../../lib/useControllableState';
 import { SearchSelect, type SearchSelectProps } from '../search-select/SearchSelect';
 import type { SearchSelectOption } from '../search-select/types';
@@ -44,7 +45,10 @@ export type TimeZoneSelectProps = Omit<
     onValueChange?: (zone: string | null) => void;
     /** The zone ids on offer, in place of every zone the runtime knows. */
     zones?: readonly string[];
-    /** The language the zones' generic names are in; the document's `lang` without it. */
+    /**
+     * The language the zones' generic names are in; without it the provided one, else the
+     * document's `lang`.
+     */
     locale?: string;
     /** The instant the offsets are read at; without it, the moment the list opens. */
     now?: Date;
@@ -91,8 +95,9 @@ const HEADINGS: Record<TimeZoneOption['region'], keyof UiLabels> = {
  * A STORED ZONE THE LIST DOES NOT HOLD is shown as it is stored, marked unavailable, and is never
  * replaced: nothing is reported until the reader picks.
  *
- * THE LANGUAGE of the generic names is the date families' (`locale`, else the document's `lang`,
- * resolved as a date field resolves it, German for one `Intl` refuses), spec 9.2.
+ * THE LANGUAGE of the generic names is the date families' (`locale`, else the provided language,
+ * else the document's `lang`, resolved as a date field resolves it, German for one `Intl`
+ * refuses), spec 9.2.
  * The words around them come from the labels contract (`timeZoneDevice`, `timeZoneSearch`,
  * `timeZoneNow`, `timeZonePlaceholder` and the `timeZoneRegion…` headings).
  *
@@ -110,6 +115,7 @@ export function TimeZoneSelect({
     ...rest
 }: TimeZoneSelectProps) {
     const labels = useUiLabels();
+    const provided = useUiLanguage();
     const [model, setModel] = useControllableState<string | null>({
         value,
         defaultValue: defaultValue ?? null,
@@ -129,7 +135,8 @@ export function TimeZoneSelect({
     // The day a date defaults provider carries a locale, `dateDefaults` has to move out of the
     // door directory so that this family can read it too (spec 9.2); until then the two agree.
     const lang = resolveDateLocale(
-        locale ?? (typeof document !== 'undefined' ? document.documentElement.lang : ''),
+        locale ??
+            (provided || (typeof document !== 'undefined' ? document.documentElement.lang : '')),
     );
     const list = zones ?? allTimeZones();
     const at = now !== undefined && !Number.isNaN(now.getTime()) ? now : opened;

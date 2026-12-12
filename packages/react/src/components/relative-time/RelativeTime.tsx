@@ -6,6 +6,7 @@ import {
     relativeTimeRefreshMs,
     subscribeRelativeTimeClock,
 } from '@noix-dev/brix-core';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { Tooltip } from '../tooltip';
 
@@ -17,7 +18,10 @@ export type RelativeTimeProps = Omit<ComponentProps<'time'>, 'children' | 'dateT
      * out, the shared clock supplies it.
      */
     now?: Date | number | string;
-    /** BCP 47 tag. Left out: the document's `lang` where set, else the runtime's. */
+    /**
+     * BCP 47 tag. Left out: the provided language, else the document's `lang` where set, else the
+     * runtime's.
+     */
     locale?: string;
     /** IANA zone for the exact and absolute text and the day count. Default: the runtime's. */
     timeZone?: string;
@@ -103,10 +107,12 @@ export function RelativeTime({
         if (!given) setTicked(readClock);
     }
     const nowMs = given ? toMs(now) : ticked;
+    // Its own `locale`, then the provided language; with neither, core reads `<html lang>`.
+    const provided = useUiLanguage();
 
     const result = formatRelativeTime(datetime, {
         now: nowMs,
-        locale,
+        locale: locale || provided || undefined,
         timeZone,
         absoluteAfter,
         absoluteFormat,

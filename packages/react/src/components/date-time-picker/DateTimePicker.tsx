@@ -30,6 +30,7 @@ import {
     type KeyboardEvent,
 } from 'react';
 import { useUiLabels } from '../../labels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import {
@@ -81,8 +82,9 @@ export type DateTimePickerProps = Omit<
     /** What a cleared field reports: `null`, or `''`. */
     emptyValue?: null | '';
     /**
-     * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; the
-     * document's `<html lang>` when not given, German when that is empty or refused.
+     * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; when not
+     * given, the provided language (`UiLanguageProvider`), else the document's `<html lang>`,
+     * German when that is empty or refused.
      */
     locale?: string;
     /**
@@ -157,7 +159,8 @@ const wallKey = (value: WallDateTime) => `${value.date}T${value.time}`;
  * own subpath, `@noix-dev/brix-react/date-time-picker`, and not through the root barrel
  * (ADR 0014).
  *
- * The language of the month and weekday names is `locale`, else `<html lang>`, else German when
+ * The language of the month and weekday names is `locale`, else the provided language, else
+ * `<html lang>`, else German when
  * that is empty or a tag `Intl` refuses such as `en_US`. The date part is typed and shown in
  * `format` (`DD.MM.YYYY` when not given); the time part is always `HH:MM` on a 24-hour clock.
  * `weekStart` sets the calendar's first column (Monday when not given).
@@ -186,6 +189,7 @@ export function DateTimePicker({
     const settings = resolveDateSettings(
         { locale, format: formatSetting, weekStart },
         useDateDefaults(),
+        useUiLanguage(),
     );
     const typedFormat = settings.format;
     const weekday = resolveWeekStart(settings.weekStart, settings.locale);
