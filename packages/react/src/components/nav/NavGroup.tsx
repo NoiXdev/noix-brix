@@ -241,6 +241,7 @@ export function NavGroup({
             >
                 {given(icon) ? (
                     <span
+                        data-slot="nav-icon"
                         className={cn(
                             navIconClass,
                             holdsCurrent ? navIconCurrentClass : navIconRestClass,

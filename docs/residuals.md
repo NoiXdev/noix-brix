@@ -3944,13 +3944,23 @@ slot in a family another stream was editing at the time, so it waits for that st
   (`calendar-view-more`) keep their normal size under `touch`, and so do the toolbar's buttons, which carry no slot. The
   three slots exist and need only a rule and a case each. **Owner:** the touch follow-up, before
   the axis is called complete.
-- **`nav`, `user-menu`, `tabs` and `notification-list`'s stage-3 additions** (merged after the axis):
-  no rule names a navigation slot, so the rows (`nav-item`, 31px, 28px nested, 34 x 38 in the rail),
-  the group triggers (`nav-group-trigger`) and the count pill (16px) keep their size under `touch`,
-  as does the user menu's row trigger (`user-menu-trigger`, about 40px). The menu button, the
-  drawer's close button and the tabs' menu button are `Button`s and its rows `menu-item`s, which are
-  reached; the menu dot on the larger touch button is unseen. Recorded, not built. **Owner:** the
-  touch follow-up, before the axis is called complete.
+- **`nav` and `user-menu`**: reached since stage 4, as its approved page draws them. A row
+  (`nav-item`) and a group's row (`nav-group-trigger`) are 48px with 18px type, 20px glyphs
+  (`nav-icon`, `nav-group-chevron`) and the current row's bar 10px clear of the row's edges, in the
+  column, a drawer and a flyout panel (portalled, so from the document root); a row among a group's
+  children (`nav-group-kids`) is **44px**, a step below its parent. The rail (`data-rail`, on the
+  element that is the column) is 60px wide and its cells 48 x 48. The section's header and title
+  take the page's 14px and 12px. The user menu's two triggers carry `data-trigger="row" | "avatar"`:
+  the row at least 48px high, the avatar trigger 48 x 48 around the unchanged 32px avatar; its
+  panel's rows are `menu-item`s. What is left: the column stays 216px, so at 18px a long label
+  truncates sooner; the count pill (16px) is read, not pressed, and keeps its size; the flyout
+  panel's title keeps its 9.5px; and the menu dot on the larger touch button is unseen. The menu
+  button and the drawer's close button are `Button`s, already reached. Computed, not seen in a
+  browser.
+- **`tabs` and `notification-list`'s stage-3 additions** (merged after the axis): the tabs' menu
+  button is a `Button` and its rows `menu-item`s, which are reached; nothing else of these
+  additions is named by a touch rule. Recorded, not built. **Owner:** the touch follow-up, before
+  the axis is called complete.
 - **`search-select`'s marks, `colour-picker`'s well, `date-time-picker`'s zone and the new
   `time-zone-select`** (stage 3, merged after the axis): the trigger (48px) and the option rows are
   the search select's, already reached, and the zone select is a search select, so its trigger and
@@ -3977,6 +3987,8 @@ a case in each package's `controlSize.test`, and the entry moved out of `UNREACH
 - the checkbox, 28 x 28, and a bare switch, 56 x 32: their 48px hit target is a label row the
   consumer draws, which no rule can reach;
 - a segmented choice's option, 44 high in a track of 50;
+- a nested navigation row, 44 high (stage 4's page: a step below its parent's 48, nearly twice
+  WCAG 2.5.8's 24px);
 - unreached: the search select's clear button 16 x 48 and the row kebab about 22 high (both under
   24px).
 

@@ -55,7 +55,7 @@ describe('UserMenu without the new props', () => {
     it("keeps today's avatar trigger", async () => {
         await mountMenu();
         expect(trigger().outerHTML).toMatchInlineSnapshot(
-            `"<button data-slot="user-menu-trigger" aria-label="Pavel Idris" class="focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2" type="button" id="radix-_r_1_" aria-haspopup="menu" aria-expanded="false" data-state="closed"><div data-testid="record-avatar" data-slot="record-avatar" class="text-primary-foreground flex shrink-0 items-center justify-center overflow-hidden font-bold rounded-full size-8 text-xs" style="background: linear-gradient(135deg, var(--primary), color-mix(in oklab, var(--primary) 65%, var(--brand-alt)));">PI</div></button>"`,
+            `"<button data-slot="user-menu-trigger" data-trigger="avatar" aria-label="Pavel Idris" class="focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2" type="button" id="radix-_r_1_" aria-haspopup="menu" aria-expanded="false" data-state="closed"><div data-testid="record-avatar" data-slot="record-avatar" class="text-primary-foreground flex shrink-0 items-center justify-center overflow-hidden font-bold rounded-full size-8 text-xs" style="background: linear-gradient(135deg, var(--primary), color-mix(in oklab, var(--primary) 65%, var(--brand-alt)));">PI</div></button>"`,
         );
     });
 

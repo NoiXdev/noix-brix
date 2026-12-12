@@ -265,6 +265,7 @@ export function NavItem({
         >
             {given(icon) ? (
                 <span
+                    data-slot="nav-icon"
                     className={cn(
                         navIconClass,
                         current ? navIconCurrentClass : navIconRestClass,

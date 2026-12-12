@@ -162,11 +162,12 @@ function hintClass(disabled: boolean | undefined): string {
 
 // The engine's trigger is drawn as-child over `EngineChild`, which draws the button and runs a
 // consumer's handler before the engine's on it (`lib/EngineChild.vue`). The consumer's attributes
-// win every name but the three the family owns (`TRIGGER_OWNS`), as they did on the button, and
+// win every name but the ones the family owns (`TRIGGER_OWNS`), as they did on the button, and
 // the consumer's class still comes first in the class list.
 // `aria-describedby` is the family's because it joins the consumer's ids with the secondary line's
-// (`describedBy`), so neither takes the other out.
-const TRIGGER_OWNS = ['data-slot', 'aria-label', 'aria-describedby', 'type'];
+// (`describedBy`), so neither takes the other out. `data-trigger` names which of the two triggers
+// is drawn, `row` or `avatar`, for the touch size to tell them apart beside the slot they share.
+const TRIGGER_OWNS = ['data-slot', 'data-trigger', 'aria-label', 'aria-describedby', 'type'];
 const attrs = useAttrs();
 /** The consumer's description ids, then the row trigger's secondary line, space-separated. */
 function describedBy(): string | undefined {
@@ -252,6 +253,7 @@ const initials = computed(() =>
                 :own-wins="TRIGGER_OWNS"
                 type="button"
                 data-slot="user-menu-trigger"
+                :data-trigger="row ? 'row' : 'avatar'"
                 :aria-label="name"
                 :aria-describedby="describedBy()"
                 :class="[attrs.class, row ? ROW_TRIGGER_CLASS : AVATAR_TRIGGER_CLASS]"

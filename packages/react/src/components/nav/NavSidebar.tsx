@@ -355,6 +355,7 @@ export function NavSidebar({
         return (
             <div
                 data-slot="nav-sidebar-column"
+                data-rail={rail ? '' : undefined}
                 className={cn(
                     navSidebarClass,
                     navSidebarFooteredClass,
@@ -406,6 +407,7 @@ export function NavSidebar({
                 ref={navRef}
                 style={style}
                 data-slot="nav-sidebar"
+                data-rail={rail ? '' : undefined}
                 className={cn(
                     navSidebarClass,
                     rail && navSidebarRailClass,

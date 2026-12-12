@@ -363,6 +363,7 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
         <div
             v-if="framed"
             data-slot="nav-sidebar-column"
+            :data-rail="rail ? '' : undefined"
             :style="$attrs.style as StyleValue"
             :class="
                 cn(
@@ -406,6 +407,7 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
             :ref="markNav"
             v-bind="$attrs"
             data-slot="nav-sidebar"
+            :data-rail="rail ? '' : undefined"
             :class="
                 cn(
                     navSidebarClass,

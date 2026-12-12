@@ -159,7 +159,8 @@ function initialsOf(name: string): string {
  * ATTRIBUTES. `id`, `className`, `aria-*` and `data-*` land on the trigger, the only element
  * this family owns on the page (the root draws none). The trigger is a plain `<button>`, not a
  * `Button`: it carries no variant, only the round focus ring below, and `data-slot` is
- * `user-menu-trigger`. Its `type`, `data-slot` and accessible name stay the family's, a
+ * `user-menu-trigger`, with `data-trigger` naming which of the two is drawn (`row` or `avatar`).
+ * Its `type`, `data-slot`, `data-trigger` and accessible name stay the family's, a
  * consumer's `aria-label` included, and so do the state attributes the menu engine writes
  * (`MenuTrigger` drops a consumer's value for them); an `undefined` value erases none of them.
  * The panel is not reachable from outside, the same call `Dropdown` makes. The rows are plain
@@ -223,6 +224,7 @@ export function UserMenu({
                     {...rest}
                     type="button"
                     data-slot="user-menu-trigger"
+                    data-trigger={row ? 'row' : 'avatar'}
                     aria-label={name}
                     // The consumer's description, then the secondary line, as on the Vue trigger.
                     aria-describedby={

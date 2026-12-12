@@ -43,7 +43,7 @@ describe('UserMenu without the new props', () => {
     // Fails if: a menu that does not ask for the row trigger draws anything but today's avatar.
     it("keeps today's avatar trigger", () => {
         expect(trigger(mountMenu()).element.outerHTML).toMatchInlineSnapshot(`
-          "<button id="reka-dropdown-menu-trigger-v-1" type="button" aria-haspopup="menu" aria-expanded="false" data-state="closed" data-slot="user-menu-trigger" aria-label="Pavel Idris" class="focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2"><div data-testid="record-avatar" data-slot="record-avatar" class="text-primary-foreground flex shrink-0 items-center justify-center overflow-hidden font-bold rounded-full size-8 text-xs" style="background: linear-gradient(
+          "<button id="reka-dropdown-menu-trigger-v-1" type="button" aria-haspopup="menu" aria-expanded="false" data-state="closed" data-slot="user-menu-trigger" data-trigger="avatar" aria-label="Pavel Idris" class="focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2"><div data-testid="record-avatar" data-slot="record-avatar" class="text-primary-foreground flex shrink-0 items-center justify-center overflow-hidden font-bold rounded-full size-8 text-xs" style="background: linear-gradient(
                           135deg,
                           var(--primary),
                           color-mix(in oklab, var(--primary) 65%, var(--brand-alt))

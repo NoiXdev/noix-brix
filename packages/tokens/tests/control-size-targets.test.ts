@@ -137,6 +137,18 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
         from: "[data-slot='input']",
         width: true,
     },
+    // A navigation row and a group's row, in the column, a drawer and a flyout panel; their width
+    // is the column's. In the rail each is a 48 x 48 cell.
+    "[data-slot='nav-item']": {},
+    "[data-slot='nav-group-trigger']": {},
+    "[data-rail] [data-slot='nav-item']": { from: "[data-slot='nav-item']", width: true },
+    "[data-rail] [data-slot='nav-group-trigger']": {
+        from: "[data-slot='nav-group-trigger']",
+        width: true,
+    },
+    // The user menu's two triggers: the row as wide as its column, the avatar 48 x 48.
+    "[data-slot='user-menu-trigger'][data-trigger='row']": {},
+    "[data-slot='user-menu-trigger'][data-trigger='avatar']": { width: true },
 };
 
 /**
@@ -182,6 +194,16 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
     "[data-slot='segmented-choice-option']": {
         declares: { 'min-height': '2.75rem' },
         why: 'the approved 44px option, in a track at least 48px (50: 2px inset, 1px edge)',
+    },
+    // A nested row keeps a step below its parent (stage 4's page): 44 clears WCAG 2.5.8's 24px
+    // nearly twice. Its width is the column's.
+    "[data-slot='nav-group-kids'] [data-slot='nav-item']": {
+        declares: { 'min-height': '2.75rem' },
+        why: "the approved 44px nested row, a step below its parent's 48",
+    },
+    "[data-slot='nav-group-kids'] [data-slot='nav-group-trigger']": {
+        declares: { 'min-height': '2.75rem' },
+        why: "the approved 44px nested row, a step below its parent's 48",
     },
     "[data-slot='switch']": {
         declares: { width: '3.5rem', height: '2rem' },
@@ -255,6 +277,17 @@ const NOT_A_TARGET = new Set([
     "[data-slot='radio-label']",
     "[data-slot='radio-description']",
     "[data-slot='radio-reason']",
+    // The navigation's glyphs, the current row's bar, a section's header and title, and the rail's
+    // width, which holds a 48px cell and its two 6px gutters. The count pill is read, not pressed,
+    // and no rule names it.
+    "[data-slot='nav-item']::before",
+    "[data-slot='nav-group-trigger']::before",
+    "[data-slot='nav-icon']",
+    "[data-slot='nav-icon'] > svg",
+    "[data-slot='nav-group-chevron']",
+    "[data-slot='nav-section-header']",
+    "[data-slot='nav-section-title']",
+    ":is([data-slot='nav-sidebar'], [data-slot='nav-sidebar-column'])[data-rail]",
 ]);
 
 describe('touch hit targets', () => {
@@ -399,6 +432,23 @@ describe('touch hit targets', () => {
         );
     });
 
+    it("widens the rail to a 48px cell and the two 6px gutters the current row's bar hangs into", () => {
+        const rail = declared.get(
+            ":is([data-slot='nav-sidebar'], [data-slot='nav-sidebar-column'])[data-rail]",
+        )!;
+        const cell = px(declared.get("[data-rail] [data-slot='nav-item']")!.get('min-width'));
+        expect(px(rail.get('width'))).toBe(cell + 2 * 6);
+        expect(px(rail.get('width'))).toBe(60);
+        // The rail cell's inline padding is gone: the icon is centred in the 48px.
+        expect(declared.get("[data-rail] [data-slot='nav-item']")!.get('padding-inline')).toBe('0');
+        // The glyphs are 20px, the bar 28px in a 48px row (10px clear above and below).
+        expect(px(declared.get("[data-slot='nav-icon'] > svg")!.get('width'))).toBe(20);
+        expect(px(declared.get("[data-slot='nav-item']::before")!.get('top'))).toBe(10);
+        // The avatar trigger holds the unchanged 32px avatar, centred.
+        const avatar = declared.get("[data-slot='user-menu-trigger'][data-trigger='avatar']")!;
+        expect(avatar.get('place-items')).toBe('center');
+    });
+
     it("starts the time picker's text 16px in and clears its 48px clock", () => {
         const text = declared.get(
             "[data-slot='input']:has(> [data-slot='time-picker-trigger']) > input",
@@ -433,6 +483,8 @@ describe('touch hit targets', () => {
             "[data-slot='tag-input-suggestion']",
             "[data-slot='search-field']",
             "[data-slot='filter-bar-fold']",
+            "[data-slot='nav-item']",
+            "[data-slot='nav-group-trigger']",
         ]) {
             expect(px(declared.get(selector)!.get('font-size')), selector).toBe(18);
         }

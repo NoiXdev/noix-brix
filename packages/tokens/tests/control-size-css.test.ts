@@ -361,6 +361,44 @@ describe('control size CSS beside a page density', () => {
         ).toBeGreaterThan(0);
     });
 
+    /** The density selectors that name any of `slots`, or test any of `attributes`. */
+    const naming = (slots: string[], attributes: string[] = []) =>
+        densityRules.flatMap((rule) =>
+            rule.selectors.filter(
+                (s) =>
+                    slots.some((slot) => s.includes(`[data-slot='${slot}']`)) ||
+                    attributes.some((name) => s.includes(`[${name}`)),
+            ),
+        );
+
+    it('needs no twin for the navigation and the user menu, on which density sets nothing', () => {
+        // No density rule names a navigation part or the user menu's trigger, nor the two
+        // attributes the touch rules tell the rail and the two triggers apart by. Density's avatar
+        // rules shrink a `record-avatar` inside a page shape; the touch size sets nothing on the
+        // avatar, so the avatar trigger's 48 x 48 holds around whatever avatar density draws.
+        expect(
+            naming(
+                [
+                    'nav-sidebar',
+                    'nav-sidebar-column',
+                    'nav-item',
+                    'nav-group',
+                    'nav-group-trigger',
+                    'nav-group-kids',
+                    'nav-group-chevron',
+                    'nav-icon',
+                    'nav-section',
+                    'nav-section-header',
+                    'nav-section-title',
+                    'nav-flyout',
+                    'user-menu-trigger',
+                ],
+                ['data-rail', 'data-trigger'],
+            ),
+        ).toEqual([]);
+        expect(css).not.toMatch(/\[data-slot='record-avatar'\]/);
+    });
+
     it('lets no density height shrink a target, because every target is a minimum', () => {
         // A `height` under a `min-height` loses in layout whatever the cascade, so density can
         // shrink a touch target only through a `min-height` of its own, which it never sets.

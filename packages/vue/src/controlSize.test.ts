@@ -32,6 +32,9 @@ import {
     MenuSubTrigger,
     MenuTrigger,
     MultiSelect,
+    NavGroup,
+    NavItem,
+    NavSidebar,
     PinField,
     RadioGroup,
     SearchField,
@@ -49,6 +52,7 @@ import {
     TagInput,
     Textarea,
     TimePicker,
+    UserMenu,
 } from './index';
 
 /**
@@ -298,6 +302,102 @@ function expectTimes(panel: HTMLElement): void {
     for (const list of panel.querySelectorAll('[role="listbox"]'))
         expect(declared(list).size).toBe(0);
     for (const heading of panel.querySelectorAll('p')) expect(declared(heading).size).toBe(0);
+}
+
+const NavIcon = () => h('svg', { 'data-testid': 'nav-glyph' });
+const NAV_ROW = new Set(['min-height', 'gap', 'padding-inline', 'font-size']);
+const NESTED_ROW = [
+    "[data-brix-control-size='touch'] [data-slot='nav-group-kids'] [data-slot='nav-item']",
+    "[data-brix-control-size='touch'] [data-slot='nav-group-kids'] [data-slot='nav-group-trigger']",
+];
+const RAIL_CELL = [
+    "[data-brix-control-size='touch'] [data-rail] [data-slot='nav-item']",
+    "[data-brix-control-size='touch'] [data-rail] [data-slot='nav-group-trigger']",
+];
+const isNested = (row: Element) => NESTED_ROW.some((selector) => row.matches(selector));
+const isRailCell = (row: Element) => RAIL_CELL.some((selector) => row.matches(selector));
+
+/** A section holding an open group (its current page inside) and a plain row, all with glyphs. */
+const WORKSHOP = [
+    {
+        section: 'Workshop',
+        children: [
+            {
+                label: 'Repair jobs',
+                icon: NavIcon,
+                children: [
+                    { label: 'On the bench', to: '/bench' },
+                    { label: 'Waiting for parts', to: '/waiting' },
+                ],
+            },
+            { label: 'Customers', to: '/customers', icon: NavIcon },
+        ],
+    },
+];
+
+/** A column, or a rail, with the user menu's row trigger in its footer. */
+const navColumn = (collapsed: boolean) =>
+    h(
+        NavSidebar,
+        { items: WORKSHOP, current: '/bench', collapsed, 'aria-label': 'Workshop' },
+        {
+            footer: () =>
+                h(UserMenu, {
+                    name: 'Mara Linden',
+                    secondary: 'Front desk',
+                    items: [{ id: 'help', label: 'Help' }],
+                    trigger: collapsed ? 'avatar' : 'row',
+                }),
+        },
+    );
+
+/**
+ * The column's rows at 48px, the group's children 44px, the glyphs, the section's header and
+ * title, and the row trigger of the user menu; or, in the rail, the 60px column and its cells.
+ */
+function expectNav(root: ParentNode, rail: boolean): void {
+    const column = one(root, '[data-slot="nav-sidebar-column"]');
+    expect(declared(column)).toEqual(new Set(rail ? ['width'] : []));
+    expect(declared(one(column, '[data-slot="nav-sidebar"]')).size).toBe(0);
+    const rows = column.querySelectorAll('[data-slot="nav-item"], [data-slot="nav-group-trigger"]');
+    expect(rows.length).toBeGreaterThanOrEqual(rail ? 2 : 4);
+    for (const row of rows) {
+        expect(declared(row), row.outerHTML).toEqual(
+            rail ? new Set([...NAV_ROW, 'min-width']) : NAV_ROW,
+        );
+        expect(isRailCell(row)).toBe(rail);
+        const nested = row.closest('[data-slot="nav-group-kids"]') !== null;
+        expect(isNested(row)).toBe(nested);
+    }
+    if (!rail) {
+        const kids = column.querySelectorAll('[data-slot="nav-group-kids"] [data-slot="nav-item"]');
+        expect(kids).toHaveLength(2);
+        for (const kid of kids) expect(isNested(kid)).toBe(true);
+        expect(declared(one(column, '[data-slot="nav-group-chevron"]'))).toEqual(
+            new Set(['width', 'height']),
+        );
+        expect(declared(one(column, '[data-slot="nav-section-header"]'))).toEqual(
+            new Set(['padding']),
+        );
+        expect(declared(one(column, '[data-slot="nav-section-title"]'))).toEqual(
+            new Set(['font-size']),
+        );
+    }
+    const icons = column.querySelectorAll('[data-slot="nav-icon"]');
+    expect(icons.length).toBeGreaterThanOrEqual(2);
+    for (const icon of icons) {
+        expect(declared(icon)).toEqual(new Set(['width', 'height']));
+        expect(declared(one(icon, ':scope > svg'))).toEqual(new Set(['width', 'height']));
+    }
+    const trigger = one(column, '[data-slot="user-menu-trigger"]');
+    expect(trigger.getAttribute('data-trigger')).toBe(rail ? 'avatar' : 'row');
+    expect(declared(trigger)).toEqual(
+        rail
+            ? new Set(['display', 'place-items', 'min-width', 'min-height'])
+            : new Set(['min-height']),
+    );
+    // The avatar inside either trigger keeps its own size.
+    expect(declared(one(trigger, '[data-slot="record-avatar"]')).size).toBe(0);
 }
 
 describe('the touch size reaches', () => {
@@ -934,6 +1034,73 @@ describe('the touch size reaches', () => {
                         'aria-label': 'Drop-off',
                     });
                     expectCalendar(panel, 2, 'one');
+                },
+            );
+        });
+    }
+
+    it("the navigation's rows, nested rows, glyphs and section, and the user menu's row trigger", () => {
+        expectNav(
+            touch(() => navColumn(false)),
+            false,
+        );
+    });
+
+    it('the rail at 60px, its 48 x 48 cells, and the avatar trigger', () => {
+        expectNav(
+            touch(() => navColumn(true)),
+            true,
+        );
+    });
+
+    it("a rail group's flyout rows and the user menu's rows, portalled, through a touch root", async () => {
+        await onRoot(TOUCH, async () => {
+            const wrapper = mount(() => navColumn(true), { attachTo: document.body });
+            mounted.push(wrapper);
+            one(wrapper.element, '[data-slot="nav-group-trigger"]').click();
+            await flushPromises();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            await flushPromises();
+            const panel = one(document.body, '[data-slot="nav-flyout"]');
+            // Drawn outside the column: only a rule from the document root reaches it.
+            expect(wrapper.element.contains(panel)).toBe(false);
+            const rows = panel.querySelectorAll('[data-slot="nav-item"]');
+            expect(rows).toHaveLength(2);
+            for (const row of rows) {
+                // A flyout row is a column row: 48px, not a rail cell and not a nested row.
+                expect(declared(row)).toEqual(NAV_ROW);
+                expect(isRailCell(row) || isNested(row)).toBe(false);
+            }
+            one(wrapper.element, '[data-slot="user-menu-trigger"]').click();
+            await flushPromises();
+            const menu = one(document.body, '[data-slot="menu-content"]');
+            expect(wrapper.element.contains(menu)).toBe(false);
+            expect(declared(one(menu, '[data-slot="menu-item"]'))).toEqual(
+                new Set(['min-height', 'font-size']),
+            );
+        });
+    });
+
+    for (const density of ['compact', 'dense']) {
+        it(`the navigation and the user menu beside both densities at ${density}`, async () => {
+            await onRoot(
+                {
+                    ...TOUCH,
+                    'data-brix-table-density': density,
+                    'data-brix-page-density': density,
+                },
+                async () => {
+                    for (const rail of [false, true]) {
+                        const page = mount(
+                            {
+                                render: () =>
+                                    h('div', { 'data-brix-page-shape': '' }, [navColumn(rail)]),
+                            } as Component,
+                            { attachTo: document.body },
+                        );
+                        mounted.push(page);
+                        expectNav(page.element, rail);
+                    }
                 },
             );
         });

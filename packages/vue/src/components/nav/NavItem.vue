@@ -338,6 +338,7 @@ onBeforeUnmount(stopNameCheck);
     >
         <span
             v-if="$slots.icon"
+            data-slot="nav-icon"
             :class="
                 cn(
                     navIconClass,

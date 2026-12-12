@@ -329,6 +329,7 @@ function onKeydown(event: KeyboardEvent): void {
         >
             <span
                 v-if="$slots.icon"
+                data-slot="nav-icon"
                 :class="
                     cn(
                         navIconClass,
