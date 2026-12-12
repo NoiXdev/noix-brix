@@ -24,7 +24,8 @@ import { splitMatches, type ResultRow, type ResultSection } from './results';
  * The window a product opens to search and jump: a field, grouped rows with the match
  * highlighted, an empty state, a failure state and a keyboard contract, on the published
  * `DialogSurface`. Sections arrive as a prop; a selection leaves as `select`, carrying what the
- * row opens. Nothing here ranks, filters or knows what a record is.
+ * row opens, and the query to run leaves as `search`. Nothing here ranks, filters, requests or
+ * knows what a record is.
  *
  * - **It is a result window and not a search**, by name, because of two numbers: the product
  *   knowledge that produces a result list is 565 lines across three files in the model this
@@ -35,8 +36,40 @@ import { splitMatches, type ResultRow, type ResultSection } from './results';
  *   The model awaits its own request, which this package cannot, because owning a request is what
  *   it must not do. So Enter is held while `pending` is true and the selection is emitted once it
  *   clears. A callback prop returning a promise was rejected: it type-checks, and it is the
- *   component reaching into the application's transport through a side door (decision 0017).
- *   A held Enter does not open anything if the answer failed.
+ *   component reaching into the application's transport through a side door. That extends the
+ *   principle of decision 0017, whose own text is about application state entering by props, to
+ *   requests: the window owns none. A held Enter does not open anything if the answer failed.
+ * - **`search` is the query to run**, in the shape `SearchField` has; `update:query` still fires on
+ *   every change, because it is the field's model, and a caller that binds no `search` sees no
+ *   difference. It fires `debounce` ms (250) after the last change the person typed, with the
+ *   trimmed query, and only when that query is at least `minQuery` long (1 without it, counted in
+ *   code points). When the typed query becomes empty, `search('')` fires once, at once, so the
+ *   caller can drop its rows. Opening the window fires nothing, whatever the query holds. A
+ *   waiting search is dropped on close, on unmount, and when `query` is given a value that is not
+ *   the one the window last emitted (a change from outside). **Enter while a search waits** sends
+ *   that search at once and opens nothing, because the row on screen belongs to the previous
+ *   answer; the next Enter is held or acts by the `pending` rule.
+ * - **Stale answers stay the caller's.** The window cannot know which answer belongs to which
+ *   search, so a caller whose requests can overtake one another aborts the previous one: an
+ *   `AbortController` per `search`, `pending` while it runs.
+ *
+ *   ```ts
+ *   let running: AbortController | undefined;
+ *   async function onSearch(query: string) {
+ *       running?.abort();
+ *       const controller = (running = new AbortController());
+ *       pending.value = true;
+ *       try {
+ *           sections.value = await findSections(query, controller.signal);
+ *           failed.value = false;
+ *       } catch {
+ *           if (controller.signal.aborted) return;
+ *           failed.value = true;
+ *       } finally {
+ *           if (running === controller) pending.value = false;
+ *       }
+ *   }
+ *   ```
  * - **The selection is remembered by what the row opens** (`ResultRow.opens`), not by its index,
  *   so a refreshed answer that still holds the target keeps it selected. Rows that open the same
  *   thing are told apart by the position the selection held: the nearest one wins. When the
@@ -130,8 +163,10 @@ const props = withDefaults(
          * a hint instead of rows. No default: without it nothing changes.
          */
         minQuery?: number;
+        /** Milliseconds from the last typed change to `search`. */
+        debounce?: number;
     }>(),
-    { pending: false, failed: false },
+    { pending: false, failed: false, debounce: 250 },
 );
 
 const emit = defineEmits<{
@@ -139,6 +174,11 @@ const emit = defineEmits<{
     (e: 'update:open', open: boolean): void;
     /** Called with the field's text after every change. */
     (e: 'update:query', query: string): void;
+    /**
+     * The query to run, trimmed: `debounce` ms after the last typed change, at once on Enter while
+     * one waits, and `''` at once when the typed query becomes empty.
+     */
+    (e: 'search', query: string): void;
     /** A row was chosen, by Enter or by a press: emitted with what it opens. */
     (e: 'select', opens: string): void;
     /** "Try again" was pressed in the failure state. The button is drawn only with a listener. */
@@ -308,7 +348,10 @@ function onKeydown(event: KeyboardEvent): void {
         move(event.key === 'ArrowDown' ? 1 : -1);
     } else if (event.key === 'Enter') {
         event.preventDefault();
-        if (props.pending) {
+        if (waiting !== null) {
+            // The row on screen belongs to the previous answer: send the search, open nothing.
+            searchNow(waiting);
+        } else if (props.pending) {
             enterHeld.value = true;
         } else {
             choose();
@@ -334,6 +377,7 @@ watch(
         if (!open) {
             enterHeld.value = false;
             lastScope = null;
+            cancelSearch();
         }
     },
 );
@@ -376,8 +420,57 @@ const TEXT_COLUMN = { class: 'flex min-w-0 flex-1 flex-col' };
 const TextColumn: FunctionalComponent<{ wrap: boolean }> = (column, { slots }) =>
     column.wrap ? h('span', TEXT_COLUMN, slots.default?.()) : slots.default?.();
 
+/** The search waiting for the debounce, and its timer; `null` while none waits. */
+let waiting: string | null = null;
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+/** The query the window last emitted, to tell an echo of it from a change from outside. */
+let lastEmitted: string | null = null;
+/** The query the last change left, typed or from outside, to see the field become empty. */
+let lastQuery = props.query;
+
+function cancelSearch(): void {
+    clearTimeout(searchTimer);
+    searchTimer = undefined;
+    waiting = null;
+}
+onBeforeUnmount(cancelSearch);
+
+function searchNow(query: string): void {
+    cancelSearch();
+    emit('search', query);
+}
+
+// A query from outside (the caller reset or rewrote it) drops a waiting search and schedules none.
+watch(
+    () => props.query,
+    (query) => {
+        if (query !== lastEmitted) {
+            cancelSearch();
+            lastQuery = query;
+        }
+    },
+);
+
 function onInput(value: string | number): void {
-    emit('update:query', String(value));
+    const query = String(value);
+    const wasEmpty = lastQuery.trim() === '';
+    lastEmitted = query;
+    lastQuery = query;
+    emit('update:query', query);
+    const trimmed = query.trim();
+    if (trimmed === '') {
+        if (wasEmpty) cancelSearch();
+        else searchNow('');
+        return;
+    }
+    // Counted as `minQuery` counts: code points.
+    if ([...trimmed].length < (minimum.value ?? 1)) {
+        cancelSearch();
+        return;
+    }
+    cancelSearch();
+    waiting = trimmed;
+    searchTimer = setTimeout(() => searchNow(trimmed), props.debounce);
 }
 </script>
 

@@ -573,6 +573,164 @@ describe('ResultWindow', () => {
         });
     });
 
+    describe('search', () => {
+        afterEach(() => vi.useRealTimers());
+
+        /**
+         * Mounts on real timers (the dialog settles on them), then takes the clock over. The query
+         * is owned by a parent that echoes every change, as a caller binding `query` does.
+         */
+        async function mountSearching(props: Props = {}) {
+            vi.useRealTimers();
+            const onSearch = vi.fn();
+            const onSelect = vi.fn();
+            const onOpenChange = vi.fn();
+            const control: { setQuery?: (query: string) => void } = {};
+            function Echo(extra: Props) {
+                const [query, setQuery] = useState(String(extra.query ?? ''));
+                control.setQuery = setQuery;
+                return (
+                    <ResultWindow
+                        {...({
+                            open: true,
+                            sections,
+                            onSearch,
+                            onSelect,
+                            onOpenChange,
+                            ...extra,
+                        } as ResultWindowProps)}
+                        query={query}
+                        onQueryChange={setQuery}
+                    />
+                );
+            }
+            const result = render(<Echo {...props} />);
+            await settle();
+            vi.useFakeTimers();
+            return {
+                onSearch,
+                onSelect,
+                onOpenChange,
+                setProps: (next: Props) =>
+                    act(() => result.rerender(<Echo {...props} {...next} />)),
+                setQuery: (query: string) => act(() => control.setQuery!(query)),
+                unmount: () => result.unmount(),
+            };
+        }
+
+        const type = (text: string) => fireEvent.change(field(), { target: { value: text } });
+        const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+        it('emits search once, debounce ms after the last typed change', async () => {
+            const win = await mountSearching();
+            type('wh');
+            advance(100);
+            type('whe');
+            advance(249);
+            expect(win.onSearch).not.toHaveBeenCalled();
+            advance(1);
+            expect(win.onSearch.mock.calls).toEqual([['whe']]);
+            advance(1000);
+            expect(win.onSearch.mock.calls).toEqual([['whe']]);
+
+            win.unmount();
+            const quick = await mountSearching({ debounce: 100 });
+            type('whe');
+            advance(99);
+            expect(quick.onSearch).not.toHaveBeenCalled();
+            advance(1);
+            expect(quick.onSearch.mock.calls).toEqual([['whe']]);
+        });
+
+        it('emits search with the trimmed query', async () => {
+            const win = await mountSearching();
+            type('  whe ');
+            advance(250);
+            expect(win.onSearch.mock.calls).toEqual([['whe']]);
+        });
+
+        it('emits search when the window keeps its own query', async () => {
+            vi.useRealTimers();
+            const onSearch = vi.fn();
+            render(<ResultWindow open sections={sections} defaultQuery="fr" onSearch={onSearch} />);
+            await settle();
+            vi.useFakeTimers();
+            type('fra');
+            advance(250);
+            type('');
+            expect(onSearch.mock.calls).toEqual([['fra'], ['']]);
+        });
+
+        it('emits no search under minQuery', async () => {
+            const win = await mountSearching({ minQuery: 3 });
+            type('wh');
+            advance(1000);
+            expect(win.onSearch).not.toHaveBeenCalled();
+
+            win.unmount();
+            const plain = await mountSearching();
+            type('w');
+            advance(250);
+            expect(plain.onSearch.mock.calls).toEqual([['w']]);
+        });
+
+        it('emits an empty search at once when the query is cleared', async () => {
+            const win = await mountSearching();
+            type('whe');
+            type('');
+            expect(win.onSearch.mock.calls).toEqual([['']]);
+            advance(1000);
+            // The waiting `whe` was dropped, and a space on an empty field is no second emptying.
+            type(' ');
+            advance(1000);
+            expect(win.onSearch.mock.calls).toEqual([['']]);
+        });
+
+        it('emits nothing on open', async () => {
+            const win = await mountSearching({ open: false, query: 'frame' });
+            win.setProps({ open: true });
+            advance(1000);
+            expect(win.onSearch).not.toHaveBeenCalled();
+        });
+
+        it('drops a waiting search on close, on unmount and on a query set from outside', async () => {
+            const closing = await mountSearching();
+            type('whe');
+            closing.setProps({ open: false });
+            advance(1000);
+            expect(closing.onSearch).not.toHaveBeenCalled();
+            closing.unmount();
+
+            const leaving = await mountSearching();
+            type('whe');
+            leaving.unmount();
+            advance(1000);
+            expect(leaving.onSearch).not.toHaveBeenCalled();
+
+            const reset = await mountSearching();
+            type('wheel');
+            reset.setQuery('');
+            advance(1000);
+            expect(reset.onSearch).not.toHaveBeenCalled();
+        });
+
+        it('Enter while a search waits sends it at once and opens nothing', async () => {
+            const win = await mountSearching();
+            type('whe');
+            fireEvent.keyDown(field(), { key: 'Enter' });
+            expect(win.onSearch.mock.calls).toEqual([['whe']]);
+            expect(win.onSelect).not.toHaveBeenCalled();
+            expect(win.onOpenChange).not.toHaveBeenCalled();
+            advance(1000);
+            expect(win.onSearch.mock.calls).toEqual([['whe']]);
+
+            // With nothing waiting, Enter opens the selected row as before.
+            fireEvent.keyDown(field(), { key: 'Enter' });
+            expect(win.onSelect).toHaveBeenCalledTimes(1);
+            expect(win.onOpenChange.mock.calls).toEqual([[false]]);
+        });
+    });
+
     describe('highlighting', () => {
         const marks = (row: HTMLElement) =>
             [...row.querySelectorAll('mark')].map((mark) => mark.textContent);

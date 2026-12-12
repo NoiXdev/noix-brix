@@ -96,6 +96,13 @@ export type ResultWindowProps = Omit<
     defaultQuery?: string;
     /** Called with the field's text after every change. */
     onQueryChange?: (query: string) => void;
+    /**
+     * The query to run, trimmed: `debounce` ms after the last typed change, at once on Enter while
+     * one waits, and `''` at once when the typed query becomes empty.
+     */
+    onSearch?: (query: string) => void;
+    /** Milliseconds from the last typed change to `onSearch`. */
+    debounce?: number;
     /** While true, Enter is held: it must not open a row from the previous answer. */
     pending?: boolean;
     /**
@@ -119,7 +126,8 @@ export type ResultWindowProps = Omit<
  * The window a product opens to search and jump: a field, grouped rows with the match
  * highlighted, an empty state, a failure state and a keyboard contract, on the published
  * `DialogSurface`. Sections arrive as a prop; a selection leaves through `onSelect`, carrying what
- * the row opens. Nothing here ranks, filters or knows what a record is.
+ * the row opens, and the query to run leaves through `onSearch`. Nothing here ranks, filters,
+ * requests or knows what a record is.
  *
  * Restated from the Vue family (`packages/vue/src/components/result-window/ResultWindow.vue`),
  * whose docblock gives the reasons; what follows is what this one does.
@@ -132,6 +140,39 @@ export type ResultWindowProps = Omit<
  *   false the row selected in the answer that cleared it is chosen, unless that answer `failed`
  *   or has no rows. Closing the window forgets a held Enter, also when the close and the end
  *   of `pending` arrive in one update: a held Enter is only ever released into an open window.
+ *   The window owns no request: that extends the principle of decision 0017, whose own text is
+ *   about application state entering by props, to requests.
+ * - **`onSearch` is the query to run**, in the shape `SearchField` has; `onQueryChange` is still
+ *   called on every change, and a caller that gives no `onSearch` sees no difference. It is
+ *   called `debounce` ms (250) after the last change the person typed, with the trimmed query,
+ *   and only when that query is at least `minQuery` long (1 without it, counted in code points).
+ *   When the typed query becomes empty, `onSearch('')` is called once, at once, so the caller can
+ *   drop its rows. Opening the window calls nothing, whatever the query holds. A waiting search
+ *   is dropped on close, on unmount, and when `query` is given a value that is not the one the
+ *   window last reported (a change from outside). **Enter while a search waits** sends that
+ *   search at once and opens nothing, because the row on screen belongs to the previous answer;
+ *   the next Enter is held or acts by the `pending` rule.
+ * - **Stale answers stay the caller's.** The window cannot know which answer belongs to which
+ *   search, so a caller whose requests can overtake one another aborts the previous one: an
+ *   `AbortController` per `onSearch`, `pending` while it runs.
+ *
+ *   ```tsx
+ *   const running = useRef<AbortController | undefined>(undefined);
+ *   async function onSearch(query: string) {
+ *       running.current?.abort();
+ *       const controller = (running.current = new AbortController());
+ *       setPending(true);
+ *       try {
+ *           setSections(await findSections(query, controller.signal));
+ *           setFailed(false);
+ *       } catch {
+ *           if (controller.signal.aborted) return;
+ *           setFailed(true);
+ *       } finally {
+ *           if (running.current === controller) setPending(false);
+ *       }
+ *   }
+ *   ```
  * - **The selection is remembered by what the row opens** (`ResultRow.opens`), not by its index,
  *   so a refreshed answer or a changed query that still holds the target keeps it selected. Rows
  *   that open the same thing are told apart by the position the selection held: the nearest one
@@ -205,6 +246,8 @@ export function ResultWindow({
     query,
     defaultQuery = '',
     onQueryChange,
+    onSearch,
+    debounce = 250,
     pending = false,
     failed = false,
     onSelect,
@@ -328,6 +371,61 @@ export function ResultWindow({
 
     const enterHeld = useRef(false);
 
+    /** The search waiting for the debounce, and its timer; `null` while none waits. */
+    const waiting = useRef<string | null>(null);
+    const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    /** The query the window last reported, to tell an echo of it from a change from outside. */
+    const lastEmitted = useRef<string | null>(null);
+    /** The query the last change left, typed or from outside, to see the field become empty. */
+    const lastQuery = useRef(text);
+    // Read when the timer fires, so a search waiting for the debounce reaches the latest handler.
+    const latestSearch = useRef(onSearch);
+    useEffect(() => {
+        latestSearch.current = onSearch;
+    });
+
+    function cancelSearch(): void {
+        clearTimeout(searchTimer.current);
+        searchTimer.current = undefined;
+        waiting.current = null;
+    }
+    useEffect(() => cancelSearch, []);
+
+    function searchNow(query: string): void {
+        cancelSearch();
+        latestSearch.current?.(query);
+    }
+
+    // A query from outside (the caller reset or rewrote it) drops a waiting search and schedules
+    // none.
+    useEffect(() => {
+        if (text !== lastEmitted.current) {
+            cancelSearch();
+            lastQuery.current = text;
+        }
+    }, [text]);
+
+    function onInput(query: string): void {
+        const wasEmpty = lastQuery.current.trim() === '';
+        lastEmitted.current = query;
+        lastQuery.current = query;
+        setText(query);
+        const trimmed = query.trim();
+        if (trimmed === '') {
+            if (wasEmpty) cancelSearch();
+            else searchNow('');
+            return;
+        }
+        // Counted as `minQuery` counts: code points.
+        if ([...trimmed].length < (minimum ?? 1)) {
+            cancelSearch();
+            return;
+        }
+        cancelSearch();
+        waiting.current = trimmed;
+        searchTimer.current = setTimeout(() => searchNow(trimmed), debounce);
+    }
+
     function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
         // Enter that commits an IME composition belongs to the composition, not to the list.
         if (event.nativeEvent.isComposing) {
@@ -338,7 +436,10 @@ export function ResultWindow({
             move(event.key === 'ArrowDown' ? 1 : -1);
         } else if (event.key === 'Enter') {
             event.preventDefault();
-            if (pending) {
+            if (waiting.current !== null) {
+                // The row on screen belongs to the previous answer: send the search, open nothing.
+                searchNow(waiting.current);
+            } else if (pending) {
                 enterHeld.current = true;
             } else {
                 choose(current);
@@ -370,6 +471,7 @@ export function ResultWindow({
         if (!isOpen) {
             enterHeld.current = false;
             lastScope.current = null;
+            cancelSearch();
         }
     }, [isOpen]);
 
@@ -445,7 +547,7 @@ export function ResultWindow({
                 <Input
                     ref={fieldRef}
                     value={text}
-                    onValueChange={setText}
+                    onValueChange={onInput}
                     role="combobox"
                     autoComplete="off"
                     placeholder={labels.resultWindowPlaceholder}

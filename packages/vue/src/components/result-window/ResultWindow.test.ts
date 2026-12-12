@@ -1,7 +1,7 @@
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { Dialog } from '../dialog';
 import * as barrel from '../../index';
 import ResultWindow from './ResultWindow.vue';
@@ -441,6 +441,135 @@ describe('ResultWindow', () => {
             await flushPromises();
 
             expect(wrapper.emitted('select')).toBeUndefined();
+        });
+    });
+
+    describe('search', () => {
+        afterEach(() => vi.useRealTimers());
+
+        /**
+         * Mounts on real timers (the dialog settles on them), then takes the clock over. The query
+         * is bound as `v-model:query` binds it: the field's model emits only a change from its prop.
+         */
+        async function mountSearching(props: Record<string, unknown> = {}) {
+            vi.useRealTimers();
+            const wrapper: Awaited<ReturnType<typeof mountWindow>> = await mountWindow({
+                'onUpdate:query': (query: string) => wrapper.setProps({ query }),
+                ...props,
+            });
+            vi.useFakeTimers();
+            return wrapper;
+        }
+
+        async function type(text: string) {
+            field().value = text;
+            field().dispatchEvent(new Event('input', { bubbles: true }));
+            await nextTick();
+        }
+
+        it('emits search once, debounce ms after the last typed change', async () => {
+            const wrapper = await mountSearching();
+            await type('wh');
+            vi.advanceTimersByTime(100);
+            await type('whe');
+            vi.advanceTimersByTime(249);
+            expect(wrapper.emitted('search')).toBeUndefined();
+            vi.advanceTimersByTime(1);
+            expect(wrapper.emitted('search')).toEqual([['whe']]);
+            vi.advanceTimersByTime(1000);
+            expect(wrapper.emitted('search')).toEqual([['whe']]);
+
+            wrapper.unmount();
+            const quick = await mountSearching({ debounce: 100 });
+            await type('whe');
+            vi.advanceTimersByTime(99);
+            expect(quick.emitted('search')).toBeUndefined();
+            vi.advanceTimersByTime(1);
+            expect(quick.emitted('search')).toEqual([['whe']]);
+        });
+
+        it('emits search with the trimmed query', async () => {
+            const wrapper = await mountSearching();
+            await type('  whe ');
+            vi.advanceTimersByTime(250);
+            expect(wrapper.emitted('search')).toEqual([['whe']]);
+        });
+
+        it('emits no search under minQuery', async () => {
+            const wrapper = await mountSearching({ minQuery: 3 });
+            await type('wh');
+            vi.advanceTimersByTime(1000);
+            expect(wrapper.emitted('search')).toBeUndefined();
+
+            wrapper.unmount();
+            const plain = await mountSearching();
+            await type('w');
+            vi.advanceTimersByTime(250);
+            expect(plain.emitted('search')).toEqual([['w']]);
+        });
+
+        it('emits an empty search at once when the query is cleared', async () => {
+            const wrapper = await mountSearching();
+            await type('whe');
+            await type('');
+            expect(wrapper.emitted('search')).toEqual([['']]);
+            vi.advanceTimersByTime(1000);
+            // The waiting `whe` was dropped, and a space on an empty field is no second emptying.
+            await type(' ');
+            vi.advanceTimersByTime(1000);
+            expect(wrapper.emitted('search')).toEqual([['']]);
+        });
+
+        it('emits nothing on open', async () => {
+            const wrapper = await mountSearching({ open: false, query: 'frame' });
+            await wrapper.setProps({ open: true });
+            await flushPromises();
+            vi.advanceTimersByTime(1000);
+            expect(wrapper.emitted('search')).toBeUndefined();
+        });
+
+        it('drops a waiting search on close, on unmount and on a query set from outside', async () => {
+            const closing = await mountSearching();
+            await type('whe');
+            await closing.setProps({ open: false });
+            vi.advanceTimersByTime(1000);
+            expect(closing.emitted('search')).toBeUndefined();
+            closing.unmount();
+
+            const leaving = await mountSearching();
+            await type('whe');
+            leaving.unmount();
+            // An unmounted component's emit is swallowed, so the clock is what is checked: once
+            // the unmount's own short timers have run, the 250ms search timer must be gone too.
+            vi.advanceTimersByTime(200);
+            expect(vi.getTimerCount()).toBe(0);
+            vi.advanceTimersByTime(1000);
+            expect(leaving.emitted('search')).toBeUndefined();
+
+            const reset = await mountSearching();
+            await type('whe');
+            // The parent echoes the typed text: that is no change from outside.
+            await reset.setProps({ query: 'whe' });
+            await type('wheel');
+            await reset.setProps({ query: '' });
+            vi.advanceTimersByTime(1000);
+            expect(reset.emitted('search')).toBeUndefined();
+        });
+
+        it('Enter while a search waits sends it at once and opens nothing', async () => {
+            const wrapper = await mountSearching();
+            await type('whe');
+            await press('Enter');
+            expect(wrapper.emitted('search')).toEqual([['whe']]);
+            expect(wrapper.emitted('select')).toBeUndefined();
+            expect(wrapper.emitted('update:open')).toBeUndefined();
+            vi.advanceTimersByTime(1000);
+            expect(wrapper.emitted('search')).toEqual([['whe']]);
+
+            // With nothing waiting, Enter opens the selected row as before.
+            await press('Enter');
+            expect(wrapper.emitted('select')).toHaveLength(1);
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
         });
     });
 
