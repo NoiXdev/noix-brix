@@ -393,10 +393,14 @@
    the body, so these reach it only from the document root, as the select's and the menu's rows
    do. A day is a 48 x 48 target, so the panel that fixes the grid's width at normal size grows
    to hold seven of them: 7 x 48px days and the grid's 8 x 2px spacing (`border-spacing-0.5`)
-   are 352px, `22rem`; two months are two such grids and their 14px gap (`gap-3.5`), 718px,
-   `44.875rem`. The phone sheet keeps its full width and its days take its seventh, under 48
-   on a screen narrower than 384px (`tests/control-size-targets.test.ts`, `UNDER`). The month
-   buttons' spacers in the two-month header grow with them, so the titles stay centred. The
+   are 352px, `22rem`. The range picker draws one month at the touch size (it reads the size as
+   its calendar opens), so its popover is the presets' column, about 174px, beside 352px, and
+   fits a 768px screen, below which it opens the sheet. Two months are two such grids and their
+   14px gap (`gap-3.5`), 718px, `44.875rem`: only a range picker opened before the root took the
+   touch size draws them now, and the rule stays for it. The sheet (below 640px for a date
+   picker, below 768px for a range picker) keeps its full width and its days take its seventh,
+   under 48 on a screen narrower than 384px (`tests/control-size-targets.test.ts`, `UNDER`). The
+   month buttons' spacers in the two-month header grow with them, so the titles stay centred. The
    cells and the day's number take nothing; the inset focus rings stay as they are. */
 [data-brix-control-size='touch'] [data-slot='calendar-day'] {
     min-width: 3rem;

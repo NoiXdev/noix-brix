@@ -70,7 +70,10 @@ const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, prelude, body]) 
         .filter((name) => name.length > 0),
 }));
 
-/** Every property a rule of the stylesheet declares for `el`. */
+/**
+ * Every property a rule of the stylesheet declares for `el`. It proves that a rule's selector
+ * matches the element, not the computed cascade: which value wins is the specificity checks'.
+ */
 function declared(el: Element): Set<string> {
     const found = new Set<string>();
     for (const rule of rules) {
@@ -772,13 +775,27 @@ describe('the touch size reaches', () => {
         });
     });
 
-    it("the two-month calendar's parts, its header spacers as its month buttons, and none of its spacer cells", async () => {
+    it("the range picker's one month at the touch size, opened through a touch root", async () => {
         await onRoot(TOUCH, async () => {
             const panel = await openCalendar(DateRangePicker, {
                 from: '2026-12-10',
                 to: '2026-12-14',
                 'aria-label': 'Booking',
             });
+            expect(panel.querySelectorAll('table')).toHaveLength(1);
+            expectCalendar(panel, 1, 'one');
+        });
+    });
+
+    // Two months at the touch size only when the root takes the size while the calendar is open
+    // (the range picker reads it as it opens); the rule for that width is held all the same.
+    it("the two-month calendar's parts, its header spacers as its month buttons, and none of its spacer cells", async () => {
+        const panel = await openCalendar(DateRangePicker, {
+            from: '2026-12-10',
+            to: '2026-12-14',
+            'aria-label': 'Booking',
+        });
+        await onRoot(TOUCH, async () => {
             const cells = panel.querySelectorAll('td[aria-hidden="true"]');
             expect(cells.length).toBeGreaterThan(0);
             for (const cell of cells) expect(declared(cell).size).toBe(0);

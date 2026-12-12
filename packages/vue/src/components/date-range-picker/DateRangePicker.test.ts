@@ -296,6 +296,52 @@ describe('DateRangePicker picking days', () => {
     });
 });
 
+describe('DateRangePicker at the touch size', () => {
+    const root = document.documentElement;
+    afterEach(() => root.removeAttribute('data-brix-control-size'));
+
+    const grids = () => document.body.querySelectorAll('table').length;
+    const layout = () => panel()?.getAttribute('data-layout');
+
+    // Fails if: the popover keeps two months at the touch size, which with 48px days and the
+    // presets is wider than a tablet's screen.
+    it('draws one month with the document root at the touch size', async () => {
+        root.setAttribute('data-brix-control-size', 'touch');
+        const wrapper = mountPicker({ from: '2026-10-01', to: '2026-10-31' });
+        await open(wrapper);
+        expect(grids()).toBe(1);
+        expect(layout()).toBe('one');
+    });
+
+    it('draws two months without it, as before', async () => {
+        const wrapper = mountPicker({ from: '2026-10-01', to: '2026-10-31' });
+        await open(wrapper);
+        expect(grids()).toBe(2);
+        expect(layout()).toBe('two');
+    });
+
+    // Fails if: the size is read once (at setup) rather than as the calendar opens.
+    it('follows the size when it changes between two opens', async () => {
+        const wrapper = mountPicker({ from: '2026-10-01', to: '2026-10-31' });
+        await open(wrapper);
+        expect(grids()).toBe(2);
+        await input(wrapper).trigger('keydown', { key: 'Escape' });
+        await settle();
+        expect(panel()).toBeNull();
+
+        root.setAttribute('data-brix-control-size', 'touch');
+        await open(wrapper);
+        expect(grids()).toBe(1);
+        expect(layout()).toBe('one');
+        await input(wrapper).trigger('keydown', { key: 'Escape' });
+        await settle();
+
+        root.removeAttribute('data-brix-control-size');
+        await open(wrapper);
+        expect(grids()).toBe(2);
+    });
+});
+
 describe('DateRangePicker closing after only a start', () => {
     it('commits the start alone on Escape', async () => {
         const wrapper = await openOnOctober();

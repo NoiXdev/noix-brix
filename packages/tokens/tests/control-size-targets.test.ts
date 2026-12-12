@@ -172,8 +172,9 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-width': '1.75rem', 'min-height': '1.75rem' },
         why: '28 x 28, the approved box; its 48px hit target is the label row the consumer draws',
     },
-    // In the phone sheet the panel is the screen's width and a day takes its seventh: 48 from a
-    // 384px screen (7 x 48, the grid's 8 x 2px spacing, the sheet's 2 x 16px padding), 46.7 at 375.
+    // In the sheet (below 640px for a date picker, 768px for a range picker) the panel is the
+    // screen's width and a day takes its seventh: 48 from a 384px screen (7 x 48, the grid's
+    // 8 x 2px spacing, the sheet's 2 x 16px padding), 46.7 at 375.
     "[data-slot='calendar-panel'][data-layout='sheet'] [data-slot='calendar-day']": {
         declares: { 'min-width': '0' },
         why: "the phone sheet's seventh: 46.7 wide at a 375px screen, 48 from 384px",
@@ -388,7 +389,9 @@ describe('touch hit targets', () => {
                     .get('min-width'),
             );
         expect(width('one')).toBe(grid);
-        // Two grids and the 14px gap between them (`gap-3.5`).
+        // Two grids and the 14px gap between them (`gap-3.5`). The range picker draws one month
+        // at the touch size, beside its presets' column (about 174px), which fits a 768px screen;
+        // two are drawn only when the root takes the size while its calendar is open.
         expect(width('two')).toBe(2 * grid + 14);
         // The header's spacers are as wide as the month buttons they stand in for.
         expect(px(declared.get("[data-slot='calendar-nav-spacer']")!.get('min-width'))).toBe(

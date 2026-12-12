@@ -5,6 +5,7 @@ import {
     parseRangeInput,
     RANGE_PRESETS,
     rangePreset,
+    readControlSize,
     type DateFormatPattern,
     type RangePresetKey,
     type WeekStart,
@@ -104,6 +105,14 @@ export type DateRangePickerProps = Omit<
  *
  * The words in the field come from the `dateRangeFrom` and `dateRangeTo` labels, and typed text
  * in those words is read back, as are the built-in `from` / `ab` and `until` / `bis`.
+ *
+ * At the touch size (`data-brix-control-size="touch"` on the document root) the popover draws one
+ * month instead of two: two months of 48px days beside the presets are wider than a tablet's
+ * screen, while one month fits a 768px one. This is the one family that reads the control size
+ * in script, because a month count cannot be a stylesheet rule: the calendar pages by the number
+ * of months it shows. It is read (`readControlSize`) each time the calendar opens, never while
+ * rendering, so a server render and the first client render agree, and a size changed between
+ * two opens is followed at the next one.
  */
 export function DateRangePicker({
     from,
@@ -234,12 +243,15 @@ export function DateRangePicker({
         }
     }
 
-    // --- The calendar: a popover, or a bottom sheet below 768px (the popover is about 724px wide). ---
+    // --- The calendar: a popover, or a bottom sheet below 768px (the popover is about 724px wide,
+    // and one month at the touch size). ---
 
     // The shared table's `md`, asked as "narrower than md" rather than `!useBreakpoint('md')`:
     // without matchMedia (on the server, in jsdom) the answer is false either way, and here that
     // must mean the popover, as it always has.
     const narrow = useBreakpoint(`(max-width: ${BREAKPOINTS.md - 1}px)`);
+    /** Whether the calendar was opened at the touch size: one month then (see the docblock). */
+    const [touchSize, setTouchSize] = useState(false);
 
     /**
      * The layer asks to open or close (the button, ArrowDown, Escape, a click outside). Closed
@@ -247,6 +259,10 @@ export function DateRangePicker({
      * first and close with `setOpen` itself, so they never reach this.
      */
     function onOpenChange(next: boolean): void {
+        if (next) {
+            // Read as the calendar opens, in the handler: never during a render.
+            setTouchSize(readControlSize() === 'touch');
+        }
         if (!next && draft !== null) {
             emitRange({ from: draft.from, to: '' });
         }
@@ -345,7 +361,7 @@ export function DateRangePicker({
                 <CalendarPanel
                     ref={panelRef}
                     large={narrow}
-                    months={narrow ? 1 : 2}
+                    months={narrow || touchSize ? 1 : 2}
                     selected=""
                     range={shown}
                     hint={draft !== null ? labels.dateRangePickEnd : ''}

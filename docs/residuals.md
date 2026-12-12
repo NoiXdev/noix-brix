@@ -3893,12 +3893,14 @@ slot in a family another stream was editing at the time, so it waits for that st
 - **`date-picker`**: reached since the closing round. The calendar's days (`calendar-day`) and
   month buttons (`calendar-nav`) are 48 x 48, its selects (`calendar-select`) and footer buttons
   (`calendar-footer-button`) 48px high, all with 18px type, while the attribute is on the document
-  root. In the popover the panel (`calendar-panel`) grows to hold seven days: 352px for one month,
-  718px for two. What is left: in the phone sheet the panel keeps the screen's width and a day takes
-  its seventh, **46.7px wide on a 375px screen**, 48 from 384px (7 x 48, the grid's 8 x 2px spacing
-  and the sheet's 2 x 16px padding); and the two-month popover, 718px plus its 20px padding and its
-  edges, is wider than a screen under about 740px, while the range picker opens its sheet only
-  below 640px, so between the two it overflows the screen. The
+  root. In the popover the panel (`calendar-panel`) grows to hold seven days, 352px. The range
+  picker draws **one month** at the touch size, read as its calendar opens (`readControlSize`), so
+  its popover is the presets' column (about 174px) beside that month and fits a 768px screen, below
+  which (`BREAKPOINTS.md`) it opens its sheet. What is left: in the sheet (below 640px for a date
+  picker, 768px for a range picker) the panel keeps the screen's width and a day takes its seventh,
+  **46.7px wide on a 375px screen**, 48 from 384px (7 x 48, the grid's 8 x 2px spacing and the
+  sheet's 2 x 16px padding); and a range picker whose calendar is open when the root takes the
+  touch size keeps its two months, 718px, until it is opened again. The
   until picker's toggle and open-end label are 48px with the join square. The date fields' box and
   buttons are reached by structural steps today (`date-field-box`, `date-field-clear`,
   `date-field-open` would retire them), and so is the until picker's date box

@@ -6,6 +6,7 @@ import {
     parseRangeInput,
     RANGE_PRESETS,
     rangePreset,
+    readControlSize,
     type DateFormatPattern,
     type RangePresetKey,
     type UiLabels,
@@ -49,6 +50,14 @@ const READ_TYPED_ISO = true;
  *
  * The words in the field come from the `dateRangeFrom` and `dateRangeTo` labels, and typed text
  * in those words is read back, as are the built-in `from` / `ab` and `until` / `bis`.
+ *
+ * At the touch size (`data-brix-control-size="touch"` on the document root) the popover draws one
+ * month instead of two: two months of 48px days beside the presets are wider than a tablet's
+ * screen, while one month fits a 768px one. This is the one family that reads the control size
+ * in script, because a month count cannot be a stylesheet rule: the calendar pages by the number
+ * of months it shows. It is read (`readControlSize`) each time the calendar opens, never while
+ * rendering, so a server render and the first client render agree, and a size changed between
+ * two opens is followed at the next one.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -196,14 +205,22 @@ function commit(): void {
     }
 }
 
-// --- The calendar: a popover, or a bottom sheet below 768px (the popover is about 724px wide). ---
+// --- The calendar: a popover, or a bottom sheet below 768px (the popover is about 724px wide,
+// and one month at the touch size). ---
 
 // The shared table's `md`, asked as "narrower than md" rather than `!useBreakpoint('md')`:
 // without matchMedia (on the server, in jsdom) the answer is false either way, and here that
 // must mean the popover, as it always has.
 const narrow = useBreakpoint(`(max-width: ${BREAKPOINTS.md - 1}px)`);
 
+/** Whether the calendar was opened at the touch size: one month then (see the docblock). */
+const touchSize = ref(false);
+
 watch(open, (isOpen) => {
+    if (isOpen) {
+        // Read as the calendar opens, before it renders: never during a render.
+        touchSize.value = readControlSize() === 'touch';
+    }
     if (!isOpen && draft.value !== null) {
         // Closed with only a start picked (Escape, a click outside): that start is the value.
         emitRange({ from: draft.value.from, to: '' });
@@ -310,7 +327,7 @@ const activePreset = computed<RangePresetKey | null>(() => {
             <CalendarPanel
                 ref="panel"
                 :large="narrow"
-                :months="narrow ? 1 : 2"
+                :months="narrow || touchSize ? 1 : 2"
                 selected=""
                 :range="shown"
                 :hint="draft !== null ? labels.dateRangePickEnd : ''"
