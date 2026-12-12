@@ -164,6 +164,11 @@ const props = withDefaults(
          */
         sheet?: boolean;
         /**
+         * Draws the sheet's handle row. `false` drops it, and everything else of the sheet stays.
+         * Ignored without `sheet`.
+         */
+        sheetHandle?: boolean;
+        /**
          * Where the focus starts: the close button (here, the panel), the panel itself, or the
          * first field a person can see and focus, else the panel. Absent, the engine's first focusable.
          */
@@ -178,7 +183,7 @@ const props = withDefaults(
          */
         portalTarget?: PortalTarget;
     }>(),
-    { described: true },
+    { described: true, sheetHandle: true },
 );
 const emits = defineEmits<{
     /** Every request to open or close, with the state asked for: a dismissal asks for `false`. */
@@ -322,8 +327,8 @@ const fullscreen = useDialogFullscreen(props);
 
 // The sheet's handle row, as a list of none or one rather than a `v-if`: a false `v-if` leaves a
 // comment node in the panel, and a panel without `sheet` renders exactly what it did before the
-// sheet existed (pinned in `DialogPhone.test.ts`).
-const handleRows = (): string[] => (props.sheet ? ['handle'] : []);
+// sheet existed (pinned in `DialogPhone.test.ts`). `sheetHandle: false` keeps the list empty.
+const handleRows = (): string[] => (props.sheet && props.sheetHandle ? ['handle'] : []);
 // One class set: the sheet, else the full-screen form, else the edge or the centred card.
 const geometry = (): (string | undefined)[] => {
     if (props.sheet) return [DIALOG_SHEET, DIALOG_EDGE_TRANSITION];

@@ -84,6 +84,11 @@ export type DialogSurfaceProps = Omit<ContentProps, 'asChild' | 'forceMount'> & 
      */
     sheet?: boolean;
     /**
+     * Draws the sheet's handle row. `false` drops it, and everything else of the sheet stays.
+     * Ignored without `sheet`.
+     */
+    sheetHandle?: boolean;
+    /**
      * Where the focus starts: the close button (here, the panel), the panel itself, or the
      * first field a person can see and focus, else the panel. Absent, the engine's first focusable.
      */
@@ -225,6 +230,7 @@ export function DialogSurface({
     edge,
     fullscreenBelow,
     sheet,
+    sheetHandle = true,
     initialFocus,
     portalTarget,
     onOpenAutoFocus,
@@ -360,7 +366,7 @@ export function DialogSurface({
             onInteractOutside={onInteractOutside}
             onEscapeKeyDown={onEscapeKeyDown}
         >
-            {sheet ? (
+            {sheet && sheetHandle ? (
                 <div aria-hidden="true" className={DIALOG_HANDLE_ROW}>
                     <div className={DIALOG_HANDLE} />
                 </div>

@@ -116,6 +116,7 @@ export function Dialog({
     children,
     initialFocus,
     onOpenAutoFocus,
+    sheetHandle = true,
     ...consumer
 }: DialogProps) {
     const labels = useUiLabels();
@@ -131,6 +132,7 @@ export function Dialog({
     });
 
     const sheet = rest.sheet === true;
+    const hasHandle = sheet && sheetHandle;
     const fullscreen = useDialogFullscreen({
         fullscreenBelow: consumer.fullscreenBelow,
         edge: consumer.edge,
@@ -192,6 +194,7 @@ export function Dialog({
     return (
         <DialogSurface
             {...rest}
+            sheetHandle={sheetHandle}
             open={current}
             onOpenChange={setCurrent}
             described={hasDescription}
@@ -199,8 +202,8 @@ export function Dialog({
             onOpenAutoFocus={initialFocus === undefined ? onOpenAutoFocus : onOpen}
             className={cn(
                 'grid gap-4 p-6',
-                rows(sheet, hasHeader),
-                sheet && 'pt-0',
+                rows(hasHandle, hasHeader),
+                hasHandle && 'pt-0',
                 fullscreen && DIALOG_SAFE_AREA_TOP,
                 className,
             )}
@@ -262,10 +265,11 @@ export function Dialog({
 const NAME_GRACE_MS = 1500;
 
 // A sheet's handle row comes first, above the header, so it takes one more `auto` row; the panel's
-// top padding is the handle row's own (`pt-0`), so the handle sits at the sheet's top edge.
+// top padding is the handle row's own (`pt-0`), so the handle sits at the sheet's top edge. A sheet
+// without its handle takes the rows and the padding of a dialog without one.
 // Written out in full, because a class built from pieces never compiles.
-function rows(sheet: boolean, hasHeader: boolean): string {
-    if (sheet) {
+function rows(hasHandle: boolean, hasHeader: boolean): string {
+    if (hasHandle) {
         return hasHeader
             ? 'grid-rows-[auto_auto_minmax(0,1fr)_auto]'
             : 'grid-rows-[auto_minmax(0,1fr)_auto]';

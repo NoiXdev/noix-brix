@@ -303,6 +303,50 @@ describe('Dialog on phones: the sheet', () => {
         expect(handles()).toHaveLength(1);
     });
 
+    it('draws a sheet without a handle when sheetHandle is false', async () => {
+        stubMatchMedia([]);
+        const first = await renderJob({ sheet: true, sheetHandle: false });
+        expect(handles()).toEqual([]);
+        expect(panel().firstElementChild!.getAttribute('aria-hidden')).toBeNull();
+        expect(tokens()).not.toContain('pt-0');
+        expect(tokens()).toContain('grid-rows-[auto_minmax(0,1fr)_auto]');
+        // Everything else of the sheet stays.
+        for (const token of ['inset-x-0', 'bottom-0', 'max-h-[85dvh]', 'rounded-t-[18px]']) {
+            expect(tokens()).toContain(token);
+        }
+        expect(footer().className.split(/\s+/)).toContain(SAFE_AREA);
+        first.unmount();
+        await renderJob({ sheet: true, sheetHandle: false, hideClose: true, title: undefined });
+        expect(handles()).toEqual([]);
+        expect(tokens()).not.toContain('pt-0');
+        expect(tokens()).toContain('grid-rows-[minmax(0,1fr)_auto]');
+    });
+
+    it('ignores sheetHandle without sheet', async () => {
+        stubMatchMedia([]);
+        // The engine's generated ids differ from one render to the next; nothing else may.
+        const markup = (): string =>
+            panel().outerHTML.replace(
+                /\s(id|aria-labelledby|aria-describedby|aria-controls)="[^"]*"/g,
+                ' $1=""',
+            );
+        let view = await renderJob();
+        const plain = markup();
+        for (const sheetHandle of [false, true]) {
+            view.unmount();
+            view = await renderJob({ sheetHandle });
+            expect(markup()).toBe(plain);
+        }
+    });
+
+    it('draws no handle on the bare surface when sheetHandle is false', async () => {
+        stubMatchMedia([]);
+        render(<DialogSurface open label="Move job" sheet sheetHandle={false} />);
+        await settle();
+        expect(handles()).toEqual([]);
+        expect(tokens()).toContain('bottom-0');
+    });
+
     it('closes from Escape and from the close button', async () => {
         stubMatchMedia([]);
         const first = await renderJob({ sheet: true });

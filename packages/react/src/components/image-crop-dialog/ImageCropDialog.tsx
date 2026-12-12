@@ -101,6 +101,7 @@ export type ImageCropDialogProps = Omit<
     // The phone forms are the plain dialog's; this one draws as it always has.
     | 'fullscreenBelow'
     | 'sheet'
+    | 'sheetHandle'
     | 'initialFocus'
     | 'deferPointerDownOutside'
 > & {
