@@ -290,7 +290,9 @@ server_index() {
 
 # listens_in_group <port> <group>: succeeds when at least one process listens on the TCP port and
 # every process that does belongs to the process group, so a stranger listening beside the server
-# (on another address of the same port) fails it as well as one listening in its place.
+# (on another address of the same port) fails it as well as one listening in its place. On Linux,
+# lsof without root lists no other user's sockets; a stranger of another user then goes unseen,
+# which is acceptable here because the run starts nothing as root and the CI runner has one user.
 listens_in_group() {
     local port="$1" group="$2" pids pid found=0
     pids="$(lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null || true)"
@@ -2828,31 +2830,35 @@ echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes
 # two, and `reka-ui` the third).
 # Two settings are kept although nothing fails without them. `lang` in `app.head.htmlAttrs`: the
 # document's language for assistive technology and the browser; nothing of brix reads it here,
-# because the language is provided. And the link door, `createLinkDoor` with
-# `NuxtLink`, because it is how an application hands its own link component to every part that
-# draws a link. Without it the breadcrumb draws vue-router's `RouterLink`, which Nuxt registers,
-# and the server's anchor is the same anchor with the same `href` and attributes; the one
-# difference measured is their order. Drawn through `NuxtLink`, the class comes after the part's
-# own attributes (`... data-slot="breadcrumbs-link" class="..."`); drawn by `RouterLink` directly
-# it comes right after `href`. The client bundle holds `NuxtLink`'s code either way, since Nuxt
-# draws it itself, so nothing there tells the two apart.
+# because the language is provided. And the link door, `createLinkDoor` with `NuxtLink`, because
+# it is how an application hands its own link component to every part that draws a link. No
+# markup can tell the door from its absence: without it the breadcrumb draws vue-router's
+# `RouterLink`, which Nuxt registers, and `NuxtLink` renders that same `RouterLink` for an
+# address inside the application, so the server's anchor has the same `href` and attributes (in
+# another order, which is no contract), and the client bundle holds `NuxtLink`'s code either way,
+# since Nuxt draws it itself. What the door changes is behaviour in a browser (prefetching), so
+# the section asserts the anchor and that the build and both servers pass with the door.
 #
 # What it asserts on the built server's answer to `/`: status 200; `lang="de"` and
 # `data-brix-theme="kingfisher"` with no `dark` class on `<html>` when no cookie is sent,
 # `data-brix-theme="graphite"` with the `dark` class for the cookies of a stored graphite and
 # dark mode, and kingfisher for a cookie naming an unknown theme; the boot script, reading the
-# cookies; a `data-slot` of each barrel family and both
-# covered doors; the breadcrumb's link as an anchor at the route's `href`; German from both sides
-# of the setup: the calendar view's title, "Dezember 2026" (the language), the date field's
-# value, "10.12.2026", and its clear button's name, "Leeren" (the labels) — the date picker
-# writes no month name, because its calendar is a popover and a server draws no overlay; no
-# `<canvas>` (the chart is client-only); a payload that rendered (`serverRendered`) and holds no
+# cookies; a `data-slot` of each barrel family and both covered doors, and both table rows'
+# text; the breadcrumb's link as an anchor at the route's `href`; German from both sides of the
+# setup: the calendar view's title, "Dezember 2026" (the language), and the date field's
+# placeholder, "TT.MM.JJJJ", and clear button's name, "Leeren" (the label catalogue); the date
+# field's value, "10.12.2026", which says only that the picker rendered its model on the server
+# (the English catalogue writes the same order). The date picker writes no month name, because
+# its calendar is a popover and a server draws no overlay. The chart: no `<canvas>` and no
+# `line-chart-plot` (the bar chart writes no `data-slot` of its own, so the canvas is its mark),
+# and the `<ClientOnly>` fallback's text in its place; a payload that rendered (`serverRendered`) and holds no
 # error (`statusCode`, which Nuxt's error page writes); and no `[Vue warn]`, `Hydration` or error
 # in the server's log. On the built CSS: the component classes (Review Focus 4), both theme
 # rules and a role, and the font import kept. Then `nuxt dev` serves the same application with
 # `--strictPort` (without it, a taken port moves the server to another one), and the page must
-# answer 200 with the same `data-slot` values, the page module and the optimized barrel and doors
-# it imports must answer 200, and the log must hold no optimizer, transform or config error.
+# answer 200 with the same `data-slot` values, the page module, the optimized barrel and doors it
+# imports and one of the barrel's `.vue` modules (compiled, as 5b reads it) must answer 200, and
+# the log must hold no optimizer, transform or config error.
 #
 # Regression-checked on 2026-12-12: the three imports spread over three entries of `css`, one
 # import each, built green and failed the component-class assertion below (each entry is its own
@@ -3053,6 +3059,7 @@ const events: CalendarEvent[] = [{ id: 1, title: 'Wheel build', start: '2026-12-
             <template #cell:job="{ row }">{{ row.job }}</template>
         </DataTable>
         <ClientOnly>
+            <template #fallback><p>The chart is drawn in the browser.</p></template>
             <BarChart :labels="['Mon', 'Tue', 'Wed']" :values="[4, 7, 5]" />
         </ClientOnly>
         <ToastHost />
@@ -3139,16 +3146,19 @@ done
 NUXT_CRUMB="$(grep -o '<a [^>]*data-slot="breadcrumbs-link"[^>]*>' "$NUXT_HTML" | head -n 1 || true)"
 grep -qF 'href="/customers"' <<<"$NUXT_CRUMB" ||
     fail "the Nuxt page's breadcrumb link is not an anchor at href=\"/customers\": $NUXT_CRUMB"
-# The door's one mark in the markup (see the comment above): its class after the part's own
-# attributes, where `RouterLink` drawn without the door writes it right after `href`.
-grep -qF 'data-slot="breadcrumbs-link" class="' <<<"$NUXT_CRUMB" ||
-    fail "the Nuxt page's breadcrumb link was not drawn through the link door's NuxtLink: $NUXT_CRUMB"
 nuxt_page_holds "$NUXT_HTML" 'Dezember 2026' "German month name in the calendar view's title (the provided language)"
-nuxt_page_holds "$NUXT_HTML" 'value="10.12.2026"' "date field value"
+nuxt_page_holds "$NUXT_HTML" 'placeholder="TT.MM.JJJJ"' "German date placeholder (the label catalogue)"
+nuxt_page_holds "$NUXT_HTML" 'value="10.12.2026"' "date field value (the picker's model, rendered)"
+nuxt_page_holds "$NUXT_HTML" 'W-1043' "first table row"
+nuxt_page_holds "$NUXT_HTML" 'W-1044' "second table row"
+nuxt_page_holds "$NUXT_HTML" 'The chart is drawn in the browser.' "client-only fallback in the chart's place"
 nuxt_page_holds "$NUXT_HTML" 'aria-label="Leeren"' "German clear button name (the label catalogue)"
 nuxt_page_holds "$NUXT_HTML" '"serverRendered"' "server-rendered payload"
 if grep -qF '<canvas' "$NUXT_HTML"; then
     fail "the Nuxt page holds a <canvas>: the client-only chart was drawn on the server"
+fi
+if grep -qF 'line-chart-plot' "$NUXT_HTML"; then
+    fail "the Nuxt page holds a chart family's data-slot: the client-only door was drawn on the server"
 fi
 if grep -qF 'statusCode' "$NUXT_HTML"; then
     fail "the Nuxt page holds statusCode: Nuxt rendered its error page"
@@ -3173,7 +3183,10 @@ wait_for_http "$NUXT_DEV_URL/" 120
 NUXT_DEV_HTML="$WORK/nuxt-dev-index.html"
 deadline=$(($(date +%s) + 120))
 while :; do
-    code="$(curl -s -o "$NUXT_DEV_HTML" -w '%{http_code}' --max-time 120 "$NUXT_DEV_URL/" || true)"
+    # Each request gets only what is left of the 120 seconds, so the wait is bounded by them.
+    left=$((deadline - $(date +%s)))
+    [ "$left" -ge 1 ] || left=1
+    code="$(curl -s -o "$NUXT_DEV_HTML" -w '%{http_code}' --max-time "$left" "$NUXT_DEV_URL/" || true)"
     [ "$code" = 200 ] && break
     [ "$(date +%s)" -lt "$deadline" ] || {
         print_server_log "$NUXT_DEV_URL/"
@@ -3186,14 +3199,40 @@ for slot in button badge card table breadcrumbs date-picker calendar-view; do
 done
 # The page module, and the optimized modules it imports, each must answer 200.
 code="$(curl -s -o "$WORK/nuxt-dev-page.js" -w '%{http_code}' --max-time 120 "$NUXT_DEV_URL/_nuxt/pages/index.vue" || true)"
-[ "$code" = 200 ] || fail "nuxt dev answered the page module with status ${code:-none}, not 200"
+[ "$code" = 200 ] || {
+    print_server_log "$NUXT_DEV_URL/"
+    fail "nuxt dev answered the page module with status ${code:-none}, not 200"
+}
 NUXT_DEPS="$(grep -o '/_nuxt/node_modules/[^"]*/deps/@noix-dev_brix-vue[^"]*' "$WORK/nuxt-dev-page.js" || true)"
 grep -q 'deps/@noix-dev_brix-vue\.js' <<<"$NUXT_DEPS" ||
     fail "nuxt dev's page module does not import the optimized barrel"
 for dep in $NUXT_DEPS; do
     code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 "$NUXT_DEV_URL$dep" || true)"
-    [ "$code" = 200 ] || fail "nuxt dev answered $dep with status ${code:-none}, not 200"
+    [ "$code" = 200 ] || {
+        print_server_log "$NUXT_DEV_URL/"
+        fail "nuxt dev answered $dep with status ${code:-none}, not 200"
+    }
 done
+# One of the barrel's `.vue` modules through the client pipeline, read as 5b reads them: the
+# optimized barrel imports each by path, and the Vue plugin compiles it on request.
+code="$(curl -s -o "$WORK/nuxt-dev-barrel.js" -w '%{http_code}' --max-time 120 \
+    "$NUXT_DEV_URL$(grep -m 1 -o '/_nuxt/node_modules/[^"]*/deps/@noix-dev_brix-vue\.js[^"]*' "$WORK/nuxt-dev-page.js")" || true)"
+[ "$code" = 200 ] || fail "nuxt dev answered the optimized barrel with status ${code:-none}, not 200"
+NUXT_DEV_BUTTON="$(grep -o '"/_nuxt/[^"]*/@noix-dev/brix-vue/src/components/button/Button\.vue[^"]*"' \
+    "$WORK/nuxt-dev-barrel.js" | head -n 1 | tr -d '"' || true)"
+[ -n "$NUXT_DEV_BUTTON" ] || fail "nuxt dev's optimized barrel does not import button/Button.vue"
+code="$(curl -s -o "$WORK/nuxt-dev-Button.js" -w '%{http_code}' --max-time 120 "$NUXT_DEV_URL$NUXT_DEV_BUTTON" || true)"
+[ "$code" = 200 ] || {
+    print_server_log "$NUXT_DEV_URL/"
+    fail "nuxt dev answered button/Button.vue with status ${code:-none}, not 200"
+}
+grep -q '"button"' "$WORK/nuxt-dev-Button.js" ||
+    fail "nuxt dev's Button.vue has no data-slot value 'button': the family's own source did not arrive"
+grep -q '_sfc_main' "$WORK/nuxt-dev-Button.js" ||
+    fail "nuxt dev's Button.vue has no _sfc_main: the Vue plugin did not compile the family"
+if grep -qE '^<(template|script)' "$WORK/nuxt-dev-Button.js"; then
+    fail "nuxt dev's Button.vue still holds a <template> or <script> tag: it was served as source"
+fi
 settle_log "$WORK/server-nuxt-dev.log" 2 15
 for marker in 'Failed to resolve' 'Failed to load' 'error while updating dependencies' \
     'Outdated Optimize Dep' 'Pre-transform error' 'Internal server error' '[Vue warn]' 'ERROR'; do
@@ -3202,7 +3241,7 @@ for marker in 'Failed to resolve' 'Failed to load' 'error while updating depende
         fail "nuxt dev's log holds '$marker' (the log is above)"
     fi
 done
-echo "nuxt dev: the page, the page module and $(wc -w <<<"$NUXT_DEPS" | tr -d ' ') optimized modules answered 200"
+echo "nuxt dev: the page, the page module, $(wc -w <<<"$NUXT_DEPS" | tr -d ' ') optimized modules and Button.vue answered 200"
 stop_servers
 
 OK=1
