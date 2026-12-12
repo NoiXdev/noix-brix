@@ -83,7 +83,12 @@ jobs:
           exec pnpm exec commitlint --from "$from" --to "$HEAD_SHA" --verbose
       - run: pnpm lint
       - run: pnpm typecheck
+      # One workspace at a time: the Vue and the React suites side by side asked the hosted
+      # runner for twice its cores, and a different timing-bound case failed in each of
+      # three runs. Locally `pnpm test` still runs them together.
       - run: pnpm test
+        env:
+          npm_config_workspace_concurrency: 1
       - run: pnpm format:check
       - run: pnpm scrub:check
       - run: pnpm components:check
