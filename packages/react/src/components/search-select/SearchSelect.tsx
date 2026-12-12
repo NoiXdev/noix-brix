@@ -929,6 +929,7 @@ export function SearchSelect({
             {clearable && model !== null && !disabled ? (
                 <button
                     type="button"
+                    data-slot="search-select-clear"
                     aria-label={labels.clearSelection}
                     className="absolute top-1/2 right-8 -translate-y-1/2 rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     onClick={clear}

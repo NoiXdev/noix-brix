@@ -456,6 +456,26 @@ describe('control size CSS beside a page density', () => {
         expect(naming(['row-actions-trigger', 'data-table-sort'])).toEqual([]);
     });
 
+    it("keeps the search select's clear button the trigger's height beside a page density", () => {
+        // Density's field height lands on both of the search select's buttons. The clear button's
+        // box runs from 1px under the trigger's top to 1px over its foot, which a height would
+        // override; its twin resets the height and outranks density's at both settings.
+        const twin = `${FIELD} [data-slot='search-select'][data-slot] > [data-slot='search-select-clear']`;
+        const rivals = densityRules.flatMap((rule) =>
+            rule.properties.includes('height')
+                ? rule.selectors.filter((s) => /\[data-slot='search-select'\] > button$/.test(s))
+                : [],
+        );
+        expect(rivals.some((s) => s.startsWith("[data-brix-page-density='compact']"))).toBe(true);
+        expect(rivals.some((s) => s.startsWith("[data-brix-page-density='dense']"))).toBe(true);
+        const twinRule = rules.find((rule) => rule.selectors.includes(twin));
+        expect(twinRule, twin).toBeDefined();
+        expect(twinRule!.declarations).toEqual([{ property: 'height', value: 'auto' }]);
+        for (const rival of rivals)
+            expect(above(specificity(twin), specificity(rival)), rival).toBeGreaterThan(0);
+        expect(naming(['search-select-clear'])).toEqual([]);
+    });
+
     it('lets no density height shrink a target, because every target is a minimum', () => {
         // A `height` under a `min-height` loses in layout whatever the cascade, so density can
         // shrink a touch target only through a `min-height` of its own, which it never sets.

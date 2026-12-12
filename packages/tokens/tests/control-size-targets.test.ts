@@ -56,6 +56,7 @@ function px(value: string | undefined): number {
 
 const DATES =
     ":is([data-slot='date-picker'], [data-slot='date-time-picker'], [data-slot='date-range-picker'])";
+const SEARCH_CLEAR = "[data-slot='search-select'] > [data-slot='search-select-clear']";
 const MONTH = "[data-slot='calendar-view'][data-view='month']";
 const MONTH_BAR = `${MONTH} [data-slot='calendar-view-event'][data-kind='bar']`;
 
@@ -158,6 +159,9 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
         from: "[data-slot='row-actions-trigger']",
     },
     "[data-slot='data-table-sort']": {},
+    // The selector is the trigger AND the clear button beside it; the trigger is the target, and
+    // the clear button's own rule (`UNDER`) takes the height back to the trigger's inside.
+    "[data-slot='search-select'] > button": {},
 };
 
 /**
@@ -173,12 +177,11 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-width': '3rem', height: 'auto', 'align-self': 'stretch' },
         why: "48 x 46: 48px wide and the box's height less its 1px edges",
     },
-    // The selector is the trigger AND the clear button beside it; the clear button has no slot,
-    // so its width is its 16px glyph's: 16 x 48, under WCAG 2.5.8's 24px, a defect left to the
-    // follow-up that names it (`search-select-clear`).
-    "[data-slot='search-select'] > button": {
-        declares: { 'min-height': '3rem' },
-        why: 'the clear button: 16 x 48, inside the trigger, under 24px wide',
+    // The clear button sits over the trigger's end, 48 wide and the trigger's height less its 1px
+    // edges, as the stage 4 page draws it; beside a page density its height stays the box's.
+    [SEARCH_CLEAR]: {
+        declares: { 'min-width': '3rem', 'min-height': '0', height: 'auto' },
+        why: "48 x 46: 48px wide and the trigger's height less its 1px edges",
     },
     "[data-slot='combobox-clear']": {
         declares: { 'min-width': '3rem', 'align-self': 'stretch' },
@@ -322,6 +325,12 @@ const NOT_A_TARGET = new Set([
     "[data-slot='calendar-view-event'][data-kind='timed'] > span:first-child",
     // A data table's actions cell drops its block padding, so its row is the kebab's 48px.
     "[data-slot='table-cell'][data-actions-cell]",
+    // The search select's chevron and clear glyph at 20px, and the value's room for the clear
+    // button and its 6px gap (54px), and the clear button's height beside a page density.
+    "[data-slot='search-select'] > button[role='combobox'] > span:last-child > svg",
+    "[data-slot='search-select'] > [data-slot='search-select-clear'] > svg",
+    "[data-slot='search-select']:has(> [data-slot='search-select-clear']) > button[role='combobox'] > span:not([data-slot]):nth-last-child(2)",
+    `${FIELD} [data-slot='search-select'][data-slot] > [data-slot='search-select-clear']`,
 ]);
 
 describe('touch hit targets', () => {
@@ -499,6 +508,28 @@ describe('touch hit targets', () => {
             "[data-slot='calendar-view-more']",
         ])
             expect(px(declared.get(selector)!.get('font-size')), selector).toBe(15);
+    });
+
+    it("puts the search select's clear button 48px wide between the value and the chevron", () => {
+        const clear = declared.get(SEARCH_CLEAR)!;
+        const trigger = declared.get("[data-slot='search-select'] > button[role='combobox']")!;
+        const chevron = px(
+            declared
+                .get(
+                    "[data-slot='search-select'] > button[role='combobox'] > span:last-child > svg",
+                )!
+                .get('width'),
+        );
+        // The trigger's 16px padding, the 20px chevron and the trigger's 6px gap.
+        expect(px(clear.get('right'))).toBe(px(trigger.get('padding-inline')) + chevron + 6);
+        expect(px(clear.get('top'))).toBe(1);
+        expect(px(clear.get('bottom'))).toBe(1);
+        expect(clear.get('translate')).toBe('none');
+        const value = declared.get(
+            "[data-slot='search-select']:has(> [data-slot='search-select-clear']) > button[role='combobox'] > span:not([data-slot]):nth-last-child(2)",
+        )!;
+        // The value clears the clear button and the gap before the chevron: 48 + 6.
+        expect(px(value.get('padding-right'))).toBe(px(clear.get('min-width')) + 6);
     });
 
     it("starts the time picker's text 16px in and clears its 48px clock", () => {

@@ -531,6 +531,41 @@ function expectTable(root: ParentNode): void {
         );
 }
 
+const SEARCH_CLEAR = new Set([
+    'min-height',
+    'font-size',
+    'top',
+    'bottom',
+    'right',
+    'translate',
+    'display',
+    'place-items',
+    'min-width',
+    'height',
+    'border-radius',
+]);
+
+/** The clear button 48 wide over the trigger's end, its glyph and the chevron's 20px, the room. */
+function expectSearchClear(clear: Element, trigger: Element, inField: boolean): void {
+    expect(clear.getAttribute('data-slot')).toBe('search-select-clear');
+    expect(declared(clear)).toEqual(SEARCH_CLEAR);
+    expect(
+        clear.matches(
+            "[data-brix-control-size='touch'] [data-brix-page-shape] [data-slot='form-section'] [data-slot='form-field'] [data-slot='search-select'][data-slot] > [data-slot='search-select-clear']",
+        ),
+    ).toBe(inField);
+    expect(declared(one(clear, ':scope > svg'))).toEqual(new Set(['width', 'height']));
+    const spans = trigger.querySelectorAll(':scope > span');
+    const value = [...spans].find(
+        (span) => !span.hasAttribute('data-slot') && span !== spans[spans.length - 1],
+    );
+    expect(value?.textContent).toBe('Chain');
+    expect(declared(value!)).toEqual(new Set(['padding-right']));
+    expect(declared(one(trigger, ':scope > span:last-child > svg'))).toEqual(
+        new Set(['width', 'height']),
+    );
+}
+
 describe('the touch size reaches', () => {
     it('nothing without the attribute', () => {
         const wrapper = mount(Button, { attachTo: document.body, slots: { default: 'Book' } });
@@ -582,7 +617,7 @@ describe('the touch size reaches', () => {
         );
     });
 
-    it("a search select's trigger, its clear button only by the rule both take, and its rows", async () => {
+    it("a search select's trigger, its clear button, its value's room and its rows", async () => {
         const host = touch(() =>
             h(SearchSelect, {
                 modelValue: 'chain',
@@ -598,7 +633,7 @@ describe('the touch size reaches', () => {
             new Set(['min-height', 'font-size', 'padding-inline', 'border-radius']),
         );
         const clear = one(host, '[data-slot="search-select"] > button[aria-label]');
-        expect(declared(clear)).toEqual(new Set(['min-height', 'font-size']));
+        expectSearchClear(clear, trigger, false);
 
         trigger.click();
         await nextTick();
@@ -1346,6 +1381,60 @@ describe('the touch size reaches', () => {
                             `[data-brix-table-density='${density}'] [data-slot='table-cell']`,
                         ),
                     ).toBe(true);
+                },
+            );
+        });
+    }
+
+    it("a search select's value without a clear button keeps no room for one", () => {
+        const host = touch(() =>
+            h(SearchSelect, {
+                modelValue: 'chain',
+                clearable: false,
+                options: [{ value: 'chain', label: 'Chain' }],
+            }),
+        );
+        const trigger = one(host, '[role="combobox"]');
+        expect(host.querySelector('[data-slot="search-select-clear"]')).toBeNull();
+        for (const span of trigger.querySelectorAll(':scope > span:not(:last-child)'))
+            expect(declared(span).size).toBe(0);
+    });
+
+    for (const density of ['compact', 'dense']) {
+        it(`a search select's clear button in a form field beside both densities at ${density}`, async () => {
+            await onRoot(
+                {
+                    ...TOUCH,
+                    'data-brix-table-density': density,
+                    'data-brix-page-density': density,
+                },
+                async () => {
+                    const page = mount(
+                        {
+                            render: () =>
+                                h('div', { 'data-brix-page-shape': '' }, [
+                                    h('div', { 'data-slot': 'form-section' }, [
+                                        h('div', { 'data-slot': 'form-field' }, [
+                                            h(SearchSelect, {
+                                                modelValue: 'chain',
+                                                clearable: true,
+                                                options: [{ value: 'chain', label: 'Chain' }],
+                                            }),
+                                        ]),
+                                    ]),
+                                ]),
+                        } as Component,
+                        { attachTo: document.body },
+                    );
+                    mounted.push(page);
+                    const clear = one(page.element, '[data-slot="search-select-clear"]');
+                    // Density's field height lands on it; the twin's `height: auto` outranks it.
+                    expect(
+                        clear.matches(
+                            `[data-brix-page-density='${density}'] [data-brix-page-shape] [data-slot='form-section'] [data-slot='form-field'] [data-slot='search-select'] > button`,
+                        ),
+                    ).toBe(true);
+                    expectSearchClear(clear, one(page.element, '[role="combobox"]'), true);
                 },
             );
         });

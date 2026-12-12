@@ -3911,11 +3911,13 @@ slot in a family another stream was editing at the time, so it waits for that st
   clear of the clock. What is left: the clock is drawn over the box's end, so it is **48 x 46**, the
   box's height less its 1px edges; it keeps its `rounded-r-lg` corners inside the box's 12px radius;
   and the footer's Clear and Done (with `footer`) carry no slot and keep their normal size.
-- **`search-select`**: the clear button (`search-select-clear`) is 16 x 48, the width of its glyph,
-  inside the trigger: **under WCAG 2.5.8's 24px**, a defect, left because its slot was not
-  reachable here. `search-select-trigger` and `search-select-option` would retire the structural
-  steps. **Owner:** follow-up slots stream (search-select clear), before the
-  axis is called complete.
+- **`search-select`**: the clear button (`search-select-clear`) reached since stage 4, as its
+  approved page draws it: it sits over the trigger's end, 42px in from it, **48 x 46** (48 wide and
+  the trigger's height less its 1px edges), square, with a 20px glyph, and the value keeps 54px at
+  its end for it; the chevron is 20px. Beside a page density its height stays the trigger's inside,
+  by a twin. What is left: a trailing hint or an unavailable tag keeps its own 24px room, which the
+  clear button now overlaps, and the page does not draw that case; `search-select-trigger` and
+  `search-select-option` would retire the structural steps. Computed, not seen in a browser.
 - **`row-actions`** and **`data-table`**: reached since stage 4, as its approved page draws them.
   The kebab (`row-actions-trigger`) is 48 x 48 with a 12px radius and its glyph unchanged, in a
   row-actions list and in a data table's actions cell, which drops its block padding so the row is
@@ -4002,7 +4004,8 @@ a case in each package's `controlSize.test`, and the entry moved out of `UNREACH
   WCAG 2.5.8's 24px);
 - a calendar view's event row, all-day bar in a month, "+n more" and hour block, 32 high (stage
   4's page: three 48px events would need a 170px week and a month would no longer fit a screen);
-- unreached: the search select's clear button 16 x 48 (under 24px).
+- a search select's clear button, 48 x 46 (stage 4's page: over the trigger's end, its height
+  the trigger's inside).
 
 **Parked from the review.** The page's switch row is 64px with 14px 16px padding where the build
 draws 48px with none; option rows keep their own 6 to 8px inline padding where the page draws

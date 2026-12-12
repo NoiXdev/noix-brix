@@ -22,8 +22,8 @@
    whose travel is computed from them, and a radio circle (28px). Not every reached part
    is 48 x 48: a chip's remove button (32), the checkbox (28), a bare switch (32 high),
    a segmented option and a nested navigation row (44 high), a date field's icon buttons, the
-   combobox's clear button and the time picker's clock (46 high), the search select's clear
-   button (16 wide) and the calendar view's events (32 high) stay under it, each in
+   combobox's clear button, the time picker's clock and the search select's clear button (46
+   high) and the calendar view's events (32 high) stay under it, each in
    `tests/control-size-targets.test.ts`'s `UNDER` with its figure. Beside a page
    density, touch wins the size: density keeps only the spacing between things (the
    last block below, and ADR 0027).
@@ -83,6 +83,45 @@
 [data-brix-control-size='touch'] [data-slot='search-select'] > button[role='combobox'] {
     padding-inline: 1rem;
     border-radius: 0.75rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='search-select']
+    > button[role='combobox']
+    > span:last-child
+    > svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+/* The clear button (`search-select-clear`) sits over the trigger's end, as stage 4's page draws
+   it: 48px wide and the trigger's height less its 1px edges (48 x 46, `UNDER`), square, its glyph
+   20px, and its end 42px in from the trigger's, clear of the 16px padding, the 20px chevron and
+   the 6px gap. It outranks the rule both buttons take, whose 48px floor it lifts so that its top
+   and its foot decide its height. The value then keeps 54px at its end for it: the button and the
+   gap. A trailing hint or an unavailable tag keeps its own room. */
+[data-brix-control-size='touch'] [data-slot='search-select'] > [data-slot='search-select-clear'] {
+    top: 0.0625rem;
+    bottom: 0.0625rem;
+    right: 2.625rem;
+    translate: none;
+    display: grid;
+    place-items: center;
+    min-width: 3rem;
+    min-height: 0;
+    height: auto;
+    border-radius: 0;
+}
+[data-brix-control-size='touch']
+    [data-slot='search-select']
+    > [data-slot='search-select-clear']
+    > svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='search-select']:has(> [data-slot='search-select-clear'])
+    > button[role='combobox']
+    > span:not([data-slot]):nth-last-child(2) {
+    padding-right: 3.375rem;
 }
 /* The three date fields draw their box as the slot's one `<div>` child, with the input and two
    icon buttons inside; the buttons take a 48px width and stretch to the box's height, so they
@@ -687,4 +726,14 @@
     [data-slot='tabs-list'][data-variant]
     [data-slot='tabs-trigger'][data-slot] {
     font-size: 1rem;
+}
+/* A page density sets a field's height on both of the search select's buttons; the clear
+   button's top and foot decide its height, so its twin resets the height. */
+[data-brix-control-size='touch']
+    [data-brix-page-shape]
+    [data-slot='form-section']
+    [data-slot='form-field']
+    [data-slot='search-select'][data-slot]
+    > [data-slot='search-select-clear'] {
+    height: auto;
 }
