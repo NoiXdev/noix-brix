@@ -165,6 +165,13 @@ describe('ui labels', () => {
         expect(de.uploadDone).toBe('Hochgeladen');
     });
 
+    // The required word a dropzone says in its description, since it takes no `aria-required`.
+    it("words the upload's required word", async () => {
+        expect(DEFAULT_UI_LABELS.uploadRequired).toBe('Required');
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.uploadRequired).toBe('Erforderlich');
+    });
+
     // Stage 3d: the crop dialog's way to keep the whole picture.
     it('words Use as is and its hint', async () => {
         expect(DEFAULT_UI_LABELS.cropUseOriginal).toBe('Use as is');

@@ -94,6 +94,7 @@
   "uploadRemoved": "{name} removed",
   "uploadDone": "Uploaded",
   "uploadUnnamed": "File",
+  "uploadRequired": "Required",
   "cancel": "Cancel",
   "close": "Close",
   "confirm": "Confirm",

@@ -616,6 +616,8 @@ export interface UiLabels {
     uploadDone: string;
     /** A stored file's name when its own name is empty once the reordering controls are dropped. */
     uploadUnnamed: string;
+    /** The dropzone's description when the field is required (it takes no `aria-required`). */
+    uploadRequired: string;
     cancel: string;
     close: string;
     confirm: string;
@@ -1587,6 +1589,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     uploadRemoved: '{name} removed',
     uploadDone: 'Uploaded',
     uploadUnnamed: 'File',
+    uploadRequired: 'Required',
     cancel: 'Cancel',
     close: 'Close',
     confirm: 'Confirm',
