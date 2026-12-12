@@ -104,9 +104,11 @@ import type { StoredFile } from './readout';
  *
  * REQUIRED AND THE FIELD'S LABEL. `required`, or an `aria-required` attribute, which wins over the
  * prop either way, makes the field required. The dropzone is a `role="button"`, which takes no
- * `aria-required`, so that attribute is never drawn on it: a visually hidden sibling after the
- * dropzone holds the contract's `uploadRequired`, and its id is joined into the dropzone's
- * `aria-describedby` after the host's ids. The asterisk stays the `FormField`'s. The dropzone is
+ * `aria-required`, so that attribute is never drawn on it: a `hidden` sibling after the dropzone
+ * holds the contract's `uploadRequired`, and its id is joined into the dropzone's
+ * `aria-describedby` after the host's ids, which reads a hidden element all the same; being
+ * hidden, the word is not read a second time as page text. The asterisk stays the `FormField`'s.
+ * The dropzone is
  * named by its own words; a host's `aria-labelledby` is joined in front of them, so the name reads
  * as the field's label followed by those words (the element that holds them takes an id for it).
  * Bind a `FormField`'s whole `attrs` (`v-bind="attrs"`): the id, the label, the description,
@@ -645,7 +647,7 @@ function onChange(event: Event): void {
             :id="requiredId"
             :key="word"
             data-slot="file-upload-required"
-            class="sr-only"
+            hidden
             >{{ word }}</span
         >
         <p role="status" data-slot="file-upload-status" class="sr-only">

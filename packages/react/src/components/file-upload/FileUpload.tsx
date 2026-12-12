@@ -177,9 +177,11 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
  *
  * REQUIRED AND THE FIELD'S LABEL. `required`, or an `aria-required` attribute, which wins over the
  * prop either way, makes the field required. The dropzone is a `role="button"`, which takes no
- * `aria-required`, so that attribute is never drawn on it: a visually hidden sibling after the
- * dropzone holds the contract's `uploadRequired`, and its id is joined into the dropzone's
- * `aria-describedby` after the host's ids. The asterisk stays the `FormField`'s. The dropzone is
+ * `aria-required`, so that attribute is never drawn on it: a `hidden` sibling after the dropzone
+ * holds the contract's `uploadRequired`, and its id is joined into the dropzone's
+ * `aria-describedby` after the host's ids, which reads a hidden element all the same; being
+ * hidden, the word is not read a second time as page text. The asterisk stays the `FormField`'s.
+ * The dropzone is
  * named by its own words; a host's `aria-labelledby` is joined in front of them, so the name reads
  * as the field's label followed by those words (the element that holds them takes an id for it).
  * Spread a `FormField`'s whole `attrs` (`{...field.attrs}`): the id, the label, the description,
@@ -712,7 +714,7 @@ export function FileUpload({
                 </div>
             </div>
             {isRequired ? (
-                <span id={requiredId} data-slot="file-upload-required" className="sr-only">
+                <span id={requiredId} data-slot="file-upload-required" hidden>
                     {labels.uploadRequired}
                 </span>
             ) : null}

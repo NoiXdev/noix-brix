@@ -705,7 +705,9 @@ describe('FileUpload', () => {
             const [wordId] = ids(own.getAttribute('aria-describedby'));
             const word = byId(wordId!)!;
             expect(word.textContent).toBe('Required');
-            expect(word.classList.contains('sr-only')).toBe(true);
+            // Hidden, not visually hidden: read as the description and not again as page text.
+            expect(word.hidden).toBe(true);
+            expect(word.classList.contains('sr-only')).toBe(false);
             expect(own.contains(word)).toBe(false);
             expect(word.parentElement).toBe(own.parentElement);
 
@@ -759,6 +761,39 @@ describe('FileUpload', () => {
             expect(byId(described[2]!)!.textContent).toBe('Required');
             expect(own.getAttribute('aria-invalid')).toBe('true');
             expect(own.hasAttribute('aria-required')).toBe(false);
+        });
+
+        it('follows required after mount: the word and its join come and go', () => {
+            const { container, rerender } = render(<FileUpload />);
+            const own = zoneOf(container);
+            const word = () => container.querySelector('[data-slot="file-upload-required"]');
+            expect(own.hasAttribute('aria-describedby')).toBe(false);
+            expect(word()).toBeNull();
+
+            rerender(<FileUpload required />);
+            const [wordId] = ids(own.getAttribute('aria-describedby'));
+            expect(byId(wordId!)!.textContent).toBe('Required');
+
+            rerender(<FileUpload required={false} />);
+            expect(own.hasAttribute('aria-describedby')).toBe(false);
+            expect(word()).toBeNull();
+        });
+
+        it('draws no aria-labelledby and no words id without a host label', () => {
+            const own = zoneOf(render(<FileUpload />).container);
+            expect(own.hasAttribute('aria-labelledby')).toBe(false);
+            expect([...own.querySelectorAll('[id]')].some((el) => el.id.endsWith('-words'))).toBe(
+                false,
+            );
+        });
+
+        it('keeps the required word while uploading and while disabled', () => {
+            for (const props of [{ uploading: true }, { disabled: true }]) {
+                const { container, unmount } = render(<FileUpload required {...props} />);
+                const [wordId] = ids(zoneOf(container).getAttribute('aria-describedby'));
+                expect(byId(wordId!)!.textContent).toBe('Required');
+                unmount();
+            }
         });
     });
 
@@ -1471,6 +1506,26 @@ describe('FileUpload', () => {
             const frame = frameOf(container);
             expect(frame.classList).toContain('h-40');
             expect(frame.querySelector('.border-dashed')).not.toBeNull();
+        });
+
+        it('keeps an md row with actions to the top, and cuts a long name', () => {
+            const long = { ...photo, name: `${'rear-wheel-rim-crack-'.repeat(8)}1042.jpg` };
+            const { container } = render(
+                <FileUpload
+                    file={long}
+                    previewSize="md"
+                    actions={() => <button type="button">Crop</button>}
+                />,
+            );
+            const row = rowOf(container);
+            expect([...row.classList]).toContain('items-start');
+            expect([...row.classList]).not.toContain('items-center');
+            const name = row.querySelector<HTMLElement>(`[title="${long.name}"]`)!;
+            expect(name.classList.contains('truncate')).toBe(true);
+            expect(name.parentElement!.classList.contains('min-w-0')).toBe(true);
+            const crop = row.querySelector('button')!;
+            expect(crop.textContent).toBe('Crop');
+            expect(crop.parentElement!.classList.contains('shrink-0')).toBe(true);
         });
 
         it('follows a change of the prop', () => {
