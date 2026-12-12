@@ -2802,10 +2802,17 @@ echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes
 #     the fonts were silently gone; first, it builds without the warning and keeps the import.
 # And removed because nothing failed without them: `ssr: true` (the default), `compatibilityDate`,
 # `build.transpile` for the three packages (the build, the served page and `nuxt dev` all passed
-# without it), `vite.optimizeDeps` (never needed), `tagPosition` on the script, `createLinkDoor`
-# with `NuxtLink` (Nuxt registers vue-router's `RouterLink`, which the breadcrumb draws without a
-# door, to the same anchor), an `app.vue`, and `vue`, `vue-router` and `@internationalized/date`
-# in the manifest (Nuxt brings the first two, and `reka-ui` the third).
+# without it), `vite.optimizeDeps` (never needed), `tagPosition` on the script, an `app.vue`,
+# and `vue`, `vue-router` and `@internationalized/date` in the manifest (Nuxt brings the first
+# two, and `reka-ui` the third).
+# One setting is kept although nothing fails without it: the link door, `createLinkDoor` with
+# `NuxtLink`, because it is how an application hands its own link component to every part that
+# draws a link. Without it the breadcrumb draws vue-router's `RouterLink`, which Nuxt registers,
+# and the server's anchor is the same anchor with the same `href` and attributes; the one
+# difference measured is their order. Drawn through `NuxtLink`, the class comes after the part's
+# own attributes (`... data-slot="breadcrumbs-link" class="..."`); drawn by `RouterLink` directly
+# it comes right after `href`. The client bundle holds `NuxtLink`'s code either way, since Nuxt
+# draws it itself, so nothing there tells the two apart.
 #
 # What it asserts on the built server's answer to `/`: status 200; `lang="de"` and
 # `data-brix-theme` on `<html>`; the boot script; a `data-slot` of each barrel family and both
@@ -2875,11 +2882,13 @@ CSS
 cat >"$NUXT_APP/plugins/brix.ts" <<'TS'
 import { appearanceBootScript } from '@noix-dev/brix-core';
 import labels from '@noix-dev/brix-core/catalogues/de.json';
-import { createUiLabels, createUiLanguage } from '@noix-dev/brix-vue';
+import { createLinkDoor, createUiLabels, createUiLanguage } from '@noix-dev/brix-vue';
+import { NuxtLink } from '#components';
 
 export default defineNuxtPlugin((nuxtApp) => {
     nuxtApp.vueApp.use(createUiLabels(labels));
     nuxtApp.vueApp.use(createUiLanguage('de'));
+    nuxtApp.vueApp.use(createLinkDoor({ component: NuxtLink, prop: 'to' }));
     // The stored appearance, applied in the head before the page paints.
     useHead({
         script: [
@@ -3026,8 +3035,13 @@ nuxt_page_holds "$NUXT_HTML" '(function(){try{var o={"prefix":"workshop"' "appea
 for slot in button badge card table breadcrumbs date-picker calendar-view; do
     nuxt_page_holds "$NUXT_HTML" "data-slot=\"$slot\"" "$slot"
 done
-grep -o '<a [^>]*data-slot="breadcrumbs-link"[^>]*>' "$NUXT_HTML" | grep -qF 'href="/customers"' ||
-    fail "the Nuxt page's breadcrumb link is not an anchor at href=\"/customers\""
+NUXT_CRUMB="$(grep -o '<a [^>]*data-slot="breadcrumbs-link"[^>]*>' "$NUXT_HTML" | head -n 1 || true)"
+grep -qF 'href="/customers"' <<<"$NUXT_CRUMB" ||
+    fail "the Nuxt page's breadcrumb link is not an anchor at href=\"/customers\": $NUXT_CRUMB"
+# The door's one mark in the markup (see the comment above): its class after the part's own
+# attributes, where `RouterLink` drawn without the door writes it right after `href`.
+grep -qF 'data-slot="breadcrumbs-link" class="' <<<"$NUXT_CRUMB" ||
+    fail "the Nuxt page's breadcrumb link was not drawn through the link door's NuxtLink: $NUXT_CRUMB"
 nuxt_page_holds "$NUXT_HTML" 'Dezember 2026' "German month name in the calendar view's title (the provided language)"
 nuxt_page_holds "$NUXT_HTML" 'value="10.12.2026"' "date field value"
 nuxt_page_holds "$NUXT_HTML" 'aria-label="Leeren"' "German clear button name (the label catalogue)"
@@ -3177,7 +3191,8 @@ echo "     The shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_
 echo "     document stylesheet $DOC_SHEET_BYTES bytes, $DOC_SHEET_GZIP gzipped."
 echo "  9. a tenth installs the three Vue-side tarballs into a Nuxt $NUXT_VERSION application, builds it"
 echo "     and serves it with the built server (PROVES: a Button, a Badge, a Card, a DataTable, a"
-echo "     Breadcrumbs with its link, a DatePicker and a CalendarView render on the server, the"
+echo "     Breadcrumbs with its link drawn through the link door's NuxtLink, a DatePicker and a"
+echo "     CalendarView render on the server, the"
 echo "     provided language writes a German month name there, the label catalogue German words,"
 echo "     the boot script and <html>'s lang and theme are in the markup, the client-only chart is"
 echo "     not, and one css entry holding the imports compiles the component classes); nuxt dev"
