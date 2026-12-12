@@ -3903,9 +3903,12 @@ slot in a family another stream was editing at the time, so it waits for that st
   buttons are reached by structural steps today (`date-field-box`, `date-field-clear`,
   `date-field-open` would retire them), and so is the until picker's date box
   (`> [data-slot='date-picker'] > div`).
-- **`time-picker`**: the option rows (`time-picker-option`, 30 high) and the clock button
-  (`time-picker-trigger`, 36 x 46, the field's only pointer way to its list). Its text also starts
-  10px in where every other field starts 16px in.
+- **`time-picker`**: reached since the closing round. The hour and minute rows
+  (`time-picker-option`) are 48px high with 18px type while the attribute is on the document root,
+  and the clock button (`time-picker-trigger`) is 48 wide; the field's text starts 16px in and ends
+  clear of the clock. What is left: the clock is drawn over the box's end, so it is **48 x 46**, the
+  box's height less its 1px edges; it keeps its `rounded-r-lg` corners inside the box's 12px radius;
+  and the footer's Clear and Done (with `footer`) carry no slot and keep their normal size.
 - **`search-select`**: the clear button (`search-select-clear`) is 16 x 48, the width of its glyph,
   inside the trigger: **under WCAG 2.5.8's 24px**, a defect, left because its slot was not
   reachable here. `search-select-trigger` and `search-select-option` would retire the structural
@@ -3958,13 +3961,13 @@ a case in each package's `controlSize.test`, and the entry moved out of `UNREACH
 **Targets under 48 by the picture's own scale**, every one in that test with its figure:
 
 - a chip's remove button, 32 x 32 inside the 48px chip (the approved figure);
-- a date field's two icon buttons and the combobox's clear button, 48 x 46 (the box's height less
-  its 1px edges);
+- a date field's two icon buttons, the combobox's clear button and the time picker's clock, 48 x 46
+  (the box's height less its 1px edges);
 - the checkbox, 28 x 28, and a bare switch, 56 x 32: their 48px hit target is a label row the
   consumer draws, which no rule can reach;
 - a segmented choice's option, 44 high in a track of 50;
 - unreached: the search select's clear button 16 x 48 and the row kebab about 22 high (both under
-  24px), the time picker's clock 36 x 46 and its rows 30 high.
+  24px).
 
 **Parked from the review.** The page's switch row is 64px with 14px 16px padding where the build
 draws 48px with none; option rows keep their own 6 to 8px inline padding where the page draws

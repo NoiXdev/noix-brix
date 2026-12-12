@@ -120,6 +120,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='calendar-footer-button']": {},
     // The until picker's open-end button, joined to the date box or the open-end label.
     "[data-slot='until-date-picker-toggle']": {},
+    // The time picker's hour and minute rows, in its popover; their width is the column's.
+    "[data-slot='time-picker-option']": {},
 };
 
 /**
@@ -145,6 +147,11 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
     "[data-slot='combobox-clear']": {
         declares: { 'min-width': '3rem', 'align-self': 'stretch' },
         why: "48 x 46, flush with the field box's end: the box's height less its 1px edges",
+    },
+    // Drawn over the field box's end (`absolute inset-y-0 right-0`), so its height is the box's.
+    "[data-slot='time-picker-trigger']": {
+        declares: { 'min-width': '3rem' },
+        why: "48 x 46, over the field box's end: the box's height less its 1px edges",
     },
     "[data-slot='checkbox']": {
         declares: { 'min-width': '1.75rem', 'min-height': '1.75rem' },
@@ -173,8 +180,6 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
  * so the entry has to move into the tables above with its figure.
  */
 const UNREACHED: Record<string, { slot: string; figure: string }> = {
-    'TimePicker option row': { slot: 'time-picker-option', figure: '30 high' },
-    'TimePicker clock button': { slot: 'time-picker-trigger', figure: '36 x 46' },
     'RowActions kebab': { slot: 'row-actions-trigger', figure: 'about 22 high' },
 };
 
@@ -219,6 +224,8 @@ const NOT_A_TARGET = new Set([
     "[data-slot='until-date-picker'] > [data-slot='date-picker'] > div",
     "input[data-slot='input']",
     "[data-slot='input'] > input",
+    // The time picker's text: 16px in, and clear of the 48px clock at its end.
+    "[data-slot='input']:has(> [data-slot='time-picker-trigger']) > input",
     `${DATES} > div > input`,
     "[data-slot='label']",
     "[data-slot='button'] svg:not([class*='size-'])",
@@ -373,6 +380,16 @@ describe('touch hit targets', () => {
         );
     });
 
+    it("starts the time picker's text 16px in and clears its 48px clock", () => {
+        const text = declared.get(
+            "[data-slot='input']:has(> [data-slot='time-picker-trigger']) > input",
+        )!;
+        expect(px(text.get('padding-left'))).toBe(16);
+        expect(px(text.get('padding-right'))).toBe(
+            px(declared.get("[data-slot='time-picker-trigger']")!.get('min-width')),
+        );
+    });
+
     it('draws the PinField box at 64 x 48 and the type at 18px', () => {
         const box = declared.get("[data-slot='input'][data-pin-box]")!;
         expect(px(box.get('min-width'))).toBe(64);
@@ -386,6 +403,7 @@ describe('touch hit targets', () => {
             "[data-slot='calendar-footer-button']",
             "[data-slot='until-date-picker-toggle']",
             "[data-slot='until-date-picker-label']",
+            "[data-slot='time-picker-option']",
         ]) {
             expect(px(declared.get(selector)!.get('font-size')), selector).toBe(18);
         }

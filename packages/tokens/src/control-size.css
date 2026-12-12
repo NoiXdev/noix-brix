@@ -21,8 +21,9 @@
    stays larger, except three exact sizes: the switch (56 x 32) and its thumb (28px),
    whose travel is computed from them, and a radio circle (28px). Not every reached part
    is 48 x 48: a chip's remove button (32), the checkbox (28), a bare switch (32 high),
-   a segmented option (44 high), a date field's icon buttons and the combobox's clear
-   button (46 high) and the search select's clear button (16 wide) stay under it, each
+   a segmented option (44 high), a date field's icon buttons, the combobox's clear
+   button and the time picker's clock (46 high) and the search select's clear button
+   (16 wide) stay under it, each
    in `tests/control-size-targets.test.ts`'s `UNDER` with its figure. Beside a page
    density, touch wins the size: density keeps only the spacing between things (the
    last block below, and ADR 0027).
@@ -31,7 +32,8 @@
    where the part has none: `> div` and `> div > input|button` for the date fields' box,
    `> [data-slot='date-picker'] > div` for the until picker's date box,
    `> button` for the search select's two buttons, `> [role='group'] >` for a PinField's boxes,
-   `> input` and `> button` inside the `input` slot, `> label` and `> [data-slot='switch']`
+   `> input` and `> button` inside the `input` slot (and `> input` beside a time picker's
+   clock), `> label` and `> [data-slot='switch']`
    inside a SwitchField, `[role='option']` for the search select's rows. Each such step is a
    place a wrapper added to the family drops the size, which the reach suites catch. A part
    with neither is out of reach and is listed in `docs/residuals.md`; the families' own class
@@ -120,7 +122,7 @@
 }
 /* The colour and the icon picker draw their field box as the `input` slot with the trigger
    button as its one control and no input of its own (a time picker's box has one, and its
-   clock button is not this). The trigger takes a consumer's `data-slot`, so it is reached by
+   clock button has a slot and a rule of its own, below). The trigger takes a consumer's `data-slot`, so it is reached by
    the step from the box; it stretches to the box's height and takes the field's inset and type. */
 [data-brix-control-size='touch'] [data-slot='input']:not(:has(> input)) > button {
     height: auto;
@@ -377,6 +379,29 @@
     [data-slot='calendar-panel'][data-layout='sheet']
     [data-slot='calendar-day'] {
     min-width: 0;
+}
+
+/* ---- The time picker: 48px rows, a clock 48 wide ------------------------------
+   The field box is the `input` slot above (48px, 18px type). Its clock button is drawn over the
+   box's end (`absolute inset-y-0 right-0`), so it is as high as the box less its 1px edges, 48 x
+   46 (`tests/control-size-targets.test.ts`, `UNDER`); a `min-width` outranks its `w-9` in layout.
+   The text starts 16px in, as every other field's does, and its end padding is the clock's
+   width. Both paddings are physical, because the clock is: the component draws it at `right-0`
+   and pads the input with `pl-2.5 pr-9`, in either direction. The hour and minute rows are
+   buttons, which centre their content, so a minimum height is enough; they are portalled with
+   the panel, so they are reached only from the document root. */
+[data-brix-control-size='touch'] [data-slot='time-picker-trigger'] {
+    min-width: 3rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='input']:has(> [data-slot='time-picker-trigger'])
+    > input {
+    padding-left: 1rem;
+    padding-right: 3rem;
+}
+[data-brix-control-size='touch'] [data-slot='time-picker-option'] {
+    min-height: 3rem;
+    font-size: 1.125rem;
 }
 
 /* ---- The until picker: one control, its join square --------------------------

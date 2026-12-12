@@ -303,6 +303,24 @@ describe('control size CSS beside a page density', () => {
         ).toBeGreaterThan(0);
     });
 
+    it("needs no twin for the time picker's rows, clock and text, on which density sets nothing", () => {
+        // The rows and the clock are named by no density rule. The field box is the `input` slot,
+        // whose type has its twin above; density sets no padding on the input inside it, so the
+        // text's 16px start and its end clear of the clock hold beside either density.
+        for (const slot of ['time-picker-option', 'time-picker-trigger']) {
+            const naming = densityRules.flatMap((rule) =>
+                rule.selectors.filter((s) => s.includes(`[data-slot='${slot}']`)),
+            );
+            expect(naming, slot).toEqual([]);
+        }
+        const padded = densityRules.filter((rule) =>
+            rule.properties.some((p) => p.startsWith('padding')),
+        );
+        expect(
+            padded.flatMap((rule) => rule.selectors).filter((s) => /input\b[^\]]*$/.test(s)),
+        ).toEqual([]);
+    });
+
     it('lets no density height shrink a target, because every target is a minimum', () => {
         // A `height` under a `min-height` loses in layout whatever the cascade, so density can
         // shrink a touch target only through a `min-height` of its own, which it never sets.

@@ -199,6 +199,45 @@ const untilPickers = (
 
 const dropOff = <DatePicker value="2026-12-10" onValueChange={noop} aria-label="Drop-off" />;
 
+/** A time picker's box, its input 16px in and clear of the clock, and the clock 48 wide. */
+function expectTimeField(root: ParentNode): void {
+    const box = one(root, 'div[data-slot="input"]');
+    expect(declared(box)).toEqual(new Set(['min-height', 'border-radius', 'font-size']));
+    expect(declared(one(box, ':scope > input'))).toEqual(
+        new Set(['font-size', 'padding-left', 'padding-right']),
+    );
+    expect(declared(one(box, ':scope > [data-slot="time-picker-trigger"]'))).toEqual(
+        new Set(['min-width']),
+    );
+}
+
+/** A time picker rendered with its list opened, which portals to the body. */
+async function openTimes(node: ReactNode): Promise<HTMLElement> {
+    const { container } = render(node);
+    fireEvent.click(one(container, '[data-slot="time-picker-trigger"]'));
+    await waitFor(() =>
+        expect(document.body.querySelector('[data-slot="popover-panel"]')).not.toBeNull(),
+    );
+    const panel = one(document.body, '[data-slot="popover-panel"]');
+    // Drawn outside the field: only a rule from the document root reaches it.
+    expect(container.contains(panel)).toBe(false);
+    return panel;
+}
+
+/** Both columns' rows take the row rule; the columns and their headings take nothing. */
+function expectTimes(panel: HTMLElement): void {
+    const rows = panel.querySelectorAll('[role="option"]');
+    // 24 hours and the minutes at the default 15-minute step.
+    expect(rows).toHaveLength(28);
+    for (const row of rows) {
+        expect(row.getAttribute('data-slot')).toBe('time-picker-option');
+        expect(declared(row)).toEqual(new Set(['min-height', 'font-size']));
+    }
+    for (const list of panel.querySelectorAll('[role="listbox"]'))
+        expect(declared(list).size).toBe(0);
+    for (const heading of panel.querySelectorAll('p')) expect(declared(heading).size).toBe(0);
+}
+
 describe('the touch size reaches', () => {
     it('nothing without the attribute', () => {
         const { container } = render(<Button>Book</Button>);
@@ -296,11 +335,8 @@ describe('the touch size reaches', () => {
             expect(declared(button)).toEqual(new Set(['min-width', 'height', 'align-self']));
     });
 
-    it("a time picker's box, whose input takes the box's type", () => {
-        const host = touch(<TimePicker value="16:30" onValueChange={noop} label="Pickup" />);
-        const box = one(host, 'div[data-slot="input"]');
-        expect(declared(box)).toEqual(new Set(['min-height', 'border-radius', 'font-size']));
-        expect(declared(one(box, 'input'))).toEqual(new Set(['font-size']));
+    it("a time picker's box, whose input takes the box's type and clears the clock", () => {
+        expectTimeField(touch(<TimePicker value="16:30" onValueChange={noop} label="Pickup" />));
     });
 
     it("a PinField's boxes in both modes, and no Input in a field", () => {
@@ -554,7 +590,7 @@ describe('the touch size reaches', () => {
         );
     });
 
-    it("a colour picker's and an icon picker's trigger, not a time picker's clock", () => {
+    it("a colour picker's and an icon picker's trigger, and a time picker's clock by its own slot", () => {
         const host = touch(
             <>
                 <ColourPicker value="#0f766e" onValueChange={noop} label="Frame colour" />
@@ -568,7 +604,10 @@ describe('the touch size reaches', () => {
                 new Set(['height', 'align-self', 'padding-inline', 'font-size']),
             );
         }
-        expect([...declared(one(time!, '[data-slot="input"] > button'))]).toEqual([]);
+        // The clock takes its own rule and none of the trigger rule above: the box holds an input.
+        const clock = one(time!, '[data-slot="input"] > button');
+        expect(clock.getAttribute('data-slot')).toBe('time-picker-trigger');
+        expect([...declared(clock)]).toEqual(['min-width']);
     });
 
     it("a field's hint", () => {
@@ -756,6 +795,41 @@ describe('the touch size reaches', () => {
             declared(one(alone, '[data-slot="date-picker"] > div')).has('border-start-end-radius'),
         ).toBe(false);
     });
+
+    it("a time picker's hour and minute rows in its popover, through a touch root", async () => {
+        await onRoot(TOUCH, async () => {
+            expectTimes(
+                await openTimes(<TimePicker value="16:30" onValueChange={noop} label="Pickup" />),
+            );
+        });
+    });
+
+    for (const density of ['compact', 'dense']) {
+        it(`the time picker beside both densities at ${density}`, async () => {
+            await onRoot(
+                {
+                    ...TOUCH,
+                    'data-brix-table-density': density,
+                    'data-brix-page-density': density,
+                },
+                async () => {
+                    const { container } = render(
+                        <div data-brix-page-shape="">
+                            <div data-slot="form-section">
+                                <TimePicker value="16:30" onValueChange={noop} label="Pickup" />
+                            </div>
+                        </div>,
+                    );
+                    expectTimeField(container);
+                    expectTimes(
+                        await openTimes(
+                            <TimePicker value="09:00" onValueChange={noop} label="Drop-off" />,
+                        ),
+                    );
+                },
+            );
+        });
+    }
 
     for (const density of ['compact', 'dense']) {
         it(`the calendar and the until picker beside both densities at ${density}`, async () => {
