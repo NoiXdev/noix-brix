@@ -546,14 +546,17 @@ cat >"$APP/index.html" <<'HTML'
 </html>
 HTML
 
-# All three stylesheet lines in ONE file: see the header of @noix-dev/brix-vue/styles.css.
+# All three stylesheet lines in ONE file: see the header of @noix-dev/brix-vue/styles.css. The
+# optional font shortcut comes FIRST: it is one remote `@import`, and after the other lines the
+# build warns that an `@import` must precede all other rules and drops it, so the fonts are lost
+# with a green build (measured; the assertions in step 5 hold both halves).
 cat >"$APP/src/styles.css" <<'CSS'
-@import '@noix-dev/brix-tokens';
-@import '@noix-dev/brix-tokens/themes/kingfisher.css';
-@import '@noix-dev/brix-vue/styles.css';
 /* The optional font shortcut, which no other line pulls in: index.css deliberately does not
    import it (see its own header), so this subpath is only ever reached by name. */
 @import '@noix-dev/brix-tokens/fonts.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-vue/styles.css';
 CSS
 
 cat >"$APP/src/main.js" <<'JS'
@@ -737,7 +740,8 @@ assert_tarball_pins "$APP"
 
 # 4. Build. An unresolvable subpath fails here, naming the subpath.
 step "building"
-(cd "$APP" && pnpm exec vite build) || fail "vite build failed (see the build output above)"
+(cd "$APP" && pnpm exec vite build) 2>&1 | tee "$WORK/vite-build.log" ||
+    fail "vite build failed (see the build output above)"
 
 # 5. Assert on the output.
 step "asserting on the bundle"
@@ -871,12 +875,18 @@ grep -q '@keyframes table-progress' "${CSS_FILES[@]}" ||
 # The glob entry resolved and the catalogue is in the bundle, not merely importable.
 grep -q 'Schlie' "${JS_FILES[@]}" ||
     fail "built JS has no label catalogue: @noix-dev/brix-core/catalogues/*.json did not resolve"
-# No grep for the font shortcut, and the absence is the measurement rather than an omission:
-# `fonts.css` is one remote `@import url(...)`, and the bundler emits neither the import nor the
-# URL — the built CSS holds **zero** `@import` statements and zero `https`. So this door's
-# witness is the build itself. That is not nothing: point the import at a subpath the `exports`
-# map does not declare, or at a file a narrower `files` list would have dropped, and `vite build`
-# fails with "Failed to resolve import" and names it (checked both ways).
+# The font shortcut: `fonts.css` is one remote `@import url(...)`, which the built CSS must keep.
+# An earlier revision imported it last and read the missing `@import` in the output as the
+# bundler's doing; it was the order: an `@import` after other rules is dropped, with a warning in
+# the build's output. So both are asserted: the import survives, and the build logged no warning.
+# The build is a witness too: point the import at a subpath the `exports` map does not declare, or
+# at a file a narrower `files` list would have dropped, and `vite build` fails with "Failed to
+# resolve import" and names it (checked both ways).
+grep -qE '@import ?(url\()?"?https://' "${CSS_FILES[@]}" ||
+    fail "built CSS has no remote @import: the font shortcut was dropped"
+if grep -qF 'must precede' "$WORK/vite-build.log"; then
+    fail "vite build warned that an @import came after other rules (the output is above)"
+fi
 
 # Nothing in the output may point back at the repository or a workspace layout.
 if grep -rIl -e "$REPO" -e 'workspace:' -e '/packages/vue/' "$DIST" >/dev/null; then
@@ -3015,7 +3025,7 @@ for theme in kingfisher graphite; do
 done
 grep -q -- '--primary-on-wash:' "${NUXT_CSS[@]}" ||
     fail "the Nuxt CSS binds no --primary-on-wash: the theme's roles did not arrive"
-grep -q '@import "https://' "${NUXT_CSS[@]}" ||
+grep -qE '@import ?(url\()?"?https://' "${NUXT_CSS[@]}" ||
     fail "the Nuxt CSS has no remote @import: the font shortcut was dropped"
 
 NUXT_PORT="$(free_port)"
