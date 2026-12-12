@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { normalise, splitTopLevel } from '../../tokens/src/css';
+import { CalendarView, type CalendarEvent } from './components/calendar-view';
 import { DatePicker, UntilDatePicker } from './components/date-picker';
 import { DateRangePicker } from './components/date-range-picker';
 import { DateTimePicker } from './components/date-time-picker';
@@ -427,6 +428,84 @@ function expectNav(root: ParentNode, rail: boolean): void {
     );
     // The avatar inside either trigger keeps its own size.
     expect(declared(one(trigger, '[data-slot="record-avatar"]')).size).toBe(0);
+}
+
+/** A crowded day ("+2 more"), a multi-day bar and an all-day one, and timed blocks in a week. */
+const CALENDAR_EVENTS: CalendarEvent[] = [
+    { id: 'service', title: 'Brake service', start: '2026-12-09T09:00:00Z', tone: 'success' },
+    {
+        id: 'wheel',
+        title: 'Wheel truing',
+        start: '2026-12-09T10:30:00Z',
+        end: '2026-12-09T11:00:00Z',
+        tone: 'warning',
+    },
+    { id: 'pump', title: 'Pump check', start: '2026-12-09T12:30:00Z' },
+    { id: 'chain', title: 'Chain swap', start: '2026-12-09T14:00:00Z' },
+    {
+        id: 'week',
+        title: 'Spring check week',
+        start: '2026-12-07',
+        end: '2026-12-10',
+        allDay: true,
+        tone: 'info',
+    },
+    { id: 'visit', title: 'Supplier visit', start: '2026-12-11', allDay: true },
+    { id: 'pick-up', title: 'Pick-up #1042', start: '2026-12-15T16:30:00Z' },
+];
+const calendar = (view: 'month' | 'week' | 'agenda') => (
+    <CalendarView
+        events={CALENDAR_EVENTS}
+        now="2026-12-09T08:00:00Z"
+        timeZone="UTC"
+        locale="en-GB"
+        date="2026-12-09"
+        view={view}
+        hours={[8, 16]}
+    />
+);
+const EVENT_ROW = new Set(['min-height', 'font-size', 'line-height', 'gap']);
+const EVENT_BAR = new Set(['min-height', 'font-size', 'line-height']);
+
+/**
+ * A month: every day cell's three slots, the rows, the bars, their dots and "+n more"; a week: its
+ * blocks at a 32px floor, and its columns and all-day bars as they were; the agenda's rows as they
+ * were.
+ */
+function expectCalendarView(root: ParentNode, view: 'month' | 'week' | 'agenda'): void {
+    const days = root.querySelectorAll('[data-slot="calendar-view-day"]');
+    if (view !== 'agenda') expect(days.length).toBeGreaterThanOrEqual(7);
+    for (const day of days)
+        expect(declared(day)).toEqual(new Set(view === 'month' ? ['grid-template-rows'] : []));
+    const kinds = (kind: string) =>
+        root.querySelectorAll(`[data-slot="calendar-view-event"][data-kind="${kind}"]`);
+    if (view === 'month') {
+        expect(kinds('timed').length).toBeGreaterThanOrEqual(2);
+        for (const row of kinds('timed')) {
+            expect(declared(row)).toEqual(EVENT_ROW);
+            expect(declared(one(row, ':scope > span:first-child'))).toEqual(
+                new Set(['width', 'height']),
+            );
+            expect(declared(one(row, ':scope > span:last-child')).size).toBe(0);
+        }
+        expect(kinds('bar').length).toBeGreaterThanOrEqual(2);
+        for (const bar of kinds('bar')) expect(declared(bar)).toEqual(EVENT_BAR);
+        expect(declared(one(root, '[data-slot="calendar-view-more"]'))).toEqual(
+            new Set([...EVENT_BAR, 'display', 'align-items']),
+        );
+    }
+    if (view === 'week') {
+        expect(kinds('block').length).toBeGreaterThanOrEqual(2);
+        for (const block of kinds('block'))
+            expect(declared(block)).toEqual(new Set(['min-height']));
+        // The all-day lanes are sized in inline pixels by the component: its bars keep their size.
+        expect(kinds('bar').length).toBeGreaterThanOrEqual(1);
+        for (const bar of kinds('bar')) expect(declared(bar).size).toBe(0);
+    }
+    if (view === 'agenda') {
+        expect(kinds('agenda').length).toBeGreaterThanOrEqual(2);
+        for (const row of kinds('agenda')) expect(declared(row).size).toBe(0);
+    }
 }
 
 describe('the touch size reaches', () => {
@@ -1145,6 +1224,50 @@ describe('the touch size reaches', () => {
                             <div data-brix-page-shape="">{navColumn(rail)}</div>,
                         );
                         expectNav(container, rail);
+                        cleanup();
+                    }
+                },
+            );
+        });
+    }
+
+    it("the calendar view's month, week and agenda", () => {
+        for (const view of ['month', 'week', 'agenda'] as const) {
+            expectCalendarView(touch(calendar(view)), view);
+            cleanup();
+        }
+    });
+
+    it('the rows of a crowded day\'s "+n more" panel, portalled, through a touch root', async () => {
+        await onRoot(TOUCH, async () => {
+            const { container } = render(calendar('month'));
+            fireEvent.click(one(container, '[data-slot="calendar-view-more"]'));
+            await waitFor(() =>
+                expect(document.body.querySelector('[data-slot="popover-panel"]')).not.toBeNull(),
+            );
+            const panel = one(document.body, '[data-slot="popover-panel"]');
+            // Drawn outside the calendar: only a rule from the document root reaches it.
+            expect(container.contains(panel)).toBe(false);
+            const rows = panel.querySelectorAll('[data-slot="calendar-view-event"]');
+            expect(rows.length).toBeGreaterThanOrEqual(4);
+            for (const row of rows) expect(declared(row)).toEqual(EVENT_ROW);
+        });
+    });
+
+    for (const density of ['compact', 'dense']) {
+        it(`the calendar view beside both densities at ${density}`, async () => {
+            await onRoot(
+                {
+                    ...TOUCH,
+                    'data-brix-table-density': density,
+                    'data-brix-page-density': density,
+                },
+                async () => {
+                    for (const view of ['month', 'week', 'agenda'] as const) {
+                        const { container } = render(
+                            <div data-brix-page-shape="">{calendar(view)}</div>,
+                        );
+                        expectCalendarView(container, view);
                         cleanup();
                     }
                 },

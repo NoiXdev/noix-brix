@@ -21,10 +21,10 @@
    stays larger, except three exact sizes: the switch (56 x 32) and its thumb (28px),
    whose travel is computed from them, and a radio circle (28px). Not every reached part
    is 48 x 48: a chip's remove button (32), the checkbox (28), a bare switch (32 high),
-   a segmented option and a nested navigation row (44 high), a date field's icon buttons, the combobox's clear
-   button and the time picker's clock (46 high) and the search select's clear button
-   (16 wide) stay under it, each
-   in `tests/control-size-targets.test.ts`'s `UNDER` with its figure. Beside a page
+   a segmented option and a nested navigation row (44 high), a date field's icon buttons, the
+   combobox's clear button and the time picker's clock (46 high), the search select's clear
+   button (16 wide) and the calendar view's events (32 high) stay under it, each in
+   `tests/control-size-targets.test.ts`'s `UNDER` with its figure. Beside a page
    density, touch wins the size: density keeps only the spacing between things (the
    last block below, and ADR 0027).
 
@@ -35,7 +35,8 @@
    (from the field, and from `pin-field-repeat` for the second row),
    `> input` and `> button` inside the `input` slot (and `> input` beside a time picker's
    clock), `> label` and `> [data-slot='switch']`
-   inside a SwitchField, `[role='option']` for the search select's rows. Two attributes beside a
+   inside a SwitchField, `[role='option']` for the search select's rows, `> span:first-child`
+   for the dot of a calendar view's row. Two attributes beside a
    slot tell parts of one family apart: `data-rail` on the navigation column that is a rail, and
    `data-trigger` on the user menu's row and avatar triggers. Each such step is a
    place a wrapper added to the family drops the size, which the reach suites catch. A part
@@ -540,6 +541,50 @@
     place-items: center;
     min-width: 3rem;
     min-height: 3rem;
+}
+
+/* ---- The calendar view: 32px events, kept under 48 on purpose -------------------
+   Stage 4's approved page. A month's event row and an all-day bar, and "+n more", are at least
+   32px with 15px type: at 48 three events would need a 170px week and a month of six weeks would no
+   longer fit a screen, and 32 clears WCAG 2.5.8's 24px (`tests/control-size-targets.test.ts`,
+   `UNDER`). A month's day cell keeps its 24px number row and its three event slots grow from 20 to
+   34px (the row and its 1px margins), so a week is at least 134px; the cell is a grid whose explicit
+   rows are sized whether or not an event fills them. The "+n more" panel's rows are `timed` rows and
+   take the same size; the panel is portalled, so they are reached from the document root. A week's
+   hour block keeps the height its time computes, with a 32px floor and its own type: a short block
+   that grows overlaps what follows it in its column. The week's all-day bars are left at their
+   size: the component sizes their lanes, the row's height and the run-on titles' offsets in inline
+   pixels, which no rule here outranks. The agenda's rows, which the page does not draw, keep theirs.
+   The rings stay inset. */
+[data-brix-control-size='touch']
+    [data-slot='calendar-view'][data-view='month']
+    [data-slot='calendar-view-day'] {
+    grid-template-rows: 1.5rem repeat(3, 2.125rem);
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-event'][data-kind='timed'],
+[data-brix-control-size='touch']
+    [data-slot='calendar-view'][data-view='month']
+    [data-slot='calendar-view-event'][data-kind='bar'],
+[data-brix-control-size='touch'] [data-slot='calendar-view-more'] {
+    min-height: 2rem;
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-event'][data-kind='timed'] {
+    gap: 0.4375rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='calendar-view-event'][data-kind='timed']
+    > span:first-child {
+    width: 0.5rem;
+    height: 0.5rem;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-more'] {
+    display: inline-flex;
+    align-items: center;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-event'][data-kind='block'] {
+    min-height: 2rem;
 }
 
 /* ---- Beside a page density: touch wins the size ------------------------------

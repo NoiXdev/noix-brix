@@ -56,6 +56,8 @@ function px(value: string | undefined): number {
 
 const DATES =
     ":is([data-slot='date-picker'], [data-slot='date-time-picker'], [data-slot='date-range-picker'])";
+const MONTH = "[data-slot='calendar-view'][data-view='month']";
+const MONTH_BAR = `${MONTH} [data-slot='calendar-view-event'][data-kind='bar']`;
 
 /**
  * The parts a press lands on, each with its height and, where this file fixes one, its width. A
@@ -205,6 +207,27 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-height': '2.75rem' },
         why: "the approved 44px nested row, a step below its parent's 48",
     },
+    // The calendar view's events (stage 4's page): 32px, kept under 48 on purpose, because three
+    // 48px events would need a 170px week and a month of six weeks would no longer fit a screen.
+    // 32 clears WCAG 2.5.8's 24px. A month row and the "+n more" panel's rows are `timed`.
+    "[data-slot='calendar-view-event'][data-kind='timed']": {
+        declares: { 'min-height': '2rem' },
+        why: "32px, the approved event row: a month's three rows at 48 would not fit a screen",
+    },
+    [MONTH_BAR]: {
+        declares: { 'min-height': '2rem' },
+        why: "32px, the approved event row: a month's three rows at 48 would not fit a screen",
+    },
+    "[data-slot='calendar-view-more']": {
+        declares: { 'min-height': '2rem' },
+        why: '32px, the height of the event rows it stands among',
+    },
+    // A week's hour block keeps the height its time computes, with this floor; a short one that
+    // grows overlaps what follows it in its column, as a long one already does.
+    "[data-slot='calendar-view-event'][data-kind='block']": {
+        declares: { 'min-height': '2rem' },
+        why: "a 32px floor under the block's computed height",
+    },
     "[data-slot='switch']": {
         declares: { width: '3.5rem', height: '2rem' },
         fixed: true,
@@ -288,6 +311,10 @@ const NOT_A_TARGET = new Set([
     "[data-slot='nav-section-header']",
     "[data-slot='nav-section-title']",
     ":is([data-slot='nav-sidebar'], [data-slot='nav-sidebar-column'])[data-rail]",
+    // A month's day cell is far over 48 both ways; only its three event slots grow, to 34px. The
+    // dot of a timed row is 8px.
+    `${MONTH} [data-slot='calendar-view-day']`,
+    "[data-slot='calendar-view-event'][data-kind='timed'] > span:first-child",
 ]);
 
 describe('touch hit targets', () => {
@@ -447,6 +474,24 @@ describe('touch hit targets', () => {
         // The avatar trigger holds the unchanged 32px avatar, centred.
         const avatar = declared.get("[data-slot='user-menu-trigger'][data-trigger='avatar']")!;
         expect(avatar.get('place-items')).toBe('center');
+    });
+
+    it("grows a month's three event slots to hold a 32px row and its 1px margins", () => {
+        const rows = px(
+            declared.get("[data-slot='calendar-view-event'][data-kind='timed']")!.get('min-height'),
+        );
+        expect(
+            declared.get(`${MONTH} [data-slot='calendar-view-day']`)!.get('grid-template-rows'),
+        ).toBe('1.5rem repeat(3, 2.125rem)');
+        expect(px('2.125rem')).toBe(rows + 2);
+        // The cell's 24px number, three 34px slots and its 4px padding above and below: 134px.
+        expect(24 + 3 * (rows + 2) + 2 * 4).toBe(134);
+        for (const selector of [
+            "[data-slot='calendar-view-event'][data-kind='timed']",
+            MONTH_BAR,
+            "[data-slot='calendar-view-more']",
+        ])
+            expect(px(declared.get(selector)!.get('font-size')), selector).toBe(15);
     });
 
     it("starts the time picker's text 16px in and clears its 48px clock", () => {

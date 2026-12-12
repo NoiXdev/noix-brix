@@ -399,6 +399,19 @@ describe('control size CSS beside a page density', () => {
         expect(css).not.toMatch(/\[data-slot='record-avatar'\]/);
     });
 
+    it('needs no twin for the calendar view, on which density sets nothing', () => {
+        // Density names no part of the calendar view, and nothing it names is drawn inside one.
+        expect(
+            naming([
+                'calendar-view',
+                'calendar-view-grid',
+                'calendar-view-day',
+                'calendar-view-event',
+                'calendar-view-more',
+            ]),
+        ).toEqual([]);
+    });
+
     it('lets no density height shrink a target, because every target is a minimum', () => {
         // A `height` under a `min-height` loses in layout whatever the cascade, so density can
         // shrink a touch target only through a `min-height` of its own, which it never sets.
