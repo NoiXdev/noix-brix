@@ -190,6 +190,7 @@ describe('the root barrel', () => {
             'Tooltip',
             'UPDATE_POLL_MS',
             'UiLabelsProvider',
+            'UiLanguageProvider',
             'UpdateNotice',
             'UserMenu',
             'badgeVariants',
@@ -226,6 +227,7 @@ describe('the root barrel', () => {
             'useSessionMonitor',
             'useToasts',
             'useUiLabels',
+            'useUiLanguage',
             'withPageSelected',
             'withRowSelected',
         ]);

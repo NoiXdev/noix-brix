@@ -654,6 +654,29 @@
         "types": []
       },
       {
+        "id": "language",
+        "title": "Language",
+        "family": null,
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "UiLanguageProvider",
+            "kind": "component",
+            "signature": "({ language, children }: { language: string; children: ReactNode; }) => ReactElement",
+            "value": null,
+            "description": "Says the language once for everything below it, the counterpart of the Vue package's `createUiLanguage` plugin and `provideUiLanguage`: `<UiLanguageProvider language=\"de-CH\">`. The families that write dates, times, numbers, money or time zones (the date components, the calendar view, the money field, the time zone select, the cron field, the relative time, the timeline, the sparkline, the timer chip, the segmented bar, the filter check menu and the text limit counter) read it when they are given no `locale` of their own. A provider further down names a subtree's own language and wins over an outer one."
+          },
+          {
+            "name": "useUiLanguage",
+            "kind": "hook",
+            "signature": "() => string | undefined",
+            "value": null,
+            "description": "The provided language, or `undefined` where nothing above the calling component provides one. Never the document's `lang`: a family reads that itself."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "toasts",
         "title": "Toasts",
         "family": null,
