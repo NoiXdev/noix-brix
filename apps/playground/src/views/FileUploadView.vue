@@ -68,6 +68,19 @@ const jobFiles = ref<StoredFile[]>([
     { name: 'quote-job-1042.pdf', size: 84_000, type: 'application/pdf', url: '#quote-job-1042' },
 ]);
 
+/** The larger thumbnails' demo: a photo of the frame and the estimate, at `md` and at `lg`. */
+const largerFiles: StoredFile[] = [
+    {
+        name: 'frame-crack-1042.jpg',
+        size: 2_400_000,
+        type: 'image/jpeg',
+        url: portrait,
+        previewUrl: portrait,
+    },
+    { name: 'estimate-1042.pdf', size: 84_000, type: 'application/pdf', url: '#estimate-1042' },
+];
+const mediumFiles = ref<StoredFile[]>([...largerFiles]);
+const largeFiles = ref<StoredFile[]>([...largerFiles]);
 /** The limit the over-limit demo carries, in bytes: small, so the drive needs no big file. */
 const SMALL_LIMIT = 1024;
 
@@ -255,6 +268,33 @@ const openStates: OpenState[] = [
                         label="Add files to the job"
                         :files="jobFiles"
                         @remove="(gone) => (jobFiles = jobFiles.filter((f) => f !== gone))"
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A larger thumbnail"
+                note="`preview-size` draws a stored file's thumbnail in `FilePreview`'s larger frames,
+                      `md` at 120 × 160 and `lg` at 180 × 240, and aligns the row to the top: the
+                      name, the line and the links sit beside the frame, Remove at the top end.
+                      A file with no picture draws its type in the frame. The default, `sm`, is
+                      the 40px row above."
+            >
+                <div class="grid max-w-2xl gap-6">
+                    <FileUpload
+                        data-testid="file-upload-stored-md"
+                        multiple
+                        preview-size="md"
+                        label="Add photos of the frame"
+                        :files="mediumFiles"
+                        @remove="(gone) => (mediumFiles = mediumFiles.filter((f) => f !== gone))"
+                    />
+                    <FileUpload
+                        data-testid="file-upload-stored-lg"
+                        multiple
+                        preview-size="lg"
+                        label="Add photos of the frame"
+                        :files="largeFiles"
+                        @remove="(gone) => (largeFiles = largeFiles.filter((f) => f !== gone))"
                     />
                 </div>
             </DemoBlock>

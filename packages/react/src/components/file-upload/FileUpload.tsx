@@ -43,8 +43,9 @@ import {
     READOUT_LIST,
     READOUT_META,
     READOUT_NAME,
-    READOUT_ROW,
     READOUT_SUB,
+    readoutPreviewSize,
+    readoutRowClass,
     rowKeys,
     storedKey,
     UPLOAD_SPINNER,
@@ -88,6 +89,12 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
      * over it. The attribute itself is never drawn on the dropzone.
      */
     required?: boolean;
+    /**
+     * The size of a stored file's thumbnail: `sm` is 40 × 40 with the row's parts centred on one
+     * line, `md` is 120 × 160 and `lg` 180 × 240 (`FilePreview`'s frames), with the row aligned to
+     * the top beside the frame. Nothing else in the row grows. Any other value is `sm`.
+     */
+    previewSize?: 'sm' | 'md' | 'lg';
     /** The remove button of a stored file was pressed; the field deletes nothing itself. */
     onRemove?: (file: StoredFile) => void;
     /** The stored file's own actions, before its remove button. */
@@ -144,7 +151,8 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
  * disable it, while Open and Download stay. `removable: false` draws no remove button at all, and
  * the rest of the row stays as it is. While one is stored the dropzone is slim and, without
  * `multiple`, its headline is `replaceLabel` (the contract's `uploadReplace`) and its glyph the
- * upload arrow.
+ * upload arrow. The preview is 40px square by default; `previewSize` draws it larger, the
+ * row then aligned to the top beside it.
  *
  * THE LOCAL PREVIEW. An image file just picked or dropped is shown at once in the thumbnail of the
  * stored row of the same name, from an object URL, so a caller that hands the file back with
@@ -211,6 +219,7 @@ export function FileUpload({
     replaceLabel,
     removable = true,
     required = false,
+    previewSize = 'sm',
     onRemove,
     actions,
     icon,
@@ -283,6 +292,8 @@ export function FileUpload({
         multiple && files !== undefined ? files : file ? [file] : [];
     /** A single stored file: the dropzone then replaces it. */
     const replacing = !multiple && stored.length > 0;
+    /** The stored files' thumbnail size: `md` or `lg` when given, and `sm` for anything else. */
+    const thumbSize = readoutPreviewSize(previewSize);
     const keys = stored.map(storedKey);
     const busy = uploading === true;
 
@@ -556,7 +567,7 @@ export function FileUpload({
                         const shownName = displayFileName(entry.name, labels.uploadUnnamed);
                         const spoken = spokenName(entry.name);
                         return (
-                            <li key={rowKeys(stored)[index]} className={READOUT_ROW}>
+                            <li key={rowKeys(stored)[index]} className={readoutRowClass(thumbSize)}>
                                 <FilePreview
                                     previewUrl={pictureUrl}
                                     file={local}
@@ -564,7 +575,7 @@ export function FileUpload({
                                     settled={!pending}
                                     name={entry.name}
                                     type={entry.type}
-                                    size="sm"
+                                    size={thumbSize}
                                     alt=""
                                     label={labels.uploadPreviewPending}
                                     aria-hidden="true"

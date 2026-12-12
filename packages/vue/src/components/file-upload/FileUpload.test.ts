@@ -1108,4 +1108,83 @@ describe('FileUpload', () => {
             expect(urls.revoke).toHaveBeenCalledTimes(3);
         });
     });
+
+    describe('previewSize', () => {
+        const photo = {
+            name: 'frame-crack-1042.jpg',
+            size: 2_400_000,
+            type: 'image/jpeg',
+            url: '/files/1042',
+            previewUrl: '/thumbs/1042',
+        };
+        const estimate = { name: 'estimate-1042.pdf', size: 84_000, type: 'application/pdf' };
+        const frameOf = (w: VueWrapper) => w.get('li').get('[aria-hidden="true"]');
+
+        // Fails if: the default row moves at all, so a field that never names the size changes.
+        it('draws sm and no previewSize identically, and an unknown size as sm', () => {
+            const html = (props: Record<string, unknown>) =>
+                mount(FileUpload, { props: { multiple: true, files: [photo, estimate], ...props } })
+                    .html()
+                    .replaceAll(/v-\d+/g, 'v');
+            expect(html({ previewSize: 'sm' })).toBe(html({}));
+            expect(html({ previewSize: 'xl' })).toBe(html({}));
+        });
+
+        it('keeps the sm row centred, and aligns an md or lg row to the top', () => {
+            const row = (previewSize?: 'sm' | 'md' | 'lg') =>
+                mount(FileUpload, { props: { file: photo, previewSize } })
+                    .get('li')
+                    .classes();
+            expect(row()).toContain('items-center');
+            for (const size of ['md', 'lg'] as const) {
+                expect(row(size)).toContain('items-start');
+                expect(row(size)).not.toContain('items-center');
+            }
+        });
+
+        it("draws a picture in FilePreview's md and lg frames", () => {
+            const md = frameOf(mount(FileUpload, { props: { file: photo, previewSize: 'md' } }));
+            expect(md.classes()).toEqual(
+                expect.arrayContaining(['h-40', 'w-[120px]', 'rounded-lg']),
+            );
+            expect(md.find('img').attributes('src')).toBe('/thumbs/1042');
+            const lg = frameOf(mount(FileUpload, { props: { file: photo, previewSize: 'lg' } }));
+            expect(lg.classes()).toEqual(
+                expect.arrayContaining(['h-[240px]', 'w-[180px]', 'rounded-[10px]']),
+            );
+        });
+
+        it('draws a file with no picture as its type and glyph at the frame size', () => {
+            const md = frameOf(mount(FileUpload, { props: { file: estimate, previewSize: 'md' } }));
+            expect(md.classes()).toContain('h-40');
+            const mdWord = md.get('.text-foreground');
+            expect(mdWord.text()).toBe('PDF');
+            expect(mdWord.classes()).toEqual(expect.arrayContaining(['text-[11px]', 'font-bold']));
+            expect(mdWord.get('svg').classes()).toContain('size-[22px]');
+            const lg = frameOf(mount(FileUpload, { props: { file: estimate, previewSize: 'lg' } }));
+            const lgWord = lg.get('.text-foreground');
+            expect(lgWord.classes()).toContain('text-[13px]');
+            expect(lgWord.get('svg').classes()).toContain('size-8');
+        });
+
+        it("draws a picture on its way as FilePreview's pending frame at the size", () => {
+            const w = mount(FileUpload, {
+                props: { file: { ...photo, previewUrl: null }, previewSize: 'md' },
+            });
+            const frame = frameOf(w);
+            expect(frame.classes()).toContain('h-40');
+            expect(frame.find('.border-dashed').exists()).toBe(true);
+        });
+
+        it('follows a change of the prop', async () => {
+            const w = mount(FileUpload, { props: { file: photo } });
+            expect(frameOf(w).classes()).toContain('size-10');
+            await w.setProps({ previewSize: 'lg' });
+            expect(frameOf(w).classes()).toContain('h-[240px]');
+            expect(w.get('li').classes()).toContain('items-start');
+            await w.setProps({ previewSize: 'sm' });
+            expect(frameOf(w).classes()).toContain('size-10');
+            expect(w.get('li').classes()).toContain('items-center');
+        });
+    });
 });

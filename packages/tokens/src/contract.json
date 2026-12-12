@@ -529,7 +529,7 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well"
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg"
     },
     {
       "text": "--muted-foreground",
@@ -1262,7 +1262,7 @@
       "ink": "--muted",
       "against": "--card",
       "min": 3,
-      "site": "empty-state/Skeleton.vue — a placeholder block (`bg-muted`) read against the --card it lies on; file-upload/FileUpload.vue — the `sm` preview's --muted well against the card row it sits in",
+      "site": "empty-state/Skeleton.vue — a placeholder block (`bg-muted`) read against the --card it lies on; file-upload/FileUpload.vue — a stored file's preview, its --muted well at every previewSize, against the card row it sits in",
       "enforced": false,
       "why": "A skeleton block is a deliberately faint tint of its card, the same shape as the toast's track against its panel: --muted reads 1.09 to 1.18 against --card in all three themes and both modes, under 3:1 everywhere. The block says a value is on its way by its shape and its pulse, not by contrast, so it is recorded to keep a theme that bound --muted to the card's own value (1.00, a skeleton nobody can see) from passing unnoticed.",
       "recorded": [1.09, 1.18]

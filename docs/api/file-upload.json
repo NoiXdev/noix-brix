@@ -145,6 +145,15 @@
             "description": "Says \"required\" in the dropzone's description; an explicit `aria-required` attribute wins over it. The attribute itself is never drawn on the dropzone.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "previewSize",
+            "type": "'sm' | 'md' | 'lg'",
+            "required": false,
+            "default": "'sm'",
+            "description": "The size of a stored file's thumbnail: `sm` is 40 × 40 with the row's parts centred on one line, `md` is 120 × 160 and `lg` 180 × 240 (`FilePreview`'s frames), with the row aligned to the top beside the frame. Nothing else in the row grows. Any other value is `sm`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -329,6 +338,15 @@
             "required": false,
             "default": "false",
             "description": "Says \"required\" in the dropzone's description; an explicit `aria-required` attribute wins over it. The attribute itself is never drawn on the dropzone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "previewSize",
+            "type": "'sm' | 'md' | 'lg'",
+            "required": false,
+            "default": "'sm'",
+            "description": "The size of a stored file's thumbnail: `sm` is 40 × 40 with the row's parts centred on one line, `md` is 120 × 160 and `lg` 180 × 240 (`FilePreview`'s frames), with the row aligned to the top beside the frame. Nothing else in the row grows. Any other value is `sm`.",
             "kind": "prop",
             "source": "brix"
           },

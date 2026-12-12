@@ -5319,6 +5319,10 @@ What each section proposes:
    and 180 x 240 frames; the row aligns its parts to the top, the thumbnail leads, the name and the
    line of type, size and links beside it, the actions (the `actions` slot, then Remove) at the top
    end. Nothing else in the row grows.
+   **Built** (2026-12-12), in both packages, as drawn, with no deviation: the row takes
+   `items-start` in place of `items-center` and the frame `FilePreview`'s own `md` and `lg`
+   classes; the pending frame is the preview family's at the chosen size, and any other value of
+   the prop draws `sm`.
 
 The page also lists five questions for the owner: approval of the six looks, the 18px type of a
 nested row (16px is the alternative), the 60px rail, the actions cell without block padding, and

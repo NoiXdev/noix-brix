@@ -32,8 +32,9 @@ import {
     READOUT_LIST,
     READOUT_META,
     READOUT_NAME,
-    READOUT_ROW,
     READOUT_SUB,
+    readoutPreviewSize,
+    readoutRowClass,
     rowKeys,
     storedKey,
     UPLOAD_SPINNER,
@@ -77,7 +78,8 @@ import type { StoredFile } from './readout';
  * disable it, while Open and Download stay. `removable: false` draws no remove button at all, and
  * the rest of the row stays as it is. While one is stored the dropzone is slim and, without
  * `multiple`, its headline is `replaceLabel` (the contract's `uploadReplace`) and its glyph the
- * upload arrow.
+ * upload arrow. The preview is 40px square by default; `previewSize` draws it larger, the
+ * row then aligned to the top beside it.
  *
  * THE LOCAL PREVIEW. An image file just picked or dropped is shown at once in the thumbnail of the
  * stored row of the same name, from an object URL, so a caller that hands the file back with
@@ -167,6 +169,13 @@ const props = withDefaults(
          * over it. The attribute itself is never drawn on the dropzone.
          */
         required?: boolean;
+        /**
+         * The size of a stored file's thumbnail: `sm` is 40 × 40 with the row's parts centred on
+         * one line, `md` is 120 × 160 and `lg` 180 × 240 (`FilePreview`'s frames), with the row
+         * aligned to the top beside the frame. Nothing else in the row grows. Any other value is
+         * `sm`.
+         */
+        previewSize?: 'sm' | 'md' | 'lg';
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -176,6 +185,7 @@ const props = withDefaults(
         replaceLabel: undefined,
         removable: true,
         required: false,
+        previewSize: 'sm',
     },
 );
 
@@ -206,6 +216,8 @@ const stored = computed<readonly StoredFile[]>(() => {
  * field with no stored file renders exactly the markup it rendered before the readout existed.
  */
 const readoutLists = computed(() => (stored.value.length > 0 ? [stored.value] : []));
+/** The stored files' thumbnail size: `md` or `lg` when given, and `sm` for anything else. */
+const thumbSize = computed(() => readoutPreviewSize(props.previewSize));
 /** A single stored file: the dropzone then replaces it. */
 const replacing = computed(() => !props.multiple && stored.value.length > 0);
 
@@ -498,7 +510,7 @@ function onChange(event: Event): void {
 <template>
     <div ref="rootRef">
         <ul v-for="(list, at) in readoutLists" :key="at" :class="READOUT_LIST">
-            <li v-for="row in rows" :key="row.key" :class="READOUT_ROW">
+            <li v-for="row in rows" :key="row.key" :class="readoutRowClass(thumbSize)">
                 <FilePreview
                     :preview-url="row.pictureUrl"
                     :file="row.local"
@@ -506,7 +518,7 @@ function onChange(event: Event): void {
                     :settled="!row.pending"
                     :name="row.file.name"
                     :type="row.file.type"
-                    size="sm"
+                    :size="thumbSize"
                     alt=""
                     :label="labels.uploadPreviewPending"
                     aria-hidden="true"

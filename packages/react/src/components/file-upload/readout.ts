@@ -1,3 +1,5 @@
+import type { FilePreviewSize } from '../file-preview/frame';
+
 /** A file the field already holds: what the readout above the dropzone shows. */
 export interface StoredFile {
     /** The file's name, shown in full or cut with an ellipsis. */
@@ -23,6 +25,24 @@ export const READOUT_LIST = 'mb-2 grid gap-2';
 /** One stored file: a card row, the panel edge of a card. */
 export const READOUT_ROW =
     'ring-foreground/10 bg-card text-card-foreground flex items-center gap-3 rounded-xl px-3 py-2.5 ring-1';
+
+/**
+ * The same row at `md` and `lg`: its parts aligned to the top (`items-start` in place of
+ * `items-center`), so the tall frame leads and the meta and the actions sit at its top. Nothing
+ * else in the row grows.
+ */
+export const READOUT_ROW_TOP =
+    'ring-foreground/10 bg-card text-card-foreground flex items-start gap-3 rounded-xl px-3 py-2.5 ring-1';
+
+/** The size a stored file's thumbnail is drawn at; anything but `md` and `lg` is `sm`. */
+export function readoutPreviewSize(size: unknown): FilePreviewSize {
+    return size === 'md' || size === 'lg' ? size : 'sm';
+}
+
+/** The row's class for a thumbnail size: centred at `sm`, aligned to the top above it. */
+export function readoutRowClass(size: FilePreviewSize): string {
+    return size === 'sm' ? READOUT_ROW : READOUT_ROW_TOP;
+}
 
 export const READOUT_META = 'grid min-w-0 flex-1 gap-0.5';
 

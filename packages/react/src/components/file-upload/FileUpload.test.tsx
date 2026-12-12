@@ -1388,4 +1388,100 @@ describe('FileUpload', () => {
             expect(urls.revoke).toHaveBeenCalledTimes(urls.create.mock.calls.length);
         });
     });
+
+    describe('previewSize', () => {
+        const photo = {
+            name: 'frame-crack-1042.jpg',
+            size: 2_400_000,
+            type: 'image/jpeg',
+            url: '/files/1042',
+            previewUrl: '/thumbs/1042',
+        };
+        const estimate = { name: 'estimate-1042.pdf', size: 84_000, type: 'application/pdf' };
+        const rowOf = (c: HTMLElement): HTMLElement => c.querySelector<HTMLElement>('li')!;
+        const frameOf = (c: HTMLElement): HTMLElement =>
+            rowOf(c).querySelector<HTMLElement>('[aria-hidden="true"]')!;
+        type Size = ComponentProps<typeof FileUpload>['previewSize'];
+
+        // Fails if: the default row moves at all, so a field that never names the size changes.
+        it('draws sm and no previewSize identically, and an unknown size as sm', () => {
+            const html = (previewSize?: Size) => {
+                const { container, unmount } = render(
+                    <FileUpload multiple files={[photo, estimate]} previewSize={previewSize} />,
+                );
+                const out = container.innerHTML.replaceAll(/_r_[\w]+_/g, 'id');
+                unmount();
+                return out;
+            };
+            expect(html('sm')).toBe(html());
+            expect(html('xl' as Size)).toBe(html());
+        });
+
+        it('keeps the sm row centred, and aligns an md or lg row to the top', () => {
+            const row = (previewSize?: Size) => {
+                const { container, unmount } = render(
+                    <FileUpload file={photo} previewSize={previewSize} />,
+                );
+                const classes = [...rowOf(container).classList];
+                unmount();
+                return classes;
+            };
+            expect(row()).toContain('items-center');
+            for (const size of ['md', 'lg'] as const) {
+                expect(row(size)).toContain('items-start');
+                expect(row(size)).not.toContain('items-center');
+            }
+        });
+
+        it("draws a picture in FilePreview's md and lg frames", () => {
+            const md = render(<FileUpload file={photo} previewSize="md" />);
+            const mdFrame = frameOf(md.container);
+            expect([...mdFrame.classList]).toEqual(
+                expect.arrayContaining(['h-40', 'w-[120px]', 'rounded-lg']),
+            );
+            expect(mdFrame.querySelector('img')!.getAttribute('src')).toBe('/thumbs/1042');
+            md.unmount();
+            const lg = render(<FileUpload file={photo} previewSize="lg" />);
+            expect([...frameOf(lg.container).classList]).toEqual(
+                expect.arrayContaining(['h-[240px]', 'w-[180px]', 'rounded-[10px]']),
+            );
+        });
+
+        it('draws a file with no picture as its type and glyph at the frame size', () => {
+            const md = render(<FileUpload file={estimate} previewSize="md" />);
+            const mdFrame = frameOf(md.container);
+            expect(mdFrame.classList).toContain('h-40');
+            const mdWord = mdFrame.querySelector<HTMLElement>('.text-foreground')!;
+            expect(mdWord.textContent).toBe('PDF');
+            expect([...mdWord.classList]).toEqual(
+                expect.arrayContaining(['text-[11px]', 'font-bold']),
+            );
+            expect(mdWord.querySelector('svg')!.classList).toContain('size-[22px]');
+            md.unmount();
+            const lg = render(<FileUpload file={estimate} previewSize="lg" />);
+            const lgWord = frameOf(lg.container).querySelector<HTMLElement>('.text-foreground')!;
+            expect(lgWord.classList).toContain('text-[13px]');
+            expect(lgWord.querySelector('svg')!.classList).toContain('size-8');
+        });
+
+        it("draws a picture on its way as FilePreview's pending frame at the size", () => {
+            const { container } = render(
+                <FileUpload file={{ ...photo, previewUrl: null }} previewSize="md" />,
+            );
+            const frame = frameOf(container);
+            expect(frame.classList).toContain('h-40');
+            expect(frame.querySelector('.border-dashed')).not.toBeNull();
+        });
+
+        it('follows a change of the prop', () => {
+            const { container, rerender } = render(<FileUpload file={photo} />);
+            expect(frameOf(container).classList).toContain('size-10');
+            rerender(<FileUpload file={photo} previewSize="lg" />);
+            expect(frameOf(container).classList).toContain('h-[240px]');
+            expect(rowOf(container).classList).toContain('items-start');
+            rerender(<FileUpload file={photo} previewSize="sm" />);
+            expect(frameOf(container).classList).toContain('size-10');
+            expect(rowOf(container).classList).toContain('items-center');
+        });
+    });
 });
