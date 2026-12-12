@@ -465,6 +465,7 @@ function expectCalendarView(root: ParentNode, view: 'month' | 'week' | 'agenda')
         expect(declared(day)).toEqual(new Set(view === 'month' ? ['grid-template-rows'] : []));
     const kinds = (kind: string) =>
         root.querySelectorAll(`[data-slot="calendar-view-event"][data-kind="${kind}"]`);
+    if (view !== 'week') expect(declared(one(root, '[data-slot="calendar-view"]')).size).toBe(0);
     if (view === 'month') {
         expect(kinds('timed').length).toBeGreaterThanOrEqual(2);
         for (const row of kinds('timed')) {
@@ -484,9 +485,16 @@ function expectCalendarView(root: ParentNode, view: 'month' | 'week' | 'agenda')
         expect(kinds('block').length).toBeGreaterThanOrEqual(2);
         for (const block of kinds('block'))
             expect(declared(block)).toEqual(new Set(['min-height']));
-        // The all-day lanes are sized in inline pixels by the component: its bars keep their size.
+        // The all-day bars take the month's size, in lanes the week's own property sets.
+        expect(declared(one(root, '[data-slot="calendar-view"]'))).toEqual(
+            new Set(['--brix-calendar-lane']),
+        );
         expect(kinds('bar').length).toBeGreaterThanOrEqual(1);
-        for (const bar of kinds('bar')) expect(declared(bar).size).toBe(0);
+        for (const bar of kinds('bar')) expect(declared(bar)).toEqual(EVENT_BAR);
+        const titles = root.querySelectorAll('[data-slot="calendar-view-run-on"]');
+        expect(titles.length).toBeGreaterThanOrEqual(1);
+        for (const title of titles)
+            expect(declared(title)).toEqual(new Set(['margin-top', 'font-size', 'line-height']));
     }
     if (view === 'agenda') {
         expect(kinds('agenda').length).toBeGreaterThanOrEqual(2);

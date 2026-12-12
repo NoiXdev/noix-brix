@@ -3960,13 +3960,15 @@ slot in a family another stream was editing at the time, so it waits for that st
   its panel (portalled, so from the document root) are **32px** with 15px type; a month's day cell
   keeps its 24px number row and its three event slots grow from 20 to 34px, so a week is at least
   134px. A week's hour block keeps the height its time computes, with a **32px** floor; a short
-  block that grows overlaps what follows it in its column, as a long one already does. What is
-  left: the week's all-day bars keep their 20px, because the component sizes their lanes, the
-  row's height and the run-on titles' offsets in inline pixels, which no stylesheet rule outranks;
-  and the agenda's rows, which the page does not draw, keep theirs, **about 32px** (`py-1.5` around
-  a 13px line). The toolbar is reached: its Today and arrow buttons are `Button`s and its view
-  switch a `SegmentedChoice`, which take the touch size as everywhere. Computed, not seen in a
-  browser. **Owner:** the touch follow-up, for the all-day row.
+  block that grows overlaps what follows it in its column, as a long one already does. The week's
+  all-day bars are **32px** with 15px type too: the component writes every length its lanes decide
+  (the lanes, the row's height, the hour column's head and the run-on titles' tops) through
+  `--brix-calendar-lane`, 20px when unset, which the touch size sets to 34px on the week; a run-on
+  title takes the bar's type and drops to its middle (`calendar-view-run-on`). The toolbar is
+  reached: its Today and arrow buttons are `Button`s and its view switch a `SegmentedChoice`, which
+  take the touch size as everywhere. What is left: the agenda's rows, which the page does not
+  draw, keep theirs, **about 32px** (`py-1.5` around a 13px line). Computed, not seen in a
+  browser.
 - **`nav` and `user-menu`**: reached since stage 4, as its approved page draws them. A row
   (`nav-item`) and a group's row (`nav-group-trigger`) are 48px with 18px type, 20px glyphs
   (`nav-icon`, `nav-group-chevron`) and the current row's bar 10px clear of the row's edges, in the
@@ -4020,8 +4022,9 @@ a case in each package's `controlSize.test`, and the entry moved out of `UNREACH
 - a segmented choice's option, 44 high in a track of 50;
 - a nested navigation row, 44 high (stage 4's page: a step below its parent's 48, nearly twice
   WCAG 2.5.8's 24px);
-- a calendar view's event row, all-day bar in a month, "+n more" and hour block, 32 high (stage
-  4's page: three 48px events would need a 170px week and a month would no longer fit a screen);
+- a calendar view's event row, all-day bar in a month and in the week, "+n more" and hour block,
+  32 high (stage 4's page: three 48px events would need a 170px week and a month would no longer
+  fit a screen);
 - a search select's clear button, 48 x 46 (stage 4's page: over the trigger's end, its height
   the trigger's inside).
 

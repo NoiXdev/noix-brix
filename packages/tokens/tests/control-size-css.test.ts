@@ -408,6 +408,7 @@ describe('control size CSS beside a page density', () => {
                 'calendar-view-day',
                 'calendar-view-event',
                 'calendar-view-more',
+                'calendar-view-run-on',
             ]),
         ).toEqual([]);
     });

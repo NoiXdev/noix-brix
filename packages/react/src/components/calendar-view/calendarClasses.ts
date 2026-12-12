@@ -115,7 +115,7 @@ export const CALENDAR_RUN_ON_TITLE =
  * Where a run-on title of the week stands, in the layer over the seven columns: from its first
  * column's start, past the column's 1px border, the cell's 4px padding and the piece's 6px, to its
  * last column's end, less the cell's 4px and the piece's 6px; 40px down (the 36px day head, the
- * row's 3px padding and the piece's 1px margin) and 20px per lane.
+ * row's 3px padding and the piece's 1px margin) and one lane per lane.
  */
 export function runOnBox(
     col: number,
@@ -125,8 +125,30 @@ export function runOnBox(
     return {
         insetInlineStart: `calc(${col} * 100% / 7 + 11px)`,
         width: `calc(${reach} * 100% / 7 - 21px)`,
-        top: `${40 + 20 * lane}px`,
+        top: `calc(40px + ${lane} * ${CALENDAR_LANE})`,
     };
+}
+
+/**
+ * The week's all-day lane: 20px, the bar's 18px and its 1px margins, unless the touch size sets
+ * `--brix-calendar-lane` on the week (`control-size.css`). Every length the lanes decide is written
+ * through it, so the bars, the row, the hour column's head and the run-on titles move together.
+ */
+export const CALENDAR_LANE = 'var(--brix-calendar-lane, 20px)';
+
+/** The all-day row's height: its lanes and 6px of padding, never under 26px. */
+export function allDayRowHeight(lanes: number): string {
+    return `max(26px, calc(${lanes} * ${CALENDAR_LANE} + 6px))`;
+}
+
+/** The all-day row's tracks: one lane per lane, and one when it has none. */
+export function allDayRowTracks(lanes: number): string {
+    return `repeat(${Math.max(1, lanes)}, ${CALENDAR_LANE})`;
+}
+
+/** The hour column's head: the 36px day head and the all-day row beside it. */
+export function hoursHeadHeight(lanes: number): string {
+    return `calc(36px + ${allDayRowHeight(lanes)})`;
 }
 
 /** The ink of a tone alone, for a title drawn apart from its wash. */

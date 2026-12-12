@@ -105,6 +105,9 @@ import {
     CALENDAR_WEEK_SCROLL,
     leadWidth,
     runOnBox,
+    allDayRowHeight,
+    allDayRowTracks,
+    hoursHeadHeight,
     toneInk,
     toneParts,
 } from './calendarClasses';
@@ -708,7 +711,7 @@ export function CalendarView({
             height: Math.max(Math.min(hourPx(top + height) - hourPx(top) - 2, box - at), 14),
         };
     };
-    const allDayHeight = Math.max(26, (week?.lanes ?? 0) * 20 + 6);
+    const lanes = week?.lanes ?? 0;
     let nowTop: number | null = null;
     if (week && week.days.includes(today)) {
         const minutes = zonedMinutes(nowMs, zone);
@@ -952,7 +955,7 @@ export function CalendarView({
                         <div aria-hidden="true" className={CALENDAR_HOURS}>
                             <div
                                 className={CALENDAR_HOURS_HEAD}
-                                style={{ height: `${36 + allDayHeight}px` }}
+                                style={{ height: hoursHeadHeight(lanes) }}
                             >
                                 {allDay}
                             </div>
@@ -1012,8 +1015,8 @@ export function CalendarView({
                                                 <div
                                                     className={CALENDAR_ALL_DAY}
                                                     style={{
-                                                        height: `${allDayHeight}px`,
-                                                        gridTemplateRows: `repeat(${Math.max(1, week.lanes)}, 20px)`,
+                                                        height: allDayRowHeight(lanes),
+                                                        gridTemplateRows: allDayRowTracks(lanes),
                                                     }}
                                                 >
                                                     {week.cells[col]!.rows.map((item) => (
@@ -1095,6 +1098,7 @@ export function CalendarView({
                                             return (
                                                 <span
                                                     key={`${String(r.event.id)} ${col}`}
+                                                    data-slot="calendar-view-run-on"
                                                     className={cn(
                                                         CALENDAR_RUN_ON_TITLE,
                                                         toneInk(tone.wash),

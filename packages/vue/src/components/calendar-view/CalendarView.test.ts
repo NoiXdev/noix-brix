@@ -47,6 +47,21 @@ const events: CalendarEvent[] = [
     },
 ];
 
+/**
+ * A week's lane-sized lengths at the normal size: `var(--brix-calendar-lane, 20px)` takes its
+ * fallback, as it does with no touch size, and the `calc()` and `max()` around it are worked out,
+ * so a figure can be held to the pixel value the component drew before the lane was a property.
+ */
+function atNormalLane(value: string): number {
+    const expression = value
+        .replaceAll('var(--brix-calendar-lane, 20px)', '20px')
+        .replaceAll('calc(', '(')
+        .replaceAll('max(', 'Math.max(')
+        .replaceAll('px', '');
+    expect(expression).toMatch(/^[\d\s.+*()\-,Mathmx]+$/);
+    return Number(new Function(`return ${expression};`)());
+}
+
 let wrapper: VueWrapper | undefined;
 
 afterEach(() => {
@@ -698,7 +713,9 @@ describe('CalendarView, after the review', () => {
         // Five columns in, two wide (jsdom folds the sum: 5/7 and 2/7 of the grid).
         expect(style.insetInlineStart).toMatch(/^calc\(71\.42\d*% \+ 11px\)$/);
         expect(style.width).toMatch(/^calc\(28\.57\d*% - 21px\)$/);
-        expect(style.top).toBe('40px');
+        // Lane 0: 40px at the normal lane, and the lane a property the touch size can set.
+        expect(style.top).toContain('var(--brix-calendar-lane, 20px)');
+        expect(atNormalLane(style.top)).toBe(40);
         // A one-day bar keeps its title in its own piece.
         expect(eventsOf(w, 'visit')[0]!.text()).toBe('Supplier visit');
     });
@@ -803,5 +820,44 @@ describe('CalendarView, after the review', () => {
     it('draws no status holder when the slot is not given', () => {
         const w = draw({ view: 'agenda' });
         expect(eventsOf(w, 'wheel')[0]!.findAll('span')).toHaveLength(3);
+    });
+
+    describe('CalendarView week geometry at the normal lane', () => {
+        // Fails if: the all-day row, its lanes, the hour column's head or a run-on title's top moves
+        // by a pixel at the normal size now that the lane is `--brix-calendar-lane`.
+        it('draws the all-day row, its lanes and the hour head as it did, lane by lane', async () => {
+            const allDay = (n: number) =>
+                Array.from({ length: n }, (_, i) => ({
+                    id: `long-${i}`,
+                    title: `Bench ${i + 1} out of use`,
+                    start: '2026-12-07',
+                    end: '2026-12-10',
+                    allDay: true,
+                }));
+            for (const lanes of [0, 1, 2, 3]) {
+                const w = draw({ view: 'week', events: allDay(lanes) });
+                await flushPromises();
+                const row = w.get('[data-slot="calendar-view-day"]').element.firstElementChild!
+                    .lastElementChild as HTMLElement;
+                const before = Math.max(26, lanes * 20 + 6);
+                expect(row.style.height).toContain('var(--brix-calendar-lane, 20px)');
+                expect(atNormalLane(row.style.height)).toBe(before);
+                expect(row.style.gridTemplateRows).toBe(
+                    `repeat(${Math.max(1, lanes)}, var(--brix-calendar-lane, 20px))`,
+                );
+                const head = (w.element as HTMLElement).querySelector<HTMLElement>(
+                    '[aria-hidden="true"] > div',
+                )!;
+                expect(atNormalLane(head.style.height)).toBe(36 + before);
+                const titles = w.findAll('[data-slot="calendar-view-run-on"]');
+                expect(titles).toHaveLength(lanes);
+                for (const [lane, title] of titles.entries())
+                    expect(atNormalLane((title.element as HTMLElement).style.top)).toBe(
+                        40 + 20 * lane,
+                    );
+                w.unmount();
+                wrapper = undefined;
+            }
+        });
     });
 });

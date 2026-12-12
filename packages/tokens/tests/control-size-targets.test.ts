@@ -58,7 +58,8 @@ const DATES =
     ":is([data-slot='date-picker'], [data-slot='date-time-picker'], [data-slot='date-range-picker'])";
 const SEARCH_CLEAR = "[data-slot='search-select'] > [data-slot='search-select-clear']";
 const MONTH = "[data-slot='calendar-view'][data-view='month']";
-const MONTH_BAR = `${MONTH} [data-slot='calendar-view-event'][data-kind='bar']`;
+const WEEK = "[data-slot='calendar-view'][data-view='week']";
+const BAR = "[data-slot='calendar-view-event'][data-kind='bar']";
 
 /**
  * The parts a press lands on, each with its height and, where this file fixes one, its width. A
@@ -230,7 +231,8 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-height': '2rem' },
         why: "32px, the approved event row: a month's three rows at 48 would not fit a screen",
     },
-    [MONTH_BAR]: {
+    // An all-day bar, in a month's day and in the week's all-day row alike.
+    [BAR]: {
         declares: { 'min-height': '2rem' },
         why: "32px, the approved event row: a month's three rows at 48 would not fit a screen",
     },
@@ -333,6 +335,10 @@ const NOT_A_TARGET = new Set([
     // A month's day cell is far over 48 both ways; only its three event slots grow, to 34px. The
     // dot of a timed row is 8px.
     `${MONTH} [data-slot='calendar-view-day']`,
+    // The week's all-day lane, which the component's row, tracks, hour head and run-on titles read,
+    // and a run-on title, which is read, not pressed (`pointer-events-none`).
+    WEEK,
+    "[data-slot='calendar-view-run-on']",
     "[data-slot='calendar-view-event'][data-kind='timed'] > span:first-child",
     // A data table's actions cell drops its block padding, so its row is the kebab's 48px.
     "[data-slot='table-cell'][data-actions-cell]",
@@ -544,7 +550,7 @@ describe('touch hit targets', () => {
         expect(24 + 3 * (rows + 2) + 2 * 4).toBe(134);
         for (const selector of [
             "[data-slot='calendar-view-event'][data-kind='timed']",
-            MONTH_BAR,
+            BAR,
             "[data-slot='calendar-view-more']",
         ])
             expect(px(declared.get(selector)!.get('font-size')), selector).toBe(15);
@@ -576,6 +582,22 @@ describe('touch hit targets', () => {
             "[data-slot='search-select']:has(> [data-slot='search-select-clear']) > button[role='combobox'] > :is([data-slot='search-select-trigger-hint'], [data-slot='search-select-unavailable']):nth-last-child(2)",
         )!;
         expect(trail.get('margin-inline-end')).toBe(value.get('padding-right'));
+    });
+
+    it("sets the week's lane to a 32px bar and its 1px margins, its titles centred on it", () => {
+        const bar = px(declared.get(BAR)!.get('min-height'));
+        const lane = px(declared.get(WEEK)!.get('--brix-calendar-lane'));
+        expect(lane).toBe(bar + 2);
+        // The month's event slots and the week's lanes are one figure.
+        expect(
+            declared.get(`${MONTH} [data-slot='calendar-view-day']`)!.get('grid-template-rows'),
+        ).toBe(`1.5rem repeat(3, ${declared.get(WEEK)!.get('--brix-calendar-lane')})`);
+        // A run-on title stands where its bar's top is; its 20px line drops to the bar's middle.
+        const title = declared.get("[data-slot='calendar-view-run-on']")!;
+        const line = px(title.get('line-height'));
+        expect(line).toBe(px(declared.get(BAR)!.get('line-height')));
+        expect(px(title.get('margin-top'))).toBe((bar - line) / 2);
+        expect(px(title.get('font-size'))).toBe(15);
     });
 
     it("draws the custom row 56px around the 48px well, 4px clear of the row's edges", () => {

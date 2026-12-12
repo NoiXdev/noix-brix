@@ -619,19 +619,22 @@
    rows are sized whether or not an event fills them. The "+n more" panel's rows are `timed` rows and
    take the same size; the panel is portalled, so they are reached from the document root. A week's
    hour block keeps the height its time computes, with a 32px floor and its own type: a short block
-   that grows overlaps what follows it in its column. The week's all-day bars are left at their
-   size: the component sizes their lanes, the row's height and the run-on titles' offsets in inline
-   pixels, which no rule here outranks. The agenda's rows, which the page does not draw, keep theirs.
-   The rings stay inset. */
+   that grows overlaps what follows it in its column. The week's all-day bars are the month's 32px
+   too: the component writes every length its lanes decide (the lanes, the row's height, the hour
+   column's head and the run-on titles' tops) through `--brix-calendar-lane`, 20px when unset, and
+   the week sets it to the month's 34px slot. A run-on title, read and not pressed, takes the bar's
+   type and drops 6px to the middle of its 32px bar. The agenda's rows, which the page does not
+   draw, keep theirs. The rings stay inset. */
 [data-brix-control-size='touch']
     [data-slot='calendar-view'][data-view='month']
     [data-slot='calendar-view-day'] {
     grid-template-rows: 1.5rem repeat(3, 2.125rem);
 }
+[data-brix-control-size='touch'] [data-slot='calendar-view'][data-view='week'] {
+    --brix-calendar-lane: 2.125rem;
+}
 [data-brix-control-size='touch'] [data-slot='calendar-view-event'][data-kind='timed'],
-[data-brix-control-size='touch']
-    [data-slot='calendar-view'][data-view='month']
-    [data-slot='calendar-view-event'][data-kind='bar'],
+[data-brix-control-size='touch'] [data-slot='calendar-view-event'][data-kind='bar'],
 [data-brix-control-size='touch'] [data-slot='calendar-view-more'] {
     min-height: 2rem;
     font-size: 0.9375rem;
@@ -652,6 +655,11 @@
 }
 [data-brix-control-size='touch'] [data-slot='calendar-view-event'][data-kind='block'] {
     min-height: 2rem;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-run-on'] {
+    margin-top: 0.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
 }
 
 /* ---- The row kebab and the sort head -------------------------------------------

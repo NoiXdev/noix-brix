@@ -93,6 +93,9 @@ import {
     CALENDAR_RUN_ON_LAYER,
     CALENDAR_RUN_ON_TITLE,
     runOnBox,
+    allDayRowHeight,
+    allDayRowTracks,
+    hoursHeadHeight,
     toneInk,
     toneParts,
 } from './calendarClasses';
@@ -574,7 +577,7 @@ function blockBox(top: number, height: number): { top: number; height: number } 
         height: Math.max(Math.min(hourPx(top + height) - hourPx(top) - 2, box - at), 14),
     };
 }
-const allDayHeight = computed(() => Math.max(26, (week.value?.lanes ?? 0) * 20 + 6));
+const lanes = computed(() => week.value?.lanes ?? 0);
 const nowTop = computed(() => {
     if (!week.value || !week.value.days.includes(today.value)) return null;
     const minutes = zonedMinutes(nowMs.value, zone.value);
@@ -807,7 +810,7 @@ const emptyText = computed(() =>
         <div v-else-if="view === 'week' && week" :class="CALENDAR_BOX">
             <div :class="CALENDAR_WEEK_SCROLL">
                 <div aria-hidden="true" :class="CALENDAR_HOURS">
-                    <div :class="CALENDAR_HOURS_HEAD" :style="{ height: `${36 + allDayHeight}px` }">
+                    <div :class="CALENDAR_HOURS_HEAD" :style="{ height: hoursHeadHeight(lanes) }">
                         {{ labels.calendarViewAllDay }}
                     </div>
                     <div
@@ -863,8 +866,8 @@ const emptyText = computed(() =>
                                 <div
                                     :class="CALENDAR_ALL_DAY"
                                     :style="{
-                                        height: `${allDayHeight}px`,
-                                        gridTemplateRows: `repeat(${Math.max(1, week.lanes)}, 20px)`,
+                                        height: allDayRowHeight(lanes),
+                                        gridTemplateRows: allDayRowTracks(lanes),
                                     }"
                                 >
                                     <CalendarEventButton
@@ -932,6 +935,7 @@ const emptyText = computed(() =>
                         <span
                             v-for="runOn in runOnTitles"
                             :key="runOn.key"
+                            data-slot="calendar-view-run-on"
                             :class="cn(CALENDAR_RUN_ON_TITLE, runOn.ink)"
                             :style="runOn.style"
                             >{{ runOn.text }}</span
