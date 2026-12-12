@@ -404,8 +404,11 @@ const navColumn = (collapsed: boolean) => (
  */
 function expectNav(root: ParentNode, rail: boolean): void {
     const column = one(root, '[data-slot="nav-sidebar-column"]');
-    expect(declared(column)).toEqual(new Set(rail ? ['width'] : []));
-    expect(declared(one(column, '[data-slot="nav-sidebar"]')).size).toBe(0);
+    expect(declared(column)).toEqual(new Set(rail ? ['width', 'padding-inline'] : []));
+    // A framed rail's scroller takes the column's gutter back as its own padding.
+    expect(declared(one(column, '[data-slot="nav-sidebar"]'))).toEqual(
+        new Set(rail ? ['margin-inline', 'padding-inline'] : []),
+    );
     const rows = column.querySelectorAll('[data-slot="nav-item"], [data-slot="nav-group-trigger"]');
     expect(rows.length).toBeGreaterThanOrEqual(rail ? 2 : 4);
     for (const row of rows) {
@@ -711,6 +714,19 @@ function expectPresets(within: ParentNode): void {
     expect(presets.length).toBeGreaterThanOrEqual(3);
     for (const preset of presets)
         expect(declared(preset)).toEqual(new Set(['min-height', 'font-size']));
+}
+
+/** The trailing hint or tag, last before the chevron, keeps the clear button's 54px after it. */
+function expectTrailRoom(root: ParentNode, slot: string): void {
+    const trigger = one(root, '[role="combobox"]');
+    one(root, '[data-slot="search-select-clear"]');
+    const trail = one(trigger, `[data-slot="${slot}"]`);
+    // The chevron's span is the trigger's last child in both packages; the trail sits before it.
+    expect(trail.nextElementSibling).toBe(trigger.lastElementChild);
+    expect(declared(trail)).toEqual(new Set(['margin-inline-end']));
+    // The value then keeps no room of its own: the trail holds it.
+    for (const span of trigger.querySelectorAll(':scope > span:not([data-slot])'))
+        expect(declared(span).has('padding-right')).toBe(false);
 }
 
 describe('the touch size reaches', () => {
@@ -1382,6 +1398,21 @@ describe('the touch size reaches', () => {
         expectNav(touch(navColumn(true)), true);
     });
 
+    it('a rail with no footer, whose <nav> is the column and its own scroller', () => {
+        const host = touch(
+            <NavSidebar items={WORKSHOP} current="/bench" collapsed aria-label="Workshop" />,
+        );
+        expect(host.querySelector('[data-slot="nav-sidebar-column"]')).toBeNull();
+        const column = one(host, '[data-slot="nav-sidebar"]');
+        expect(column.hasAttribute('data-rail')).toBe(true);
+        expect(declared(column)).toEqual(new Set(['width', 'padding-inline']));
+        const rows = column.querySelectorAll(
+            '[data-slot="nav-item"], [data-slot="nav-group-trigger"]',
+        );
+        expect(rows.length).toBeGreaterThanOrEqual(2);
+        for (const row of rows) expect(declared(row)).toEqual(new Set([...NAV_ROW, 'min-width']));
+    });
+
     it("a rail group's flyout rows and the user menu's rows, portalled, through a touch root", async () => {
         await onRoot(TOUCH, async () => {
             const { container } = render(navColumn(true));
@@ -1666,6 +1697,66 @@ describe('the touch size reaches', () => {
                         expectPresets(document.body);
                     },
                 ),
+            );
+        });
+    }
+
+    const hinted = () => (
+        <SearchSelect
+            value="chain"
+            onValueChange={noop}
+            hintInTrigger
+            options={[{ value: 'chain', label: 'Chain', hint: '12 in stock' }]}
+        />
+    );
+    const gone = () => (
+        <SearchSelect
+            value="tube"
+            onValueChange={noop}
+            selectedLabel="Inner tube"
+            selectedUnavailable
+            options={[{ value: 'chain', label: 'Chain' }]}
+        />
+    );
+
+    it("a search select's trailing hint, clear of its clear button", () => {
+        expectTrailRoom(touch(hinted()), 'search-select-trigger-hint');
+    });
+
+    it("a search select's unavailable tag, clear of its clear button", () => {
+        expectTrailRoom(touch(gone()), 'search-select-unavailable');
+    });
+
+    for (const density of ['compact', 'dense']) {
+        it(`a search select's trail beside both densities at ${density}`, async () => {
+            await onRoot(
+                {
+                    ...TOUCH,
+                    'data-brix-table-density': density,
+                    'data-brix-page-density': density,
+                },
+                async () => {
+                    const { container } = render(
+                        <div data-brix-page-shape="">
+                            <div data-slot="form-section">
+                                <div data-slot="form-field" data-testid="hint">
+                                    {hinted()}
+                                </div>
+                                <div data-slot="form-field" data-testid="gone">
+                                    {gone()}
+                                </div>
+                            </div>
+                        </div>,
+                    );
+                    expectTrailRoom(
+                        one(container, '[data-testid="hint"]'),
+                        'search-select-trigger-hint',
+                    );
+                    expectTrailRoom(
+                        one(container, '[data-testid="gone"]'),
+                        'search-select-unavailable',
+                    );
+                },
             );
         });
     }

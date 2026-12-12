@@ -327,6 +327,9 @@ const NOT_A_TARGET = new Set([
     "[data-slot='nav-section-header']",
     "[data-slot='nav-section-title']",
     ":is([data-slot='nav-sidebar'], [data-slot='nav-sidebar-column'])[data-rail]",
+    "[data-slot='nav-sidebar-column'][data-rail] > [data-slot='nav-sidebar']",
+    "[data-rail] [data-slot='nav-item']::before",
+    "[data-rail] [data-slot='nav-group-trigger']::before",
     // A month's day cell is far over 48 both ways; only its three event slots grow, to 34px. The
     // dot of a timed row is 8px.
     `${MONTH} [data-slot='calendar-view-day']`,
@@ -339,6 +342,8 @@ const NOT_A_TARGET = new Set([
     "[data-slot='search-select'] > [data-slot='search-select-clear'] > svg",
     "[data-slot='search-select']:has(> [data-slot='search-select-clear']) > button[role='combobox'] > span:not([data-slot]):nth-last-child(2)",
     `${FIELD} [data-slot='search-select'][data-slot] > [data-slot='search-select-clear']`,
+    // A trailing hint or unavailable tag, last before the chevron, keeps the clear button's room.
+    "[data-slot='search-select']:has(> [data-slot='search-select-clear']) > button[role='combobox'] > :is([data-slot='search-select-trigger-hint'], [data-slot='search-select-unavailable']):nth-last-child(2)",
     // A legend button's line, the count beside Reset, and the custom row around the mix well: its
     // 56px row, its divider and the hex field's type.
     "[data-slot='line-chart-series'] > svg",
@@ -490,13 +495,33 @@ describe('touch hit targets', () => {
         );
     });
 
-    it("widens the rail to a 48px cell and the two 6px gutters the current row's bar hangs into", () => {
-        const rail = declared.get(
-            ":is([data-slot='nav-sidebar'], [data-slot='nav-sidebar-column'])[data-rail]",
-        )!;
+    it("fits the rail's 48px cell inside its 60px, its 1px edge and its two gutters", () => {
+        const RAIL = ":is([data-slot='nav-sidebar'], [data-slot='nav-sidebar-column'])[data-rail]";
+        const rail = declared.get(RAIL)!;
         const cell = px(declared.get("[data-rail] [data-slot='nav-item']")!.get('min-width'));
-        expect(px(rail.get('width'))).toBe(cell + 2 * 6);
+        const gutter = px(rail.get('padding-inline'));
+        // `border-e` is 1px, inside the border box the width sets: 60 - 2 x 5.5 - 1 = 48.
         expect(px(rail.get('width'))).toBe(60);
+        expect(gutter).toBe(5.5);
+        expect(px(rail.get('width')) - 2 * gutter - 1).toBe(cell);
+        // A framed rail scrolls its rows in the <nav> inside it, which reaches back over the
+        // column's gutter and restores it as its own padding: its content is the cell's 48 too.
+        const scroller = declared.get(
+            "[data-slot='nav-sidebar-column'][data-rail] > [data-slot='nav-sidebar']",
+        )!;
+        expect(px(scroller.get('margin-inline'))).toBe(-gutter);
+        expect(px(scroller.get('padding-inline'))).toBe(gutter);
+        const scrollerWidth = px(rail.get('width')) - 2 * gutter - 1 + 2 * gutter;
+        expect(scrollerWidth - 2 * px(scroller.get('padding-inline'))).toBe(cell);
+        // The current cell's bar hangs into the gutter and no further, so no scroller clips it.
+        for (const row of ['nav-item', 'nav-group-trigger'])
+            expect(
+                px(
+                    declared
+                        .get(`[data-rail] [data-slot='${row}']::before`)!
+                        .get('inset-inline-start'),
+                ),
+            ).toBe(-gutter);
         // The rail cell's inline padding is gone: the icon is centred in the 48px.
         expect(declared.get("[data-rail] [data-slot='nav-item']")!.get('padding-inline')).toBe('0');
         // The glyphs are 20px, the bar 28px in a 48px row (10px clear above and below).
@@ -545,6 +570,12 @@ describe('touch hit targets', () => {
         )!;
         // The value clears the clear button and the gap before the chevron: 48 + 6.
         expect(px(value.get('padding-right'))).toBe(px(clear.get('min-width')) + 6);
+        // A trailing hint or tag in its place keeps the same room after it, so the clear button
+        // covers none of it and takes none of its presses.
+        const trail = declared.get(
+            "[data-slot='search-select']:has(> [data-slot='search-select-clear']) > button[role='combobox'] > :is([data-slot='search-select-trigger-hint'], [data-slot='search-select-unavailable']):nth-last-child(2)",
+        )!;
+        expect(trail.get('margin-inline-end')).toBe(value.get('padding-right'));
     });
 
     it("draws the custom row 56px around the 48px well, 4px clear of the row's edges", () => {

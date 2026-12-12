@@ -3925,9 +3925,9 @@ slot in a family another stream was editing at the time, so it waits for that st
   capitals' type unchanged, so a table's header row with a sortable column is 48px. Beside a table
   density the cell's padding and the kebab's glyph are restated by rules that outrank density's.
   What is left: a header row with no sortable column keeps density's head height (the page draws
-  every head 48, but only a sort head is a target); a row-actions list row keeps its own 10px block
-  padding, so with the 48px kebab it is 68px, which the page does not draw. Computed, not seen in a
-  browser.
+  every head 48, but only a sort head is a target); a row-actions list row is **68px** under touch,
+  because its own 10px block padding stays around the 48px kebab. The page draws no list, so that
+  is left for the owner. Computed, not seen in a browser.
 - **`multi-select`** and **`tag-input`**: reached since the closing round. The box
   (`multi-select-box`, `tag-input-box`) is 48px with 18px type and the 12px radius, and the rows
   (`multi-select-option`, `tag-input-suggestion`) are 48px with 18px type and the search select's
@@ -3963,9 +3963,10 @@ slot in a family another stream was editing at the time, so it waits for that st
   block that grows overlaps what follows it in its column, as a long one already does. What is
   left: the week's all-day bars keep their 20px, because the component sizes their lanes, the
   row's height and the run-on titles' offsets in inline pixels, which no stylesheet rule outranks;
-  the agenda's rows, which the page does not draw, keep theirs; and the toolbar's buttons, which
-  carry no slot and which the page does not draw, keep theirs. Computed, not seen in a browser.
-  **Owner:** the touch follow-up, for the all-day row and the toolbar.
+  and the agenda's rows, which the page does not draw, keep theirs, **about 32px** (`py-1.5` around
+  a 13px line). The toolbar is reached: its Today and arrow buttons are `Button`s and its view
+  switch a `SegmentedChoice`, which take the touch size as everywhere. Computed, not seen in a
+  browser. **Owner:** the touch follow-up, for the all-day row.
 - **`nav` and `user-menu`**: reached since stage 4, as its approved page draws them. A row
   (`nav-item`) and a group's row (`nav-group-trigger`) are 48px with 18px type, 20px glyphs
   (`nav-icon`, `nav-group-chevron`) and the current row's bar 10px clear of the row's edges, in the
@@ -3998,7 +3999,8 @@ slot in a family another stream was editing at the time, so it waits for that st
   gap, a 24px divider and 18px type in the hex field. The panel is portalled and reached from the
   document root. What is left: the row without a well (no `mixable`) keeps its size; the panel
   keeps its width, where the page's stand-in panel grows from 320 to 360px and its "Custom" title
-  from 12 to 15px, which the picker draws as a disclosure button with no slot; and the swatches
+  from 12 to 15px, which the picker draws as a disclosure button with no slot, **about 32px** high
+  (`py-1.5` around a 20px `text-sm` line); and the swatches
   and "No colour" keep their size, which the page does not draw. Computed, not seen in a browser.
 - **The select's and the menu's panels** are reached through their rows' own slots, so only
   while the attribute is on an ancestor of the portal target (the document root); set on a

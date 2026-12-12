@@ -61,8 +61,9 @@ import type { UserMenuItem } from './userMenuItem';
  * ATTRIBUTES go to the trigger, which is the only element this family owns on the page: the
  * root is the menu's own, which draws no element, so a consumer's `class`, `id`, `data-*` and
  * `aria-*` would otherwise land nowhere (and Vue would warn about a fragment root). They merge
- * with the trigger's own, and the trigger's `type`, `data-slot` and accessible name stay the
- * family's. The panel is not reachable from outside, which is the same call `Dropdown` makes.
+ * with the trigger's own, and the trigger's `type`, `data-slot`, `data-trigger` (`row` or
+ * `avatar`, which of the two is drawn) and accessible name stay the family's. The panel is not
+ * reachable from outside, which is the same call `Dropdown` makes.
  *
  * A hint on a **disabled** row drops the quiet ink and keeps the size, for the reason
  * `RowActions` gives and `DropdownItems` repeats: the row is already at `opacity-50`.

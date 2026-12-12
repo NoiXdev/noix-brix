@@ -97,7 +97,7 @@
    20px, and its end 42px in from the trigger's, clear of the 16px padding, the 20px chevron and
    the 6px gap. It outranks the rule both buttons take, whose 48px floor it lifts so that its top
    and its foot decide its height. The value then keeps 54px at its end for it: the button and the
-   gap. A trailing hint or an unavailable tag keeps its own room. */
+   gap; a trailing hint or an unavailable tag in its place keeps the same room after itself. */
 [data-brix-control-size='touch'] [data-slot='search-select'] > [data-slot='search-select-clear'] {
     top: 0.0625rem;
     bottom: 0.0625rem;
@@ -122,6 +122,17 @@
     > button[role='combobox']
     > span:not([data-slot]):nth-last-child(2) {
     padding-right: 3.375rem;
+}
+/* A trailing hint or unavailable tag, when it is the last thing before the chevron, takes that
+   room after itself in place of its 24px, so the clear button covers none of it. */
+[data-brix-control-size='touch']
+    [data-slot='search-select']:has(> [data-slot='search-select-clear'])
+    > button[role='combobox']
+    > :is(
+        [data-slot='search-select-trigger-hint'],
+        [data-slot='search-select-unavailable']
+    ):nth-last-child(2) {
+    margin-inline-end: 3.375rem;
 }
 /* The three date fields draw their box as the slot's one `<div>` child, with the input and two
    icon buttons inside; the buttons take a 48px width and stretch to the box's height, so they
@@ -531,8 +542,11 @@
    (`tests/control-size-targets.test.ts`, `UNDER`). The current row's bar keeps 10px clear above
    and below; `::before` is set on every row, and draws only where the current row gives it
    content. The column stays 216px, so a long label truncates sooner. The rail (`data-rail`, on the
-   element that is the column) widens from 56 to 60px: a 48 x 48 cell and the two 6px gutters the
-   current cell's bar hangs into. The count pill is read, not pressed, and keeps its size. */
+   element that is the column) widens from 56 to 60px, and its 60 holds its 1px end edge, two
+   5.5px gutters and the 48 x 48 cell exactly (60 - 1 - 11 = 48), so the cell overflows nothing.
+   A framed rail scrolls in the <nav> inside it, which takes the same gutter back as its own
+   padding; the current cell's bar hangs 5.5px into the gutter, where no scroller clips it. The
+   count pill is read, not pressed, and keeps its size. */
 [data-brix-control-size='touch'] [data-slot='nav-item'],
 [data-brix-control-size='touch'] [data-slot='nav-group-trigger'] {
     min-height: 3rem;
@@ -564,11 +578,22 @@
 [data-brix-control-size='touch']
     :is([data-slot='nav-sidebar'], [data-slot='nav-sidebar-column'])[data-rail] {
     width: 3.75rem;
+    padding-inline: 0.34375rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='nav-sidebar-column'][data-rail]
+    > [data-slot='nav-sidebar'] {
+    margin-inline: -0.34375rem;
+    padding-inline: 0.34375rem;
 }
 [data-brix-control-size='touch'] [data-rail] [data-slot='nav-item'],
 [data-brix-control-size='touch'] [data-rail] [data-slot='nav-group-trigger'] {
     min-width: 3rem;
     padding-inline: 0;
+}
+[data-brix-control-size='touch'] [data-rail] [data-slot='nav-item']::before,
+[data-brix-control-size='touch'] [data-rail] [data-slot='nav-group-trigger']::before {
+    inset-inline-start: -0.34375rem;
 }
 
 /* ---- The user menu's two triggers, told apart by `data-trigger` -----------------
