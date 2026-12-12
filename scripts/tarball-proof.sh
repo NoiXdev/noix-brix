@@ -74,6 +74,14 @@
 # there. Exit 0 means all of that held. Anything else is a failure and the directory is
 # kept, with its path printed, so the failure can be inspected.
 #
+# The same first application is then served by Vite's dev server (section 5b), which is the
+# road a stranger takes first and a different one from the build: the barrel is pre-bundled by
+# the dependency optimizer rather than by Rollup. The server binds 127.0.0.1 on a port the
+# system reports free, fails rather than moving to another (`--strictPort`), and is asked for
+# the page, the entry module, the optimized barrel and two of its `.vue` modules. Every server the proof starts runs in a
+# process group of its own and is stopped with that group on success, on failure and on
+# interruption (see `start_server` and `stop_servers`).
+#
 # A SECOND application then installs `@noix-dev/brix-tokens` alone, with no `typescript`
 # anywhere, and imports `./contrast` from it. That scenario exists to answer one question
 # with a build rather than with an argument: @noix-dev/brix-vue declares `typescript` as a peer
@@ -173,8 +181,13 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/brix-proof.XXXXXX")"
 OK=0
+# The background servers this run started (see `start_server`), set before the EXIT trap reads them.
+SERVER_PIDS=()
+SERVER_NAMES=()
+SERVER_PORTS=()
 
 cleanup() {
+    stop_servers
     if [ "$OK" = 1 ]; then
         rm -rf "$WORK"
     else
@@ -183,7 +196,12 @@ cleanup() {
         echo "  $WORK" >&2
     fi
 }
+# An interruption exits, and the exit runs `cleanup` through the EXIT trap: one path, so a server
+# is stopped once whether the run passes, fails or is stopped by INT or TERM. A server runs in a
+# process group of its own (below), so the terminal's Ctrl-C does not reach it: this trap does.
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 fail() {
     echo "PROOF FAILED: $*" >&2
@@ -191,6 +209,127 @@ fail() {
 }
 
 step() { echo "==> $*"; }
+
+# Background servers. Every server is started in a process group of its own, and stopped by
+# signalling that whole group, which reaches every process it forked (a package manager's shim,
+# Node, the bundler's esbuild service) without walking the tree. The group comes from bash's job
+# control: with `set -m` on while a job is started, bash makes the job the leader of a new group
+# whose id is its pid, on any platform bash runs on. That matters because macOS has no `setsid`
+# binary, and a `pkill -P` walk down the tree misses a child whose parent has already exited.
+# A process that leaves the group on purpose (a daemon calling setsid itself) escapes; none of
+# the servers started here does. `stop_servers` empties the list, so a second call is a no-op.
+
+# Prints a port the system reports as free on 127.0.0.1, by listening on port 0 and closing.
+free_port() {
+    node -e "const s=require('net').createServer();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})"
+}
+
+# start_server <name> <dir> <port> <command...>: runs the command in <dir>, in the background and
+# in its own process group, with its output in $WORK/server-<name>.log. The command must bind
+# 127.0.0.1:<port> and fail rather than move to another port; a port that already answers is
+# refused here, so a request can never reach a process this run did not start.
+start_server() {
+    local name="$1" dir="$2" port="$3" pid
+    shift 3
+    if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+        fail "$name: port $port on 127.0.0.1 is already taken, before the server was started"
+    fi
+    set -m
+    (cd "$dir" && exec "$@") </dev/null >"$WORK/server-$name.log" 2>&1 &
+    pid=$!
+    set +m
+    SERVER_PIDS+=("$pid")
+    SERVER_NAMES+=("$name")
+    SERVER_PORTS+=("$port")
+    echo "$name: started in process group $pid on 127.0.0.1:$port (log: $WORK/server-$name.log)"
+}
+
+# Prints the log of the server listening on the URL's port, or of every server if none matches.
+print_server_log() {
+    local url="$1" i shown=0
+    for ((i = 0; i < ${#SERVER_PIDS[@]}; i++)); do
+        case "$url" in
+        *":${SERVER_PORTS[$i]}/"* | *":${SERVER_PORTS[$i]}") ;;
+        *) continue ;;
+        esac
+        echo "--- log of ${SERVER_NAMES[$i]} ---" >&2
+        cat "$WORK/server-${SERVER_NAMES[$i]}.log" >&2 || true
+        shown=1
+    done
+    if [ "$shown" = 0 ]; then
+        for ((i = 0; i < ${#SERVER_PIDS[@]}; i++)); do
+            echo "--- log of ${SERVER_NAMES[$i]} ---" >&2
+            cat "$WORK/server-${SERVER_NAMES[$i]}.log" >&2 || true
+        done
+    fi
+}
+
+# wait_for_http <url> <seconds>: polls until the URL answers with any HTTP status. Fails, with the
+# server's log, on the timeout, as soon as the server's own process has exited (a server told
+# not to move ports exits when its port is taken, and that is reported at once), or when the
+# answer came while the server was exiting.
+wait_for_http() {
+    local url="$1" seconds="$2" deadline code i
+    deadline=$(($(date +%s) + seconds))
+    while :; do
+        for ((i = 0; i < ${#SERVER_PIDS[@]}; i++)); do
+            case "$url" in
+            *":${SERVER_PORTS[$i]}/"* | *":${SERVER_PORTS[$i]}") ;;
+            *) continue ;;
+            esac
+            if ! kill -0 "${SERVER_PIDS[$i]}" 2>/dev/null; then
+                print_server_log "$url"
+                fail "${SERVER_NAMES[$i]} exited before $url answered"
+            fi
+        done
+        code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url" || true)"
+        if [ -n "$code" ] && [ "$code" != 000 ]; then
+            # An answer is only the server's if the server is still there a second later: one
+            # told not to move ports exits when its port is taken, while the answer came from the
+            # process that took it. `start_server` refuses a taken port; this holds the gap after.
+            sleep 1
+            for ((i = 0; i < ${#SERVER_PIDS[@]}; i++)); do
+                case "$url" in
+                *":${SERVER_PORTS[$i]}/"* | *":${SERVER_PORTS[$i]}") ;;
+                *) continue ;;
+                esac
+                if ! kill -0 "${SERVER_PIDS[$i]}" 2>/dev/null; then
+                    print_server_log "$url"
+                    fail "$url answered, but ${SERVER_NAMES[$i]} had exited: another process holds the port"
+                fi
+            done
+            return 0
+        fi
+        if [ "$(date +%s)" -ge "$deadline" ]; then
+            print_server_log "$url"
+            fail "$url did not answer within ${seconds}s"
+        fi
+        sleep 0.5
+    done
+}
+
+# stop_servers: TERM to every started group, KILL to any group still there after five seconds.
+# Never fails, since it runs inside the EXIT trap.
+stop_servers() {
+    local i pid tries
+    for ((i = 0; i < ${#SERVER_PIDS[@]}; i++)); do
+        kill -TERM -- "-${SERVER_PIDS[$i]}" 2>/dev/null || true
+    done
+    for ((i = 0; i < ${#SERVER_PIDS[@]}; i++)); do
+        pid="${SERVER_PIDS[$i]}"
+        tries=0
+        while kill -0 -- "-$pid" 2>/dev/null && [ "$tries" -lt 50 ]; do
+            sleep 0.1
+            tries=$((tries + 1))
+        done
+        kill -KILL -- "-$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+        echo "${SERVER_NAMES[$i]}: stopped (process group $pid)"
+    done
+    SERVER_PIDS=()
+    SERVER_NAMES=()
+    SERVER_PORTS=()
+}
 
 # Every throwaway application names the repository's own package manager, read from the root
 # manifest at run time. Without it a directory outside the repository runs whatever pnpm the
@@ -704,6 +843,74 @@ fi
 
 # Totals across every emitted chunk, not one file's size.
 echo "css: $(cat "${CSS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#CSS_FILES[@]} file(s), js: $(cat "${JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#JS_FILES[@]} file(s), totals across chunks"
+
+# 5b. The same application under Vite's dev server, which takes a different road from the build:
+# the barrel is not bundled by Rollup but pre-bundled by the dependency optimizer, which leaves
+# every `.vue` file to the Vue plugin, so a package the optimizer cannot read fails here and
+# nowhere above. The server
+# binds 127.0.0.1 on a port the system reports free and is told to fail rather than move
+# (`--strictPort`), so nothing below can be answered by a process this run did not start. It is
+# asked for the page, the entry module, the optimized module the entry's barrel import was
+# rewritten to and two of the `.vue` modules that one imports, and every answer must be 200. No browser runs: what is proven is that the server
+# serves what a browser would ask for first, not that the page renders.
+step "serving the first application with Vite's dev server"
+DEV_PORT="$(free_port)"
+DEV_URL="http://127.0.0.1:$DEV_PORT"
+# By its absolute path, so the server's own command line names the work directory and a
+# `pgrep -f` on that directory finds it (`./node_modules/.bin/vite` would leave Node's argv relative).
+start_server vite-dev "$APP" "$DEV_PORT" "$APP/node_modules/.bin/vite" --host 127.0.0.1 --port "$DEV_PORT" --strictPort
+wait_for_http "$DEV_URL/" 60
+DEV_DIR="$WORK/dev-responses"
+mkdir -p "$DEV_DIR"
+# dev_get <path> <file>: fetches the path into the file and fails on any status but 200.
+dev_get() {
+    local code
+    code="$(curl -s -o "$2" -w '%{http_code}' --max-time 60 "$DEV_URL$1" || true)"
+    [ "$code" = 200 ] || {
+        print_server_log "$DEV_URL/"
+        fail "the dev server answered $1 with status ${code:-none}, not 200"
+    }
+}
+dev_get / "$DEV_DIR/index.html"
+grep -q 'src="/src/main.js"' "$DEV_DIR/index.html" ||
+    fail "the dev server's page does not load /src/main.js"
+dev_get /src/main.js "$DEV_DIR/main.js"
+# The entry's barrel import, as the server rewrote it: a module under the optimizer's directory.
+BARREL_DEP="$(grep -o '/node_modules/\.vite/deps/@noix-dev_brix-vue\.js?v=[0-9a-f]*' "$DEV_DIR/main.js" | head -n 1 || true)"
+[ -n "$BARREL_DEP" ] || {
+    grep -n 'brix-vue' "$DEV_DIR/main.js" >&2 || true
+    fail "the dev server's entry does not import the barrel from the optimized dependencies (its imports are above)"
+}
+dev_get "$BARREL_DEP" "$DEV_DIR/barrel.js"
+# The optimizer pre-bundles the barrel's TypeScript and leaves each `.vue` file out, as a module
+# of its own that the barrel imports by path and the Vue plugin compiles on request. So the page
+# is not empty only if those modules answer too: two of them are fetched, and each must hold a
+# `data-slot` value written in that family's source alone, and no error.
+for family in search-select/SearchSelect tabs/Tabs; do
+    case "$family" in
+    search-select/*) slot=search-select-panel ;;
+    tabs/*) slot=tabs-list ;;
+    esac
+    module="$(grep -o "\"/node_modules/[^\"]*/@noix-dev/brix-vue/src/components/$family\.vue\"" "$DEV_DIR/barrel.js" |
+        head -n 1 | tr -d '"' || true)"
+    [ -n "$module" ] || fail "the optimized barrel served by the dev server does not import $family.vue"
+    dev_get "$module" "$DEV_DIR/$(basename "$family").js"
+    grep -q "$slot" "$DEV_DIR/$(basename "$family").js" ||
+        fail "the dev server's $family.vue has no '$slot': it did not compile the family"
+done
+# The optimizer's failures show in the server's log, not in a status: a dependency it cannot
+# resolve, a re-run that failed, a module it served as outdated (a 504 the browser would retry),
+# or a module that failed to compile. Read before the server is stopped, because a stop cuts the
+# transforms still in flight and each of those logs a pre-transform error of its own.
+for marker in 'Failed to resolve' 'error while updating dependencies' 'Outdated Optimize Dep' ' 504 ' \
+    'Pre-transform error' 'Internal server error'; do
+    if grep -qF -- "$marker" "$WORK/server-vite-dev.log"; then
+        print_server_log "$DEV_URL/"
+        fail "the dev server's log holds '$marker' (the log is above)"
+    fi
+done
+echo "dev server: the page, the entry, the optimized barrel and two of its .vue modules answered 200; the barrel is $(wc -c <"$DEV_DIR/barrel.js" | tr -d ' ') bytes"
+stop_servers
 
 # 6. The tokens package on its own, with no TypeScript anywhere.
 #
@@ -2519,6 +2726,10 @@ echo "     Both editor doors are there as well, with their fourteen packages ins
 echo "     door resolves, and both libraries reach the bundle through it and not around it)."
 echo "     The comment composer's door is there too (PROVES: a door that carries NO library of its"
 echo "     own, only a static import of the rich editor's family, resolves and reaches the bundle)."
+echo "     Vite's dev server then serves that application on a free port, and the page, the entry,"
+echo "     the optimized barrel the entry imports and two of the barrel's .vue modules answer 200"
+echo "     (PROVES: the dependency optimizer pre-bundles the packed barrel and the Vue plugin compiles"
+echo "     its families on request, with no error in the log; it does NOT prove the page renders)."
 echo "  2. a second builds against @noix-dev/brix-tokens alone with no typescript (PROVES: a lone .ts"
 echo "     export needs no typescript peer), and runs checkTheme on the packed graphite stylesheet"
 echo "     through the contract.json, themes/registry.json and theme-check subpaths (PROVES: the"
