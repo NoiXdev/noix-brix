@@ -120,12 +120,23 @@ async function openCalendar(node: ReactNode): Promise<HTMLElement> {
     return panel;
 }
 
-/** The calendar's parts and the exact rules each takes; the cells and the day's text take none. */
-function expectCalendar(panel: HTMLElement, footer: number): void {
+/** The rule that lets a day in the phone sheet take the sheet's seventh rather than 48px. */
+const SHEET_DAY =
+    "[data-brix-control-size='touch'] [data-slot='calendar-panel'][data-layout='sheet'] [data-slot='calendar-day']";
+
+/**
+ * The calendar's parts and the exact rules each takes; the cells and the day's text take none.
+ * The panel holds seven 48px days in a popover and keeps its full width in the phone sheet.
+ */
+function expectCalendar(panel: HTMLElement, footer: number, layout: 'one' | 'two' | 'sheet'): void {
+    expect(panel.getAttribute('data-slot')).toBe('calendar-panel');
+    expect(panel.getAttribute('data-layout')).toBe(layout);
+    expect(declared(panel)).toEqual(new Set(layout === 'sheet' ? [] : ['min-width']));
     const days = panel.querySelectorAll('[data-slot="calendar-day"]');
     expect(days.length).toBeGreaterThanOrEqual(28);
     for (const day of days) {
-        expect(declared(day)).toEqual(new Set(['min-height', 'font-size']));
+        expect(declared(day)).toEqual(new Set(['min-width', 'min-height', 'font-size']));
+        expect(day.matches(SHEET_DAY)).toBe(layout === 'sheet');
         expect(day.textContent).toMatch(/^\d+$/);
         for (const inner of day.querySelectorAll('*')) expect(declared(inner).size).toBe(0);
     }
@@ -688,11 +699,11 @@ describe('the touch size reaches', () => {
         await onRoot(TOUCH, async () => {
             const panel = await openCalendar(dropOff);
             expect(panel.querySelectorAll('[data-slot="calendar-select"]')).toHaveLength(2);
-            expectCalendar(panel, 2);
+            expectCalendar(panel, 2, 'one');
         });
     });
 
-    it("the two-month calendar's parts and none of its spacer cells", async () => {
+    it("the two-month calendar's parts, its header spacers as its month buttons, and none of its spacer cells", async () => {
         await onRoot(TOUCH, async () => {
             const panel = await openCalendar(
                 <DateRangePicker
@@ -703,12 +714,15 @@ describe('the touch size reaches', () => {
                     aria-label="Booking"
                 />,
             );
-            const spacers = panel.querySelectorAll(
-                'span[aria-hidden="true"], td[aria-hidden="true"]',
-            );
-            expect(spacers.length).toBeGreaterThan(0);
-            for (const spacer of spacers) expect(declared(spacer).size).toBe(0);
-            expectCalendar(panel, 1);
+            const cells = panel.querySelectorAll('td[aria-hidden="true"]');
+            expect(cells.length).toBeGreaterThan(0);
+            for (const cell of cells) expect(declared(cell).size).toBe(0);
+            // One spacer a header, where the other month's button would be: as wide as that button.
+            const spacers = panel.querySelectorAll('[data-slot="calendar-nav-spacer"]');
+            expect(spacers).toHaveLength(2);
+            for (const spacer of spacers)
+                expect(declared(spacer)).toEqual(new Set(['min-width', 'min-height']));
+            expectCalendar(panel, 1, 'two');
         });
     });
 
@@ -727,7 +741,7 @@ describe('the touch size reaches', () => {
             await onRoot(TOUCH, async () => {
                 const panel = await openCalendar(dropOff);
                 expect(panel.closest('[data-testid="date-field-sheet"]')).not.toBeNull();
-                expectCalendar(panel, 2);
+                expectCalendar(panel, 2, 'sheet');
             });
         } finally {
             vi.unstubAllGlobals();
@@ -760,7 +774,7 @@ describe('the touch size reaches', () => {
                         </div>,
                     );
                     expectUntil(container);
-                    expectCalendar(await openCalendar(dropOff), 2);
+                    expectCalendar(await openCalendar(dropOff), 2, 'one');
                 },
             );
         });

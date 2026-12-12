@@ -112,9 +112,9 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     // The switch and the radio circle are smaller than a target; their row is the target.
     "[data-slot='switch-field']": {},
     "[data-slot='radio-option']": {},
-    // The calendar's parts, in its popover and its phone sheet: a day 48px high (its width is
-    // the panel's seventh), the month buttons 48 x 48, the two selects and the footer's buttons.
-    "[data-slot='calendar-day']": {},
+    // The calendar's parts, in its popover and its phone sheet: a day 48 x 48 (the panel grows to
+    // hold seven), the month buttons 48 x 48, the two selects and the footer's buttons.
+    "[data-slot='calendar-day']": { width: true },
     "[data-slot='calendar-nav']": { width: true },
     "[data-slot='calendar-select']": {},
     "[data-slot='calendar-footer-button']": {},
@@ -149,6 +149,12 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
     "[data-slot='checkbox']": {
         declares: { 'min-width': '1.75rem', 'min-height': '1.75rem' },
         why: '28 x 28, the approved box; its 48px hit target is the label row the consumer draws',
+    },
+    // In the phone sheet the panel is the screen's width and a day takes its seventh: 48 from a
+    // 384px screen (7 x 48, the grid's 8 x 2px spacing, the sheet's 2 x 16px padding), 46.7 at 375.
+    "[data-slot='calendar-panel'][data-layout='sheet'] [data-slot='calendar-day']": {
+        declares: { 'min-width': '0' },
+        why: "the phone sheet's seventh: 46.7 wide at a 375px screen, 48 from 384px",
     },
     "[data-slot='segmented-choice-option']": {
         declares: { 'min-height': '2.75rem' },
@@ -206,6 +212,10 @@ const NOT_A_TARGET = new Set([
     // The until picker's open-end label is read, not pressed (48px high beside its toggle), and
     // its date box's end corners are the join.
     "[data-slot='until-date-picker-label']",
+    // The calendar panel's width, which holds seven 48px days, and the two-month header's spacers.
+    "[data-slot='calendar-panel'][data-layout='one']",
+    "[data-slot='calendar-panel'][data-layout='two']",
+    "[data-slot='calendar-nav-spacer']",
     "[data-slot='until-date-picker'] > [data-slot='date-picker'] > div",
     "input[data-slot='input']",
     "[data-slot='input'] > input",
@@ -342,6 +352,24 @@ describe('touch hit targets', () => {
         ]);
         expect(px(declared.get("[data-slot='until-date-picker-label']")!.get('min-height'))).toBe(
             MIN,
+        );
+    });
+
+    it('widens the calendar panel to seven 48px days and the grid spacing', () => {
+        // `border-spacing-0.5`: 2px between and around the 7 columns, so 8 gaps a grid.
+        const grid = 7 * MIN + 8 * 2;
+        const width = (layout: string) =>
+            px(
+                declared
+                    .get(`[data-slot='calendar-panel'][data-layout='${layout}']`)!
+                    .get('min-width'),
+            );
+        expect(width('one')).toBe(grid);
+        // Two grids and the 14px gap between them (`gap-3.5`).
+        expect(width('two')).toBe(2 * grid + 14);
+        // The header's spacers are as wide as the month buttons they stand in for.
+        expect(px(declared.get("[data-slot='calendar-nav-spacer']")!.get('min-width'))).toBe(
+            px(declared.get("[data-slot='calendar-nav']")!.get('min-width')),
         );
     });
 

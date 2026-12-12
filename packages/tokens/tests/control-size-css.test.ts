@@ -274,6 +274,8 @@ describe('control size CSS beside a page density', () => {
             'calendar-nav',
             'calendar-select',
             'calendar-footer-button',
+            'calendar-panel',
+            'calendar-nav-spacer',
             'until-date-picker',
             'until-date-picker-toggle',
             'until-date-picker-label',

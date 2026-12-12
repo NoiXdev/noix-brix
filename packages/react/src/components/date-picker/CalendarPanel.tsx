@@ -418,6 +418,8 @@ function PanelBody({
         <div
             ref={root}
             data-testid="date-picker-panel"
+            data-slot="calendar-panel"
+            data-layout={large ? 'sheet' : twoMonths ? 'two' : 'one'}
             className={cn(
                 'text-popover-foreground',
                 large ? 'w-full' : twoMonths ? 'w-130' : 'w-63',
@@ -501,7 +503,11 @@ function PanelBody({
                                             {nodeOr(prevIcon, <ChevronLeftIcon />)}
                                         </button>
                                     ) : (
-                                        <span aria-hidden="true" className="size-7 shrink-0" />
+                                        <span
+                                            aria-hidden="true"
+                                            data-slot="calendar-nav-spacer"
+                                            className="size-7 shrink-0"
+                                        />
                                     )}
                                     <div
                                         data-testid="date-picker-month-title"
@@ -521,7 +527,11 @@ function PanelBody({
                                             {nodeOr(nextIcon, <ChevronRightIcon />)}
                                         </button>
                                     ) : (
-                                        <span aria-hidden="true" className="size-7 shrink-0" />
+                                        <span
+                                            aria-hidden="true"
+                                            data-slot="calendar-nav-spacer"
+                                            className="size-7 shrink-0"
+                                        />
                                     )}
                                 </div>
                             ) : null}

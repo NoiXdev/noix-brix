@@ -332,6 +332,8 @@ const footerButton =
     <div
         ref="root"
         data-testid="date-picker-panel"
+        data-slot="calendar-panel"
+        :data-layout="props.large ? 'sheet' : twoMonths ? 'two' : 'one'"
         :class="
             cn('text-popover-foreground', props.large ? 'w-full' : twoMonths ? 'w-130' : 'w-63')
         "
@@ -409,7 +411,12 @@ const footerButton =
                         >
                             <slot name="prev-icon"><ChevronLeftIcon /></slot>
                         </CalendarPrev>
-                        <span v-else aria-hidden="true" class="size-7 shrink-0" />
+                        <span
+                            v-else
+                            aria-hidden="true"
+                            data-slot="calendar-nav-spacer"
+                            class="size-7 shrink-0"
+                        />
                         <div
                             data-testid="date-picker-month-title"
                             class="flex-1 text-center text-[12.5px] font-semibold"
@@ -424,7 +431,12 @@ const footerButton =
                         >
                             <slot name="next-icon"><ChevronRightIcon /></slot>
                         </CalendarNext>
-                        <span v-else aria-hidden="true" class="size-7 shrink-0" />
+                        <span
+                            v-else
+                            aria-hidden="true"
+                            data-slot="calendar-nav-spacer"
+                            class="size-7 shrink-0"
+                        />
                     </div>
                     <CalendarGrid class="w-full border-separate border-spacing-0.5">
                         <CalendarGridHead>
