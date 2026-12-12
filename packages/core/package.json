@@ -1,6 +1,6 @@
 {
   "name": "@noix-dev/brix-core",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Brix logic: applies a theme, a colour mode and the two density axes to the document (no framework needed), and defines the label contract, with de/en catalogues, an application fills with its own wording",
   "type": "module",
   "license": "MIT",
