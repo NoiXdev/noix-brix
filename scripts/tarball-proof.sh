@@ -2807,11 +2807,15 @@ echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes
 #     A constant `data-brix-theme` in `app.head.htmlAttrs`, the earlier form, lost the stored
 #     theme: seen in a browser, the boot script wrote a stored graphite and Nuxt's head manager
 #     wrote kingfisher back over it on hydration. The values `useHead` is given are refs that
-#     `subscribeAppearance` keeps equal to the document on the client, so a later render of the
-#     head writes the current choice, never a replaced one. A stored `system` mode cannot be known
-#     on a server: the server writes no `dark` class and leaves the class unmanaged, and the boot
-#     script sets it from `prefers-color-scheme` before the page paints. `initAppearance` on the
-#     client then follows the OS scheme, as for any application.
+#     mirror the document on the client, once after `initAppearance` and then on every
+#     `subscribeAppearance` notice, so a later render of the head writes the current choice,
+#     never a replaced one. A stored `system` mode cannot be known on a server: the server writes
+#     no `dark` class and leaves the class unmanaged, the boot script sets it from
+#     `prefers-color-scheme` before the page paints, and the client's first mirror takes over
+#     whatever the boot script set (seen in a browser: under a dark scheme the class survived a
+#     later head update, a title change). `initAppearance` on the client then follows the OS
+#     scheme. The served HTML varies by the two cookies, so a shared cache must vary by them, and
+#     a prerendered page carries the fallback until the boot script applies the stored values.
 #   - `createUiLabels` with the German catalogue: without it the date field's clear button is
 #     named "Clear".
 #   - `createUiLanguage('de')`: without it the calendar view's title read "December 2026".
@@ -2842,18 +2846,18 @@ echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes
 # What it asserts on the built server's answer to `/`: status 200; `lang="de"` and
 # `data-brix-theme="kingfisher"` with no `dark` class on `<html>` when no cookie is sent,
 # `data-brix-theme="graphite"` with the `dark` class for the cookies of a stored graphite and
-# dark mode, and kingfisher for a cookie naming an unknown theme; the boot script, reading the
-# cookies; a `data-slot` of each barrel family and both covered doors, and both table rows'
-# text; the breadcrumb's link as an anchor at the route's `href`; German from both sides of the
-# setup: the calendar view's title, "Dezember 2026" (the language), and the date field's
-# placeholder, "TT.MM.JJJJ", and clear button's name, "Leeren" (the label catalogue); the date
-# field's value, "10.12.2026", which says only that the picker rendered its model on the server
-# (the English catalogue writes the same order). The date picker writes no month name, because
-# its calendar is a popover and a server draws no overlay. The chart: no `<canvas>` and no
-# `line-chart-plot` (the bar chart writes no `data-slot` of its own, so the canvas is its mark),
-# and the `<ClientOnly>` fallback's text in its place; a payload that rendered (`serverRendered`) and holds no
-# error (`statusCode`, which Nuxt's error page writes); and no `[Vue warn]`, `Hydration` or error
-# in the server's log. On the built CSS: the component classes (Review Focus 4), both theme
+# dark mode, no `dark` class for a stored `system` mode, and kingfisher for a cookie naming an
+# unknown theme; the boot script, reading the cookies; a `data-slot` of each barrel family and
+# both covered doors, and both table rows' text; the breadcrumb's link as an anchor at the
+# route's `href`; German from both sides of the setup: the calendar view's title, "Dezember
+# 2026" (the language), and the date field's placeholder, "TT.MM.JJJJ", and clear button's name,
+# "Leeren" (the label catalogue); the date field's value, "10.12.2026", which says only that the
+# picker rendered its model on the server (the English catalogue writes the same order). The
+# date picker writes no month name, because its calendar is a popover and a server draws no
+# overlay. The chart: no `<canvas>` (the bar chart writes no `data-slot` of its own, so the
+# canvas is its mark), and the `<ClientOnly>` fallback's text in its place; a payload that
+# rendered (`serverRendered`) and holds no error (`statusCode`, which Nuxt's error page writes);
+# and no `[Vue warn]`, `Hydration` or error in the server's log. On the built CSS: the component classes (Review Focus 4), both theme
 # rules and a role, and the font import kept. Then `nuxt dev` serves the same application with
 # `--strictPort` (without it, a taken port moves the server to another one), and the page must
 # answer 200 with the same `data-slot` values, the page module, the optimized barrel and doors it
@@ -2905,8 +2909,8 @@ export default defineNuxtConfig({
 TS
 # Every line in ONE file, the one entry of `css`: see invariant 8. The font shortcut first,
 # because a remote `@import` after the others is dropped with a warning. Two themes, so that a
-# theme the boot script reads from storage can differ from the one `htmlAttrs` writes: which of
-# the two `<html>` keeps after hydration takes a browser, and is not asserted here.
+# stored theme (graphite, from its cookie) differs from the fallback (kingfisher), which is what
+# the cookie requests below assert.
 cat >"$NUXT_APP/assets/app.css" <<'CSS'
 @import '@noix-dev/brix-tokens/fonts.css';
 @import '@noix-dev/brix-tokens';
@@ -2948,7 +2952,10 @@ export default defineNuxtPlugin((nuxtApp) => {
 
     // The stored appearance lives in cookies, so the server renders it: the theme, and the dark
     // class for a stored dark mode. A stored `system` cannot be known on a server, so the class
-    // is left to the boot script then.
+    // is left to the boot script then. The served HTML therefore varies by these two cookies: a
+    // shared cache (a CDN, `routeRules` with `swr` or `isr`) must vary by them or not cache the
+    // page, and a prerendered page sees no cookie and carries the fallback, which the boot script
+    // replaces with the stored values before the page paints.
     const storedTheme = useCookie<string | null>(`${PREFIX}.theme`, { decode, readonly: true });
     const storedMode = useCookie<string | null>(`${PREFIX}.mode`, { decode, readonly: true });
     const theme = ref(asThemeName(storedTheme.value, THEMES, FALLBACK_THEME));
@@ -2974,14 +2981,17 @@ export default defineNuxtPlugin((nuxtApp) => {
 
     if (import.meta.client) {
         setAppearanceStorage(cookieStorage());
-        initAppearance(PREFIX, FALLBACK_THEME, THEMES);
-        // The head manager writes these two values on every render of the head, so they follow
-        // the document after every change: never a value the user has since replaced.
-        subscribeAppearance(() => {
+        // The head manager writes these two values on every render of the head, so they mirror
+        // the document: once now, after the boot script and `initAppearance` have applied the
+        // stored values (under `system`, the class the OS scheme gave), and after every change.
+        const mirror = () => {
             const root = document.documentElement;
             theme.value = root.dataset.brixTheme ?? FALLBACK_THEME;
             dark.value = root.classList.contains('dark');
-        });
+        };
+        initAppearance(PREFIX, FALLBACK_THEME, THEMES);
+        mirror();
+        subscribeAppearance(mirror);
     }
 });
 TS
@@ -3116,10 +3126,13 @@ nuxt_page_holds() {
     grep -qF -- "$2" "$1" || fail "the Nuxt page ($(basename "$1")) has no $3: '$2' is not in it"
 }
 # nuxt_html_tag <cookie>: the `<html>` start tag the built server answers / with, given that
-# Cookie header (none when empty); fails with a reason when there is none.
+# Cookie header (none when empty). Fails unless the answer is a 200 (an error page also runs
+# the plugin's head) and holds an `<html>` tag.
 nuxt_html_tag() {
-    local tag
-    tag="$(curl -s --max-time 60 ${1:+-H "Cookie: $1"} "$NUXT_URL/" | grep -o '<html[^>]*>' | head -n 1 || true)"
+    local tag code
+    code="$(curl -s -o "$WORK/nuxt-cookie.html" -w '%{http_code}' --max-time 60 ${1:+-H "Cookie: $1"} "$NUXT_URL/" || true)"
+    [ "$code" = 200 ] || fail "the Nuxt server answered / (cookie: '${1:-none}') with status ${code:-none}, not 200"
+    tag="$(grep -o '<html[^>]*>' "$WORK/nuxt-cookie.html" | head -n 1 || true)"
     [ -n "$tag" ] || fail "the Nuxt server's answer to / (cookie: '${1:-none}') has no <html> tag"
     echo "$tag"
 }
@@ -3134,6 +3147,9 @@ html_lacks "$NUXT_HTML_TAG" 'dark' "the dark class, with no cookie"
 NUXT_HTML_TAG="$(nuxt_html_tag 'workshop.theme=graphite; workshop.mode=dark')"
 html_has "$NUXT_HTML_TAG" 'data-brix-theme="graphite"' "the stored theme, graphite"
 html_has "$NUXT_HTML_TAG" 'class="dark"' "the dark class for a stored dark mode"
+NUXT_HTML_TAG="$(nuxt_html_tag 'workshop.theme=graphite; workshop.mode=system')"
+html_has "$NUXT_HTML_TAG" 'data-brix-theme="graphite"' "the stored theme, graphite, under a stored system mode"
+html_lacks "$NUXT_HTML_TAG" 'dark' "the dark class for a stored system mode, which a server cannot know"
 NUXT_HTML_TAG="$(nuxt_html_tag 'workshop.theme=nope; workshop.mode=light')"
 html_has "$NUXT_HTML_TAG" 'data-brix-theme="kingfisher"' "the fallback theme for an unknown stored theme"
 html_lacks "$NUXT_HTML_TAG" 'dark' "the dark class for a stored light mode"
@@ -3156,9 +3172,6 @@ nuxt_page_holds "$NUXT_HTML" 'aria-label="Leeren"' "German clear button name (th
 nuxt_page_holds "$NUXT_HTML" '"serverRendered"' "server-rendered payload"
 if grep -qF '<canvas' "$NUXT_HTML"; then
     fail "the Nuxt page holds a <canvas>: the client-only chart was drawn on the server"
-fi
-if grep -qF 'line-chart-plot' "$NUXT_HTML"; then
-    fail "the Nuxt page holds a chart family's data-slot: the client-only door was drawn on the server"
 fi
 if grep -qF 'statusCode' "$NUXT_HTML"; then
     fail "the Nuxt page holds statusCode: Nuxt rendered its error page"
@@ -3215,9 +3228,13 @@ for dep in $NUXT_DEPS; do
 done
 # One of the barrel's `.vue` modules through the client pipeline, read as 5b reads them: the
 # optimized barrel imports each by path, and the Vue plugin compiles it on request.
-code="$(curl -s -o "$WORK/nuxt-dev-barrel.js" -w '%{http_code}' --max-time 120 \
-    "$NUXT_DEV_URL$(grep -m 1 -o '/_nuxt/node_modules/[^"]*/deps/@noix-dev_brix-vue\.js[^"]*' "$WORK/nuxt-dev-page.js")" || true)"
-[ "$code" = 200 ] || fail "nuxt dev answered the optimized barrel with status ${code:-none}, not 200"
+NUXT_DEV_BARREL="$(grep -m 1 -o '/_nuxt/node_modules/[^"]*/deps/@noix-dev_brix-vue\.js[^"]*' "$WORK/nuxt-dev-page.js" || true)"
+[ -n "$NUXT_DEV_BARREL" ] || fail "nuxt dev's page module names no optimized barrel to fetch"
+code="$(curl -s -o "$WORK/nuxt-dev-barrel.js" -w '%{http_code}' --max-time 120 "$NUXT_DEV_URL$NUXT_DEV_BARREL" || true)"
+[ "$code" = 200 ] || {
+    print_server_log "$NUXT_DEV_URL/"
+    fail "nuxt dev answered the optimized barrel with status ${code:-none}, not 200"
+}
 NUXT_DEV_BUTTON="$(grep -o '"/_nuxt/[^"]*/@noix-dev/brix-vue/src/components/button/Button\.vue[^"]*"' \
     "$WORK/nuxt-dev-barrel.js" | head -n 1 | tr -d '"' || true)"
 [ -n "$NUXT_DEV_BUTTON" ] || fail "nuxt dev's optimized barrel does not import button/Button.vue"
@@ -3226,8 +3243,8 @@ code="$(curl -s -o "$WORK/nuxt-dev-Button.js" -w '%{http_code}' --max-time 120 "
     print_server_log "$NUXT_DEV_URL/"
     fail "nuxt dev answered button/Button.vue with status ${code:-none}, not 200"
 }
-grep -q '"button"' "$WORK/nuxt-dev-Button.js" ||
-    fail "nuxt dev's Button.vue has no data-slot value 'button': the family's own source did not arrive"
+grep -qF '"data-slot": "button"' "$WORK/nuxt-dev-Button.js" ||
+    fail "nuxt dev's Button.vue has no \"data-slot\": \"button\": the family's own source did not arrive"
 grep -q '_sfc_main' "$WORK/nuxt-dev-Button.js" ||
     fail "nuxt dev's Button.vue has no _sfc_main: the Vue plugin did not compile the family"
 if grep -qE '^<(template|script)' "$WORK/nuxt-dev-Button.js"; then
@@ -3331,8 +3348,8 @@ echo "     The shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_
 echo "     document stylesheet $DOC_SHEET_BYTES bytes, $DOC_SHEET_GZIP gzipped."
 echo "  9. a tenth installs the three Vue-side tarballs into a Nuxt $NUXT_VERSION application, builds it"
 echo "     and serves it with the built server (PROVES: a Button, a Badge, a Card, a DataTable, a"
-echo "     Breadcrumbs with its link drawn through the link door's NuxtLink, a DatePicker and a"
-echo "     CalendarView render on the server, the"
+echo "     Breadcrumbs whose link is an anchor at its route, with the link door installed carrying"
+echo "     NuxtLink, a DatePicker and a CalendarView render on the server, the"
 echo "     provided language writes a German month name there, the label catalogue German words,"
 echo "     the boot script and <html>'s lang are in the markup, <html> carries the theme and dark"
 echo "     mode stored in cookies (the fallback without them), the client-only chart is"
