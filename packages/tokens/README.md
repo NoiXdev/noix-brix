@@ -45,14 +45,18 @@ and `data-brix-page-density` for pages, both on the root element, where the valu
 
 The touch size is neither: `data-brix-control-size="touch"` is an application's setting for a
 screen used by finger, on the root or on a subtree, and `normal` sets no attribute either. It
-gives the controls the stylesheet reaches 18px type and, for buttons, fields, option rows, chips
-and tabs, a hit target of at least 48 x 48 CSS pixels (ADR 0027 in the repository). Seven parts it
-reaches stay under 48 by the approved scale: a chip's remove button (32 x 32), the checkbox
-(28 x 28) and a bare switch (56 x 32), whose 48px target is the label row beside them, a segmented
-choice's option (44 high in a 50px track), a date field's two icon buttons and the combobox's
-clear button (48 x 46), and the search select's clear button (16 wide, under 24px, a known defect).
-The header of `src/control-size.css` and `tests/control-size-targets.test.ts` list them with their
-figures. Every size is a minimum, so a larger control stays larger, except three exact ones: the
+gives the controls the stylesheet reaches 18px type and, for buttons, fields, option rows, chips,
+tabs, the calendar, the navigation and the table's kebab and sort head among others, a hit target
+of at least 48 x 48 CSS pixels (ADR 0027 in the repository). Some parts it reaches stay under 48 by
+the approved scale: a chip's remove button (32 x 32), the checkbox (28 x 28) and a bare switch
+(56 x 32), whose 48px target is the label row beside them, a segmented choice's option (44 high in
+a 50px track), a nested navigation row (44 high), a date field's two icon buttons, the combobox's
+and the search select's clear buttons and the time picker's clock (48 x 46), a calendar view's
+events (32 high), and a calendar day in the phone sheet (the sheet's seventh, 46.7 wide on a 375px
+screen). The header of `src/control-size.css` and `tests/control-size-targets.test.ts` list them
+with their figures. The range picker draws one month at the touch size: it reads the size on the
+document root as its calendar opens (`readControlSize` in `@noix-dev/brix-core`), so set it on the
+root, not on a subtree, for that. Every size is a minimum, so a larger control stays larger, except three exact ones: the
 switch (56 x 32), its thumb (28px) and a radio circle (28px). Beside a page density the touch size
 keeps its sizes: density then changes only the spacing between things.
 

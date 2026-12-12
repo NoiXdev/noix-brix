@@ -380,7 +380,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   the cross, `size` names the width and `edge` draws it from a side, the top or the bottom.
   Focus goes back to whatever held it when it opened, or to a menu's trigger when that was a row
   of the menu and has left the page, and a press inside a toast host does not close it.
-  `DialogSurface` is the same panel with no chrome, named by `label`.
+  `DialogSurface` is the same panel with no chrome, named by `label`. On a phone, `sheet` draws it
+  as a bottom sheet with a handle above the header, and `sheetHandle={false}` leaves the handle
+  out.
 - `ConfirmDialog`: the one question asked before something that is hard to take back. `open`,
   `defaultOpen` and `onOpenChange` hold the state; `title` is the question, `subject`,
   `description` and `warning` say what is acted on and what follows, `tone="danger"` makes it an
@@ -572,7 +574,11 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   after which it asks to close. `open`, `defaultOpen` and `onOpenChange`, and `query`,
   `defaultQuery` and `onQueryChange`, hold its state. While `pending` Enter is held and the row is
   opened once the answer lands; `failed` shows the failure. The arrow keys stop at both ends, and
-  `magnifier` replaces the glyph in front of the field.
+  `magnifier` replaces the glyph in front of the field. `onSelect` takes the chosen row as its
+  second argument. `onSearch` is the query to run: the trimmed query `debounce` ms (250) after the
+  last typed change, once it is `minQuery` long, `''` at once when the field is emptied, and at
+  once on Enter while a search waits; a caller whose requests can overtake one another aborts the
+  previous one.
 - `Dropdown`, with the type `DropdownItem`: a dropdown menu written as data. `items` is the
   panel: actions with an optional `hint` and `danger` ink, separators, headings that wrap their
   rows, radio lists, tickable rows and nested sub-menus, each carrying its own callback. A
@@ -830,7 +836,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
 - `FileUpload`: a dropzone: click it, press Enter or Space on it, or drop files onto it. It calls
   `onSelect` once per accepted file, never with a list, and names under itself each file refused
   for being over `maxBytes`. `label` and `hint` replace the contract's wording, `multiple` lets one
-  pick deliver several files, and `icon` and `warningIcon` draw your own glyphs.
+  pick deliver several files, and `icon` and `warningIcon` draw your own glyphs. `file` (or, with
+  `multiple`, `files`) is what the field already holds, a row each above the dropzone:
+  `onRemove` asks for a removal, `removable={false}` draws no remove button, and `previewSize`
+  (`sm`, `md` or `lg`) sets the thumbnail. `required` adds the contract's `uploadRequired` to the
+  dropzone's description; spread a `FormField`'s `attrs` on it and the field's label is joined in
+  front of the dropzone's own words.
 - `Containers`: `Box` and `Section` with its parts (`SectionHeader`, `SectionTitle`,
   `SectionDescription`, `SectionAction`, `SectionContent`), two surfaces beside `Card`. A `Section`
   is a header over a content region; `accent` names an accent set for its subtree and draws a bar

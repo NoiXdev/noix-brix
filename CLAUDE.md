@@ -966,8 +966,10 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and twelve declarations
-in eleven files draw it** (re-derived on 2026-12-10, from the grep below; this paragraph named
+**`--foreground/10` is the edge of every panel and card in the catalogue, and thirteen declarations
+in eleven files draw it** (re-derived on 2026-12-12, from the grep below, after the file upload's
+stored row took a second, top-aligned string for its larger thumbnails; on 2026-12-10 this paragraph
+said twelve, and its count of suite lines had missed two suites; before that it named
 `date-picker/DateField.vue` and the small-screen sheet as two more sites after the date field's
 phone calendar had moved onto the dialog's shared sheet, and before that said eleven and had missed
 the calendar view, and eight, seven and six before that): `card/Card.vue`,
@@ -978,21 +980,23 @@ dialog's `sheet` are drawn on, a `--popover` panel that reads on the same pair, 
 `blocking-screen/BlockingScreen.vue`, the overlay's panel, which is the dialog's panel look over a
 darker scrim (that ground is not one of the two rows), `board/boardClasses.ts`, a board card,
 `chart/LineChart.vue`, the crosshair readout, a `--popover` panel, `file-upload/readout.ts`,
-the stored file's row, a card, and `calendar-view/calendarClasses.ts`, the grid's box and the
-agenda's, two declarations that are a card's edge. `grep -rn 'ring-foreground/10' packages/vue/src`
-is the whole list; it prints twenty-four more lines, a comment in `menuClasses.ts` and
-twenty-three in the suites: eleven snapshot lines in `stat-tile/StatTile.test.ts`, four in
-`dialog/DialogBaseRender.test.ts`, two in `session/SessionDialogs.again.test.ts`, and one each in
+the stored file's row at the small thumbnail and at the larger two, two declarations that are a
+card's edge, and `calendar-view/calendarClasses.ts`, the grid's box and the agenda's, two
+declarations that are a card's edge. `grep -rn 'ring-foreground/10' packages/vue/src`
+is the whole list; it prints twenty-seven more lines, a comment in `menuClasses.ts` and
+twenty-six in the suites: eleven snapshot lines in `stat-tile/StatTile.test.ts`, four in
+`dialog/DialogBaseRender.test.ts`, two in `session/SessionDialogs.again.test.ts` and in
+`lib/linkDoor.pin.test.ts`, and one each in
 `dialog/Dialog.test.ts`, `dialog/DialogPhone.test.ts`, `blocking-screen/BlockingScreen.test.ts`,
-`board/Board.pointer.test.ts`, `nav/NavSidebar.counts.test.ts` and
-`row-actions/RowActions.test.ts`. It
+`board/Board.pointer.test.ts`, `nav/NavSidebar.counts.test.ts`, `file-upload/FileUpload.test.ts`
+and `row-actions/RowActions.test.ts`. It
 has **two** rows because it is a `ring-1`, which Tailwind paints as a box-shadow _outside_ the
 border box: the translucent ink therefore composites over whatever is behind the panel rather
 than over the panel, and is then read on both of its sides. In light mode `--background`,
 `--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
 dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
 (1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
-ring would measure, which is not what any of the twelve declarations draws.
+ring would measure, which is not what any of the thirteen declarations draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
 wrong first.** `appearance-picker/AppearanceSegment.vue:145` is `ring-foreground/25 … ring-1` on
@@ -1101,6 +1105,12 @@ every rule in `packages/tokens/src/control-size.css` names the value,
 kiosk writes it into its own document and an empty store must not take it away. The content
 width does not: it is a person's preference like the densities, so `initContentWidth` with
 nothing stored deletes a hand-written attribute.
+
+The control size is read in script in exactly one place: the range picker draws one month at the
+touch size, because a month count is not something a stylesheet rule can set, and it reads the
+root's attribute through core's `readControlSize()` as its calendar opens, never while rendering
+(a server cannot know the attribute); a size set only on a subtree reads as `normal` to that
+call. Every other part takes the size from `control-size.css` alone.
 
 ### 6. The appearance storage keys cross over
 
@@ -2127,6 +2137,12 @@ code:
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue
   provider does not feed a React tree, on purpose (ADR 0020).
+- **The language provider is the label context's twin.** `UiLanguageProvider` and
+  `useUiLanguage` (`src/language.tsx`) keep one context on `globalThis` under
+  `Symbol.for('noix.brix.ui-language.react')`, which does not meet the Vue package's
+  `Symbol.for('noix.brix.ui-language')`, so `createUiLanguage` does not feed a React tree. The
+  families that format read it after their own `locale` and before `<html lang>`; a nested
+  provider wins over an outer one, and the provider itself touches no `window` or `document`.
 - **React 19 is the floor.** A ref is a prop and a context is its own provider, so no
   component uses `forwardRef`. Server rendering is not promised: nothing is tested under it.
 - **A family page that uses a family not yet ported restates it as plain markup** with the Vue

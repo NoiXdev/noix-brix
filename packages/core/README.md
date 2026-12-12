@@ -92,7 +92,9 @@ stylesheet reaches. `normal` writes no attribute, and with nothing stored `initA
 a size written into the page's own markup as it is. A stored `normal` still deletes it, a
 hand-written one included: one `applyControlSize('normal')` on a kiosk takes its hand-written
 size away on every later load of that browser until the key is cleared. The live size is the
-attribute (`document.documentElement.dataset.brixControlSize`), not the stored value.
+attribute, not the stored value: `readControlSize()` returns `'touch'` while the document root
+carries it, and `'normal'` otherwise, where there is no document too. A size set only on a subtree
+reads as `'normal'`. Call it when a layout is decided (a panel opening), not while rendering.
 
 The boot script reads the control size too, so its text changed with this axis. A page that
 allows it by hash (`'sha256-…'` in its content security policy) has to recompute the hash on

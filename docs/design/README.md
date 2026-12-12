@@ -3610,6 +3610,13 @@ page), the time picker's rows and clock button, `UntilDatePicker`'s toggle, the 
 clear button and the row kebab (`docs/residuals.md`). A static chip keeps its size: it is a fact
 to read, not a target. Nothing was looked at in a browser.
 
+**Amended 2026-12-12 (stage 4).** Every part the paragraph above lists as not reached is reached
+now: the calendar day, the time picker's rows and clock button and `UntilDatePicker`'s toggle by
+this page's scale, the search select's clear button and the row kebab by stage 4's approved page.
+What each part takes, and where it departs from the page (the phone sheet's narrower day, the
+range picker's one month, the clock at 48 x 46), is in "Stage 4: closing the open issues" below;
+what is still left is in `docs/residuals.md`. The text above is kept as it was written.
+
 ## DataTable: tree rows (`stage-3d-additions.html`, "DataTable: tree rows", 2026-12-10)
 
 Variant A of the page (no guide lines), as owner decision 3 recommends.
@@ -5276,15 +5283,22 @@ not measured.
 
 ## Stage 4: closing the open issues (`stage-4-closing.html`, 2026-12-12)
 
-**Status: PROPOSED, NOT APPROVED.** This page is a proposal drawn for the owner before any of its
-code is written; nothing on it has been approved, and no shipped component is checked against it
-until the owner says so. It draws the looks the stage's spec lists under "Mockup first", each as
-the shipped normal size beside the proposal, once in a light pane and once in a dark pane (the
-pane carries the theme and the `dark` class, the second dark prelude); the review bar switches the
-theme and hides the dashed hit boxes. No colour changes on the page: the touch size is geometry
-only, so every pairing is the normal size's existing entry, and no contract entry is proposed. The
-page was **not seen in a browser** by the agent that wrote it; its sizes are CSS figures, not
-readings.
+**Status: APPROVED by the owner on 2026-12-12, as drawn**, the five extra choices the page lists
+included (the 18px nested rows, the 60px rail, the actions cell without block padding, the 20px
+icons) and the clear button drawn 48 x 46. The approval carries **one condition**: every touch size
+holds beside the table density and the page density, at compact and at dense. So every new touch
+rule was checked beside both densities, a part whose property `density.css` also sets got a twin
+that outranks density's rule (the kebab's type in a table cell, the actions cell's block padding,
+the search select's clear button's height in a page-shaped form, the PIN field's second row's
+digit), and each package's reach suite renders the parts with the touch size, a table density and
+a page density on one root, at compact and at dense. The page draws the looks before any of their
+code was written, each as the shipped normal size beside the proposal, once in a light pane and
+once in a dark pane (the pane carries the theme and the `dark` class, the second dark prelude); the
+review bar switches the theme and hides the dashed hit boxes. No colour changes on the page: the
+touch size is geometry only, so every pairing is the normal size's existing entry, and no contract
+entry is added. The page was seen in a browser by the controller (1400px, light and dark) before
+the approval; **no built part was looked at in a browser**. The reach suites run in jsdom and prove
+that a rule's selector matches the element, not the computed cascade (`docs/residuals.md`).
 
 What each section proposes:
 
@@ -5296,24 +5310,55 @@ What each section proposes:
    trigger at least 48px high (40px today) with its contents unchanged; its avatar trigger 48 x 48
    around the unchanged 32px avatar. The two are told apart by a new
    `data-trigger="row" | "avatar"` beside the slot they share.
+   **Built** (2026-12-12), in both packages, as drawn, with a new `nav-icon` slot on a row's glyph
+   box and `data-rail` on the element that is the column while it is a rail. Deviations: the rail's
+   two gutters are **5.5px**, not 6: the 60px rail also holds its 1px end edge, so 60 - 1 - 2 x 5.5
+   leaves the 48px cell; a framed rail's scroller takes the same 5.5px back as its own padding, and
+   the current cell's bar hangs 5.5px into the gutter. The count pill keeps its 16px (read, not
+   pressed), the flyout panel's title its 9.5px, and the menu dot on the larger menu button is as
+   it was; the page draws none of the three.
 2. **Calendar view** (`calendar-view-day`, `calendar-view-event`, `calendar-view-more`). Event rows
    and "+n more" at least 32px with 15px type (18px and 11.5px today, under the 24px of WCAG
    2.5.8). The day cell's three event slots grow from 20 to 34px, so a month week is at least 134px
    in place of 108px; the day number keeps 22px. Kept under 48 on purpose and recorded in `UNDER`
    with that reason. Hour blocks keep their computed height with a 32px minimum and their type; a
    short block that grows overlaps what follows it.
+   **Built** (2026-12-12), in both packages, with no new slot for the month. Deviation in how, not
+   in what: the week's all-day bars, which the component sized with inline pixels no stylesheet
+   rule can outrank, now take every length their lanes decide (the lanes, the row's height, the
+   hour column's head and the run-on titles' tops) from a custom property, `--brix-calendar-lane`
+   (20px when unset, so the normal size is the same figure), which the touch size sets to the
+   month's 34px slot on the week; the bars are then the month's 32px, and a run-on title
+   (`calendar-view-run-on`, new) takes the bar's 15px type and drops 6px to the bar's middle. The
+   agenda's rows, which the page does not draw, keep theirs (about 32px).
 3. **Table parts**. The row kebab (`row-actions-trigger`, new) 48 x 48 (about 22px high today),
    its cell without block padding so a row with actions is 48px and not 60. The sort head's button
    (`data-table-sort`, new) and the head row at least 48px high (32px today), their 10px capitals
    unchanged.
+   **Built** (2026-12-12), in both packages. Deviations: only a sort head is a target, so a header
+   row **without a sortable column** keeps its own head height (32px, or a density's) where the
+   page draws every head 48; and a `RowActions` list row (the page draws no list) keeps its own 10px block padding
+   around the 48px kebab and is 68px.
 4. **The search select's clear button** (`search-select-clear`, new). 48 wide and as high as the
    box inside its edges (48 x 46, the combobox's clear) in the approved 48px box, before the
    chevron, its glyph 20px; 16 x 16 today. The label reserves 54px in place of 24px.
+   **Built** (2026-12-12), in both packages, as drawn: 48 x 46, 42px in from the trigger's end
+   (16px padding, the 20px chevron and a 6px gap), the chevron 20px. Deviation the page does not
+   draw: a trailing hint or an unavailable tag that is the last thing before the chevron takes the
+   54px **after itself** (a `margin-inline-end`) in place of its 24px, so the clear button covers
+   none of it; the value then reserves nothing.
 5. **Small controls**. The chart's legend buttons (`line-chart-series`) at least 48px high with
    18px type, 12px padding and radius (about 25px and 12.5px today). The filter bar's Reset
    (`filter-bar-reset`) a link at 18px in a box at least 48px high, the count beside it 15px. The
    colour picker's mix well (`colour-picker-well`, new) 48 x 48 (20 x 20 today), still round, in a
    custom row 56px high with the hex at 18px.
+   **Built** (2026-12-12), in both packages: the legend buttons, Reset with its count at 15px, and
+   the mix well in its 56px row, as drawn. Deviations: the page's stand-in panel grows from 320 to
+   360px and its "Custom" title from 12 to 15px, and **neither was built**: the panel keeps its
+   width, and the title is a disclosure button with no slot, about 32px high. A row with no well
+   (no `mixable`), the swatches and "No colour" keep their size. Not on the page and built with
+   it: the range picker's presets (`date-range-picker-preset`, new) take the time picker option's
+   look, 48px with 18px type, in the popover's column and as the chips in the phone sheet.
 6. **The stored file's row with a `md` or `lg` thumbnail** (`FileUpload`'s `previewSize`, default
    `sm`). `sm` unchanged: a 40px frame, parts centred. `md` and `lg` draw `FilePreview`'s 120 x 160
    and 180 x 240 frames; the row aligns its parts to the top, the thumbnail leads, the name and the
@@ -5326,4 +5371,35 @@ What each section proposes:
 
 The page also lists five questions for the owner: approval of the six looks, the 18px type of a
 nested row (16px is the alternative), the 60px rail, the actions cell without block padding, and
-the 20px icons, for which the spec gives no figure.
+the 20px icons, for which the spec gives no figure. The owner approved all five as drawn.
+
+**Built in the same stage against the stage 3 touch page** (`stage-3b-inputs.html#touch-size`,
+the entry "The touch size" above), the parts that entry left unreached, under the same density
+condition. Each takes the page's 48px and 18px unless named here.
+
+- **The calendar** (`calendar-day`, `calendar-nav`, `calendar-select`, `calendar-footer-button`,
+  `calendar-panel`, `calendar-nav-spacer`, all new): a day and the month buttons 48 x 48, the
+  selects and Today and Clear 48px high. A 48px-wide day does not fit the panel's 252px, so the
+  popover's panel takes a minimum width, 352px for one month (7 x 48 and the grid's 8 x 2px
+  spacing) and 718px for two; the two-month header's spacers are as wide as a month button, so the
+  titles stay centred. Deviations: **in the phone sheet a day takes the sheet's seventh**, 46.7px
+  wide on a 375px screen and 48 from 384px, in place of overflowing it; and **the range picker
+  draws one month** at the touch size, read from the document root as its calendar opens (core's
+  `readControlSize`, the axis's one read in script, because a month count cannot be a stylesheet
+  rule), so the popover is the presets' column beside one month, about 549px, and fits a 768px
+  screen, below which the picker opens its sheet. A range picker already open when the size
+  changes keeps two months until it is opened again.
+- **The until picker** (`until-date-picker-toggle`, `until-date-picker-label`, new): both 48px with
+  18px type, the label's start corners and the toggle's end corners 12px, the join square.
+- **The time picker** (`time-picker-option`, `time-picker-trigger`, new): the hour and minute rows
+  48px with 18px type; the clock button 48 wide over the box's end, so **48 x 46**, and the text
+  16px in and ending clear of the clock. The footer's Clear and Done keep their size.
+- **The list fields, the search field, the fold and the PIN field's second row**, through the
+  slots they had: the multi select's and the tag input's boxes and rows (the rows also take the
+  search select's row padding, as they are drawn from its row strings), the search field's box and
+  its clear button 48 x 48 (in a box that is 46 inside its edges, so it overhangs them by 1px,
+  computed), the folded filter bar's Filter button, and the second row of a confirming PIN field,
+  whose boxes take the first row's 64 x 48 and 28px digit.
+
+Nothing of this was looked at in a browser; the figures are the stylesheet's, and what is left is
+in `docs/residuals.md`, "Touch size: the parts it does not reach".

@@ -94,3 +94,42 @@ default. Staying with B costs what `parity:check` cannot see. It holds class str
 names, not a stylesheet's reach, so a family that restructures a part can lose the touch size
 with a green parity run; only the reach suites and a browser would notice. And as ADR 0012 warned,
 each axis multiplies the states a component can be in: this is the third.
+
+## Amendment (2026-12-12): what stage 4 reached, the density condition, and one read in script
+
+**What the size reaches now.** The five targets the first build left out for want of a slot are
+reached (the calendar's day, the time picker's rows and clock button, the until picker's toggle and
+the row kebab), with the calendar's month buttons, selects and footer buttons and the until
+picker's label beside them. So are the parts stage 4's
+approved page draws: the navigation and the user menu's triggers, the calendar view's events, the
+data table's sort head, the search select's clear button, the line chart's legend buttons, the
+filter bar's Reset and the colour picker's mix well, beside the list fields, the search field, the
+folded filter bar's button, the PIN field's second row and the range picker's presets through slots
+they already had. Each part was given a `data-slot` (or, for the navigation's rail and the user
+menu's two triggers, a `data-rail` or `data-trigger` attribute beside the slot) and nothing else
+in its markup, as the decision says, with one exception: the calendar view's week sized its
+all-day lanes with inline pixels, which an unlayered rule cannot outrank without `!important`, so
+the component now writes those lengths through a custom property, `--brix-calendar-lane`, whose
+unset value is the old 20px. `tokens/tests/control-size-targets.test.ts`'s `UNREACHED` is empty;
+the parts that keep their normal size, and every target under 48 with its figure, are in
+`docs/residuals.md` and in that test's `UNDER`.
+
+**The density condition.** The owner approved stage 4's page on the condition that every touch
+size holds beside the table density and the page density, at compact and at dense. That is the
+"touch wins the size" rule above, applied to every new rule rather than assumed: where
+`density.css` sets the same property on the same part, the touch file carries a twin one
+specificity step above it (the kebab's type in a table cell, the actions cell's block padding, the
+search select's clear button's height in a page-shaped form, the PIN field's second row's digit),
+`tokens/tests/control-size-css.test.ts` pins each twin against density's own selectors, and each
+package's reach suite renders the parts with the touch size and both density axes on one root.
+Like the rest of the reach, this proves selector matches and specificity, not a browser's layout.
+
+**One read in script.** The decision put the whole size in one stylesheet, with no provider. The
+range picker is the one exception: at the touch size its popover draws one month instead of two,
+because two months of 48px days beside the presets are wider than a tablet's screen, and a month
+count is the calendar's paging, which no stylesheet rule can set. It reads the root's attribute
+through a new core function, `readControlSize()`, each time its calendar opens and never while it
+renders, so a server render and its hydration agree. A size set on a subtree reads as `normal`
+there, and a calendar already open when the size changes keeps two months until it is opened
+again. A second family that needs the size in script should read it the same way, at the moment
+the layout is decided, and say so in its docblock.

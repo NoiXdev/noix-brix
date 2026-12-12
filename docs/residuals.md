@@ -3175,14 +3175,14 @@ Object]`. A caller formats such a value first.
 
 ## Code editor: what the stage 3 opt-ins left open
 
-- **Tab is the browser's, and nothing on screen says so.** The family takes no Tab key and draws
-  no hint: a consumer who wants Tab to indent passes `keymap.of([indentWithTab])` from
-  `@codemirror/commands` through `extensions`, which the docblock says, and then owes their users
-  the way out (Escape, then Tab, is the library's own). `@codemirror/commands` is not a peer.
-- **Diagnostics go in only through `view`.** There is no `diagnostics` prop and no lint package in
-  either package or playground. The playground's "Problems from the server" section selects the
-  key through `view.dispatch` and draws no gutter; a consumer's lint package is theirs to install
-  and drive.
+- **Tab is the browser's unless the consumer binds it.** The family takes no Tab key: a consumer
+  who wants Tab to indent passes `keymap.of([indentWithTab])` from `@codemirror/commands` through
+  `extensions`, and then owes their users the way out (Escape, then Tab, is the library's own).
+  `tabHint="focus"` draws the line that says so, which the caller turns on with the binding.
+  `@codemirror/commands` is not a peer.
+- **Diagnostics have a prop now.** `diagnostics` (with `diagnosticsList`) draws the marks, the
+  underline and the problem list, loading `@codemirror/lint` the first time it is given; a
+  consumer's own lint package still goes in through `extensions` or `view`.
 - **The text fallback is not drawn on either playground.** A page cannot make a real import fail,
   so the section shows the call; the package suites draw the fallback with a rejected import. Its
   look was not seen in a browser, and the `?dev` instrument did not read it.
@@ -3221,13 +3221,11 @@ Object]`. A caller formats such a value first.
 
 ## Comments: what the stage 3 attachments slot left open
 
-- **No event row between messages.** A status change, an assignment or a time entry cannot be
-  drawn in a thread by the family: `comments` holds comments only, and no `CommentEvent`, `event`
-  slot or `filterEvents` exists. A consumer interleaves such lines outside the thread or not at
-  all. The row waits for a mockup and the owner's approval of its look.
-- **No family-drawn attachment row.** The `attachments` slot draws spacing only; a file's name,
-  size, a download control or an upload's progress are the consumer's, and nothing measures what
-  they draw.
+- **Event rows and attachment boxes are drawn by the family since the stage 3 additions**
+  (`CommentEventRow`, `CommentAttachments`, `CommentAttachment`; `docs/design/README.md`,
+  "Comments: events in the thread and attachment boxes"). An upload's progress inside an
+  attachment box is still the consumer's, and nothing measures what a consumer draws in the
+  `attachments` slot.
 - **The playground's attachments are sample pictures.** The parts quote is the page's transparent
   sticker under the quote's name; the row was not looked at in a browser, and the `?dev`
   instrument was not run on the page.
@@ -3529,8 +3527,8 @@ Object]`. A caller formats such a value first.
 - **A role a caller names** for a series is theirs to measure, as the sparkline's.
 - **Week ticks start on a Monday** (ISO 8601), whatever the locale; the date fields' week start is
   not read, because that lives behind the date door.
-- **Touch size**: the legend buttons are about 24px tall, the mockup's size; larger targets wait for
-  the touch-size foundation.
+- **Touch size**: the legend buttons are about 24px tall at the normal size, the mockup's size; at
+  the touch size they are at least 48px (stage 4, "Touch size: the parts it does not reach").
 - **The hidden legend button under hover is a third site of the parked 4.34 pairing**
   (`--muted-foreground` on `--muted`, kingfisher light, `LEGEND_BUTTON`): an owner item with pairing 2.
 - **The plot is `role="img"` with arrow keys**, which a screen reader in browse mode keeps for itself;
@@ -3879,6 +3877,38 @@ rather than a small change, and the first family that wires the engine is its de
 - **The status dot pages were not looked at in a browser, and the `?dev` instrument was not run on
   them.** The figures are the contract gate's.
 
+## Stage 4: what the closing round left open (2026-12-12)
+
+None of this stage's changes was looked at in a browser: the result window's search, the sheet
+without its handle, the file upload's new props and larger rows, the React language provider and
+every touch size (that last one is under "Touch size: the parts it does not reach" below).
+
+- **The result window's `search` has two known gaps**, the same in both packages. (1) The window
+  remembers the last query it saw to tell when the field becomes empty, and refreshes that memory
+  from outside only when the outside value differs from the last one it emitted: a caller that
+  first sets the query from outside and then restores exactly the last typed query leaves the
+  memory on the outside value, so clearing the field next emits no `search('')`. (2) A late echo of
+  an older typed value (a parent that writes back an earlier `query` after the person typed on)
+  counts as a change from outside and drops the newer search that was waiting. A change typed
+  during an IME composition schedules a search like any other; nothing tests that case. Neither
+  package's usage example binds `search`, because the React one would pass 40 lines.
+- **The range picker's summary still says "two months"** (the docblock's first sentence, and so
+  `docs/api/date-range-picker.json`'s `summary`), where at the touch size and in the phone sheet it
+  draws one. The touch paragraph of the same docblock says so.
+- **The data table's Vue docblock says a right-click on another row only closes an open menu**
+  ("with a menu open, a right-click on another row only closes it"), where the second right-click
+  opens that row's menu at the point (`registerMenuTarget`, "Row actions: the second right-click
+  and the browser's menu" below). The docblock is the stale half; fixing it regenerates the API
+  data, so it waits for the next change to that family.
+- **Parked from the reviews, not pinned:** a sheet with `sheetHandle` false together with
+  `fullscreenBelow`; the file upload's `required` turned on and off after mount, the absence of a
+  words id and an `aria-labelledby` when no host label is given, `required` together with
+  `uploading` or `disabled`, and a `md` or `lg` row with the `actions` slot or a long name; and the
+  React language provider's cases for the families that format in the runtime's own language
+  without one (the segmented bar, the filter check menu and the text limit counter): their
+  provided-language cases use `en-US`, which can also be the runtime's own grouping, so on such a
+  runtime only the nested case (`de` over `fr`) shows that the provider is read.
+
 ## Touch size: the parts it does not reach
 
 `packages/tokens/src/control-size.css` (ADR 0027) reaches a part by its `data-slot`, or by a
@@ -3887,8 +3917,14 @@ after the branch review gave a slot to the parts of the families no other stream
 (`checkbox`, `checkbox-indicator`, `switch`, `switch-thumb`, `segmented-choice`,
 `segmented-choice-option`, `combobox`, `combobox-field`, `combobox-option`, `combobox-clear`) and
 sized them, and reached the copy family, the split button's arrow, the choice cards, the colour
-and icon pickers' trigger and a field's hint through slots they already had. What is left needs a
-slot in a family another stream was editing at the time, so it waits for that stream to land:
+and icon pickers' trigger and a field's hint through slots they already had. Stage 4 (2026-12-12)
+reached the five targets `UNREACHED` in `tokens/tests/control-size-targets.test.ts` held (the
+calendar day, the time picker's rows and clock button, the until picker's toggle and the row
+kebab), the search select's clear button, and the parts stage 4's approved page draws
+(`docs/design/README.md`, "Stage 4: closing the open issues"), under the owner's condition that
+each holds beside the table and the page density at compact and dense. `UNREACHED` is empty.
+Each family below says what it takes and what is left; what keeps its normal size is named, and
+the bullets marked **Owner** are still not built:
 
 - **`date-picker`**: reached since the closing round. The calendar's days (`calendar-day`) and
   month buttons (`calendar-nav`) are 48 x 48, its selects (`calendar-select`) and footer buttons
@@ -3915,9 +3951,11 @@ slot in a family another stream was editing at the time, so it waits for that st
   approved page draws it: it sits over the trigger's end, 42px in from it, **48 x 46** (48 wide and
   the trigger's height less its 1px edges), square, with a 20px glyph, and the value keeps 54px at
   its end for it; the chevron is 20px. Beside a page density its height stays the trigger's inside,
-  by a twin. What is left: a trailing hint or an unavailable tag keeps its own 24px room, which the
-  clear button now overlaps, and the page does not draw that case; `search-select-trigger` and
-  `search-select-option` would retire the structural steps. Computed, not seen in a browser.
+  by a twin. A trailing hint or an unavailable tag that is the last thing before the chevron takes
+  the same 54px after itself (`margin-inline-end`) in place of its 24px, so the clear button covers
+  none of it; the page does not draw that case. What is left: the trail's own type (11px) and the
+  marks keep their size (below); `search-select-trigger` and `search-select-option` would retire
+  the structural steps. Computed, not seen in a browser.
 - **`row-actions`** and **`data-table`**: reached since stage 4, as its approved page draws them.
   The kebab (`row-actions-trigger`) is 48 x 48 with a 12px radius and its glyph unchanged, in a
   row-actions list and in a data table's actions cell, which drops its block padding so the row is
@@ -4017,6 +4055,9 @@ a case in each package's `controlSize.test`, and the entry moved out of `UNREACH
 - a chip's remove button, 32 x 32 inside the 48px chip (the approved figure);
 - a date field's two icon buttons, the combobox's clear button and the time picker's clock, 48 x 46
   (the box's height less its 1px edges);
+- a calendar day in the phone sheet, the sheet's seventh: **46.7** wide on a 375px screen, 48 from
+  384px (7 x 48, the grid's 8 x 2px spacing and the sheet's 2 x 16px padding), where the popover's
+  day is 48 x 48;
 - the checkbox, 28 x 28, and a bare switch, 56 x 32: their 48px hit target is a label row the
   consumer draws, which no rule can reach;
 - a segmented choice's option, 44 high in a track of 50;
@@ -4044,6 +4085,14 @@ utility beside it in an application's compiled cascade (a compiled-cascade probe
 repository resolved it for the Vue markup in one theme, at 1024px and 600px, and a browser has
 not), that a stretched button fills a box whose `height` a density set under the touch
 `min-height`, and that the reached element is the one a press lands on.
+The reach suites (`controlSize.test` in each component package) are the same kind of proof: they
+render the parts in jsdom and assert which rules' selectors match each element, which shows that a
+rule reaches a part and not what the part computes once the whole cascade, a density beside it
+included, has run. The density condition the owner set at stage 4 is held the same way, by
+selector and by specificity (`tokens/tests/control-size-css.test.ts`), not by a layout. **No touch
+size has been looked at in a browser**, the stage 4 parts included: the rail's 5.5px gutters, the
+week's all-day lane, the search select's clear button over a trail, the calendar's 352px and
+718px panels and the 1px overhang of the search field's clear button are all computed.
 
 ### Release notes
 
@@ -4317,8 +4366,9 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 
 ## File upload: the stored file and uploading (stage 3d)
 
-- **The readout's thumbnail is decorative.** The `sm` `FilePreview` in a stored file's row is
-  `aria-hidden` with `alt=""`, its pending frame included; the name beside it carries the file.
+- **The readout's thumbnail is decorative**, at every `previewSize`. The `FilePreview` in a stored
+  file's row is `aria-hidden` with `alt=""`, its pending frame included; the name beside it
+  carries the file.
   A caller whose thumbnail says more than the name has no way to name it.
 - **"Uploaded" is said only when the stored file arrives with the end of the upload or before
   it.** The status says `uploadDone` when a stored file the field did not hold appears while
@@ -4759,10 +4809,10 @@ never read as saying anything about the scripts.
 - **All-day events given as UTC midnights cover two days** in every zone but UTC (Los Angeles the
   8th and 9th, Berlin, Tokyo and Kiritimati the 9th and 10th); both docblocks say to pass
   date-only strings for all-day events.
-- **A month row is 18px tall**, under the 24px target and under the touch axis that is on `main`
-  since (the root's touch size does not reach `calendar-view-event`, `calendar-view-more` or
-  `calendar-view-day` here; whether it should is the merge's). Every event in a crowded day is still
-  reachable from "+n more", which is the only way to the rest of that day in the month.
+- **A month row is 18px tall** at the normal size, under the 24px target. The touch size takes it,
+  "+n more" and the bars to 32px since stage 4 ("Touch size: the parts it does not reach"). Every
+  event in a crowded day is still reachable from "+n more", which is the only way to the rest of
+  that day in the month.
 - **Phone width is not designed.** No rule switches the view or trims a month row below 640px; a
   375px month cell is about 50px wide and draws a dot and a time with little of the title (the
   title runs on over a bar's pieces). The mockup draws no phone state. Owner item.
@@ -4915,8 +4965,9 @@ never read as saying anything about the scripts.
   panel at the first movement, because `change` goes through `pick`.
 - **`#000001` is the one colour that cannot be mixed from an empty field**, the near-black the well
   holds then; it is not one a person picks by eye.
-- **The well does not take the touch size.** It stays 20px under `control-size.css`; recorded under
-  "Touch size: the parts it does not reach".
+- **The well takes the touch size since stage 4**: 48 x 48 in a 56px row (`colour-picker-well`).
+  The panel's width and its "Custom" disclosure do not; recorded under "Touch size: the parts it
+  does not reach".
 - **The React well listens for the native `change` itself**, because React's `onChange` fires on
   every `input`. A picker that reports no `change` (some systems close without one) emits nothing.
 - **The hex field now ignores an Enter an input method composes with**, with or without `mixable`.
