@@ -4,6 +4,7 @@ import de from '@noix-dev/brix-core/catalogues/de.json';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
+import { FormField } from '../form-field';
 import { FileUpload } from './FileUpload';
 
 // What draws nothing, and so falls back to the default glyph, as a Vue slot that renders
@@ -694,6 +695,73 @@ describe('FileUpload', () => {
     });
 
     // Stage 3d: the stored file above the dropzone, and uploading at full strength.
+    describe("required and the field's label", () => {
+        const byId = (id: string): HTMLElement | null => document.getElementById(id);
+        const ids = (value: string | null): string[] => (value ?? '').split(' ').filter(Boolean);
+
+        it('says Required in the description and puts no aria-required on the dropzone', () => {
+            const own = zoneOf(render(<FileUpload required />).container);
+            expect(own.hasAttribute('aria-required')).toBe(false);
+            const [wordId] = ids(own.getAttribute('aria-describedby'));
+            const word = byId(wordId!)!;
+            expect(word.textContent).toBe('Required');
+            expect(word.classList.contains('sr-only')).toBe(true);
+            expect(own.contains(word)).toBe(false);
+            expect(word.parentElement).toBe(own.parentElement);
+
+            const host = zoneOf(
+                render(<FileUpload aria-required="true" aria-describedby="sheet-hint" />).container,
+            );
+            expect(host.hasAttribute('aria-required')).toBe(false);
+            const joined = ids(host.getAttribute('aria-describedby'));
+            expect(joined).toHaveLength(2);
+            expect(joined[0]).toBe('sheet-hint');
+            expect(byId(joined[1]!)!.textContent).toBe('Required');
+
+            const declinedView = render(<FileUpload required aria-required="false" />).container;
+            const declined = zoneOf(declinedView);
+            expect(declined.hasAttribute('aria-required')).toBe(false);
+            expect(declined.hasAttribute('aria-describedby')).toBe(false);
+            expect(declinedView.textContent).not.toContain('Required');
+        });
+
+        it('joins a host label in front of its own name', () => {
+            const own = zoneOf(render(<FileUpload aria-labelledby="sheet-label" />).container);
+            const joined = ids(own.getAttribute('aria-labelledby'));
+            expect(joined).toHaveLength(2);
+            expect(joined[0]).toBe('sheet-label');
+            const words = byId(joined[1]!)!;
+            expect(own.contains(words)).toBe(true);
+            expect(words.textContent).toContain('Choose a file or drag it here');
+            expect(own.hasAttribute('aria-label')).toBe(false);
+        });
+
+        it("takes a FormField's wiring", () => {
+            const { container } = render(
+                <FormField
+                    id="sheet"
+                    label="Service sheet"
+                    required
+                    hint="PDF only"
+                    error="Add the service sheet."
+                >
+                    {(field) => <FileUpload {...field.attrs} />}
+                </FormField>,
+            );
+            const own = zoneOf(container);
+            expect(own.id).toBe('sheet');
+            const named = ids(own.getAttribute('aria-labelledby'));
+            expect(named[0]).toBe('sheet-label');
+            expect(byId(named[0]!)!.textContent).toContain('Service sheet');
+            expect(own.contains(byId(named[1]!))).toBe(true);
+            const described = ids(own.getAttribute('aria-describedby'));
+            expect(described.slice(0, 2)).toEqual(['sheet-hint', 'sheet-error']);
+            expect(byId(described[2]!)!.textContent).toBe('Required');
+            expect(own.getAttribute('aria-invalid')).toBe('true');
+            expect(own.hasAttribute('aria-required')).toBe(false);
+        });
+    });
+
     describe('the stored file', () => {
         const stored = {
             name: 'rear-hub-crack.jpg',

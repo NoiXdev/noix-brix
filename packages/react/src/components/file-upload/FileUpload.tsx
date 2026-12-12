@@ -12,6 +12,7 @@ import {
 import {
     useCallback,
     useEffect,
+    useId,
     useRef,
     useState,
     type ChangeEvent,
@@ -82,6 +83,11 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
     replaceLabel?: string;
     /** Draws a remove button in each stored file's row; `false` leaves it out. */
     removable?: boolean;
+    /**
+     * Says "required" in the dropzone's description; an explicit `aria-required` attribute wins
+     * over it. The attribute itself is never drawn on the dropzone.
+     */
+    required?: boolean;
     /** The remove button of a stored file was pressed; the field deletes nothing itself. */
     onRemove?: (file: StoredFile) => void;
     /** The stored file's own actions, before its remove button. */
@@ -161,6 +167,16 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
  * that fails to load, the type stands in its place at once. The name is shown without the
  * characters that reorder text, isolated, and whole in its `title`.
  *
+ * REQUIRED AND THE FIELD'S LABEL. `required`, or an `aria-required` attribute, which wins over the
+ * prop either way, makes the field required. The dropzone is a `role="button"`, which takes no
+ * `aria-required`, so that attribute is never drawn on it: a visually hidden sibling after the
+ * dropzone holds the contract's `uploadRequired`, and its id is joined into the dropzone's
+ * `aria-describedby` after the host's ids. The asterisk stays the `FormField`'s. The dropzone is
+ * named by its own words; a host's `aria-labelledby` is joined in front of them, so the name reads
+ * as the field's label followed by those words (the element that holds them takes an id for it).
+ * Spread a `FormField`'s whole `attrs` (`{...field.attrs}`): the id, the label, the description,
+ * `aria-invalid`, the required word and `disabled` all arrive.
+ *
  * ICONS. Both glyphs are node props (ADR 0013): `icon` is the plus in the dropzone and
  * `warningIcon` the triangle before each refusal message.
  *
@@ -194,6 +210,7 @@ export function FileUpload({
     files,
     replaceLabel,
     removable = true,
+    required = false,
     onRemove,
     actions,
     icon,
@@ -207,9 +224,28 @@ export function FileUpload({
     onDrop,
     'aria-invalid': hostAriaInvalid,
     'aria-busy': hostAriaBusy,
+    'aria-required': hostAriaRequired,
+    'aria-labelledby': hostLabelledBy,
+    'aria-describedby': hostDescribedBy,
     ...rest
 }: FileUploadProps) {
     const labels = useUiLabels();
+    /**
+     * Required is the host's `aria-required` when it gives one, else the prop. The dropzone is a
+     * `role="button"`, which takes no `aria-required`, so the word goes into its description.
+     */
+    const isRequired =
+        hostAriaRequired !== undefined && hostAriaRequired !== null
+            ? hostAriaRequired === true || hostAriaRequired === 'true'
+            : required;
+    const uid = useId();
+    const requiredId = `${uid}-required`;
+    const wordsId = `${uid}-words`;
+    /** The host's label first, then the dropzone's own words, so the label does not replace them. */
+    const labelledBy = hostLabelledBy ? `${hostLabelledBy} ${wordsId}` : undefined;
+    const describedBy =
+        [hostDescribedBy, isRequired ? requiredId : undefined].filter(Boolean).join(' ') ||
+        undefined;
     /**
      * The name the row's controls and the status say: the shown name, so a direction control that
      * the row leaves out is not read out either, and the label contract's when nothing of it shows.
@@ -599,6 +635,8 @@ export function FileUpload({
             ) : null}
             <div
                 {...rest}
+                aria-labelledby={labelledBy}
+                aria-describedby={describedBy}
                 ref={setDropzone}
                 role="button"
                 tabIndex={0}
@@ -657,11 +695,16 @@ export function FileUpload({
                         )
                     )}
                 </span>
-                <div className="min-w-0">
+                <div id={hostLabelledBy ? wordsId : undefined} className="min-w-0">
                     <div className="text-foreground text-sm font-semibold">{shownLabel}</div>
                     <div className={hintClass}>{shownHint}</div>
                 </div>
             </div>
+            {isRequired ? (
+                <span id={requiredId} data-slot="file-upload-required" className="sr-only">
+                    {labels.uploadRequired}
+                </span>
+            ) : null}
             <p role="status" data-slot="file-upload-status" className="sr-only">
                 {statusText}
             </p>

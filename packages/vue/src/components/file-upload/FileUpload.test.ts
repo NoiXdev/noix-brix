@@ -3,6 +3,7 @@ import { provideUiLabels } from '../../labels';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
+import { FormField } from '../form-field';
 import FileUpload from './FileUpload.vue';
 
 const MB = 1024 * 1024;
@@ -461,6 +462,99 @@ describe('FileUpload', () => {
     });
 
     // Stage 3d: the stored file above the dropzone, and uploading at full strength.
+    describe("required and the field's label", () => {
+        const zone = (w: VueWrapper): HTMLElement =>
+            w.get('[role="button"]').element as HTMLElement;
+        const byId = (id: string): HTMLElement | null => document.getElementById(id);
+        const ids = (value: string | null): string[] => (value ?? '').split(' ').filter(Boolean);
+
+        afterEach(() => {
+            document.body.innerHTML = '';
+        });
+
+        it('says Required in the description and puts no aria-required on the dropzone', () => {
+            const byProp = mount(FileUpload, {
+                props: { required: true },
+                attachTo: document.body,
+            });
+            const own = zone(byProp);
+            expect(own.hasAttribute('aria-required')).toBe(false);
+            const [wordId] = ids(own.getAttribute('aria-describedby'));
+            const word = byId(wordId!)!;
+            expect(word.textContent).toBe('Required');
+            expect(word.classList.contains('sr-only')).toBe(true);
+            expect(own.contains(word)).toBe(false);
+            expect(word.parentElement).toBe(own.parentElement);
+
+            const byAttr = mount(FileUpload, {
+                attrs: { 'aria-required': 'true', 'aria-describedby': 'sheet-hint' },
+                attachTo: document.body,
+            });
+            const host = zone(byAttr);
+            expect(host.hasAttribute('aria-required')).toBe(false);
+            const joined = ids(host.getAttribute('aria-describedby'));
+            expect(joined).toHaveLength(2);
+            expect(joined[0]).toBe('sheet-hint');
+            expect(byId(joined[1]!)!.textContent).toBe('Required');
+
+            const declined = mount(FileUpload, {
+                props: { required: true },
+                attrs: { 'aria-required': 'false' },
+                attachTo: document.body,
+            });
+            expect(zone(declined).hasAttribute('aria-required')).toBe(false);
+            expect(zone(declined).hasAttribute('aria-describedby')).toBe(false);
+            expect(declined.text()).not.toContain('Required');
+        });
+
+        it('joins a host label in front of its own name', () => {
+            const w = mount(FileUpload, {
+                attrs: { 'aria-labelledby': 'sheet-label' },
+                attachTo: document.body,
+            });
+            const own = zone(w);
+            const joined = ids(own.getAttribute('aria-labelledby'));
+            expect(joined).toHaveLength(2);
+            expect(joined[0]).toBe('sheet-label');
+            const words = byId(joined[1]!)!;
+            expect(own.contains(words)).toBe(true);
+            expect(words.textContent).toContain('Choose a file or drag it here');
+            expect(own.hasAttribute('aria-label')).toBe(false);
+        });
+
+        it("takes a FormField's wiring", () => {
+            const Host = defineComponent({
+                setup: () => () =>
+                    h(
+                        FormField,
+                        {
+                            id: 'sheet',
+                            label: 'Service sheet',
+                            required: true,
+                            hint: 'PDF only',
+                            error: 'Add the service sheet.',
+                        },
+                        {
+                            default: ({ attrs }: { attrs: Record<string, unknown> }) =>
+                                h(FileUpload, attrs),
+                        },
+                    ),
+            });
+            const w = mount(Host, { attachTo: document.body });
+            const own = zone(w);
+            expect(own.id).toBe('sheet');
+            const named = ids(own.getAttribute('aria-labelledby'));
+            expect(named[0]).toBe('sheet-label');
+            expect(byId(named[0]!)!.textContent).toContain('Service sheet');
+            expect(own.contains(byId(named[1]!))).toBe(true);
+            const described = ids(own.getAttribute('aria-describedby'));
+            expect(described.slice(0, 2)).toEqual(['sheet-hint', 'sheet-error']);
+            expect(byId(described[2]!)!.textContent).toBe('Required');
+            expect(own.getAttribute('aria-invalid')).toBe('true');
+            expect(own.hasAttribute('aria-required')).toBe(false);
+        });
+    });
+
     describe('the stored file', () => {
         const stored = {
             name: 'rear-hub-crack.jpg',

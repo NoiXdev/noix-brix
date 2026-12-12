@@ -263,17 +263,17 @@ const openStates: OpenState[] = [
         <template #form>
             <DemoBlock
                 title="A dropzone among its neighbours"
-                note="The field hands the dropzone its id and its description, which land on the
-                      dropzone itself. A label can only point at a labelable element and the
-                      dropzone is a div with a button role, so the label does not name it: its
-                      accessible name is its own text, and the description is read through it."
+                note="The field hands the dropzone its whole wiring: the id, the description, the
+                      invalid state and, on a required field, a hidden required word land on the
+                      dropzone itself. The label is joined in front of the dropzone's own words, so
+                      its name reads as the field's label followed by them, and the description is
+                      read through it."
             >
                 <form class="grid max-w-xl gap-3" @submit.prevent="saved = 'Saved'">
                     <FormField label="Service sheet">
-                        <template #default="{ id, describedBy }">
+                        <template #default="{ attrs }">
                             <FileUpload
-                                :id="id"
-                                :aria-describedby="describedBy"
+                                v-bind="attrs"
                                 accept="application/pdf"
                                 hint="PDF only"
                                 @select="received = describe($event)"

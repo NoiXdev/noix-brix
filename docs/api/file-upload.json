@@ -136,6 +136,15 @@
             "description": "Draws a remove button in each stored file's row; `false` leaves it out.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Says \"required\" in the dropzone's description; an explicit `aria-required` attribute wins over it. The attribute itself is never drawn on the dropzone.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -311,6 +320,15 @@
             "required": false,
             "default": "true",
             "description": "Draws a remove button in each stored file's row; `false` leaves it out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Says \"required\" in the dropzone's description; an explicit `aria-required` attribute wins over it. The attribute itself is never drawn on the dropzone.",
             "kind": "prop",
             "source": "brix"
           },

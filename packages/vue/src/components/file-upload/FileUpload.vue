@@ -12,7 +12,7 @@ import {
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import type { HTMLAttributes } from 'vue';
-import { computed, nextTick, ref, useAttrs, watch, watchEffect } from 'vue';
+import { computed, nextTick, ref, useAttrs, useId, watch, watchEffect } from 'vue';
 import { cn } from '../../lib/cn';
 import { createConfirmGuard, type ConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
@@ -100,6 +100,16 @@ import type { StoredFile } from './readout';
  * that fails to load, the type stands in its place at once. The name is shown without the
  * characters that reorder text, isolated, and whole in its `title`.
  *
+ * REQUIRED AND THE FIELD'S LABEL. `required`, or an `aria-required` attribute, which wins over the
+ * prop either way, makes the field required. The dropzone is a `role="button"`, which takes no
+ * `aria-required`, so that attribute is never drawn on it: a visually hidden sibling after the
+ * dropzone holds the contract's `uploadRequired`, and its id is joined into the dropzone's
+ * `aria-describedby` after the host's ids. The asterisk stays the `FormField`'s. The dropzone is
+ * named by its own words; a host's `aria-labelledby` is joined in front of them, so the name reads
+ * as the field's label followed by those words (the element that holds them takes an id for it).
+ * Bind a `FormField`'s whole `attrs` (`v-bind="attrs"`): the id, the label, the description,
+ * `aria-invalid`, the required word and `disabled` all arrive.
+ *
  * ICONS. Both glyphs sit behind named slots (ADR 0013): `icon` is the plus in the dropzone and
  * `warning-icon` the triangle before each refusal message.
  *
@@ -152,6 +162,11 @@ const props = withDefaults(
         replaceLabel?: string;
         /** Draws a remove button in each stored file's row; `false` leaves it out. */
         removable?: boolean;
+        /**
+         * Says "required" in the dropzone's description; an explicit `aria-required` attribute wins
+         * over it. The attribute itself is never drawn on the dropzone.
+         */
+        required?: boolean;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -160,6 +175,7 @@ const props = withDefaults(
         files: undefined,
         replaceLabel: undefined,
         removable: true,
+        required: false,
     },
 );
 
@@ -404,6 +420,32 @@ const hostAriaInvalid = (): boolean | 'true' | 'false' | undefined =>
 const hostInvalid = (): boolean => hostAriaInvalid() === true || hostAriaInvalid() === 'true';
 const isInvalid = (): boolean => tooLarge.value.length > 0 || hostInvalid();
 
+/**
+ * Required is the host's `aria-required` when it gives one, else the prop. The dropzone is a
+ * `role="button"`, which takes no `aria-required`, so the word goes into its description instead.
+ */
+const isRequired = (): boolean => {
+    const host = attrs['aria-required'] as boolean | 'true' | 'false' | undefined;
+    if (host !== undefined && host !== null) return host === true || host === 'true';
+    return props.required;
+};
+const uid = useId();
+const requiredId = `${uid}-required`;
+const wordsId = `${uid}-words`;
+/** The required word, as a list so that a field that is not required leaves no node behind. */
+const requiredWords = (): string[] => (isRequired() ? [labels.value.uploadRequired] : []);
+const hostLabelledBy = (): string | undefined =>
+    (attrs['aria-labelledby'] as string | undefined) || undefined;
+/** The host's label first, then the dropzone's own words, so the label does not replace them. */
+const labelledBy = (): string | undefined => {
+    const host = hostLabelledBy();
+    return host ? `${host} ${wordsId}` : undefined;
+};
+const describedBy = (): string | undefined =>
+    [attrs['aria-describedby'] as string | undefined, isRequired() ? requiredId : undefined]
+        .filter(Boolean)
+        .join(' ') || undefined;
+
 const isInactive = (): boolean =>
     props.disabled === true || props.loading === true || props.uploading === true;
 /** Disabled and loading fade; uploading alone is drawn at full strength. */
@@ -522,6 +564,9 @@ function onChange(event: Event): void {
         <div
             ref="dropzoneRef"
             v-bind="$attrs"
+            :aria-required="undefined"
+            :aria-labelledby="labelledBy()"
+            :aria-describedby="describedBy()"
             role="button"
             tabindex="0"
             :aria-disabled="isInactive()"
@@ -578,11 +623,19 @@ function onChange(event: Event): void {
                     ><UploadIcon v-if="replacing" class="size-5" /><PlusIcon v-else class="size-5"
                 /></slot>
             </span>
-            <div class="min-w-0">
+            <div :id="hostLabelledBy() ? wordsId : undefined" class="min-w-0">
                 <div class="text-foreground text-sm font-semibold">{{ shownLabel }}</div>
                 <div :class="hintClass">{{ shownHint }}</div>
             </div>
         </div>
+        <span
+            v-for="word in requiredWords()"
+            :id="requiredId"
+            :key="word"
+            data-slot="file-upload-required"
+            class="sr-only"
+            >{{ word }}</span
+        >
         <p role="status" data-slot="file-upload-status" class="sr-only">
             {{ statusText }}
         </p>

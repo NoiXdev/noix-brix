@@ -126,6 +126,10 @@ describe('the file upload page', () => {
             container.ownerDocument.getElementById(zone.getAttribute('aria-describedby')!)!
                 .textContent,
         ).toContain('Attached to the job when you save.');
+        const [label] = zone.getAttribute('aria-labelledby')!.split(' ');
+        expect(container.ownerDocument.getElementById(label!)!.textContent).toContain(
+            'Service sheet',
+        );
     });
 
     it('tracks the form buttons', () => {
