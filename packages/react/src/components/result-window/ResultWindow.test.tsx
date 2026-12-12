@@ -23,6 +23,12 @@ const sections: ResultSection[] = [
     { key: 'pages', heading: 'Pages', rows: [{ id: 'p1', label: 'Settings', opens: '/settings' }] },
 ];
 
+/** The rows a `select` carries as its second argument. */
+const frame = sections[0]!.rows[0]!;
+const wheel = sections[0]!.rows[1]!;
+const settings = sections[1]!.rows[0]!;
+const fresh = { id: 'n1', label: 'Fresh answer', opens: '/fresh' };
+
 /** The engine mounts on a layout effect and moves the focus on an effect and a timer. */
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 
@@ -391,7 +397,7 @@ describe('ResultWindow', () => {
             await press('ArrowDown');
             await press('Enter');
 
-            expect(win.onSelect.mock.calls).toEqual([['/orders/2042']]);
+            expect(win.onSelect.mock.calls).toEqual([['/orders/2042', wheel]]);
         });
 
         it('emits the opens of a row that is clicked', async () => {
@@ -399,7 +405,24 @@ describe('ResultWindow', () => {
             fireEvent.click(rowAt(2));
             await settle();
 
-            expect(win.onSelect.mock.calls).toEqual([['/settings']]);
+            expect(win.onSelect.mock.calls).toEqual([['/settings', settings]]);
+        });
+
+        it('passes the chosen row as the second argument of select', async () => {
+            // Two rows open the same thing: the row tells them apart, and it is the caller's object.
+            const twin = { id: 'r3', label: 'Frame (copy)', opens: '/orders/2041' };
+            const win = await mountWindow({
+                sections: [{ key: 'records', heading: 'Records', rows: [frame, twin] }],
+            });
+            await press('ArrowDown');
+            await press('Enter');
+            const [opens, row] = win.onSelect.mock.calls[0]!;
+            expect(opens).toBe('/orders/2041');
+            expect(row).toBe(twin);
+
+            fireEvent.click(rowAt(0));
+            await settle();
+            expect(win.onSelect.mock.calls[1]![1]).toBe(frame);
         });
 
         it('selects the row the pointer moves over', async () => {
@@ -435,12 +458,15 @@ describe('ResultWindow', () => {
         it('asks to close with the selection, on Enter and on a click alike', async () => {
             const win = await mountWindow();
             await press('Enter');
-            expect(win.onSelect.mock.calls).toEqual([['/orders/2041']]);
+            expect(win.onSelect.mock.calls).toEqual([['/orders/2041', frame]]);
             expect(win.onOpenChange.mock.calls).toEqual([[false]]);
 
             fireEvent.click(rowAt(2));
             await settle();
-            expect(win.onSelect.mock.calls).toEqual([['/orders/2041'], ['/settings']]);
+            expect(win.onSelect.mock.calls).toEqual([
+                ['/orders/2041', frame],
+                ['/settings', settings],
+            ]);
             expect(win.onOpenChange.mock.calls).toEqual([[false], [false]]);
         });
 
@@ -450,7 +476,7 @@ describe('ResultWindow', () => {
             expect(win.onOpenChange).not.toHaveBeenCalled();
 
             await win.setProps({ pending: false });
-            expect(win.onSelect.mock.calls).toEqual([['/orders/2041']]);
+            expect(win.onSelect.mock.calls).toEqual([['/orders/2041', frame]]);
             expect(win.onOpenChange.mock.calls).toEqual([[false]]);
         });
 
@@ -501,12 +527,12 @@ describe('ResultWindow', () => {
                     {
                         key: 'new',
                         heading: 'New',
-                        rows: [{ id: 'n1', label: 'Fresh answer', opens: '/fresh' }],
+                        rows: [fresh],
                     },
                 ],
             });
 
-            expect(win.onSelect.mock.calls).toEqual([['/fresh']]);
+            expect(win.onSelect.mock.calls).toEqual([['/fresh', fresh]]);
         });
 
         it('does not emit on its own when pending clears without an Enter', async () => {
@@ -902,7 +928,7 @@ describe('ResultWindow', () => {
             await settle();
             await press('Enter');
 
-            expect(onSelect.mock.calls).toEqual([['/orders/2041']]);
+            expect(onSelect.mock.calls).toEqual([['/orders/2041', frame]]);
             expect(q('[role="dialog"]')).toBeNull();
         });
     });
@@ -1119,7 +1145,7 @@ describe('ResultWindow', () => {
             expect(rows()).toHaveLength(3);
             // `pending: undefined` is the default false, so Enter is not held: it chooses at once.
             await press('Enter');
-            expect(win.onSelect.mock.calls).toEqual([['/orders/2041']]);
+            expect(win.onSelect.mock.calls).toEqual([['/orders/2041', frame]]);
         });
     });
 });

@@ -17,7 +17,7 @@
         "name": "ResultWindow",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "The window a product opens to search and jump: a field, grouped rows with the match highlighted, an empty state, a failure state and a keyboard contract, on the published `DialogSurface`. Sections arrive as a prop; a selection leaves as `select`, carrying what the row opens, and the query to run leaves as `search`. Nothing here ranks, filters, requests or knows what a record is.",
+        "description": "The window a product opens to search and jump: a field, grouped rows with the match highlighted, an empty state, a failure state and a keyboard contract, on the published `DialogSurface`. Sections arrive as a prop; a selection leaves as `select`, carrying what the row opens and the row itself, and the query to run leaves as `search`. Nothing here ranks, filters, requests or knows what a record is.",
         "domTarget": null,
         "props": [
           {
@@ -100,8 +100,8 @@
           },
           {
             "name": "select",
-            "payload": "opens: string",
-            "description": "A row was chosen, by Enter or by a press: emitted with what it opens.",
+            "payload": "opens: string, row: ResultRow",
+            "description": "A row was chosen, by Enter or by a press: emitted with what it opens, and the row itself.",
             "source": "brix"
           },
           {
@@ -170,7 +170,7 @@
         "name": "ResultWindow",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "The window a product opens to search and jump: a field, grouped rows with the match highlighted, an empty state, a failure state and a keyboard contract, on the published `DialogSurface`. Sections arrive as a prop; a selection leaves through `onSelect`, carrying what the row opens, and the query to run leaves through `onSearch`. Nothing here ranks, filters, requests or knows what a record is.",
+        "description": "The window a product opens to search and jump: a field, grouped rows with the match highlighted, an empty state, a failure state and a keyboard contract, on the published `DialogSurface`. Sections arrive as a prop; a selection leaves through `onSelect`, carrying what the row opens and the row itself, and the query to run leaves through `onSearch`. Nothing here ranks, filters, requests or knows what a record is.",
         "domTarget": null,
         "props": [
           {
@@ -364,10 +364,10 @@
           },
           {
             "name": "onSelect",
-            "type": "(opens: string) => void",
+            "type": "(opens: string, row: ResultRow) => void",
             "required": false,
             "default": null,
-            "description": "A row was chosen, by Enter or by a press: called with what it opens.",
+            "description": "A row was chosen, by Enter or by a press: called with what it opens, and the row itself.",
             "kind": "callback",
             "source": "brix"
           },

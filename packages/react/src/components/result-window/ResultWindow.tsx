@@ -109,8 +109,8 @@ export type ResultWindowProps = Omit<
      * The last answer failed: the window shows its failure state, and a held Enter opens nothing.
      */
     failed?: boolean;
-    /** A row was chosen, by Enter or by a press: called with what it opens. */
-    onSelect?: (opens: string) => void;
+    /** A row was chosen, by Enter or by a press: called with what it opens, and the row itself. */
+    onSelect?: (opens: string, row: ResultRow) => void;
     /** Replaces the drawn magnifier glyph in front of the field. */
     magnifier?: ReactNode;
     /**
@@ -126,7 +126,7 @@ export type ResultWindowProps = Omit<
  * The window a product opens to search and jump: a field, grouped rows with the match
  * highlighted, an empty state, a failure state and a keyboard contract, on the published
  * `DialogSurface`. Sections arrive as a prop; a selection leaves through `onSelect`, carrying what
- * the row opens, and the query to run leaves through `onSearch`. Nothing here ranks, filters,
+ * the row opens and the row itself, and the query to run leaves through `onSearch`. Nothing here ranks, filters,
  * requests or knows what a record is.
  *
  * Restated from the Vue family (`packages/vue/src/components/result-window/ResultWindow.vue`),
@@ -358,7 +358,7 @@ export function ResultWindow({
 
     function choose(row: ResultRow | null): void {
         if (row !== null) {
-            onSelect?.(row.opens);
+            onSelect?.(row.opens, row);
             setOpen(false);
         }
     }

@@ -24,7 +24,7 @@ import { splitMatches, type ResultRow, type ResultSection } from './results';
  * The window a product opens to search and jump: a field, grouped rows with the match
  * highlighted, an empty state, a failure state and a keyboard contract, on the published
  * `DialogSurface`. Sections arrive as a prop; a selection leaves as `select`, carrying what the
- * row opens, and the query to run leaves as `search`. Nothing here ranks, filters, requests or
+ * row opens and the row itself, and the query to run leaves as `search`. Nothing here ranks, filters, requests or
  * knows what a record is.
  *
  * - **It is a result window and not a search**, by name, because of two numbers: the product
@@ -179,8 +179,8 @@ const emit = defineEmits<{
      * one waits, and `''` at once when the typed query becomes empty.
      */
     (e: 'search', query: string): void;
-    /** A row was chosen, by Enter or by a press: emitted with what it opens. */
-    (e: 'select', opens: string): void;
+    /** A row was chosen, by Enter or by a press: emitted with what it opens, and the row itself. */
+    (e: 'select', opens: string, row: ResultRow): void;
     /** "Try again" was pressed in the failure state. The button is drawn only with a listener. */
     (e: 'retry'): void;
 }>();
@@ -327,7 +327,7 @@ const enterHeld = ref(false);
 
 function choose(): void {
     if (current.value !== null) {
-        emit('select', current.value.opens);
+        emit('select', current.value.opens, current.value);
         emit('update:open', false);
     }
 }

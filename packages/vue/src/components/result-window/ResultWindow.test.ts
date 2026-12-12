@@ -20,6 +20,12 @@ const sections: ResultSection[] = [
     { key: 'pages', heading: 'Pages', rows: [{ id: 'p1', label: 'Settings', opens: '/settings' }] },
 ];
 
+/** The rows a `select` carries as its second argument. */
+const frame = sections[0]!.rows[0]!;
+const wheel = sections[0]!.rows[1]!;
+const settings = sections[1]!.rows[0]!;
+const fresh = { id: 'n1', label: 'Fresh answer', opens: '/fresh' };
+
 const mounted: VueWrapper[] = [];
 
 afterEach(() => {
@@ -327,7 +333,7 @@ describe('ResultWindow', () => {
             await press('ArrowDown');
             await press('Enter');
 
-            expect(wrapper.emitted('select')).toEqual([['/orders/2042']]);
+            expect(wrapper.emitted('select')).toEqual([['/orders/2042', wheel]]);
         });
 
         it('emits the opens of a row that is clicked', async () => {
@@ -335,19 +341,39 @@ describe('ResultWindow', () => {
             rowAt(2).click();
             await flushPromises();
 
-            expect(wrapper.emitted('select')).toEqual([['/settings']]);
+            expect(wrapper.emitted('select')).toEqual([['/settings', settings]]);
+        });
+
+        it('passes the chosen row as the second argument of select', async () => {
+            // Two rows open the same thing: the row tells them apart, and it is the caller's object.
+            const twin = { id: 'r3', label: 'Frame (copy)', opens: '/orders/2041' };
+            const wrapper = await mountWindow({
+                sections: [{ key: 'records', heading: 'Records', rows: [frame, twin] }],
+            });
+            await press('ArrowDown');
+            await press('Enter');
+            const [opens, row] = wrapper.emitted('select')![0]!;
+            expect(opens).toBe('/orders/2041');
+            expect(row).toBe(twin);
+
+            rowAt(0).click();
+            await flushPromises();
+            expect(wrapper.emitted('select')![1]![1]).toBe(frame);
         });
 
         // Reddened by dropping `emit('update:open', false)` from `choose()`.
         it('asks to close with the selection, on Enter and on a click alike', async () => {
             const wrapper = await mountWindow();
             await press('Enter');
-            expect(wrapper.emitted('select')).toEqual([['/orders/2041']]);
+            expect(wrapper.emitted('select')).toEqual([['/orders/2041', frame]]);
             expect(wrapper.emitted('update:open')).toEqual([[false]]);
 
             rowAt(2).click();
             await flushPromises();
-            expect(wrapper.emitted('select')).toEqual([['/orders/2041'], ['/settings']]);
+            expect(wrapper.emitted('select')).toEqual([
+                ['/orders/2041', frame],
+                ['/settings', settings],
+            ]);
             expect(wrapper.emitted('update:open')).toEqual([[false], [false]]);
         });
 
@@ -358,7 +384,7 @@ describe('ResultWindow', () => {
 
             await wrapper.setProps({ pending: false });
             await flushPromises();
-            expect(wrapper.emitted('select')).toEqual([['/orders/2041']]);
+            expect(wrapper.emitted('select')).toEqual([['/orders/2041', frame]]);
             expect(wrapper.emitted('update:open')).toEqual([[false]]);
         });
 
@@ -391,13 +417,13 @@ describe('ResultWindow', () => {
                     {
                         key: 'new',
                         heading: 'New',
-                        rows: [{ id: 'n1', label: 'Fresh answer', opens: '/fresh' }],
+                        rows: [fresh],
                     },
                 ],
             });
             await flushPromises();
 
-            expect(wrapper.emitted('select')).toEqual([['/fresh']]);
+            expect(wrapper.emitted('select')).toEqual([['/fresh', fresh]]);
         });
 
         it('does not emit on its own when pending clears without an Enter', async () => {
