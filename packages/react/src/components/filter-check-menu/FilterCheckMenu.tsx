@@ -1,4 +1,9 @@
-import { formatLabel, movePanelFocus, panelFocusables } from '@noix-dev/brix-core';
+import {
+    createNumberFormat,
+    formatLabel,
+    movePanelFocus,
+    panelFocusables,
+} from '@noix-dev/brix-core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
@@ -61,7 +66,8 @@ export type FilterCheckMenuProps = Omit<
      * (`UiLanguageProvider`), else `Intl.NumberFormat` takes the runtime's own locale —
      * deliberately, and not `'en-US'` or `'de-DE'`: a consumer who
      * supplies a catalogue in their language should not get American digit grouping
-     * beside it. A caller who wants a fixed grouping names it here.
+     * beside it. A tag `Intl` refuses (`en_US`) falls back to the runtime's own too. A
+     * caller who wants a fixed grouping names it here.
      */
     locale?: string;
     /**
@@ -254,7 +260,7 @@ export function FilterCheckMenu({
     // Every count this menu draws goes through one formatter.
     const provided = useUiLanguage();
     const language = locale ?? provided;
-    const numberFormatter = useMemo(() => new Intl.NumberFormat(language), [language]);
+    const numberFormatter = useMemo(() => createNumberFormat(language), [language]);
     function formatCount(count: number | undefined): string {
         return numberFormatter.format(count ?? 0);
     }

@@ -1,6 +1,7 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
+import { UiLanguageProvider } from '../../language';
 import { TextLimitCounter, type TextLimitCounterProps } from './TextLimitCounter';
 
 afterEach(cleanup);
@@ -115,6 +116,22 @@ describe('TextLimitCounter', () => {
         } finally {
             spy.mockRestore();
         }
+    });
+
+    it('groups in the runtime’s own locale when the tag is malformed', () => {
+        const runtime = new Intl.NumberFormat();
+        const expected = `${runtime.format(12_345)} / ${runtime.format(12_000)}`;
+        for (const locale of ['en_US', '']) {
+            const { container, unmount } = counter({ count: 12_345, limit: 12_000, locale });
+            expect(root(container).textContent).toContain(expected);
+            unmount();
+        }
+        const { container } = render(
+            <UiLanguageProvider language="en_US">
+                <TextLimitCounter count={12_345} limit={12_000} />
+            </UiLanguageProvider>,
+        );
+        expect(root(container).textContent).toContain(expected);
     });
 
     it('keeps the count on one line', () => {

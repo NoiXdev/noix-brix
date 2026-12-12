@@ -1,5 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { UiLanguageProvider } from '../../language';
 import { SegmentedBar } from './SegmentedBar';
 import type { SegmentedBarProps } from './SegmentedBar';
 import type { BarSegment } from './barSegment';
@@ -187,6 +188,21 @@ describe('SegmentedBar', () => {
             segments: [{ id: 'a', label: 'Reparatur', value: 1500 }],
         });
         expect(one(german, 'segmented-bar-value')!.textContent).toBe('1.500100\u00a0%');
+    });
+
+    it('formats in the runtime’s own locale when the tag is malformed', () => {
+        const runtime = new Intl.NumberFormat().format(1500);
+        const segments = [{ id: 'a', label: 'Repair', value: 1500 }];
+        for (const locale of ['en_US', '']) {
+            const value = one(draw({ locale, segments }), 'segmented-bar-value')!;
+            expect(value.textContent!.startsWith(runtime)).toBe(true);
+        }
+        const provided = render(
+            <UiLanguageProvider language="en_US">
+                <SegmentedBar segments={segments} />
+            </UiLanguageProvider>,
+        ).container;
+        expect(one(provided, 'segmented-bar-value')!.textContent!.startsWith(runtime)).toBe(true);
     });
 
     it('is taller at md', () => {

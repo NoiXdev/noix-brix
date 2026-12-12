@@ -1,5 +1,6 @@
 import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
+import { provideUiLanguage } from '../../language';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -640,6 +641,32 @@ describe('FilterCheckMenu', () => {
             await openMenu();
             expect(text(byId('filter-check-row-intake'))).toContain('1.234');
             expect(text(byId('filter-check-row-intake'))).not.toContain('1234');
+        });
+
+        it('groups a count in the runtime’s own locale when the tag is malformed', async () => {
+            const runtime = new Intl.NumberFormat().format(1234);
+            const intake = [{ key: 'intake', label: 'Taken in', values: ['intake'], count: 1234 }];
+            for (const locale of ['en_US', '']) {
+                const wrapper = mountMenu({ locale, collapseAfter: undefined, options: intake });
+                await openMenu();
+                expect(text(byId('filter-check-row-intake'))).toContain(runtime);
+                wrapper.unmount();
+                mounted.splice(mounted.indexOf(wrapper), 1);
+            }
+            const Host = defineComponent({
+                setup() {
+                    provideUiLanguage('en_US');
+                    return () =>
+                        h(FilterCheckMenu, {
+                            label: 'Job status',
+                            options: intake,
+                            modelValue: [],
+                        });
+                },
+            });
+            mounted.push(mount(Host, { attachTo: document.body }) as unknown as VueWrapper);
+            await openMenu();
+            expect(text(byId('filter-check-row-intake'))).toContain(runtime);
         });
 
         // The other three sites, with the fixtures as they are. A thousand-entry fixture would

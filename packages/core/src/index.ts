@@ -28,6 +28,7 @@ export * from './money';
 export * from './optionList';
 export * from './pageButtons';
 export * from './navCount';
+export * from './numberFormat';
 export * from './pageSize';
 export * from './panelFocus';
 export * from './pointerDrag';

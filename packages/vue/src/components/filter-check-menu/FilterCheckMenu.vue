@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { formatLabel, movePanelFocus, panelFocusables } from '@noix-dev/brix-core';
+import {
+    createNumberFormat,
+    formatLabel,
+    movePanelFocus,
+    panelFocusables,
+} from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { useUiLanguage } from '../../language';
 import { computed, nextTick, ref, useAttrs, watch } from 'vue';
@@ -113,8 +118,9 @@ const props = withDefaults(
          * The locale the counts are grouped in. Left out, the provided language
          * (`createUiLanguage`), else `Intl.NumberFormat` takes the runtime's own locale —
          * deliberately, and not `'en-US'` or `'de-DE'`: a consumer who supplies a catalogue in
-         * their language should not get American digit grouping beside it. A caller who wants a
-         * fixed grouping names it here.
+         * their language should not get American digit grouping beside it. A tag `Intl` refuses
+         * (`en_US`) falls back to the runtime's own too. A caller who wants a fixed grouping
+         * names it here.
          */
         locale?: string;
     }>(),
@@ -163,7 +169,7 @@ function triggerAttrs(): Record<string, unknown> {
 // Every count this menu draws goes through one formatter: a four-digit facet count read 1234
 // beside a chart in the same slice reading 1.234.
 const language = useUiLanguage();
-const numberFormatter = computed(() => new Intl.NumberFormat(props.locale ?? language.value));
+const numberFormatter = computed(() => createNumberFormat(props.locale ?? language.value));
 function formatCount(value: number | undefined): string {
     return numberFormatter.value.format(value ?? 0);
 }

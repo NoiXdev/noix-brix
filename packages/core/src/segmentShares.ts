@@ -1,3 +1,5 @@
+import { createNumberFormat } from './numberFormat';
+
 /**
  * The shares of a segmented bar's parts, in tenths of a percent.
  *
@@ -41,14 +43,15 @@ const shareFormats = new Map<string, Intl.NumberFormat>();
 
 /**
  * A share in tenths of a percent as text, through `Intl.NumberFormat`'s percent in `locale` (the
- * runtime's own when it is not given): at most one decimal, a trailing zero dropped, so `410` is
- * "41%", `94` is "9.4%" and `6` is "0.6%" in English, and `520` is "52 %" in German.
+ * runtime's own when it is not given, is empty or is a tag `Intl` refuses): at most one decimal,
+ * a trailing zero dropped, so `410` is "41%", `94` is "9.4%" and `6` is "0.6%" in English, and
+ * `520` is "52 %" in German.
  */
 export function formatShare(tenths: number, locale?: string): string {
     const key = locale ?? '';
     let format = shareFormats.get(key);
     if (format === undefined) {
-        format = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
+        format = createNumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
         shareFormats.set(key, format);
     }
     return format.format(tenths / 1000);

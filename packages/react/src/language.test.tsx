@@ -375,10 +375,12 @@ describe.each(FAMILIES)('$name and the language', (family) => {
         return read(container);
     }
 
+    // German, not English: a runtime-locale family under an English runtime writes English with
+    // no provider at all, so an English expectation here could not fail.
     it('formats in the provided language', async () => {
         expect(
-            await shown(<UiLanguageProvider language={EN}>{draw()}</UiLanguageProvider>),
-        ).toMatch(en);
+            await shown(<UiLanguageProvider language="de">{draw()}</UiLanguageProvider>),
+        ).toMatch(de);
     });
 
     // The sparkline and the timer chip take no `locale`: the provider is their only setting.
@@ -400,11 +402,11 @@ describe.each(FAMILIES)('$name and the language', (family) => {
     it('a nested provider wins', async () => {
         expect(
             await shown(
-                <UiLanguageProvider language="de">
-                    <UiLanguageProvider language={EN}>{draw()}</UiLanguageProvider>
+                <UiLanguageProvider language="fr">
+                    <UiLanguageProvider language="de">{draw()}</UiLanguageProvider>
                 </UiLanguageProvider>,
             ),
-        ).toMatch(en);
+        ).toMatch(de);
     });
 
     it('without a provider renders what it rendered before', async () => {

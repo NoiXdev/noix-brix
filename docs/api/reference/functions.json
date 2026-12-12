@@ -2775,6 +2775,22 @@
         "types": ["NavCountNode"]
       },
       {
+        "id": "number-format",
+        "title": "Number format",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "createNumberFormat",
+            "kind": "function",
+            "signature": "(locale?: string, options?: Intl.NumberFormatOptions) => Intl.NumberFormat",
+            "value": null,
+            "description": "A number format in `locale` with `options`, or in the runtime's own locale when `locale` is left out, empty or a tag `Intl` refuses (`en_US`, with an underscore). A family that groups numbers in a provided language builds its format through this, so a malformed tag from a provider or a prop writes the runtime's numbers rather than throwing while the family renders. Any other error, an option `Intl` refuses among them, is thrown as it was."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "page-size",
         "title": "Page size",
         "family": null,
@@ -3426,7 +3442,7 @@
             "kind": "function",
             "signature": "(tenths: number, locale?: string) => string",
             "value": null,
-            "description": "A share in tenths of a percent as text, through `Intl.NumberFormat`'s percent in `locale` (the runtime's own when it is not given): at most one decimal, a trailing zero dropped, so `410` is \"41%\", `94` is \"9.4%\" and `6` is \"0.6%\" in English, and `520` is \"52 %\" in German."
+            "description": "A share in tenths of a percent as text, through `Intl.NumberFormat`'s percent in `locale` (the runtime's own when it is not given, is empty or is a tag `Intl` refuses): at most one decimal, a trailing zero dropped, so `410` is \"41%\", `94` is \"9.4%\" and `6` is \"0.6%\" in English, and `520` is \"52 %\" in German."
           },
           {
             "name": "segmentShares",

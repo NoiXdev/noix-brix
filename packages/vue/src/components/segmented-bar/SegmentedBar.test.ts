@@ -1,4 +1,6 @@
 import { mount } from '@vue/test-utils';
+import { defineComponent, h } from 'vue';
+import { provideUiLanguage } from '../../language';
 import { describe, expect, it } from 'vitest';
 import SegmentedBar from './SegmentedBar.vue';
 import type { BarSegment } from './barSegment';
@@ -171,6 +173,23 @@ describe('SegmentedBar', () => {
             segments: [{ id: 'a', label: 'Reparatur', value: 1500 }],
         });
         expect(german.find('[data-slot="segmented-bar-value"]').text()).toBe('1.500100\u00a0%');
+    });
+
+    it('formats in the runtime’s own locale when the tag is malformed', () => {
+        const runtime = new Intl.NumberFormat().format(1500);
+        const segments = [{ id: 'a', label: 'Repair', value: 1500 }];
+        for (const locale of ['en_US', '']) {
+            const value = draw({ locale, segments }).get('[data-slot="segmented-bar-value"]');
+            expect(value.text().startsWith(runtime)).toBe(true);
+        }
+        const Host = defineComponent({
+            setup() {
+                provideUiLanguage('en_US');
+                return () => h(SegmentedBar, { segments });
+            },
+        });
+        const provided = mount(Host).get('[data-slot="segmented-bar-value"]');
+        expect(provided.text().startsWith(runtime)).toBe(true);
     });
 
     it('is taller at md', () => {

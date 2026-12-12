@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatLabel, formatShare, segmentShares } from '@noix-dev/brix-core';
+import { createNumberFormat, formatLabel, formatShare, segmentShares } from '@noix-dev/brix-core';
 import { computed } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { useUiLabels } from '../../labels';
@@ -66,7 +66,8 @@ const props = withDefaults(
         size?: 'sm' | 'md';
         /**
          * The locale numbers and shares are written in; the provided language
-         * (`createUiLanguage`) when not given, else the runtime's own.
+         * (`createUiLanguage`) when not given, else the runtime's own, which a tag `Intl`
+         * refuses (`en_US`) also falls back to.
          */
         locale?: string;
         /** Merged over the root's own classes, through `tailwind-merge`. */
@@ -94,7 +95,7 @@ const parts = computed(() => {
     const fills = props.palette === 'steps' ? SEGMENTED_BAR_STEPS : SEGMENTED_BAR_SERIES;
     const shares = segmentShares(props.segments.map((segment) => segment.value));
     const locale = props.locale ?? language.value;
-    const number = new Intl.NumberFormat(locale);
+    const number = createNumberFormat(locale);
     const counted = props.segments.map((segment) =>
         Number.isFinite(segment.value) && segment.value > 0 ? segment.value : 0,
     );

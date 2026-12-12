@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { provideUiLabels } from '../../labels';
+import { provideUiLanguage } from '../../language';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import TextLimitCounter from './TextLimitCounter.vue';
@@ -125,6 +126,24 @@ describe('TextLimitCounter', () => {
         } finally {
             spy.mockRestore();
         }
+    });
+
+    it('groups in the runtime’s own locale when the tag is malformed', () => {
+        const runtime = new Intl.NumberFormat();
+        const expected = `${runtime.format(12_345)} / ${runtime.format(12_000)}`;
+        for (const locale of ['en_US', '']) {
+            const wrapper = mount(TextLimitCounter, {
+                props: { count: 12_345, limit: 12_000, locale },
+            });
+            expect(wrapper.get('[data-testid="text-limit-counter"]').text()).toContain(expected);
+        }
+        const Host = defineComponent({
+            setup() {
+                provideUiLanguage('en_US');
+                return () => h(TextLimitCounter, { count: 12_345, limit: 12_000 });
+            },
+        });
+        expect(mount(Host).get('[data-testid="text-limit-counter"]').text()).toContain(expected);
     });
 
     it('keeps the count on one line', () => {

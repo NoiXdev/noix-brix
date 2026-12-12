@@ -49,4 +49,10 @@ describe('formatShare', () => {
         expect(formatShare(520, 'de')).toBe('52 %');
         expect(formatShare(94, 'de')).toBe('9,4 %');
     });
+
+    it('writes the runtime’s own percent for a tag Intl refuses, instead of throwing', () => {
+        const runtime = new Intl.NumberFormat(undefined, { style: 'percent' }).format(0.52);
+        expect(formatShare(520, 'en_US')).toBe(runtime);
+        expect(formatShare(520, '')).toBe(runtime);
+    });
 });

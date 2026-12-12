@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import { UiLabelsProvider } from '../../labels';
+import { UiLanguageProvider } from '../../language';
 import { installDomShims } from '../../test/dom';
 import * as barrel from '../../index';
 import { Dialog } from '../../index';
@@ -877,6 +878,24 @@ describe('FilterCheckMenu', () => {
             await openMenu();
             expect(text(byId('filter-check-row-intake'))).toContain('1.234');
             expect(text(byId('filter-check-row-intake'))).not.toContain('1234');
+        });
+
+        it('groups a count in the runtime’s own locale when the tag is malformed', async () => {
+            const runtime = new Intl.NumberFormat().format(1234);
+            const intake = [{ key: 'intake', label: 'Taken in', values: ['intake'], count: 1234 }];
+            for (const locale of ['en_US', '']) {
+                const view = mountMenu({ locale, collapseAfter: undefined, options: intake });
+                await openMenu();
+                expect(text(byId('filter-check-row-intake'))).toContain(runtime);
+                view.unmount();
+            }
+            render(
+                <UiLanguageProvider language="en_US">
+                    <FilterCheckMenu label="Job status" options={intake} value={[]} />
+                </UiLanguageProvider>,
+            );
+            await openMenu();
+            expect(text(byId('filter-check-row-intake'))).toContain(runtime);
         });
 
         // The other three sites, with the fixtures as they are. A locale whose digits are not

@@ -1,4 +1,4 @@
-import { formatLabel, formatShare, segmentShares } from '@noix-dev/brix-core';
+import { createNumberFormat, formatLabel, formatShare, segmentShares } from '@noix-dev/brix-core';
 import type { ComponentPropsWithRef } from 'react';
 import { useUiLabels } from '../../labels';
 import { useUiLanguage } from '../../language';
@@ -39,7 +39,8 @@ export type SegmentedBarProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     size?: 'sm' | 'md';
     /**
      * The locale numbers and shares are written in; the provided language
-     * (`UiLanguageProvider`) when not given, else the runtime's own.
+     * (`UiLanguageProvider`) when not given, else the runtime's own, which a tag `Intl`
+     * refuses (`en_US`) also falls back to.
      */
     locale?: string;
 };
@@ -88,7 +89,7 @@ export function SegmentedBar({
     const fills = palette === 'steps' ? SEGMENTED_BAR_STEPS : SEGMENTED_BAR_SERIES;
     const shares = segmentShares(segments.map((segment) => segment.value));
     const language = locale ?? provided;
-    const number = new Intl.NumberFormat(language);
+    const number = createNumberFormat(language);
     const counted = segments.map((segment) =>
         Number.isFinite(segment.value) && segment.value > 0 ? segment.value : 0,
     );
