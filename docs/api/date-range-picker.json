@@ -3,7 +3,7 @@
   "family": "date-range-picker",
   "title": "Date range",
   "group": "Date & time",
-  "summary": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months.",
+  "summary": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months, one at the touch size.",
   "playground": {
     "vue": "/date-range-picker",
     "react": "/date-range-picker"
@@ -17,7 +17,7 @@
         "name": "DateRangePicker",
         "importPath": "@noix-dev/brix-vue/date-range-picker",
         "peers": ["@internationalized/date"],
-        "description": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months. The models are two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own. `id`, `name`, `data-testid`, `aria-*` and `required` land on the inner text input.",
+        "description": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months, one at the touch size. The models are two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own. `id`, `name`, `data-testid`, `aria-*` and `required` land on the inner text input.",
         "domTarget": null,
         "props": [
           {
@@ -112,7 +112,7 @@
         "name": "DateRangePicker",
         "importPath": "@noix-dev/brix-react/date-range-picker",
         "peers": ["@internationalized/date", "react-aria", "react-stately"],
-        "description": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months. The values are two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own: `from`, `onFromChange` and `defaultFrom`, `to`, `onToChange` and `defaultTo`. `id`, `name`, `data-testid`, `aria-*`, `required` and `ref` land on the inner text input; `className` and `style` on the outer element.",
+        "description": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months, one at the touch size. The values are two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own: `from`, `onFromChange` and `defaultFrom`, `to`, `onToChange` and `defaultTo`. `id`, `name`, `data-testid`, `aria-*`, `required` and `ref` land on the inner text input; `className` and `style` on the outer element.",
         "domTarget": null,
         "props": [
           {

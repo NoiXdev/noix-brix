@@ -31,8 +31,9 @@ const READ_TYPED_ISO = true;
 
 /**
  * A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`,
- * `until …`) that can be typed into, and a calendar with presets and two months. The models are
- * two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own.
+ * `until …`) that can be typed into, and a calendar with presets and two months, one at the
+ * touch size. The models are two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may
+ * be empty on its own.
  * `id`, `name`, `data-testid`, `aria-*` and `required` land on the inner text input.
  *
  * Picking the end day or a preset commits and closes. Closing after only a start was picked

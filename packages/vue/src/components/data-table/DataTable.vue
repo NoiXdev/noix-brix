@@ -175,9 +175,9 @@ defineOptions({ inheritAttrs: false });
  * and opens nothing (`holdKeyContextmenu`). A `contextmenu` whose point lies outside the row's box
  * is taken as raised from the keyboard and opens under the kebab too (`rowMenuPoint`). One menu is
  * open at a time across the page, shared with `RowActions`; with a menu open, a right-click on
- * another row only closes it (`docs/design/README.md`, "Row actions"). Opened from the row of a
- * `rowActivatable` table, the menu gives focus back to the row on close, and a dialog an action
- * opens returns there; otherwise to the kebab.
+ * another row closes it and opens that row's menu at the pointer, in one gesture
+ * (`registerMenuTarget`). Opened from the row of a `rowActivatable` table, the menu gives focus
+ * back to the row on close, and a dialog an action opens returns there; otherwise to the kebab.
  *
  * TREE ROWS (`parentKey`). A row whose `parentKey` names another row's key is drawn under it,
  * in the first drawn column: one 24px step of `padding-inline-start` per level, and the caret

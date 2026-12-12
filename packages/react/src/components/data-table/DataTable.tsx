@@ -533,9 +533,10 @@ class RowTargets<T> {
  * A `contextmenu` whose point lies outside the row's box is taken as raised from the keyboard and
  * opens under the kebab too (`rowMenuPoint`); one from a node a cell portals out of the row opens
  * nothing and leaves the browser's menu. One menu is open at a time across the page, shared
- * with `RowActions`. Opened from the row of a `rowActivatable` table, the menu gives focus back to
- * the row, and a dialog an action opens returns there; otherwise to the kebab. `onNavigate` also
- * reaches the menus' link rows.
+ * with `RowActions`; with a menu open, a right-click on another row closes it and opens that
+ * row's menu at the pointer, in one gesture (`registerMenuTarget`). Opened from the row of a
+ * `rowActivatable` table, the menu gives focus back to the row, and a dialog an action opens
+ * returns there; otherwise to the kebab. `onNavigate` also reaches the menus' link rows.
  *
  * TREE ROWS (`parentKey`). A row whose `parentKey` names another row's key is drawn under it,
  * in the first drawn column: one 24px step of `padding-inline-start` per level, and the caret

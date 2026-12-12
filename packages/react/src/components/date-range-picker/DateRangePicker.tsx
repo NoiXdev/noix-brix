@@ -80,11 +80,11 @@ export type DateRangePickerProps = Omit<
 
 /**
  * A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`,
- * `until …`) that can be typed into, and a calendar with presets and two months. The values are
- * two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own: `from`,
- * `onFromChange` and `defaultFrom`, `to`, `onToChange` and `defaultTo`. `id`, `name`,
- * `data-testid`, `aria-*`, `required` and `ref` land on the inner text input; `className` and
- * `style` on the outer element.
+ * `until …`) that can be typed into, and a calendar with presets and two months, one at the
+ * touch size. The values are two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may
+ * be empty on its own: `from`, `onFromChange` and `defaultFrom`, `to`, `onToChange` and
+ * `defaultTo`. `id`, `name`, `data-testid`, `aria-*`, `required` and `ref` land on the inner text
+ * input; `className` and `style` on the outer element.
  *
  * Picking the end day or a preset commits and closes. Closing after only a start was picked
  * commits that start alone. Nothing is committed on the first click, so a filter does not

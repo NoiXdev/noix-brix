@@ -1410,15 +1410,20 @@ the scroller would sit outside its own clip. Three residuals came with it and ar
 `docs/design/README.md`. A family that puts a focusable control inside anything scrollable owes
 the same 4px.
 
-**Three families pay it, and `grep -rnE -- "[^-a-z]-my?-1( |\"|')" packages/vue/src` is the whole
-list** of them — three declarations and the three assertions that pin them. The grep prints one
-more declaration and its assertion, which pay nothing: the description list's copy button
-(`DESCRIPTION_COPY`, `description-list/descriptionClasses.ts`) takes `-my-1` to keep its 24px out
-of the line height. (A bare `-m` also reaches the `-mx-1` a menu and a select separator use to
-cancel a panel's padding, which is a different thing entirely.)
-`Tabs`'s list, `Table`'s container (`overflow-x-auto`, with checkboxes and row-actions kebabs
-in its cells) and `Dialog`'s scrolling body (`p-1 -m-1`, because a vertical scroller clips the
-inline axis too and a field in a dialog is full width). Two of them were shipped without it and
+**Five families pay it, and `grep -rnE -- "[^-a-z]-my?-1( |\"|')" packages/vue/src` is the whole
+list** of them — five declarations and the twenty-one lines in the suites that pin them,
+assertions and snapshot lines (twenty-eight lines in all). The grep prints one more declaration
+and its assertion, which pay nothing: the description list's copy button (`DESCRIPTION_COPY`,
+`description-list/descriptionClasses.ts`) takes `-my-1` to keep its 24px out of the line height.
+(A bare `-m` also reaches the `-mx-1` a menu and a select separator use to cancel a panel's
+padding, which is a different thing entirely.)
+`Tabs`'s list (three suite lines), `Table`'s container (`overflow-x-auto`, with checkboxes and
+row-actions kebabs in its cells; eight, seven of them the data table's tree snapshots),
+`Dialog`'s scrolling body (`p-1 -m-1`, because a vertical scroller clips the inline axis too and
+a field in a dialog is full width; five, two of them the session dialogs' snapshots), the board
+(`BOARD`, `board/boardClasses.ts`, `p-1 -m-1`: columns of focusable cards scrolling sideways;
+two) and the rich editor's table box (`tableScrollClass`, `rich-editor/presetRuntime.ts`,
+`-m-1 overflow-x-auto p-1`; three). Two of them were shipped without it and
 measured in the browser before and after: the header checkbox's halo was cut **2.3px** of its 4
 at the top and the kebab in a density table's last row **2.9px** at the foot, and a field in the
 dialog's body lost **4px on both sides** — the whole ring, gap included. Afterwards: 1.8px and
