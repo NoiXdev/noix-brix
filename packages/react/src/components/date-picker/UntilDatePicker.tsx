@@ -78,6 +78,7 @@ export function UntilDatePicker({
         <div data-slot="until-date-picker" className={cn('flex w-full min-w-0', className)}>
             {ended ? (
                 <div
+                    data-slot="until-date-picker-label"
                     data-testid={testId ? `${testId}-today` : undefined}
                     className="border-input bg-input/50 dark:bg-input/80 text-primary flex h-8 min-w-0 flex-1 items-center rounded-l-lg border px-2.5 text-sm font-semibold"
                 >
@@ -96,6 +97,7 @@ export function UntilDatePicker({
             )}
             <button
                 type="button"
+                data-slot="until-date-picker-toggle"
                 data-testid={testId ? `${testId}-open-end` : undefined}
                 aria-pressed={ended ? 'true' : 'false'}
                 disabled={disabled}

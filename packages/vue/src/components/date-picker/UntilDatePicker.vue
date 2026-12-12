@@ -89,6 +89,7 @@ function toggle(): void {
     <div data-slot="until-date-picker" :class="cn('flex w-full min-w-0', props.class)">
         <div
             v-if="props.openEnd"
+            data-slot="until-date-picker-label"
             :data-testid="testId ? `${testId}-today` : undefined"
             class="border-input bg-input/50 dark:bg-input/80 text-primary flex h-8 min-w-0 flex-1 items-center rounded-l-lg border px-2.5 text-sm font-semibold"
         >
@@ -109,6 +110,7 @@ function toggle(): void {
         />
         <button
             type="button"
+            data-slot="until-date-picker-toggle"
             :data-testid="testId ? `${testId}-open-end` : undefined"
             :aria-pressed="props.openEnd ? 'true' : 'false'"
             :disabled="props.disabled"

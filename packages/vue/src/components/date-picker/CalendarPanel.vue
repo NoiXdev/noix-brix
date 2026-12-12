@@ -352,12 +352,17 @@ const footerButton =
             @update:model-value="onPick"
         >
             <div v-if="!twoMonths" class="mb-1.5 flex items-center gap-1">
-                <CalendarPrev :aria-label="labels.datePrevMonth" :class="navButton">
+                <CalendarPrev
+                    :aria-label="labels.datePrevMonth"
+                    data-slot="calendar-nav"
+                    :class="navButton"
+                >
                     <slot name="prev-icon"><ChevronLeftIcon /></slot>
                 </CalendarPrev>
                 <div class="flex flex-1 justify-center gap-1">
                     <select
                         data-testid="date-picker-month"
+                        data-slot="calendar-select"
                         :aria-label="labels.dateMonth"
                         :value="view.month"
                         :class="headerSelect"
@@ -369,6 +374,7 @@ const footerButton =
                     </select>
                     <select
                         data-testid="date-picker-year"
+                        data-slot="calendar-select"
                         :aria-label="labels.dateYear"
                         :value="view.year"
                         :class="headerSelect"
@@ -379,7 +385,11 @@ const footerButton =
                         </option>
                     </select>
                 </div>
-                <CalendarNext :aria-label="labels.dateNextMonth" :class="navButton">
+                <CalendarNext
+                    :aria-label="labels.dateNextMonth"
+                    data-slot="calendar-nav"
+                    :class="navButton"
+                >
                     <slot name="next-icon"><ChevronRightIcon /></slot>
                 </CalendarNext>
             </div>
@@ -394,6 +404,7 @@ const footerButton =
                         <CalendarPrev
                             v-if="index === 0"
                             :aria-label="labels.datePrevMonth"
+                            data-slot="calendar-nav"
                             :class="navButton"
                         >
                             <slot name="prev-icon"><ChevronLeftIcon /></slot>
@@ -408,6 +419,7 @@ const footerButton =
                         <CalendarNext
                             v-if="index === grid.length - 1"
                             :aria-label="labels.dateNextMonth"
+                            data-slot="calendar-nav"
                             :class="navButton"
                         >
                             <slot name="next-icon"><ChevronRightIcon /></slot>
@@ -448,6 +460,7 @@ const footerButton =
                                             type="button"
                                             :day="date"
                                             :month="month.value"
+                                            data-slot="calendar-day"
                                             :data-date="date.toString()"
                                             v-bind="rangeDayAttrs(date.toString())"
                                             :disabled="
@@ -478,6 +491,7 @@ const footerButton =
                 v-if="!props.range"
                 type="button"
                 data-testid="date-picker-today"
+                data-slot="calendar-footer-button"
                 :disabled="!todayAllowed"
                 :class="cn(footerButton, 'text-primary')"
                 @click="emit('today')"
@@ -488,6 +502,7 @@ const footerButton =
             <button
                 type="button"
                 data-testid="date-picker-reset"
+                data-slot="calendar-footer-button"
                 :class="cn(footerButton, 'text-muted-foreground hover:text-foreground')"
                 @click="emit('clear')"
             >

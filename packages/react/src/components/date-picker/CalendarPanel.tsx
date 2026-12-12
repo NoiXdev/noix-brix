@@ -434,6 +434,7 @@ function PanelBody({
                         <button
                             type="button"
                             aria-label={labels.datePrevMonth}
+                            data-slot="calendar-nav"
                             disabled={prevDisabled}
                             className={navButton}
                             onClick={() => state.focusPreviousPage()}
@@ -443,6 +444,7 @@ function PanelBody({
                         <div className="flex flex-1 justify-center gap-1">
                             <select
                                 data-testid="date-picker-month"
+                                data-slot="calendar-select"
                                 aria-label={labels.dateMonth}
                                 value={view.month}
                                 className={headerSelect}
@@ -456,6 +458,7 @@ function PanelBody({
                             </select>
                             <select
                                 data-testid="date-picker-year"
+                                data-slot="calendar-select"
                                 aria-label={labels.dateYear}
                                 value={view.year}
                                 className={headerSelect}
@@ -471,6 +474,7 @@ function PanelBody({
                         <button
                             type="button"
                             aria-label={labels.dateNextMonth}
+                            data-slot="calendar-nav"
                             disabled={nextDisabled}
                             className={navButton}
                             onClick={() => state.focusNextPage()}
@@ -489,6 +493,7 @@ function PanelBody({
                                         <button
                                             type="button"
                                             aria-label={labels.datePrevMonth}
+                                            data-slot="calendar-nav"
                                             disabled={prevDisabled}
                                             className={navButton}
                                             onClick={() => state.focusPreviousPage()}
@@ -508,6 +513,7 @@ function PanelBody({
                                         <button
                                             type="button"
                                             aria-label={labels.dateNextMonth}
+                                            data-slot="calendar-nav"
                                             disabled={nextDisabled}
                                             className={navButton}
                                             onClick={() => state.focusNextPage()}
@@ -530,6 +536,7 @@ function PanelBody({
                     <button
                         type="button"
                         data-testid="date-picker-today"
+                        data-slot="calendar-footer-button"
                         disabled={!todayAllowed}
                         className={cn(footerButton, 'text-primary')}
                         onClick={() => onToday?.()}
@@ -542,6 +549,7 @@ function PanelBody({
                 <button
                     type="button"
                     data-testid="date-picker-reset"
+                    data-slot="calendar-footer-button"
                     className={cn(footerButton, 'text-muted-foreground hover:text-foreground')}
                     onClick={() => onClear?.()}
                 >
@@ -775,6 +783,7 @@ function DayCell({
                 {...buttonProps}
                 ref={buttonRef}
                 type="button"
+                data-slot="calendar-day"
                 data-date={iso}
                 {...rangeAttrs(day.range, iso)}
                 data-selected={
