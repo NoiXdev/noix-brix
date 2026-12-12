@@ -481,6 +481,8 @@ describe('ResultWindow', () => {
             vi.useRealTimers();
             const wrapper: Awaited<ReturnType<typeof mountWindow>> = await mountWindow({
                 'onUpdate:query': (query: string) => wrapper.setProps({ query }),
+                // A caller that searches binds `search`; one that does not is a case of its own.
+                onSearch: () => {},
                 ...props,
             });
             vi.useFakeTimers();
@@ -596,6 +598,80 @@ describe('ResultWindow', () => {
             await press('Enter');
             expect(wrapper.emitted('select')).toHaveLength(1);
             expect(wrapper.emitted('update:open')).toEqual([[false]]);
+        });
+        it('leaves Enter alone when no search listener is bound', async () => {
+            const wrapper = await mountSearching({ onSearch: undefined });
+            await type('whe');
+            await press('Enter');
+            // Nothing waits, so Enter opens the selected row exactly as it did before `search`.
+            expect(wrapper.emitted('select')).toEqual([['/orders/2041', frame]]);
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+            vi.advanceTimersByTime(1000);
+            expect(wrapper.emitted('search')).toBeUndefined();
+        });
+
+        it('holds Enter while pending with no search listener, and opens when the rows arrive', async () => {
+            vi.useRealTimers();
+            const wrapper: Awaited<ReturnType<typeof mountWindow>> = await mountWindow({
+                // The caller starts its own request from the query and says so with `pending`.
+                'onUpdate:query': (query: string) => wrapper.setProps({ query, pending: true }),
+            });
+            vi.useFakeTimers();
+            await type('fre');
+            await flushPromises();
+            await press('Enter');
+            expect(wrapper.emitted('select')).toBeUndefined();
+
+            await wrapper.setProps({
+                pending: false,
+                sections: [{ key: 'new', heading: 'New', rows: [fresh] }],
+            });
+            await flushPromises();
+            expect(wrapper.emitted('select')).toEqual([['/fresh', fresh]]);
+            expect(wrapper.emitted('search')).toBeUndefined();
+        });
+
+        it('sends the empty search after the caller sets the query back to the typed value', async () => {
+            const wrapper = await mountSearching();
+            await type('whe');
+            vi.advanceTimersByTime(250);
+            // From outside: emptied, then given back exactly what was typed.
+            await wrapper.setProps({ query: '' });
+            await wrapper.setProps({ query: 'whe' });
+            await type('');
+            expect(wrapper.emitted('search')).toEqual([['whe'], ['']]);
+        });
+
+        it('keeps a waiting search when the caller echoes an older typed value late', async () => {
+            // A caller that echoes nothing at once: its echo is set by hand, after the next key.
+            const wrapper = await mountSearching({ 'onUpdate:query': () => {} });
+            await type('a');
+            await type('ab');
+            await wrapper.setProps({ query: 'a' });
+            vi.advanceTimersByTime(250);
+            expect(wrapper.emitted('search')).toEqual([['ab']]);
+        });
+
+        it('sends nothing again for an edit that changes only white space', async () => {
+            const wrapper = await mountSearching();
+            await type('ab');
+            vi.advanceTimersByTime(250);
+            await type('ab ');
+            vi.advanceTimersByTime(1000);
+            expect(wrapper.emitted('search')).toEqual([['ab']]);
+            // Nothing waits, so Enter opens the selected row.
+            await press('Enter');
+            expect(wrapper.emitted('select')).toHaveLength(1);
+        });
+
+        it('opens nothing and sends nothing on Enter under minQuery', async () => {
+            const wrapper = await mountSearching({ minQuery: 3 });
+            await type('wh');
+            await press('Enter');
+            vi.advanceTimersByTime(1000);
+            expect(wrapper.emitted('search')).toBeUndefined();
+            expect(wrapper.emitted('select')).toBeUndefined();
+            expect(wrapper.emitted('update:open')).toBeUndefined();
         });
     });
 

@@ -144,15 +144,17 @@ export type ResultWindowProps = Omit<
  *   The window owns no request: that extends the principle of decision 0017, whose own text is
  *   about application state entering by props, to requests.
  * - **`onSearch` is the query to run**, in the shape `SearchField` has; `onQueryChange` is still
- *   called on every change, and a caller that gives no `onSearch` sees no difference. It is
- *   called `debounce` ms (250) after the last change the person typed, with the trimmed query,
- *   and only when that query is at least `minQuery` long (1 without it, counted in code points).
- *   When the typed query becomes empty, `onSearch('')` is called once, at once, so the caller can
- *   drop its rows. Opening the window calls nothing, whatever the query holds. A waiting search
- *   is dropped on close, on unmount, and when `query` is given a value that is not the one the
- *   window last reported (a change from outside). **Enter while a search waits** sends that
- *   search at once and opens nothing, because the row on screen belongs to the previous answer;
- *   the next Enter is held or acts by the `pending` rule.
+ *   called on every change, and a caller that gives no `onSearch` sees no difference: nothing
+ *   waits for it, and Enter opens the selected row. It is called `debounce` ms (250) after the
+ *   last change the person typed, with the trimmed query, and only when that query is at least
+ *   `minQuery` long (1 without it, counted in code points) and is not the one last sent (an edit
+ *   that changes only white space sends nothing). When the typed query becomes empty,
+ *   `onSearch('')` is called once, at once, so the caller can drop its rows. Opening the window
+ *   calls nothing, whatever the query holds. A waiting search is dropped on close, on unmount,
+ *   and when `query` is given a value the window did not report while that search waited (a
+ *   change from outside; a late echo of an earlier typed value is not one). **Enter while a
+ *   search waits** sends that search at once and opens nothing, because the row on screen
+ *   belongs to the previous answer; the next Enter is held or acts by the `pending` rule.
  * - **Stale answers stay the caller's.** The window cannot know which answer belongs to which
  *   search, so a caller whose requests can overtake one another aborts the previous one: an
  *   `AbortController` per `onSearch`, `pending` while it runs.
@@ -375,9 +377,15 @@ export function ResultWindow({
     /** The search waiting for the debounce, and its timer; `null` while none waits. */
     const waiting = useRef<string | null>(null);
     const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    /** The query the window last reported, to tell an echo of it from a change from outside. */
-    const lastEmitted = useRef<string | null>(null);
-    /** The query the last change left, typed or from outside, to see the field become empty. */
+    /**
+     * Every query the window reported since the waiting search began, to tell a late echo of any
+     * of them from a change from outside: a caller that answers `onQueryChange` asynchronously can
+     * echo an older value after a newer one was typed.
+     */
+    const reportedWhileWaiting = useRef(new Set<string>());
+    /** The query of the last `onSearch`, so an edit that only adds white space sends nothing again. */
+    const lastSearched = useRef<string | null>(null);
+    /** The query the field holds, typed or from outside, to see the field become empty. */
     const lastQuery = useRef(text);
     // Read when the timer fires, so a search waiting for the debounce reaches the latest handler.
     const latestSearch = useRef(onSearch);
@@ -394,21 +402,26 @@ export function ResultWindow({
 
     function searchNow(query: string): void {
         cancelSearch();
+        lastSearched.current = query;
         latestSearch.current?.(query);
     }
 
     // A query from outside (the caller reset or rewrote it) drops a waiting search and schedules
     // none.
     useEffect(() => {
-        if (text !== lastEmitted.current) {
+        lastQuery.current = text;
+        if (!reportedWhileWaiting.current.has(text)) {
             cancelSearch();
-            lastQuery.current = text;
+            reportedWhileWaiting.current.clear();
+            lastSearched.current = null;
         }
     }, [text]);
 
     function onInput(query: string): void {
         const wasEmpty = lastQuery.current.trim() === '';
-        lastEmitted.current = query;
+        // A new wait starts from what is reported now; while one waits, every value is kept.
+        if (waiting.current === null) reportedWhileWaiting.current.clear();
+        reportedWhileWaiting.current.add(query);
         lastQuery.current = query;
         setText(query);
         const trimmed = query.trim();
@@ -417,8 +430,14 @@ export function ResultWindow({
             else searchNow('');
             return;
         }
-        // Counted as `minQuery` counts: code points.
-        if ([...trimmed].length < (minimum ?? 1)) {
+        // Counted as `minQuery` counts: code points. A caller that gives no `onSearch` is given no
+        // waiting search, so its Enter opens the selected row as it always did. And the query last
+        // sent is not sent again for an edit that changed only white space.
+        if (
+            [...trimmed].length < (minimum ?? 1) ||
+            onSearch === undefined ||
+            trimmed === lastSearched.current
+        ) {
             cancelSearch();
             return;
         }
@@ -437,7 +456,7 @@ export function ResultWindow({
             move(event.key === 'ArrowDown' ? 1 : -1);
         } else if (event.key === 'Enter') {
             event.preventDefault();
-            if (waiting.current !== null) {
+            if (waiting.current !== null && onSearch !== undefined) {
                 // The row on screen belongs to the previous answer: send the search, open nothing.
                 searchNow(waiting.current);
             } else if (pending) {
@@ -473,6 +492,8 @@ export function ResultWindow({
             enterHeld.current = false;
             lastScope.current = null;
             cancelSearch();
+            reportedWhileWaiting.current.clear();
+            lastSearched.current = null;
         }
     }, [isOpen]);
 

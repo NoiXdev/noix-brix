@@ -755,6 +755,111 @@ describe('ResultWindow', () => {
             expect(win.onSelect).toHaveBeenCalledTimes(1);
             expect(win.onOpenChange.mock.calls).toEqual([[false]]);
         });
+
+        it('leaves Enter alone when no search listener is given', async () => {
+            const win = await mountSearching({ onSearch: undefined });
+            type('whe');
+            fireEvent.keyDown(field(), { key: 'Enter' });
+            // Nothing waits, so Enter opens the selected row exactly as it did before `onSearch`.
+            expect(win.onSelect.mock.calls).toEqual([['/orders/2041', frame]]);
+            expect(win.onOpenChange.mock.calls).toEqual([[false]]);
+            advance(1000);
+            expect(win.onSearch).not.toHaveBeenCalled();
+        });
+
+        it('holds Enter while pending with no search listener, and opens when the rows arrive', async () => {
+            vi.useRealTimers();
+            const onSelect = vi.fn();
+            const control: { answer?: () => void } = {};
+            // The caller starts its own request from the query and says so with `pending`.
+            function Caller() {
+                const [query, setQuery] = useState('');
+                const [pending, setPending] = useState(false);
+                const [rows, setRows] = useState(sections);
+                control.answer = () => {
+                    setPending(false);
+                    setRows([{ key: 'new', heading: 'New', rows: [fresh] }]);
+                };
+                return (
+                    <ResultWindow
+                        open
+                        sections={rows}
+                        query={query}
+                        pending={pending}
+                        onSelect={onSelect}
+                        onQueryChange={(next) => {
+                            setQuery(next);
+                            setPending(true);
+                        }}
+                    />
+                );
+            }
+            render(<Caller />);
+            await settle();
+            vi.useFakeTimers();
+            type('fre');
+            fireEvent.keyDown(field(), { key: 'Enter' });
+            expect(onSelect).not.toHaveBeenCalled();
+
+            act(() => control.answer!());
+            expect(onSelect.mock.calls).toEqual([['/fresh', fresh]]);
+        });
+
+        it('sends the empty search after the caller sets the query back to the typed value', async () => {
+            const win = await mountSearching();
+            type('whe');
+            advance(250);
+            // From outside: emptied, then given back exactly what was typed.
+            win.setQuery('');
+            win.setQuery('whe');
+            type('');
+            expect(win.onSearch.mock.calls).toEqual([['whe'], ['']]);
+        });
+
+        it('keeps a waiting search when the caller echoes an older typed value late', async () => {
+            vi.useRealTimers();
+            const onSearch = vi.fn();
+            // A caller that echoes nothing at once: its echo is given by hand, after the next key.
+            const windowWith = (query: string) => (
+                <ResultWindow
+                    open
+                    sections={sections}
+                    query={query}
+                    onQueryChange={() => {}}
+                    onSearch={onSearch}
+                />
+            );
+            const result = render(windowWith(''));
+            await settle();
+            vi.useFakeTimers();
+            type('a');
+            type('ab');
+            act(() => result.rerender(windowWith('a')));
+            advance(250);
+            expect(onSearch.mock.calls).toEqual([['ab']]);
+        });
+
+        it('sends nothing again for an edit that changes only white space', async () => {
+            const win = await mountSearching();
+            type('ab');
+            advance(250);
+            type('ab ');
+            advance(1000);
+            expect(win.onSearch.mock.calls).toEqual([['ab']]);
+            // Nothing waits, so Enter opens the selected row.
+            fireEvent.keyDown(field(), { key: 'Enter' });
+            expect(win.onSelect).toHaveBeenCalledTimes(1);
+        });
+
+        it('opens nothing and sends nothing on Enter under minQuery', async () => {
+            const win = await mountSearching({ minQuery: 3 });
+            type('wh');
+            fireEvent.keyDown(field(), { key: 'Enter' });
+            advance(1000);
+            expect(win.onSearch).not.toHaveBeenCalled();
+            expect(win.onSelect).not.toHaveBeenCalled();
+            expect(win.onOpenChange).not.toHaveBeenCalled();
+        });
     });
 
     describe('highlighting', () => {

@@ -41,14 +41,16 @@ import { splitMatches, type ResultRow, type ResultSection } from './results';
  *   requests: the window owns none. A held Enter does not open anything if the answer failed.
  * - **`search` is the query to run**, in the shape `SearchField` has; `update:query` still fires on
  *   every change, because it is the field's model, and a caller that binds no `search` sees no
- *   difference. It fires `debounce` ms (250) after the last change the person typed, with the
- *   trimmed query, and only when that query is at least `minQuery` long (1 without it, counted in
- *   code points). When the typed query becomes empty, `search('')` fires once, at once, so the
- *   caller can drop its rows. Opening the window fires nothing, whatever the query holds. A
- *   waiting search is dropped on close, on unmount, and when `query` is given a value that is not
- *   the one the window last emitted (a change from outside). **Enter while a search waits** sends
- *   that search at once and opens nothing, because the row on screen belongs to the previous
- *   answer; the next Enter is held or acts by the `pending` rule.
+ *   difference: nothing waits for it, and Enter opens the selected row. It fires `debounce` ms
+ *   (250) after the last change the person typed, with the trimmed query, and only when that
+ *   query is at least `minQuery` long (1 without it, counted in code points) and is not the one
+ *   last sent (an edit that changes only white space sends nothing). When the typed query becomes
+ *   empty, `search('')` fires once, at once, so the caller can drop its rows. Opening the window
+ *   fires nothing, whatever the query holds. A waiting search is dropped on close, on unmount, and
+ *   when `query` is given a value the window did not emit while that search waited (a change from
+ *   outside; a late echo of an earlier typed value is not one). **Enter while a search waits**
+ *   sends that search at once and opens nothing, because the row on screen belongs to the
+ *   previous answer; the next Enter is held or acts by the `pending` rule.
  * - **Stale answers stay the caller's.** The window cannot know which answer belongs to which
  *   search, so a caller whose requests can overtake one another aborts the previous one: an
  *   `AbortController` per `search`, `pending` while it runs.
@@ -348,7 +350,7 @@ function onKeydown(event: KeyboardEvent): void {
         move(event.key === 'ArrowDown' ? 1 : -1);
     } else if (event.key === 'Enter') {
         event.preventDefault();
-        if (waiting !== null) {
+        if (waiting !== null && listened('onSearch')) {
             // The row on screen belongs to the previous answer: send the search, open nothing.
             searchNow(waiting);
         } else if (props.pending) {
@@ -378,6 +380,8 @@ watch(
             enterHeld.value = false;
             lastScope = null;
             cancelSearch();
+            emittedWhileWaiting.clear();
+            lastSearched = null;
         }
     },
 );
@@ -423,9 +427,15 @@ const TextColumn: FunctionalComponent<{ wrap: boolean }> = (column, { slots }) =
 /** The search waiting for the debounce, and its timer; `null` while none waits. */
 let waiting: string | null = null;
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
-/** The query the window last emitted, to tell an echo of it from a change from outside. */
-let lastEmitted: string | null = null;
-/** The query the last change left, typed or from outside, to see the field become empty. */
+/**
+ * Every query the window emitted since the waiting search began, to tell a late echo of any of
+ * them from a change from outside: a caller that answers `update:query` asynchronously can echo
+ * an older value after a newer one was typed.
+ */
+const emittedWhileWaiting = new Set<string>();
+/** The query of the last `search`, so an edit that only adds white space sends nothing again. */
+let lastSearched: string | null = null;
+/** The query the field holds, typed or from outside, to see the field become empty. */
 let lastQuery = props.query;
 
 function cancelSearch(): void {
@@ -437,6 +447,7 @@ onBeforeUnmount(cancelSearch);
 
 function searchNow(query: string): void {
     cancelSearch();
+    lastSearched = query;
     emit('search', query);
 }
 
@@ -444,9 +455,11 @@ function searchNow(query: string): void {
 watch(
     () => props.query,
     (query) => {
-        if (query !== lastEmitted) {
+        lastQuery = query;
+        if (!emittedWhileWaiting.has(query)) {
             cancelSearch();
-            lastQuery = query;
+            emittedWhileWaiting.clear();
+            lastSearched = null;
         }
     },
 );
@@ -454,7 +467,9 @@ watch(
 function onInput(value: string | number): void {
     const query = String(value);
     const wasEmpty = lastQuery.trim() === '';
-    lastEmitted = query;
+    // A new wait starts from what is emitted now; while one waits, every value is kept.
+    if (waiting === null) emittedWhileWaiting.clear();
+    emittedWhileWaiting.add(query);
     lastQuery = query;
     emit('update:query', query);
     const trimmed = query.trim();
@@ -463,8 +478,14 @@ function onInput(value: string | number): void {
         else searchNow('');
         return;
     }
-    // Counted as `minQuery` counts: code points.
-    if ([...trimmed].length < (minimum.value ?? 1)) {
+    // Counted as `minQuery` counts: code points. A caller that binds no `search` is given no
+    // waiting search, so its Enter opens the selected row as it always did. And the query last
+    // sent is not sent again for an edit that changed only white space.
+    if (
+        [...trimmed].length < (minimum.value ?? 1) ||
+        !listened('onSearch') ||
+        trimmed === lastSearched
+    ) {
         cancelSearch();
         return;
     }
