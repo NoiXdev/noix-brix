@@ -2822,8 +2822,8 @@ echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes
 # writes no month name, because its calendar is a popover and a server draws no overlay; no
 # `<canvas>` (the chart is client-only); a payload that rendered (`serverRendered`) and holds no
 # error (`statusCode`, which Nuxt's error page writes); and no `[Vue warn]`, `Hydration` or error
-# in the server's log. On the built CSS: the component classes (Review Focus 4), the theme rule
-# and a role, and the font import kept. Then `nuxt dev` serves the same application with
+# in the server's log. On the built CSS: the component classes (Review Focus 4), both theme
+# rules and a role, and the font import kept. Then `nuxt dev` serves the same application with
 # `--strictPort` (without it, a taken port moves the server to another one), and the page must
 # answer 200 with the same `data-slot` values, the page module and the optimized barrel and doors
 # it imports must answer 200, and the log must hold no optimizer, transform or config error.
@@ -2871,12 +2871,15 @@ export default defineNuxtConfig({
     app: { head: { htmlAttrs: { lang: 'de', 'data-brix-theme': 'kingfisher' } } },
 });
 TS
-# All four lines in ONE file, the one entry of `css`: see invariant 8. The font shortcut first,
-# because a remote `@import` after the others is dropped with a warning.
+# Every line in ONE file, the one entry of `css`: see invariant 8. The font shortcut first,
+# because a remote `@import` after the others is dropped with a warning. Two themes, so that a
+# theme the boot script reads from storage can differ from the one `htmlAttrs` writes: which of
+# the two `<html>` keeps after hydration takes a browser, and is not asserted here.
 cat >"$NUXT_APP/assets/app.css" <<'CSS'
 @import '@noix-dev/brix-tokens/fonts.css';
 @import '@noix-dev/brix-tokens';
 @import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-tokens/themes/graphite.css';
 @import '@noix-dev/brix-vue/styles.css';
 CSS
 cat >"$NUXT_APP/plugins/brix.ts" <<'TS'
@@ -2896,7 +2899,7 @@ export default defineNuxtPlugin((nuxtApp) => {
                 innerHTML: appearanceBootScript({
                     prefix: 'workshop',
                     fallbackTheme: 'kingfisher',
-                    knownThemes: ['kingfisher'],
+                    knownThemes: ['kingfisher', 'graphite'],
                 }),
             },
         ],
@@ -3006,8 +3009,10 @@ grep -q 'group\\/button' "${NUXT_CSS[@]}" ||
     fail "the Nuxt CSS has no group/button rule: the component stylesheet compiled under a Tailwind root of its own"
 grep -q '@keyframes table-progress' "${NUXT_CSS[@]}" ||
     fail "the Nuxt CSS has no table-progress keyframes: the component @theme block did not arrive"
-grep -q 'data-brix-theme=kingfisher\|data-brix-theme="kingfisher"' "${NUXT_CSS[@]}" ||
-    fail "the Nuxt CSS has no kingfisher theme rule"
+for theme in kingfisher graphite; do
+    grep -q "data-brix-theme=$theme\\|data-brix-theme=\"$theme\"" "${NUXT_CSS[@]}" ||
+        fail "the Nuxt CSS has no $theme theme rule"
+done
 grep -q -- '--primary-on-wash:' "${NUXT_CSS[@]}" ||
     fail "the Nuxt CSS binds no --primary-on-wash: the theme's roles did not arrive"
 grep -q '@import "https://' "${NUXT_CSS[@]}" ||
@@ -3032,6 +3037,7 @@ NUXT_HTML_TAG="$(grep -o '<html[^>]*>' "$NUXT_HTML" | head -n 1)"
 case "$NUXT_HTML_TAG" in *'lang="de"'*) ;; *) fail "the Nuxt page's <html> has no lang=\"de\": $NUXT_HTML_TAG" ;; esac
 case "$NUXT_HTML_TAG" in *'data-brix-theme="kingfisher"'*) ;; *) fail "the Nuxt page's <html> has no data-brix-theme: $NUXT_HTML_TAG" ;; esac
 nuxt_page_holds "$NUXT_HTML" '(function(){try{var o={"prefix":"workshop"' "appearance boot script"
+nuxt_page_holds "$NUXT_HTML" '"knownThemes":["kingfisher","graphite"]' "boot script that knows both themes"
 for slot in button badge card table breadcrumbs date-picker calendar-view; do
     nuxt_page_holds "$NUXT_HTML" "data-slot=\"$slot\"" "$slot"
 done
