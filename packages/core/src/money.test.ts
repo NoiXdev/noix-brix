@@ -221,6 +221,8 @@ describe('moneyFractionDigits', () => {
     it('names every code where this runtime disagrees with the standard', () => {
         // Each of these is a currency CLDR, and so `Intl` here, writes with other minor digits
         // than ISO 4217: a minor-unit integer read by `Intl` would be off by a power of ten.
+        // The list is the union over the runtimes the suite runs on: PKR disagrees only under
+        // an older CLDR (Node 22 writes it with no minor digits, Node 24 with two).
         const known = [
             'AFN',
             'ALL',
@@ -234,6 +236,7 @@ describe('moneyFractionDigits', () => {
             'LBP',
             'MGA',
             'MMK',
+            'PKR',
             'SLL',
             'SOS',
             'SYP',
