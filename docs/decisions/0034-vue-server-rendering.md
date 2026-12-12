@@ -147,11 +147,13 @@ provider is the cure; reading it in setup again would break hydration.
 The first consequence above said no framework's server build had been run against the package.
 One is now: section 13 of `scripts/tarball-proof.sh` builds a Nuxt 4.7.1 application from the
 packed packages with `nuxt build`, serves it with the built server and with `nuxt dev`, and reads
-the answers. On the built server's page the barrel families (a Button, a Badge, a Card, a
-DataTable, a Breadcrumbs with a `to` link, a Dialog, a ToastHost) and two covered doors (a
-DatePicker and a CalendarView) are in the markup, with German from the provided language and the
-label catalogue, and `<html>` carries the theme and mode stored in cookies; the client-only chart,
-drawn inside `<ClientOnly>`, is not. The decision does not change, and no family needed a repair.
+the answers. On the built server's page the markup of the families named is asserted: a Button, a
+Badge, a Card, a DataTable, a Breadcrumbs with a `to` link, and two of the five covered doors, a
+DatePicker and a CalendarView; the Dialog and the ToastHost are on the page with no asserted
+markup. German from the provided language and the label catalogue is there, and `<html>` carries
+the theme and mode stored in cookies; the client-only chart, drawn inside `<ClientOnly>`, is not.
+The other three covered doors are held by the package's own server suites, not by this
+application. The decision does not change, and no family needed a repair.
 
 What the application needed is in `docs/usage.md` ("Use brix from Nuxt"), and it differs from
 what was assumed before it was built: `build.transpile` and `vite.optimizeDeps` were not needed
@@ -159,13 +161,18 @@ with Nuxt 4.7.1 (each removed once, and the build, the built server and `nuxt de
 a constant `data-brix-theme` in `app.head.htmlAttrs` lost a stored theme on hydration, so the
 application keeps the appearance in cookies and the server renders it.
 
-The proof has no browser and runs in the release and publish workflows only. Hydration was looked
-at once, by hand, on 2026-12-12, in the desktop application's built-in Chromium pane at about
-800px wide, on the built server and under `nuxt dev`: the stored theme and dark class held after
-hydration, a stored `system` mode followed the emulated scheme, an unknown theme fell back, the
-console showed no hydration warning and no error on load, the dialog opened and closed with focus
-returned, a toast showed, the date field's calendar opened with a German month name, the chart
-drew one canvas after mount, and the font family loaded. Safari, Firefox, a phone width, a live
-scheme change, a navigation between pages, streaming and a flash before paint were not looked at.
-`docs/residuals.md` ("What the Nuxt application does not check") has the full record, the defect
-the same check saw before the cookie repair, and the repair still open: a browser in a gate.
+The proof has no browser and runs in the release and publish workflows only, so it cannot fail on
+hydration, on the plugin's client half or on the boot script. The slice's controller looked by
+hand on 2026-12-12, in three checks in the desktop application's built-in Chromium pane at about
+800px wide, on the built server and under `nuxt dev`. The first saw the defect named above; the
+second and third came after the cookie repair, the third on the final plugin. That third check
+saw the fallback theme without a cookie, the stored theme and dark class served and kept after
+hydration, a stored `system` mode follow the emulated scheme and keep its class after a toast and
+a dialog, an unknown theme fall back, the toast show, the dialog open and close on Escape, and
+the `nuxt dev` console with the cookies hold no hydration warning and no error (the built
+server's console held no error; a production build prints no hydration details). Safari, Firefox,
+a phone width, a live scheme change, a navigation between pages, streaming and a flash before
+paint were not looked at. `docs/residuals.md` ("What the Nuxt application does not check") has
+the full record, the two observations only the task's implementer made, what is recorded but not
+yet run (Linux runners, Node 22, the job timeout, Nuxt's floating tree), and the repair still
+open: a browser in a gate.

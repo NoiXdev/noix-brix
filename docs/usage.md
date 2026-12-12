@@ -250,11 +250,11 @@ same.
   from a counter, so two server renders differ (`docs/residuals.md`).
 - **What was checked, and what was not.** Every covered example is rendered twice where there is
   no DOM and hydrated in jsdom, failing on any warning. One framework's server build is run: the
-  tarball proof builds and serves a Nuxt application (the next section), and a browser hydrated
-  that application once, by hand. Otherwise no real browser hydrated anything, nothing was
-  streamed, and server and client always shared one time zone, one locale and one clock. A date
-  and time field shows an instant in a zone: give it `time-zone` when the server's zone is not the
-  reader's.
+  tarball proof builds and serves a Nuxt application (the next section), and that application was
+  hydrated in a browser by hand, in three checks on one day. Otherwise no real browser hydrated
+  anything, nothing was streamed, and server and client always shared one time zone, one locale
+  and one clock. A date and time field shows an instant in a zone: give it `time-zone` when the
+  server's zone is not the reader's.
 
 `@noix-dev/brix-react` makes no such promise: nothing in it is tested under a server.
 
@@ -263,11 +263,18 @@ same.
 Nuxt renders on the server by default, so everything under "Server rendering" holds there. The
 application below is the one the tarball proof builds from the packed packages with Nuxt 4.7.1,
 serves with its built server and with `nuxt dev`, and reads the server's markup from
-(`scripts/tarball-proof.sh`, section 13). It is the smallest application that passed: each setting
-was removed once and kept only if something failed without it, apart from `lang` and the link
-door, which are kept although nothing fails without them. Its manifest installs `nuxt`, the three
-Vue-side packages, `chart.js` and `vue-chartjs`, and as development dependencies `tailwindcss`
-and `@tailwindcss/vite`.
+(`scripts/tarball-proof.sh`, section 13). The proof has no browser, so what removal could test is
+the build and the served markup: each setting that reaches them was removed once and kept only if
+something failed without it, apart from `lang` and the link door, which are kept although nothing
+fails without them. The plugin's client half (the `import.meta.client` block) and the boot script
+cannot make the proof fail and were not tested by removal; they are kept on what was seen in a
+browser by hand (`docs/residuals.md`, "What the Nuxt application does not check").
+
+It was installed with pnpm. Its manifest names `nuxt`, the three Vue-side packages, `chart.js` and
+`vue-chartjs`, and as development dependencies `tailwindcss` and `@tailwindcss/vite`. Two packages
+are not in it: `typescript`, a required peer of `@noix-dev/brix-vue`, which pnpm installs as a
+peer, and `@internationalized/date`, which comes with `reka-ui`. With another package manager, add
+them if the install or the build asks for them; no other package manager was run.
 
 **`nuxt.config.ts`.** The Tailwind Vite plugin goes in `vite.plugins`: without it the CSS was not
 compiled and no component class was in it. `css` names one file. `app.head.htmlAttrs` holds the
@@ -286,8 +293,8 @@ export default defineNuxtConfig({
 
 **Not needed, measured with Nuxt 4.7.1:** `build.transpile` for the packages, `vite.optimizeDeps`
 and `ssr: true`. Each was removed once, and the build, the built server and `nuxt dev` all passed:
-Nuxt compiles the packages' source, and its dev server pre-bundles the barrel and the doors on its
-own.
+Nuxt compiles the packages' source, and its dev server pre-bundles the barrel on its own (the
+proof asserts it) and the doors the page imports (measured once).
 
 **`assets/app.css`: one file, the fonts first.** Every import is in the one entry of `css`, for
 the reason under "Use the stylesheet": three entries, one import each, built green and lost every
@@ -312,20 +319,26 @@ fonts were silently gone. The second theme is there because the reader can choos
 - `createLinkDoor` with `NuxtLink`. Without the door brix draws the `RouterLink` Nuxt registers,
   and the served anchor is the same; the door is what makes brix draw `NuxtLink`. The proof cannot
   tell the two apart in markup.
-- The boot script is set here with `useHead`, not in `nuxt.config.ts`: imported there,
+- The boot script applies the stored theme and mode before the page paints, reading the cookies
+  (`source: 'cookie'`). It is set here with `useHead`, not in `nuxt.config.ts`: imported there,
   `@noix-dev/brix-core` made `nuxt dev` warn under Node 24 ("Stripping types is currently
   unsupported for files under node_modules"), because the packages ship TypeScript source.
-- **One fixed theme and no choice:** write `'data-brix-theme': 'kingfisher'` beside `lang` in
-  `app.head.htmlAttrs`, and the cookie code below is not needed.
-- **A theme and mode the reader chooses:** do not write the theme in `htmlAttrs`. A constant
-  `data-brix-theme` there was seen in a browser to be written back over the stored theme on
-  hydration. Keep the stored appearance in cookies instead (`setAppearanceStorage(cookieStorage())`
-  and the boot script with `source: 'cookie'`), read them on the server with `useCookie`, and give
-  `useHead` reactive `htmlAttrs`, so the server renders the stored theme and dark class. On the
-  client the two refs mirror the document after `initAppearance` and after every change, so a later
-  render of the head writes the current choice. A stored `system` mode cannot be known on a
-  server: the server writes no dark class, and the boot script sets it from the reader's scheme
-  before the page paints.
+- The stored appearance lives in cookies, so the server can render it: the plugin reads the two
+  cookies with `useCookie`, narrows them with `asThemeName` and `asThemePreference`, and gives
+  `useHead` the theme and the dark class as reactive `htmlAttrs`. A stored `system` mode cannot be
+  known on a server: the server writes no dark class, and the boot script sets it from the
+  reader's scheme before the page paints.
+- The client half, line by line. `setAppearanceStorage(cookieStorage())` makes the `apply*`
+  helpers write the cookies the server reads. `initAppearance` applies the stored values and,
+  under `system`, follows the reader's scheme. The first `mirror()` call copies what is on the
+  document into the two refs, so the class a stored `system` mode got from the boot script is the
+  head manager's value too, and a later render of the head does not take it away.
+  `subscribeAppearance(mirror)` does the same after every change, so the head manager always
+  writes the current choice.
+- **One theme.** An application with one theme keeps the same plugin with one name in `THEMES`;
+  nothing else changes. Do not write the theme as a constant in `app.head.htmlAttrs` instead: a
+  constant there was seen in a browser to be written back over a stored theme on hydration, and
+  that form is not exercised by the proof.
 - **Caching.** The served HTML varies by the two cookies, so a shared cache (a CDN, `routeRules`
   with `swr` or `isr`) must vary by them or not cache the page. A prerendered page sees no cookie
   and carries the fallback until the boot script applies the stored values.
@@ -409,13 +422,15 @@ export default defineNuxtPlugin((nuxtApp) => {
 });
 ```
 
-**`pages/index.vue`.** The barrel families, the date picker and the calendar view render on the
-server; `@internationalized/date` did not need to be in the manifest, because `reka-ui` brings it.
-The chart is a client-only door: draw it inside `<ClientOnly>`, here with a fallback text, and
-install its optional peers, or the build fails although the server never draws it. The other
-client-only doors take the same wrapper, and the crop dialog and the image field are also imported
-on the client only (above). A toast is raised on the client, from an event handler. The dialog
-and the date field's calendar draw nothing on the server and appear after hydration.
+**`pages/index.vue`.** The page draws barrel families and two of the five covered doors, the date
+picker and the calendar view, and they render on the server; the other three covered doors are
+covered by the package's own server suites, not by this application. The chart is the one
+client-only door the page draws: inside `<ClientOnly>`, here with a fallback text, and with its
+optional peers installed, or the build fails although the server never draws it. The other
+client-only doors are expected to take the same wrapper and were not run in Nuxt; the crop dialog
+and the image field cannot be imported on a server at all, so import them on the client only
+(above). A toast is raised on the client, from an event handler. The dialog and the date field's
+calendar draw nothing on the server and appear after hydration.
 
 <!-- prettier-ignore -->
 ```vue
@@ -500,14 +515,16 @@ const events: CalendarEvent[] = [{ id: 1, title: 'Wheel build', start: '2026-12-
 </template>
 ```
 
-**What the proof asserts, and what it does not.** On the built server's answer: each family's
-markup, the breadcrumb's anchor, German from the language and from the catalogue, the boot script,
-`<html>` with the stored theme and dark class (the fallback without cookies, or for an unknown
-theme, and no dark class for a stored `system` mode), no chart canvas, and in the built CSS the
-component classes, both themes and the font import. `nuxt dev` serves the same page, the page
-module and the optimized modules with no error in its log. The proof has no browser and runs in
-the release and publish workflows only, so hydration is not part of it: it was looked at once, by
-hand, on 2026-12-12 (`docs/residuals.md`).
+**What the proof asserts, and what it does not.** On the built server's answer: the markup of the
+families named, a Button, a Badge, a Card, a DataTable with both rows, a Breadcrumbs with its
+anchor, a DatePicker and a CalendarView (the Dialog and the ToastHost have no asserted markup);
+German from the language and from the catalogue, the boot script, `<html>` with the stored theme
+and dark class (the fallback without cookies, or for an unknown theme, and no dark class for a
+stored `system` mode), no chart canvas, and in the built CSS the component classes, both themes
+and the font import. `nuxt dev` serves the same page, the page module and the optimized barrel
+with no error in its log. The proof has no browser and runs in the release and publish workflows
+only, so hydration is not part of it; what was seen by hand, and by whom, is in
+`docs/residuals.md`.
 
 ## Use the stylesheet
 

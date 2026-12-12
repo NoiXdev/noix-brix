@@ -369,38 +369,55 @@ Section 13 of `scripts/tarball-proof.sh` builds a Nuxt 4.7.1 application from th
 reads what its built server and `nuxt dev` answer; `docs/usage.md` ("Use brix from Nuxt") is that
 application file by file. The proof has no browser, and it runs in the release and publish
 workflows only, not in `ci.yml`. So no gate hydrates the page: a hydration mismatch, the dialog
-opening and the chart drawing are not established by it.
+opening and the chart drawing are not established by it. Nor can it fail on the plugin's client
+half (`setAppearanceStorage`, `initAppearance`, the mirror and `subscribeAppearance`) or on the
+boot script, which were not tested by removal: they are kept on the checks below.
 
-**Looked at by hand, once, on 2026-12-12**, and repeated by no gate: the kept copy of the final
-application, in the desktop application's built-in Chromium pane at about 800px wide, served by
-the built server and by `nuxt dev`.
+**Looked at by hand on 2026-12-12, in three checks, by the slice's controller**, in the desktop
+application's built-in Chromium pane at about 800px wide, on the kept copy of the application,
+served by the built server and by `nuxt dev`. No gate repeats them.
 
-- No cookie: served and hydrated with the fallback theme and no dark class.
-- A stored second theme and dark mode in the cookies: the served `<html>` carried `lang`, the
-  stored `data-brix-theme` and `class="dark"`, and so did the hydrated one, on the built server
-  and under `nuxt dev`; `--primary` was the stored theme's.
-- A stored `system` mode: served without a dark class; under an emulated dark scheme the class was
-  `dark` after hydration, under a light one absent.
-- An unknown theme name in the cookie: the fallback theme.
-- `nuxt dev`, the console on load, with and without the cookies: no hydration warning and no
-  error.
-- A button opened the dialog, Escape closed it and focus returned to the button; a button raised a
-  toast and it showed; the date field's calendar opened with a German month name; the chart drew
-  one canvas after mount; the font family loaded.
+- The first check saw a defect: with a constant `data-brix-theme` in `app.head.htmlAttrs`, the boot
+  script applied a stored theme and Nuxt's head manager wrote the constant back over it on
+  hydration. That is why the application keeps the appearance in cookies and gives the head
+  manager refs that mirror the document.
+- The second check came after the cookie repair. The third ran on the final plugin, the one that
+  calls the mirror once after `initAppearance`, and saw:
+  - No cookie: the fallback theme and no dark class.
+  - A stored second theme and dark mode: served and hydrated with both, on the built server and
+    under `nuxt dev`; one chart canvas.
+  - A stored `system` mode: served without a dark class; under an emulated dark scheme the class
+    was `dark` after hydration and stayed after a toast and an opened dialog; under a light scheme
+    it was absent.
+  - An unknown theme name in the cookie: the fallback theme.
+  - The toast showed; the dialog opened and Escape closed it.
+  - The `nuxt dev` console, with the cookies: no hydration warning and no error. The built
+    server's console: no error. A production build prints no hydration details, so "no hydration
+    warning" is a statement about `nuxt dev` only.
 
-Before the cookie repair the same check saw a defect: with a constant `data-brix-theme` in
-`app.head.htmlAttrs`, the boot script applied a stored theme and Nuxt's head manager wrote the
-constant back over it on hydration. That is why the application keeps the appearance in cookies
-and gives the head manager refs that mirror the document.
+**Seen only by the task's implementer, once, in scratch**, and not by the controller: a title
+change under a stored `system` mode keeping the dark class, and a prerendered page, which sees no
+cookie, behind a proxy that stripped the cookies (after hydration and a later title change
+`<html>` held the stored theme and class).
 
 **Not looked at:** Safari and Firefox; a phone width; a live change of the system scheme while
 the page is open under `system`; a navigation between two pages; streaming; whether anything
-flashes before paint on a slow connection (only the served attributes were read). A prerendered
-page, which sees no cookie, was looked at once in scratch, behind a proxy that stripped the
-cookies: after hydration and a later title change `<html>` held the stored theme and class.
+flashes before paint on a slow connection (only the served attributes were read).
 
-**Repair:** a browser in the proof, or a gate that hydrates the Nuxt page; until then the check
-above is repeated by hand when the application or Nuxt changes.
+**Recorded, not yet run:**
+
+- The proof's new sections (5b and 13) have run on macOS with Node 24 only, never on the Linux
+  runners of the release and publish workflows or on Node 22. They rest on process groups from
+  job control, on `lsof` and on `ps -o pgid=`.
+- The release and publish jobs that run the proof have a 15-minute timeout, and the proof now also
+  installs a Nuxt tree and waits for three servers.
+- Nuxt is pinned to 4.7.1, but its dependency tree and the `^` ranges of the other packages float.
+- The measurements that dropped `build.transpile`, `vite.optimizeDeps` and `ssr: true` hold for
+  Nuxt 4.7.1; another version may need them.
+
+**Repair:** a browser in the proof, or a gate that hydrates the Nuxt page; until then the checks
+above are repeated by hand when the application or Nuxt changes. A run of the proof on the Linux
+runners, and its time against the timeout, settle the second list.
 
 ### An open timeline group's list id counts across server renders
 
