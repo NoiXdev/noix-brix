@@ -83,7 +83,7 @@ import { applyThemeName, applyTheme, applyTableDensity } from '@noix-dev/brix-co
 
 applyThemeName('kingfisher', 'myapp.theme'); // the named theme
 applyTheme('system', 'myapp.mode'); // light | dark | system
-applyTableDensity('compact', 'myapp.tableDensity'); // normal | compact | dense
+applyTableDensity('compact', 'myapp.tableDensity'); // comfortable | normal | compact | dense
 ```
 
 A screen used by finger takes the touch size, which the application sets for its device
@@ -99,7 +99,8 @@ reads as `'normal'`. Call it when a layout is decided (a panel opening), not whi
 The boot script reads the control size too, so its text changed with this axis. A page that
 allows it by hash (`'sha256-…'` in its content security policy) has to recompute the hash on
 upgrade; with the old hash the browser blocks the script, silently, and the appearance arrives
-late, from `initAppearance`, with a flash of the default look.
+late, from `initAppearance`, with a flash of the default look. It changed again when the table
+density took its fourth step, `comfortable`, so the same recomputation applies to that upgrade.
 
 ```ts
 import { applyControlSize } from '@noix-dev/brix-core';

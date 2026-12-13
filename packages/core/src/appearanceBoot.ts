@@ -40,10 +40,11 @@ const BODY = [
     'var m=r(o.prefix+".mode");if(m!=="light"&&m!=="dark"&&m!=="system")m=o.defaultMode;',
     'var k=m==="dark";if(m==="system"){try{k=window.matchMedia("(prefers-color-scheme: dark)").matches;}catch(e){k=false;}}',
     'if(k)d.classList.add("dark");else d.classList.remove("dark");',
-    // initTableDensity / initPageDensity: normal writes no attribute (invariant 5).
-    'function s(a,v){if(v==="compact"||v==="dense")d.setAttribute(a,v);else d.removeAttribute(a);}',
-    's("data-brix-table-density",r(o.prefix+".tableDensity"));',
-    's("data-brix-page-density",r(o.prefix+".pageDensity"));',
+    // initTableDensity / initPageDensity: normal writes no attribute (invariant 5). The table
+    // axis has a fourth, roomier step, `comfortable`, which the page axis does not take.
+    'function s(a,v,c){if(v==="compact"||v==="dense"||(c&&v==="comfortable"))d.setAttribute(a,v);else d.removeAttribute(a);}',
+    's("data-brix-table-density",r(o.prefix+".tableDensity"),1);',
+    's("data-brix-page-density",r(o.prefix+".pageDensity"),0);',
     // initControlSize: touch sets it, normal deletes it, anything else leaves the markup's own.
     'var z=r(o.prefix+".controlSize");if(z==="touch")d.setAttribute("data-brix-control-size",z);',
     'else if(z==="normal")d.removeAttribute("data-brix-control-size");',

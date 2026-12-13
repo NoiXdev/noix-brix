@@ -710,6 +710,8 @@ export interface UiLabels {
     appearanceDensityTables: string;
     /** Names the page axis where `appearanceDensity` is the heading. */
     appearanceDensityPages: string;
+    /** The table axis's roomiest step; the page axis has no such step. */
+    appearanceDensityComfortable: string;
     appearanceDensityNormal: string;
     appearanceDensityCompact: string;
     appearanceDensityDense: string;
@@ -1658,6 +1660,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     appearancePageDensityText: 'How tightly record and form pages are packed.',
     appearanceDensityTables: 'Tables',
     appearanceDensityPages: 'Pages',
+    appearanceDensityComfortable: 'Comfortable',
     appearanceDensityNormal: 'Normal',
     appearanceDensityCompact: 'Compact',
     appearanceDensityDense: 'Dense',

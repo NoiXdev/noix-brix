@@ -673,7 +673,9 @@ reference, which covers core and the component packages.
 
 Density is a user preference and never part of a theme. Table density uses
 `data-brix-table-density` and page density uses `data-brix-page-density`; both are set on the
-root element, and the value `normal` sets no attribute at all.
+root element, and the value `normal` sets no attribute at all. Table density has four steps,
+roomiest first: `comfortable`, `normal`, `compact` and `dense`; page density has three, `normal`,
+`compact` and `dense`.
 
 A theme names a font family in `--font-sans`; delivering it stays the
 application's choice. For the shortcut, `@import '@noix-dev/brix-tokens/fonts.css'`

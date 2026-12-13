@@ -15,6 +15,13 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.writeError).toBe('Something went wrong. Please try again.');
     });
 
+    // The table axis's fourth, roomiest step, which the appearance picker draws first.
+    it('names the comfortable table density step in both languages', async () => {
+        expect(DEFAULT_UI_LABELS.appearanceDensityComfortable).toBe('Comfortable');
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.appearanceDensityComfortable).toBe('Komfortabel');
+    });
+
     it('merges overrides over the defaults', () => {
         expect(mergeUiLabels({ dismiss: 'Close it' }).dismiss).toBe('Close it');
         expect(mergeUiLabels({}).tableEmpty).toBe(DEFAULT_UI_LABELS.tableEmpty);

@@ -68,6 +68,26 @@ describe('appearanceBootScript', () => {
         expect(root().hasAttribute('data-brix-page-density')).toBe(false);
     });
 
+    // The table axis has a fourth, roomier step; the page axis does not.
+    it('writes a stored comfortable on the table axis only', () => {
+        localStorage.setItem('k.tableDensity', 'comfortable');
+        localStorage.setItem('k.pageDensity', 'comfortable');
+
+        boot({ prefix: 'k' });
+
+        expect(root().getAttribute('data-brix-table-density')).toBe('comfortable');
+        expect(root().hasAttribute('data-brix-page-density')).toBe(false);
+    });
+
+    it('writes no table density for a stored value that is none of the four', () => {
+        root().setAttribute('data-brix-table-density', 'dense');
+        localStorage.setItem('k.tableDensity', 'roomy');
+
+        boot({ prefix: 'k' });
+
+        expect(root().hasAttribute('data-brix-table-density')).toBe(false);
+    });
+
     it('applies a stored touch size', () => {
         localStorage.setItem('k.controlSize', 'touch');
         boot({ prefix: 'k' });
@@ -253,9 +273,9 @@ describe('appearanceBootScript', () => {
     it('leaves the boot script unchanged without the option', () => {
         const hash = (options: AppearanceBootOptions) =>
             createHash('sha256').update(appearanceBootScript(options)).digest('base64');
-        expect(hash({ prefix: 'k' })).toBe('iKYIVsse8i9uB7HVto37qyyLKA0o7o4djutehXj1lG8=');
+        expect(hash({ prefix: 'k' })).toBe('2l58G1mXud4bAuA2UbEqhYQJIOrFRIk2BzCS+Xixxm4=');
         expect(hash({ prefix: 'k', source: 'cookie' })).toBe(
-            'y/nfyW8PP4+ARcrOKQzpP/+7BtzYYzlLF3aMOZgrc4c=',
+            'Fj2PTJtJtjL2vNmb51I/VdN6OoajbTGk53M2+a809/U=',
         );
         expect(appearanceBootScript({ prefix: 'k', contentWidth: false })).toBe(
             appearanceBootScript({ prefix: 'k' }),

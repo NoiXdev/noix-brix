@@ -15,14 +15,20 @@
  */
 
 export type ThemePreference = 'light' | 'dark' | 'system';
-export type TableDensity = 'normal' | 'compact' | 'dense';
+/** The table density's four steps, roomiest first: comfortable, normal, compact, dense. */
+export type TableDensity = 'comfortable' | 'normal' | 'compact' | 'dense';
 export type PageDensity = 'normal' | 'compact' | 'dense';
 /** The control size: `normal`, or `touch` for a screen used by finger (ADR 0027). */
 export type ControlSize = 'normal' | 'touch';
 export type ContentWidth = 'full' | 'boxed';
 
 const PREFERENCES: readonly string[] = ['light', 'dark', 'system'] satisfies ThemePreference[];
-const TABLE_DENSITIES: readonly string[] = ['normal', 'compact', 'dense'] satisfies TableDensity[];
+const TABLE_DENSITIES: readonly string[] = [
+    'comfortable',
+    'normal',
+    'compact',
+    'dense',
+] satisfies TableDensity[];
 const PAGE_DENSITIES: readonly string[] = ['normal', 'compact', 'dense'] satisfies PageDensity[];
 const CONTROL_SIZES: readonly string[] = ['normal', 'touch'] satisfies ControlSize[];
 const CONTENT_WIDTHS: readonly string[] = ['full', 'boxed'] satisfies ContentWidth[];
@@ -253,8 +259,8 @@ export function asPageDensity(value: unknown): PageDensity {
 }
 
 /**
- * Every density rule is keyed on `compact` or `dense`, so 'normal' must leave no
- * attribute behind rather than write `data-brix-table-density="normal"`.
+ * Every table density rule is keyed on `comfortable`, `compact` or `dense`, so 'normal' must
+ * leave no attribute behind rather than write `data-brix-table-density="normal"`.
  */
 function setTableDensity(density: TableDensity): void {
     if (density === 'normal') {

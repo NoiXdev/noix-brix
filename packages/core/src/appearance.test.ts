@@ -108,6 +108,15 @@ describe('appearance', () => {
             expect(m.asTableDensity('dense')).toBe('dense');
         });
 
+        it('keeps comfortable, the roomiest of the four steps', () => {
+            expect(m.asTableDensity('comfortable')).toBe('comfortable');
+        });
+
+        it('reads a value that is none of the four as normal, its spelling exactly', () => {
+            expect(m.asTableDensity('Comfortable')).toBe('normal');
+            expect(m.asTableDensity('roomy')).toBe('normal');
+        });
+
         it('reads anything else as normal', () => {
             expect(m.asTableDensity('tiny')).toBe('normal');
             expect(m.asTableDensity(null)).toBe('normal');
@@ -117,6 +126,12 @@ describe('appearance', () => {
     });
 
     describe('applyTableDensity', () => {
+        it('writes comfortable on the document root, where normal writes nothing', () => {
+            m.applyTableDensity('comfortable', KEY);
+            expect(root().getAttribute('data-brix-table-density')).toBe('comfortable');
+            expect(localStorage.getItem(KEY)).toBe('comfortable');
+        });
+
         it('marks the document root and remembers the choice', () => {
             m.applyTableDensity('dense', KEY);
             expect(root().dataset.brixTableDensity).toBe('dense');
@@ -132,6 +147,12 @@ describe('appearance', () => {
     });
 
     describe('initTableDensity', () => {
+        it('applies a remembered comfortable as a written value', () => {
+            localStorage.setItem(KEY, 'comfortable');
+            m.initTableDensity(KEY);
+            expect(root().getAttribute('data-brix-table-density')).toBe('comfortable');
+        });
+
         it('applies the remembered density', () => {
             localStorage.setItem(KEY, 'compact');
             m.initTableDensity(KEY);
@@ -162,6 +183,10 @@ describe('appearance', () => {
             expect(m.asPageDensity('normal')).toBe('normal');
             expect(m.asPageDensity('compact')).toBe('compact');
             expect(m.asPageDensity('dense')).toBe('dense');
+        });
+
+        it('reads comfortable as normal, because it is a table step only', () => {
+            expect(m.asPageDensity('comfortable')).toBe('normal');
         });
 
         it('reads anything else as normal', () => {

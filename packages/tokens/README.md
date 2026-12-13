@@ -41,7 +41,8 @@ theme says what they look like.
 
 Density is a user preference, never part of a theme: `data-brix-table-density` for tables
 and `data-brix-page-density` for pages, both on the root element, where the value
-`normal` sets no attribute at all.
+`normal` sets no attribute at all. Tables take four steps, roomiest first (`comfortable`,
+`normal`, `compact`, `dense`), pages three (`normal`, `compact`, `dense`).
 
 The touch size is neither: `data-brix-control-size="touch"` is an application's setting for a
 screen used by finger, on the root or on a subtree, and `normal` sets no attribute either. It
