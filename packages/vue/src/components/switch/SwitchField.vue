@@ -37,10 +37,9 @@ defineOptions({ inheritAttrs: false });
  * `aria-describedby`, joined after one a consumer passes, and a press on it toggles too.
  * Disabled, nothing toggles and the label fades. The keyboard is the switch's.
  *
- * The row forwards a press to the switch only when it lands on the row itself or inside the
- * description or the reason, and then whatever it lands on there: a control a consumer places
- * inside the description toggles the switch too, unless its own handler stops the click's
- * propagation.
+ * The row forwards a press to the switch only when it lands on the row itself or on the
+ * description, which is text: a press there toggles. A press on the reason does nothing, because
+ * the reason is drawn only with `disabledReason`, and then every press is ignored.
  *
  * `disabledReason` disables the row and says why, and wins over `disabled` given beside it: the
  * switch is not natively `disabled` but `aria-disabled="true"`, so it stays focusable and its
@@ -176,10 +175,12 @@ const switchAttrs = computed(() => {
 });
 
 /**
- * A press on the description, the reason or the row between the parts toggles through the
- * switch, once. Nothing else is forwarded: the switch acts by itself, the label hands its press
- * to the switch natively, and inside a form the switch library may click a hidden input of its
- * own, which forwarded would be a new press.
+ * A press on the description or on the row between the parts toggles through the switch, once.
+ * A press on the reason does nothing: the reason is drawn only with `disabledReason`, which
+ * returns before anything is forwarded. Nothing else is forwarded: the switch acts by itself, and
+ * the label hands its press to the switch natively. Inside a form the switch library dispatches
+ * `input` and `change` on a hidden input of its own, not `click`, so nothing of it reaches this
+ * handler today; the rule is the React family's all the same, whose library does click its input.
  */
 function onRowClick(event: MouseEvent): void {
     // A press that ends a text selection in the description is a selection, not a toggle.
@@ -194,12 +195,8 @@ function onRowClick(event: MouseEvent): void {
     const row = event.currentTarget as HTMLElement;
     const target = event.target as Node;
     const control = row.querySelector<HTMLButtonElement>('[role="switch"]');
-    const onText = Array.from(
-        row.querySelectorAll(
-            '[data-slot="switch-field-description"], [data-slot="switch-field-reason"]',
-        ),
-    ).some((text) => text.contains(target));
-    if (!control || (target !== row && !onText)) {
+    const description = row.querySelector('[data-slot="switch-field-description"]');
+    if (!control || (target !== row && !description?.contains(target))) {
         return;
     }
     control.click();
