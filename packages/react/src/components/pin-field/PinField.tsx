@@ -199,7 +199,8 @@ export type PinFieldProps = Omit<
  * outside, clears the second row and both lines, and a value set from outside fires nothing. The
  * second row's inputs are always `autoComplete="off"` (a password manager must not fill the
  * repeat), `autofocus` focuses the first row, `disabled` disables both, and a consumer's props and
- * handlers stay on the first row. Inside a `FormField` the field's wiring, its error included, is
+ * handlers stay on the first row, except its `data-*` props, which every input of the second row
+ * carries too (a marker that asks a password manager to keep out). Inside a `FormField` the field's wiring, its error included, is
  * the first row's; the second keeps its own label and its own invalid state.
  *
  * INSIDE A `FormField` the field draws the label, and the PIN field draws none of its own: its
@@ -494,6 +495,14 @@ export function PinField(props: PinFieldProps) {
     // The consumer's props are typed for the group; on the one input they are the same names.
     const consumer = forwarded as unknown as InputHTMLAttributes<HTMLInputElement>;
     const singleId = field?.id ?? consumer.id ?? fallbackInputId;
+    /**
+     * What the repeat row takes of a consumer's props: every `data-*` one, so a marker that tells a
+     * password manager to leave the field alone reaches both rows. Nothing else: the repeat row's
+     * `id`, name, `aria-*`, `autoComplete` and handlers are its own.
+     */
+    const repeatData = Object.fromEntries(
+        Object.entries(forwarded).filter(([key]) => key.startsWith('data-')),
+    );
 
     /**
      * What the control that carries the field's wiring takes from it: the one input, or the first
@@ -893,6 +902,7 @@ export function PinField(props: PinFieldProps) {
                         {isSingle ? (
                             <div className="relative flex w-fit gap-2">
                                 <input
+                                    {...repeatData}
                                     ref={repeatSingle}
                                     id={repeatInputId}
                                     type={masked ? 'password' : 'text'}
@@ -946,6 +956,7 @@ export function PinField(props: PinFieldProps) {
                             >
                                 {places.map((index) => (
                                     <input
+                                        {...repeatData}
                                         key={index}
                                         ref={(el) => {
                                             repeatInputs.current[index] = el;

@@ -137,7 +137,8 @@ import { Label } from '../label';
  * outside, clears the second row and both lines, and a value set from outside fires nothing. The
  * second row's inputs are always `autocomplete="off"` (a password manager must not fill the
  * repeat), `autofocus` focuses the first row, `disabled` disables both, and a consumer's
- * attributes and listeners stay on the first row. Inside a `FormField` the field's wiring, its
+ * attributes and listeners stay on the first row, except its `data-*` attributes, which every
+ * input of the second row carries too (a marker that asks a password manager to keep out). Inside a `FormField` the field's wiring, its
  * error included, is the first row's; the second keeps its own label and its own invalid state.
  *
  * INSIDE A `FormField` the field draws the label, and the PIN field draws none of its own: its
@@ -519,6 +520,15 @@ const groupBind = computed(() => {
     };
 });
 
+/**
+ * What the repeat row takes of a consumer's attributes: every `data-*` one, so a marker that tells
+ * a password manager to leave the field alone reaches both rows. Nothing else: the repeat row's
+ * `id`, name, `aria-*`, `autocomplete` and listeners are its own.
+ */
+const repeatDataAttrs = computed(() =>
+    Object.fromEntries(Object.entries(groupAttrs.value).filter(([key]) => key.startsWith('data-'))),
+);
+
 // --- One input under the boxes (`variant="single"`). ---
 
 const singleInput = useTemplateRef<HTMLInputElement>('singleInput');
@@ -877,6 +887,7 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
             }}</Label>
             <div v-if="isSingle" class="relative flex w-fit gap-2">
                 <input
+                    v-bind="repeatDataAttrs"
                     :id="repeatInputId"
                     :ref="(el) => (repeatSingle.el = el as HTMLInputElement | null)"
                     :type="props.masked ? 'password' : 'text'"
@@ -921,6 +932,7 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
             <div v-else role="group" :aria-labelledby="repeatLabelId" class="flex gap-2">
                 <input
                     v-for="(_, index) in length"
+                    v-bind="repeatDataAttrs"
                     :key="index"
                     :ref="(el) => (repeatInputs[index] = el as HTMLInputElement | null)"
                     data-slot="input"
