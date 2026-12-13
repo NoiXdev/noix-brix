@@ -1,4 +1,4 @@
-import type { ToastItem } from './toast';
+import { TOAST_WARNING_MS, type ToastItem } from './toast';
 
 /**
  * The longest clock a toast can have: the largest delay `setTimeout` takes. A longer one would
@@ -18,9 +18,11 @@ export type ToastHoldCause = 'pointer' | 'focus' | 'window';
  * the toast stays until it is closed.
  *
  * A task never has one. A toast that named a `duration` uses it (`null` is none). One that named
- * none takes `hostDuration` when it is a success without a link, and has none otherwise: an error
- * stays, and so does a success that carries a link, because a host draws its toasts among the
- * last tab stops of a page and a short clock expires before a keyboard user can reach the link.
+ * none takes `hostDuration` when it is a success without a link or a neutral toast, takes
+ * {@link TOAST_WARNING_MS} when it is a warning, whatever `hostDuration` is, and has none
+ * otherwise: an error stays, and so does a success that carries a link, because a host draws its
+ * toasts among the last tab stops of a page and a short clock expires before a keyboard user can
+ * reach the link.
  *
  * A length that is not a finite number greater than 0 (`Infinity`, `NaN`, `0`, a negative) is no
  * clock either: `Infinity` is a natural way to say "keep it", and none of them is a term a timer
@@ -36,9 +38,11 @@ export function toastClockLength(
     const ms =
         item.duration !== undefined
             ? item.duration
-            : item.kind === 'success' && item.link === null
-              ? hostDuration
-              : null;
+            : item.kind === 'warning'
+              ? TOAST_WARNING_MS
+              : (item.kind === 'success' || item.kind === 'neutral') && item.link === null
+                ? hostDuration
+                : null;
     if (ms === null || !Number.isFinite(ms) || ms <= 0) {
         return null;
     }

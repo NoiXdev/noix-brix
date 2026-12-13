@@ -86,3 +86,18 @@ describe('the toast queue on a server', () => {
         }
     });
 });
+
+describe('the warning and the neutral toast on a server', () => {
+    it('queue nothing, and a task settling to a warning does nothing', async () => {
+        const { toast, getToasts } = await fresh();
+        toast.warning('Two parts are running low', 'Brake pads');
+        toast.neutral('Draft kept');
+        const task = toast.task('Counting stock');
+        task.warn('Stock counted with gaps', 'Three shelves were skipped.');
+
+        expect(getToasts()).toEqual([]);
+        expect(task.id).toBe(0);
+        expect(vi.getTimerCount()).toBe(0);
+        expect(warn).toHaveBeenCalledTimes(1);
+    });
+});

@@ -462,3 +462,89 @@ describe('toast queue in a document', () => {
         expect(warn).not.toHaveBeenCalled();
     });
 });
+
+describe('the warning and the neutral toast', () => {
+    afterEach(() => toast.clear());
+
+    it('queues a warning with its second line and its own duration, and no link', () => {
+        toast.warning('Two parts are running low', 'Brake pads are under their reorder level.');
+        toast.warning('Stock count is stale', null, { duration: null });
+
+        const [stale, low] = getToasts();
+        expect(low).toMatchObject({
+            kind: 'warning',
+            title: 'Two parts are running low',
+            message: 'Brake pads are under their reorder level.',
+            link: null,
+            progress: null,
+            duration: undefined,
+        });
+        expect(stale).toMatchObject({ kind: 'warning', message: null, duration: null });
+    });
+
+    it('keeps a warning without a message as null: it has no fallback line', () => {
+        toast.warning('Two parts are running low');
+        expect(getToasts()[0]).toMatchObject({ kind: 'warning', message: null });
+    });
+
+    it('queues a neutral toast with its title alone', () => {
+        toast.neutral('Draft kept');
+        toast.neutral('Draft kept again', { duration: 2000 });
+
+        const [again, kept] = getToasts();
+        expect(kept).toMatchObject({
+            kind: 'neutral',
+            title: 'Draft kept',
+            message: null,
+            link: null,
+            progress: null,
+            duration: undefined,
+        });
+        expect(again?.duration).toBe(2000);
+    });
+
+    it('settles a task into a warning in place, with its message and duration', () => {
+        const task = toast.task('Counting stock');
+        task.progress(0.5);
+        task.warn('Stock counted with gaps', 'Three shelves were skipped.', { duration: null });
+
+        expect(getToasts()).toHaveLength(1);
+        expect(getToasts()[0]).toMatchObject({
+            id: task.id,
+            kind: 'warning',
+            title: 'Stock counted with gaps',
+            message: 'Three shelves were skipped.',
+            link: null,
+            progress: null,
+            duration: null,
+        });
+    });
+
+    it('treats a warning as a settle: nothing changes after it', () => {
+        const task = toast.task('Counting stock');
+        task.warn('Stock counted with gaps');
+        const settled = getToasts();
+        task.success('Counted');
+        task.error('Failed');
+        task.warn('Again');
+        expect(getToasts()).toBe(settled);
+        expect(settled[0]).toMatchObject({ kind: 'warning', message: null });
+    });
+
+    it('delivers the warning of a dismissed task as a new toast', () => {
+        const task = toast.task('Counting stock');
+        task.dismiss();
+        task.warn('Stock counted with gaps');
+        expect(getToasts()).toHaveLength(1);
+        expect(getToasts()[0]).toMatchObject({ kind: 'warning', title: 'Stock counted with gaps' });
+        expect(getToasts()[0]?.id).not.toBe(task.id);
+    });
+
+    it('drops the oldest warning or neutral toast beyond the limit, as any plain toast', () => {
+        toast.warning('a');
+        toast.neutral('b');
+        toast.success('c');
+        toast.error('d');
+        expect(getToasts().map((item) => item.title)).toEqual(['d', 'c', 'b']);
+    });
+});

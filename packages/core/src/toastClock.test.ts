@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOAST_CLOCK_MAX_MS, startToastClock, toastClockLength } from './toastClock';
 import type { ToastItem } from './toast';
+import { TOAST_WARNING_MS } from './toast';
 
 const item = (change: Partial<Pick<ToastItem, 'kind' | 'link' | 'duration'>> = {}) => ({
     kind: 'success' as ToastItem['kind'],
@@ -160,5 +161,25 @@ describe('startToastClock', () => {
         vi.setSystemTime(Date.now() - 3_600_000);
         clock.hold('pointer');
         expect(clock.remaining()).toBe(4_000);
+    });
+});
+
+describe('toastClockLength for a warning and a neutral toast', () => {
+    it('gives a warning ten seconds of its own, whatever the host says', () => {
+        expect(TOAST_WARNING_MS).toBe(10_000);
+        expect(toastClockLength(item({ kind: 'warning' }), 6_000)).toBe(TOAST_WARNING_MS);
+        expect(toastClockLength(item({ kind: 'warning' }), null)).toBe(TOAST_WARNING_MS);
+    });
+
+    it('keeps a warning until closed with null, and takes a duration it names', () => {
+        expect(toastClockLength(item({ kind: 'warning', duration: null }), 6_000)).toBeNull();
+        expect(toastClockLength(item({ kind: 'warning', duration: 3_000 }), 6_000)).toBe(3_000);
+    });
+
+    it('gives a neutral toast the host duration, as a success, and none without one', () => {
+        expect(toastClockLength(item({ kind: 'neutral' }), 6_000)).toBe(6_000);
+        expect(toastClockLength(item({ kind: 'neutral' }), null)).toBeNull();
+        expect(toastClockLength(item({ kind: 'neutral', duration: null }), 6_000)).toBeNull();
+        expect(toastClockLength(item({ kind: 'neutral', duration: 2_000 }), null)).toBe(2_000);
     });
 });

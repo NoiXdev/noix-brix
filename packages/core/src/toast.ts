@@ -1,4 +1,8 @@
-export type ToastKind = 'success' | 'error' | 'task';
+/**
+ * `success`, `error` and `task` as before; `warning`, something the person should know that did
+ * not fail; `neutral`, a plain notice that is neither good nor bad news.
+ */
+export type ToastKind = 'success' | 'error' | 'task' | 'warning' | 'neutral';
 
 export interface ToastLink {
     /** A `RouteLocationRaw`; typed loosely because this package does not depend on vue-router. */
@@ -11,10 +15,10 @@ export interface ToastItem {
     kind: ToastKind;
     title: string;
     /**
-     * `null` for a success that was given no second line, and for an error that was given no
-     * words of its own. The host words the error's fallback from the label contract
-     * (`writeError`), so it follows the application's language and this module stays free of
-     * copy; a success has no fallback and shows its title alone.
+     * `null` for a success, a warning or a neutral toast that was given no second line, and for
+     * an error that was given no words of its own. The host words the error's fallback from the
+     * label contract (`writeError`), so it follows the application's language and this module
+     * stays free of copy; the other kinds have no fallback and show their title alone.
      */
     message: string | null;
     link: ToastLink | null;
@@ -41,6 +45,11 @@ export interface ToastTask {
     progress(fraction: number | null, message?: string | null): void;
     success(title: string, link?: ToastLink | null, options?: ToastTaskSuccessOptions): void;
     error(title: string, message?: string | null, options?: ToastOptions): void;
+    /**
+     * Settles the task as a warning: it ended, but with something the person should know. The
+     * warning's clock is {@link TOAST_WARNING_MS} unless `options` names a duration (`null`: none).
+     */
+    warn(title: string, message?: string | null, options?: ToastOptions): void;
     /** Removes the toast and cancels nothing: a later settle arrives as a new toast. */
     dismiss(): void;
 }
@@ -60,6 +69,12 @@ export interface ToastPromiseWords<T> {
  * keyboard user can reach it. `toastClockLength` holds the rule.
  */
 export const TOAST_SUCCESS_MS = 6_000;
+/**
+ * How long a warning stays when it names no duration of its own, whatever the host's duration
+ * is: longer than a success, because a warning is read rather than glanced at. `duration: null`
+ * keeps one until it is closed. `toastClockLength` holds the rule.
+ */
+export const TOAST_WARNING_MS = 10_000;
 /**
  * How many toasts the queue holds: a push beyond it drops the oldest that is not a running task.
  * Running tasks and the toast just pushed are never dropped, so they can hold the queue above it.
@@ -158,6 +173,7 @@ const SERVER_TASK: ToastTask = Object.freeze({
     progress() {},
     success() {},
     error() {},
+    warn() {},
     dismiss() {},
 });
 
@@ -218,6 +234,15 @@ function createTask(title: string, message: string | null): ToastTask {
                 duration: options?.duration,
             });
         },
+        warn(next, message = null, options) {
+            settle({
+                kind: 'warning',
+                title: next,
+                message,
+                link: null,
+                duration: options?.duration,
+            });
+        },
         dismiss() {
             remove(id);
         },
@@ -225,12 +250,14 @@ function createTask(title: string, message: string | null): ToastTask {
 }
 
 /**
- * Shows a toast from anywhere: `success`, `error`, `task` (a running toast the caller settles),
+ * Shows a toast from anywhere: `success`, `error`, `warning`, `neutral`, `task` (a running toast
+ * the caller settles),
  * `promise` (a task that settles as the given work does), `dismiss` by id, and `clear`. Every
  * call goes into the one queue `getToasts` and `subscribeToasts` read; on a server nothing is
  * queued.
  *
- * Where there is no document (a server render) `success`, `error`, `task` and `promise` queue
+ * Where there is no document (a server render) `success`, `error`, `warning`, `neutral`, `task`
+ * and `promise` queue
  * nothing, because the queue is module state that every request of a server process would share;
  * `task` returns a handle whose methods do nothing (its `id` is 0, which no toast is given), and
  * `promise` still returns the work's own promise. The first such call in a process gives one
@@ -258,6 +285,41 @@ export const toast = {
             kind: 'error',
             title,
             message,
+            link: null,
+            progress: null,
+            duration: options?.duration,
+        });
+    },
+    /**
+     * Something the person should know that did not fail, with an optional second line. It stays
+     * {@link TOAST_WARNING_MS} unless `options` names a duration; `duration: null` keeps it until
+     * it is closed. A polite status, like a success.
+     */
+    warning(title: string, message: string | null = null, options?: ToastOptions): void {
+        if (onServer()) {
+            return;
+        }
+        push({
+            kind: 'warning',
+            title,
+            message,
+            link: null,
+            progress: null,
+            duration: options?.duration,
+        });
+    },
+    /**
+     * A plain notice, neither good nor bad news: its title alone. It takes the host's duration, as
+     * a success without a link does, unless `options` names one. A polite status.
+     */
+    neutral(title: string, options?: ToastOptions): void {
+        if (onServer()) {
+            return;
+        }
+        push({
+            kind: 'neutral',
+            title,
+            message: null,
             link: null,
             progress: null,
             duration: options?.duration,

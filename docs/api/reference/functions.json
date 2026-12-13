@@ -3583,7 +3583,7 @@
             "kind": "constant",
             "signature": null,
             "value": null,
-            "description": "Shows a toast from anywhere: `success`, `error`, `task` (a running toast the caller settles), `promise` (a task that settles as the given work does), `dismiss` by id, and `clear`. Every call goes into the one queue `getToasts` and `subscribeToasts` read; on a server nothing is queued."
+            "description": "Shows a toast from anywhere: `success`, `error`, `warning`, `neutral`, `task` (a running toast the caller settles), `promise` (a task that settles as the given work does), `dismiss` by id, and `clear`. Every call goes into the one queue `getToasts` and `subscribeToasts` read; on a server nothing is queued."
           },
           {
             "name": "TOAST_MAX",
@@ -3598,6 +3598,13 @@
             "signature": "number",
             "value": "6_000",
             "description": "How long a success stays up. Errors stay until closed, and so does a success that carries a `link`, unless the toast names a duration: the host's viewport is portalled to `body`, which puts the link among the last tab stops on the page, and a clock this short expires before a keyboard user can reach it. `toastClockLength` holds the rule."
+          },
+          {
+            "name": "TOAST_WARNING_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "10_000",
+            "description": "How long a warning stays when it names no duration of its own, whatever the host's duration is: longer than a success, because a warning is read rather than glanced at. `duration: null` keeps one until it is closed. `toastClockLength` holds the rule."
           }
         ],
         "types": [
