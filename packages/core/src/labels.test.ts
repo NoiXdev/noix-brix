@@ -165,6 +165,17 @@ describe('ui labels', () => {
         expect(de.uploadDone).toBe('Hochgeladen');
     });
 
+    // The question a dialog with `confirmDiscard` asks before its unsaved input is dropped.
+    it('words the discard question', async () => {
+        expect(DEFAULT_UI_LABELS.dialogDiscardTitle).toBe('Discard changes?');
+        expect(DEFAULT_UI_LABELS.dialogDiscardKeep).toBe('Keep editing');
+        expect(DEFAULT_UI_LABELS.dialogDiscardConfirm).toBe('Discard');
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.dialogDiscardTitle).toBe('Änderungen verwerfen?');
+        expect(de.dialogDiscardKeep).toBe('Weiter bearbeiten');
+        expect(de.dialogDiscardConfirm).toBe('Verwerfen');
+    });
+
     // The required word a dropzone says in its description, since it takes no `aria-required`.
     it("words the upload's required word", async () => {
         expect(DEFAULT_UI_LABELS.uploadRequired).toBe('Required');

@@ -621,6 +621,12 @@ export interface UiLabels {
     cancel: string;
     close: string;
     confirm: string;
+    /** The title of the question a dialog with `confirmDiscard` asks before it closes. */
+    dialogDiscardTitle: string;
+    /** That question's way back: it keeps the dialog open, and holds the focus as it opens. */
+    dialogDiscardKeep: string;
+    /** That question's destructive answer: it drops the unsaved input and closes the dialog. */
+    dialogDiscardConfirm: string;
     reset: string;
     /** Accessible name of a split button's menu trigger, which has no text of its own. */
     moreActions: string;
@@ -1593,6 +1599,9 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     cancel: 'Cancel',
     close: 'Close',
     confirm: 'Confirm',
+    dialogDiscardTitle: 'Discard changes?',
+    dialogDiscardKeep: 'Keep editing',
+    dialogDiscardConfirm: 'Discard',
     reset: 'Reset',
     moreActions: 'More actions',
     revealMore: 'Show more',
