@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — the picker's table density as two rows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   The appearance picker's popover panel, with the table density group drawn as
+   two rows of two segments. A PROPOSAL awaiting approval, not a record of one.
+
+   The panel is restated from the shipped class strings of
+   `packages/vue/src/components/appearance-picker/`:
+   AppearancePicker.vue's PANEL_LOOK (`border-border bg-popover
+   text-popover-foreground grid w-85 gap-4 rounded-xl border p-4 text-sm` and its
+   shadow), a group's heading (`text-muted-foreground mb-2 text-xs font-semibold
+   tracking-wide uppercase`), the density axis row (`mt-2 grid
+   grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-2`) and its label
+   (`text-muted-foreground text-xs`); AppearanceSegment.vue's group
+   (`border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5`), an
+   option drawn `full` (Button `size="sm"`: `h-7 gap-1 px-2.5 text-[0.8rem]
+   rounded-[min(var(--radius-md),12px)]`, overridden by optionClass's `min-w-0
+   flex-1 px-2 text-xs`; the base's `border border-transparent font-medium`;
+   `variant="default"` for the selected one, `bg-primary
+   text-primary-foreground` with optionClass's `font-semibold`, and `ghost` with
+   `text-muted-foreground` for the rest), the label's `truncate`, and the theme
+   swatch (`size-3.5 rounded-full bg-[var(--primary)] ring-1 ring-foreground/25`,
+   `ring-2 ring-primary-foreground` when checked). The mode glyphs are drawn
+   (14px, `gap-1`); the density glyphs are not, as the panel passes
+   `:glyphs="false"` to both density axes. The disabled note restates NOTE and
+   NOTE_PANEL. The trigger is not drawn: it does not change.
+
+   The ONE proposed difference is `.sg-2` below: `grid grid-cols-2` on the table
+   density group in the panel.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script,
+   which also moves the mode group's selection to Dark there.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.kb code,.ns code,.fig code,table.ch code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:6px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.lo{font-weight:700}
+pre{margin:var(--s3) 0 0;padding:12px 14px;border-radius:10px;background:var(--muted);color:var(--foreground);overflow-x:auto;line-height:1.5}
+.prop,.ship{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
+.prop{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.ship{background:var(--muted);color:var(--foreground)}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.row{display:flex;flex-wrap:wrap;gap:26px 32px;align-items:flex-start}
+.ex{width:340px}
+.colh{margin:0;font-size:12px;font-weight:700;color:var(--foreground)}
+.fig{margin:2px 0 10px;font-size:11.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.fig b{color:var(--foreground)}
+
+/* ---- the panel, restated: PANEL_LOOK ------------------------------------- */
+.pp{display:grid;width:340px;max-width:calc(100vw - 2rem);gap:1rem;padding:1rem;border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);background:var(--popover);color:var(--popover-foreground);font-size:.875rem;line-height:1.25rem;box-shadow:0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent)}
+/* a group's heading; the density heading has no margin, its axis rows carry mt-2 */
+.ph{margin-bottom:.5rem;font-size:.75rem;line-height:1rem;font-weight:600;letter-spacing:.025em;text-transform:uppercase;color:var(--muted-foreground)}
+.ph.d{margin-bottom:0}
+/* a density axis row and its label */
+.ax{margin-top:.5rem;display:grid;grid-template-columns:2.5rem minmax(0,1fr);align-items:center;gap:.5rem}
+.axl{font-size:.75rem;line-height:1rem;color:var(--muted-foreground)}
+
+/* ---- the segment, restated: AppearanceSegment's group and options --------- */
+.sg{display:flex;flex-wrap:wrap;gap:.125rem;padding:.125rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--muted)}
+.op{display:inline-flex;flex:1 1 0%;min-width:0;align-items:center;justify-content:center;gap:.25rem;height:1.75rem;padding:0 .5rem;border:1px solid transparent;border-radius:min(calc(var(--radius) - 2px),12px);background-clip:padding-box;font-size:.75rem;line-height:1rem;font-weight:500;white-space:nowrap;color:var(--muted-foreground);user-select:none;transition:all .15s}
+.op:not(.on):hover{background-color:var(--muted);color:var(--foreground)}
+.dark .op:not(.on):hover{background-color:color-mix(in oklab,var(--muted) 50%,transparent)}
+.op.on{background-color:var(--primary);color:var(--primary-foreground);font-weight:600}
+.op>svg{width:.875rem;height:.875rem;flex-shrink:0}
+.tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw{display:block;width:.875rem;height:.875rem;flex-shrink:0;border-radius:99px;background:var(--primary);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 25%,transparent)}
+.op.on .sw{box-shadow:0 0 0 2px var(--primary-foreground)}
+/* the recipe's focus ring, drawn as a state: ring-2 ring-ring ring-offset-2 ring-offset-background */
+.op.fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* disabled: the base's disabled:opacity-50 on every option */
+.op.dis{opacity:.5;pointer-events:none}
+/* the disabled note: NOTE + NOTE_PANEL, with LockIcon's size-4 and mt-px */
+.note{display:flex;align-items:flex-start;gap:.625rem;padding:.625rem .75rem;border-radius:var(--radius);background:var(--muted);color:var(--foreground);font-size:13px;line-height:1.45}
+.note svg{width:1rem;height:1rem;margin-top:1px;flex-shrink:0}
+
+/* ---- PROPOSED: the one conditional class, `grid grid-cols-2` --------------- */
+.sg-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+/* question 1's alternative only: the "Tables" label at the top row's centre line */
+.ax.top{align-items:start}
+.ax.top .axl{margin-top:9px}
+</style>
+</head>
+<body>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Appearance picker — the table density as two rows</h1>
+<p class="lede"><b>PROPOSED, NOT APPROVED.</b> The table axis now has four steps, and in the <code>popover</code> layout four equal segments in the panel's 258px density group leave each label 43.5px, so "Comfortable" and "Compact" are cut to "Comf…" and "Comp…" (seen in the Vue playground on 2026-12-13). The owner's chosen fix, drawn here before any code: <b>in the popover panel only, the table density group is two rows of two segments</b>, comfortable and normal above, compact and dense below. The page density group stays one row of three; nothing else in the panel changes; the <code>rows</code> layout does not change.</p>
+<p class="lede">Every width and height on this page is <b>computed from the class strings, not measured in a browser</b> (the arithmetic is in <a class="lk" href="#figures">The figures</a>). The panels are restated as plain markup with the real tokens; the review bar switches the theme, and both modes are always on the page. The theme group's selection follows the review bar.</p>
+<p class="toc"><a class="lk" href="#today">Today</a><a class="lk" href="#proposed">Proposed</a><a class="lk" href="#states">Focus and disabled</a><a class="lk" href="#figures">The figures</a><a class="lk" href="#changes">What changes</a><a class="lk" href="#questions">Questions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= 1. TODAY ======================= -->
+<section class="sec" id="today">
+  <header>
+    <p class="n">The picker's panel · 1 of 3</p>
+    <h2>Today <span class="ship">ships</span></h2>
+    <p>Four segments in one row: each option is 61.5px wide and its label has 43.5px. Compact is the selected step; its label is cut as well as Comfortable's.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="row">
+      <div class="ex">
+        <p class="colh">Today, English</p>
+        <p class="fig">table option <b>61.5px</b>, label room <b>43.5px</b> · panel <b>282px</b> high · computed, not measured</p>
+        <div class="pp">
+          <div><div class="ph">Theme</div><div class="sg"><span class="op" data-t="kingfisher"><i class="sw" data-brix-theme="kingfisher"></i><span class="tx">Kingfisher</span></span><span class="op" data-t="graphite"><i class="sw" data-brix-theme="graphite"></i><span class="tx">Graphite</span></span><span class="op" data-t="noix"><i class="sw" data-brix-theme="noix"></i><span class="tx">Noix</span></span></div></div>
+          <div><div class="ph">Mode</div><div class="sg"><span class="op on" data-m="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="tx">Light</span></span><span class="op" data-m="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="tx">Dark</span></span><span class="op" data-m="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 20h8M12 16v4"/></svg><span class="tx">System</span></span></div></div>
+          <div><div class="ph d">Density</div>
+            <div class="ax"><span class="axl">Tables</span><div class="sg"><span class="op"><span class="tx">Comfortable</span></span><span class="op"><span class="tx">Normal</span></span><span class="op on"><span class="tx">Compact</span></span><span class="op"><span class="tx">Dense</span></span></div></div>
+            <div class="ax"><span class="axl">Pages</span><div class="sg"><span class="op on"><span class="tx">Normal</span></span><span class="op"><span class="tx">Compact</span></span><span class="op"><span class="tx">Dense</span></span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= 2. PROPOSED ======================= -->
+<section class="sec" id="proposed">
+  <header>
+    <p class="n">The picker's panel · 2 of 3</p>
+    <h2>Two rows of two <span class="prop">proposed</span></h2>
+    <p>The table group becomes a 2×2 grid, read in rows: comfortable, normal / compact, dense. Each option is 125px wide and its label has 107px. The group grows by one segment row and its gap, 30px, and so does the panel. The page group, its "Pages" label and everything above it are unchanged. Comfortable is selected in the English panel (top row), Compact in the German one (bottom row).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="row">
+      <div class="ex">
+        <p class="colh">Proposed, English <span class="prop">proposed</span></p>
+        <p class="fig">table option <b>125px</b>, label room <b>107px</b> · panel <b>312px</b> high (+30) · computed, not measured</p>
+        <div class="pp">
+          <div><div class="ph">Theme</div><div class="sg"><span class="op" data-t="kingfisher"><i class="sw" data-brix-theme="kingfisher"></i><span class="tx">Kingfisher</span></span><span class="op" data-t="graphite"><i class="sw" data-brix-theme="graphite"></i><span class="tx">Graphite</span></span><span class="op" data-t="noix"><i class="sw" data-brix-theme="noix"></i><span class="tx">Noix</span></span></div></div>
+          <div><div class="ph">Mode</div><div class="sg"><span class="op on" data-m="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="tx">Light</span></span><span class="op" data-m="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="tx">Dark</span></span><span class="op" data-m="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 20h8M12 16v4"/></svg><span class="tx">System</span></span></div></div>
+          <div><div class="ph d">Density</div>
+            <div class="ax"><span class="axl">Tables</span><div class="sg sg-2"><span class="op on"><span class="tx">Comfortable</span></span><span class="op"><span class="tx">Normal</span></span><span class="op"><span class="tx">Compact</span></span><span class="op"><span class="tx">Dense</span></span></div></div>
+            <div class="ax"><span class="axl">Pages</span><div class="sg"><span class="op on"><span class="tx">Normal</span></span><span class="op"><span class="tx">Compact</span></span><span class="op"><span class="tx">Dense</span></span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="ex" lang="de">
+        <p class="colh" lang="en">Proposed, German labels <span class="prop">proposed</span></p>
+        <p class="fig" lang="en">the same figures; the labels are the German catalogue's · computed, not measured</p>
+        <div class="pp">
+          <div><div class="ph">Farbthema</div><div class="sg"><span class="op" data-t="kingfisher"><i class="sw" data-brix-theme="kingfisher"></i><span class="tx">Kingfisher</span></span><span class="op" data-t="graphite"><i class="sw" data-brix-theme="graphite"></i><span class="tx">Graphite</span></span><span class="op" data-t="noix"><i class="sw" data-brix-theme="noix"></i><span class="tx">Noix</span></span></div></div>
+          <div><div class="ph">Modus</div><div class="sg"><span class="op on" data-m="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="tx">Hell</span></span><span class="op" data-m="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="tx">Dunkel</span></span><span class="op" data-m="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 20h8M12 16v4"/></svg><span class="tx">System</span></span></div></div>
+          <div><div class="ph d">Dichte</div>
+            <div class="ax"><span class="axl">Tabellen</span><div class="sg sg-2"><span class="op"><span class="tx">Komfortabel</span></span><span class="op"><span class="tx">Normal</span></span><span class="op on"><span class="tx">Kompakt</span></span><span class="op"><span class="tx">Dicht</span></span></div></div>
+            <div class="ax"><span class="axl">Seiten</span><div class="sg"><span class="op"><span class="tx">Normal</span></span><span class="op on"><span class="tx">Kompakt</span></span><span class="op"><span class="tx">Dicht</span></span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= 3. FOCUS AND DISABLED ======================= -->
+<section class="sec" id="states">
+  <header>
+    <p class="n">The picker's panel · 3 of 3</p>
+    <h2>Keyboard focus, and disabled <span class="prop">proposed</span></h2>
+    <p>Focus follows the selection in a radio group, so the focused segment is the selected one; here Normal, top right, carries the recipe's outset ring (2px of <code>--background</code>, then 2px of <code>--ring</code>). Nothing clips it: the group and the in-place panel have no <code>overflow</code>, and the teleported panel's <code>overflow-y-auto</code> clips at its padding edge, 19px from any segment (1px of group border, 2px of group padding, 16px of panel padding) against the 4px the ring needs. Between the two rows the ring behaves as it already does between two segments of a row: the 2px gap holds its offset and the ring lies over the 2px edge of the ghost segment below, which has no fill to hide it. Disabled: Dense selected, every option at the recipe's <code>opacity-50</code>, the reason's note at the top of the panel at full strength.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="row">
+      <div class="ex">
+        <p class="colh">Focus on the selected segment <span class="prop">proposed</span></p>
+        <p class="fig">ring <b>4px</b> outside the segment · room to the clip edge <b>19px</b> · computed, not measured</p>
+        <div class="pp">
+          <div><div class="ph">Theme</div><div class="sg"><span class="op" data-t="kingfisher"><i class="sw" data-brix-theme="kingfisher"></i><span class="tx">Kingfisher</span></span><span class="op" data-t="graphite"><i class="sw" data-brix-theme="graphite"></i><span class="tx">Graphite</span></span><span class="op" data-t="noix"><i class="sw" data-brix-theme="noix"></i><span class="tx">Noix</span></span></div></div>
+          <div><div class="ph">Mode</div><div class="sg"><span class="op on" data-m="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="tx">Light</span></span><span class="op" data-m="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="tx">Dark</span></span><span class="op" data-m="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 20h8M12 16v4"/></svg><span class="tx">System</span></span></div></div>
+          <div><div class="ph d">Density</div>
+            <div class="ax"><span class="axl">Tables</span><div class="sg sg-2"><span class="op"><span class="tx">Comfortable</span></span><span class="op on fv"><span class="tx">Normal</span></span><span class="op"><span class="tx">Compact</span></span><span class="op"><span class="tx">Dense</span></span></div></div>
+            <div class="ax"><span class="axl">Pages</span><div class="sg"><span class="op on"><span class="tx">Normal</span></span><span class="op"><span class="tx">Compact</span></span><span class="op"><span class="tx">Dense</span></span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="ex">
+        <p class="colh">Disabled, with a reason <span class="prop">proposed</span></p>
+        <p class="fig">every option <b>opacity-50</b> · the note at full strength</p>
+        <div class="pp">
+          <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>The workshop's appearance is set for every bench screen and cannot be changed here.</span></div>
+          <div><div class="ph">Theme</div><div class="sg"><span class="op dis" data-t="kingfisher"><i class="sw" data-brix-theme="kingfisher"></i><span class="tx">Kingfisher</span></span><span class="op dis" data-t="graphite"><i class="sw" data-brix-theme="graphite"></i><span class="tx">Graphite</span></span><span class="op dis" data-t="noix"><i class="sw" data-brix-theme="noix"></i><span class="tx">Noix</span></span></div></div>
+          <div><div class="ph">Mode</div><div class="sg"><span class="op dis on" data-m="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="tx">Light</span></span><span class="op dis" data-m="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="tx">Dark</span></span><span class="op dis" data-m="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 20h8M12 16v4"/></svg><span class="tx">System</span></span></div></div>
+          <div><div class="ph d">Density</div>
+            <div class="ax"><span class="axl">Tables</span><div class="sg sg-2"><span class="op dis"><span class="tx">Comfortable</span></span><span class="op dis"><span class="tx">Normal</span></span><span class="op dis"><span class="tx">Compact</span></span><span class="op dis on"><span class="tx">Dense</span></span></div></div>
+            <div class="ax"><span class="axl">Pages</span><div class="sg"><span class="op dis on"><span class="tx">Normal</span></span><span class="op dis"><span class="tx">Compact</span></span><span class="op dis"><span class="tx">Dense</span></span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="ex">
+        <p class="colh">Question 1's alternative: "Tables" at the top row</p>
+        <p class="fig">the label's line at the top row's centre line, 9px down · not proposed, for comparison</p>
+        <div class="pp">
+          <div><div class="ph d">Density</div>
+            <div class="ax top"><span class="axl">Tables</span><div class="sg sg-2"><span class="op"><span class="tx">Comfortable</span></span><span class="op on"><span class="tx">Normal</span></span><span class="op"><span class="tx">Compact</span></span><span class="op"><span class="tx">Dense</span></span></div></div>
+            <div class="ax"><span class="axl">Pages</span><div class="sg"><span class="op on"><span class="tx">Normal</span></span><span class="op"><span class="tx">Compact</span></span><span class="op"><span class="tx">Dense</span></span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= THE FIGURES ======================= -->
+<section class="sec" id="figures">
+  <header>
+    <p class="n">The arithmetic</p>
+    <h2>The figures, computed from the classes</h2>
+    <p>At a 16px root. The panel is <code>w-85</code>, 340px, with a 1px border and <code>p-4</code>, so its content is 340 − 2 − 32 = 306px. A density row gives its label <code>2.5rem</code> (40px) and <code>gap-2</code> (8px), so the group is 306 − 48 = 258px. The group's 1px border and <code>p-0.5</code> leave 258 − 2 − 4 = 252px for its options, with <code>gap-0.5</code> (2px) between them. An option's label has its width less <code>px-2</code> (8px a side) and its transparent 1px border: width − 18.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>group</th><th>options per row</th><th>option width</th><th>label room</th><th>rows</th><th>group height</th></tr></thead>
+    <tbody>
+      <tr><td>tables, today <span class="ship">ships</span></td><td>4</td><td>(252 − 3 × 2) / 4 = 61.5px</td><td class="lo">61.5 − 18 = 43.5px</td><td>1</td><td>28 + 4 + 2 = 34px</td></tr>
+      <tr><td>tables, two rows <span class="prop">proposed</span></td><td>2</td><td>(252 − 2) / 2 = 125px</td><td class="lo">125 − 18 = 107px</td><td>2</td><td class="lo">2 × 28 + 2 + 4 + 2 = 64px</td></tr>
+      <tr><td>pages, unchanged</td><td>3</td><td>(252 − 2 × 2) / 3 = 82.67px</td><td>82.67 − 18 = 64.67px</td><td>1</td><td>34px</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The panel's height</b>, with no disabled note: 1 + 16 (border, padding) + 58 (theme: a 16px heading, 8px under it, a 34px group) + 16 (gap) + 58 (mode) + 16 (gap) + 100 (density: a 16px heading, then two rows of 8px + 34px) + 16 + 1 = <b>282px today</b>. Two rows of two make the table group 64px instead of 34: <b>312px, 30px more</b>, which is one segment (<code>h-7</code>, 28px) and the gap between the rows (2px). A disabled note adds the same amount to both.</p>
+  <p class="ns"><b>Reproduced, in part.</b> The playground look of 2026-12-13 found each table option 62px wide in a 258px group; the arithmetic gives 61.5 and 258. The README's earlier "about 44px" of label room is the 43.5 above. Nothing on this page was measured in a browser when it was written; the label widths (how much of 43.5px "Comfortable" needs) were not computed at all, and the page draws whatever the browser makes of the real classes.</p>
+</section>
+
+<!-- ======================= WHAT CHANGES ======================= -->
+<section class="sec" id="changes">
+  <header>
+    <p class="n">For the build, after approval</p>
+    <h2>What changes</h2>
+  </header>
+  <ol class="kb">
+    <li><b>One conditional class on the table group, in the panel only.</b> <code>grid grid-cols-2</code> on <code>AppearanceSegment</code>'s root when the picker asks for it. <code>cn</code> resolves <code>grid</code> over the group's <code>flex</code> (one display group in tailwind-merge); <code>gap-0.5</code> then spaces both axes, and the options' <code>flex-1</code> is inert in a grid, where each option stretches to its 125px track. The same class goes into the React twin, which <code>pnpm parity:check</code> compares.</li>
+    <li><b>Asked for by the picker, not inferred from four options.</b> A rule inside the segment, "drawn <code>full</code> with four options", would also turn a theme group of four offered themes into a grid, because the panel draws the theme group <code>full</code> too. The picker passes the request for the table axis alone (question 3).</li>
+    <li><b>The panel grows by 30px</b>, 282 to 312 without a note: one segment row (28px) and its gap (2px). The trigger, the theme and mode groups, the "Pages" row and the panel's width do not change.</li>
+    <li><b>The keys do not change, and they are not left/right only today.</b> <code>AppearanceSegment</code>'s <code>move</code> takes ArrowRight and ArrowDown as the next option, ArrowLeft and ArrowUp as the previous one, wrapping at both ends, and Home and End to the first and last; every move selects and moves the focus. The order stays comfortable → normal → compact → dense. In the grid that means ArrowDown from Comfortable lands on Normal, beside it, not on Compact, below it, and ArrowRight from Normal wraps to Compact on the next row. Moving by a row with ArrowUp and ArrowDown is <b>not</b> added unless the owner asks (question 2).</li>
+    <li><b>The <code>rows</code> layout does not change.</b> Its groups are not <code>full</code>, sit at their natural width with <code>w-fit</code>, keep their glyphs and are not cut.</li>
+  </ol>
+  <pre>// AppearanceSegment: a new prop, `columns?: 2`, false by default
+props.columns === 2 &amp;&amp; 'grid grid-cols-2',
+
+// AppearancePicker, the panel's density rows only: the table axis asks for it
+&lt;AppearanceSegment :group="axis.group" full :glyphs="false"
+    :columns="axis.group.name === 'density' ? 2 : undefined" /&gt;</pre>
+</section>
+
+<!-- ======================= QUESTIONS ======================= -->
+<section class="sec" id="questions">
+  <header>
+    <p class="n">For the owner</p>
+    <h2>Questions</h2>
+  </header>
+  <ol class="kb">
+    <li><b>Where "Tables" sits beside two rows.</b> Centred across both rows, as the row's <code>items-center</code> already draws it, or at the top row's centre line (drawn above, 9px down)? <b>Recommended: centred.</b> It costs no class, and the label names the whole group rather than its first row.</li>
+    <li><b>Whether ArrowUp and ArrowDown move by a row in the grid.</b> Today they are the previous and next option in every group, and a row move would make the table group the one group whose keys differ. <b>Recommended: leave them linear.</b> It is the radio group pattern (Down is next), the page density group beside it keeps the same keys, and the order a screen reader announces is the order of the steps.</li>
+    <li><b>How the grid is asked for.</b> An explicit prop the picker sets on the table axis, or a rule inside the segment ("full and four options")? <b>Recommended: the explicit prop.</b> A picker offered four themes would otherwise draw its theme group as a grid too, which nobody decided.</li>
+  </ol>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // Each dark pane is the light pane before it, drawn again under the dark class; there the
+  // mode group shows Dark as the selected mode.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+    d.querySelectorAll('[data-m]').forEach(function(o){o.classList.toggle('on',o.getAttribute('data-m')==='dark')});
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    // The theme group shows the theme in force as its selected option.
+    document.querySelectorAll('[data-t]').forEach(function(o){o.classList.toggle('on',o.getAttribute('data-t')===state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

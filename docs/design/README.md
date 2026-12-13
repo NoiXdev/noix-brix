@@ -11,22 +11,23 @@ written down here, under that record's heading — the house rule in `CLAUDE.md`
 that, because the record is the only thing a reviewer can check the component against
 afterwards, and a deviation nobody wrote down is indistinguishable from a mistake.
 
-| file                         | what was approved                                                             | wave |
-| ---------------------------- | ----------------------------------------------------------------------------- | ---- |
-| `index.html`                 | the appearance picker, entry layout, marks                                    | 1    |
-| `wave-2-shell.html`          | the playground shell and the family page                                      | 2    |
-| `wave-2-warning-swatch.html` | the proposed warning family, in all themes                                    | 2    |
-| `crop-variants.html`         | one original, several crops; the form state                                   | 2    |
-| `slice-f.html`               | the time, colour, icon, PIN and address fields                                | 2    |
-| `slice-e.html`               | the syntax palette and both editors                                           | 2    |
-| `slice-h.html`               | the session, update, build and pick surfaces                                  | 2    |
-| `wave-3-layout.html`         | the three frames, the sidebar menu, Section and Box, the mode switch          | 3    |
-| `comments.html`              | the comment family: both densities, the thread, the composer, the level model | 3    |
-| `framework-switch.html`      | the playground's framework switch in the top bar, the page at the root        | —    |
-| `row-selection.html`         | the data table's box column: header box, a row that may not be picked         | —    |
-| `toast-progress.html`        | the toast's countdown and task bars in two positions, the dialog's busy line  | —    |
-| `stage-5-gaps.html`          | the gap-closing stage's new looks, approved on 2026-12-13                     | —    |
-| `table-density-steps.html`   | the four ordered table density steps, approved on 2026-12-13 and shipped      | —    |
+| file                                  | what was approved                                                             | wave |
+| ------------------------------------- | ----------------------------------------------------------------------------- | ---- |
+| `index.html`                          | the appearance picker, entry layout, marks                                    | 1    |
+| `wave-2-shell.html`                   | the playground shell and the family page                                      | 2    |
+| `wave-2-warning-swatch.html`          | the proposed warning family, in all themes                                    | 2    |
+| `crop-variants.html`                  | one original, several crops; the form state                                   | 2    |
+| `slice-f.html`                        | the time, colour, icon, PIN and address fields                                | 2    |
+| `slice-e.html`                        | the syntax palette and both editors                                           | 2    |
+| `slice-h.html`                        | the session, update, build and pick surfaces                                  | 2    |
+| `wave-3-layout.html`                  | the three frames, the sidebar menu, Section and Box, the mode switch          | 3    |
+| `comments.html`                       | the comment family: both densities, the thread, the composer, the level model | 3    |
+| `framework-switch.html`               | the playground's framework switch in the top bar, the page at the root        | —    |
+| `row-selection.html`                  | the data table's box column: header box, a row that may not be picked         | —    |
+| `toast-progress.html`                 | the toast's countdown and task bars in two positions, the dialog's busy line  | —    |
+| `stage-5-gaps.html`                   | the gap-closing stage's new looks, approved on 2026-12-13                     | —    |
+| `table-density-steps.html`            | the four ordered table density steps, approved on 2026-12-13 and shipped      | —    |
+| `appearance-picker-density-grid.html` | the panel's table density as two rows of two; proposed, not approved          | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -5618,3 +5619,59 @@ a pixel under the computed figure at every step. The order holds in both columns
 half pixel is not established (`docs/residuals.md`). The same look found the popover picker's
 labels cut: "Comfortable" and "Compact" are drawn as "Comf…" and "Comp…", each option 62px wide in
 a 258px group; the rows layout is not cut. That is the owner's layout decision.
+
+## The picker's table density as two rows (`appearance-picker-density-grid.html`, 2026-12-13)
+
+**Status: proposed, not approved.** Nothing in the packages changes until the owner approves it.
+The table axis has four steps, and in the `popover` layout four equal segments in the panel's
+258px density group leave each label 43.5px, so "Comfortable" and "Compact" are cut (the look
+above). The owner chose the fix, and the page draws it before any code: **in the popover panel
+only, the table density group is two rows of two segments**, comfortable and normal above,
+compact and dense below. The page density group stays one row of three, nothing else in the
+panel changes, and the `rows` layout does not change.
+
+The page draws today's panel (English, Compact selected, the labels cut), the proposed panel in
+English (Comfortable selected) and with the German catalogue's labels (Kompakt selected), the
+proposed group with keyboard focus on the selected segment (Normal) and disabled with a reason
+(Dense), and question 1's alternative, each in a light and a dark pane; the review bar switches
+the theme, and the theme group's selection follows it. The panel is restated from the shipped
+class strings of `AppearancePicker.vue` (`PANEL_LOOK`, the group heading, the density axis row
+`grid-cols-[2.5rem_minmax(0,1fr)]` and its label) and `AppearanceSegment.vue` (the group's
+`bg-muted` track, an option drawn `full` with `min-w-0 flex-1 px-2 text-xs` over `Button`'s
+`sm` size, the selected `default` variant with `font-semibold`, the swatch, the mode glyphs);
+the panel draws no density glyphs, as it ships. The trigger is not drawn.
+
+**Every figure is computed from the classes, not measured in a browser**, at a 16px root:
+
+```
+group                 per row   option width              label room   group height
+tables, today         4         (252 - 3 x 2) / 4 = 61.5  43.5px       34px
+tables, two rows      2         (252 - 2) / 2 = 125       107px        2 x 28 + 2 + 6 = 64px
+pages, unchanged      3         (252 - 2 x 2) / 3 = 82.67 64.67px      34px
+```
+
+The panel's content is 340 - 2 - 32 = 306px, a density group 306 - 40 - 8 = 258px, and its
+options share 258 - 2 - 4 = 252px; an option's label has its width less 18px (`px-2` and the
+transparent border). The panel grows from 282px to **312px, 30px more**: one segment row (28px)
+and the gap between the rows (2px). The 61.5px reproduces the 62px seen in the playground.
+
+The focus ring is not clipped: the group and the in-place panel have no `overflow`, and the
+teleported panel's `overflow-y-auto` clips 19px from any segment (1px border, 2px padding, 16px
+panel padding) where the ring needs 4px. Between the rows it behaves as between two segments of
+a row today: the 2px gap holds its offset, and the ring lies over the edge of the ghost segment
+below, since focus follows the selection and only the selected segment is filled.
+
+What would change: `grid grid-cols-2` on the table group in the panel (it wins over the group's
+`flex` in `cn`, and `gap-0.5` spaces both axes), in both packages. The page recommends asking
+for it with an explicit prop on the table axis, because a rule of "drawn `full` with four
+options" would also turn a theme group of four offered themes into a grid. The keys do not
+change, and they are not left and right only: `move` takes ArrowRight and ArrowDown as the next
+option and ArrowLeft and ArrowUp as the previous one, wrapping, plus Home and End, each move
+selecting. In the grid ArrowDown from Comfortable lands on Normal, beside it; moving by a row is
+not added unless the owner asks.
+
+The page ends with three questions for the owner, each with a recommendation: whether "Tables"
+stays centred across both rows (recommended, no class) or sits at the top row's centre line;
+whether ArrowUp and ArrowDown move by a row in the grid (recommended: no, keep them linear, as
+every other group); and whether the grid is asked for by a prop or inferred from four options
+(recommended: the prop).
