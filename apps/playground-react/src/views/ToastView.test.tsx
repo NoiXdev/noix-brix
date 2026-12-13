@@ -56,6 +56,14 @@ describe('the toast page', () => {
         expect(at('toast-link')?.textContent).toBe('Open the job →');
     });
 
+    it('raises a warning and a plain notice, each in its own kind', async () => {
+        render(<ToastView />);
+        await press(buttonReading('Warn about the chain'));
+        await press(buttonReading('Post a notice'));
+        expect(at('toast-warning')?.textContent).toContain('The chain is nearly worn');
+        expect(at('toast-neutral')?.textContent).toContain('The workshop closes at six today');
+    });
+
     it('keeps three of four raised successes, the oldest gone', async () => {
         render(<ToastView />);
         await press(buttonReading('Raise four at once'));

@@ -177,6 +177,12 @@ function failed(): void {
 function reasoned(): void {
     toast.error('The job could not be closed', 'It still has a part on order.');
 }
+function warned(): void {
+    toast.warning('The chain is nearly worn', 'Swap it at the next service.');
+}
+function noticed(): void {
+    toast.neutral('The workshop closes at six today');
+}
 
 const PARTS = 120;
 /** A task that reports how far it has come: the bar fills and the message counts. */
@@ -280,6 +286,19 @@ function flood(): void {
                     <Button @click="saved">Save the note</Button>
                     <Button variant="outline" @click="reasoned">Fail with a reason</Button>
                     <Button variant="outline" @click="failed">Fail with no reason</Button>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A warning and a plain notice"
+                note="A warning takes the warning tone, for something the person should know
+                      that did not fail, and stays ten seconds whatever the host's duration is,
+                      because it is read rather than glanced at. A plain notice is neither good
+                      nor bad news: a grey edge and a speech bubble, and it closes like a success."
+            >
+                <div class="flex flex-wrap gap-3">
+                    <Button variant="outline" @click="warned">Warn about the chain</Button>
+                    <Button variant="outline" @click="noticed">Post a notice</Button>
                 </div>
             </DemoBlock>
         </template>

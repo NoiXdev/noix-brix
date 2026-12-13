@@ -181,6 +181,12 @@ function failed(): void {
 function reasoned(): void {
     toast.error('The job could not be closed', 'It still has a part on order.');
 }
+function warned(): void {
+    toast.warning('The chain is nearly worn', 'Swap it at the next service.');
+}
+function noticed(): void {
+    toast.neutral('The workshop closes at six today');
+}
 
 const PARTS = 120;
 /** A task that reports how far it has come: the bar fills and the message counts. */
@@ -293,25 +299,44 @@ export function ToastView() {
                   in place. Three are shown and the oldest goes first, but a running task is never
                   dropped, so more can be up. You drive the queue from anywhere and mount one host."
                 variants={
-                    <DemoBlock
-                        title="A success, with and without a link, and an error"
-                        note="The left edge and the round badge carry the kind: green for a record that was
+                    <>
+                        <DemoBlock
+                            title="A success, with and without a link, and an error"
+                            note="The left edge and the round badge carry the kind: green for a record that was
                           saved, red for one that failed. The panel is `--popover`. A success can carry
                           a link, which takes the toast away when followed and which stops the clock
                           from being armed at all: the host sits at the end of the tab order, so a
                           six-second link is one nobody arrives at. An error with no wording of its own
                           shows the fallback from the label contract."
-                    >
-                        <div className="flex flex-wrap gap-3">
-                            <Button onClick={saved}>Save the note</Button>
-                            <Button variant="outline" onClick={reasoned}>
-                                Fail with a reason
-                            </Button>
-                            <Button variant="outline" onClick={failed}>
-                                Fail with no reason
-                            </Button>
-                        </div>
-                    </DemoBlock>
+                        >
+                            <div className="flex flex-wrap gap-3">
+                                <Button onClick={saved}>Save the note</Button>
+                                <Button variant="outline" onClick={reasoned}>
+                                    Fail with a reason
+                                </Button>
+                                <Button variant="outline" onClick={failed}>
+                                    Fail with no reason
+                                </Button>
+                            </div>
+                        </DemoBlock>
+                        <DemoBlock
+                            title="A warning and a plain notice"
+                            note="A warning takes the warning tone, for something the person should
+                          know that did not fail, and stays ten seconds whatever the host's duration
+                          is, because it is read rather than glanced at. A plain notice is neither
+                          good nor bad news: a grey edge and a speech bubble, and it closes like a
+                          success."
+                        >
+                            <div className="flex flex-wrap gap-3">
+                                <Button variant="outline" onClick={warned}>
+                                    Warn about the chain
+                                </Button>
+                                <Button variant="outline" onClick={noticed}>
+                                    Post a notice
+                                </Button>
+                            </div>
+                        </DemoBlock>
+                    </>
                 }
                 states={
                     <>
