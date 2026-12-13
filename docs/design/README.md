@@ -5557,7 +5557,10 @@ diagonally opposite in right-to-left too; neither mirrors. Not looked at in a br
 
 ## Table density: four ordered steps (`table-density-steps.html`, 2026-12-13)
 
-**Status: PROPOSED, NOT APPROVED.** Nothing in the packages changes until the owner approves the
+**Status: approved by the owner on 2026-12-13, as drawn**: comfortable with the round padding
+(39.75px on a text-only row), compact at 26px, the comfortable row keeping the row menu's padding
+(63px with a menu), and four segments in the picker. When the page was written the status read:
+nothing in the packages changes until the owner approves the
 two new row heights. The page draws the table axis with four steps in order, roomiest first:
 `comfortable`, `normal`, `compact`, `dense` (spec `docs/specs/2026-12-13-open-issues-round-2.md`,
 S3). One table of the workshop's repair jobs (job, customer, bicycle, status, due date) is drawn
