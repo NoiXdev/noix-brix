@@ -409,7 +409,9 @@ describe('NotificationList, the marker on the bell', () => {
         const dot = marker()!;
         expect(dot.getAttribute('aria-hidden')).toBe('true');
         expect(dot.className).toContain('bg-primary');
-        expect(dot.className).toContain('start-0.75');
+        expect(dot.className).toContain('left-0.75');
+        // Physical, as the count's `-right-1` is, so the two stay diagonal in right-to-left.
+        expect(dot.className).not.toContain('start-');
         expect(dot.className).toContain('bottom-0.75');
         expect(trigger().lastElementChild).toBe(dot);
         view.update({ marker: '' });
@@ -440,5 +442,67 @@ describe('NotificationList, the marker on the bell', () => {
         const today = await markupOf({});
         expect(await markupOf({ marker: '' })).toEqual(today);
         expect(await markupOf({ marker: '   ' })).toEqual(today);
+    });
+});
+
+describe('NotificationList, focus after a retry', () => {
+    it('moves to the panel when the focused retry button goes for loading', async () => {
+        const holder: { view?: ReturnType<typeof mountList> } = {};
+        holder.view = mountList({
+            open: true,
+            error: true,
+            onRetry: () => holder.view!.update({ loading: true }),
+        });
+        await settle();
+        const retry = byTestid('notification-retry')!;
+        act(() => retry.focus());
+        fireEvent.click(retry);
+        await settle();
+        expect(byTestid('notification-retry')).toBeNull();
+        expect(document.activeElement).toBe(panel());
+    });
+
+    it('moves to the panel when the error clears under it', async () => {
+        const view = mountList({ open: true, error: true, onRetry: () => undefined });
+        await settle();
+        act(() => byTestid('notification-retry')!.focus());
+        view.update({ error: false });
+        await settle();
+        expect(document.activeElement).toBe(panel());
+    });
+
+    it('leaves focus alone when it is elsewhere', async () => {
+        const view = mountList({ open: true, error: true, onRetry: () => undefined });
+        await settle();
+        act(() => byTestid('notification-retry')!.focus());
+        const readAll = byTestid('notification-read-all')!;
+        act(() => readAll.focus());
+        view.update({ loading: true });
+        await settle();
+        expect(document.activeElement).toBe(readAll);
+    });
+});
+
+describe('NotificationList, props that draw nothing', () => {
+    it('draws no head group and no after block for them', async () => {
+        const plain = mountList();
+        await open();
+        const today = strip(panel().innerHTML);
+        plain.unmount();
+        document.body.innerHTML = '';
+        mountList({ headAction: <></>, after: [] });
+        await open();
+        expect(strip(panel().innerHTML)).toBe(today);
+        expect(panel().querySelector('[data-slot="notification-list-after"]')).toBeNull();
+        expect(byTestid('notification-read-all')!.parentElement).toBe(panel().firstElementChild);
+    });
+});
+
+describe('NotificationList, a marker with spaces around it', () => {
+    it('joins the name trimmed', () => {
+        mountList({ marker: '  new from the workshop  ' });
+        expect(trigger().getAttribute('aria-label')).toBe(
+            'Notifications (2 unread), new from the workshop',
+        );
     });
 });

@@ -5545,9 +5545,9 @@ and the after section's link rows at 48px are the caller's, as the page draws th
 sizes them. Not looked at in a browser.
 
 **Shipped: the bell's marker (S8.5)**, in both packages, as drawn, at the corner the owner chose:
-an 8px `--primary` dot (`size-2`) at the bell's bottom start (`start-0.75 bottom-0.75`, 3px in; 6px
+an 8px `--primary` dot (`size-2`) at the bell's bottom left (`left-0.75 bottom-0.75`, 3px in; 6px
 in at the touch size, on the 48px bell), ringed 2px. What differs from the page: the ring is
 always `--background`, where the page rings it in the colour of the ground it sits on, because the
 family cannot know that ground (on a card it is the page's colour, 1.08-1.10 apart in dark). The
-marker is logical and mirrors in right-to-left; the count's badge is physical and does not, so
-there the two share the right edge (`docs/residuals.md`). Not looked at in a browser.
+marker is placed physically, bottom left, as the count's badge is (`-right-1`), so the two stay
+diagonally opposite in right-to-left too; neither mirrors. Not looked at in a browser.

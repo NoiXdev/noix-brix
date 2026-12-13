@@ -419,7 +419,9 @@ describe('NotificationList, the marker on the bell', () => {
         const dot = marker()!;
         expect(dot.getAttribute('aria-hidden')).toBe('true');
         expect(dot.className).toContain('bg-primary');
-        expect(dot.className).toContain('start-0.75');
+        expect(dot.className).toContain('left-0.75');
+        // Physical, as the count's `-right-1` is, so the two stay diagonal in right-to-left.
+        expect(dot.className).not.toContain('start-');
         expect(dot.className).toContain('bottom-0.75');
         expect(trigger().lastElementChild).toBe(dot);
         mounted.splice(0).forEach((wrapper) => wrapper.unmount());
@@ -453,5 +455,86 @@ describe('NotificationList, the marker on the bell', () => {
         const today = await markupOf({});
         expect(await markupOf({ marker: '' })).toEqual(today);
         expect(await markupOf({ marker: '   ' })).toEqual(today);
+    });
+});
+
+describe('NotificationList, focus after a retry', () => {
+    function mountDriven(start: Record<string, unknown>) {
+        const state = ref<Record<string, unknown>>(start);
+        const Parent = defineComponent({
+            setup: () => () =>
+                h(
+                    NotificationList,
+                    {
+                        items,
+                        filters: [],
+                        activeFilter: 'all',
+                        open: true,
+                        onRetry: () => {
+                            state.value = { ...state.value, loading: true };
+                        },
+                        ...state.value,
+                    },
+                    { row: rowSlot },
+                ),
+        });
+        const wrapper = mount(Parent, { attachTo: document.body });
+        mounted.push(wrapper as never);
+        return state;
+    }
+
+    it('moves to the panel when the focused retry button goes for loading', async () => {
+        mountDriven({ error: true });
+        await flushPromises();
+        const retry = byTestid('notification-retry')!;
+        retry.focus();
+        retry.click();
+        await flushPromises();
+        expect(byTestid('notification-retry')).toBeNull();
+        expect(document.activeElement).toBe(panel());
+    });
+
+    it('moves to the panel when the error clears under it', async () => {
+        const state = mountDriven({ error: true });
+        await flushPromises();
+        byTestid('notification-retry')!.focus();
+        state.value = { error: false };
+        await flushPromises();
+        expect(document.activeElement).toBe(panel());
+    });
+
+    it('leaves focus alone when it is elsewhere', async () => {
+        const state = mountDriven({ error: true });
+        await flushPromises();
+        const readAll = byTestid('notification-read-all')!;
+        readAll.focus();
+        state.value = { error: true, loading: true };
+        await flushPromises();
+        expect(document.activeElement).toBe(readAll);
+    });
+});
+
+describe('NotificationList, slots that render nothing', () => {
+    it('draws no head group and no after block for them', async () => {
+        const plain = mountList();
+        await open(plain);
+        const today = strip(panel().innerHTML);
+        plain.unmount();
+        mounted.splice(0);
+        document.body.innerHTML = '';
+        const wrapper = mountList({}, { 'head-action': () => [], after: () => null });
+        await open(wrapper);
+        expect(strip(panel().innerHTML)).toBe(today);
+        expect(panel().querySelector('[data-slot="notification-list-after"]')).toBeNull();
+        expect(byTestid('notification-read-all')!.parentElement).toBe(panel().firstElementChild);
+    });
+});
+
+describe('NotificationList, a marker with spaces around it', () => {
+    it('joins the name trimmed', () => {
+        mountList({ marker: '  new from the workshop  ' });
+        expect(trigger().getAttribute('aria-label')).toBe(
+            'Notifications (2 unread), new from the workshop',
+        );
     });
 });

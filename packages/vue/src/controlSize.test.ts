@@ -715,7 +715,7 @@ function expectNotificationList(trigger: Element, panel: Element): void {
     expect(declared(trigger)).toEqual(new Set(['min-width', 'min-height']));
     expect(declared(one(trigger, ':scope > svg'))).toEqual(new Set(['width', 'height']));
     expect(declared(one(trigger, '[data-slot="notification-list-marker"]'))).toEqual(
-        new Set(['inset-inline-start', 'bottom']),
+        new Set(['left', 'bottom']),
     );
     expect(declared(panel.firstElementChild!)).toEqual(new Set(['flex-wrap']));
     const chips = panel.querySelectorAll('[data-slot="notification-chip"]');

@@ -4,6 +4,7 @@ import { useUiLabels } from '../../labels';
 import { computed, h, nextTick, ref, useAttrs, useId, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { useListened } from '../../lib/listened';
+import { hasContent } from '../../lib/slotContent';
 import { Badge } from '../badge';
 import { BellIcon, CheckIcon, ChevronDownIcon, MailDotIcon, XIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
@@ -48,6 +49,8 @@ import type { Notification, NotificationFilter } from './notifications';
  *   `notificationsError` in `--destructive`, and a "Try again" button (`notificationsRetry`) follows
  *   it when the caller listens for `retry`. Only the line's text changes, as for loading; `loading`
  *   beside `error` reads as loading, rows already given stay, and the foot line is not drawn.
+ *   When "Try again" holds focus as it goes (a press that sets `loading`, or the error clearing),
+ *   focus moves to the panel; focus that is elsewhere is not moved.
  * - **A row can open in place.** A row whose item is `expandable` is a disclosure: its button
  *   carries `aria-expanded`, draws a chevron after the row's content (`chevron`), and a press opens
  *   or shuts the region under it, drawn from `details`, instead of emitting `open`. The open ids
@@ -61,8 +64,8 @@ import type { Notification, NotificationFilter } from './notifications';
  *   `hideReadAll` takes that button away, so the action can stand in its place. The family gives
  *   the action no look.
  * - **The bell can carry a marker** (`marker`): a non-empty text draws a `--primary` dot ringed
- *   in the page's colour at the bell's bottom start corner, diagonally opposite the count, and the
- *   text joins the trigger's accessible name after the count's part (after `label`, too). What
+ *   in the page's colour at the bell's bottom left corner, diagonally opposite the count, and the
+ *   text, trimmed, joins the trigger's accessible name after the count's part (after `label`). What
  *   the dot means is the caller's, so the text is too, and there is no label key for it.
  * - **There is no grouping.** Not by day, category or read state: neither source this family
  *   replaces groups, both are one flat list, newest first. A grouping by day also splits a short
@@ -288,7 +291,7 @@ const shown = computed(() =>
 
 /** The marker's text when it is one: an empty or blank text draws nothing. */
 const markerText = computed(() =>
-    props.marker !== undefined && props.marker.trim() !== '' ? props.marker : undefined,
+    props.marker !== undefined && props.marker.trim() !== '' ? props.marker.trim() : undefined,
 );
 
 const name = computed(() => {
@@ -386,14 +389,14 @@ const retries = (): string[] =>
         ? [props.retryLabel ?? labels.value.notificationsRetry]
         : [];
 /** The head's own action: one wrapper around the mark-all button and the action. */
-const headEnds = (): string[] => (slots['head-action'] !== undefined ? ['end'] : []);
+const headEnds = (): string[] => (hasContent(slots['head-action']) ? ['end'] : []);
 /** The mark-all button inside that wrapper, unless `hideReadAll`. */
 const wrappedReadAll = (): string[] => (props.hideReadAll ? [] : ['read-all']);
 /** The mark-all button as today, straight in the head, when there is no action. */
 const bareReadAll = (): string[] =>
-    slots['head-action'] === undefined && !props.hideReadAll ? ['read-all'] : [];
-/** The section after the list, while the caller gives one. */
-const afters = (): string[] => (slots.after !== undefined ? ['after'] : []);
+    !hasContent(slots['head-action']) && !props.hideReadAll ? ['read-all'] : [];
+/** The section after the list, while the caller gives one that renders something. */
+const afters = (): string[] => (hasContent(slots.after) ? ['after'] : []);
 /** Its heading, with `afterLabel`. */
 const afterHeadings = (): string[] => (props.afterLabel ? [props.afterLabel] : []);
 
@@ -427,6 +430,22 @@ watch(
  * markup stays what it was before the button existed.
  */
 const dismissed = (item: Notification): string[] => (props.dismissible ? [item.id] : []);
+
+// FOCUS WHEN THE RETRY BUTTON LEAVES. A press usually sets `loading`, which takes the button away
+// with focus on it; focus then goes to the panel, as it does when the last row leaves. Read before
+// the re-render, while the button is still drawn; focus that is elsewhere is not moved.
+watch(
+    state,
+    (now) => {
+        const active = document.activeElement;
+        if (now === 'error' || active?.getAttribute('data-slot') !== 'notification-retry') return;
+        const shell = active.closest<HTMLElement>('[data-slot="popover-panel"]');
+        void nextTick(() => {
+            if (!active.isConnected) shell?.focus();
+        });
+    },
+    { flush: 'pre' },
+);
 
 // FOCUS WHEN A ROW LEAVES. Read before the list re-renders (`flush: 'pre'`), while the focused
 // row is still in the DOM; moved after it, once the row is gone.
@@ -515,7 +534,7 @@ function openRow(item: Notification): void {
                     :key="text"
                     aria-hidden="true"
                     data-slot="notification-list-marker"
-                    class="bg-primary ring-background absolute start-0.75 bottom-0.75 size-2 rounded-full ring-2"
+                    class="bg-primary ring-background absolute bottom-0.75 left-0.75 size-2 rounded-full ring-2"
                 />
             </button>
         </template>

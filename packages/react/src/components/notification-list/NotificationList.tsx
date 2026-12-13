@@ -178,6 +178,8 @@ function defined<T extends object>(props: T): T {
  *   `notificationsError` in `--destructive`, and a "Try again" button (`notificationsRetry`) follows
  *   it when `onRetry` is given. Only the line's text changes, as for loading; `loading` beside
  *   `error` reads as loading, rows already given stay, and the foot line is not drawn.
+ *   When "Try again" holds focus as it goes (a press that sets `loading`, or the error clearing),
+ *   focus moves to the panel; focus that is elsewhere is not moved.
  * - **A row can open in place.** A row whose item is `expandable` is a disclosure: its button
  *   carries `aria-expanded`, draws a chevron after the row's content (`chevron`), and a press opens
  *   or shuts the region under it, drawn from `details`, instead of calling `onOpen`. The open ids
@@ -191,8 +193,8 @@ function defined<T extends object>(props: T): T {
  *   `hideReadAll` takes that button away, so the action can stand in its place. The family gives
  *   the action no look.
  * - **The bell can carry a marker** (`marker`): a non-empty text draws a `--primary` dot ringed
- *   in the page's colour at the bell's bottom start corner, diagonally opposite the count, and the
- *   text joins the trigger's accessible name after the count's part (after `label`, too). What
+ *   in the page's colour at the bell's bottom left corner, diagonally opposite the count, and the
+ *   text, trimmed, joins the trigger's accessible name after the count's part (after `label`). What
  *   the dot means is the caller's, so the text is too, and there is no label key for it.
  * - **There is no grouping**: one flat list, in the order given.
  * - **It has a loading state.** One `role="status"` element carries the loading label, then the
@@ -326,7 +328,7 @@ export function NotificationList({
     const shown = cap !== undefined && unread > cap ? `${cap}+` : String(unread);
 
     // The marker's text when it is one: an empty or blank text draws nothing.
-    const markerText = marker !== undefined && marker.trim() !== '' ? marker : undefined;
+    const markerText = marker !== undefined && marker.trim() !== '' ? marker.trim() : undefined;
     const baseName =
         label ??
         (unread > 0
@@ -434,6 +436,18 @@ export function NotificationList({
         (button ?? shell.current)?.focus();
     }, [items]);
 
+    // FOCUS WHEN THE RETRY BUTTON LEAVES. A press usually sets `loading`, which takes the button
+    // away with focus on it; focus then goes to the panel, as it does when the last row leaves. The
+    // button is remembered as focus enters it and forgotten as focus leaves it while it is drawn.
+    const retryHeld = useRef(false);
+    useLayoutEffect(() => {
+        if (state === 'error' || !retryHeld.current) return;
+        retryHeld.current = false;
+        const active = document.activeElement;
+        if (active !== null && active !== document.body && active.isConnected) return;
+        shell.current?.focus();
+    }, [state]);
+
     // An `expandable` row opens or shuts in place; any other row is opened.
     function pressRow(item: Notification): void {
         if (item.expandable !== true) {
@@ -500,7 +514,7 @@ export function NotificationList({
                         <span
                             aria-hidden="true"
                             data-slot="notification-list-marker"
-                            className="bg-primary ring-background absolute start-0.75 bottom-0.75 size-2 rounded-full ring-2"
+                            className="bg-primary ring-background absolute bottom-0.75 left-0.75 size-2 rounded-full ring-2"
                         />
                     ) : null}
                 </button>
@@ -565,6 +579,23 @@ export function NotificationList({
                                 data-testid="notification-retry"
                                 className="text-primary focus-visible:ring-ring ms-1 rounded-sm px-0.5 font-semibold underline-offset-[3px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset"
                                 onClick={() => onRetry()}
+                                onFocus={(event) => {
+                                    retryHeld.current = true;
+                                    shell.current = event.currentTarget.closest<HTMLElement>(
+                                        '[data-slot="popover-panel"]',
+                                    );
+                                }}
+                                onBlur={(event) => {
+                                    // Left for another element, or for the page while still drawn;
+                                    // not the window losing focus, where the button keeps it.
+                                    if (
+                                        event.relatedTarget !== null ||
+                                        (event.target.isConnected &&
+                                            document.activeElement !== event.target)
+                                    ) {
+                                        retryHeld.current = false;
+                                    }
+                                }}
                             >
                                 {retryLabel ?? labels.notificationsRetry}
                             </button>

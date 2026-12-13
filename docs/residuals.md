@@ -5671,10 +5671,10 @@ theme and no mode, at neither size.
   the bell sits on. On a card that is the same colour in light mode in all three themes, and
   1.08-1.10 apart in dark, the focus ring gap's known deviation; on any other ground the ring shows
   as a page-coloured halo.
-- **In right-to-left the two corners stop being diagonal.** The marker sits at the bottom START
-  corner (logical, so it mirrors), but the count's badge is placed with a physical `-right-1`, which
-  does not mirror: in right-to-left both sit at the right edge, the count above the marker. Making
-  the count logical (`-end-1`) changes today's markup and is left for the owner.
+- **Neither corner mirrors in right-to-left.** The count's badge is placed with a physical
+  `-right-1`, and the marker with a physical `left-0.75` (and `left` at the touch size) to match, so
+  the two stay diagonally opposite in either direction, the count always at the top right. Making
+  both logical changes the count's existing markup and is left for the owner.
 - The marker's text joins the trigger's name after a comma written by the family (`, `), not by the
   label contract; a language that joins differently has no way to say so.
 
