@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useUiLabels } from '../../labels';
-import { type ComponentPublicInstance, computed, ref, watch } from 'vue';
+import { type ComponentPublicInstance, computed, mergeProps, ref, useAttrs, watch } from 'vue';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
+import { withoutDiscard } from '../dialog/discardAttrs';
 
 /**
  * The one question asked before something that is hard to take back.
@@ -142,6 +143,22 @@ function focusTheWayOut(event: Event): void {
     event.preventDefault();
     (cancel.value?.$el as HTMLElement | undefined)?.focus();
 }
+// The plain dialog's discard question is not this family's: `withoutDiscard` keeps
+// `confirm-discard` and a `discard` listener off the inner `Dialog`, and every other attribute
+// reaches it as it did when it fell through.
+defineOptions({ inheritAttrs: false });
+const attrs = useAttrs();
+// The family's own listeners are merged ahead of the consumer's attributes, so a consumer's
+// listener for the same event runs after the family's own, as it did when it fell through.
+const dialogBindings = (): Record<string, unknown> =>
+    mergeProps(
+        {
+            'onUpdate:open': (v: boolean) => emit('update:open', v),
+            onOpenAutoFocus: focusTheWayOut,
+        },
+        props.tone === 'danger' ? { role: 'alertdialog' } : {},
+        withoutDiscard(attrs),
+    );
 </script>
 
 <template>
@@ -152,9 +169,7 @@ function focusTheWayOut(event: Event): void {
         :persistent="props.busy"
         hide-close
         size="md"
-        v-bind="props.tone === 'danger' ? { role: 'alertdialog' } : {}"
-        @update:open="(v: boolean) => emit('update:open', v)"
-        @open-auto-focus="focusTheWayOut"
+        v-bind="dialogBindings()"
     >
         <div class="flex flex-col gap-2.5">
             <p v-if="props.description" class="text-muted-foreground text-sm">

@@ -280,11 +280,21 @@ watch(
         if (!open) asking.value = false;
     },
 );
+// A question the caller withdraws (`confirmDiscard` turned false while it was open) is gone, not
+// set aside: turned true again, nothing is asked until the next dismissal.
+watch(
+    () => props.confirmDiscard,
+    (confirm) => {
+        if (!confirm) asking.value = false;
+    },
+);
 // The question as a list of none or one rather than a `v-if`: a false `v-if` leaves a comment
 // node in the panel, and a dialog without `confirmDiscard` renders what it rendered before.
 // It is nested in the panel so that the engine stacks it over this dialog: Escape and a press
 // outside reach the question only while it is open. It is portalled like any dialog, at the same
-// layer (ADR 0018), and drawn after this one, so it lies on top.
+// layer (ADR 0018), and drawn after this one, so it lies on top. It is drawn where this dialog is:
+// the dialog's own `portal-target` reaches the question's `Dialog` through `ConfirmDialog`, which
+// hands it on, and left unset it stays unset, so both read the provided target.
 const discardQuestion = (): string[] => (props.confirmDiscard ? ['discard'] : []);
 
 // `slots` is not reactive, so a computed over it would be cached for good and a slot that
@@ -434,6 +444,7 @@ onBeforeUnmount(stopNameCheck);
             v-for="question in discardQuestion()"
             :key="question"
             :open="asking"
+            :portal-target="portalTarget"
             tone="danger"
             :title="labels.dialogDiscardTitle"
             :cancel-label="labels.dialogDiscardKeep"

@@ -18,10 +18,11 @@ import {
     type CropVariant,
     type Quarter,
 } from '@noix-dev/brix-core';
+import { withoutDiscard } from '../dialog/discardAttrs';
 import { useUiLabels } from '../../labels';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import Cropper, { type CropperCanvas, type CropperImage, type CropperSelection } from 'cropperjs';
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { computed, mergeProps, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
 import {
@@ -1540,6 +1541,15 @@ async function handleApply(): Promise<void> {
 
 // The ghost variant's hover ground is `--muted`, which is the band's own colour here.
 const TOOL_CLASS = 'text-muted-foreground hover:bg-background dark:hover:bg-background';
+// The plain dialog's discard question is not this family's: `withoutDiscard` keeps
+// `confirm-discard` and a `discard` listener off the inner `Dialog`, and every other attribute
+// reaches it as it did when it fell through.
+defineOptions({ inheritAttrs: false });
+const attrs = useAttrs();
+// The family's own listener is merged ahead of the consumer's attributes, so a consumer's
+// listener for the same event runs after the family's own, as it did when it fell through.
+const dialogBindings = (): Record<string, unknown> =>
+    mergeProps({ 'onUpdate:open': onUpdateOpen }, withoutDiscard(attrs));
 </script>
 
 <template>
@@ -1548,7 +1558,7 @@ const TOOL_CLASS = 'text-muted-foreground hover:bg-background dark:hover:bg-back
         :title="heading"
         :close-label="text.close"
         size="xl"
-        @update:open="onUpdateOpen"
+        v-bind="dialogBindings()"
     >
         <template v-if="$slots['close-icon']" #close-icon>
             <slot name="close-icon" />

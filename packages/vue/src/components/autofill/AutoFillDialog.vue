@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { foldSearch } from '@noix-dev/brix-core';
-import { type ComponentPublicInstance, computed, ref, watch } from 'vue';
+import { type ComponentPublicInstance, computed, mergeProps, ref, useAttrs, watch } from 'vue';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
 import { Checkbox } from '../checkbox';
 import { Dialog } from '../dialog';
+import { withoutDiscard } from '../dialog/discardAttrs';
 import { Input } from '../input';
 import type { AutoFillDialogHandle } from './handle';
 
@@ -203,6 +204,22 @@ function focusSearch(event: Event): void {
         field.focus();
     }
 }
+// The plain dialog's discard question is not this family's: `withoutDiscard` keeps
+// `confirm-discard` and a `discard` listener off the inner `Dialog`, and every other attribute
+// reaches it as it did when it fell through.
+defineOptions({ inheritAttrs: false });
+const attrs = useAttrs();
+// The family's own listeners are merged ahead of the consumer's attributes, so a consumer's
+// listener for the same event runs after the family's own, as it did when it fell through.
+const dialogBindings = (): Record<string, unknown> =>
+    mergeProps(
+        {
+            'onUpdate:open': requestOpen,
+            onOpenAutoFocus: focusSearch,
+            onCloseAutoFocus: (e: Event) => emit('closeAutoFocus', e),
+        },
+        withoutDiscard(attrs),
+    );
 </script>
 
 <template>
@@ -212,9 +229,7 @@ function focusSearch(event: Event): void {
         :description="props.hint"
         :close-label="props.closeLabel"
         size="md"
-        @update:open="requestOpen"
-        @open-auto-focus="focusSearch"
-        @close-auto-focus="(e: Event) => emit('closeAutoFocus', e)"
+        v-bind="dialogBindings()"
     >
         <div class="flex flex-col gap-2.5">
             <div v-if="props.hint || $slots['header-action']" class="flex items-start gap-3">

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -29,12 +29,27 @@ const byTestId = (id: string): HTMLElement | null =>
 const question = (): HTMLElement | null => document.querySelector('[role="alertdialog"]');
 const editor = (): HTMLElement | null => byTestId('editor');
 
+/** The host's own state, set from a test the way a caller's code would set it. */
+interface Controls {
+    setOpen: (open: boolean) => void;
+    setConfirm: (confirm: boolean) => void;
+    setVeto: (veto: boolean) => void;
+}
+/** The mounted host's setters, kept once it has rendered. */
+let hostControls: Controls | undefined;
+
 /**
  * A host that owns `open` the way a caller does: an opener outside, the dialog with a field and the
  * caller's own Save button inside, and every call recorded in the order it arrived.
  */
 function Host({ events, ...props }: Partial<DialogProps> & { events: string[] }) {
     const [open, setOpen] = useState(false);
+    const [confirm, setConfirm] = useState(true);
+    const [veto, setVeto] = useState(false);
+    // The setters never change, so the host hands them over once.
+    useEffect(() => {
+        hostControls = { setOpen, setConfirm, setVeto };
+    }, []);
     return (
         <div>
             <button type="button" data-testid="opener" onClick={() => setOpen(true)}>
@@ -46,12 +61,12 @@ function Host({ events, ...props }: Partial<DialogProps> & { events: string[] })
             <Dialog
                 open={open}
                 title="Edit repair job"
-                confirmDiscard
+                confirmDiscard={confirm}
                 data-testid="editor"
                 {...props}
                 onOpenChange={(v) => {
                     events.push(`openChange ${v}`);
-                    setOpen(v);
+                    if (!veto) setOpen(v);
                 }}
                 onDiscard={() => events.push('discard')}
                 footer={
@@ -68,13 +83,13 @@ function Host({ events, ...props }: Partial<DialogProps> & { events: string[] })
 
 async function openEditor(props: Partial<DialogProps> = {}) {
     const events: string[] = [];
-    render(<Host events={events} {...props} />);
+    const { container } = render(<Host events={events} {...props} />);
     const opener = byTestId('opener')!;
     opener.focus();
     fireEvent.click(opener);
     await settle();
     expect(editor()).not.toBeNull();
-    return { events, opener };
+    return { events, opener, controls: hostControls!, container };
 }
 
 describe('Dialog with confirmDiscard', () => {
@@ -219,6 +234,75 @@ describe('Dialog with confirmDiscard', () => {
 
             expect(events).toEqual([]);
             expect(question()).not.toBeNull();
+        });
+    });
+
+    it('drops the question when confirmDiscard turns false, and does not reopen it', async () => {
+        const { controls } = await openEditor();
+        pressEscape();
+        await settle();
+        expect(question()).not.toBeNull();
+
+        act(() => controls.setConfirm(false));
+        await settle();
+        expect(question()).toBeNull();
+
+        act(() => controls.setConfirm(true));
+        await settle();
+        expect(question()).toBeNull();
+        expect(editor()).not.toBeNull();
+    });
+
+    it('drops the question when the caller closes, and a reopen asks nothing', async () => {
+        const { controls } = await openEditor();
+        pressEscape();
+        await settle();
+        expect(question()).not.toBeNull();
+
+        act(() => controls.setOpen(false));
+        await settle();
+        expect(editor()).toBeNull();
+        expect(question()).toBeNull();
+
+        act(() => controls.setOpen(true));
+        await settle();
+        expect(editor()).not.toBeNull();
+        expect(question()).toBeNull();
+    });
+
+    it('closes the question and keeps the dialog when the caller vetoes Discard', async () => {
+        const { events, controls } = await openEditor();
+        act(() => controls.setVeto(true));
+        pressEscape();
+        await settle();
+
+        fireEvent.click(byTestId('confirm-dialog-confirm')!);
+        await settle();
+
+        expect(events).toEqual(['discard', 'openChange false']);
+        expect(question()).toBeNull();
+        expect(editor()).not.toBeNull();
+    });
+
+    describe('with a portal target of its own', () => {
+        it('draws the question inside the target element', async () => {
+            const frame = document.createElement('div');
+            document.body.appendChild(frame);
+            await openEditor({ portalTarget: frame });
+            pressEscape();
+            await settle();
+
+            expect(question()).not.toBeNull();
+            expect(frame.contains(question())).toBe(true);
+        });
+
+        it('draws the question in place with null', async () => {
+            const { container } = await openEditor({ portalTarget: null });
+            pressEscape();
+            await settle();
+
+            expect(question()).not.toBeNull();
+            expect(container.contains(question())).toBe(true);
         });
     });
 

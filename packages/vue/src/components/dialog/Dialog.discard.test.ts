@@ -33,6 +33,9 @@ const editor = (): HTMLElement | null => byId('editor');
 function mountHost(props: Record<string, unknown> = {}) {
     const events: string[] = [];
     const open = ref(false);
+    const confirm = ref(true);
+    // A caller that answers a request to close by keeping the dialog open.
+    const veto = ref(false);
     const host = defineComponent({
         setup() {
             return () =>
@@ -47,12 +50,12 @@ function mountHost(props: Record<string, unknown> = {}) {
                         {
                             open: open.value,
                             title: 'Edit repair job',
-                            confirmDiscard: true,
+                            confirmDiscard: confirm.value,
                             'data-testid': 'editor',
                             ...props,
                             'onUpdate:open': (v: boolean) => {
                                 events.push(`update:open ${v}`);
-                                open.value = v;
+                                if (!veto.value) open.value = v;
                             },
                             onDiscard: () => events.push('discard'),
                         },
@@ -71,7 +74,7 @@ function mountHost(props: Record<string, unknown> = {}) {
         },
     });
     const wrapper = mount(host, { attachTo: document.body });
-    return { wrapper, events, open };
+    return { wrapper, events, open, confirm, veto };
 }
 
 async function openEditor(props: Record<string, unknown> = {}) {
@@ -240,6 +243,81 @@ describe('Dialog with confirmDiscard', () => {
 
             expect(events).toEqual([]);
             expect(question()).not.toBeNull();
+            wrapper.unmount();
+        });
+    });
+
+    it('drops the question when confirmDiscard turns false, and does not reopen it', async () => {
+        const { wrapper, confirm } = await openEditor();
+        pressEscape();
+        await settle();
+        expect(question()).not.toBeNull();
+
+        confirm.value = false;
+        await settle();
+        expect(question()).toBeNull();
+
+        confirm.value = true;
+        await settle();
+        expect(question()).toBeNull();
+        expect(editor()).not.toBeNull();
+        wrapper.unmount();
+    });
+
+    it('drops the question when the caller closes, and a reopen asks nothing', async () => {
+        const { wrapper, open } = await openEditor();
+        pressEscape();
+        await settle();
+        expect(question()).not.toBeNull();
+
+        open.value = false;
+        await settle();
+        expect(editor()).toBeNull();
+        expect(question()).toBeNull();
+
+        open.value = true;
+        await settle();
+        expect(editor()).not.toBeNull();
+        expect(question()).toBeNull();
+        wrapper.unmount();
+    });
+
+    it('closes the question and keeps the dialog when the caller vetoes Discard', async () => {
+        const { wrapper, events, veto } = await openEditor();
+        veto.value = true;
+        pressEscape();
+        await settle();
+
+        byId('confirm-dialog-confirm')!.click();
+        await settle();
+
+        expect(events).toEqual(['discard', 'update:open false']);
+        expect(question()).toBeNull();
+        expect(editor()).not.toBeNull();
+        wrapper.unmount();
+    });
+
+    describe('with a portal target of its own', () => {
+        it('draws the question inside the target element', async () => {
+            const frame = document.createElement('div');
+            frame.setAttribute('data-testid', 'frame');
+            document.body.appendChild(frame);
+            const { wrapper } = await openEditor({ portalTarget: frame });
+            pressEscape();
+            await settle();
+
+            expect(question()).not.toBeNull();
+            expect(frame.contains(question())).toBe(true);
+            wrapper.unmount();
+        });
+
+        it('draws the question in place with null', async () => {
+            const { wrapper } = await openEditor({ portalTarget: null });
+            pressEscape();
+            await settle();
+
+            expect(question()).not.toBeNull();
+            expect(wrapper.element.contains(question())).toBe(true);
             wrapper.unmount();
         });
     });

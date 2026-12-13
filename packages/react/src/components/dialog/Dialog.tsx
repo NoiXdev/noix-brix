@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { focusDialogTarget } from '@noix-dev/brix-core';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useUiLabels } from '../../labels';
+import { PortalTargetProvider } from '../../portalTarget';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
@@ -166,6 +167,9 @@ export function Dialog({
     const [asking, setAsking] = useState(false);
     // A dialog that closes takes its question with it, so a later open starts without one.
     if (asking && !current) setAsking(false);
+    // A question the caller withdraws (`confirmDiscard` turned false while it was open) is gone,
+    // not set aside: turned true again, nothing is asked until the next dismissal.
+    if (asking && !confirmDiscard) setAsking(false);
     const discarding = useRef(false);
 
     function onSurfaceOpenChange(next: boolean): void {
@@ -331,20 +335,31 @@ export function Dialog({
     // Drawn beside this dialog rather than inside it, so that no React event from the question
     // reaches this dialog's handlers. The engine stacks it over this one all the same: Escape and a
     // press outside reach the question only while it is open. It is portalled like any dialog, at
-    // the same layer (ADR 0018), and drawn after this one, so it lies on top.
+    // the same layer (ADR 0018), and drawn after this one, so it lies on top. It is drawn where
+    // this dialog is: the dialog's own `portalTarget` is provided to the question, and left unset
+    // nothing is provided, so both read the provided target.
+    const questionDialog = (
+        <ConfirmDialog
+            open={asking && current}
+            onOpenChange={setAsking}
+            tone="danger"
+            title={labels.dialogDiscardTitle}
+            cancelLabel={labels.dialogDiscardKeep}
+            confirmLabel={labels.dialogDiscardConfirm}
+            onConfirm={discard}
+            onCloseAutoFocus={onQuestionClosed}
+        />
+    );
     return (
         <>
             {surface}
-            <ConfirmDialog
-                open={asking && current}
-                onOpenChange={setAsking}
-                tone="danger"
-                title={labels.dialogDiscardTitle}
-                cancelLabel={labels.dialogDiscardKeep}
-                confirmLabel={labels.dialogDiscardConfirm}
-                onConfirm={discard}
-                onCloseAutoFocus={onQuestionClosed}
-            />
+            {consumer.portalTarget === undefined ? (
+                questionDialog
+            ) : (
+                <PortalTargetProvider target={consumer.portalTarget}>
+                    {questionDialog}
+                </PortalTargetProvider>
+            )}
         </>
     );
 }
