@@ -72,6 +72,19 @@ describe('control size CSS', () => {
         expect(unslotted).toEqual([]);
     });
 
+    /**
+     * The notification list's head and its mark-all button carry no slot, and their markup is
+     * pinned as it was before the touch size reached them, so they are the one place a selector
+     * names a test id: from the panel, and only these two.
+     */
+    it("names a test id only for the notification list's head and mark-all button", () => {
+        const named = selectors.filter((s) => s.includes('data-testid'));
+        expect(named).toEqual([
+            "[data-brix-control-size='touch'] [data-slot='popover-panel']:has(> [data-testid='notification-status']) > div:first-child",
+            "[data-brix-control-size='touch'] [data-slot='popover-panel'] [data-testid='notification-read-all']",
+        ]);
+    });
+
     it('wins by being unlayered, never by importance', () => {
         expect(css).not.toMatch(/!important/);
         expect(css).not.toMatch(/@layer/);

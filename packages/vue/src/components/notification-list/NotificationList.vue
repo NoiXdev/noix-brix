@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { computed, nextTick, ref, useAttrs, useId, useSlots, watch } from 'vue';
+import { computed, h, nextTick, ref, useAttrs, useId, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
+import { useListened } from '../../lib/listened';
 import { Badge } from '../badge';
-import { BellIcon, CheckIcon, MailDotIcon, XIcon } from '../icon';
+import { BellIcon, CheckIcon, ChevronDownIcon, MailDotIcon, XIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import type { Notification, NotificationFilter } from './notifications';
 
@@ -43,6 +44,22 @@ import type { Notification, NotificationFilter } from './notifications';
  * - **Focus follows a row that leaves.** When the row that holds focus leaves `items`, by a dismiss
  *   or by any other change of the data, focus moves to the next remaining row's open button, else
  *   the previous one's, else the panel itself.
+ * - **It can say that loading failed.** With `error` the one status line reads
+ *   `notificationsError` in `--destructive`, and a "Try again" button (`notificationsRetry`) follows
+ *   it when the caller listens for `retry`. Only the line's text changes, as for loading; `loading`
+ *   beside `error` reads as loading, rows already given stay, and the foot line is not drawn.
+ * - **A row can open in place.** A row whose item is `expandable` is a disclosure: its button
+ *   carries `aria-expanded`, draws a chevron after the row's content (`chevron`), and a press opens
+ *   or shuts the region under it, drawn from `details`, instead of emitting `open`. The open ids
+ *   are `v-model:expanded`; opening an unread row emits `read`, shutting emits nothing, and an id
+ *   that names no expandable row is ignored. While the region is drawn the button's
+ *   `aria-controls` names it, and the region is named by the button.
+ * - **The panel can end with a section of the caller's** (`after`), under a rule, after the foot
+ *   line, in every state. With `afterLabel` it is a `section` named by a small heading; without, a
+ *   plain block.
+ * - **The head can carry the caller's own action** (`head-action`), after the mark-all button;
+ *   `hideReadAll` takes that button away, so the action can stand in its place. The family gives
+ *   the action no look.
  * - **There is no grouping.** Not by day, category or read state: neither source this family
  *   replaces groups, both are one flat list, newest first. A grouping by day also splits a short
  *   list a second time along an axis the reader did not choose, now that a read filter exists.
@@ -75,9 +92,9 @@ import type { Notification, NotificationFilter } from './notifications';
  *
  * COPY comes from the label contract (`notificationsName`, `notificationsNameUnread`,
  * `notificationsReadAll`, `notificationsReadOne`, `notificationsUnreadOne`,
- * `notificationsDismissOne`, `notificationsEmpty`, `notificationsLoading`, `notificationsCount`).
- * The props `label`, `readAllLabel`, `readOneLabel`, `emptyLabel` and
- * `loadingLabel` override ONE instance over the registry value and never replace the registry;
+ * `notificationsDismissOne`, `notificationsEmpty`, `notificationsLoading`, `notificationsCount`,
+ * `notificationsError`, `notificationsRetry`). The props `label`, `readAllLabel`, `readOneLabel`,
+ * `emptyLabel`, `loadingLabel`, `errorLabel` and `retryLabel` override ONE instance over the registry value and never replace the registry;
  * `label` replaces the trigger's whole accessible name, count included.
  *
  * THE SHELL KEEPS ITS OWN STATE ATTRIBUTES: the popover shell takes `aria-expanded`,
@@ -141,6 +158,16 @@ const props = withDefaults(
         unreadable?: boolean;
         /** Every row draws a button after its actions that dismisses it. */
         dismissible?: boolean;
+        /** Loading failed: the status line says so, and "Try again" follows it for a `retry` listener. */
+        error?: boolean;
+        /** The error line's text; the contract's wording when not given. */
+        errorLabel?: string;
+        /** The retry button's text; the contract's wording when not given. */
+        retryLabel?: string;
+        /** Takes the mark-all button away, so the `head-action` content can stand in its place. */
+        hideReadAll?: boolean;
+        /** Names the `after` content: it is then a section under a small heading with this text. */
+        afterLabel?: string;
     }>(),
     {
         cap: undefined,
@@ -153,6 +180,11 @@ const props = withDefaults(
         loadingLabel: undefined,
         unreadable: false,
         dismissible: false,
+        error: false,
+        errorLabel: undefined,
+        retryLabel: undefined,
+        hideReadAll: false,
+        afterLabel: undefined,
     },
 );
 
@@ -171,6 +203,8 @@ const emit = defineEmits<{
     (e: 'read-all'): void;
     /** A chip was pressed: emitted with its key. */
     (e: 'filter', key: string): void;
+    /** "Try again" was pressed, after the error line. Drawn only for a listener. */
+    (e: 'retry'): void;
 }>();
 
 defineSlots<{
@@ -186,15 +220,27 @@ defineSlots<{
     dismiss?: () => unknown;
     /** After the foot line's sentence: a way to every notification, such as a "See all" link. */
     'see-all'?: () => unknown;
+    /** The region under an open `expandable` row: the caller's content, not a button. */
+    details?: (props: { item: Notification }) => unknown;
+    /** The glyph after an `expandable` row's content. Defaults to the package's own chevron. */
+    chevron?: () => unknown;
+    /** The end of the panel, under a rule, after the foot line, in every state. */
+    after?: () => unknown;
+    /** The head's own action, after the mark-all button. The family gives it no look. */
+    'head-action'?: () => unknown;
 }>();
 
 const labels = useUiLabels();
 const slots = useSlots();
 const attrs = useAttrs();
 const uid = useId();
+const listened = useListened();
 
 /** Whether the panel is open, as `v-model:open`. */
 const open = defineModel<boolean>('open', { default: false });
+
+/** The ids of the `expandable` rows that are open, as `v-model:expanded`. */
+const expanded = defineModel<string[]>('expanded', { default: () => [] });
 
 // A plain function, not a `computed`: enumerating `useAttrs()` depends on the values of the
 // attributes present when it runs and not on the key set, so a computed would never see a consumer
@@ -250,13 +296,42 @@ const dismissOneText = computed(() => labels.value.notificationsDismissOne);
 const ROW_ACTION_CLASS =
     'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset';
 
-const state = computed<'loading' | 'empty' | 'ready'>(() =>
-    props.loading ? 'loading' : props.items.length === 0 ? 'empty' : 'ready',
+/** The mark-all button's look, drawn in the head or beside the head's own action. */
+const READ_ALL_CLASS =
+    'text-primary hover:bg-accent focus-visible:ring-ring rounded-md px-2 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset';
+
+/**
+ * The mark-all button as a render function, so the template draws it in two places (bare in the
+ * head, or beside the head's own action) from one description.
+ */
+const ReadAllButton = () =>
+    h(
+        'button',
+        {
+            type: 'button',
+            'data-testid': 'notification-read-all',
+            class: READ_ALL_CLASS,
+            onClick: () => emit('read-all'),
+        },
+        readAllText.value,
+    );
+
+const state = computed<'loading' | 'error' | 'empty' | 'ready'>(() =>
+    props.loading
+        ? 'loading'
+        : props.error
+          ? 'error'
+          : props.items.length === 0
+            ? 'empty'
+            : 'ready',
 );
 
 const statusText = computed(() => {
     if (state.value === 'loading') {
         return props.loadingLabel ?? labels.value.notificationsLoading;
+    }
+    if (state.value === 'error') {
+        return props.errorLabel ?? labels.value.notificationsError;
     }
     if (state.value === 'empty') {
         return props.emptyLabel ?? labels.value.notificationsEmpty;
@@ -270,7 +345,8 @@ const statusText = computed(() => {
  */
 const footParts = computed<string[]>(() => {
     const given = props.unreadCount;
-    if (given === undefined || given === null || state.value === 'loading') return [];
+    if (given === undefined || given === null) return [];
+    if (state.value === 'loading' || state.value === 'error') return [];
     const listed = props.items.filter((item) => item.readAt === null).length;
     if (listed === 0 || unread.value <= listed) return [];
     const text =
@@ -281,6 +357,38 @@ const footParts = computed<string[]>(() => {
 // By position, never by the consumer's id: an id may hold whitespace, which would split an
 // `aria-describedby` token list, and two ids can differ only by it.
 const openId = (index: number): string => `${uid}-open-${index}`;
+const detailsId = (index: number): string => `${uid}-details-${index}`;
+const afterId = `${uid}-after`;
+
+// The optional parts below are each a `v-for` over a list of zero or one, never a `v-if`: a
+// `v-if` leaves a placeholder comment, and a list without them draws the markup it drew before
+// they existed. Plain functions, read at render, because slots and listeners are not reactive.
+
+/** The retry button's text while the error line shows and someone listens for `retry`. */
+const retries = (): string[] =>
+    state.value === 'error' && listened('onRetry')
+        ? [props.retryLabel ?? labels.value.notificationsRetry]
+        : [];
+/** The head's own action: one wrapper around the mark-all button and the action. */
+const headEnds = (): string[] => (slots['head-action'] !== undefined ? ['end'] : []);
+/** The mark-all button inside that wrapper, unless `hideReadAll`. */
+const wrappedReadAll = (): string[] => (props.hideReadAll ? [] : ['read-all']);
+/** The mark-all button as today, straight in the head, when there is no action. */
+const bareReadAll = (): string[] =>
+    slots['head-action'] === undefined && !props.hideReadAll ? ['read-all'] : [];
+/** The section after the list, while the caller gives one. */
+const afters = (): string[] => (slots.after !== undefined ? ['after'] : []);
+/** Its heading, with `afterLabel`. */
+const afterHeadings = (): string[] => (props.afterLabel ? [props.afterLabel] : []);
+
+/** Whether a row opens in place and is open now; an id that names no such row is ignored. */
+const isOpen = (item: Notification): boolean =>
+    item.expandable === true && expanded.value.includes(item.id);
+/** The chevron of an `expandable` row, with whether that row is open. */
+const chevrons = (item: Notification): { id: string; open: boolean }[] =>
+    item.expandable === true ? [{ id: item.id, open: isOpen(item) }] : [];
+/** The region of an open row. */
+const regions = (item: Notification): string[] => (isOpen(item) ? [item.id] : []);
 
 const rowMissing = computed(() => slots.row === undefined && props.items.length > 0);
 watch(
@@ -333,6 +441,22 @@ watch(
     },
     { flush: 'pre' },
 );
+
+/** An `expandable` row opens or shuts in place; any other row is opened. */
+function pressRow(item: Notification): void {
+    if (item.expandable !== true) {
+        openRow(item);
+        return;
+    }
+    if (isOpen(item)) {
+        expanded.value = expanded.value.filter((id) => id !== item.id);
+        return;
+    }
+    expanded.value = [...expanded.value, item.id];
+    if (item.readAt === null) {
+        emit('read', item.id);
+    }
+}
 
 function openRow(item: Notification): void {
     emit('open', item.id);
@@ -401,14 +525,15 @@ function openRow(item: Notification): void {
                         </span>
                     </button>
                 </div>
-                <button
-                    type="button"
-                    data-testid="notification-read-all"
-                    class="text-primary hover:bg-accent focus-visible:ring-ring rounded-md px-2 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset"
-                    @click="emit('read-all')"
+                <div
+                    v-for="end in headEnds()"
+                    :key="end"
+                    class="flex flex-wrap items-center justify-end gap-1"
                 >
-                    {{ readAllText }}
-                </button>
+                    <ReadAllButton v-for="part in wrappedReadAll()" :key="part" />
+                    <slot name="head-action" />
+                </div>
+                <ReadAllButton v-for="part in bareReadAll()" :key="part" />
             </div>
 
             <p
@@ -418,10 +543,23 @@ function openRow(item: Notification): void {
                 :class="
                     state === 'ready'
                         ? 'sr-only'
-                        : 'text-muted-foreground px-3 py-5 text-center text-sm'
+                        : state === 'error'
+                          ? 'text-destructive px-3 py-5 text-center text-sm'
+                          : 'text-muted-foreground px-3 py-5 text-center text-sm'
                 "
             >
-                {{ statusText }}
+                {{ statusText
+                }}<button
+                    v-for="text in retries()"
+                    :key="text"
+                    type="button"
+                    data-slot="notification-retry"
+                    data-testid="notification-retry"
+                    class="text-primary focus-visible:ring-ring ms-1 rounded-sm px-0.5 font-semibold underline-offset-[3px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset"
+                    @click="emit('retry')"
+                >
+                    {{ text }}
+                </button>
             </p>
 
             <ul v-if="items.length > 0" ref="list" class="m-0 list-none p-0">
@@ -430,14 +568,23 @@ function openRow(item: Notification): void {
                     :key="item.id"
                     data-slot="notification-row"
                     :data-unread="item.readAt === null ? 'true' : 'false'"
-                    class="border-border flex items-stretch border-b last:border-b-0"
+                    :class="
+                        cn(
+                            'border-border flex items-stretch border-b last:border-b-0',
+                            item.expandable === true && 'flex-wrap',
+                        )
+                    "
                 >
                     <button
                         :id="openId(index)"
                         type="button"
                         :data-testid="`notification-open-${item.id}`"
+                        :aria-expanded="
+                            item.expandable === true ? (isOpen(item) ? 'true' : 'false') : undefined
+                        "
+                        :aria-controls="isOpen(item) ? detailsId(index) : undefined"
                         class="hover:bg-accent focus-visible:ring-ring flex min-w-0 flex-1 items-start gap-2 px-3 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset"
-                        @click="openRow(item)"
+                        @click="pressRow(item)"
                     >
                         <span
                             aria-hidden="true"
@@ -450,6 +597,20 @@ function openRow(item: Notification): void {
                         />
                         <span class="min-w-0 flex-1">
                             <slot name="row" :item="item" />
+                        </span>
+                        <span
+                            v-for="chevron in chevrons(item)"
+                            :key="chevron.id"
+                            aria-hidden="true"
+                            data-slot="notification-chevron"
+                            :class="
+                                cn(
+                                    'text-muted-foreground mt-0.5 inline-flex shrink-0 transition-transform',
+                                    chevron.open && 'rotate-180',
+                                )
+                            "
+                        >
+                            <slot name="chevron"><ChevronDownIcon class="size-4" /></slot>
                         </span>
                     </button>
                     <button
@@ -482,6 +643,18 @@ function openRow(item: Notification): void {
                     >
                         <slot name="dismiss"><XIcon class="size-3.5" /></slot>
                     </button>
+                    <div
+                        v-for="id in regions(item)"
+                        :id="detailsId(index)"
+                        :key="id"
+                        role="region"
+                        :aria-labelledby="openId(index)"
+                        data-slot="notification-details"
+                        :data-testid="`notification-details-${id}`"
+                        class="basis-full pe-3 pb-2.5 ps-7"
+                    >
+                        <slot name="details" :item="item" />
+                    </div>
                 </li>
             </ul>
             <p
@@ -493,6 +666,24 @@ function openRow(item: Notification): void {
                 {{ sentence
                 }}<span v-if="slots['see-all']" class="ms-1"><slot name="see-all" /></span>
             </p>
+            <component
+                :is="afterLabel ? 'section' : 'div'"
+                v-for="part in afters()"
+                :key="part"
+                data-slot="notification-list-after"
+                :aria-labelledby="afterLabel ? afterId : undefined"
+                class="border-border border-t py-1"
+            >
+                <h3
+                    v-for="heading in afterHeadings()"
+                    :id="afterId"
+                    :key="heading"
+                    class="text-muted-foreground px-3 pt-2 pb-1 text-xs font-semibold"
+                >
+                    {{ heading }}
+                </h3>
+                <slot name="after" />
+            </component>
         </template>
     </PopoverPanel>
 </template>

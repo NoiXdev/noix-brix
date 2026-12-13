@@ -5613,10 +5613,46 @@ two buttons, not the envelope glyph at `size-3.5`, in no theme and no mode. Unve
   out of the rows (a blur whose next target lies outside them); both act only once the focused
   button is gone. What a real browser reports as a removed button loses focus was not checked;
 - that a screen reader announces the one mark button's new name after a press flips the row;
-- the touch size: no rule in `control-size.css` reaches the row or its actions, so at
-  `data-brix-control-size='touch'` the approved 48px row and 48px-wide actions are not drawn. The
-  mark-read button had no rule before this either.
+- the touch size: no rule in `control-size.css` reached the row or its actions when this shipped.
+  **Since the panel additions (below) the rules exist** and the row and its actions take them; what
+  is still unverified about them is listed there.
 
-**Repair:** the panel's touch rules (S8.6) for the row and its three actions, a dismissible and
-unreadable list on both playgrounds' notification pages, then a look in the three themes and both
-modes, by pointer and by keyboard.
+**Repair:** a dismissible and unreadable list on both playgrounds' notification pages, then a look
+in the three themes and both modes, by pointer and by keyboard.
+
+## Notification list: the panel additions
+
+Shipped in both packages (`notification-list/NotificationList.vue`, `NotificationList.tsx`): the
+error line with "Try again" (`error`, `retry`), rows that open in place (`expandable`, the model
+`expanded`, `details`, `chevron`), the section after the list (`after`, `afterLabel`), the head's
+own action (`head-action`, `hideReadAll`), and the touch size for the whole family. Held by
+`NotificationList.panel.test.*`, the two reach suites (`controlSize.test.*`) and the two token
+suites, in jsdom and on the stylesheet's text only. **Nothing of it was seen in a browser**, in no
+theme and no mode. Unverified beyond that:
+
+- **the touch sizes are the stylesheet's**: the reach suites prove which rules match which element,
+  and `control-size-targets.test.ts` the declared floors. That an unlayered rule beats the
+  utilities beside it on these parts, that the head wraps where the page draws it wrapping, and the
+  width of a chip, the mark-all button and "Try again" (their label's) were not measured;
+- **the head and the mark-all button are reached by test id.** Neither has a slot, and their markup
+  is pinned as it was, so `control-size.css` names them from the panel by
+  `data-testid='notification-status'` and `data-testid='notification-read-all'`
+  (`tests/control-size-css.test.ts` holds that these two are the only ones). A slot of their own
+  would be the cleaner reach, and costs the pinned markup;
+- **"Try again" sits inside the `role="status"` line**, as the page draws it, so a screen reader
+  that reads the line's change may read the button's text with it. Not heard;
+- **the region under an open row is a named `region`** (`aria-labelledby` its row's button), as the
+  page draws it, and the button's `aria-controls` names it only while it is drawn, so the reference
+  is never to an element that does not exist. How a screen reader reports a disclosure whose
+  controlled element appears with the press was not heard;
+- the after section's heading is an `h3`, the page's level; the family cannot know the levels
+  around the panel;
+- the React focus rule now forgets the focused row when focus leaves the rows for the page (a blur
+  with no next target while the element is still drawn), so a row that leaves later moves no
+  focus; a blur from the window losing focus forgets nothing, because the element keeps focus.
+  Held in jsdom in both packages; what a real browser reports on a blur caused by removing the
+  focused button (no next target, element no longer drawn) is assumed, not checked.
+
+**Repair:** the error, an expandable row, an after section and a head action on both playgrounds'
+notification pages, then a look in the three themes and both modes, at both control sizes, by
+pointer and by keyboard.

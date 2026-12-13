@@ -5529,3 +5529,17 @@ focus stays on it while the consumer flips `readAt`. The envelope with a dot is 
 has no rule in `control-size.css` today, not even for the mark-read button, so the row's 48px and the
 actions' 48px width at the touch size are left to the panel's touch rules (S8.6) and are recorded in
 `docs/residuals.md`. Not looked at in a browser.
+
+**Shipped: the notification panel's error, rows that open in place, the section after the list and
+the head's own action (S8.1-4, S8.6)**, in both packages, as drawn. What differs from the page:
+the region under an open row is a sibling of the row's buttons inside the same list item, which
+wraps (`flex-wrap`, the region `basis-full`), where the page nests the row in a wrapper; it is
+indented 28px (`ps-7`) and holds the caller's content with no look of its own, where the page
+gives its links 13px type and a 2px gap. The chevron is the package's `ChevronDownIcon` at
+`size-4`, turned with `rotate-180`. The head's own action and the mark-all button sit in one
+wrapping group at the head's end. The touch size ships for the whole family, the row and its
+actions (S7) included: the bell 48 x 48 with a 24px glyph, the chips, the mark-all button and "Try
+again" at least 48px high with 18px type, a row's open button at least 48px high, each action 48px
+wide with a 20px glyph, the chevron 20px, the heading 15px and the head wrapping. The region's links
+and the after section's link rows at 48px are the caller's, as the page draws them, and no rule
+sizes them. Not looked at in a browser.

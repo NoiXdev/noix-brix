@@ -48,6 +48,7 @@ import {
     MenuTrigger,
     MultiSelect,
     NavSidebar,
+    NotificationList,
     PinField,
     RadioGroup,
     RowActions,
@@ -702,6 +703,70 @@ function expectTrailRoom(root: ParentNode, slot: string): void {
     for (const span of trigger.querySelectorAll(':scope > span:not([data-slot])'))
         expect(declared(span).has('padding-right')).toBe(false);
 }
+
+/**
+ * The notification list's parts and the exact rules each takes: the bell and its glyph; in the
+ * panel the head (it wraps), the chips, the mark-all button, "Try again", a row's open button, its
+ * actions and their glyphs, an expandable row's chevron, and the after section's heading. The row,
+ * its text, the region and its content, and the head's own action take none.
+ */
+function expectNotificationList(trigger: Element, panel: Element): void {
+    expect(declared(trigger)).toEqual(new Set(['min-width', 'min-height']));
+    expect(declared(one(trigger, ':scope > svg'))).toEqual(new Set(['width', 'height']));
+    expect(declared(panel.firstElementChild!)).toEqual(new Set(['flex-wrap']));
+    const chips = panel.querySelectorAll('[data-slot="notification-chip"]');
+    expect(chips).toHaveLength(2);
+    for (const chip of chips)
+        expect(declared(chip)).toEqual(
+            new Set(['min-height', 'gap', 'padding-inline', 'font-size']),
+        );
+    expect(declared(one(panel, '[data-testid="notification-read-all"]'))).toEqual(
+        new Set(['display', 'align-items', 'min-height', 'padding-inline', 'font-size']),
+    );
+    expect(declared(one(panel, '[data-testid="notification-head-link"]')).size).toBe(0);
+    expect(declared(one(panel, '[data-slot="notification-retry"]'))).toEqual(
+        new Set([
+            'display',
+            'align-items',
+            'min-height',
+            'padding-inline',
+            'font-size',
+            'vertical-align',
+        ]),
+    );
+    expect(declared(one(panel, '[data-testid="notification-status"]')).size).toBe(0);
+    const rows = panel.querySelectorAll('[data-slot="notification-row"]');
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+        expect(declared(row).size).toBe(0);
+        const [open, ...actions] = [...row.querySelectorAll(':scope > button')];
+        expect(declared(open!)).toEqual(new Set(['min-height', 'padding']));
+        expect(actions).toHaveLength(2);
+        for (const action of actions) {
+            expect(declared(action)).toEqual(new Set(['min-width', 'min-height', 'padding']));
+            expect(declared(one(action, ':scope > svg'))).toEqual(new Set(['width', 'height']));
+        }
+    }
+    const chevron = one(panel, '[data-slot="notification-chevron"]');
+    expect(declared(chevron).size).toBe(0);
+    expect(declared(one(chevron, ':scope > svg'))).toEqual(new Set(['width', 'height']));
+    const region = one(panel, '[data-slot="notification-details"]');
+    expect(declared(region).size).toBe(0);
+    expect(declared(one(region, 'a')).size).toBe(0);
+    const after = one(panel, '[data-slot="notification-list-after"]');
+    expect(declared(after).size).toBe(0);
+    expect(declared(one(after, ':scope > h3'))).toEqual(new Set(['font-size']));
+    expect(declared(one(after, 'a')).size).toBe(0);
+}
+
+const NOTIFICATIONS = [
+    { id: 'n1', title: '3 jobs are waiting for parts', readAt: null, expandable: true },
+    { id: 'n2', title: 'Wheel truing on job #1046 is done', readAt: '2026-12-01T09:00:00Z' },
+];
+const NOTIFICATION_FILTERS = [
+    { key: 'all', label: 'All' },
+    { key: 'unread', label: 'Unread', count: 1 },
+];
 
 describe('the touch size reaches', () => {
     it('nothing without the attribute', () => {
@@ -1739,4 +1804,43 @@ describe('the touch size reaches', () => {
             );
         });
     }
+});
+
+describe('the touch size reaches the notification list', () => {
+    it("its bell, and its panel's parts, portalled, through a touch root", async () => {
+        await onRoot(TOUCH, async () => {
+            const wrapper = mount(NotificationList, {
+                props: {
+                    items: NOTIFICATIONS,
+                    filters: NOTIFICATION_FILTERS,
+                    activeFilter: 'all',
+                    error: true,
+                    onRetry: () => undefined,
+                    unreadable: true,
+                    dismissible: true,
+                    expanded: ['n1'],
+                    afterLabel: 'Other workshops',
+                },
+                slots: {
+                    row: ({ item }: { item: { title: string } }) => h('span', item.title),
+                    details: () => h('a', { href: '#parts' }, 'Job #1042'),
+                    after: () => h('a', { href: '#harbour' }, 'Harbour Road workshop'),
+                    'head-action': () =>
+                        h(
+                            'a',
+                            { href: '#settings', 'data-testid': 'notification-head-link' },
+                            'Settings',
+                        ),
+                } as never,
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            const trigger = one(document.body, '[data-slot="notification-list-trigger"]');
+            trigger.click();
+            await flushPromises();
+            const panel = one(document.body, '[data-slot="popover-panel"]');
+            expect(trigger.contains(panel)).toBe(false);
+            expectNotificationList(trigger, panel);
+        });
+    });
 });

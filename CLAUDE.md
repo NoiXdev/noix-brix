@@ -493,7 +493,8 @@ tray, which an indicator's bare `against` cannot name (`docs/residuals.md`).
 over the page (13.79 at worst, graphite dark), which a rich editor's table head shares; the
 calendar's and the time picker's Clear under the pointer, `--foreground` on a 10% `--primary` wash
 over `--popover`; and the time picker's Done and the calendar's Today, `--primary` plain on
-`--popover` and on that 10% hover wash over it. Figures are the gate's own, pair path.
+`--popover` and on that 10% hover wash over it, the plain entry's site naming the notification
+panel's "Try again" as well. Figures are the gate's own, pair path.
 
 **Two pairs arrived with the duration field**, the sixty-eighth and sixty-ninth of `pairs`,
 both enforced at 4.5:1: the unit beside a field box's text, and the placeholder of every field, are
@@ -1457,11 +1458,11 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twelve kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **forty-four declarations**, out of
-the **one hundred and eight** lines that grep prints. One more is a declaration but not of a focus ring: the
+site keep `ring-2 ring-inset`, with no offset and no gap — **forty-five declarations**, out of
+the **one hundred and ten** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other sixty-three are not declarations:
-sixty-one assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other sixty-four are not declarations:
+sixty-two assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
@@ -1471,7 +1472,8 @@ one inline snapshot each in its menu suite's, `DataTable.menu.test.ts`, and in `
 two in the column menu's order suite, `ColumnMenuOrder.test.ts`, the pinned markup of the menu
 without `reorder` and an assertion on the handle's ring,
 two in `CalendarView`'s, nine in the navigation counts suite's snapshots, two in the user
-menu's row-trigger suite, one, a snapshot, in the notification list's foot suite, and the base
+menu's row-trigger suite, one, a snapshot, in the notification list's foot suite, one, an
+assertion on the retry button's ring, in its panel suite, and the base
 suites' pinned markup, three each in `ColourPicker.base.test.ts` and `SearchSelect.base.test.ts`
 and five in `DateTimePicker.base.test.ts`, and two snapshot lines in the link door's pin suite,
 `lib/linkDoor.pin.test.ts`)
@@ -1506,7 +1508,7 @@ which is exactly why the ring is there. Measured inset against the row's own was
 for the menu row, all three of them noix light at the bottom; against the popover beyond the
 row, **3.28–12.11**.
 
-**The third kind is a control inside a popover panel, and it is fifteen declarations in five
+**The third kind is a control inside a popover panel, and it is sixteen declarations in five
 families** (the slice that added the colour, icon and time pickers, slice G's column menu, the
 notification list's panel, and the time picker's footer):
 `ColourPicker.vue`'s
@@ -1516,9 +1518,11 @@ listbox, its "Custom" disclosure and its "No colour" entry;
 `data-table/ColumnMenu.vue`'s search field, behind `focus-within:` on the wrapper because the
 input draws no edge of its own, and with `reorder` a row's grip handle (`COLUMN_MENU_HANDLE`,
 `data-table/columnMenuClasses.ts`), whose list scrolls inside the scrolling panel;
-`notification-list/NotificationList.vue`'s filter chips, its mark-all button, its row buttons and
-its row action buttons (mark read, with `unreadable` mark unread, and with `dismissible` dismiss,
-all three drawn from one constant, `ROW_ACTION_CLASS`), four declarations in a panel that is `p-0`,
+`notification-list/NotificationList.vue`'s filter chips, its mark-all button (one constant,
+`READ_ALL_CLASS`, drawn bare in the head or beside the head's own action), its row buttons (an
+`expandable` row's included), its row action buttons (mark read, with `unreadable` mark unread,
+and with `dismissible` dismiss, all three drawn from one constant, `ROW_ACTION_CLASS`) and, with
+`error` and a `retry` listener, the error line's "Try again", five declarations in a panel that is `p-0`,
 where an outset ring clips harder than at any other site; and
 `TimePicker.vue`'s footer buttons, Clear and Done, one declaration in the calendar footer's
 restated string, kept inset so the panel's controls draw one ring; and
@@ -1627,17 +1631,17 @@ not measured.
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and seven** lines: **forty-four**
+`grep -rn ring-inset packages/react/src` prints **one hundred and nine** lines: **forty-five**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
-kind's six, the third kind's fifteen, one each of the fourth to the eighth, the ninth's
+kind's six, the third kind's sixteen, one each of the fourth to the eighth, the ninth's
 two, the tenth's six, the eleventh's one and the twelfth's one), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **fifty-nine** lines in the suites, four of them in
+docblock in `AutoFillDialog.tsx`) and **sixty** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), three in
 `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx`, three in `JsonViewer.test.tsx` (the third the inline snapshot of its markup
-with the toolbar off) and eleven in
+with the toolbar off), one in `NotificationList.panel.test.tsx` and eleven in
 the base suites of the colour picker, the search select and the date-time picker (three, three and five), and one in `lib/linkDoor.pin.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 

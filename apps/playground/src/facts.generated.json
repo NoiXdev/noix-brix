@@ -632,12 +632,12 @@
       "icon": { "deps": [], "files": 71, "fixed": 0, "lines": 2336, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 6,
+    "files": 7,
     "fixed": 0,
-    "lines": 1497,
-    "roles": 27,
+    "lines": 2104,
+    "roles": 33,
     "source": "brix",
-    "tests": 3
+    "tests": 4
   },
   "page-header": {
     "composes": {},

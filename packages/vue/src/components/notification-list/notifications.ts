@@ -10,6 +10,11 @@ export interface Notification {
      * null and nothing else.
      */
     readAt: string | null;
+    /**
+     * The row opens in place instead of reporting a press: its button is a disclosure, and the
+     * region under it draws the `details` content. A row without it is unchanged.
+     */
+    expandable?: boolean;
 }
 
 /** One chip in the filter row. The family draws and presses it; the consumer owns its meaning. */

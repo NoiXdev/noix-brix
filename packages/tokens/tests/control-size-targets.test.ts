@@ -60,6 +60,9 @@ const SEARCH_CLEAR = "[data-slot='search-select'] > [data-slot='search-select-cl
 const MONTH = "[data-slot='calendar-view'][data-view='month']";
 const WEEK = "[data-slot='calendar-view'][data-view='week']";
 const BAR = "[data-slot='calendar-view-event'][data-kind='bar']";
+const NOTIFICATION_READ_ALL = "[data-slot='popover-panel'] [data-testid='notification-read-all']";
+const NOTIFICATION_HEAD =
+    "[data-slot='popover-panel']:has(> [data-testid='notification-status']) > div:first-child";
 
 /**
  * The parts a press lands on, each with its height and, where this file fixes one, its width. A
@@ -168,6 +171,17 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='filter-bar-reset']": {},
     "[data-slot='colour-picker-well']": { width: true },
     "[data-slot='date-range-picker-preset']": {},
+    // The notification list, as stage 5's page draws it: the bell 48 x 48, the chips, the
+    // mark-all button and "Try again" at least 48px high (their width is their label's), a row's
+    // open button at least 48px high and each row action 48px wide and as high as its row. The
+    // mark-all button has no slot of its own (its markup is pinned), so it is reached from the
+    // panel by its test id.
+    "[data-slot='notification-list-trigger']": { width: true },
+    "[data-slot='notification-chip']": {},
+    [NOTIFICATION_READ_ALL]: {},
+    "[data-slot='notification-retry']": {},
+    "[data-slot='notification-row'] > button:first-child": {},
+    "[data-slot='notification-row'] > button:not(:first-child)": { width: true },
 };
 
 /**
@@ -361,6 +375,14 @@ const NOT_A_TARGET = new Set([
     "div:has(> [data-slot='colour-picker-well'])",
     "[data-slot='colour-picker-well'] + span",
     "[data-slot='colour-picker-well'] ~ input",
+    // The notification list's glyphs (the bell's, a row action's, the chevron's), the head that
+    // wraps when its controls no longer fit one line, and the after section's heading, which is
+    // read, not pressed.
+    "[data-slot='notification-list-trigger'] > svg",
+    "[data-slot='notification-row'] > button:not(:first-child) > svg",
+    "[data-slot='notification-chevron'] > svg",
+    NOTIFICATION_HEAD,
+    "[data-slot='notification-list-after'] > h3",
 ]);
 
 describe('touch hit targets', () => {
@@ -665,8 +687,30 @@ describe('touch hit targets', () => {
             "[data-slot='filter-bar-fold']",
             "[data-slot='nav-item']",
             "[data-slot='nav-group-trigger']",
+            "[data-slot='notification-chip']",
+            NOTIFICATION_READ_ALL,
+            "[data-slot='notification-retry']",
         ]) {
             expect(px(declared.get(selector)!.get('font-size')), selector).toBe(18);
         }
+    });
+
+    it("draws the notification list's glyphs at the page's sizes and wraps its head", () => {
+        const square = (selector: string) => {
+            const box = declared.get(selector)!;
+            return [px(box.get('width')), px(box.get('height'))];
+        };
+        expect(square("[data-slot='notification-list-trigger'] > svg")).toEqual([24, 24]);
+        expect(square("[data-slot='notification-row'] > button:not(:first-child) > svg")).toEqual([
+            20, 20,
+        ]);
+        expect(square("[data-slot='notification-chevron'] > svg")).toEqual([20, 20]);
+        expect(declared.get(NOTIFICATION_HEAD)!.get('flex-wrap')).toBe('wrap');
+        // A row action is as high as its row, and its own floor is the row's.
+        const action = declared.get("[data-slot='notification-row'] > button:not(:first-child)")!;
+        expect(action.get('padding')).toBe('0');
+        expect(
+            px(declared.get("[data-slot='notification-list-after'] > h3")!.get('font-size')),
+        ).toBe(15);
     });
 });

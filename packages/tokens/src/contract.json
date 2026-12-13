@@ -652,7 +652,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line; menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel"
+      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel"
     },
     {
       "text": "--accent-foreground",
@@ -703,7 +703,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — a failure line; pin-field/ — the mismatch message under the second row: plain --destructive ink on a --popover panel; cron-field/CronField.vue — the builder's draft error line, on the dialog's panel"
+      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — the error line (`error`), above the rows it keeps; pin-field/ — the mismatch message under the second row: plain --destructive ink on a --popover panel; cron-field/CronField.vue — the builder's draft error line, on the dialog's panel"
     },
     {
       "text": "--primary-on-wash",
@@ -827,7 +827,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "time-picker/TimePicker.vue — the footer's Done, plain on the panel; and date-picker/CalendarPanel.vue — the calendar footer's Today, the same ink on the same ground, unmeasured until this entry"
+      "site": "time-picker/TimePicker.vue — the footer's Done, plain on the panel; and date-picker/CalendarPanel.vue — the calendar footer's Today, the same ink on the same ground, unmeasured until this entry; notification-list/ — the error line's Try again, plain on the panel"
     },
     {
       "text": "--primary",

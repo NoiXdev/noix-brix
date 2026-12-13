@@ -138,6 +138,51 @@
             "source": "brix"
           },
           {
+            "name": "error",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Loading failed: the status line says so, and \"Try again\" follows it for a `retry` listener.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "errorLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The error line's text; the contract's wording when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "retryLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The retry button's text; the contract's wording when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideReadAll",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the mark-all button away, so the `head-action` content can stand in its place.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "afterLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Names the `after` content: it is then a section under a small heading with this text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "open",
             "type": "boolean",
             "required": false,
@@ -145,9 +190,18 @@
             "description": "Whether the panel is open, as `v-model:open`.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "expanded",
+            "type": "string[]",
+            "required": false,
+            "default": "[]",
+            "description": "The ids of the `expandable` rows that are open, as `v-model:expanded`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
-        "models": ["v-model:open"],
+        "models": ["v-model:open", "v-model:expanded"],
         "events": [
           {
             "name": "filter",
@@ -177,6 +231,18 @@
             "name": "unread",
             "payload": "id: string",
             "description": "A read row was marked unread by its own button (with `unreadable`).",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "\"Try again\" was pressed, after the error line. Drawn only for a listener.",
+            "source": "brix"
+          },
+          {
+            "name": "update:expanded",
+            "payload": "value: string[]",
+            "description": "Emitted with the new value when `expanded` changes.",
             "source": "brix"
           },
           {
@@ -222,6 +288,26 @@
             "name": "see-all",
             "props": "",
             "description": "After the foot line's sentence: a way to every notification, such as a \"See all\" link."
+          },
+          {
+            "name": "details",
+            "props": "{ item: Notification }",
+            "description": "The region under an open `expandable` row: the caller's content, not a button."
+          },
+          {
+            "name": "chevron",
+            "props": "",
+            "description": "The glyph after an `expandable` row's content. Defaults to the package's own chevron."
+          },
+          {
+            "name": "after",
+            "props": "",
+            "description": "The end of the panel, under a rule, after the foot line, in every state."
+          },
+          {
+            "name": "head-action",
+            "props": "",
+            "description": "The head's own action, after the mark-all button. The family gives it no look."
           }
         ],
         "exposed": []
@@ -360,6 +446,87 @@
             "source": "brix"
           },
           {
+            "name": "error",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Loading failed: the status line says so, and \"Try again\" follows it for an `onRetry`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "errorLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The error line's text; the contract's wording when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "retryLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The retry button's text; the contract's wording when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "\"Try again\" was pressed, after the error line. The button is drawn only when this is given.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "expanded",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The ids of the `expandable` rows that are open. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultExpanded",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The open rows while the list keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onExpandedChange",
+            "type": "(expanded: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The open rows' model: called with the new list of ids as a row opens or shuts.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "hideReadAll",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the mark-all button away, so `headAction` can stand in its place.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "afterLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Names `after`: it is then a section under a small heading with this text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "open",
             "type": "boolean",
             "required": false,
@@ -491,6 +658,42 @@
             "required": false,
             "default": null,
             "description": "After the foot line's sentence: a way to every notification, such as a \"See all\" link.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "details",
+            "type": "(state: { item: Notification }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The region under an open `expandable` row: the caller's content, not a button.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "chevron",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph after an `expandable` row's content, a chevron by default. Falls back as `bell` does.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "after",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The end of the panel, under a rule, after the foot line, in every state.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "headAction",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The head's own action, after the mark-all button. The family gives it no look.",
             "kind": "render",
             "source": "brix"
           }
