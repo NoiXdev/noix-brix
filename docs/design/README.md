@@ -25,7 +25,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `framework-switch.html`      | the playground's framework switch in the top bar, the page at the root        | —    |
 | `row-selection.html`         | the data table's box column: header box, a row that may not be picked         | —    |
 | `toast-progress.html`        | the toast's countdown and task bars in two positions, the dialog's busy line  | —    |
-| `stage-5-gaps.html`          | PROPOSED, NOT APPROVED: the gap-closing stage's new looks                     | —    |
+| `stage-5-gaps.html`          | the gap-closing stage's new looks, approved on 2026-12-13                     | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -5407,7 +5407,11 @@ in `docs/residuals.md`, "Touch size: the parts it does not reach".
 
 ## Stage 5: closing the gaps (`stage-5-gaps.html`, 2026-12-13)
 
-**Status: PROPOSED, NOT APPROVED.** The page draws the looks the gap-closing stage
+**Status: approved by the owner on 2026-12-13**, with these choices: the button's fade is
+proposal B; the trigger's marker sits diagonally opposite the count (bottom start), not in the
+other top corner; the two toast kinds, the row's two actions, the editor's two states and the
+panel's additions stand as drawn, the speech-bubble and the envelope glyph included. What the
+shipped families do differently from the page is recorded below it as they land. The page draws the looks the gap-closing stage
 (`docs/specs/2026-12-12-closing-the-gaps.md`, "Mockup first") needs before any of their code is
 written. Each section draws what ships today beside the proposal, restated from the shipped class
 strings, once in a light pane and once in a dark pane (the pane carries the theme and the `dark`
