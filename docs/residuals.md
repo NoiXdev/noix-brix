@@ -5001,7 +5001,9 @@ never read as saying anything about the scripts.
   an alias outside the map on an engine that keeps the spelling it is given (`US/Eastern`) is shown
   unavailable. Parked: localised city names (a German reader's "Moskau" finds nothing), `Etc/GMT±n`
   labelled against its own POSIX sign, `UTC` shown with both its name and "UTC+00:00", a search
-  for "5:30" without a sign, generic names matched only with their diacritics.
+  for "5:30" without a sign. **Closed: generic names matched only with their diacritics.**
+  `matchTimeZone` folds both sides with core's `foldSearch`, so `mitteleuropaische` finds a name
+  written with its umlaut, and an accented query finds a plain city.
 - **Generic names are the runtime's** (`longGeneric`), so two browsers can name a zone differently;
   where `Intl` has none the row has no description.
 - **Every zone the runtime knows is several hundred rows**; nothing virtualises the list.

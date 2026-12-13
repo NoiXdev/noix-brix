@@ -61,3 +61,12 @@ describe('optionSections', () => {
         expect(optionSections([])).toEqual([]);
     });
 });
+
+describe('matchesOption without accents', () => {
+    it('finds an accented label by its plain spelling, and a plain label by an accented one', () => {
+        expect(matchesOption({ label: 'Müller' }, 'muller')).toBe(true);
+        expect(matchesOption({ label: 'Muller' }, 'müller')).toBe(true);
+        expect(matchesOption({ label: 'x', description: 'Lenkerstraße 4' }, 'strasse')).toBe(true);
+        expect(matchesOption({ label: 'Müller' }, 'miller')).toBe(false);
+    });
+});

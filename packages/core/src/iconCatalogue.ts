@@ -18,6 +18,8 @@
  * German as far as the groups go without this file knowing a German word.
  */
 
+import { foldSearch } from './searchFold';
+
 export type IconGroup =
     | 'sport'
     | 'events'
@@ -283,9 +285,9 @@ export const ICONS: readonly IconEntry[] = [
 /** A symbol without its emoji variation selectors, so `🏋` and `🏋️` are one key. */
 const bare = (symbol: string) => symbol.replace(/[\uFE0E\uFE0F]/g, '');
 
-/** Lower-case, strips diacritics and spells `ß` as `ss`, so `Zubehör` and `zubehor` meet. */
+/** `foldSearch`: lower-case, diacritics stripped, `ß` as `ss`, so `Zubehör` and `zubehor` meet. */
 function fold(value: string): string {
-    return value.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '');
+    return foldSearch(value);
 }
 
 /**

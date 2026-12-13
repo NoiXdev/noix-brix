@@ -42,6 +42,7 @@ export * from './richEditorFeatures';
 export * from './rowDrafts';
 export * from './rowMenu';
 export * from './saveTextFile';
+export * from './searchFold';
 export * from './safeHref';
 export * from './sectionSpy';
 export * from './sparkline';

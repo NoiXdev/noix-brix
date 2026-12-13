@@ -5,6 +5,8 @@
  * a fix reaches every list.
  */
 
+import { foldSearch } from './searchFold';
+
 /** What the matching and the grouping read of an option. Every option type of the panel has it. */
 export interface OptionLike {
     label: string;
@@ -29,15 +31,16 @@ export interface OptionSection<T extends OptionLike> {
 
 /**
  * Whether the option matches a typed term: its label, description, hint or path holds the term,
- * in any case. The term is trimmed, and a blank term matches every option.
+ * in any case and with or without accents (`muller` finds `Müller`, and `müller` finds `Muller`).
+ * The term is trimmed, and a blank term matches every option.
  */
 export function matchesOption(option: OptionLike, term: string): boolean {
-    const needle = term.trim().toLowerCase();
+    const needle = foldSearch(term.trim());
     if (needle === '') {
         return true;
     }
     return [option.label, option.description, option.hint, option.path].some(
-        (text) => text !== undefined && text.toLowerCase().includes(needle),
+        (text) => text !== undefined && foldSearch(text).includes(needle),
     );
 }
 

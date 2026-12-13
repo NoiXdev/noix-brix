@@ -466,3 +466,21 @@ describe('the bounds of the caches', () => {
         expect(cacheSizes().lists).toBeLessThanOrEqual(LISTS_PER_LOCALE);
     });
 });
+
+describe('matchTimeZone without accents', () => {
+    const option = {
+        id: 'Europe/Zurich',
+        city: 'Zurich',
+        region: 'europe' as const,
+        genericName: 'Mitteleuropäische Zeit',
+        offset: 'UTC+01:00',
+    };
+
+    it('finds an accented generic name by its plain spelling', () => {
+        expect(matchTimeZone(option, 'mitteleuropaische')).toBe(true);
+    });
+
+    it('finds a plain city by an accented spelling', () => {
+        expect(matchTimeZone(option, 'Zürich')).toBe(true);
+    });
+});

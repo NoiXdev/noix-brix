@@ -2723,7 +2723,7 @@
             "kind": "function",
             "signature": "(option: OptionLike, term: string) => boolean",
             "value": null,
-            "description": "Whether the option matches a typed term: its label, description, hint or path holds the term, in any case. The term is trimmed, and a blank term matches every option."
+            "description": "Whether the option matches a typed term: its label, description, hint or path holds the term, in any case and with or without accents (`muller` finds `Müller`, and `müller` finds `Muller`). The term is trimmed, and a blank term matches every option."
           },
           {
             "name": "optionSections",
@@ -3228,6 +3228,22 @@
             "signature": "(name: string, text: string) => boolean",
             "value": null,
             "description": "Saves `text` as a file named `name` through a `Blob` and a temporary anchor, and answers whether a download was started: `false` where there is no document (server rendering, a worker) or no `URL.createObjectURL`. The object URL is revoked after 40 seconds: a browser that fetches the file after the click (and some do, for a large blob) cancels a download whose URL is gone."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "search-fold",
+        "title": "Search fold",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "foldSearch",
+            "kind": "function",
+            "signature": "(text: string) => string",
+            "value": null,
+            "description": "A text as a search compares it: lower case that does not depend on the locale, `ß` (and its capital) written as `ss`, and every diacritic taken off after canonical decomposition, so `Müller Straße` and `muller strasse` meet. Fold both the term and the text it is looked for in. The length can change, so an offset into the folded text is not one into the original: a matcher that marks where a term was found keeps its own comparison."
           }
         ],
         "types": []
@@ -3761,7 +3777,7 @@
             "kind": "function",
             "signature": "(option: TimeZoneOption, query: string) => boolean",
             "value": null,
-            "description": "Whether `query` finds `option`: its city, its id or its generic name contains the query (case ignored), and so does the other spelling of a zone engines spell two ways (`kolkata` finds `Asia/Calcutta`); or the query is an offset (`+2`, `+02`, `UTC+2`, `UTC+02:00`, `-5` with either minus) that the option's offset is, and a bare `utc` or `gmt` finds offset zero. An offset without minutes matches every offset of that hour. An empty query finds every option."
+            "description": "Whether `query` finds `option`: its city, its id or its generic name contains the query (case and accents ignored), and so does the other spelling of a zone engines spell two ways (`kolkata` finds `Asia/Calcutta`); or the query is an offset (`+2`, `+02`, `UTC+2`, `UTC+02:00`, `-5` with either minus) that the option's offset is, and a bare `utc` or `gmt` finds offset zero. An offset without minutes matches every offset of that hour. An empty query finds every option."
           },
           {
             "name": "sameTimeZone",
