@@ -383,6 +383,8 @@ const NOT_A_TARGET = new Set([
     "[data-slot='notification-chevron'] > svg",
     NOTIFICATION_HEAD,
     "[data-slot='notification-list-after'] > h3",
+    // The bell's marker, a dot that is read, not pressed.
+    "[data-slot='notification-list-marker']",
 ]);
 
 describe('touch hit targets', () => {
@@ -706,6 +708,10 @@ describe('touch hit targets', () => {
         ]);
         expect(square("[data-slot='notification-chevron'] > svg")).toEqual([20, 20]);
         expect(declared.get(NOTIFICATION_HEAD)!.get('flex-wrap')).toBe('wrap');
+        // The marker keeps its 8px and moves with the 48px bell's bottom start corner: 6px in.
+        const marker = declared.get("[data-slot='notification-list-marker']")!;
+        expect([...marker.keys()]).toEqual(['inset-inline-start', 'bottom']);
+        expect([px(marker.get('inset-inline-start')), px(marker.get('bottom'))]).toEqual([6, 6]);
         // A row action is as high as its row, and its own floor is the row's.
         const action = declared.get("[data-slot='notification-row'] > button:not(:first-child)")!;
         expect(action.get('padding')).toBe('0');

@@ -777,6 +777,10 @@
     width: 1.5rem;
     height: 1.5rem;
 }
+[data-brix-control-size='touch'] [data-slot='notification-list-marker'] {
+    inset-inline-start: 0.375rem;
+    bottom: 0.375rem;
+}
 [data-brix-control-size='touch']
     [data-slot='popover-panel']:has(> [data-testid='notification-status'])
     > div:first-child {

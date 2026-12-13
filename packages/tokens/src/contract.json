@@ -1271,13 +1271,13 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card"
     },
     {
       "ink": "--primary",
       "against": "--background",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on the page"
     },
     {
       "ink": "--warning",

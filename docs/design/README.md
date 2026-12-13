@@ -5543,3 +5543,11 @@ again" at least 48px high with 18px type, a row's open button at least 48px high
 wide with a 20px glyph, the chevron 20px, the heading 15px and the head wrapping. The region's links
 and the after section's link rows at 48px are the caller's, as the page draws them, and no rule
 sizes them. Not looked at in a browser.
+
+**Shipped: the bell's marker (S8.5)**, in both packages, as drawn, at the corner the owner chose:
+an 8px `--primary` dot (`size-2`) at the bell's bottom start (`start-0.75 bottom-0.75`, 3px in; 6px
+in at the touch size, on the 48px bell), ringed 2px. What differs from the page: the ring is
+always `--background`, where the page rings it in the colour of the ground it sits on, because the
+family cannot know that ground (on a card it is the page's colour, 1.08-1.10 apart in dark). The
+marker is logical and mirrors in right-to-left; the count's badge is physical and does not, so
+there the two share the right edge (`docs/residuals.md`). Not looked at in a browser.

@@ -66,6 +66,11 @@ type NotificationListProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 
     hideReadAll?: boolean;
     /** Names `after`: it is then a section under a small heading with this text. */
     afterLabel?: string;
+    /**
+     * Something unread elsewhere: a non-empty text draws a dot on the bell and joins the bell's
+     * accessible name after the count's part.
+     */
+    marker?: string;
     /** Whether the panel is open. Give it and the caller owns it; leave it out and the panel keeps its own. */
     open?: boolean;
     /** Whether the panel starts open while it keeps its own state. */
@@ -185,6 +190,10 @@ function defined<T extends object>(props: T): T {
  * - **The head can carry the caller's own action** (`headAction`), after the mark-all button;
  *   `hideReadAll` takes that button away, so the action can stand in its place. The family gives
  *   the action no look.
+ * - **The bell can carry a marker** (`marker`): a non-empty text draws a `--primary` dot ringed
+ *   in the page's colour at the bell's bottom start corner, diagonally opposite the count, and the
+ *   text joins the trigger's accessible name after the count's part (after `label`, too). What
+ *   the dot means is the caller's, so the text is too, and there is no label key for it.
  * - **There is no grouping**: one flat list, in the order given.
  * - **It has a loading state.** One `role="status"` element carries the loading label, then the
  *   empty label or the number of rows, and only its TEXT changes, so a screen reader hears the
@@ -271,6 +280,7 @@ export function NotificationList({
     onExpandedChange,
     hideReadAll = false,
     afterLabel,
+    marker,
     open,
     defaultOpen,
     onOpenChange,
@@ -315,11 +325,14 @@ export function NotificationList({
     }, [badCount]);
     const shown = cap !== undefined && unread > cap ? `${cap}+` : String(unread);
 
-    const name =
+    // The marker's text when it is one: an empty or blank text draws nothing.
+    const markerText = marker !== undefined && marker.trim() !== '' ? marker : undefined;
+    const baseName =
         label ??
         (unread > 0
             ? formatLabel(labels.notificationsNameUnread, { count: unread })
             : labels.notificationsName);
+    const name = markerText === undefined ? baseName : `${baseName}, ${markerText}`;
 
     // The foot line, when the application's `unreadCount` is larger than the unread rows listed.
     // Not live: it is read with the panel.
@@ -482,6 +495,13 @@ export function NotificationList({
                         >
                             {shown}
                         </Badge>
+                    ) : null}
+                    {markerText !== undefined ? (
+                        <span
+                            aria-hidden="true"
+                            data-slot="notification-list-marker"
+                            className="bg-primary ring-background absolute start-0.75 bottom-0.75 size-2 rounded-full ring-2"
+                        />
                     ) : null}
                 </button>
             }

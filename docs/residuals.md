@@ -5656,3 +5656,27 @@ theme and no mode. Unverified beyond that:
 **Repair:** the error, an expandable row, an after section and a head action on both playgrounds'
 notification pages, then a look in the three themes and both modes, at both control sizes, by
 pointer and by keyboard.
+
+## Notification list: the marker on the bell
+
+Shipped in both packages (`marker`) and held by `NotificationList.panel.test.*`, the reach suites
+and the token suites, in jsdom and on the stylesheet's text only. **Not seen in a browser**, in no
+theme and no mode, at neither size.
+
+- **On any ground other than the page or a card the marker is the caller's to measure.** The dot is
+  `--primary`, an existing indicator against `--background` and against `--card` (5.79 at worst,
+  noix light, on both), whose sites name it. A bell in a sidebar, a coloured top bar or any other
+  surface is measured by nobody here.
+- **Its ring is always the page's colour** (`ring-background`): the family cannot know the ground
+  the bell sits on. On a card that is the same colour in light mode in all three themes, and
+  1.08-1.10 apart in dark, the focus ring gap's known deviation; on any other ground the ring shows
+  as a page-coloured halo.
+- **In right-to-left the two corners stop being diagonal.** The marker sits at the bottom START
+  corner (logical, so it mirrors), but the count's badge is placed with a physical `-right-1`, which
+  does not mirror: in right-to-left both sit at the right edge, the count above the marker. Making
+  the count logical (`-end-1`) changes today's markup and is left for the owner.
+- The marker's text joins the trigger's name after a comma written by the family (`, `), not by the
+  label contract; a language that joins differently has no way to say so.
+
+**Repair:** a bell with a marker on both playgrounds' notification pages, on the page, a card and
+a sidebar, then a look in the three themes and both modes, at both sizes, and in right-to-left.

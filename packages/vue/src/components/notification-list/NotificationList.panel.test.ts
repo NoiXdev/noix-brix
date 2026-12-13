@@ -409,3 +409,49 @@ describe('NotificationList, focus that left for the page', () => {
         expect(document.activeElement).toBe(document.body);
     });
 });
+
+describe('NotificationList, the marker on the bell', () => {
+    const marker = () =>
+        trigger().querySelector<HTMLElement>('[data-slot="notification-list-marker"]');
+
+    it('draws the dot only for a text that is not empty', () => {
+        mountList({ marker: 'new messages from the workshop' });
+        const dot = marker()!;
+        expect(dot.getAttribute('aria-hidden')).toBe('true');
+        expect(dot.className).toContain('bg-primary');
+        expect(dot.className).toContain('start-0.75');
+        expect(dot.className).toContain('bottom-0.75');
+        expect(trigger().lastElementChild).toBe(dot);
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        mountList({ marker: '' });
+        expect(marker()).toBeNull();
+    });
+
+    it('joins the name after the count, with and without one', () => {
+        mountList({ marker: 'new messages from the workshop' });
+        expect(trigger().getAttribute('aria-label')).toBe(
+            'Notifications (2 unread), new messages from the workshop',
+        );
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        const read = items.map((item) => ({ ...item, readAt: '2026-12-01T09:00:00Z' }));
+        mountList({ items: read, marker: 'new messages from the workshop' });
+        expect(trigger().getAttribute('aria-label')).toBe(
+            'Notifications, new messages from the workshop',
+        );
+    });
+
+    it('joins a given label too, with and without a count', () => {
+        mountList({ label: 'Bench news', marker: 'new from the workshop' });
+        expect(trigger().getAttribute('aria-label')).toBe('Bench news, new from the workshop');
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        mountList({ label: 'Bench news', marker: 'new from the workshop', items: [] });
+        expect(trigger().getAttribute('aria-label')).toBe('Bench news, new from the workshop');
+    });
+
+    it("draws today's bell without a marker", async () => {
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        const today = await markupOf({});
+        expect(await markupOf({ marker: '' })).toEqual(today);
+        expect(await markupOf({ marker: '   ' })).toEqual(today);
+    });
+});

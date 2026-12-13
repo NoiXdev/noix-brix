@@ -277,8 +277,8 @@ other way round. The chip names the same entry (below).
 message's ink, `--destructive`, on the page and on a card, both 4.90 at worst (kingfisher light), the
 form field's own error ink. The two indicators are the connector below a done step, `--primary`
 against `--card` and against `--background` (the thirty-third and thirty-fourth of `indicators`),
-enforced at 3:1 and reading 5.79 at worst on both (noix light). Figures are the gate's own, in all
-three themes and both dark preludes.
+enforced at 3:1 and reading 5.79 at worst on both (noix light), and the notification bell's marker
+dot is a site of both. Figures are the gate's own, in all three themes and both dark preludes.
 
 **Two indicators arrived with the sparkline**, the thirty-fifth and thirty-sixth of `indicators`: a
 line drawn in a state role, `--warning` and `--destructive` against `--card`, enforced at 3:1 and

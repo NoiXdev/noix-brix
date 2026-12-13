@@ -60,6 +60,10 @@ import type { Notification, NotificationFilter } from './notifications';
  * - **The head can carry the caller's own action** (`head-action`), after the mark-all button;
  *   `hideReadAll` takes that button away, so the action can stand in its place. The family gives
  *   the action no look.
+ * - **The bell can carry a marker** (`marker`): a non-empty text draws a `--primary` dot ringed
+ *   in the page's colour at the bell's bottom start corner, diagonally opposite the count, and the
+ *   text joins the trigger's accessible name after the count's part (after `label`, too). What
+ *   the dot means is the caller's, so the text is too, and there is no label key for it.
  * - **There is no grouping.** Not by day, category or read state: neither source this family
  *   replaces groups, both are one flat list, newest first. A grouping by day also splits a short
  *   list a second time along an axis the reader did not choose, now that a read filter exists.
@@ -168,6 +172,11 @@ const props = withDefaults(
         hideReadAll?: boolean;
         /** Names the `after` content: it is then a section under a small heading with this text. */
         afterLabel?: string;
+        /**
+         * Something unread elsewhere: a non-empty text draws a dot on the bell and joins the
+         * bell's accessible name after the count's part.
+         */
+        marker?: string;
     }>(),
     {
         cap: undefined,
@@ -185,6 +194,7 @@ const props = withDefaults(
         retryLabel: undefined,
         hideReadAll: false,
         afterLabel: undefined,
+        marker: undefined,
     },
 );
 
@@ -276,13 +286,19 @@ const shown = computed(() =>
     props.cap !== undefined && unread.value > props.cap ? `${props.cap}+` : String(unread.value),
 );
 
-const name = computed(
-    () =>
+/** The marker's text when it is one: an empty or blank text draws nothing. */
+const markerText = computed(() =>
+    props.marker !== undefined && props.marker.trim() !== '' ? props.marker : undefined,
+);
+
+const name = computed(() => {
+    const base =
         props.label ??
         (unread.value > 0
             ? formatLabel(labels.value.notificationsNameUnread, { count: unread.value })
-            : labels.value.notificationsName),
-);
+            : labels.value.notificationsName);
+    return markerText.value === undefined ? base : `${base}, ${markerText.value}`;
+});
 
 const readAllText = computed(() => props.readAllLabel ?? labels.value.notificationsReadAll);
 const readOneText = computed(() => props.readOneLabel ?? labels.value.notificationsReadOne);
@@ -494,6 +510,13 @@ function openRow(item: Notification): void {
                 >
                     {{ shown }}
                 </Badge>
+                <span
+                    v-for="text in markerText === undefined ? [] : [markerText]"
+                    :key="text"
+                    aria-hidden="true"
+                    data-slot="notification-list-marker"
+                    class="bg-primary ring-background absolute start-0.75 bottom-0.75 size-2 rounded-full ring-2"
+                />
             </button>
         </template>
         <template #panel>

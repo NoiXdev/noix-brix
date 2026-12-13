@@ -183,6 +183,15 @@
             "source": "brix"
           },
           {
+            "name": "marker",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Something unread elsewhere: a non-empty text draws a dot on the bell and joins the bell's accessible name after the count's part.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "open",
             "type": "boolean",
             "required": false,
@@ -523,6 +532,15 @@
             "required": false,
             "default": null,
             "description": "Names `after`: it is then a section under a small heading with this text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "marker",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Something unread elsewhere: a non-empty text draws a dot on the bell and joins the bell's accessible name after the count's part.",
             "kind": "prop",
             "source": "brix"
           },

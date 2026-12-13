@@ -399,3 +399,46 @@ describe('NotificationList, focus that left for the page', () => {
         expect(document.activeElement).toBe(document.body);
     });
 });
+
+describe('NotificationList, the marker on the bell', () => {
+    const marker = () =>
+        trigger().querySelector<HTMLElement>('[data-slot="notification-list-marker"]');
+
+    it('draws the dot only for a text that is not empty', () => {
+        const view = mountList({ marker: 'new messages from the workshop' });
+        const dot = marker()!;
+        expect(dot.getAttribute('aria-hidden')).toBe('true');
+        expect(dot.className).toContain('bg-primary');
+        expect(dot.className).toContain('start-0.75');
+        expect(dot.className).toContain('bottom-0.75');
+        expect(trigger().lastElementChild).toBe(dot);
+        view.update({ marker: '' });
+        expect(marker()).toBeNull();
+        view.update({ marker: '   ' });
+        expect(marker()).toBeNull();
+    });
+
+    it('joins the name after the count, with and without one', () => {
+        const view = mountList({ marker: 'new messages from the workshop' });
+        expect(trigger().getAttribute('aria-label')).toBe(
+            'Notifications (2 unread), new messages from the workshop',
+        );
+        view.update({ items: items.map((item) => ({ ...item, readAt: '2026-12-01T09:00:00Z' })) });
+        expect(trigger().getAttribute('aria-label')).toBe(
+            'Notifications, new messages from the workshop',
+        );
+    });
+
+    it('joins a given label too, with and without a count', () => {
+        const view = mountList({ label: 'Bench news', marker: 'new from the workshop' });
+        expect(trigger().getAttribute('aria-label')).toBe('Bench news, new from the workshop');
+        view.update({ items: [] });
+        expect(trigger().getAttribute('aria-label')).toBe('Bench news, new from the workshop');
+    });
+
+    it("draws today's bell without a marker", async () => {
+        const today = await markupOf({});
+        expect(await markupOf({ marker: '' })).toEqual(today);
+        expect(await markupOf({ marker: '   ' })).toEqual(today);
+    });
+});

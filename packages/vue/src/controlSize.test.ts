@@ -705,7 +705,8 @@ function expectTrailRoom(root: ParentNode, slot: string): void {
 }
 
 /**
- * The notification list's parts and the exact rules each takes: the bell and its glyph; in the
+ * The notification list's parts and the exact rules each takes: the bell, its glyph and its
+ * marker; in the
  * panel the head (it wraps), the chips, the mark-all button, "Try again", a row's open button, its
  * actions and their glyphs, an expandable row's chevron, and the after section's heading. The row,
  * its text, the region and its content, and the head's own action take none.
@@ -713,6 +714,9 @@ function expectTrailRoom(root: ParentNode, slot: string): void {
 function expectNotificationList(trigger: Element, panel: Element): void {
     expect(declared(trigger)).toEqual(new Set(['min-width', 'min-height']));
     expect(declared(one(trigger, ':scope > svg'))).toEqual(new Set(['width', 'height']));
+    expect(declared(one(trigger, '[data-slot="notification-list-marker"]'))).toEqual(
+        new Set(['inset-inline-start', 'bottom']),
+    );
     expect(declared(panel.firstElementChild!)).toEqual(new Set(['flex-wrap']));
     const chips = panel.querySelectorAll('[data-slot="notification-chip"]');
     expect(chips).toHaveLength(2);
@@ -1820,6 +1824,7 @@ describe('the touch size reaches the notification list', () => {
                     dismissible: true,
                     expanded: ['n1'],
                     afterLabel: 'Other workshops',
+                    marker: 'new messages from the workshop',
                 },
                 slots: {
                     row: ({ item }: { item: { title: string } }) => h('span', item.title),
