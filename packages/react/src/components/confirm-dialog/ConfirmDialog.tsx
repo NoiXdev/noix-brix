@@ -25,6 +25,9 @@ export type ConfirmDialogProps = Omit<
     | 'sheet'
     | 'sheetHandle'
     | 'initialFocus'
+    // The discard question is the plain dialog's; this one is answered with its own buttons.
+    | 'confirmDiscard'
+    | 'onDiscard'
 > & {
     /** The question, as a question: "Delete the repair job?" */
     title: string;

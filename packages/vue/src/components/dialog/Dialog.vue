@@ -3,9 +3,12 @@ import { focusDialogTarget, type PortalTarget } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { DialogClose, DialogDescription, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
-import { onBeforeUnmount, onMounted, useAttrs, useSlots, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, useAttrs, useSlots, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
+// A cycle, deliberately: `ConfirmDialog` is a `Dialog`. Neither module reads the other while it is
+// evaluated, only while it renders, so the import order does not matter.
+import ConfirmDialog from '../confirm-dialog/ConfirmDialog.vue';
 import { XIcon } from '../icon';
 import { DIALOG_SAFE_AREA_FOOTER, DIALOG_SAFE_AREA_TOP, type DialogEdge } from './dialogEdges';
 import {
@@ -57,6 +60,18 @@ import DialogSurface from './DialogSurface.vue';
  *     drawn as a visually hidden title so reka's own title check is satisfied. **If a `title`
  *     or a `title` slot is also given, the label is ignored**: the visible heading names the
  *     dialog.
+ *
+ * ASKING BEFORE DISCARDING. `confirmDiscard` is for a dialog that holds input a dismissal would
+ * lose. While it is true, Escape, a press outside and the close button do not ask to close: they
+ * open a `ConfirmDialog` in the danger tone over this one, "Discard changes?", whose words are the
+ * `dialogDiscardTitle`, `dialogDiscardKeep` and `dialogDiscardConfirm` labels of the contract.
+ * "Keep editing" holds the focus as it opens, and it is what Escape and a press outside mean
+ * there: the question goes and the focus goes back to where it was in this dialog. "Discard"
+ * emits `discard` and then `update:open` with `false`, in that order, and the focus returns where
+ * this dialog's own close returns it. A close the caller makes itself (its Save or Cancel setting
+ * `open` to false) is never asked about. With `persistent`, Escape and a press outside still do
+ * nothing, and the close button asks. The question is drawn only while the prop is true, so a
+ * dialog without it renders exactly what it rendered before.
  *
  * `hideClose` drops the close button for a dialog that must be answered with its own buttons.
  * It does not stop Escape or a press outside from closing it: a confirm dialog wants
@@ -167,6 +182,12 @@ const props = withDefaults(
          * `DialogSurface`.
          */
         portalTarget?: PortalTarget;
+        /**
+         * Asks "Discard changes?" before Escape, a press outside or the close button closes the
+         * dialog; only "Discard" then asks to close. A close the caller makes itself is never asked
+         * about. With `persistent`, Escape and a press outside do nothing and the close button asks.
+         */
+        confirmDiscard?: boolean;
     }>(),
     { sheetHandle: true },
 );
@@ -192,6 +213,11 @@ const emits = defineEmits<{
      * here and focuses its own element; no fallback is tried then.
      */
     (e: 'closeAutoFocus', event: Event): void;
+    /**
+     * With `confirmDiscard`: the reader answered "Discard". Emitted with no argument, before the
+     * `update:open` with `false` that asks to close.
+     */
+    (e: 'discard'): void;
 }>();
 
 const labels = useUiLabels();
@@ -218,6 +244,48 @@ function onOpenAutoFocus(event: Event): void {
 }
 const slots = useSlots();
 const attrs = useAttrs();
+
+// With `confirmDiscard`, a dismissal the surface reports (Escape, a press outside, the close
+// button) opens the question instead of asking to close. The surface reports nothing when the
+// caller sets `open` itself, which is why such a close is never asked about.
+const asking = ref(false);
+function onSurfaceOpen(open: boolean): void {
+    if (!open && props.confirmDiscard) {
+        asking.value = true;
+        return;
+    }
+    emits('update:open', open);
+}
+let discarding = false;
+function onDiscard(): void {
+    discarding = true;
+    asking.value = false;
+    emits('discard');
+    emits('update:open', false);
+}
+// The question and this dialog close together on Discard. Left alone, the question would hand the
+// focus back into this dialog as it goes, and the focus would be lost with it; held here, the focus
+// goes where this dialog's own close sends it. Keep editing, and a Discard the caller answered by
+// keeping this dialog open, leave the question's return alone.
+function onQuestionClosed(event: Event): void {
+    const closing = discarding && !props.open;
+    discarding = false;
+    if (closing) {
+        event.preventDefault();
+    }
+}
+watch(
+    () => props.open,
+    (open) => {
+        if (!open) asking.value = false;
+    },
+);
+// The question as a list of none or one rather than a `v-if`: a false `v-if` leaves a comment
+// node in the panel, and a dialog without `confirmDiscard` renders what it rendered before.
+// It is nested in the panel so that the engine stacks it over this dialog: Escape and a press
+// outside reach the question only while it is open. It is portalled like any dialog, at the same
+// layer (ADR 0018), and drawn after this one, so it lies on top.
+const discardQuestion = (): string[] => (props.confirmDiscard ? ['discard'] : []);
 
 // `slots` is not reactive, so a computed over it would be cached for good and a slot that
 // appears later would never be seen. These are plain functions, called on every render.
@@ -309,7 +377,7 @@ onBeforeUnmount(stopNameCheck);
                 props.class,
             )
         "
-        @update:open="(v: boolean) => emits('update:open', v)"
+        @update:open="onSurfaceOpen"
         @open-auto-focus="onOpenAutoFocus"
         @close-auto-focus="(e: Event) => emits('closeAutoFocus', e)"
     >
@@ -362,5 +430,17 @@ onBeforeUnmount(stopNameCheck);
         >
             <slot name="footer" />
         </div>
+        <ConfirmDialog
+            v-for="question in discardQuestion()"
+            :key="question"
+            :open="asking"
+            tone="danger"
+            :title="labels.dialogDiscardTitle"
+            :cancel-label="labels.dialogDiscardKeep"
+            :confirm-label="labels.dialogDiscardConfirm"
+            @update:open="(v: boolean) => (asking = v)"
+            @confirm="onDiscard"
+            @close-auto-focus="onQuestionClosed"
+        />
     </DialogSurface>
 </template>

@@ -34,6 +34,9 @@ export type AutoFillDialogProps = Omit<
     | 'sheet'
     | 'sheetHandle'
     | 'initialFocus'
+    // The discard question is the plain dialog's; this one is answered with its own buttons.
+    | 'confirmDiscard'
+    | 'onDiscard'
     | 'persistent'
     | 'hideClose'
     | 'closeIcon'

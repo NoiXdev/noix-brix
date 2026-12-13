@@ -1,10 +1,13 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { focusDialogTarget } from '@noix-dev/brix-core';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
+// A cycle, deliberately: `ConfirmDialog` is a `Dialog`. Neither module reads the other while it is
+// evaluated, only while it renders, so the import order does not matter.
+import { ConfirmDialog } from '../confirm-dialog/ConfirmDialog';
 import { XIcon } from '../icon';
 import { DIALOG_SAFE_AREA_FOOTER, DIALOG_SAFE_AREA_TOP } from './dialogEdges';
 import { useDialogFullscreen } from './dialogPhone';
@@ -42,6 +45,17 @@ export type DialogProps = Omit<
      * `persistent` for a dialog that must be answered with its own buttons.
      */
     hideClose?: boolean;
+    /**
+     * Asks "Discard changes?" before Escape, a press outside or the close button closes the
+     * dialog; only "Discard" then asks to close. A close the caller makes itself is never asked
+     * about. With `persistent`, Escape and a press outside do nothing and the close button asks.
+     */
+    confirmDiscard?: boolean;
+    /**
+     * With `confirmDiscard`: the reader answered "Discard". Called with no argument, before the
+     * `onOpenChange(false)` that asks to close.
+     */
+    onDiscard?: () => void;
 };
 
 /** A node prop that was passed: what a Vue slot's presence says. `false` is "not passed". */
@@ -88,6 +102,19 @@ const given = (node: ReactNode): boolean => node !== undefined && node !== null 
  *     also passed to the surface as its `label`, drawn as a visually hidden title. **If a
  *     `title` is also given, the label is ignored**: the visible heading names the dialog.
  *
+ * ASKING BEFORE DISCARDING. `confirmDiscard` is for a dialog that holds input a dismissal would
+ * lose. While it is true, Escape, a press outside and the close button do not ask to close: they
+ * open a `ConfirmDialog` in the danger tone over this one, "Discard changes?", whose words are the
+ * `dialogDiscardTitle`, `dialogDiscardKeep` and `dialogDiscardConfirm` labels of the contract.
+ * "Keep editing" holds the focus as it opens, and it is what Escape and a press outside mean
+ * there: the question goes and the focus goes back to where it was in this dialog. "Discard"
+ * calls `onDiscard` and then `onOpenChange(false)`, in that order, and closes a dialog that keeps
+ * its own state (`defaultOpen`); the focus returns where this dialog's own close returns it. A
+ * close the caller makes itself (its Save or Cancel setting `open` to false) is never asked about.
+ * With `persistent`, Escape and a press outside still do nothing, and the close button asks. The
+ * question is drawn only while the prop is true, so a dialog without it renders exactly what it
+ * rendered before.
+ *
  * `hideClose` drops the close button for a dialog that must be answered with its own buttons.
  * It does not stop Escape or a press outside from closing it: a confirm dialog wants
  * `hideClose` **and** `persistent`.
@@ -117,6 +144,8 @@ export function Dialog({
     initialFocus,
     onOpenAutoFocus,
     sheetHandle = true,
+    confirmDiscard,
+    onDiscard,
     ...consumer
 }: DialogProps) {
     const labels = useUiLabels();
@@ -130,6 +159,43 @@ export function Dialog({
         defaultValue: defaultOpen,
         onChange: onOpenChange,
     });
+
+    // With `confirmDiscard`, a dismissal the surface reports (Escape, a press outside, the close
+    // button) opens the question instead of asking to close. The surface reports nothing when the
+    // caller sets `open` itself, which is why such a close is never asked about.
+    const [asking, setAsking] = useState(false);
+    // A dialog that closes takes its question with it, so a later open starts without one.
+    if (asking && !current) setAsking(false);
+    const discarding = useRef(false);
+
+    function onSurfaceOpenChange(next: boolean): void {
+        if (!next && confirmDiscard) {
+            setAsking(true);
+            return;
+        }
+        setCurrent(next);
+    }
+
+    function discard(): void {
+        discarding.current = true;
+        setAsking(false);
+        onDiscard?.();
+        setCurrent(false);
+    }
+
+    // The question and this dialog close together on Discard. Left alone, the question would hand
+    // the focus back into this dialog as it goes, and the focus would be lost with it; held here,
+    // the focus goes where this dialog's own close sends it. Keep editing, and a Discard the caller
+    // answered by keeping this dialog open, leave the question's return alone.
+    const openNow = useRef(current);
+    useEffect(() => {
+        openNow.current = current;
+    });
+    function onQuestionClosed(event: Event): void {
+        const closing = discarding.current && !openNow.current;
+        discarding.current = false;
+        if (closing) event.preventDefault();
+    }
 
     const sheet = rest.sheet === true;
     const hasHandle = sheet && sheetHandle;
@@ -191,12 +257,12 @@ export function Dialog({
         return () => clearTimeout(timer);
     }, [current]);
 
-    return (
+    const surface = (
         <DialogSurface
             {...rest}
             sheetHandle={sheetHandle}
             open={current}
-            onOpenChange={setCurrent}
+            onOpenChange={onSurfaceOpenChange}
             described={hasDescription}
             label={hasHeading ? undefined : (ariaLabel ?? undefined)}
             onOpenAutoFocus={initialFocus === undefined ? onOpenAutoFocus : onOpen}
@@ -259,6 +325,27 @@ export function Dialog({
                 </div>
             ) : null}
         </DialogSurface>
+    );
+    if (!confirmDiscard) return surface;
+
+    // Drawn beside this dialog rather than inside it, so that no React event from the question
+    // reaches this dialog's handlers. The engine stacks it over this one all the same: Escape and a
+    // press outside reach the question only while it is open. It is portalled like any dialog, at
+    // the same layer (ADR 0018), and drawn after this one, so it lies on top.
+    return (
+        <>
+            {surface}
+            <ConfirmDialog
+                open={asking && current}
+                onOpenChange={setAsking}
+                tone="danger"
+                title={labels.dialogDiscardTitle}
+                cancelLabel={labels.dialogDiscardKeep}
+                confirmLabel={labels.dialogDiscardConfirm}
+                onConfirm={discard}
+                onCloseAutoFocus={onQuestionClosed}
+            />
+        </>
     );
 }
 

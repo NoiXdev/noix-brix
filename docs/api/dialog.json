@@ -136,6 +136,15 @@
             "description": "Where the dialog is drawn: a selector, an element, or `null` for in place, where it is declared. Forwarded to the surface; unset, the provided target, else `document.body`. See `DialogSurface`.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "confirmDiscard",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Asks \"Discard changes?\" before Escape, a press outside or the close button closes the dialog; only \"Discard\" then asks to close. A close the caller makes itself is never asked about. With `persistent`, Escape and a press outside do nothing and the close button asks.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:open"],
@@ -156,6 +165,12 @@
             "name": "openAutoFocus",
             "payload": "event: Event",
             "description": "Fires once the content has mounted and the dialog is about to focus its first focusable element — the close X. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element.",
+            "source": "brix"
+          },
+          {
+            "name": "discard",
+            "payload": "",
+            "description": "With `confirmDiscard`: the reader answered \"Discard\". Emitted with no argument, before the `update:open` with `false` that asks to close.",
             "source": "brix"
           }
         ],
@@ -555,6 +570,24 @@
             "default": null,
             "description": "Draws no close button. Escape and a press outside still close it: pair it with `persistent` for a dialog that must be answered with its own buttons.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "confirmDiscard",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Asks \"Discard changes?\" before Escape, a press outside or the close button closes the dialog; only \"Discard\" then asks to close. A close the caller makes itself is never asked about. With `persistent`, Escape and a press outside do nothing and the close button asks.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onDiscard",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "With `confirmDiscard`: the reader answered \"Discard\". Called with no argument, before the `onOpenChange(false)` that asks to close.",
+            "kind": "callback",
             "source": "brix"
           }
         ],
