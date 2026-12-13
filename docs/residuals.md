@@ -5547,3 +5547,10 @@ its own (it holds the tooltip's open state for that), so a commit of the tooltip
 the tooltip's id there until the next one; none was seen in the suite. A glyph a caller inks with a
 colour class of its own is not halved. **Repair:** a reason on the playground's button page, then
 a walk in the three themes and both modes, by keyboard and by pointer.
+
+The split button with a reason (`split-button/SplitButton.vue`, `split-button/SplitButton.tsx`)
+gives the arrow no tooltip of its own: it is the menu engine's trigger, a tooltip around it would be
+a second engine on one element, and the main part's tooltip already shows the reason. A pointer
+resting on the arrow therefore shows nothing; the arrow is described by a hidden copy of the
+reason, read from the attributes only. **Repair:** if the owner wants the arrow to show it too, a
+tooltip around the trigger, checked by pointer and by keyboard in a browser.

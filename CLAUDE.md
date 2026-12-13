@@ -1690,7 +1690,10 @@ and ink (`reasonButtonClass`, `cursor-not-allowed`, no hover fill), never on the
 `opacity-50`, so a focused button stays faded and its ring stays whole (the approved page's
 proposal B, `docs/design/README.md`, Stage 5). The fade is keyed on the reason, never on
 `aria-disabled`, which a busy button writes as well and must not fade by. A halved ink is under
-every contrast floor, which is what unavailable means, and is no contract entry.
+every contrast floor, which is what unavailable means, and is no contract entry. `SplitButton`
+with `disabledReason` gives it to both parts: the main part is that `Button`, and the arrow takes
+the same attributes and the default variant's half, is described by a hidden copy of the reason,
+draws no tooltip of its own and does not open its menu.
 
 `loading` and busy are the named exception: a busy control is working, not unavailable, so it stays
 at full strength with `aria-disabled` and ignores its presses and the keys that would start one

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
+import { reasonButtonClass, reasonOf } from '../button/busy';
 import { ChevronDownIcon } from '../icon';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
 import type { SplitButtonItem } from './splitButtonItem';
@@ -62,6 +63,15 @@ import type { SplitButtonItem } from './splitButtonItem';
  * press or from Enter, Space or ArrowDown: it would offer the same request again. It stays a tab
  * stop. A menu that is open when `loading` turns on closes at once, as for `disabled`.
  *
+ * DISABLED WITH A REASON. `disabledReason` disables both parts and says why, and wins over
+ * `disabled` and `loading` beside it. The main part is `Button` with the same reason: focusable,
+ * presses refused, faded at half strength, described by the reason, which its tooltip shows. The
+ * arrow is the same at rest: `aria-disabled`, `data-disabled-reason`, still a tab stop, the
+ * default variant at half strength (never `opacity-50`, so its ring stays whole), and described by
+ * a visually hidden copy of the reason after it (`data-slot="split-button-reason"`); its menu does
+ * not open, from a press or from Enter, Space or ArrowDown, and a menu that is open when the reason
+ * arrives closes. The arrow draws no tooltip of its own: the main part's shows the reason.
+ *
  * The arrow's glyph is `trigger-icon`, a named slot (ADR 0013), and its accessible name is
  * `menuLabel`, falling back to the contract's `moreActions`.
  */
@@ -81,12 +91,17 @@ const props = withDefaults(
          * and the arrow fades and opens nothing.
          */
         loading?: boolean;
+        /**
+         * Disables both parts and says why: focusable, presses refused, faded at half strength,
+         * the reason a description. Wins over `disabled` and `loading`.
+         */
+        disabledReason?: string;
         /** Prefix of the test ids: `{testid}`, `{testid}-menu`, `{testid}-item-{value}`. */
         testid: string;
         /** Accessible name of the arrow, which has no text of its own. Defaults to the contract's `moreActions`. */
         menuLabel?: string;
     }>(),
-    { disabled: false, loading: false, menuLabel: undefined },
+    { disabled: false, loading: false, disabledReason: undefined, menuLabel: undefined },
 );
 
 const emit = defineEmits<{
@@ -101,11 +116,15 @@ defineSlots<{
 
 const labels = useUiLabels();
 
+/** The reason both parts are disabled, or `null`; it wins over `disabled` and `loading`. */
+const reason = computed(() => reasonOf(props.disabledReason));
+const reasonId = useId();
+
 // The menu engine does not close a panel that is already open when its trigger is disabled, so
 // the family holds the open state and shuts the menu when `disabled` turns on.
 const menuOpen = ref(false);
 watch(
-    () => props.disabled || props.loading,
+    () => props.disabled || props.loading || reason.value !== null,
     (shut) => {
         if (shut) {
             menuOpen.value = false;
@@ -116,7 +135,7 @@ watch(
 // While busy the menu engine is still asked to open (a press, Enter, Space, ArrowDown); the
 // family refuses, so the arrow stays focusable and its menu stays shut.
 function setMenuOpen(open: boolean): void {
-    if (open && props.loading) return;
+    if (open && (props.loading || reason.value !== null)) return;
     menuOpen.value = open;
 }
 </script>
@@ -128,6 +147,7 @@ function setMenuOpen(open: boolean): void {
             :data-testid="props.testid"
             :disabled="props.disabled"
             :loading="props.loading"
+            :disabled-reason="reason ?? undefined"
             :class="
                 cn(
                     'relative bg-clip-border px-3 text-xs font-semibold focus-visible:z-10',
@@ -144,13 +164,17 @@ function setMenuOpen(open: boolean): void {
                     type="button"
                     data-slot="split-button-trigger"
                     :data-testid="`${props.testid}-menu`"
-                    :disabled="props.disabled"
+                    :disabled="props.disabled && reason === null"
                     :aria-label="props.menuLabel ?? labels.moreActions"
-                    :aria-disabled="props.loading ? 'true' : undefined"
+                    :aria-disabled="props.loading || reason !== null ? 'true' : undefined"
+                    :data-disabled-reason="reason !== null ? '' : undefined"
+                    :aria-describedby="reason !== null ? reasonId : undefined"
                     :class="
                         cn(
                             'border-l-primary-foreground/35 relative rounded-l-none bg-clip-border px-2 focus-visible:z-10',
-                            props.loading && 'opacity-50',
+                            reason !== null
+                                ? reasonButtonClass('default')
+                                : props.loading && 'opacity-50',
                         )
                     "
                 >
@@ -171,5 +195,12 @@ function setMenuOpen(open: boolean): void {
                 </MenuItem>
             </MenuContent>
         </MenuRoot>
+        <span
+            v-if="props.items.length > 0 && reason !== null"
+            :id="reasonId"
+            class="sr-only"
+            data-slot="split-button-reason"
+            >{{ reason }}</span
+        >
     </div>
 </template>

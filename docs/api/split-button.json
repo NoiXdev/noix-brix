@@ -57,6 +57,15 @@
             "source": "brix"
           },
           {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Disables both parts and says why: focusable, presses refused, faded at half strength, the reason a description. Wins over `disabled` and `loading`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "testid",
             "type": "string",
             "required": true,
@@ -142,6 +151,15 @@
             "required": false,
             "default": "false",
             "description": "A request the main part started is running: the main part is busy and ignores presses, and the arrow fades and opens nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Disables both parts and says why: focusable, presses refused, faded at half strength, the reason a description. Wins over `disabled` and `loading`.",
             "kind": "prop",
             "source": "brix"
           },

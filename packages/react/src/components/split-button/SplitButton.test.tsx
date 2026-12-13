@@ -654,3 +654,70 @@ describe('SplitButton: loading', () => {
         expect(onSelect).not.toHaveBeenCalled();
     });
 });
+
+describe('SplitButton: disabled with a reason', () => {
+    const REASON = 'The job is closed.';
+
+    // Fails if: the prop, absent or empty, changes the markup.
+    it('draws what it drew without a reason, and an empty string is no reason', async () => {
+        // The engine's ids come from one counter that every render moves on.
+        const html = async (props: Props) =>
+            (await mountButton(props)).container.innerHTML.replace(/radix-_r_\w+_/g, 'radix-id');
+        const plain = await html({});
+        cleanup();
+        expect(await html({ disabledReason: undefined })).toBe(plain);
+        cleanup();
+        expect(await html({ disabledReason: '' })).toBe(plain);
+    });
+
+    // Fails if: either part is natively disabled, unfaded, faded whole or not described.
+    it('disables both parts with the reason, focusable and described by it', async () => {
+        await mountButton({ disabledReason: REASON, disabled: true });
+        for (const el of [main()!, arrow()!]) {
+            expect(el.getAttribute('aria-disabled')).toBe('true');
+            expect(el.hasAttribute('data-disabled-reason')).toBe(true);
+            expect(el.disabled).toBe(false);
+            expect(el.classList.contains('opacity-50')).toBe(false);
+            expect(el.classList.contains('bg-primary/50')).toBe(true);
+            expect(el.classList.contains('cursor-not-allowed')).toBe(true);
+            const ids = el.getAttribute('aria-describedby')!.split(' ');
+            expect(document.getElementById(ids[ids.length - 1]!)?.textContent).toBe(REASON);
+            act(() => el.focus());
+            expect(document.activeElement).toBe(el);
+        }
+    });
+
+    // Fails if: a press on the main part emits, or the arrow opens its menu.
+    it('refuses both parts: the main part emits nothing and the menu does not open', async () => {
+        const { onSelect } = await mountButton({ disabledReason: REASON, loading: true });
+        expect(main()!.hasAttribute('aria-busy')).toBe(false);
+        await click(main());
+        await press(main(), 'Enter');
+        await openMenu();
+        await click(arrow());
+        act(() => arrow()!.focus());
+        for (const key of ['Enter', ' ', 'ArrowDown']) await press(arrow(), key);
+        expect(panel()).toBeNull();
+        expect(item('show')).toBeNull();
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    // Fails if: a menu open when the reason arrives stays open.
+    it('closes an open menu when a reason arrives', async () => {
+        const view = (disabledReason?: string) => (
+            <SplitButton
+                primary={primary}
+                items={items}
+                testid="save"
+                disabledReason={disabledReason}
+            />
+        );
+        const { rerender } = render(view());
+        await settle();
+        await openMenu();
+        expect(item('show')).not.toBeNull();
+        rerender(view(REASON));
+        await settle();
+        expect(item('show')).toBeNull();
+    });
+});

@@ -1,8 +1,9 @@
-import { useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { useId, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { Button, buttonVariants } from '../button';
+import { reasonButtonClass, reasonOf } from '../button/busy';
 import { ChevronDownIcon } from '../icon';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
 import type { SplitButtonItem } from './splitButtonItem';
@@ -22,6 +23,11 @@ export type SplitButtonProps = Omit<ComponentPropsWithRef<'div'>, 'children' | '
      * and the arrow fades and opens nothing.
      */
     loading?: boolean;
+    /**
+     * Disables both parts and says why: focusable, presses refused, faded at half strength, the
+     * reason a description. Wins over `disabled` and `loading`.
+     */
+    disabledReason?: string;
     /** Prefix of the test ids: `{testid}`, `{testid}-menu`, `{testid}-item-{value}`. */
     testid: string;
     /** Accessible name of the arrow, which has no text of its own. Defaults to the contract's `moreActions`. */
@@ -72,6 +78,15 @@ export type SplitButtonProps = Omit<ComponentPropsWithRef<'div'>, 'children' | '
  * press or from Enter, Space or ArrowDown: it would offer the same request again. It stays a tab
  * stop. A menu that is open when `loading` turns on closes at once, as for `disabled`.
  *
+ * DISABLED WITH A REASON. `disabledReason` disables both parts and says why, and wins over
+ * `disabled` and `loading` beside it. The main part is `Button` with the same reason: focusable,
+ * presses refused, faded at half strength, described by the reason, which its tooltip shows. The
+ * arrow is the same at rest: `aria-disabled`, `data-disabled-reason`, still a tab stop, the
+ * default variant at half strength (never `opacity-50`, so its ring stays whole), and described by
+ * a visually hidden copy of the reason after it (`data-slot="split-button-reason"`); its menu does
+ * not open, from a press or from Enter, Space or ArrowDown, and a menu that is open when the reason
+ * arrives closes. The arrow draws no tooltip of its own: the main part's shows the reason.
+ *
  * THE JOIN. Both parts draw `Button`'s look: the main part is a `Button` and the arrow a plain
  * `<button>` in `buttonVariants()` (see ATTRIBUTES). The main part drops its right corners and the
  * arrow its left ones, and the arrow carries a light divider on its left edge. That look clips its
@@ -106,6 +121,7 @@ export function SplitButton({
     items,
     disabled = false,
     loading = false,
+    disabledReason,
     testid,
     menuLabel,
     triggerIcon,
@@ -115,15 +131,18 @@ export function SplitButton({
 }: SplitButtonProps) {
     const labels = useUiLabels();
     const hasItems = items.length > 0;
+    /** The reason both parts are disabled, or `null`; it wins over `disabled` and `loading`. */
+    const reason = reasonOf(disabledReason);
+    const reasonId = useId();
 
     // The menu engine does not close a panel that is already open when its trigger is disabled,
     // so the family holds the open state and shuts the menu when `disabled` turns on.
     const [menuOpen, setMenuOpen] = useState(false);
-    if ((disabled || loading) && menuOpen) setMenuOpen(false);
+    if ((disabled || loading || reason !== null) && menuOpen) setMenuOpen(false);
     // While busy the menu engine is still asked to open (a press, Enter, Space, ArrowDown); the
     // family refuses, so the arrow stays focusable and its menu stays shut.
     const onMenuOpenChange = (open: boolean) => {
-        if (open && loading) return;
+        if (open && (loading || reason !== null)) return;
         setMenuOpen(open);
     };
 
@@ -134,6 +153,7 @@ export function SplitButton({
                 data-testid={testid}
                 disabled={disabled}
                 loading={loading}
+                disabledReason={reason ?? undefined}
                 className={cn(
                     'relative bg-clip-border px-3 text-xs font-semibold focus-visible:z-10',
                     hasItems && 'rounded-r-none',
@@ -144,18 +164,22 @@ export function SplitButton({
             </Button>
             {hasItems && (
                 <MenuRoot open={menuOpen} onOpenChange={onMenuOpenChange}>
-                    <MenuTrigger asChild disabled={disabled}>
+                    <MenuTrigger asChild disabled={disabled && reason === null}>
                         <button
                             type="button"
                             data-slot="split-button-trigger"
                             data-testid={`${testid}-menu`}
-                            disabled={disabled}
+                            disabled={disabled && reason === null}
                             aria-label={menuLabel ?? labels.moreActions}
-                            aria-disabled={loading ? true : undefined}
+                            aria-disabled={loading || reason !== null ? true : undefined}
+                            data-disabled-reason={reason !== null ? '' : undefined}
+                            aria-describedby={reason !== null ? reasonId : undefined}
                             className={cn(
                                 buttonVariants(),
                                 'border-l-primary-foreground/35 relative rounded-l-none bg-clip-border px-2 focus-visible:z-10',
-                                loading && 'opacity-50',
+                                reason !== null
+                                    ? reasonButtonClass('default')
+                                    : loading && 'opacity-50',
                             )}
                         >
                             {nodeOr(triggerIcon, <ChevronDownIcon className="size-3.5" />)}
@@ -176,6 +200,11 @@ export function SplitButton({
                         ))}
                     </MenuContent>
                 </MenuRoot>
+            )}
+            {hasItems && reason !== null && (
+                <span id={reasonId} className="sr-only" data-slot="split-button-reason">
+                    {reason}
+                </span>
             )}
         </div>
     );

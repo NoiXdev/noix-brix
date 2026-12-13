@@ -1,7 +1,7 @@
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 // The package barrel, not `./SplitButton.vue`: the slot test below has to mount what a consumer
 // mounts. A slot that is tested through an inner file and never reaches the public export is
@@ -474,5 +474,72 @@ describe('SplitButton', () => {
             expect(menuItem('show')).not.toBeNull();
             expect(wrapper.emitted('select')).toBeUndefined();
         });
+    });
+});
+
+describe('SplitButton: disabled with a reason', () => {
+    const REASON = 'The job is closed.';
+    class Observer {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    }
+    beforeEach(() => vi.stubGlobal('ResizeObserver', Observer));
+    afterEach(() => vi.unstubAllGlobals());
+
+    // Fails if: the prop, absent or empty, changes the markup.
+    it('draws what it drew without a reason, and an empty string is no reason', () => {
+        const plain = mountButton().html();
+        expect(mountButton({ disabledReason: undefined }).html()).toBe(plain);
+        expect(mountButton({ disabledReason: '' }).html()).toBe(plain);
+    });
+
+    // Fails if: either part is natively disabled, unfaded, faded whole or not described.
+    it('disables both parts with the reason, focusable and described by it', () => {
+        const wrapper = mountButton({ disabledReason: REASON, disabled: true });
+        for (const part of [
+            wrapper.get<HTMLButtonElement>('[data-testid="save"]'),
+            arrowOf(wrapper),
+        ]) {
+            const el = part.element;
+            expect(el.getAttribute('aria-disabled')).toBe('true');
+            expect(el.hasAttribute('data-disabled-reason')).toBe(true);
+            expect(el.disabled).toBe(false);
+            expect(part.classes()).not.toContain('opacity-50');
+            expect(part.classes()).toContain('bg-primary/50');
+            expect(part.classes()).toContain('cursor-not-allowed');
+            const ids = el.getAttribute('aria-describedby')!.split(' ');
+            expect(document.getElementById(ids[ids.length - 1]!)?.textContent).toBe(REASON);
+            el.focus();
+            expect(document.activeElement).toBe(el);
+        }
+    });
+
+    // Fails if: a press on the main part emits, or the arrow opens its menu.
+    it('refuses both parts: the main part emits nothing and the menu does not open', async () => {
+        const wrapper = mountButton({ disabledReason: REASON, loading: true });
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        const mainPart = wrapper.get<HTMLButtonElement>('[data-testid="save"]').element;
+        expect(mainPart.hasAttribute('aria-busy')).toBe(false);
+        mainPart.click();
+        await press(mainPart, 'Enter');
+        await openMenu(wrapper);
+        const arrow = arrowOf(wrapper).element;
+        arrow.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+        arrow.focus();
+        for (const key of ['Enter', ' ', 'ArrowDown']) await press(arrow, key);
+        expect(menuItem('show')).toBeNull();
+        expect(document.body.querySelector('[role="menu"]')).toBeNull();
+        expect(wrapper.emitted('select')).toBeUndefined();
+    });
+
+    // Fails if: a menu open when the reason arrives stays open.
+    it('closes an open menu when a reason arrives', async () => {
+        const wrapper = mountButton();
+        await openMenu(wrapper);
+        expect(menuItem('show')).not.toBeNull();
+        await wrapper.setProps({ disabledReason: REASON });
+        await afterFocusReturn();
+        expect(menuItem('show')).toBeNull();
     });
 });
