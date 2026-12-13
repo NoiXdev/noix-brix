@@ -77,6 +77,28 @@ describe('PinField repeat row and the consumer’s data attributes', () => {
                 }
             }
         });
+
+        it(`keeps the test id and the slot off the repeat row, and copies the rest (${variant})`, () => {
+            const { container } = mountPin({
+                confirm: true,
+                variant,
+                'data-testid': 'pin',
+                'data-slot': 'own-slot',
+                'data-cy': 'pin-cy',
+                'data-test': 'pin-test',
+            });
+            expect(container.querySelectorAll('[data-testid="pin"]')).toHaveLength(1);
+            expect(container.querySelector('[data-testid="pin"]')?.closest(REPEAT)).toBeNull();
+            const inputs = repeatInputs(container);
+            expect(inputs).toHaveLength(variant === 'single' ? 1 : 4);
+            for (const input of inputs) {
+                expect(input.hasAttribute('data-testid')).toBe(false);
+                expect(input.getAttribute('data-slot')).not.toBe('own-slot');
+                expect(input.getAttribute('data-cy')).toBe('pin-cy');
+                expect(input.getAttribute('data-test')).toBe('pin-test');
+            }
+            if (variant === 'single') expect(inputs[0]!.hasAttribute('data-slot')).toBe(false);
+        });
     }
 });
 
@@ -136,6 +158,20 @@ describe('PinField focus handle', () => {
         const { container } = render(<PinField length={4} ref={ref} focusRef={focusRef} />);
         expect(ref.current).toBe(container.querySelector('[role="group"]'));
         expect(typeof focusRef.current?.focus).toBe('function');
+    });
+
+    it('calls a callback focusRef once across re-renders, and the handle follows the digits', () => {
+        const calls: (Handle | null)[] = [];
+        const focusRef = (handle: Handle | null): void => {
+            calls.push(handle);
+        };
+        const view = render(<PinField length={4} value="1" focusRef={focusRef} />);
+        view.rerender(<PinField length={4} value="12" focusRef={focusRef} />);
+        view.rerender(<PinField length={4} value="123" focusRef={focusRef} />);
+        expect(calls).toHaveLength(1);
+        expect(calls[0]).not.toBeNull();
+        act(() => calls[0]!.focus());
+        expect(document.activeElement).toBe(firstRow(view.container)[3]);
     });
 
     for (const variant of VARIANTS) {

@@ -1,4 +1,4 @@
-import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type {
     ClipboardEvent,
     ComponentPropsWithRef,
@@ -220,8 +220,10 @@ export type PinFieldProps = Omit<
  * second row's inputs are always `autoComplete="off"` (a password manager must not fill the
  * repeat), `autofocus` focuses the first row, `disabled` disables both, and a consumer's props and
  * handlers stay on the first row, except its `data-*` props, which every input of the second row
- * carries too (a marker that asks a password manager to keep out). Inside a `FormField` the field's wiring, its error included, is
- * the first row's; the second keeps its own label and its own invalid state.
+ * carries too (a marker that asks a password manager to keep out). Two are not copied:
+ * `data-testid`, so a test id stays unique, and `data-slot`, which is the component's own; other
+ * test-id conventions (`data-cy`, `data-test`) are copied like any `data-*`. Inside a `FormField`
+ * the field's wiring, its error included, is the first row's; the second keeps its own label and its own invalid state.
  *
  * INSIDE A `FormField` the field draws the label, and the PIN field draws none of its own: its
  * `label` is ignored there, and a development build warns once when it is given. With
@@ -534,11 +536,15 @@ export function PinField(props: PinFieldProps) {
     const singleId = field?.id ?? consumer.id ?? fallbackInputId;
     /**
      * What the repeat row takes of a consumer's props: every `data-*` one, so a marker that tells a
-     * password manager to leave the field alone reaches both rows. Nothing else: the repeat row's
-     * `id`, name, `aria-*`, `autoComplete` and handlers are its own.
+     * password manager to leave the field alone reaches both rows. Except `data-testid`, which was
+     * unique on the field and must not repeat on the repeat inputs, and `data-slot`, which is the
+     * component's own. Nothing else: the repeat row's `id`, name, `aria-*`, `autoComplete` and
+     * handlers are its own.
      */
     const repeatData = Object.fromEntries(
-        Object.entries(forwarded).filter(([key]) => key.startsWith('data-')),
+        Object.entries(forwarded).filter(
+            ([key]) => key.startsWith('data-') && key !== 'data-testid' && key !== 'data-slot',
+        ),
     );
 
     /**
@@ -727,16 +733,31 @@ export function PinField(props: PinFieldProps) {
           ? undefined
           : text.pinFieldGroup;
 
-    useImperativeHandle(focusRef, () => ({
-        focus() {
-            if (!interactive || disabled) return;
-            if (isSingle) {
-                singleInput.current?.focus();
-            } else {
-                inputs.current[tabStop]?.focus();
-            }
-        },
-    }));
+    /**
+     * What the focus handle reads, kept current after every render. The handle itself is built
+     * once, so a callback `focusRef` is called once and not with `null` and a new handle each time
+     * the tab stop moves with a digit.
+     */
+    const focusState = useRef({ interactive, disabled, isSingle, tabStop });
+    useLayoutEffect(() => {
+        focusState.current = { interactive, disabled, isSingle, tabStop };
+    });
+
+    useImperativeHandle(
+        focusRef,
+        () => ({
+            focus() {
+                const now = focusState.current;
+                if (!now.interactive || now.disabled) return;
+                if (now.isSingle) {
+                    singleInput.current?.focus();
+                } else {
+                    inputs.current[now.tabStop]?.focus();
+                }
+            },
+        }),
+        [],
+    );
 
     /**
      * The browser's own check on the one input. Only with `required`, so a field without it draws

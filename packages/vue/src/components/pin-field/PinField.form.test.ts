@@ -86,6 +86,30 @@ describe('PinField repeat row and the consumer’s data attributes', () => {
                 }
             }
         });
+
+        it(`keeps the test id and the slot off the repeat row, and copies the rest (${variant})`, () => {
+            const wrapper = mountPin(
+                { confirm: true, variant },
+                {
+                    'data-testid': 'pin',
+                    'data-slot': 'own-slot',
+                    'data-cy': 'pin-cy',
+                    'data-test': 'pin-test',
+                },
+            );
+            const root = wrapper.element as HTMLElement;
+            expect(root.querySelectorAll('[data-testid="pin"]')).toHaveLength(1);
+            expect(root.querySelector('[data-testid="pin"]')?.closest(REPEAT)).toBeNull();
+            const inputs = repeatInputs(wrapper);
+            expect(inputs).toHaveLength(variant === 'single' ? 1 : 4);
+            for (const input of inputs) {
+                expect(input.hasAttribute('data-testid')).toBe(false);
+                expect(input.getAttribute('data-slot')).not.toBe('own-slot');
+                expect(input.getAttribute('data-cy')).toBe('pin-cy');
+                expect(input.getAttribute('data-test')).toBe('pin-test');
+            }
+            if (variant === 'single') expect(inputs[0]!.hasAttribute('data-slot')).toBe(false);
+        });
     }
 });
 

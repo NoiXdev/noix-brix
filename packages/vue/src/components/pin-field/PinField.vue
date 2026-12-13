@@ -138,7 +138,10 @@ import { Label } from '../label';
  * second row's inputs are always `autocomplete="off"` (a password manager must not fill the
  * repeat), `autofocus` focuses the first row, `disabled` disables both, and a consumer's
  * attributes and listeners stay on the first row, except its `data-*` attributes, which every
- * input of the second row carries too (a marker that asks a password manager to keep out). Inside a `FormField` the field's wiring, its
+ * input of the second row carries too (a marker that asks a password manager to keep out). Two
+ * are not copied: `data-testid`, so a test id stays unique, and `data-slot`, which is the
+ * component's own; other test-id conventions (`data-cy`, `data-test`) are copied like any `data-*`.
+ * Inside a `FormField` the field's wiring, its
  * error included, is the first row's; the second keeps its own label and its own invalid state.
  *
  * INSIDE A `FormField` the field draws the label, and the PIN field draws none of its own: its
@@ -562,13 +565,20 @@ const groupBind = computed(() => {
     };
 });
 
+/** A `data-*` attribute the repeat row copies: every one but the test id and the slot. */
+function copiedToRepeat(key: string): boolean {
+    return key.startsWith('data-') && key !== 'data-testid' && key !== 'data-slot';
+}
+
 /**
  * What the repeat row takes of a consumer's attributes: every `data-*` one, so a marker that tells
- * a password manager to leave the field alone reaches both rows. Nothing else: the repeat row's
- * `id`, name, `aria-*`, `autocomplete` and listeners are its own.
+ * a password manager to leave the field alone reaches both rows. Except `data-testid`, which was
+ * unique on the field and must not repeat on the repeat inputs, and `data-slot`, which is the
+ * component's own. Nothing else: the repeat row's `id`, name, `aria-*`, `autocomplete` and
+ * listeners are its own.
  */
 const repeatDataAttrs = computed(() =>
-    Object.fromEntries(Object.entries(groupAttrs.value).filter(([key]) => key.startsWith('data-'))),
+    Object.fromEntries(Object.entries(groupAttrs.value).filter(([key]) => copiedToRepeat(key))),
 );
 
 // --- One input under the boxes (`variant="single"`). ---
