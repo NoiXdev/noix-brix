@@ -2096,7 +2096,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'blocking-screen':
         "The page form's root has no listener of its own. The overlay's hold (core's blockDocument) listens on window, and on the layer only after the consumer's listeners are bound.",
     'build-stamp': 'One paragraph with no listener.',
-    button: 'A bare primitive element: no listener of its own, unless it is busy (GUARD_FIRST).',
+    button: 'A bare primitive element: no listener of its own, unless it is busy or disabled with a reason (GUARD_FIRST).',
     'calendar-view':
         "The root is a bare div: a consumer listener lands there alone. The grid's keydown, the day cells' focus and the event buttons' click and keydown are on internal elements no consumer listener reaches.",
     card: 'A bare div: no listener of its own, in the card or its parts.',

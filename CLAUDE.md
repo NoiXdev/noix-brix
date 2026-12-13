@@ -255,7 +255,7 @@ above still name the same rows. Five are the semantic tones on a ground the earl
 cover: info on a card as it was drawn then (`--primary-on-wash` on a 10% `--primary` wash, 5.03 at
 worst, noix light), an entry that now names the stepper's current marker and the badge's `teal` hue,
 since the info tone moved to the `--info-on-wash` card entry; success on a card and on a
-popover (6.70 in light, in all three themes), warning on a popover (6.95, kingfisher light) and danger on
+popover (6.70 in light, in all three themes), warning on a popover (6.94, kingfisher light) and danger on
 a popover (4.63, kingfisher light, the thinnest of the nine). The sixth is the neutral tone, `--foreground` on
 `--muted`, 12.18 at worst (graphite dark), where the ink the badge draws today reads 4.34. Two are
 the secondary text ink on the page and on a card, `--muted-foreground`, both 4.73 at worst

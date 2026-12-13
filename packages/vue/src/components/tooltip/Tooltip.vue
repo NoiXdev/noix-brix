@@ -85,10 +85,12 @@ import { skipWindow } from './skipWindow';
  * A DISABLED CONTROL. A natively `disabled` control takes no focus and no pointer events, so a
  * tooltip on it is unreachable by keyboard and does not open by pointer either. Two patterns, in
  * this order: say why next to the control in text (a hint, as `RowActions` does for a disabled
- * row); or keep the control focusable with `aria-disabled="true"` instead of `disabled`, refuse
- * the action in its own handler, and give it the recipe's fade (`opacity-50`), which `Button`
- * does not draw for `aria-disabled` today. Never wrap a disabled control in a focusable element
- * to carry a tooltip.
+ * row); or keep the control focusable. A `Button` does that itself when it is given
+ * `disabledReason`: it stays a tab stop with `aria-disabled`, refuses its actions, draws its own
+ * fade and shows the reason in a tooltip of its own, so it needs no `Tooltip` around it. Any other
+ * control takes `aria-disabled="true"` instead of `disabled`, refuses the action in its own
+ * handler, and draws the recipe's fade (`opacity-50`) itself. Never wrap a disabled control in a
+ * focusable element to carry a tooltip.
  *
  * WHO OWNS THE OPEN STATE. `v-model:open` follows the user and lets the caller say otherwise.
  * `open` given with no `update:open` listener holds the tooltip as the caller says: hover,

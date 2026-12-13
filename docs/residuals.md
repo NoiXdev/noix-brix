@@ -5530,9 +5530,15 @@ Shipped in both packages (`toast/ToastHost.vue`, `toast/ToastHost.tsx`, core's `
 `toastClock.ts`) and held by the suites in jsdom only. **Nothing of it was seen in a browser**: not
 the two tones, not the two glyphs at `size-3` and a stroke of 2.6, not the countdown's animation in
 `--warning` or `--muted-foreground`, in no theme and no mode. The figures are the gate's
-(`contract.json`), not a reading of a page. The playground's toast page offers neither kind, so the
-contrast walk does not read them either; adding them there is what would close both.
-**Repair:** a button per kind on both toast pages, then a walk in the three themes and both modes.
+(`contract.json`), not a reading of a page. Both toast pages now raise each kind from a button, but
+neither declares an open state for them, so the contrast walk does not read them.
+**Repair:** a walk of both pages in the three themes and both modes, raising each kind by hand.
+
+**A warning closes after ten seconds even under a host whose `duration` is `null`.** The host's
+`null` holds every success and neutral toast open, and the clock rule gives a warning
+`TOAST_WARNING_MS` whatever the host says, so a page that holds its toasts (the playground does,
+while a state is open) still loses its warnings. Only the warning's own `duration: null` keeps it.
+Whether the host's `null` should win is the owner's call.
 
 ## Button: disabled with a reason
 
@@ -5562,6 +5568,13 @@ resting on the arrow therefore shows nothing; the arrow is described by a hidden
 reason, read from the attributes only. **Repair:** if the owner wants the arrow to show it too, a
 tooltip around the trigger, checked by pointer and by keyboard in a browser.
 
+**A button disabled with a reason swallows the pointer going down**, as a busy one does: its
+capture-phase guard stops `pointerdown` from going further, in both packages. A non-modal overlay
+that closes on a press outside (a popover panel, a non-modal menu) listens for that event on the
+document, so a press on such a button does not reach it and the overlay stays open. Read from the
+code (`button/busy.ts`), not probed. Whether the guard should let `pointerdown` travel on, and
+refuse only the default, is for the owner.
+
 ## Rich editor: placeholder and read-only
 
 Shipped in both packages (`rich-editor/RichEditor.vue`, `rich-editor/RichEditor.tsx`,
@@ -5587,7 +5600,9 @@ listens on the document in the capture phase and cancels the key as it closes, o
 `persistent`, so `onEscape` is never called inside a `Dialog`. Both orders are measured in
 `RichEditor.states.test.*` (jsdom). **Repair:** if the owner wants the two alike, the React editor
 would have to hear a key the dialog already cancelled, which also hears the Escape that closes the
-mention list in the window's capture phase; that is a decision, not a fix.
+mention list in the window's capture phase; that is a decision, not a fix. Aligning them would take
+a window capture-phase listener in the React editor, which runs before the dialog's own on the
+document, so the editor reports the Escape first and the dialog closes after it, as in Vue.
 
 Composition is held off by the event's `isComposing` and the library's own `composing` flag, both
 read in jsdom from a synthetic event only: no input method was driven, so an Enter that confirms
@@ -5619,6 +5634,11 @@ two buttons, not the envelope glyph at `size-3.5`, in no theme and no mode. Unve
 
 **Repair:** a dismissible and unreadable list on both playgrounds' notification pages, then a look
 in the three themes and both modes, by pointer and by keyboard.
+
+**The two new buttons have no per-instance label.** `readOneLabel` names the mark-read button of
+one list; mark as unread and dismiss take only the label contract's words, so a list that renames
+its mark-read button cannot rename the other two beside it. An `unreadOneLabel` and a
+`dismissOneLabel` would close it, in both packages.
 
 ## Notification list: the panel additions
 

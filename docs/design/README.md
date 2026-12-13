@@ -5407,19 +5407,20 @@ in `docs/residuals.md`, "Touch size: the parts it does not reach".
 
 ## Stage 5: closing the gaps (`stage-5-gaps.html`, 2026-12-13)
 
-**Status: approved by the owner on 2026-12-13**, with these choices: the button's fade is
-proposal B; the trigger's marker sits diagonally opposite the count (bottom start), not in the
-other top corner; the two toast kinds, the row's two actions, the editor's two states and the
-panel's additions stand as drawn, the speech-bubble and the envelope glyph included. What the
-shipped families do differently from the page is recorded below it as they land. The page draws the looks the gap-closing stage
-(`docs/specs/2026-12-12-closing-the-gaps.md`, "Mockup first") needs before any of their code is
-written. Each section draws what ships today beside the proposal, restated from the shipped class
-strings, once in a light pane and once in a dark pane (the pane carries the theme and the `dark`
-class, the second dark prelude); the review bar switches the theme. Hover and focus are drawn as
-static states. Every figure below was computed with `packages/tokens/src/contrast.ts` from the
-shipped theme files, over the pairing's own ground, in house order (kingfisher light, kingfisher
-dark, graphite light, graphite dark, noix light, noix dark); both dark preludes bind the same value
-for every role read. **The page was not looked at in a browser.**
+**Status: approved by the owner on 2026-12-13**, with these choices: the button's fade is proposal
+B; the trigger's marker sits diagonally opposite the count, at the physical bottom left under the
+physical top-right count, not in the other top corner; the two toast kinds, the row's two actions,
+the editor's two states and the panel's additions stand as drawn, the speech-bubble and the envelope
+glyph included. What the shipped families do differently from the page is recorded below it as they
+land. The page draws the looks the gap-closing stage (`docs/specs/2026-12-12-closing-the-gaps.md`,
+"Mockup first") needs before any of their code is written. Each section draws what ships today
+beside the proposal, restated from the shipped class strings, once in a light pane and once in a
+dark pane (the pane carries the theme and the `dark` class, the second dark prelude); the review bar
+switches the theme. Hover and focus are drawn as static states. Every figure below was computed with
+`packages/tokens/src/contrast.ts` from the shipped theme files, over the pairing's own ground, in
+house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix
+dark); both dark preludes bind the same value for every role read. **The page was not looked at in a
+browser.**
 
 What each section proposes:
 
@@ -5460,18 +5461,19 @@ What each section proposes:
    in `--muted-foreground` on `--background` (4.73 7.63 5.60 7.80 5.54 8.32, an existing pair). The
    read-only state is the editor's existing locked look: the toolbar's buttons disabled at
    `opacity-50`, the box, its edge and its ring unchanged, the text selectable.
-5. **Notification panel** (S8), beside today's panel. The error line where the status line
-   stands, in `--destructive` (4.90 6.24 6.57 5.83 5.69 6.86) with a "Try again" text button in
-   `--primary` (9.34 12.12 9.65 6.46 5.79 7.51), alone and over rows already given; a summary row
-   with a chevron after its content, shut and open, its region indented 28px to the row's text and
-   holding three entries; a section after the list under a rule, its heading "Other workshops" in
+5. **Notification panel** (S8), beside today's panel. The error line where the status line stands,
+   in `--destructive` (4.90 6.24 6.57 5.83 5.69 6.86) with a "Try again" text button in `--primary`
+   (9.34 12.12 9.65 6.46 5.79 7.51), alone and over rows already given; a summary row with a chevron
+   after its content, shut and open, its region indented 28px to the row's text and holding three
+   entries; a section after the list under a rule, its heading "Other workshops" in
    `--muted-foreground` at 12px (4.73 at worst on `--popover`), with two link rows and counts; the
    head's own action ("Settings") beside "Mark all as read" and in its place (`hideReadAll`); and
-   the bell with a count, with the marker and with both. The marker is an 8px `--primary` dot with
-   a 2px ring of the ground's colour, at the corner diagonally opposite the count (bottom start);
-   the other top corner is drawn as an alternative. Against the page it reads 9.34 13.38 9.65 7.00
-   5.79 8.21, against a card 9.34 12.11 9.65 6.46 5.79 7.51. Touch: the chips, the head's buttons,
-   "Try again", the rows and the bell (48 x 48, a 24px glyph) at 48px, the head wrapping.
+   the bell with a count, with the marker and with both. The marker is an 8px `--primary` dot with a
+   2px ring of the ground's colour, at the corner diagonally opposite the count (the physical bottom
+   left, the count being at the physical top right); the other top corner is drawn as an
+   alternative. Against the page it reads 9.34 13.38 9.65 7.00 5.79 8.21, against a card 9.34 12.11
+   9.65 6.46 5.79 7.51. Touch: the chips, the head's buttons, "Try again", the rows and the bell (48
+   x 48, a 24px glyph) at 48px, the head wrapping.
 
 The page lists five questions for the owner: proposal A or B for the button, the two toast kinds
 (and the neutral glyph), the row's two actions, the editor's two states, and the panel's additions
