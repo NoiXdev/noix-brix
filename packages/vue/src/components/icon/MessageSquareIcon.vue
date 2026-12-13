@@ -2,9 +2,10 @@
 import { cn } from '../../lib/cn';
 
 /**
- * A speech bubble, the glyph beside a plain notice that is neither good nor bad news. Every attribute below is a DEFAULT: `v-bind="$attrs"` is written last, so a
- * caller's `stroke-width` replaces the 2, and `class` is merged through `cn` so `size-3` beats the
- * `size-4`. Drawn inline because the package ships no icon set (ADR 0013).
+ * A speech bubble, the glyph beside a plain notice that is neither good nor bad news. Every
+ * attribute below is a DEFAULT: `v-bind="$attrs"` is written last, so a caller's `stroke-width`
+ * replaces the 2, and `class` is merged through `cn` so `size-3` beats the `size-4`. Drawn inline
+ * because the package ships no icon set (ADR 0013).
  */
 defineOptions({ inheritAttrs: false });
 </script>

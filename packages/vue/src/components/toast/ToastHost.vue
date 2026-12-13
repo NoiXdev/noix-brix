@@ -25,14 +25,15 @@ import { usePortalBinding } from '../../lib/portalTarget';
  * The queue every caller drives is `toast` from `@noix-dev/brix-core`; this is the one component
  * that draws it.
  *
- * **THE CLOCK RULE** is core's `toastClockLength`. A toast has a clock when its own `duration` is
- * a number; or when it gave none (`undefined`), is a success or a neutral toast, carries no link,
- * and the host's `duration` is not `null`; or when it gave none and is a warning, which then takes
+ * **THE CLOCK RULE** is core's `toastClockLength`. A toast has a clock when its own `duration` is a
+ * number; or when it gave none (`undefined`), is a success or a neutral toast, carries no link, and
+ * the host's `duration` is not `null`; or when it gave none and is a warning, which then takes
  * `TOAST_WARNING_MS` (ten seconds) whatever the host's `duration` is. A task never has one, and
- * gets one the moment it turns into a success, an error or a warning in place, by the same rule. So by default a plain success closes after the host's
- * `duration`, and an error and a success with a link stay until closed unless the caller gave
- * that toast a duration. A length that is not a finite number above 0 (`Infinity`, `NaN`, `0`, a
- * negative) is no clock, and a finite one is capped at `TOAST_CLOCK_MAX_MS` (2^31-1 ms).
+ * gets one the moment it turns into a success, an error or a warning in place, by the same rule. So
+ * by default a plain success closes after the host's `duration`, and an error and a success with a
+ * link stay until closed unless the caller gave that toast a duration. A length that is not a
+ * finite number above 0 (`Infinity`, `NaN`, `0`, a negative) is no clock, and a finite one is
+ * capped at `TOAST_CLOCK_MAX_MS` (2^31-1 ms).
  *
  * The link is the reason the default is not simply "a success". The viewport is teleported to
  * `body`, so the link is one of the last tab stops on the page, and a six-second clock expires
