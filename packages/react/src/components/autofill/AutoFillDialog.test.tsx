@@ -963,3 +963,20 @@ describe('AutoFillDialog', () => {
         });
     });
 });
+
+describe('AutoFillDialog search without accents', () => {
+    // Skills of the demo workshop's mechanics, one written with accents and one without.
+    const SKILLS = [
+        { value: '1', label: 'Wheel truing' },
+        { value: '2', label: 'Rétro frame repair' },
+        { value: '3', label: 'Cafe racer builds' },
+    ];
+
+    it('finds an accented label by its plain spelling, and a plain one by an accented spelling', async () => {
+        await open({ entries: SKILLS });
+        typeSearch('retro');
+        expect(visibleEntries()).toEqual(['2']);
+        typeSearch('CAFÉ');
+        expect(visibleEntries()).toEqual(['3']);
+    });
+});

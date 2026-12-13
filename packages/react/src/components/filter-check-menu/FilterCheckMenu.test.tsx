@@ -1754,3 +1754,21 @@ describe('FilterCheckMenu', () => {
         });
     });
 });
+
+describe('FilterCheckMenu search without accents', () => {
+    // The parts suppliers of the demo workshop, one written with an umlaut and one without.
+    const suppliers: FilterCheckOption[] = [
+        { key: 'mueller', label: 'Müller Spokes', values: ['mueller'] },
+        { key: 'ostrander', label: 'Ostrander Chains', values: ['ostrander'] },
+        { key: 'brugger', label: 'Brugger Tyres', values: ['brugger'] },
+    ];
+
+    it('finds an accented label by its plain spelling, and a plain one by an accented spelling', async () => {
+        mountMenu({ options: suppliers, searchable: true, collapseAfter: undefined });
+        await openMenu();
+        await setQuery('muller');
+        expect(renderedKeys()).toEqual(['mueller']);
+        await setQuery('Brügger');
+        expect(renderedKeys()).toEqual(['brugger']);
+    });
+});

@@ -452,3 +452,21 @@ describe('ColumnMenu', () => {
         });
     });
 });
+
+describe('ColumnMenu search without accents', () => {
+    // A parts table of the demo workshop, one column written with an accent and one without.
+    const partColumns: DataTableColumn[] = [
+        { key: 'supplier', label: 'Stock at Müller' },
+        { key: 'size', label: 'Tyre size' },
+        { key: 'cafe', label: 'Cafe racer fit' },
+    ];
+
+    it('finds an accented label by its plain spelling, and a plain one by an accented spelling', async () => {
+        mountMenu(['supplier', 'size', 'cafe'], partColumns);
+        await open();
+        await setQuery('muller');
+        expect(optionKeys()).toEqual(['supplier']);
+        await setQuery('café');
+        expect(optionKeys()).toEqual(['cafe']);
+    });
+});

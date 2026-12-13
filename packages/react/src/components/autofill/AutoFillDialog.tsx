@@ -1,3 +1,4 @@
+import { foldSearch } from '@noix-dev/brix-core';
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { cn } from '../../lib/cn';
@@ -102,8 +103,17 @@ export type AutoFillDialogProps = Omit<
     entry?: (state: { label: string; value: string }) => ReactNode;
 };
 
+/**
+ * A label as an identity: trimmed, in any case. Not folded, because `Muller` beside `Müller` is a
+ * different value a person may mean, so a taken label disables only its own spelling.
+ */
 function normalize(text: string): string {
-    return text.trim().toLocaleLowerCase();
+    return text.trim().toLowerCase();
+}
+
+/** A label or a term as the search compares it: trimmed, in any case, with or without accents. */
+function searchKey(text: string): string {
+    return foldSearch(text.trim());
 }
 
 /**
@@ -218,8 +228,8 @@ export function AutoFillDialog({
     const taken = new Set((disabledLabels ?? []).map(normalize));
     const isTaken = (label: string): boolean => taken.has(normalize(label));
 
-    const needle = normalize(search);
-    const shown = entries.filter((e) => needle === '' || normalize(e.label).includes(needle));
+    const needle = searchKey(search);
+    const shown = entries.filter((e) => needle === '' || searchKey(e.label).includes(needle));
 
     /** In the list's order, without entries that are gone or have been taken meanwhile. */
     const chosen = entries

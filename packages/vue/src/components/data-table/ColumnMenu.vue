@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatLabel, movePanelFocus, type DataTableColumn } from '@noix-dev/brix-core';
+import { foldSearch, formatLabel, movePanelFocus, type DataTableColumn } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { computed, ref, useId, watch } from 'vue';
 import { cn } from '../../lib/cn';
@@ -155,11 +155,11 @@ const listedColumns = computed(() =>
 );
 
 const filtered = computed(() => {
-    const needle = term.value.trim().toLowerCase();
+    const needle = foldSearch(term.value.trim());
     if (needle === '') {
         return listedColumns.value;
     }
-    return listedColumns.value.filter((c) => c.label.toLowerCase().includes(needle));
+    return listedColumns.value.filter((c) => foldSearch(c.label).includes(needle));
 });
 const matches = computed(() => (term.value.trim() === '' ? null : filtered.value));
 

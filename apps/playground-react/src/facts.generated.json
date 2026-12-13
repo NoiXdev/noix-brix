@@ -25,10 +25,10 @@
   },
   "autofill": {
     "composes": {},
-    "deps": [],
+    "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1389,
+    "lines": 1416,
     "roles": 7,
     "source": "brix",
     "tests": 1
@@ -294,7 +294,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 20,
     "fixed": 0,
-    "lines": 10318,
+    "lines": 10336,
     "roles": 71,
     "source": "brix",
     "tests": 10
@@ -464,7 +464,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 2406,
+    "lines": 2427,
     "roles": 30,
     "source": "brix",
     "tests": 1
@@ -827,7 +827,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 7,
     "fixed": 0,
-    "lines": 3214,
+    "lines": 3233,
     "roles": 53,
     "source": "brix",
     "tests": 3

@@ -1544,3 +1544,25 @@ describe('SearchSelect placeholder from the label contract', () => {
         expect(trigger(wrapper).text()).toBe('Mechaniker wählen');
     });
 });
+
+describe('SearchSelect search without accents', () => {
+    // A customer of the demo workshop whose name is written with an umlaut.
+    const customers = [
+        { value: 1, label: 'Jana Müller' },
+        { value: 2, label: 'Tomas Rivera' },
+    ];
+
+    it('lists the accented option for a plain term and still offers to create the plain spelling', async () => {
+        const wrapper = mount(SearchSelect, {
+            props: { modelValue: null, options: customers, creatable: true },
+        });
+        await openMenu(wrapper);
+        await search(wrapper).setValue('jana muller');
+        expect(wrapper.findAll('[data-testid^="search-select-option-"]')).toHaveLength(1);
+        expect(wrapper.get('[data-testid^="search-select-option-"]').text()).toContain(
+            'Jana Müller',
+        );
+        // A different value a person may mean: the existence check does not fold.
+        expect(wrapper.get('[data-testid="search-select-create"]').text()).toContain('jana muller');
+    });
+});

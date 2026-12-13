@@ -3,6 +3,7 @@ import {
     createNumberFormat,
     formatLabel,
     movePanelFocus,
+    foldSearch,
     panelFocusables,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
@@ -106,6 +107,7 @@ const props = withDefaults(
         /**
          * A search field above the entries. Worth it from a few dozen entries on; below that
          * it is one more thing to look past, so it is opt-in rather than a length threshold.
+         * It finds a label in any case and with or without accents (`muller` finds `Müller`).
          */
         searchable?: boolean;
         /** Overrides the contract's `search`. */
@@ -274,8 +276,9 @@ function entryRows(list: FilterCheckOption[], tail: boolean): EntryRow[] {
 const trimmedQuery = computed(() => (props.searchable ? query.value.trim() : ''));
 const searching = computed(() => trimmedQuery.value.length > 0);
 
+/** Whether the label holds the folded term, in any case and with or without accents. */
 function hits(option: FilterCheckOption, needle: string): boolean {
-    return option.label.toLowerCase().includes(needle);
+    return foldSearch(option.label).includes(needle);
 }
 
 /**
@@ -285,7 +288,7 @@ function hits(option: FilterCheckOption, needle: string): boolean {
  * selects the whole group.
  */
 function searchRows(): Row[] {
-    const needle = trimmedQuery.value.toLowerCase();
+    const needle = foldSearch(trimmedQuery.value);
     return props.options.flatMap((option): Row[] => {
         const row: EntryRow = {
             kind: 'entry',

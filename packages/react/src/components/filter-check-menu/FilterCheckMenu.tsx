@@ -2,6 +2,7 @@ import {
     createNumberFormat,
     formatLabel,
     movePanelFocus,
+    foldSearch,
     panelFocusables,
 } from '@noix-dev/brix-core';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -53,6 +54,7 @@ export type FilterCheckMenuProps = Omit<
     /**
      * A search field above the entries. Worth it from a few dozen entries on; below that
      * it is one more thing to look past, so it is opt-in rather than a length threshold.
+     * It finds a label in any case and with or without accents (`muller` finds `Müller`).
      */
     searchable?: boolean;
     /** Overrides the contract's `search`. */
@@ -133,8 +135,9 @@ function isGroup(option: FilterCheckOption): boolean {
     return (option.children?.length ?? 0) > 0;
 }
 
+/** Whether the label holds the folded term, in any case and with or without accents. */
 function hits(option: FilterCheckOption, needle: string): boolean {
-    return option.label.toLowerCase().includes(needle);
+    return foldSearch(option.label).includes(needle);
 }
 
 /** `props` without any key whose value is `undefined`, so such a key erases nothing written before it. */
@@ -334,7 +337,7 @@ export function FilterCheckMenu({
      * selects the whole group.
      */
     function searchRows(): Row[] {
-        const needle = trimmedQuery.toLowerCase();
+        const needle = foldSearch(trimmedQuery);
         return options.flatMap((option): Row[] => {
             const row: EntryRow = {
                 kind: 'entry',

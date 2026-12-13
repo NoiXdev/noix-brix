@@ -1749,3 +1749,22 @@ describe('SearchSelect', () => {
         });
     });
 });
+
+describe('SearchSelect search without accents', () => {
+    // A customer of the demo workshop whose name is written with an umlaut.
+    const customers = [
+        { value: 1, label: 'Jana Müller' },
+        { value: 2, label: 'Tomas Rivera' },
+    ];
+
+    it('lists the accented option for a plain term and still offers to create the plain spelling', () => {
+        setup({ creatable: true, options: customers });
+        open();
+        type('jana muller');
+        const rows = screen.queryAllByTestId(/^search-select-option-/);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]!.textContent).toContain('Jana Müller');
+        // A different value a person may mean: the existence check does not fold.
+        expect(screen.getByTestId('search-select-create').textContent).toContain('jana muller');
+    });
+});

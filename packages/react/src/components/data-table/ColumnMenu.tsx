@@ -1,4 +1,4 @@
-import { formatLabel, movePanelFocus, type DataTableColumn } from '@noix-dev/brix-core';
+import { foldSearch, formatLabel, movePanelFocus, type DataTableColumn } from '@noix-dev/brix-core';
 import { useId, useRef, useState } from 'react';
 import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
@@ -171,11 +171,11 @@ export function ColumnMenu({
     const hiddenColumns = toggleable.filter((c) => !visibleSet.has(c.key));
     const listedColumns = reorder ? [...orderRows, ...hiddenColumns] : toggleable;
 
-    const needle = term.trim().toLowerCase();
+    const needle = foldSearch(term.trim());
     const filtered =
         needle === ''
             ? listedColumns
-            : listedColumns.filter((c) => c.label.toLowerCase().includes(needle));
+            : listedColumns.filter((c) => foldSearch(c.label).includes(needle));
     const matches = needle === '' ? null : filtered;
 
     // An always-visible column is listed only with `reorder`, checked and not to be toggled.
