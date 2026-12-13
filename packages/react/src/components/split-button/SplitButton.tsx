@@ -89,7 +89,7 @@ export type SplitButtonProps = Omit<ComponentPropsWithRef<'div'>, 'children' | '
  * presses refused, faded at half strength, described by the reason, which its tooltip shows. The
  * arrow is the same at rest: `aria-disabled`, `data-disabled-reason`, still a tab stop, the
  * default variant at half strength (never `opacity-50`, so its ring stays whole), and described by
- * a visually hidden copy of the reason after it (`data-slot="split-button-reason"`); its menu does
+ * a hidden copy of the reason after it (`hidden`, `data-slot="split-button-reason"`); its menu does
  * not open, from a press or from Enter, Space or ArrowDown, and a menu that is open when the reason
  * arrives closes. The arrow draws no tooltip of its own: the main part's shows the reason.
  *
@@ -214,7 +214,10 @@ export function SplitButton({
     );
 }
 
-/** The arrow's reason: a visually hidden element after the group, which the arrow names. */
+/**
+ * The arrow's reason: a hidden element after the group, which the arrow names. `hidden`, never
+ * `sr-only`, so that a screen reader in browse mode does not read it as page text as well.
+ */
 function ReasonNote({ reason, onId }: { reason: string; onId: (id: string | null) => void }) {
     const id = useId();
     useLayoutEffect(() => {
@@ -222,7 +225,7 @@ function ReasonNote({ reason, onId }: { reason: string; onId: (id: string | null
         return () => onId(null);
     }, [id, onId]);
     return (
-        <span id={id} className="sr-only" data-slot="split-button-reason">
+        <span id={id} hidden data-slot="split-button-reason">
             {reason}
         </span>
     );

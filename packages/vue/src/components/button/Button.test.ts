@@ -1175,6 +1175,26 @@ describe('Button: disabled with a reason', () => {
         expect(el.getAttribute('aria-describedby')).toBe(ids.join(' '));
     });
 
+    // Fails if: with `asChild`, the reason's copy is page text a screen reader reads in browse
+    // mode.
+    it("hides the reason's copy after an `asChild` child", async () => {
+        const wrapper = mount(Button, {
+            props: { disabledReason: REASON, asChild: true },
+            slots: { default: '<a href="/jobs/1042" data-testid="act">Open job</a>' },
+            attachTo: document.body,
+        });
+        wrappers.push(wrapper);
+        await settle();
+        const el = drawn();
+        const ids = el.getAttribute('aria-describedby')!.split(' ');
+        const note = document.getElementById(ids[ids.length - 1]!)!;
+        expect(note.textContent).toBe(REASON);
+        expect(note.getAttribute('data-slot')).toBe('button-reason');
+        expect(note.hidden).toBe(true);
+        expect(note.classList.contains('sr-only')).toBe(false);
+        expect(el.contains(note)).toBe(false);
+    });
+
     // Fails if: `tooltip` beside a reason renames the button or shows the name instead.
     it('shows the reason, not the name, in the tooltip when `tooltip` is given too', async () => {
         mountReason({ tooltip: true, size: 'icon' }, { 'aria-label': 'Delete job' });

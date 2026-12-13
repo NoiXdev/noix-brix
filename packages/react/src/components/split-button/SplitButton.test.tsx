@@ -687,6 +687,16 @@ describe('SplitButton: disabled with a reason', () => {
         }
     });
 
+    // Fails if: the arrow's copy of the reason is page text a screen reader reads in browse mode.
+    it("hides the arrow's copy of the reason rather than drawing it visually hidden", async () => {
+        await mountButton({ disabledReason: REASON });
+        const ids = arrow()!.getAttribute('aria-describedby')!.split(' ');
+        const note = document.getElementById(ids[ids.length - 1]!)!;
+        expect(note.getAttribute('data-slot')).toBe('split-button-reason');
+        expect(note.hidden).toBe(true);
+        expect(note.classList.contains('sr-only')).toBe(false);
+    });
+
     // Fails if: a press on the main part emits, or the arrow opens its menu.
     it('refuses both parts: the main part emits nothing and the menu does not open', async () => {
         const { onSelect } = await mountButton({ disabledReason: REASON, loading: true });

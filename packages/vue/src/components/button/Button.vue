@@ -387,7 +387,7 @@ const Reasoned: Component = {
                 trigger: () => h(Drawn, { reasonId: id }, () => slots.default?.()),
                 content: () => reason.value,
             }),
-            h('span', { id, class: 'sr-only', 'data-slot': 'button-reason' }, reason.value ?? ''),
+            h('span', { id, hidden: true, 'data-slot': 'button-reason' }, reason.value ?? ''),
         ];
     },
 };

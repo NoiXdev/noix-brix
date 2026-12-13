@@ -426,7 +426,7 @@ function Reasoned({
     return (
         <>
             <Tooltip open={open} onOpenChange={setOpen} trigger={drawn} content={reason} />
-            <span id={id} className="sr-only" data-slot="button-reason">
+            <span id={id} hidden data-slot="button-reason">
                 {reason}
             </span>
         </>

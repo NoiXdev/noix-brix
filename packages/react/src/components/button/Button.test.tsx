@@ -1138,6 +1138,25 @@ describe('Button: disabled with a reason', () => {
         expect(onKeyDown).toHaveBeenCalledTimes(1);
     });
 
+    // Fails if: with `asChild`, the reason's copy is page text a screen reader reads in browse
+    // mode.
+    it("hides the reason's copy after an `asChild` child", async () => {
+        render(
+            <Button asChild disabledReason={REASON}>
+                <a href="/jobs/1042">Open job</a>
+            </Button>,
+        );
+        await settle();
+        const el = drawn();
+        const ids = el.getAttribute('aria-describedby')!.split(' ');
+        const note = document.getElementById(ids[ids.length - 1]!)!;
+        expect(note.textContent).toBe(REASON);
+        expect(note.getAttribute('data-slot')).toBe('button-reason');
+        expect(note.hidden).toBe(true);
+        expect(note.classList.contains('sr-only')).toBe(false);
+        expect(el.contains(note)).toBe(false);
+    });
+
     // Fails if: the reason is not a description, comes before the consumer's ids, or is read twice
     // while its tooltip is open.
     it("describes the button by the consumer's ids, then the reason's", async () => {
