@@ -973,12 +973,12 @@
   "switch": {
     "composes": {},
     "deps": ["reka-ui"],
-    "files": 6,
+    "files": 7,
     "fixed": 0,
-    "lines": 959,
+    "lines": 1070,
     "roles": 13,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "table": {
     "composes": {},

@@ -51,6 +51,11 @@ export type SwitchFieldProps = Omit<SwitchProps, 'className' | 'style'> & {
  * `aria-describedby`, joined after one a consumer passes, and a press on it toggles too.
  * Disabled, nothing toggles and the label fades. The keyboard is the switch's.
  *
+ * The row forwards a press to the switch only when it lands on the row itself or inside the
+ * description or the reason, and then whatever it lands on there: a control a consumer places
+ * inside the description toggles the switch too, unless its own handler stops the click's
+ * propagation.
+ *
  * `disabledReason` disables the row and says why, and wins over `disabled` given beside it: the
  * switch is not natively `disabled` but `aria-disabled="true"`, so it stays focusable and its
  * description, which carries the reason, is still read; every press and key is ignored, the label
@@ -144,19 +149,25 @@ export function SwitchField({
     }, [label, named, ariaLabel]);
 
     /**
-     * A press on the description (or on the row between the parts) toggles through the switch.
-     * A press on the switch acts by itself and one on the label is handed to the switch natively,
-     * so those two are left alone, which is what keeps a press from toggling twice.
+     * A press on the description, the reason or the row between the parts toggles through the
+     * switch, once. Nothing else is forwarded: the switch acts by itself, the label hands its
+     * press to the switch natively, and inside a form the switch library clicks a hidden input
+     * of its own, which forwarded would be a new press and toggle without end.
      */
     function onRowClick(event: MouseEvent<HTMLDivElement>): void {
         // A press that ends a text selection in the description is a selection, not a toggle.
         if (disabled || disabledReason || !label || window.getSelection()?.toString()) {
             return;
         }
+        const row = event.currentTarget;
         const target = event.target as Node;
-        const control = event.currentTarget.querySelector<HTMLButtonElement>('[role="switch"]');
-        const labelElement = event.currentTarget.querySelector('label');
-        if (!control || control.contains(target) || labelElement?.contains(target)) {
+        const control = row.querySelector<HTMLButtonElement>('[role="switch"]');
+        const onText = Array.from(
+            row.querySelectorAll(
+                '[data-slot="switch-field-description"], [data-slot="switch-field-reason"]',
+            ),
+        ).some((text) => text.contains(target));
+        if (!control || (target !== row && !onText)) {
             return;
         }
         control.click();
