@@ -185,6 +185,15 @@ describe('ui labels', () => {
         expect(de.notificationsDismissOne).toBe('Verwerfen');
     });
 
+    // Stage 5: the notification panel's error line and its retry button.
+    it("words the notification panel's error and its retry", async () => {
+        expect(DEFAULT_UI_LABELS.notificationsError).toBe('Notifications could not be loaded.');
+        expect(DEFAULT_UI_LABELS.notificationsRetry).toBe('Try again');
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.notificationsError).toBe('Benachrichtigungen konnten nicht geladen werden.');
+        expect(de.notificationsRetry).toBe('Erneut versuchen');
+    });
+
     // The required word a dropzone says in its description, since it takes no `aria-required`.
     it("words the upload's required word", async () => {
         expect(DEFAULT_UI_LABELS.uploadRequired).toBe('Required');

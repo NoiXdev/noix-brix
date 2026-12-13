@@ -298,6 +298,8 @@
   "notificationsReadOne": "Als gelesen markieren",
   "notificationsUnreadOne": "Als ungelesen markieren",
   "notificationsDismissOne": "Verwerfen",
+  "notificationsError": "Benachrichtigungen konnten nicht geladen werden.",
+  "notificationsRetry": "Erneut versuchen",
   "notificationsEmpty": "Keine Benachrichtigungen",
   "notificationsLoading": "Benachrichtigungen werden geladen",
   "notificationsCount": "Benachrichtigungen: {count}",

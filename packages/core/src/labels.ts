@@ -65,6 +65,10 @@ export interface UiLabels {
     notificationsUnreadOne: string;
     /** A notification row's button that dismisses that one row. */
     notificationsDismissOne: string;
+    /** What the notification panel's status line says when its notifications failed to load. */
+    notificationsError: string;
+    /** The notification panel's button, after the error line, that asks to load again. */
+    notificationsRetry: string;
     /** What the notification panel says when it has no rows. */
     notificationsEmpty: string;
     /** What the notification panel says while it loads. */
@@ -1311,6 +1315,8 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     notificationsReadOne: 'Mark as read',
     notificationsUnreadOne: 'Mark as unread',
     notificationsDismissOne: 'Dismiss',
+    notificationsError: 'Notifications could not be loaded.',
+    notificationsRetry: 'Try again',
     notificationsEmpty: 'No notifications',
     notificationsLoading: 'Loading notifications',
     notificationsCount: 'Notifications: {count}',

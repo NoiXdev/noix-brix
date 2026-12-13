@@ -298,6 +298,8 @@
   "notificationsReadOne": "Mark as read",
   "notificationsUnreadOne": "Mark as unread",
   "notificationsDismissOne": "Dismiss",
+  "notificationsError": "Notifications could not be loaded.",
+  "notificationsRetry": "Try again",
   "notificationsEmpty": "No notifications",
   "notificationsLoading": "Loading notifications",
   "notificationsCount": "Notifications: {count}",
