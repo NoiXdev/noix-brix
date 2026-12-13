@@ -1,12 +1,15 @@
 import type { Editor } from '@tiptap/vue-3';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, markRaw } from 'vue';
+import { defineComponent, h, markRaw, ref, shallowRef } from 'vue';
+import { Dialog } from '../dialog';
 import RichEditor from './RichEditor.vue';
 import type { RichEditorAction } from './action';
+import type { RichEditorMentionItem } from './presets';
 
 /**
- * The placeholder and the read-only state. The real library throughout. jsdom lays nothing out, so the placeholder is
+ * The placeholder, the read-only state and the two keys the editor reports (Escape and
+ * Ctrl/Cmd+Enter). The real library throughout. jsdom lays nothing out, so the placeholder is
  * read as the attributes and the rule that draws it, never as a painted line.
  */
 
@@ -48,6 +51,12 @@ const editorOf = (wrapper: VueWrapper): Editor =>
 const area = (wrapper: VueWrapper) => editorOf(wrapper).view.dom;
 
 const PLACEHOLDER_RULE = 'data-[empty]:before:content-[attr(data-placeholder)]';
+
+function press(target: Element, init: KeyboardEventInit): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+}
 
 describe('RichEditor placeholder', () => {
     it('sets nothing without one', async () => {
@@ -98,6 +107,14 @@ describe('RichEditor placeholder', () => {
         await wrapper.setProps({ placeholder: 'Describe the repair' });
         await flushPromises();
         expect(area(wrapper).getAttribute('data-empty')).toBe('');
+    });
+
+    it('keeps a key handler of its own across a live attribute change', async () => {
+        const wrapper = await mountEditor({ modelValue: '', placeholder: 'Describe the repair' });
+        await wrapper.setProps({ placeholder: 'Add a note', contentAttributes: { id: 'note' } });
+        await flushPromises();
+        press(area(wrapper), { key: 'Enter', ctrlKey: true });
+        expect(wrapper.emitted('submit')).toHaveLength(1);
     });
 });
 
@@ -159,5 +176,146 @@ describe('RichEditor readonly', () => {
         await wrapper.setProps({ readonly: true });
         await flushPromises();
         expect(table().attributes('disabled')).toBeDefined();
+    });
+
+    it('emits neither Escape nor submit while read-only', async () => {
+        const wrapper = await mountEditor({ modelValue: '<p>Rear</p>', readonly: true });
+        press(area(wrapper), { key: 'Enter', ctrlKey: true });
+        press(area(wrapper), { key: 'Escape' });
+        expect(wrapper.emitted('submit')).toBeUndefined();
+        expect(wrapper.emitted('escape')).toBeUndefined();
+    });
+});
+
+describe('RichEditor submit', () => {
+    it('emits on Ctrl+Enter and on Cmd+Enter, and inserts nothing', async () => {
+        const wrapper = await mountEditor({ modelValue: '<p>Rear wheel</p>' });
+        const editor = editorOf(wrapper);
+        editor.commands.focus('end');
+        const ctrl = press(area(wrapper), { key: 'Enter', ctrlKey: true });
+        const meta = press(area(wrapper), { key: 'Enter', metaKey: true });
+        await flushPromises();
+        expect(wrapper.emitted('submit')).toHaveLength(2);
+        expect(ctrl.defaultPrevented).toBe(true);
+        expect(meta.defaultPrevented).toBe(true);
+        expect(editor.getHTML()).toBe('<p>Rear wheel</p>');
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    });
+
+    it('leaves a plain Enter to the editor', async () => {
+        const wrapper = await mountEditor({ modelValue: '<p>Rear wheel</p>' });
+        const editor = editorOf(wrapper);
+        editor.commands.focus('end');
+        press(area(wrapper), { key: 'Enter' });
+        await flushPromises();
+        expect(wrapper.emitted('submit')).toBeUndefined();
+        expect(editor.getHTML()).toBe('<p>Rear wheel</p><p></p>');
+    });
+
+    it('does not emit while a composition is running', async () => {
+        const wrapper = await mountEditor({ modelValue: '<p>Rear wheel</p>' });
+        const event = press(area(wrapper), { key: 'Enter', ctrlKey: true, isComposing: true });
+        expect(event.isComposing).toBe(true);
+        expect(wrapper.emitted('submit')).toBeUndefined();
+    });
+});
+
+describe('RichEditor escape', () => {
+    it('emits on Escape and does not cancel the key', async () => {
+        const wrapper = await mountEditor({ modelValue: '<p>Rear wheel</p>' });
+        const event = press(area(wrapper), { key: 'Escape' });
+        expect(wrapper.emitted('escape')).toHaveLength(1);
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('does not emit while the mention list is open, and does once it has closed', async () => {
+        const people: readonly RichEditorMentionItem[] = [{ id: 'jb', label: 'Jonas Brandt' }];
+        const wrapper = await mountEditor({
+            modelValue: '<p></p>',
+            mentions: { items: async () => people },
+        });
+        const editor = editorOf(wrapper);
+        editor.commands.focus('end');
+        editor.commands.insertContent('@jo');
+        await flushPromises();
+        await settle();
+        expect(document.body.querySelector('[role="listbox"]')).not.toBeNull();
+        press(area(wrapper), { key: 'Escape' });
+        await flushPromises();
+        await settle();
+        expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+        expect(wrapper.emitted('escape')).toBeUndefined();
+        press(area(wrapper), { key: 'Escape' });
+        expect(wrapper.emitted('escape')).toHaveLength(1);
+    });
+
+    it('does not emit while its link dialog is open', async () => {
+        const wrapper = await mountEditor({ modelValue: '<p>Rear wheel</p>' });
+        editorOf(wrapper).commands.selectAll();
+        await wrapper.get('[data-testid="rich-editor-link"]').trigger('click');
+        await flushPromises();
+        await settle();
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        press(area(wrapper), { key: 'Escape' });
+        expect(wrapper.emitted('escape')).toBeUndefined();
+    });
+
+    async function mountInDialog(onEscape: (event: KeyboardEvent) => void) {
+        const order: string[] = [];
+        const open = ref(true);
+        const inner = shallowRef<{ editor: Editor | undefined } | null>(null);
+        const Host = defineComponent({
+            setup() {
+                return () =>
+                    h(
+                        Dialog,
+                        {
+                            open: open.value,
+                            title: 'Job 1042',
+                            'onUpdate:open': (next: boolean) => {
+                                order.push('dialog');
+                                open.value = next;
+                            },
+                        },
+                        () =>
+                            h(RichEditor, {
+                                ref: inner,
+                                modelValue: '<p>Rear wheel</p>',
+                                onEscape: (event: KeyboardEvent) => {
+                                    order.push('editor');
+                                    onEscape(event);
+                                },
+                            }),
+                    );
+            },
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        for (let tries = 0; tries < 40 && inner.value?.editor === undefined; tries += 1) {
+            await settle();
+        }
+        return { order, open, area: inner.value!.editor!.view.dom };
+    }
+
+    it('lets a surrounding dialog keep itself open when the escape handler cancels the key', async () => {
+        const {
+            order,
+            open,
+            area: target,
+        } = await mountInDialog((event) => event.preventDefault());
+        press(target, { key: 'Escape' });
+        await flushPromises();
+        await settle();
+        expect(order).toEqual(['editor']);
+        expect(open.value).toBe(true);
+    });
+
+    it('is heard by the editor before a surrounding dialog answers it, and the dialog closes', async () => {
+        const { order, open, area: target } = await mountInDialog(() => {});
+        press(target, { key: 'Escape' });
+        await flushPromises();
+        await settle();
+        expect(order).toEqual(['editor', 'dialog']);
+        expect(open.value).toBe(false);
     });
 });

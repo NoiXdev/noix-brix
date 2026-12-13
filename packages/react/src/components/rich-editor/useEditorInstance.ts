@@ -41,6 +41,11 @@ export interface EditorInputs {
      * editable or not itself.
      */
     readonly: boolean;
+    /**
+     * A key in the editable area, before the library's own keys: true cancels it and stops them.
+     * Read when a key arrives. The library hands no key to an area that is not editable.
+     */
+    onKeyDown: (view: { composing: boolean }, event: KeyboardEvent) => boolean;
 }
 
 /** Whether a document is one empty text block, the state the placeholder is drawn in. */
@@ -112,7 +117,7 @@ export interface LoadedPresets {
  *
  * WHAT THE EDITABLE AREA IS HANDED is one object, rebuilt whole on every change, because the
  * library's `setOptions` replaces `editorProps` rather than merging it: the attributes, read
- * again on every state, which is how `data-empty` follows the document.
+ * again on every state (which is how `data-empty` follows the document), and the key handler.
  *
  * `attributes` is live, keyed on its serialised form: a parent that rebuilds the literal on
  * every render (which a field's render function does on every keystroke) would otherwise
@@ -140,7 +145,7 @@ export function useEditorInstance(inputs: EditorInputs): {
         latestRef.current = inputs;
     });
 
-    // Reads the inputs of the latest commit when the library calls them.
+    // Both read the inputs of the latest commit when the library calls them.
     const [editorProps] = useState(() => () => ({
         attributes: (state: { doc: Parameters<typeof isBlank>[0] }) => {
             const { attributes, markEmpty } = latestRef.current;
@@ -148,6 +153,8 @@ export function useEditorInstance(inputs: EditorInputs): {
                 ? { ...attributes, 'data-empty': '' }
                 : attributes;
         },
+        handleKeyDown: (view: { composing: boolean }, event: KeyboardEvent) =>
+            latestRef.current.onKeyDown(view, event),
     }));
 
     useEffect(() => {

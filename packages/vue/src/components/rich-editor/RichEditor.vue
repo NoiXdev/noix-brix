@@ -90,12 +90,13 @@ type PresetRuntime = typeof import('./presetRuntime');
  * shows the value read-only, as far as the plain schema can draw it, its toolbar disabled, and
  * emits nothing, so a stored mention, table or picture is never saved away by the next keystroke.
  *
- * **A PLACEHOLDER AND A READ-ONLY STATE.** `placeholder` is drawn while the document is
+ * **A PLACEHOLDER, A READ-ONLY STATE AND TWO KEYS.** `placeholder` is drawn while the document is
  * empty (one empty text block), from a `data-placeholder` and a `data-empty` attribute the editor
  * sets on the editable area and a rule on that area that draws the first one as the first line's
  * text in `--muted-foreground` on the box's `--background`; neither attribute nor the rule is
  * there without it. `readonly` makes the text not editable (it can still be selected and copied)
  * and disables the toolbar, as the locked state above does; nothing is emitted while it holds.
+ * `escape` and `submit` report Escape and Ctrl+Enter or Cmd+Enter in the editable area.
  *
  * **`update:modelValue` is the editor's own edits only.** A value arriving from outside re-seeds
  * the document with `emitUpdate: false`, so a parent that resets the field is not told what it
@@ -189,8 +190,9 @@ const props = defineProps<{
     placeholder?: string;
     /**
      * The text cannot be edited but can be selected and copied; the toolbar is disabled, as the
-     * editor's locked state disables it, and no `update:modelValue` is emitted. Live, both ways.
-     * A value the presets' failure locked stays locked whatever this says.
+     * editor's locked state disables it, and nothing is emitted: no `update:modelValue`, no
+     * `escape`, no `submit` (the library hands no key to an area that is not editable). Live, both
+     * ways. A value the presets' failure locked stays locked whatever this says.
      */
     readonly?: boolean;
     class?: HTMLAttributes['class'];
@@ -206,6 +208,25 @@ const emit = defineEmits<{
      * nothing is emitted for it. Remount (a `key`) to load again.
      */
     (e: 'preset-error', error: unknown): void;
+    /**
+     * Escape in the editable area, while neither the mention list nor the link dialog is open
+     * (each takes its own Escape), and only for a key nobody has cancelled. The editor does not
+     * cancel it itself, so whatever surrounds it hears it as well. **Order against a surrounding
+     * `Dialog`: the editor first.** The dialog answers Escape from a listener on the document,
+     * which the key reaches after the editable area, so this is emitted and then the dialog
+     * closes; call `preventDefault()` on the event here and the dialog stays open, because it
+     * closes only on a key nobody cancelled (both measured in `RichEditor.states.test.ts`). The
+     * React family's dialog hears the key first and cancels it, so there the editor reports
+     * nothing inside a dialog (`docs/residuals.md`). Not during a composition, and not while
+     * `readonly`.
+     */
+    (e: 'escape', event: KeyboardEvent): void;
+    /**
+     * Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area: the key is cancelled
+     * and nothing is inserted. Plain Enter is unchanged. Not during a composition, not while the
+     * mention list is open (its Enter inserts the active option), and not while `readonly`.
+     */
+    (e: 'submit', event: KeyboardEvent): void;
 }>();
 
 const labels = useUiLabels();
@@ -313,8 +334,8 @@ function isBlank(doc: {
 
 /**
  * What the editable area is handed, whole: `setOptions` replaces `editorProps` rather than merging
- * it, so every call hands it whole. The attributes are read again on every state, which is how
- * `data-empty` follows the document.
+ * it, so every call hands both the attributes and the key handler. The attributes are read again
+ * on every state, which is how `data-empty` follows the document.
  */
 function editorProps() {
     const attributes = editableAttributes();
@@ -323,7 +344,30 @@ function editorProps() {
             placeholderText() !== undefined && isBlank(state.doc)
                 ? { ...attributes, 'data-empty': '' }
                 : attributes,
+        handleKeyDown: (view: { composing: boolean }, event: KeyboardEvent) =>
+            reportKey(view, event),
     };
+}
+
+/** Escape and Ctrl/Cmd+Enter, reported; true only where the key is the editor's to cancel. */
+function reportKey(view: { composing: boolean }, event: KeyboardEvent): boolean {
+    if (event.isComposing || view.composing) return false;
+    const listOpen = mentionBridge?.state().open === true;
+    if (event.key === 'Escape') {
+        if (!listOpen && !linkOpen.value) emit('escape', event);
+        return false;
+    }
+    if (
+        event.key === 'Enter' &&
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !listOpen
+    ) {
+        emit('submit', event);
+        return true;
+    }
+    return false;
 }
 
 // Read once, here, for the schema and the toolbar alike, so the two never disagree; copied so a

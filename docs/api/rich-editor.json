@@ -140,7 +140,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "The text cannot be edited but can be selected and copied; the toolbar is disabled, as the editor's locked state disables it, and no `update:modelValue` is emitted. Live, both ways. A value the presets' failure locked stays locked whatever this says.",
+            "description": "The text cannot be edited but can be selected and copied; the toolbar is disabled, as the editor's locked state disables it, and nothing is emitted: no `update:modelValue`, no `escape`, no `submit` (the library hands no key to an area that is not editable). Live, both ways. A value the presets' failure locked stays locked whatever this says.",
             "kind": "prop",
             "source": "brix"
           }
@@ -154,9 +154,21 @@
             "source": "brix"
           },
           {
+            "name": "submit",
+            "payload": "event: KeyboardEvent",
+            "description": "Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area: the key is cancelled and nothing is inserted. Plain Enter is unchanged. Not during a composition, not while the mention list is open (its Enter inserts the active option), and not while `readonly`.",
+            "source": "brix"
+          },
+          {
             "name": "preset-error",
             "payload": "error: unknown",
             "description": "A preset's library could not be loaded: the editor is drawn without the presets. Emitted once, with the reason. The editor is then editable only when the value loses nothing without them; a value that holds a mention, a table or a picture is shown read-only, and nothing is emitted for it. Remount (a `key`) to load again.",
+            "source": "brix"
+          },
+          {
+            "name": "escape",
+            "payload": "event: KeyboardEvent",
+            "description": "Escape in the editable area, while neither the mention list nor the link dialog is open (each takes its own Escape), and only for a key nobody has cancelled. The editor does not cancel it itself, so whatever surrounds it hears it as well. **Order against a surrounding `Dialog`: the editor first.** The dialog answers Escape from a listener on the document, which the key reaches after the editable area, so this is emitted and then the dialog closes; call `preventDefault()` on the event here and the dialog stays open, because it closes only on a key nobody cancelled (both measured in `RichEditor.states.test.ts`). The React family's dialog hears the key first and cancels it, so there the editor reports nothing inside a dialog (`docs/residuals.md`). Not during a composition, and not while `readonly`.",
             "source": "brix"
           }
         ],
@@ -378,8 +390,26 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "The text cannot be edited but can be selected and copied; the toolbar is disabled, as the editor's locked state disables it, and `onValueChange` is not called. Live, both ways. A value the presets' failure locked stays locked whatever this says.",
+            "description": "The text cannot be edited but can be selected and copied; the toolbar is disabled, as the editor's locked state disables it, and nothing is reported: no `onValueChange`, no `onEscape`, no `onSubmit` (the library hands no key to an area that is not editable). Live, both ways. A value the presets' failure locked stays locked whatever this says.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onEscape",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "Escape in the editable area, while neither the mention list nor the link dialog is open (each takes its own Escape), and only for a key nobody has cancelled. The editor does not cancel it itself. **Inside a `Dialog` this is not called at all.** The dialog answers Escape from a capture-phase listener on the document, which runs before the key reaches the editable area, and cancels it as it closes, or as it stays when `persistent` (measured in `RichEditor.states.test.tsx`). The Vue family hears the key before its dialog does and emits `escape` there (`docs/residuals.md`). Not during a composition, and not while `readonly`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onSubmit",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area: the key is cancelled and nothing is inserted. Plain Enter is unchanged. Not during a composition, not while the mention list is open (its Enter inserts the active option), and not while `readonly`.",
+            "kind": "callback",
             "source": "brix"
           },
           {

@@ -5569,3 +5569,20 @@ each engine. An empty editor's placeholder is not announced as its name (it is n
 screen reader makes of the pseudo-element's text is not heard here. **Repair:** a placeholder and a
 read-only switch on both playgrounds' editor pages, then a look in the three themes and both modes,
 by pointer and by keyboard.
+
+## Rich editor: Escape and submit
+
+**The two packages order Escape differently against a surrounding dialog, and the React editor
+reports nothing there.** Both editors report only an Escape nobody has cancelled. The Vue dialog
+(reka) listens on the document in the bubble phase, so the editor emits `escape` first and the dialog
+closes after it, and a handler that cancels the key keeps the dialog open. The React dialog (Radix)
+listens on the document in the capture phase and cancels the key as it closes, or as it stays when
+`persistent`, so `onEscape` is never called inside a `Dialog`. Both orders are measured in
+`RichEditor.states.test.*` (jsdom). **Repair:** if the owner wants the two alike, the React editor
+would have to hear a key the dialog already cancelled, which also hears the Escape that closes the
+mention list in the window's capture phase; that is a decision, not a fix.
+
+Composition is held off by the event's `isComposing` and the library's own `composing` flag, both
+read in jsdom from a synthetic event only: no input method was driven, so an Enter that confirms
+the composed text, and Safari's keydown after `compositionend`, are unproven against a real one.
+Ctrl+Enter and Cmd+Enter are accepted on every platform alike.

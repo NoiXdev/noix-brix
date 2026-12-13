@@ -60,7 +60,10 @@ interface RichEditorHandle {
     readonly insertFiles: (files: readonly File[]) => void;
 }
 
-type RichEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' | 'ref'> & {
+type RichEditorProps = Omit<
+    ComponentProps<'div'>,
+    'children' | 'defaultValue' | 'ref' | 'onSubmit'
+> & {
     /**
      * The document as HTML. Give it and the caller owns it; leave it out and the editor keeps its
      * own. A parent that stops giving it leaves the document as it is.
@@ -155,10 +158,28 @@ type RichEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
     placeholder?: string;
     /**
      * The text cannot be edited but can be selected and copied; the toolbar is disabled, as the
-     * editor's locked state disables it, and `onValueChange` is not called. Live, both ways. A
-     * value the presets' failure locked stays locked whatever this says.
+     * editor's locked state disables it, and nothing is reported: no `onValueChange`, no
+     * `onEscape`, no `onSubmit` (the library hands no key to an area that is not editable). Live,
+     * both ways. A value the presets' failure locked stays locked whatever this says.
      */
     readonly?: boolean;
+    /**
+     * Escape in the editable area, while neither the mention list nor the link dialog is open
+     * (each takes its own Escape), and only for a key nobody has cancelled. The editor does not
+     * cancel it itself. **Inside a `Dialog` this is not called at all.** The dialog answers Escape
+     * from a capture-phase listener on the document, which runs before the key reaches the
+     * editable area, and cancels it as it closes, or as it stays when `persistent` (measured in
+     * `RichEditor.states.test.tsx`). The Vue family hears the key before its dialog does and
+     * emits `escape` there (`docs/residuals.md`). Not during a composition, and not while
+     * `readonly`.
+     */
+    onEscape?: (event: KeyboardEvent) => void;
+    /**
+     * Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area: the key is cancelled
+     * and nothing is inserted. Plain Enter is unchanged. Not during a composition, not while the
+     * mention list is open (its Enter inserts the active option), and not while `readonly`.
+     */
+    onSubmit?: (event: KeyboardEvent) => void;
     /** The bold button's glyph. */
     boldIcon?: ReactNode;
     /** The italic button's glyph. */
@@ -337,12 +358,13 @@ function running(editor: Editor | null): Editor | null {
  * plain schema can draw it, its toolbar disabled, and reports nothing, so a stored mention, table
  * or picture is never saved away by the next keystroke.
  *
- * **A PLACEHOLDER AND A READ-ONLY STATE.** `placeholder` is drawn while the document is
+ * **A PLACEHOLDER, A READ-ONLY STATE AND TWO KEYS.** `placeholder` is drawn while the document is
  * empty (one empty text block), from a `data-placeholder` and a `data-empty` attribute the editor
  * sets on the editable area and a rule on that area that draws the first one as the first line's
  * text in `--muted-foreground` on the box's `--background`; neither attribute nor the rule is
  * there without it. `readonly` makes the text not editable (it can still be selected and copied)
  * and disables the toolbar, as the locked state above does; nothing is reported while it holds.
+ * `onEscape` and `onSubmit` report Escape and Ctrl+Enter or Cmd+Enter in the editable area.
  *
  * **`onValueChange` is the editor's own edits only.** A value arriving from outside re-seeds the
  * document without being reported, so a parent that resets the field is not told what it just
@@ -371,6 +393,8 @@ export function RichEditor({
     onPresetError,
     placeholder: placeholderProp,
     readonly = false,
+    onEscape,
+    onSubmit,
     boldIcon,
     italicIcon,
     underlineIcon,
@@ -482,6 +506,26 @@ export function RichEditor({
         attributes: editableAttributes(contentAttributes, invalid, presetClass, placeholder),
         markEmpty: placeholder !== undefined,
         readonly,
+        // Escape and Ctrl/Cmd+Enter, reported; true only where the key is the editor's to cancel.
+        onKeyDown: (view, event) => {
+            if (event.isComposing || view.composing) return false;
+            const listOpen = mentionBridge?.state().open === true;
+            if (event.key === 'Escape') {
+                if (!listOpen && !linkOpen) onEscape?.(event);
+                return false;
+            }
+            if (
+                event.key === 'Enter' &&
+                (event.ctrlKey || event.metaKey) &&
+                !event.altKey &&
+                !event.shiftKey &&
+                !listOpen
+            ) {
+                onSubmit?.(event);
+                return true;
+            }
+            return false;
+        },
         onUpdate: (html) => onValueChange?.(html),
         kitOptions,
         restricted: features !== undefined,

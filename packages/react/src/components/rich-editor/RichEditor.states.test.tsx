@@ -1,13 +1,16 @@
 import type { Editor } from '@tiptap/core';
 import { act, cleanup, render } from '@testing-library/react';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
+import { Dialog } from '../dialog';
 import type { RichEditorAction } from './action';
 import { RichEditor } from './RichEditor';
+import type { RichEditorMentionItem } from './presets';
 
 /**
- * The placeholder and the read-only state, the Vue suite's cases. The real library throughout. jsdom lays nothing out, so
+ * The placeholder, the read-only state and the two keys the editor reports (Escape and
+ * Ctrl/Cmd+Enter), the Vue suite's cases. The real library throughout. jsdom lays nothing out, so
  * the placeholder is read as the attributes and the rule that draws it, never as a painted line.
  */
 
@@ -57,6 +60,14 @@ async function mountEditor(props: Props) {
 }
 
 const PLACEHOLDER_RULE = 'data-[empty]:before:content-[attr(data-placeholder)]';
+
+function press(target: Element, init: KeyboardEventInit): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    act(() => {
+        target.dispatchEvent(event);
+    });
+    return event;
+}
 
 describe('RichEditor placeholder', () => {
     it('sets nothing without one', async () => {
@@ -114,6 +125,23 @@ describe('RichEditor placeholder', () => {
         expect(area().className).not.toContain(PLACEHOLDER_RULE);
         await rerender({ defaultValue: '', placeholder: 'Describe the repair' });
         expect(area().getAttribute('data-empty')).toBe('');
+    });
+
+    it('keeps a key handler of its own across a live attribute change', async () => {
+        const onSubmit = vi.fn();
+        const { area, rerender } = await mountEditor({
+            defaultValue: '',
+            placeholder: 'Describe the repair',
+            onSubmit,
+        });
+        await rerender({
+            defaultValue: '',
+            placeholder: 'Add a note',
+            contentAttributes: { id: 'note' },
+            onSubmit,
+        });
+        press(area(), { key: 'Enter', ctrlKey: true });
+        expect(onSubmit).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -189,5 +217,168 @@ describe('RichEditor readonly', () => {
         expect(table().disabled).toBe(false);
         await rerender({ defaultValue: '<p>Rear</p>', tables: true, readonly: true });
         expect(table().disabled).toBe(true);
+    });
+
+    it('calls neither onEscape nor onSubmit while read-only', async () => {
+        const onEscape = vi.fn();
+        const onSubmit = vi.fn();
+        const { area } = await mountEditor({
+            value: '<p>Rear</p>',
+            readonly: true,
+            onEscape,
+            onSubmit,
+        });
+        press(area(), { key: 'Enter', ctrlKey: true });
+        press(area(), { key: 'Escape' });
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(onEscape).not.toHaveBeenCalled();
+    });
+});
+
+describe('RichEditor submit', () => {
+    it('calls onSubmit on Ctrl+Enter and on Cmd+Enter, and inserts nothing', async () => {
+        const onSubmit = vi.fn();
+        const onValueChange = vi.fn();
+        const { area, editor } = await mountEditor({
+            defaultValue: '<p>Rear wheel</p>',
+            onSubmit,
+            onValueChange,
+        });
+        act(() => {
+            editor().commands.focus('end');
+        });
+        const ctrl = press(area(), { key: 'Enter', ctrlKey: true });
+        const meta = press(area(), { key: 'Enter', metaKey: true });
+        expect(onSubmit).toHaveBeenCalledTimes(2);
+        expect(onSubmit).toHaveBeenCalledWith(ctrl);
+        expect(ctrl.defaultPrevented).toBe(true);
+        expect(meta.defaultPrevented).toBe(true);
+        expect(editor().getHTML()).toBe('<p>Rear wheel</p>');
+        expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('leaves a plain Enter to the editor', async () => {
+        const onSubmit = vi.fn();
+        const { area, editor } = await mountEditor({ defaultValue: '<p>Rear wheel</p>', onSubmit });
+        act(() => {
+            editor().commands.focus('end');
+        });
+        press(area(), { key: 'Enter' });
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(editor().getHTML()).toBe('<p>Rear wheel</p><p></p>');
+    });
+
+    it('does not call it while a composition is running', async () => {
+        const onSubmit = vi.fn();
+        const { area } = await mountEditor({ defaultValue: '<p>Rear wheel</p>', onSubmit });
+        const event = press(area(), { key: 'Enter', ctrlKey: true, isComposing: true });
+        expect(event.isComposing).toBe(true);
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+});
+
+describe('RichEditor escape', () => {
+    it('calls onEscape and does not cancel the key', async () => {
+        const onEscape = vi.fn();
+        const { area } = await mountEditor({ defaultValue: '<p>Rear wheel</p>', onEscape });
+        const event = press(area(), { key: 'Escape' });
+        expect(onEscape).toHaveBeenCalledTimes(1);
+        expect(onEscape).toHaveBeenCalledWith(event);
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('does not call it while the mention list is open, and does once it has closed', async () => {
+        const onEscape = vi.fn();
+        const people: readonly RichEditorMentionItem[] = [{ id: 'jb', label: 'Jonas Brandt' }];
+        const { area, editor } = await mountEditor({
+            defaultValue: '<p></p>',
+            mentions: { items: async () => people },
+            onEscape,
+        });
+        await act(async () => {
+            editor().commands.focus('end');
+            editor().commands.insertContent('@jo');
+        });
+        await settle();
+        expect(document.body.querySelector('[role="listbox"]')).not.toBeNull();
+        press(area(), { key: 'Escape' });
+        await settle();
+        expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+        expect(onEscape).not.toHaveBeenCalled();
+        press(area(), { key: 'Escape' });
+        expect(onEscape).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not call it while its link dialog is open', async () => {
+        const onEscape = vi.fn();
+        const { area, editor, container } = await mountEditor({
+            defaultValue: '<p>Rear wheel</p>',
+            onEscape,
+        });
+        act(() => {
+            editor().commands.selectAll();
+        });
+        act(() => {
+            container.querySelector<HTMLButtonElement>('[data-testid="rich-editor-link"]')!.click();
+        });
+        await settle();
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        press(area(), { key: 'Escape' });
+        expect(onEscape).not.toHaveBeenCalled();
+    });
+
+    async function mountInDialog(persistent = false) {
+        const order: string[] = [];
+        const handle: { current: Handle | null } = { current: null };
+        let isOpen = true;
+        function Host() {
+            const [open, setOpen] = useState(true);
+            return (
+                <Dialog
+                    open={open}
+                    persistent={persistent}
+                    onOpenChange={(next) => {
+                        order.push('dialog');
+                        isOpen = next;
+                        setOpen(next);
+                    }}
+                    title="Job 1042"
+                >
+                    <RichEditor
+                        ref={handle as never}
+                        defaultValue="<p>Rear wheel</p>"
+                        onEscape={() => order.push('editor')}
+                    />
+                </Dialog>
+            );
+        }
+        render(<Host />);
+        for (let tries = 0; tries < 40 && handle.current?.editor == null; tries += 1) {
+            await settle();
+        }
+        return { order, open: () => isOpen, area: handle.current!.editor!.view.dom };
+    }
+
+    /**
+     * The React order differs from the Vue one, and this is where it is measured. The dialog hears
+     * Escape first, from a capture-phase listener on the document, and cancels the key as it
+     * closes; the editor reports only a key nobody cancelled, so `onEscape` is not called.
+     */
+    it('leaves Escape to a surrounding dialog, which hears it first, cancels it and closes', async () => {
+        const { order, open, area } = await mountInDialog();
+        const event = press(area, { key: 'Escape' });
+        await settle();
+        expect(event.defaultPrevented).toBe(true);
+        expect(order).toEqual(['dialog']);
+        expect(open()).toBe(false);
+    });
+
+    it('reports nothing inside a persistent dialog either, which cancels the key and stays', async () => {
+        const { order, open, area } = await mountInDialog(true);
+        const event = press(area, { key: 'Escape' });
+        await settle();
+        expect(event.defaultPrevented).toBe(true);
+        expect(order).toEqual([]);
+        expect(open()).toBe(true);
     });
 });
