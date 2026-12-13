@@ -25,6 +25,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `framework-switch.html`      | the playground's framework switch in the top bar, the page at the root        | —    |
 | `row-selection.html`         | the data table's box column: header box, a row that may not be picked         | —    |
 | `toast-progress.html`        | the toast's countdown and task bars in two positions, the dialog's busy line  | —    |
+| `stage-5-gaps.html`          | PROPOSED, NOT APPROVED: the gap-closing stage's new looks                     | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -5403,3 +5404,73 @@ condition. Each takes the page's 48px and 18px unless named here.
 
 Nothing of this was looked at in a browser; the figures are the stylesheet's, and what is left is
 in `docs/residuals.md`, "Touch size: the parts it does not reach".
+
+## Stage 5: closing the gaps (`stage-5-gaps.html`, 2026-12-13)
+
+**Status: PROPOSED, NOT APPROVED.** The page draws the looks the gap-closing stage
+(`docs/specs/2026-12-12-closing-the-gaps.md`, "Mockup first") needs before any of their code is
+written. Each section draws what ships today beside the proposal, restated from the shipped class
+strings, once in a light pane and once in a dark pane (the pane carries the theme and the `dark`
+class, the second dark prelude); the review bar switches the theme. Hover and focus are drawn as
+static states. Every figure below was computed with `packages/tokens/src/contrast.ts` from the
+shipped theme files, over the pairing's own ground, in house order (kingfisher light, kingfisher
+dark, graphite light, graphite dark, noix light, noix dark); both dark preludes bind the same value
+for every role read. **The page was not looked at in a browser.**
+
+What each section proposes:
+
+1. **Button: disabled with a reason** (S2), in all seven variants, resting, hovered with the
+   reason as a tooltip (`--background` on `--foreground`, 15.29 at worst) and keyboard-focused,
+   beside today's native `disabled`. The fade is `opacity-50` with `cursor: not-allowed` and no
+   hover fill. **The open choice is between two proposals.** **A**: the element fades and returns
+   to full strength while its focus ring shows, so the ring the element draws is not halved; the
+   focused button then looks enabled, and the tooltip says it is not. **B**: the element is never
+   faded; its fill, edge, ink and glyph are each drawn at half strength (as `SwitchField` halves its
+   track and thumb), so it stays faded under focus and the ring outside it is whole, with no wrapper
+   element; it costs a per-variant fade in place of one class, and at rest it is a hair different
+   from `opacity-50`. The ring is the recipe's in both, 3.28-13.38 against the page.
+2. **Toast: a warning and a neutral kind** (S5), beside success, error and task, each with its
+   countdown at the foot (`progress="edge"`). Warning: a `--warning` edge and bar, the badge a 10%
+   `--warning` wash with `--warning-on-wash`, a triangle glyph. Neutral: a `--muted-foreground`
+   edge and bar, a `--muted` badge with `--foreground`, a speech-bubble glyph that is a placeholder.
+   Figures, indicator path:
+
+   ```
+   --warning          against --popover  5.02 9.61 5.02 8.98 5.02 9.21   new, enforced at 3:1
+   --warning          against --muted    4.60 8.11 4.60 7.75 4.61 7.94   new, enforced at 3:1
+   --muted-foreground against --popover  4.74 6.93 5.60 7.20 5.54 7.61   existing indicator
+   --muted-foreground against --muted    4.35 5.85 5.13 6.21 5.09 6.56   existing indicator
+   ```
+
+   Every bar clears 3:1, so the spec's stop condition (S5.5) is not met. The badges are existing
+   pairs: `--warning-on-wash` on a 10% `--warning` wash over `--popover`, 6.94 at worst (6.945 to
+   three places), and `--foreground` on `--muted`, 12.18 at worst.
+
+3. **Notification row: mark as unread, and dismiss** (S7). With `unreadable` a read row draws
+   "Mark as unread" (an envelope with a dot) where an unread row draws "Mark as read"; with
+   `dismissible` every row draws a dismiss button (an ×) after it. Both are the row's existing
+   action column (`--muted-foreground`, 4.74 at worst against `--popover`), with the panel's inset
+   ring. Touch: the row at least 48px, each action 48px wide and as high as its row, glyphs 20px;
+   the row's own text, the caller's content, keeps its size.
+4. **Rich editor: placeholder and read-only** (S4.1-2). The placeholder is the first line's text
+   in `--muted-foreground` on `--background` (4.73 7.63 5.60 7.80 5.54 8.32, an existing pair). The
+   read-only state is the editor's existing locked look: the toolbar's buttons disabled at
+   `opacity-50`, the box, its edge and its ring unchanged, the text selectable.
+5. **Notification panel** (S8), beside today's panel. The error line where the status line
+   stands, in `--destructive` (4.90 6.24 6.57 5.83 5.69 6.86) with a "Try again" text button in
+   `--primary` (9.34 12.12 9.65 6.46 5.79 7.51), alone and over rows already given; a summary row
+   with a chevron after its content, shut and open, its region indented 28px to the row's text and
+   holding three entries; a section after the list under a rule, its heading "Other workshops" in
+   `--muted-foreground` at 12px (4.73 at worst on `--popover`), with two link rows and counts; the
+   head's own action ("Settings") beside "Mark all as read" and in its place (`hideReadAll`); and
+   the bell with a count, with the marker and with both. The marker is an 8px `--primary` dot with
+   a 2px ring of the ground's colour, at the corner diagonally opposite the count (bottom start);
+   the other top corner is drawn as an alternative. Against the page it reads 9.34 13.38 9.65 7.00
+   5.79 8.21, against a card 9.34 12.11 9.65 6.46 5.79 7.51. Touch: the chips, the head's buttons,
+   "Try again", the rows and the bell (48 x 48, a 24px glyph) at 48px, the head wrapping.
+
+The page lists five questions for the owner: proposal A or B for the button, the two toast kinds
+(and the neutral glyph), the row's two actions, the editor's two states, and the panel's additions
+including the marker's corner. If the toast is approved, two contract entries are added
+(`--warning` against `--popover` and against `--muted`); every other pairing on the page is an
+existing entry.

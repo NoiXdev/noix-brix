@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 5, closing the gaps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 5 mockups — the looks the gap-closing stage needs and nobody has seen
+   yet. A PROPOSAL awaiting approval, not a record of one.
+
+   Every colour here is a role. Each shipped part is restated from its class
+   strings at the theme's own radius: `button/index.ts` (buttonVariants),
+   `tooltip/Tooltip.vue` (TIP, POINTER), `toast/ToastHost.vue`,
+   `notification-list/NotificationList.vue`, `popover-panel/PopoverPanel.vue`
+   (PANEL), `badge/index.ts` (the teal tone), `rich-editor/RichEditor.vue`
+   (the box, the toolbar, TOOL_CLASS, CONTENT_CLASS). The touch columns are
+   scoped under `.touch`, as the approved touch pages scope them.
+
+   Each comparison is drawn twice: once in light, and once in a pane that carries
+   the theme and the `dark` class itself (the second dark prelude every theme
+   writes, `[data-brix-theme='x'].dark`), filled from the light pane by the script.
+
+   Hovered and focused states are drawn statically (`.hv`, `.fv`), so the page
+   shows them without a pointer or a keyboard.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.kb code,.lab code,.ns code,table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:6px;max-width:96ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.lo{font-weight:700}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+
+/* ---- focus: the control-state recipe (outset) ---------------------------- */
+main :is(button,a,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin-bottom:10px;font-size:12px;font-weight:700;color:var(--foreground)}
+.colh span{font-weight:500;color:var(--muted-foreground)}
+.cap2{margin:0 0 6px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(384px,1fr));gap:24px 28px;align-items:start}
+.cols>*{min-width:0}
+
+/* ---- 1. Button: buttonVariants restated ---------------------------------- */
+.bgrid{display:grid;grid-template-columns:96px repeat(6,minmax(0,1fr));gap:0 12px;align-items:end}
+.bgrid>.gh{padding-bottom:8px;font-size:11px;font-weight:700;color:var(--foreground);border-bottom:1px solid var(--border)}
+.bgrid>.gh span{display:block;font-weight:500;color:var(--muted-foreground)}
+.bgrid>.vn{padding:14px 0 6px;font-size:12px;font-weight:600;color:var(--muted-foreground);align-self:end}
+.bgrid>.bc{position:relative;display:flex;justify-content:flex-start;padding:44px 0 6px}
+.bt{--f:transparent;--i:var(--foreground);--e:transparent;position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--e);border-radius:var(--radius);background:var(--f);background-clip:padding-box;color:var(--i);font:inherit;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer}
+.bt.v-default{--f:var(--primary);--i:var(--primary-foreground)}
+.bt.v-outline{--f:var(--background);--e:var(--border)}
+.dark .bt.v-outline{--f:color-mix(in oklab,var(--input) 30%,transparent);--e:var(--input)}
+.bt.v-secondary{--f:var(--secondary);--i:var(--secondary-foreground)}
+.bt.v-destructive{--f:color-mix(in oklab,var(--destructive) 10%,transparent);--i:var(--destructive-on-wash)}
+.bt.v-link{--i:var(--primary)}
+.bt.v-brand{--f:linear-gradient(135deg,var(--primary) 0%,color-mix(in oklab,var(--primary) 84%,black) 100%);--i:var(--primary-foreground)}
+.dark .bt.v-brand{--f:linear-gradient(135deg,var(--primary) 0%,color-mix(in oklab,var(--primary) 84%,white) 100%)}
+/* today: native `disabled` — `disabled:pointer-events-none disabled:opacity-50` */
+.bt:disabled{opacity:.5;pointer-events:none}
+/* proposal A: the element fades, and returns to full strength while its ring shows */
+.bt.fa{opacity:.5;cursor:not-allowed}
+.bt.fa.fv{opacity:1}
+/* proposal B: the element keeps full strength; its fill, edge, ink and glyph are halved
+   each, so the ring the element draws (a box-shadow outside it) is never faded */
+.bt.fb{background:none;border-color:transparent;cursor:not-allowed}
+.bt.fb::before{content:"";position:absolute;inset:-1px;z-index:-1;border:1px solid var(--e);border-radius:inherit;background:var(--f);background-clip:padding-box;opacity:.5}
+.bt.fb>span{opacity:.5}
+.bt.fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* the tooltip: TIP and POINTER restated, the reason as its text */
+.tip{position:absolute;left:0;bottom:calc(100% - 38px);z-index:2;width:max-content;max-width:240px;padding:5px 9px;border-radius:calc(var(--radius) - 2px);background:var(--foreground);color:var(--background);font-size:12px;line-height:1.35;font-weight:500}
+.tip::after{content:"";position:absolute;left:22px;top:100%;border:6px solid transparent;border-top-color:var(--foreground);border-bottom:0}
+
+/* ---- 2. Toast: ToastHost.vue restated, progress="edge" (the default) ----- */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:20px 28px;align-items:start}
+.ts{--te:var(--success);--tw:color-mix(in oklab,var(--success) 10%,transparent);--ti:var(--success-on-wash);--tb:var(--success);position:relative;display:flex;gap:10px;overflow:hidden;width:330px;max-width:100%;padding:10px 12px;border:1px solid var(--border);border-left:4px solid var(--te);border-radius:calc(var(--radius) + 4px);background:var(--popover);color:var(--popover-foreground);font-size:12.5px;line-height:1.45;box-shadow:0 25px 50px -12px color-mix(in oklab,var(--foreground) 25%,transparent)}
+.ts.k-err{--te:var(--destructive);--tw:color-mix(in oklab,var(--destructive) 10%,transparent);--ti:var(--destructive-on-wash);--tb:var(--destructive)}
+.ts.k-task{--te:var(--primary);--tw:color-mix(in oklab,var(--primary) 10%,transparent);--ti:var(--primary-on-wash);--tb:var(--primary)}
+.ts.k-warn{--te:var(--warning);--tw:color-mix(in oklab,var(--warning) 10%,transparent);--ti:var(--warning-on-wash);--tb:var(--warning)}
+.ts.k-neu{--te:var(--muted-foreground);--tw:var(--muted);--ti:var(--foreground);--tb:var(--muted-foreground)}
+.ts .tb{display:grid;place-items:center;width:20px;height:20px;flex:none;border-radius:50%;background:var(--tw);color:var(--ti);font-size:12px;font-weight:800}
+.ts .tb .ic{width:12px;height:12px;stroke-width:3}
+.ts .tx{min-width:0;flex:1}
+.ts .tx b{display:block;font-weight:600}
+.ts .tx span{display:block;font-size:12px;color:var(--muted-foreground)}
+.ts .tx .pc{display:inline;font-weight:600;font-variant-numeric:tabular-nums}
+.ts .tc{display:grid;place-items:center;width:20px;height:20px;flex:none;align-self:flex-start;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted-foreground);cursor:pointer}
+.ts .tc .ic{width:14px;height:14px}
+.ts .cd{position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden;background:var(--muted)}
+.ts .cd>i{display:block;height:100%;width:var(--w);background:var(--tb)}
+
+/* ---- 3 and 5. Notification list: NotificationList.vue restated ----------- */
+.np{width:384px;max-width:100%;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent)}
+.np :is(button,a):focus-visible,.np .fi{outline:none;box-shadow:inset 0 0 0 2px var(--ring)}
+.nh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-bottom:1px solid var(--border)}
+.nh .fl,.nh .ha{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.chp{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--border);border-radius:99px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.chp:hover{background:var(--accent)}
+.chp[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground);font-weight:600}
+.chp .n{font-variant-numeric:tabular-nums}
+.rall{padding:4px 8px;border:0;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--primary);font:inherit;font-size:12px;font-weight:500;cursor:pointer;text-decoration:none}
+.rall:hover{background:var(--accent)}
+.st{margin:0;padding:20px 12px;text-align:center;font-size:14px;color:var(--muted-foreground)}
+.st.er{color:var(--destructive)}
+.st .rty{margin-left:4px;padding:0 2px;border:0;border-radius:4px;background:transparent;color:var(--primary);font:inherit;font-weight:600;cursor:pointer}
+.st .rty:hover{text-decoration:underline;text-underline-offset:3px}
+.nl{margin:0;padding:0;list-style:none}
+.nr{display:flex;align-items:stretch;border-bottom:1px solid var(--border)}
+.nr:last-child{border-bottom:0}
+.nr .op{display:flex;flex:1;min-width:0;align-items:flex-start;gap:8px;padding:8px 12px;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.nr .op:hover{background:var(--accent)}
+.nr .dt{width:8px;height:8px;flex:none;margin-top:6px;border-radius:50%;background:transparent}
+.nr[data-unread=true] .dt{background:var(--primary)}
+.nr .bd{display:grid;min-width:0;flex:1}
+.nr .bd .t1{line-height:1.4}
+.nr .bd .t2{font-size:12px;color:var(--muted-foreground)}
+.nr .chv{flex:none;margin-top:2px;color:var(--muted-foreground);transition:transform .15s}
+.nr .op[aria-expanded=true] .chv{transform:rotate(180deg)}
+.nr .ac{display:grid;place-items:center;padding:0 12px;border:0;background:transparent;color:var(--muted-foreground);font:inherit;font-size:12px;cursor:pointer}
+.nr .ac:hover{background:var(--accent);color:var(--foreground)}
+.nr .ac .ic{width:14px;height:14px}
+.nx{display:flex;flex-direction:column}
+.nx>.nr{border-bottom:0}
+.nx{border-bottom:1px solid var(--border)}
+.nx:last-child{border-bottom:0}
+.rg{display:grid;gap:2px;padding:0 12px 10px 28px;font-size:13px}
+.rg a{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:var(--primary);text-decoration:none;border-radius:3px}
+.rg a:hover{text-decoration:underline;text-underline-offset:3px}
+.rg a span{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ft{margin:0;padding:10px 12px;border-top:1px solid var(--border);text-align:center;font-size:12.5px;color:var(--muted-foreground)}
+.af{border-top:1px solid var(--border);padding:4px 0}
+.af h3{margin:0;padding:8px 12px 4px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.af a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;color:inherit;font-size:14px;text-decoration:none}
+.af a:hover{background:var(--accent)}
+.af a .c{font-size:12px;font-weight:600;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+/* the bell: notification-list-trigger, the teal badge, and the proposed marker */
+.bells{display:flex;flex-wrap:wrap;align-items:center;gap:22px}
+.bset{display:flex;align-items:center;gap:18px;padding:10px 16px;border-radius:12px}
+.bset.oncard{background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.bset .lg{font-size:11.5px;color:var(--muted-foreground)}
+.bell{position:relative;display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--foreground);cursor:pointer}
+.bell:hover{background:var(--accent)}
+.bell .ic{width:20px;height:20px}
+.bell .cnt{position:absolute;top:-4px;right:-4px;display:inline-flex;justify-content:center;min-width:20px;padding:2px 4px;border-radius:99px;background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash);font-size:10.5px;line-height:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.dark .bell .cnt{background:color-mix(in oklab,var(--primary) 15%,transparent)}
+.bell .mk{position:absolute;left:3px;bottom:3px;width:8px;height:8px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 2px var(--gr,var(--background))}
+.bell .mk.tl{top:3px;bottom:auto}
+.oncard .bell .mk{--gr:var(--card)}
+
+.touch .nh{padding:8px}
+.touch .chp{min-height:48px;padding:0 16px;font-size:18px;gap:8px}
+.touch .rall{display:inline-flex;align-items:center;min-height:48px;padding:0 12px;font-size:18px}
+.touch .st .rty{display:inline-flex;align-items:center;min-height:48px;padding:0 8px;font-size:18px;vertical-align:middle}
+.touch .nr .op{min-height:48px;padding:12px}
+.touch .nr .ac{min-width:48px;padding:0}
+.touch .nr .ac .ic{width:20px;height:20px}
+.touch .nr .chv{width:20px;height:20px}
+.touch .rg{padding-left:28px}
+.touch .rg a{min-height:48px;align-items:center;font-size:18px}
+.touch .af h3{font-size:15px}
+.touch .af a{min-height:48px;font-size:18px}
+.touch .af a .c{font-size:15px}
+.touch .bell{width:48px;height:48px}
+.touch .bell .ic{width:24px;height:24px}
+.touch .bell .mk{left:6px;bottom:6px}
+.touch .bell .mk.tl{top:6px;bottom:auto}
+
+/* ---- 4. Rich editor: RichEditor.vue restated ----------------------------- */
+.re{width:100%;max-width:520px;overflow:hidden;border:1px solid var(--muted-foreground);border-radius:var(--radius);background:var(--background);color:var(--foreground)}
+.re .tbr{display:flex;align-items:center;gap:2px;padding:4px 6px;border-bottom:1px solid var(--input);background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.re .sep{width:1px;height:16px;margin:0 4px;background:var(--input)}
+.re .tl{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid transparent;border-radius:min(calc(var(--radius) - 2px),12px);background:transparent;color:var(--muted-foreground);cursor:pointer}
+.re .tl:hover{background:var(--muted);color:var(--foreground)}
+.re .tl[data-active=true]{background:var(--muted);color:var(--foreground)}
+.re .tl:disabled{opacity:.5;pointer-events:none}
+.re .tl .ic{width:16px;height:16px}
+.re .ct{min-height:56px;padding:8px 12px;font-size:14px;line-height:1.55}
+.re .ct>:first-child{margin-top:0}
+.re .ct>:last-child{margin-bottom:0}
+.re .ct p{margin:12px 0}
+.re .ct ul{margin:12px 0;padding-left:20px}
+.re .ct li::marker{color:var(--muted-foreground)}
+.re .ct a{color:var(--primary);text-decoration:underline;text-underline-offset:2px}
+.re .ct p.ph{color:var(--muted-foreground)}
+.re.ro .ct{cursor:text;user-select:text}
+.re .caret{display:inline-block;width:1px;height:1.1em;margin-right:-1px;vertical-align:text-bottom;background:var(--foreground)}
+.re.fw{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring);border-color:var(--ring)}
+.rstk{display:grid;gap:18px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  <symbol id="i-unread" viewBox="0 0 24 24"><rect x="3" y="6" width="15" height="12" rx="2"/><path d="m3 8 7.5 5L18 8"/><circle cx="19.5" cy="5.5" r="2.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
+  <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></symbol>
+  <symbol id="i-italic" viewBox="0 0 24 24"><path d="M19 4h-9M14 20H5M15 4 9 20"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-olist" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5H3v7h4c0 3-2 5-4 5zM14 21c3 0 7-1 7-8V5h-7v7h4c0 3-2 5-4 5z"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 5 — closing the gaps</h1>
+<p class="lede"><b>PROPOSED, NOT APPROVED.</b> Five looks that do not exist yet, drawn for the owner before their code is written: a <b>button disabled with a reason</b> in every variant (with two ways to keep its focus ring whole), the <b>warning and the neutral toast</b> beside the three kinds that ship, a <b>notification row</b> that can be marked unread and dismissed, the <b>rich editor's placeholder and read-only state</b>, and the <b>notification panel's additions</b>: the error line with its retry, a summary row that opens in place, a section after the list, the head's own action, and the bell's marker.</p>
+<p class="lede">Each section draws what ships today beside the proposal, once in light and once in dark (the review bar switches the theme; both modes are always on the page). Hover and focus are drawn as states, not left to the pointer. Every figure printed here was computed with <code>packages/tokens/src/contrast.ts</code> over the pairing's own ground, from the shipped theme files, in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark. Both dark preludes bind the same values for every role read here.</p>
+<p class="toc"><a class="lk" href="#button">Button with a reason</a><a class="lk" href="#toast">Toast: warning and neutral</a><a class="lk" href="#row">Notification row</a><a class="lk" href="#editor">Rich editor</a><a class="lk" href="#panel">Notification panel</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= 1. BUTTON WITH A REASON ======================= -->
+<section class="sec" id="button">
+  <header>
+    <p class="n">Stage 5 · 1 of 5 · S2</p>
+    <h2>Button: disabled with a reason <span class="prop">proposed</span></h2>
+    <p><code>disabledReason</code>: the button is <code>aria-disabled</code>, stays in the tab order, refuses its presses, and shows the reason as a tooltip on hover and on keyboard focus. Today a disabled button is natively disabled: faded, out of the tab order, with no pointer events, so nobody can learn why. The fade is <code>opacity-50</code> in both proposals; they differ only in what happens to it under the focus ring.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="bgrid">
+      <div class="gh">variant</div>
+      <div class="gh">Today<span>native <code>disabled</code></span></div>
+      <div class="gh">Hovered<span>the reason as a tooltip</span></div>
+      <div class="gh">A · resting<span>element at 50%</span></div>
+      <div class="gh">A · keyboard focus<span>full strength, ring whole</span></div>
+      <div class="gh">B · resting<span>fill, edge, ink at 50%</span></div>
+      <div class="gh">B · keyboard focus<span>still faded, ring whole</span></div>
+
+      <div class="vn">default</div>
+      <div class="bc"><button class="bt v-default" type="button" disabled><span>Start repair</span></button></div>
+      <div class="bc"><button class="bt v-default fa hv" type="button" aria-disabled="true"><span>Start repair</span></button><span class="tip">Assign a mechanic first.</span></div>
+      <div class="bc"><button class="bt v-default fa" type="button" aria-disabled="true"><span>Start repair</span></button></div>
+      <div class="bc"><button class="bt v-default fa fv" type="button" aria-disabled="true"><span>Start repair</span></button><span class="tip">Assign a mechanic first.</span></div>
+      <div class="bc"><button class="bt v-default fb" type="button" aria-disabled="true"><span>Start repair</span></button></div>
+      <div class="bc"><button class="bt v-default fb fv" type="button" aria-disabled="true"><span>Start repair</span></button><span class="tip">Assign a mechanic first.</span></div>
+
+      <div class="vn">outline</div>
+      <div class="bc"><button class="bt v-outline" type="button" disabled><span>Order parts</span></button></div>
+      <div class="bc"><button class="bt v-outline fa hv" type="button" aria-disabled="true"><span>Order parts</span></button><span class="tip">Pick at least one part.</span></div>
+      <div class="bc"><button class="bt v-outline fa" type="button" aria-disabled="true"><span>Order parts</span></button></div>
+      <div class="bc"><button class="bt v-outline fa fv" type="button" aria-disabled="true"><span>Order parts</span></button><span class="tip">Pick at least one part.</span></div>
+      <div class="bc"><button class="bt v-outline fb" type="button" aria-disabled="true"><span>Order parts</span></button></div>
+      <div class="bc"><button class="bt v-outline fb fv" type="button" aria-disabled="true"><span>Order parts</span></button><span class="tip">Pick at least one part.</span></div>
+
+      <div class="vn">secondary</div>
+      <div class="bc"><button class="bt v-secondary" type="button" disabled><span>Print label</span></button></div>
+      <div class="bc"><button class="bt v-secondary fa hv" type="button" aria-disabled="true"><span>Print label</span></button><span class="tip">No printer is connected.</span></div>
+      <div class="bc"><button class="bt v-secondary fa" type="button" aria-disabled="true"><span>Print label</span></button></div>
+      <div class="bc"><button class="bt v-secondary fa fv" type="button" aria-disabled="true"><span>Print label</span></button><span class="tip">No printer is connected.</span></div>
+      <div class="bc"><button class="bt v-secondary fb" type="button" aria-disabled="true"><span>Print label</span></button></div>
+      <div class="bc"><button class="bt v-secondary fb fv" type="button" aria-disabled="true"><span>Print label</span></button><span class="tip">No printer is connected.</span></div>
+
+      <div class="vn">ghost</div>
+      <div class="bc"><button class="bt v-ghost" type="button" disabled><span>Archive</span></button></div>
+      <div class="bc"><button class="bt v-ghost fa hv" type="button" aria-disabled="true"><span>Archive</span></button><span class="tip">The bike is still on the bench.</span></div>
+      <div class="bc"><button class="bt v-ghost fa" type="button" aria-disabled="true"><span>Archive</span></button></div>
+      <div class="bc"><button class="bt v-ghost fa fv" type="button" aria-disabled="true"><span>Archive</span></button><span class="tip">The bike is still on the bench.</span></div>
+      <div class="bc"><button class="bt v-ghost fb" type="button" aria-disabled="true"><span>Archive</span></button></div>
+      <div class="bc"><button class="bt v-ghost fb fv" type="button" aria-disabled="true"><span>Archive</span></button><span class="tip">The bike is still on the bench.</span></div>
+
+      <div class="vn">destructive</div>
+      <div class="bc"><button class="bt v-destructive" type="button" disabled><span>Delete job</span></button></div>
+      <div class="bc"><button class="bt v-destructive fa hv" type="button" aria-disabled="true"><span>Delete job</span></button><span class="tip">An invoice is open for this job.</span></div>
+      <div class="bc"><button class="bt v-destructive fa" type="button" aria-disabled="true"><span>Delete job</span></button></div>
+      <div class="bc"><button class="bt v-destructive fa fv" type="button" aria-disabled="true"><span>Delete job</span></button><span class="tip">An invoice is open for this job.</span></div>
+      <div class="bc"><button class="bt v-destructive fb" type="button" aria-disabled="true"><span>Delete job</span></button></div>
+      <div class="bc"><button class="bt v-destructive fb fv" type="button" aria-disabled="true"><span>Delete job</span></button><span class="tip">An invoice is open for this job.</span></div>
+
+      <div class="vn">link</div>
+      <div class="bc"><button class="bt v-link" type="button" disabled><span>Open invoice</span></button></div>
+      <div class="bc"><button class="bt v-link fa hv" type="button" aria-disabled="true"><span>Open invoice</span></button><span class="tip">No invoice yet.</span></div>
+      <div class="bc"><button class="bt v-link fa" type="button" aria-disabled="true"><span>Open invoice</span></button></div>
+      <div class="bc"><button class="bt v-link fa fv" type="button" aria-disabled="true"><span>Open invoice</span></button><span class="tip">No invoice yet.</span></div>
+      <div class="bc"><button class="bt v-link fb" type="button" aria-disabled="true"><span>Open invoice</span></button></div>
+      <div class="bc"><button class="bt v-link fb fv" type="button" aria-disabled="true"><span>Open invoice</span></button><span class="tip">No invoice yet.</span></div>
+
+      <div class="vn">brand</div>
+      <div class="bc"><button class="bt v-brand" type="button" disabled><span>Hand over bike</span></button></div>
+      <div class="bc"><button class="bt v-brand fa hv" type="button" aria-disabled="true"><span>Hand over bike</span></button><span class="tip">The customer has not paid yet.</span></div>
+      <div class="bc"><button class="bt v-brand fa" type="button" aria-disabled="true"><span>Hand over bike</span></button></div>
+      <div class="bc"><button class="bt v-brand fa fv" type="button" aria-disabled="true"><span>Hand over bike</span></button><span class="tip">The customer has not paid yet.</span></div>
+      <div class="bc"><button class="bt v-brand fb" type="button" aria-disabled="true"><span>Hand over bike</span></button></div>
+      <div class="bc"><button class="bt v-brand fb fv" type="button" aria-disabled="true"><span>Hand over bike</span></button><span class="tip">The customer has not paid yet.</span></div>
+    </div>
+    <p class="lab">The hovered column draws proposal A's fade; under B the hovered button is B's resting look with the same tooltip. The brand variant is drawn at the default size to keep the grid even; it pairs with <code>xl</code> in use, and drops its shadow when faded, as its <code>disabled:shadow-none</code> already does.</p>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Resting</b>: the variant at <code>opacity-50</code>, the same fade as <code>disabled</code>, with <code>cursor: not-allowed</code> and no hover fill. The button keeps its pointer events, so the tooltip can show.</li>
+    <li><b>Hovered and keyboard-focused</b>: the reason in the tooltip's look (<code>--background</code> on <code>--foreground</code>, an existing pair, 15.29 at worst). It is a description, joined to <code>aria-describedby</code>; the button's name stays its label.</li>
+    <li><b>Proposal A</b> (the spec's default): under keyboard focus the button returns to full strength, so the ring, which the element draws, is not halved. Cost: the focused button looks enabled for as long as it holds focus; the tooltip beside it is what says it is not.</li>
+    <li><b>Proposal B</b>: the element itself is never faded. The fill, the edge, the ink and the glyph are each drawn at half strength (as <code>SwitchField</code> halves its track and thumb, <code>SWITCH_FIELD_FADED</code>), so the ring the element draws outside itself stays whole while the button stays visibly faded. No wrapper element. Cost: a per-variant fade in place of one class; at rest it is a hair different from <code>opacity-50</code>, because the ink is halved over a halved fill rather than the two together.</li>
+    <li><b>Today's column is unchanged</b>: <code>disabled</code> without a reason keeps the native behaviour.</li>
+  </ul>
+  <table class="ch">
+    <thead><tr><th>pairing</th><th>kingfisher L</th><th>kingfisher D</th><th>graphite L</th><th>graphite D</th><th>noix L</th><th>noix D</th><th>entry</th></tr></thead>
+    <tbody>
+      <tr><td>focus ring, <code>--ring</code> against the page</td><td colspan="6">3.28–13.38, noix light the floor (CLAUDE.md, "Focus")</td><td>existing; a whole ring in A and in B</td></tr>
+      <tr><td>tooltip, <code>--background</code> on <code>--foreground</code></td><td colspan="6">15.29 at worst, graphite dark</td><td>existing pair</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= 2. TOAST ======================= -->
+<section class="sec" id="toast">
+  <header>
+    <p class="n">Stage 5 · 2 of 5 · S5</p>
+    <h2>Toast: a warning and a neutral kind <span class="prop">proposed</span></h2>
+    <p>The three kinds that ship (success, error, task) beside the two proposed ones, each with its bar at the foot (<code>progress="edge"</code>, the default). Warning: a <code>--warning</code> edge and countdown, the badge's 10% warning wash with <code>--warning-on-wash</code>, a triangle that is not the error's "!". Neutral: a <code>--muted-foreground</code> edge and countdown, a <code>--muted</code> badge with <code>--foreground</code>.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <p class="colh">Today <span>· as shipped</span></p>
+    <div class="tgrid">
+      <div class="ts" role="status"><span class="tb" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span><div class="tx"><b>Job #1042 saved</b><span>Brake service for Mara Linden.</span></div><button class="tc" type="button" aria-label="Dismiss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><span class="cd" aria-hidden="true"><i style="--w:70%"></i></span></div>
+      <div class="ts k-err" role="alert"><span class="tb" aria-hidden="true">!</span><div class="tx"><b>Could not save job #1046</b><span>Check the connection and try again.</span></div><button class="tc" type="button" aria-label="Dismiss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><span class="cd" aria-hidden="true"><i style="--w:55%"></i></span></div>
+      <div class="ts k-task" role="status"><span class="tb" aria-hidden="true"><svg class="ic"><use href="#i-loader"/></svg></span><div class="tx"><b>Exporting the parts list</b><span>148 parts <span class="pc">45%</span></span></div><button class="tc" type="button" aria-label="Dismiss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><span class="cd" aria-hidden="true"><i style="--w:45%"></i></span></div>
+    </div>
+    <p class="colh" style="margin-top:22px">Proposed <span>· warning and neutral, each with its countdown</span></p>
+    <div class="tgrid">
+      <div class="ts k-warn" role="status"><span class="tb" aria-hidden="true"><svg class="ic" style="stroke-width:2.6"><use href="#i-warn"/></svg></span><div class="tx"><b>Two parts are running low</b><span>Brake pads and inner tubes are under their reorder level.</span></div><button class="tc" type="button" aria-label="Dismiss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><span class="cd" aria-hidden="true"><i style="--w:62%"></i></span></div>
+      <div class="ts k-neu" role="status"><span class="tb" aria-hidden="true"><svg class="ic" style="stroke-width:2.6"><use href="#i-msg"/></svg></span><div class="tx"><b>Draft kept</b><span>Your notes on job #1047 are saved as a draft.</span></div><button class="tc" type="button" aria-label="Dismiss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><span class="cd" aria-hidden="true"><i style="--w:80%"></i></span></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Warning</b>: <code>role="status"</code>, polite. A 4px <code>--warning</code> edge, the badge a 10% <code>--warning</code> wash with <code>--warning-on-wash</code>, a triangle glyph (slot <code>warning-icon</code>), and a <code>--warning</code> countdown on the <code>--muted</code> track. Ten seconds by default (<code>TOAST_WARNING_MS</code>).</li>
+    <li><b>Neutral</b>: <code>role="status"</code>, polite, the host's duration like a success. A <code>--muted-foreground</code> edge and countdown, the badge <code>--muted</code> with <code>--foreground</code>, a speech-bubble glyph (slot <code>neutral-icon</code>). The glyph is a placeholder for the owner to replace.</li>
+    <li><b>Nothing else moves</b>: the panel, the title, the message, the close button and the three shipped kinds are as they are.</li>
+  </ul>
+  <table class="ch">
+    <thead><tr><th>pairing (indicator path: bar ink against its ground)</th><th>kingfisher L</th><th>kingfisher D</th><th>graphite L</th><th>graphite D</th><th>noix L</th><th>noix D</th><th>entry</th></tr></thead>
+    <tbody>
+      <tr><td>warning bar and edge, <code>--warning</code> against <code>--popover</code></td><td class="lo">5.02</td><td>9.61</td><td class="lo">5.02</td><td>8.98</td><td class="lo">5.02</td><td>9.21</td><td>new, enforced at 3:1</td></tr>
+      <tr><td>warning bar, <code>--warning</code> against <code>--muted</code> (the track)</td><td class="lo">4.60</td><td>8.11</td><td class="lo">4.60</td><td>7.75</td><td>4.61</td><td>7.94</td><td>new, enforced at 3:1</td></tr>
+      <tr><td>neutral bar and edge, <code>--muted-foreground</code> against <code>--popover</code></td><td class="lo">4.74</td><td>6.93</td><td>5.60</td><td>7.20</td><td>5.54</td><td>7.61</td><td>existing indicator; gains the toast as a site</td></tr>
+      <tr><td>neutral bar, <code>--muted-foreground</code> against <code>--muted</code> (the track)</td><td class="lo">4.35</td><td>5.85</td><td>5.13</td><td>6.21</td><td>5.09</td><td>6.56</td><td>existing indicator; gains the toast as a site</td></tr>
+      <tr><td>warning badge, <code>--warning-on-wash</code> on 10% <code>--warning</code> over <code>--popover</code> (pair)</td><td class="lo">6.94</td><td>8.89</td><td>6.96</td><td>8.25</td><td>6.96</td><td>8.54</td><td>existing pair</td></tr>
+      <tr><td>neutral badge, <code>--foreground</code> on <code>--muted</code> (pair)</td><td>18.16</td><td>14.49</td><td>16.31</td><td class="lo">12.18</td><td>15.96</td><td>12.58</td><td>existing pair</td></tr>
+      <tr><td>for comparison: success bar, <code>--success</code> against <code>--popover</code> / <code>--muted</code></td><td>5.48 / 5.03</td><td>9.32 / 7.86</td><td>5.48 / 5.02</td><td>8.71 / 7.52</td><td>5.48 / 5.03</td><td>8.93 / 7.70</td><td>existing</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Every bar clears 3:1 in every theme and both modes.</b> The thinnest is the neutral bar against its track, 4.35 in kingfisher light, which is the same figure as the existing <code>--muted-foreground</code> against <code>--muted</code> indicator.</p>
+</section>
+
+<!-- ======================= 3. NOTIFICATION ROW ======================= -->
+<section class="sec" id="row">
+  <header>
+    <p class="n">Stage 5 · 3 of 5 · S7</p>
+    <h2>Notification row: mark as unread, and dismiss <span class="prop">proposed</span></h2>
+    <p>With <code>unreadable</code>, a read row draws "Mark as unread" where an unread row draws "Mark as read". With <code>dismissible</code>, every row draws a dismiss button after it. Both are the row's existing action column: <code>--muted-foreground</code>, <code>--accent</code> under the pointer, the panel's inset ring.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div>
+        <p class="colh">Today <span>· normal size</span></p>
+        <div class="np"><ul class="nl">
+          <li class="nr" data-unread="true"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Brake pads arrived for job #1042</span><span class="t2">Parts desk · 12 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></li>
+          <li class="nr" data-unread="false"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Hannah Voss picked up her bike</span><span class="t2">Front desk · yesterday</span></span></button></li>
+        </ul></div>
+      </div>
+      <div>
+        <p class="colh">Proposed <span>· <code>unreadable</code>, normal size</span></p>
+        <div class="np"><ul class="nl">
+          <li class="nr" data-unread="true"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Brake pads arrived for job #1042</span><span class="t2">Parts desk · 12 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></li>
+          <li class="nr" data-unread="false"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Hannah Voss picked up her bike</span><span class="t2">Front desk · yesterday</span></span></button><button class="ac" type="button" aria-label="Mark as unread"><svg class="ic" aria-hidden="true"><use href="#i-unread"/></svg></button></li>
+        </ul></div>
+      </div>
+      <div>
+        <p class="colh">Proposed <span>· <code>unreadable</code> and <code>dismissible</code>, normal size, dismiss focused</span></p>
+        <div class="np"><ul class="nl">
+          <li class="nr" data-unread="true"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Brake pads arrived for job #1042</span><span class="t2">Parts desk · 12 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button><button class="ac fi" type="button" aria-label="Dismiss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></li>
+          <li class="nr" data-unread="false"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Hannah Voss picked up her bike</span><span class="t2">Front desk · yesterday</span></span></button><button class="ac" type="button" aria-label="Mark as unread"><svg class="ic" aria-hidden="true"><use href="#i-unread"/></svg></button><button class="ac" type="button" aria-label="Dismiss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></li>
+        </ul></div>
+      </div>
+      <div class="touch">
+        <p class="colh">Today <span>· touch size (no touch rule yet)</span></p>
+        <div class="np"><ul class="nl">
+          <li class="nr" data-unread="true"><button class="op" type="button" style="min-height:0;padding:8px 12px"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Brake pads arrived for job #1042</span><span class="t2">Parts desk · 12 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read" style="min-width:0;padding:0 12px"><svg class="ic" aria-hidden="true" style="width:14px;height:14px"><use href="#i-check"/></svg></button></li>
+          <li class="nr" data-unread="false"><button class="op" type="button" style="min-height:0;padding:8px 12px"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Hannah Voss picked up her bike</span><span class="t2">Front desk · yesterday</span></span></button></li>
+        </ul></div>
+        <p class="lab">The row and its 38px-wide action are the normal size's: no rule in <code>control-size.css</code> reaches the family today.</p>
+      </div>
+      <div class="touch">
+        <p class="colh">Proposed <span>· both, touch size</span></p>
+        <div class="np"><ul class="nl">
+          <li class="nr" data-unread="true"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Brake pads arrived for job #1042</span><span class="t2">Parts desk · 12 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button><button class="ac" type="button" aria-label="Dismiss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></li>
+          <li class="nr" data-unread="false"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Hannah Voss picked up her bike</span><span class="t2">Front desk · yesterday</span></span></button><button class="ac" type="button" aria-label="Mark as unread"><svg class="ic" aria-hidden="true"><use href="#i-unread"/></svg></button><button class="ac" type="button" aria-label="Dismiss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></li>
+        </ul></div>
+        <p class="lab">Each action 48px wide and as high as its row; the row at least 48px with 12px padding; glyphs 20px. The row's own text is the caller's content and keeps its size.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>"Mark as unread"</b> (<code>notificationsUnreadOne</code>, glyph slot <code>unread</code>): an envelope with a dot, in the place "Mark as read" takes on an unread row.</li>
+    <li><b>"Dismiss"</b> (<code>notificationsDismissOne</code>, glyph slot <code>dismiss</code>): an ×, after the read or unread action, on every row.</li>
+    <li><b>Look</b>: the existing action column, <code>--muted-foreground</code> (4.74 at worst against <code>--popover</code>, an existing entry), <code>--foreground</code> on <code>--accent</code> under the pointer, the inset <code>--ring</code>.</li>
+    <li><b>Touch</b>: the row at least 48px, each action 48px wide; the row's text unchanged. New targets for the control-size lists.</li>
+  </ul>
+</section>
+
+<!-- ======================= 4. RICH EDITOR ======================= -->
+<section class="sec" id="editor">
+  <header>
+    <p class="n">Stage 5 · 4 of 5 · S4</p>
+    <h2>Rich editor: placeholder and read-only <span class="prop">proposed</span></h2>
+    <p>An empty editor draws nothing today. Proposed: <code>placeholder</code>, drawn in <code>--muted-foreground</code> where the first line would be, gone with the first character. And <code>readonly</code>: the content can be selected and copied but not changed, and the toolbar is disabled as in the editor's existing locked state.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="rstk">
+        <p class="colh" style="margin:0">Today <span>· empty, and editable with content</span></p>
+        <div class="re">
+          <div class="tbr" role="group" aria-label="Formatting"><button class="tl" type="button" aria-label="Bold" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-bold"/></svg></button><button class="tl" type="button" aria-label="Italic" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-italic"/></svg></button><span class="sep" aria-hidden="true"></span><button class="tl" type="button" aria-label="Bulleted list" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button><button class="tl" type="button" aria-label="Numbered list" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-olist"/></svg></button><button class="tl" type="button" aria-label="Quote" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-quote"/></svg></button><span class="sep" aria-hidden="true"></span><button class="tl" type="button" aria-label="Link" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></div>
+          <div class="ct"><p>&nbsp;</p></div>
+        </div>
+        <div class="re">
+          <div class="tbr" role="group" aria-label="Formatting"><button class="tl" type="button" aria-label="Bold" aria-pressed="true" data-active="true"><svg class="ic" aria-hidden="true"><use href="#i-bold"/></svg></button><button class="tl" type="button" aria-label="Italic" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-italic"/></svg></button><span class="sep" aria-hidden="true"></span><button class="tl" type="button" aria-label="Bulleted list" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button><button class="tl" type="button" aria-label="Numbered list" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-olist"/></svg></button><button class="tl" type="button" aria-label="Quote" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-quote"/></svg></button><span class="sep" aria-hidden="true"></span><button class="tl" type="button" aria-label="Link" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></div>
+          <div class="ct"><p><b>Customer reports</b> a creak from the bottom bracket under load.</p><ul><li>Check the crank bolts</li><li>Replace the chain if worn past 0.5%</li></ul><p>Parts list in <a href="#editor">job #1042</a>.</p></div>
+        </div>
+      </div>
+      <div class="rstk">
+        <p class="colh" style="margin:0">Proposed <span>· empty with a placeholder (focused), and read-only with content</span></p>
+        <div class="re fw">
+          <div class="tbr" role="group" aria-label="Formatting"><button class="tl" type="button" aria-label="Bold" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-bold"/></svg></button><button class="tl" type="button" aria-label="Italic" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-italic"/></svg></button><span class="sep" aria-hidden="true"></span><button class="tl" type="button" aria-label="Bulleted list" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button><button class="tl" type="button" aria-label="Numbered list" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-olist"/></svg></button><button class="tl" type="button" aria-label="Quote" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-quote"/></svg></button><span class="sep" aria-hidden="true"></span><button class="tl" type="button" aria-label="Link" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></div>
+          <div class="ct"><p class="ph"><span class="caret" aria-hidden="true"></span>Describe what the customer reported…</p></div>
+        </div>
+        <div class="re ro">
+          <div class="tbr" role="group" aria-label="Formatting"><button class="tl" type="button" aria-label="Bold" aria-pressed="true" data-active="true" disabled><svg class="ic" aria-hidden="true"><use href="#i-bold"/></svg></button><button class="tl" type="button" aria-label="Italic" aria-pressed="false" disabled><svg class="ic" aria-hidden="true"><use href="#i-italic"/></svg></button><span class="sep" aria-hidden="true"></span><button class="tl" type="button" aria-label="Bulleted list" aria-pressed="false" disabled><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button><button class="tl" type="button" aria-label="Numbered list" aria-pressed="false" disabled><svg class="ic" aria-hidden="true"><use href="#i-olist"/></svg></button><button class="tl" type="button" aria-label="Quote" aria-pressed="false" disabled><svg class="ic" aria-hidden="true"><use href="#i-quote"/></svg></button><span class="sep" aria-hidden="true"></span><button class="tl" type="button" aria-label="Link" aria-haspopup="dialog" disabled><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></div>
+          <div class="ct" aria-readonly="true"><p><b>Customer reports</b> a creak from the bottom bracket under load.</p><ul><li>Check the crank bolts</li><li>Replace the chain if worn past 0.5%</li></ul><p>Parts list in <a href="#editor">job #1042</a>.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Placeholder</b>: the first line's text in <code>--muted-foreground</code> on the editor's <code>--background</code>, drawn by a rule from <code>data-placeholder</code> while <code>data-empty</code> is set; the caret sits before it. No new package, no new colour.</li>
+    <li><b>Read-only</b>: the box, its edge and its focus ring are unchanged; the toolbar's buttons are disabled at <code>opacity-50</code>, the pressed one keeps its <code>--muted</code> fill; the text is selectable, the link still a link. It is the locked look the editor already draws, reached by a prop.</li>
+  </ul>
+  <table class="ch">
+    <thead><tr><th>pairing</th><th>kingfisher L</th><th>kingfisher D</th><th>graphite L</th><th>graphite D</th><th>noix L</th><th>noix D</th><th>entry</th></tr></thead>
+    <tbody>
+      <tr><td>placeholder, <code>--muted-foreground</code> on <code>--background</code></td><td class="lo">4.73</td><td>7.63</td><td>5.60</td><td>7.80</td><td>5.54</td><td>8.32</td><td>existing pair; gains the editor as a site</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= 5. NOTIFICATION PANEL ======================= -->
+<section class="sec" id="panel">
+  <header>
+    <p class="n">Stage 5 · 5 of 5 · S8</p>
+    <h2>Notification panel: error, rows that open in place, a section after, a head action, a marker <span class="prop">proposed</span></h2>
+    <p>Every part is opt-in; a list that sets none of it draws today's panel. The panel is <code>PopoverPanel</code>'s at <code>w-96</code> and <code>p-0</code>. Normal size first, then the touch size.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div>
+        <p class="colh">Today <span>· as shipped</span></p>
+        <div class="np">
+          <div class="nh"><div class="fl"><button class="chp" type="button" aria-pressed="true">All</button><button class="chp" type="button" aria-pressed="false">Unread <span class="n">6</span></button></div><button class="rall" type="button">Mark all as read</button></div>
+          <ul class="nl">
+            <li class="nr" data-unread="true"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Brake pads arrived for job #1042</span><span class="t2">Parts desk · 12 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></li>
+            <li class="nr" data-unread="true"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Wheel truing on job #1046 is done</span><span class="t2">Bench 2 · 40 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></li>
+            <li class="nr" data-unread="false"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Hannah Voss picked up her bike</span><span class="t2">Front desk · yesterday</span></span></button></li>
+          </ul>
+          <p class="ft">Showing the latest 2 of 6 unread.</p>
+        </div>
+      </div>
+
+      <div>
+        <p class="colh">Error <span>· nothing loaded, "Try again" focused</span></p>
+        <div class="np">
+          <div class="nh"><div class="fl"><button class="chp" type="button" aria-pressed="true">All</button><button class="chp" type="button" aria-pressed="false">Unread</button></div><button class="rall" type="button">Mark all as read</button></div>
+          <p class="st er" role="status">Notifications could not be loaded.<button class="rty fi" type="button">Try again</button></p>
+        </div>
+        <p class="lab">The one status line, its text in <code>--destructive</code>; "Try again" follows when the caller listens for <code>retry</code>. No foot line.</p>
+      </div>
+
+      <div>
+        <p class="colh">Error <span>· over rows already given</span></p>
+        <div class="np">
+          <div class="nh"><div class="fl"><button class="chp" type="button" aria-pressed="true">All</button><button class="chp" type="button" aria-pressed="false">Unread <span class="n">6</span></button></div><button class="rall" type="button">Mark all as read</button></div>
+          <p class="st er" role="status">Notifications could not be loaded.<button class="rty" type="button">Try again</button></p>
+          <ul class="nl">
+            <li class="nr" data-unread="true"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Brake pads arrived for job #1042</span><span class="t2">Parts desk · 12 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></li>
+            <li class="nr" data-unread="false"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Hannah Voss picked up her bike</span><span class="t2">Front desk · yesterday</span></span></button></li>
+          </ul>
+        </div>
+        <p class="lab">The line stands where the status line stands today, above the list; the rows stay.</p>
+      </div>
+
+      <div>
+        <p class="colh">A summary row <span>· shut, and open with its region</span></p>
+        <div class="np">
+          <div class="nh"><div class="fl"><button class="chp" type="button" aria-pressed="true">All</button><button class="chp" type="button" aria-pressed="false">Unread <span class="n">1</span></button></div><button class="rall" type="button">Mark all as read</button></div>
+          <ul class="nl">
+            <li class="nx"><div class="nr" data-unread="true"><button class="op" type="button" aria-expanded="false"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">4 bikes are ready for pickup</span><span class="t2">Front desk · today</span></span><svg class="ic chv" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></div></li>
+            <li class="nx"><div class="nr" data-unread="false"><button class="op" type="button" aria-expanded="true"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">3 jobs are waiting for parts</span><span class="t2">Parts desk · today</span></span><svg class="ic chv" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+              <div class="rg" role="region" aria-label="3 jobs are waiting for parts"><a href="#panel">Job #1042 · Mara Linden <span>brake pads</span></a><a href="#panel">Job #1046 · Hannah Voss <span>spokes</span></a><a href="#panel">Job #1047 · Ilse Okafor <span>inner tube</span></a></div></li>
+            <li class="nr" data-unread="false"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Hannah Voss picked up her bike</span><span class="t2">Front desk · yesterday</span></span></button></li>
+          </ul>
+        </div>
+        <p class="lab">The chevron after the row's content turns when the row opens; the region under it is indented to the row's text (28px) and holds what the caller gives (here three links with a note each).</p>
+      </div>
+
+      <div>
+        <p class="colh">A section after the list <span>· <code>after</code> with <code>afterLabel</code></span></p>
+        <div class="np">
+          <div class="nh"><div class="fl"><button class="chp" type="button" aria-pressed="true">All</button><button class="chp" type="button" aria-pressed="false">Unread <span class="n">6</span></button></div><button class="rall" type="button">Mark all as read</button></div>
+          <ul class="nl">
+            <li class="nr" data-unread="true"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Brake pads arrived for job #1042</span><span class="t2">Parts desk · 12 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></li>
+            <li class="nr" data-unread="false"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Hannah Voss picked up her bike</span><span class="t2">Front desk · yesterday</span></span></button></li>
+          </ul>
+          <p class="ft">Showing the latest 1 of 6 unread.</p>
+          <section class="af"><h3>Other workshops</h3><a href="#panel">Harbour Road workshop <span class="c">4</span></a><a href="#panel">Mill Lane workshop <span class="c">1</span></a></section>
+        </div>
+        <p class="lab">Under a rule, after the foot line, in every state. The heading is the family's (<code>--muted-foreground</code>, 12px, weight 600); the two link rows and their counts are the caller's, drawn here as one would.</p>
+      </div>
+
+      <div>
+        <p class="colh">The head's own action <span>· beside "Mark all as read", and in its place</span></p>
+        <div class="np">
+          <div class="nh"><div class="fl"><button class="chp" type="button" aria-pressed="true">All</button><button class="chp" type="button" aria-pressed="false">Unread <span class="n">2</span></button></div><div class="ha"><button class="rall" type="button">Mark all as read</button><a class="rall" href="#panel">Settings</a></div></div>
+          <ul class="nl"><li class="nr" data-unread="true"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Brake pads arrived for job #1042</span><span class="t2">Parts desk · 12 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></li></ul>
+        </div>
+        <div class="np" style="margin-top:14px">
+          <div class="nh"><div class="fl"><button class="chp" type="button" aria-pressed="true">All</button><button class="chp" type="button" aria-pressed="false">Unread <span class="n">2</span></button></div><div class="ha"><a class="rall" href="#panel">Settings</a></div></div>
+          <ul class="nl"><li class="nr" data-unread="true"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Brake pads arrived for job #1042</span><span class="t2">Parts desk · 12 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></li></ul>
+        </div>
+        <p class="lab">The slot is the caller's and gets no look of its own; "Settings" is drawn as a caller might, in the mark-all button's look. The second panel sets <code>hideReadAll</code>.</p>
+      </div>
+    </div>
+
+    <p class="colh" style="margin-top:26px">The bell <span>· today with a count; proposed with the marker, and with both (normal size)</span></p>
+    <div class="bells">
+      <div class="bset"><span class="lg">on the page</span>
+        <button class="bell" type="button" aria-label="Notifications (6 unread)"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="cnt" aria-hidden="true">6</span></button>
+        <button class="bell" type="button" aria-label="Notifications, new messages from the workshop"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="mk" aria-hidden="true"></span></button>
+        <button class="bell" type="button" aria-label="Notifications (6 unread), new messages from the workshop"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="cnt" aria-hidden="true">6</span><span class="mk" aria-hidden="true"></span></button>
+        <button class="bell" type="button" aria-label="Notifications (6 unread), new messages from the workshop"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="cnt" aria-hidden="true">6</span><span class="mk tl" aria-hidden="true"></span></button>
+        <span class="lg">count · marker · both · both, the alternative corner</span>
+      </div>
+      <div class="bset oncard"><span class="lg">on a card</span>
+        <button class="bell" type="button" aria-label="Notifications (6 unread)"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="cnt" aria-hidden="true">6</span></button>
+        <button class="bell" type="button" aria-label="Notifications, new messages from the workshop"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="mk" aria-hidden="true"></span></button>
+        <button class="bell" type="button" aria-label="Notifications (6 unread), new messages from the workshop"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="cnt" aria-hidden="true">6</span><span class="mk" aria-hidden="true"></span></button>
+        <button class="bell" type="button" aria-label="Notifications (6 unread), new messages from the workshop"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="cnt" aria-hidden="true">6</span><span class="mk tl" aria-hidden="true"></span></button>
+      </div>
+    </div>
+    <p class="lab" style="max-width:96ch">The count stays where it is, over the top end corner. The marker is an 8px <code>--primary</code> dot at the diagonally opposite corner (bottom start), ringed 2px in the colour of the ground it sits on, so it stays apart from the bell's stroke. The fourth bell draws the alternative reading of "opposite": the other top corner.</p>
+
+    <p class="colh" style="margin-top:26px">Touch size <span>· proposed</span></p>
+    <div class="cols touch">
+      <div>
+        <div class="np">
+          <div class="nh"><div class="fl"><button class="chp" type="button" aria-pressed="true">All</button><button class="chp" type="button" aria-pressed="false">Unread <span class="n">6</span></button></div><div class="ha"><button class="rall" type="button">Mark all as read</button><a class="rall" href="#panel">Settings</a></div></div>
+          <p class="st er" role="status">Notifications could not be loaded.<button class="rty" type="button">Try again</button></p>
+          <ul class="nl">
+            <li class="nr" data-unread="true"><button class="op" type="button"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">Brake pads arrived for job #1042</span><span class="t2">Parts desk · 12 min ago</span></span></button><button class="ac" type="button" aria-label="Mark as read"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button></li>
+          </ul>
+        </div>
+        <p class="lab">The chips, "Mark all as read", the head's action and "Try again" at least 48px high with 18px type; the head wraps when they do not fit on one line.</p>
+      </div>
+      <div>
+        <div class="np">
+          <div class="nh"><div class="fl"><button class="chp" type="button" aria-pressed="true">All</button><button class="chp" type="button" aria-pressed="false">Unread <span class="n">1</span></button></div><div class="ha"><a class="rall" href="#panel">Settings</a></div></div>
+          <ul class="nl">
+            <li class="nx"><div class="nr" data-unread="false"><button class="op" type="button" aria-expanded="true"><span class="dt" aria-hidden="true"></span><span class="bd"><span class="t1">3 jobs are waiting for parts</span><span class="t2">Parts desk · today</span></span><svg class="ic chv" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+              <div class="rg" role="region" aria-label="3 jobs are waiting for parts"><a href="#panel">Job #1042 · Mara Linden <span>brake pads</span></a><a href="#panel">Job #1046 · Hannah Voss <span>spokes</span></a><a href="#panel">Job #1047 · Ilse Okafor <span>inner tube</span></a></div></li>
+          </ul>
+          <section class="af"><h3>Other workshops</h3><a href="#panel">Harbour Road workshop <span class="c">4</span></a><a href="#panel">Mill Lane workshop <span class="c">1</span></a></section>
+        </div>
+        <p class="lab">The summary row at least 48px, its chevron 20px; the region's links and the after-section's link rows drawn at 48px as a caller would; the heading 15px.</p>
+      </div>
+      <div>
+        <div class="bset"><span class="lg">48 × 48</span>
+          <button class="bell" type="button" aria-label="Notifications (6 unread)"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="cnt" aria-hidden="true">6</span></button>
+          <button class="bell" type="button" aria-label="Notifications, new messages from the workshop"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="mk" aria-hidden="true"></span></button>
+          <button class="bell" type="button" aria-label="Notifications (6 unread), new messages from the workshop"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="cnt" aria-hidden="true">6</span><span class="mk" aria-hidden="true"></span></button>
+        </div>
+        <p class="lab">The bell 48 × 48 with a 24px glyph; the count and the marker keep their size and move with the corners.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">What it proposes</h3>
+  <ul class="kb">
+    <li><b>Error</b>: the status line reads "Notifications could not be loaded." in <code>--destructive</code> on the panel, followed by a "Try again" text button in <code>--primary</code> (weight 600, underlined under the pointer, the panel's inset ring). Rows already given stay; the foot line is not drawn.</li>
+    <li><b>A row that opens in place</b>: a chevron after the row's content, turned while open; the region under the row indented to its text, holding the caller's content. The row's read action stays where it is.</li>
+    <li><b>A section after the list</b>: under a rule, after the foot line; with <code>afterLabel</code> a heading in <code>--muted-foreground</code>, 12px, weight 600.</li>
+    <li><b>The head's own action</b>: after "Mark all as read", or in its place with <code>hideReadAll</code>. No look of its own.</li>
+    <li><b>The marker</b>: an 8px <code>--primary</code> dot with a 2px ring of the ground's colour, at the corner opposite the count; its text joins the bell's name after the count's part.</li>
+  </ul>
+  <table class="ch">
+    <thead><tr><th>pairing</th><th>kingfisher L</th><th>kingfisher D</th><th>graphite L</th><th>graphite D</th><th>noix L</th><th>noix D</th><th>entry</th></tr></thead>
+    <tbody>
+      <tr><td>marker, <code>--primary</code> against the page (<code>--background</code>)</td><td>9.34</td><td>13.38</td><td>9.65</td><td>7.00</td><td class="lo">5.79</td><td>8.21</td><td>existing indicator</td></tr>
+      <tr><td>marker, <code>--primary</code> against a card (<code>--card</code>)</td><td>9.34</td><td>12.11</td><td>9.65</td><td>6.46</td><td class="lo">5.79</td><td>7.51</td><td>existing indicator</td></tr>
+      <tr><td>error line, <code>--destructive</code> on <code>--popover</code></td><td class="lo">4.90</td><td>6.24</td><td>6.57</td><td>5.83</td><td>5.69</td><td>6.86</td><td>existing pair; gains the list as a site</td></tr>
+      <tr><td>"Try again", <code>--primary</code> on <code>--popover</code></td><td>9.34</td><td>12.12</td><td>9.65</td><td>6.46</td><td class="lo">5.79</td><td>7.51</td><td>existing pair; gains the list as a site</td></tr>
+      <tr><td>after-section heading, <code>--muted-foreground</code> on <code>--popover</code></td><td class="lo">4.73</td><td>6.91</td><td>5.60</td><td>7.20</td><td>5.54</td><td>7.61</td><td>existing pair</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">On any ground other than the page or a card, the marker is the caller's to measure (recorded in <code>docs/residuals.md</code> when built).</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 5 · for the owner</p>
+    <h2>Decisions and what the page does not settle</h2>
+  </header>
+  <ol class="dec">
+    <li><b>Button: proposal A or proposal B.</b> A fades the element and returns it to full strength while the focus ring shows; B never fades the element, and halves its fill, edge, ink and glyph instead, so it stays faded under focus with a whole ring.</li>
+    <li><b>Approve the warning and the neutral toast</b> as drawn, and the neutral kind's glyph (a placeholder).</li>
+    <li><b>Approve the row's two new actions</b> and their glyphs, and the touch size that leaves the row's own text at its size.</li>
+    <li><b>Approve the rich editor's placeholder and read-only look.</b> Read-only draws the existing locked look.</li>
+    <li><b>Approve the panel's additions</b>: the error line where the status line stands (also over rows), the summary row's chevron and its 28px indent, the section's heading, the head's action after mark-all, and the marker's corner, diagonally opposite the count or (the alternative) the other top corner.</li>
+  </ol>
+  <p class="ns"><b>Two contract entries are added</b> if the toast is approved: <code>--warning</code> against <code>--popover</code> (5.02 at worst) and against <code>--muted</code> (4.60 at worst), both indicators enforced at 3:1. Every other pairing on this page is an existing entry. The figures were computed with <code>contrast.ts</code>; this page was not measured in a browser.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  // The live parts: a summary row opens and shuts.
+  document.addEventListener('click',function(e){
+    var op=e.target.closest('.nr .op[aria-expanded]');
+    if(op){
+      var open=op.getAttribute('aria-expanded')!=='true';
+      op.setAttribute('aria-expanded',String(open));
+      var rg=op.closest('.nx').querySelector('.rg');
+      if(rg)rg.hidden=!open;
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
