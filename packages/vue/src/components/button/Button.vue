@@ -3,7 +3,20 @@ import type { PrimitiveProps } from 'reka-ui';
 import type { Component, FunctionalComponent, HTMLAttributes, SetupContext, VNode } from 'vue';
 import type { ButtonVariants } from '.';
 import { Primitive } from 'reka-ui';
-import { computed, Fragment, h, mergeProps, Text, useAttrs, useId } from 'vue';
+import {
+    computed,
+    Fragment,
+    getCurrentInstance,
+    h,
+    mergeProps,
+    onBeforeUnmount,
+    onMounted,
+    onUpdated,
+    ref,
+    Text,
+    useAttrs,
+    useId,
+} from 'vue';
 import { cn } from '../../lib/cn';
 import Spinner from '../spinner/Spinner.vue';
 import { Tooltip } from '../tooltip';
@@ -63,17 +76,23 @@ import {
  * refuses what `loading` refuses, with the same capture-phase guard, so no consumer listener for a
  * click, a middle click, Enter, Space, ArrowDown, ArrowUp or the pointer going down runs, a form is
  * not submitted, a link is not followed and a menu or popover trigger opens nothing. The reason is
- * a visually hidden element after the button (`data-slot="button-reason"`), whose id follows the
- * consumer's own in `aria-describedby`; it is shown in a tooltip on hover and on keyboard focus,
- * as a description and never the name, so with `tooltip` beside it the `aria-label` stays on the
- * button and the tooltip shows the reason. The open tooltip is not added to the description, so
- * the reason is read once. The fade is the approved page's proposal B and is keyed on the reason,
- * never on `aria-disabled` (which `loading` also writes): the element is not given `opacity-50`;
- * each variant's fill, edge and ink are drawn at half strength, a glyph drawn in the ink with them,
- * so the focus ring the button draws stays whole; `cursor: not-allowed`, no hover fill and no press
+ * a hidden element inside the button, after its content (`hidden`, `data-slot="button-reason"`),
+ * so it is no part of the name, and its id follows the consumer's own in `aria-describedby`; it is
+ * shown in a tooltip on hover and on keyboard focus, as a description and never the name, so with
+ * `tooltip` beside it the `aria-label` stays on the button and the tooltip shows the reason. The
+ * open tooltip is not added to the description, so the reason is read once. The tooltip does not
+ * wrap the button: it is anchored to it from inside, so a reason that arrives, changes or leaves
+ * leaves the button and its content mounted and the focus where it was, as a flip of `loading`
+ * does. The reason's id is taken only while a reason is there, so the button reaches its
+ * description a render after the reason arrives, and without one no id is taken. With `asChild`
+ * the content is the caller's and nothing is put inside it: the reason is then an element after
+ * the child, the child is the tooltip's trigger, and a reason that arrives or leaves mounts the
+ * child again. The fade is the approved page's proposal B and is keyed on the reason, never on
+ * `aria-disabled` (which `loading` also writes): the element is not given `opacity-50`; each
+ * variant's fill, edge and ink are drawn at half strength, a glyph drawn in the ink with them, so
+ * the focus ring the button draws stays whole; `cursor: not-allowed`, no hover fill and no press
  * movement. A reason beside `loading` wins: the button is faded and not busy. An empty or blank
- * string is no reason, and without one the button is exactly what it was. With a reason the
- * component draws two elements, the button and the reason after it.
+ * string is no reason, and without one the button is exactly what it was.
  *
  * **Type.** A native `<button>` the family draws carries `type="button"` unless the consumer
  * gives a `type` of its own, so a button inside a `<form>` no longer submits it by default: a
@@ -174,10 +193,15 @@ function wrapText(nodes: VNode[] | undefined): VNode[] {
 // The content, with the spinner before it while busy. Both are keyed, so a flip of `loading`
 // adds or removes the spinner and leaves the slot content mounted, and a button that is not busy
 // draws nothing more than its slot. A busy square also wraps a bare text of its slot.
-const Content: FunctionalComponent<{ busy: boolean; square: boolean; spinnerClass: string }> = (
-    own,
-    { slots },
-) => [
+// With a reason, the reason's parts follow the content, keyed as well, so a reason that arrives or
+// leaves leaves the slot content mounted too.
+const Content: FunctionalComponent<{
+    busy: boolean;
+    square: boolean;
+    spinnerClass: string;
+    reasoned: boolean;
+    tip: boolean;
+}> = (own, { slots }) => [
     ...(own.busy
         ? [h(Spinner, { key: 'spinner', 'data-icon': 'inline-start', class: own.spinnerClass })]
         : []),
@@ -186,16 +210,26 @@ const Content: FunctionalComponent<{ busy: boolean; square: boolean; spinnerClas
         { key: 'content' },
         own.busy && own.square ? wrapText(slots.default?.()) : slots.default?.(),
     ),
+    ...(own.reasoned ? [h(ReasonParts, { key: 'reason', tip: own.tip })] : []),
 ];
-Content.props = ['busy', 'square', 'spinnerClass'];
+Content.props = ['busy', 'square', 'spinnerClass', 'reasoned', 'tip'];
 
-/** The name the tooltip shows: the button's own `aria-label`, when it asks for one and has one. */
-function tipName(): string | null {
+/** The button's own `aria-label`, when it asks for a tooltip and has a name to show in one. */
+function tipLabel(): string | null {
     const name = attrs['aria-label'];
-    return reason.value === null && props.tooltip && typeof name === 'string' && name.trim() !== ''
-        ? name
-        : null;
+    return props.tooltip && typeof name === 'string' && name.trim() !== '' ? name : null;
 }
+
+/** The name the tooltip shows, when it names the button: never beside a reason. */
+function tipName(): string | null {
+    return reason.value === null ? tipLabel() : null;
+}
+
+/**
+ * The id of the reason's hidden element, taken by that element's own component while a reason is
+ * there, so a button without one takes no id and every other id on the page stays what it was.
+ */
+const reasonId = ref<string | null>(null);
 
 /**
  * The drawn element, with its own attributes in the order the template wrote them, the consumer's
@@ -206,7 +240,8 @@ const Drawn: FunctionalComponent<{ reasonId?: string }> = (own, { attrs: wiring,
     const consumer: Record<string, unknown> = { ...attrs };
     if (tipName() !== null) delete consumer['aria-label'];
     // A reason wins over a native `disabled`, which would take the button out of the tab order.
-    if (own.reasonId) delete consumer.disabled;
+    if (reason.value !== null) delete consumer.disabled;
+    const describedBy = own.reasonId ?? reasonId.value;
     // The tooltip's trigger writes a `type` of `undefined` on a child it does not draw; a name it
     // gives no value takes nothing away from the button.
     const given = Object.fromEntries(Object.entries(wiring).filter(([, v]) => v !== undefined));
@@ -236,10 +271,12 @@ const Drawn: FunctionalComponent<{ reasonId?: string }> = (own, { attrs: wiring,
             given,
             // Last, so the description is the consumer's ids and the reason's, and the open
             // tooltip, which the wiring would add, is not: the reason is read once.
-            own.reasonId
+            reason.value !== null
                 ? {
                       'data-disabled-reason': '',
-                      'aria-describedby': joinIds(attrs['aria-describedby'], own.reasonId),
+                      ...(describedBy
+                          ? { 'aria-describedby': joinIds(attrs['aria-describedby'], describedBy) }
+                          : {}),
                   }
                 : {},
         ),
@@ -252,6 +289,9 @@ const Drawn: FunctionalComponent<{ reasonId?: string }> = (own, { attrs: wiring,
                           busy: busy.value,
                           square: isBusySquare(props.size),
                           spinnerClass: busySpinnerClass(props.size),
+                          reasoned: reason.value !== null,
+                          // Under the `tooltip` wrapper, that tooltip shows the reason instead.
+                          tip: tipLabel() === null,
                       },
                       () => slots.default?.(),
                   ),
@@ -261,9 +301,82 @@ Drawn.inheritAttrs = false;
 Drawn.props = ['reasonId'];
 
 /**
- * The button with a reason: the button as a tooltip's trigger, the reason as the tooltip's text,
- * and the reason's own hidden element after it. A component of its own, so that the id it takes is
- * taken only by a button that has a reason, and every other id on the page stays what it was.
+ * The tooltip's trigger for a reason drawn inside the button: it draws nothing of its own and hands
+ * the engine the button it sits in, the element its own comment node is a child of, so the
+ * tooltip opens and is placed against the button without wrapping it. A wrapper would make a
+ * reason that arrives or leaves mount the button again, and the focus on it would be lost. The
+ * engine's listeners, which reach it as attributes, are bound on the button.
+ */
+const ReasonAnchor: Component = {
+    inheritAttrs: false,
+    setup(_own: unknown, { attrs: given, expose }: SetupContext) {
+        const self = getCurrentInstance();
+        const host = (): HTMLElement | null =>
+            (self?.vnode.el as Node | null | undefined)?.parentElement ?? null;
+        // The engine and the shell read the trigger's element from `$el`.
+        expose({
+            get $el() {
+                return host();
+            },
+        });
+        let bound: [HTMLElement, string, EventListener][] = [];
+        function unbind(): void {
+            for (const [el, type, fn] of bound) el.removeEventListener(type, fn);
+            bound = [];
+        }
+        function bind(): void {
+            unbind();
+            const el = host();
+            if (!el) return;
+            for (const [key, value] of Object.entries(given)) {
+                if (!/^on[A-Z]/.test(key)) continue;
+                const type = key.slice(2).toLowerCase();
+                for (const fn of [value].flat()) {
+                    if (typeof fn !== 'function') continue;
+                    el.addEventListener(type, fn as EventListener);
+                    bound.push([el, type, fn as EventListener]);
+                }
+            }
+        }
+        onMounted(bind);
+        onUpdated(bind);
+        onBeforeUnmount(unbind);
+        return () => null;
+    },
+};
+
+/**
+ * A reason's parts inside the button: its hidden element, which the button's `aria-describedby`
+ * names (`hidden`, so it is no part of the button's name), and the tooltip that shows it on hover
+ * and on keyboard focus, unless the `tooltip` wrapper shows it. The id is taken here, so only a
+ * button with a reason takes one.
+ */
+const ReasonParts: Component = {
+    props: ['tip'],
+    setup(own: Record<string, unknown>) {
+        const id = useId();
+        reasonId.value = id;
+        onBeforeUnmount(() => {
+            if (reasonId.value === id) reasonId.value = null;
+        });
+        return () => [
+            ...(own.tip
+                ? [
+                      h(Tooltip, null, {
+                          trigger: () => h(ReasonAnchor),
+                          content: () => reason.value,
+                      }),
+                  ]
+                : []),
+            h('span', { id, hidden: true, 'data-slot': 'button-reason' }, reason.value ?? ''),
+        ];
+    },
+};
+
+/**
+ * The button drawn with `asChild` and a reason, whose content is the caller's, so nothing can be
+ * put inside it: the button as a tooltip's trigger, the reason as the tooltip's text, and the
+ * reason's own hidden element after it. A reason that arrives or leaves mounts the child again.
  */
 const Reasoned: Component = {
     inheritAttrs: false,
@@ -281,12 +394,12 @@ const Reasoned: Component = {
 </script>
 
 <template>
-    <Reasoned v-if="reason !== null"><slot /></Reasoned>
-    <Tooltip v-else-if="tipName() !== null" as="label">
+    <Reasoned v-if="reason !== null && props.asChild"><slot /></Reasoned>
+    <Tooltip v-else-if="tipLabel() !== null" :as="reason === null ? 'label' : 'description'">
         <template #trigger>
             <Drawn><slot /></Drawn>
         </template>
-        <template #content>{{ tipName() }}</template>
+        <template #content>{{ reason ?? tipLabel() }}</template>
     </Tooltip>
     <Drawn v-else><slot /></Drawn>
 </template>

@@ -1,4 +1,10 @@
-import { useId, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import {
+    useId,
+    useLayoutEffect,
+    useState,
+    type ComponentPropsWithRef,
+    type ReactNode,
+} from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
@@ -133,7 +139,9 @@ export function SplitButton({
     const hasItems = items.length > 0;
     /** The reason both parts are disabled, or `null`; it wins over `disabled` and `loading`. */
     const reason = reasonOf(disabledReason);
-    const reasonId = useId();
+    // The id of the arrow's reason element, which that element's own component takes while a reason
+    // is there, so a split button without one takes no id and every other id stays what it was.
+    const [reasonId, setReasonId] = useState<string | null>(null);
 
     // The menu engine does not close a panel that is already open when its trigger is disabled,
     // so the family holds the open state and shuts the menu when `disabled` turns on.
@@ -173,7 +181,7 @@ export function SplitButton({
                             aria-label={menuLabel ?? labels.moreActions}
                             aria-disabled={loading || reason !== null ? true : undefined}
                             data-disabled-reason={reason !== null ? '' : undefined}
-                            aria-describedby={reason !== null ? reasonId : undefined}
+                            aria-describedby={reason !== null ? (reasonId ?? undefined) : undefined}
                             className={cn(
                                 buttonVariants(),
                                 'border-l-primary-foreground/35 relative rounded-l-none bg-clip-border px-2 focus-visible:z-10',
@@ -201,11 +209,21 @@ export function SplitButton({
                     </MenuContent>
                 </MenuRoot>
             )}
-            {hasItems && reason !== null && (
-                <span id={reasonId} className="sr-only" data-slot="split-button-reason">
-                    {reason}
-                </span>
-            )}
+            {hasItems && reason !== null && <ReasonNote reason={reason} onId={setReasonId} />}
         </div>
+    );
+}
+
+/** The arrow's reason: a visually hidden element after the group, which the arrow names. */
+function ReasonNote({ reason, onId }: { reason: string; onId: (id: string | null) => void }) {
+    const id = useId();
+    useLayoutEffect(() => {
+        onId(id);
+        return () => onId(null);
+    }, [id, onId]);
+    return (
+        <span id={id} className="sr-only" data-slot="split-button-reason">
+            {reason}
+        </span>
     );
 }

@@ -5491,7 +5491,9 @@ browser.
 
 **Shipped: the button disabled with a reason (S2)**, in both packages, as proposal B: the element
 never takes `opacity-50`, so its focus ring (the recipe's, untouched) stays whole under focus, and
-the tooltip is the existing `Tooltip` showing the reason. The half is spelled differently from the
+the tooltip is the existing `Tooltip` showing the reason, anchored to the button from a hidden
+element inside it rather than wrapped around it, so the button stays mounted when a reason arrives.
+The half is spelled differently from the
 page, and draws the same colours. The page puts the fill and the edge on a `::before` layer at 50%
 opacity and the label in a `span` at 50%; the button cannot count on its label being an element (a
 bare text is the usual child), so each variant's own utilities are restated at half strength

@@ -1686,7 +1686,9 @@ fades the button whole; it is left for the owner (`docs/residuals.md`).
 `Button` with `disabledReason` (which wins over `disabled` and over `loading` beside it) is the same
 rule on every variant. It is `aria-disabled` and `data-disabled-reason`, stays a tab stop, refuses
 its presses with the guard `loading` uses (`button/busy.ts`), and is described by the reason,
-which a tooltip shows on hover and on keyboard focus. Its half is put on each variant's fill, edge
+which a tooltip shows on hover and on keyboard focus. The reason's hidden element sits inside the
+button and the tooltip is anchored to it rather than wrapped around it, so a reason that arrives
+or leaves (the usual case: after a submit) leaves the button mounted and focused. Its half is put on each variant's fill, edge
 and ink (`reasonButtonClass`, `cursor-not-allowed`, no hover fill), never on the element as
 `opacity-50`, so a focused button stays faded and its ring stays whole (the approved page's
 proposal B, `docs/design/README.md`, Stage 5). The fade is keyed on the reason, never on

@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cn } from '../../lib/cn';
 import { installDomShims } from '../../test/dom';
@@ -1081,6 +1082,16 @@ describe('Button: disabled with a reason', () => {
         const brand = classesOf('brand');
         expect(brand).toContain('shadow-none');
         expect(brand).toContain('hover:shadow-none');
+        const secondary = classesOf('secondary');
+        expect(secondary).not.toContain('hover:bg-secondary/80');
+        expect(secondary).toContain('hover:bg-secondary/50');
+        const ghost = classesOf('ghost');
+        expect(ghost).not.toContain('hover:bg-muted');
+        expect(ghost).not.toContain('dark:hover:bg-muted/50');
+        expect(ghost).toContain('hover:bg-transparent');
+        const fallback = classesOf('default');
+        expect(fallback).not.toContain('[a]:hover:bg-primary/80');
+        expect(fallback).toContain('[a]:hover:bg-primary/50');
     });
 
     // Fails if: a press or a key that starts one reaches the consumer.
@@ -1141,11 +1152,14 @@ describe('Button: disabled with a reason', () => {
         expect(ids).toHaveLength(2);
         const note = document.getElementById(ids[1]!)!;
         expect(note.textContent).toBe(REASON);
-        expect(note.classList.contains('sr-only')).toBe(true);
+        expect(note.hidden).toBe(true);
         expect(note.getAttribute('data-slot')).toBe('button-reason');
-        expect(el.nextElementSibling).toBe(note);
+        // The reason's element is inside the button, hidden, so it is no part of the name.
+        expect(note.parentElement).toBe(el);
         expect(el.hasAttribute('aria-labelledby')).toBe(false);
-        expect(el.textContent).toBe('Delete job');
+        const shown = el.cloneNode(true) as HTMLElement;
+        shown.querySelectorAll('[hidden]').forEach((node) => node.remove());
+        expect(shown.textContent).toBe('Delete job');
         act(() => el.focus());
         await settle();
         expect(document.querySelector('[data-slot="tooltip"]')?.textContent).toContain(REASON);
@@ -1227,5 +1241,67 @@ describe('Button: disabled with a reason', () => {
         fireEvent.keyDown(el, { key: 'ArrowDown' });
         await settle();
         expect(document.querySelector('[role="menu"]')).toBeNull();
+    });
+
+    // Fails if: a reason arriving, changing or leaving mounts the button or its children again.
+    it('keeps the button and its children mounted while a reason arrives, changes and leaves', async () => {
+        function Counter() {
+            const [count, setCount] = useState(0);
+            return (
+                <span data-testid="count" onClick={() => setCount((n) => n + 1)}>
+                    {count}
+                </span>
+            );
+        }
+        const at = (disabledReason?: string) => (
+            <Button disabledReason={disabledReason} data-testid="act">
+                <Counter />
+            </Button>
+        );
+        const { rerender } = render(at());
+        const el = drawn();
+        const count = () => document.querySelector<HTMLElement>('[data-testid="count"]')!;
+        const child = count();
+        fireEvent.click(child);
+        fireEvent.click(child);
+        expect(child.textContent).toBe('2');
+        act(() => el.focus());
+        for (const next of [REASON, 'The bench is booked.', undefined]) {
+            rerender(at(next));
+            await settle();
+            expect(drawn(), String(next)).toBe(el);
+            expect(document.activeElement, String(next)).toBe(el);
+            expect(count(), String(next)).toBe(child);
+            expect(child.textContent).toBe('2');
+            expect(el.hasAttribute('data-disabled-reason')).toBe(next !== undefined);
+        }
+        expect(el.hasAttribute('aria-describedby')).toBe(false);
+        expect(el.querySelector('[data-slot="button-reason"]')).toBeNull();
+    });
+
+    // Fails if: the reason's description is not updated when the reason changes.
+    it('describes the button by the new reason when it changes', async () => {
+        const { rerender } = render(<Button disabledReason={REASON}>Delete job</Button>);
+        rerender(<Button disabledReason="The bench is booked.">Delete job</Button>);
+        await settle();
+        const ids = drawn().getAttribute('aria-describedby')!.split(' ');
+        expect(ids).toHaveLength(1);
+        expect(document.getElementById(ids[0]!)?.textContent).toBe('The bench is booked.');
+    });
+
+    // Fails if: under `tooltip`, a reason arriving or leaving mounts the button again.
+    it('keeps a button with `tooltip` mounted while a reason arrives and leaves', async () => {
+        const at = (disabledReason?: string) => (
+            <Button tooltip size="icon" aria-label="Delete job" disabledReason={disabledReason} />
+        );
+        const { rerender } = render(at());
+        const el = drawn();
+        act(() => el.focus());
+        for (const next of [REASON, undefined]) {
+            rerender(at(next));
+            await settle();
+            expect(drawn()).toBe(el);
+            expect(document.activeElement).toBe(el);
+        }
     });
 });

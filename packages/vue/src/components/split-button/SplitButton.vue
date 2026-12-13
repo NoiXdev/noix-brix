@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue';
+import type { Component } from 'vue';
+import { computed, h, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -118,7 +119,28 @@ const labels = useUiLabels();
 
 /** The reason both parts are disabled, or `null`; it wins over `disabled` and `loading`. */
 const reason = computed(() => reasonOf(props.disabledReason));
-const reasonId = useId();
+/**
+ * The id of the arrow's reason element, taken by that element's own component while a reason is
+ * there, so a split button without one takes no id and every other id on the page stays what it was.
+ */
+const reasonId = ref<string | null>(null);
+
+/** The arrow's reason: a visually hidden element after the group, which the arrow names. */
+const ReasonNote: Component = {
+    setup() {
+        const id = useId();
+        reasonId.value = id;
+        onBeforeUnmount(() => {
+            if (reasonId.value === id) reasonId.value = null;
+        });
+        return () =>
+            h(
+                'span',
+                { id, class: 'sr-only', 'data-slot': 'split-button-reason' },
+                reason.value ?? '',
+            );
+    },
+};
 
 // The menu engine does not close a panel that is already open when its trigger is disabled, so
 // the family holds the open state and shuts the menu when `disabled` turns on.
@@ -168,7 +190,7 @@ function setMenuOpen(open: boolean): void {
                     :aria-label="props.menuLabel ?? labels.moreActions"
                     :aria-disabled="props.loading || reason !== null ? 'true' : undefined"
                     :data-disabled-reason="reason !== null ? '' : undefined"
-                    :aria-describedby="reason !== null ? reasonId : undefined"
+                    :aria-describedby="reason !== null ? (reasonId ?? undefined) : undefined"
                     :class="
                         cn(
                             'border-l-primary-foreground/35 relative rounded-l-none bg-clip-border px-2 focus-visible:z-10',
@@ -195,12 +217,6 @@ function setMenuOpen(open: boolean): void {
                 </MenuItem>
             </MenuContent>
         </MenuRoot>
-        <span
-            v-if="props.items.length > 0 && reason !== null"
-            :id="reasonId"
-            class="sr-only"
-            data-slot="split-button-reason"
-            >{{ reason }}</span
-        >
+        <ReasonNote v-if="props.items.length > 0 && reason !== null" />
     </div>
 </template>

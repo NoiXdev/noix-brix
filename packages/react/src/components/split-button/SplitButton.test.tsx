@@ -720,4 +720,30 @@ describe('SplitButton: disabled with a reason', () => {
         await settle();
         expect(item('show')).toBeNull();
     });
+
+    // Fails if: a reason arriving or leaving mounts either part again.
+    it('keeps both parts mounted and focused while a reason arrives and leaves', async () => {
+        const { rerender } = await mountButton();
+        const at = (disabledReason?: string) => (
+            <SplitButton
+                primary={primary}
+                items={items}
+                testid="save"
+                onSelect={() => {}}
+                disabledReason={disabledReason}
+            />
+        );
+        const mainPart = main()!;
+        const arrowPart = arrow()!;
+        for (const part of [mainPart, arrowPart]) {
+            act(() => part.focus());
+            for (const next of [REASON, undefined]) {
+                rerender(at(next));
+                await settle();
+                expect(main()).toBe(mainPart);
+                expect(arrow()).toBe(arrowPart);
+                expect(document.activeElement).toBe(part);
+            }
+        }
+    });
 });

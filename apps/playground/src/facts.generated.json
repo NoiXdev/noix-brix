@@ -94,7 +94,7 @@
     "deps": ["class-variance-authority", "reka-ui"],
     "files": 4,
     "fixed": 0,
-    "lines": 1774,
+    "lines": 1977,
     "roles": 59,
     "source": "brix",
     "tests": 1
@@ -931,7 +931,7 @@
     "deps": [],
     "files": 4,
     "fixed": 0,
-    "lines": 760,
+    "lines": 795,
     "roles": 0,
     "source": "brix",
     "tests": 1

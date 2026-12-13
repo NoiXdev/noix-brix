@@ -495,8 +495,9 @@ describe('SplitButton: disabled with a reason', () => {
     });
 
     // Fails if: either part is natively disabled, unfaded, faded whole or not described.
-    it('disables both parts with the reason, focusable and described by it', () => {
+    it('disables both parts with the reason, focusable and described by it', async () => {
         const wrapper = mountButton({ disabledReason: REASON, disabled: true });
+        await flushPromises();
         for (const part of [
             wrapper.get<HTMLButtonElement>('[data-testid="save"]'),
             arrowOf(wrapper),
@@ -541,5 +542,23 @@ describe('SplitButton: disabled with a reason', () => {
         await wrapper.setProps({ disabledReason: REASON });
         await afterFocusReturn();
         expect(menuItem('show')).toBeNull();
+    });
+
+    // Fails if: a reason arriving or leaving mounts either part again.
+    it('keeps both parts mounted and focused while a reason arrives and leaves', async () => {
+        const wrapper = mountButton();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        const mainPart = wrapper.get('[data-testid="save"]').element as HTMLElement;
+        const arrow = arrowOf(wrapper).element;
+        for (const part of [mainPart, arrow]) {
+            part.focus();
+            for (const next of [REASON, undefined]) {
+                await wrapper.setProps({ disabledReason: next });
+                await new Promise((resolve) => setTimeout(resolve, 10));
+                expect(wrapper.get('[data-testid="save"]').element).toBe(mainPart);
+                expect(arrowOf(wrapper).element).toBe(arrow);
+                expect(document.activeElement).toBe(part);
+            }
+        }
     });
 });

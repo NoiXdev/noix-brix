@@ -5541,12 +5541,19 @@ the suites in jsdom only. **Nothing of it was seen in a browser**: not the halve
 ink of the seven variants (the brand gradient's mixed stops least of all), not the whole ring on a
 faded button under keyboard focus, not the tooltip opening on hover and on keyboard focus, in no
 theme and no mode. That the reason is read once, as a description, after the consumer's own ids, is
-read from the attributes, not heard: there is no screen reader here. In React the library adds the
-open tooltip to `aria-describedby` and the button puts the description back after each commit of
-its own (it holds the tooltip's open state for that), so a commit of the tooltip alone could leave
-the tooltip's id there until the next one; none was seen in the suite. A glyph a caller inks with a
-colour class of its own is not halved. **Repair:** a reason on the playground's button page, then
-a walk in the three themes and both modes, by keyboard and by pointer.
+read from the attributes, not heard: there is no screen reader here. The reason's element is
+`hidden` inside the button, so it is no part of the name; that a screen reader reads a description
+from a hidden element is the specification's rule and was not heard either. The tooltip is anchored
+to the button from inside it, not wrapped around it, so the button stays mounted and focused when a
+reason arrives or leaves (fix round 1): in Vue a renderless trigger hands the engine the element it
+sits in and binds the engine's listeners there, and in React a renderless trigger does the same with
+the library's handlers, called with native events. Both lean on what the engines do with a trigger
+today (reka's `TooltipTrigger` reads `$el`, Radix's composes a ref and six handlers); an engine that
+reads more of its trigger would need this looked at again. Where the tooltip sits against the
+button was not seen. With `asChild` the reason still wraps the child and a reason that arrives or
+leaves mounts it again: its content is the caller's, so nothing can be put inside it.
+A glyph a caller inks with a colour class of its own is not halved. **Repair:** a reason on the
+playground's button page, then a walk in the three themes and both modes, by keyboard and by pointer.
 
 The split button with a reason (`split-button/SplitButton.vue`, `split-button/SplitButton.tsx`)
 gives the arrow no tooltip of its own: it is the menu engine's trigger, a tooltip around it would be

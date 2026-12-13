@@ -1,8 +1,11 @@
 import {
+    useEffect,
     useId,
+    useImperativeHandle,
     useLayoutEffect,
     useRef,
     useState,
+    type RefObject,
     type ComponentPropsWithRef,
     type ElementType,
     type KeyboardEvent,
@@ -128,20 +131,26 @@ export type ButtonProps<T extends ElementType = 'button'> = ButtonOwnProps & {
  * **Disabled with a reason.** `disabledReason` disables the button and says why, and a reason
  * that is not empty wins over a native `disabled` beside it, which is then not written. The button
  * is `aria-disabled="true"` and `data-disabled-reason`, stays focusable and in the tab order, and
- * refuses what `loading` refuses, with the same capture-phase handlers, so no consumer handler for
- * a click, a middle click, Enter, Space, ArrowDown, ArrowUp or the pointer going down runs, a form
- * is not submitted, a link is not followed and a menu or popover trigger opens nothing. The reason
- * is a visually hidden element after the button (`data-slot="button-reason"`), whose id follows
- * the consumer's own in `aria-describedby`; it is shown in a tooltip on hover and on keyboard
- * focus, as a description and never the name, so with `tooltip` beside it the `aria-label` stays
- * on the button and the tooltip shows the reason. The open tooltip is not added to the
- * description, so the reason is read once. The fade is the approved page's proposal B and is
- * keyed on the reason, never on `aria-disabled` (which `loading` also writes): the element is not
- * given `opacity-50`; each variant's fill, edge and ink are drawn at half strength, a glyph drawn
- * in the ink with them, so the focus ring the button draws stays whole; `cursor: not-allowed`, no
- * hover fill and no press movement. A reason beside `loading` wins: the button is faded and not
- * busy. An empty or blank string is no reason, and without one the button is exactly what it
- * was. With a reason the component draws two elements, the button and the reason after it.
+ * refuses what `loading` refuses, with the same capture-phase handlers, so no consumer handler for a
+ * click, a middle click, Enter, Space, ArrowDown, ArrowUp or the pointer going down runs, a form is
+ * not submitted, a link is not followed and a menu or popover trigger opens nothing. The reason is
+ * a hidden element inside the button, after its content (`hidden`, `data-slot="button-reason"`),
+ * so it is no part of the name, and its id follows the consumer's own in `aria-describedby`; it is
+ * shown in a tooltip on hover and on keyboard focus, as a description and never the name, so with
+ * `tooltip` beside it the `aria-label` stays on the button and the tooltip shows the reason. The
+ * open tooltip is not added to the description, so the reason is read once. The tooltip does not
+ * wrap the button: it is anchored to it from inside, so a reason that arrives, changes or leaves
+ * leaves the button and its content mounted and the focus where it was, as a flip of `loading`
+ * does. The reason's id is taken only while a reason is there, so the button reaches its
+ * description a render after the reason arrives, and without one no id is taken. With `asChild`
+ * the content is the caller's and nothing is put inside it: the reason is then an element after
+ * the child, the child is the tooltip's trigger, and a reason that arrives or leaves mounts the
+ * child again. The fade is the approved page's proposal B and is keyed on the reason, never on
+ * `aria-disabled` (which `loading` also writes): the element is not given `opacity-50`; each
+ * variant's fill, edge and ink are drawn at half strength, a glyph drawn in the ink with them, so
+ * the focus ring the button draws stays whole; `cursor: not-allowed`, no hover fill and no press
+ * movement. A reason beside `loading` wins: the button is faded and not busy. An empty or blank
+ * string is no reason, and without one the button is exactly what it was.
  *
  * **Type.** A native `<button>` the family draws carries `type="button"` unless the consumer
  * gives a `type` of its own, so a button inside a `<form>` no longer submits it by default: a
@@ -162,7 +171,10 @@ export function Button<T extends ElementType = 'button'>({
     ...given
 }: ButtonProps<T>) {
     const reason = reasonOf(disabledReason);
-    if (reason !== null) {
+    // The id of the reason's hidden element, which that element's own component takes while a
+    // reason is there, so a button without one takes no id and every other id stays what it was.
+    const [reasonId, setReasonId] = useState<string | null>(null);
+    if (reason !== null && asChild) {
         return (
             <Reasoned
                 reason={reason}
@@ -196,7 +208,18 @@ export function Button<T extends ElementType = 'button'>({
     // The name the tooltip shows, the button's own `aria-label`, which the tooltip then carries.
     const label = (given as { 'aria-label'?: unknown })['aria-label'];
     const tipName = tooltip && typeof label === 'string' && label.trim() !== '' ? label : null;
-    const rest = tipName === null ? given : ({ ...given, 'aria-label': undefined } as typeof given);
+    let rest: Record<string, unknown> =
+        tipName === null || reason !== null ? given : { ...given, 'aria-label': undefined };
+    if (reason !== null) {
+        // A reason wins over a native `disabled` and over `loading`; the button keeps its
+        // `aria-label`, because a tooltip then shows the reason, not the name.
+        rest = { ...rest, 'data-disabled-reason': '' };
+        delete rest.disabled;
+        const own = (given as { 'aria-describedby'?: unknown })['aria-describedby'];
+        if (reasonId !== null) rest['aria-describedby'] = joinIds(own, reasonId);
+    }
+    // One tree whether or not a reason is there, so a reason that arrives, changes or leaves
+    // never mounts the button or its children again, and the focus on it stays.
     const drawn = drawButton({
         variant,
         size,
@@ -205,10 +228,24 @@ export function Button<T extends ElementType = 'button'>({
         className,
         children,
         rest,
-        busy: loading,
-        faded: false,
+        busy: loading && reason === null,
+        faded: reason !== null,
+        extra:
+            reason === null ? null : (
+                <ReasonParts key="reason" reason={reason} onId={setReasonId} />
+            ),
     });
-    return tipName === null ? drawn : <Tooltip as="label" trigger={drawn} content={tipName} />;
+    // Beside a reason the name's tooltip is kept, shut, so the button is not drawn anew under it.
+    return tipName === null ? (
+        drawn
+    ) : (
+        <Tooltip
+            as={reason === null ? 'label' : 'description'}
+            disabled={reason !== null}
+            trigger={drawn}
+            content={tipName}
+        />
+    );
 }
 
 type DrawOptions = {
@@ -221,6 +258,8 @@ type DrawOptions = {
     rest: Record<string, unknown>;
     busy: boolean;
     faded: boolean;
+    /** Drawn after the children, inside the element: a reason's parts. */
+    extra?: ReactNode;
 };
 
 /** The element the button draws, busy or faded with a reason, either of which refuses presses. */
@@ -234,6 +273,7 @@ function drawButton({
     rest,
     busy,
     faded,
+    extra = null,
 }: DrawOptions): ReactElement {
     const refused = busy || faded;
     const Tag: ElementType = as ?? 'button';
@@ -279,12 +319,83 @@ function drawButton({
         <Tag {...shared}>
             {busy && <Spinner data-icon="inline-start" className={busySpinnerClass(size)} />}
             {busy && isBusySquare(size) ? wrapText(children) : children}
+            {extra}
         </Tag>
     );
 }
 
+/** The trigger's listeners the tooltip engine hands its trigger, and the events they answer. */
+const ANCHOR_EVENTS = {
+    onPointerMove: 'pointermove',
+    onPointerLeave: 'pointerleave',
+    onPointerDown: 'pointerdown',
+    onFocus: 'focus',
+    onBlur: 'blur',
+    onClick: 'click',
+} as const;
+
 /**
- * The button with a reason: the button as a tooltip's trigger, the reason as the tooltip's text,
+ * The tooltip's trigger for a reason drawn inside the button: it draws nothing of its own and
+ * hands the engine the button its reason's element sits in, so the tooltip opens and is placed
+ * against the button without wrapping it. A wrapper would make a reason that arrives or leaves
+ * mount the button again, and the focus on it would be lost. The engine's listeners are bound on
+ * the button; the engine's attributes are not written, so the open tooltip is not added to the
+ * button's description and the reason is read once.
+ */
+function ReasonAnchor({
+    note,
+    ref,
+    ...given
+}: {
+    note: RefObject<HTMLElement | null>;
+    ref?: Ref<HTMLElement>;
+} & Record<string, unknown>) {
+    const latest = useRef(given);
+    useLayoutEffect(() => {
+        latest.current = given;
+    });
+    useImperativeHandle(ref, () => note.current?.parentElement as HTMLElement, [note]);
+    useEffect(() => {
+        const host = note.current?.parentElement;
+        if (!host) return;
+        const bound = Object.entries(ANCHOR_EVENTS).map(([name, type]) => {
+            const listener = (event: Event) => {
+                const handler = latest.current[name];
+                if (typeof handler === 'function') (handler as (event: Event) => void)(event);
+            };
+            host.addEventListener(type, listener);
+            return () => host.removeEventListener(type, listener);
+        });
+        return () => bound.forEach((unbind) => unbind());
+    }, [note]);
+    return null;
+}
+
+/**
+ * A reason's parts inside the button: its hidden element, which the button's `aria-describedby`
+ * names (`hidden`, so it is no part of the button's name), and the tooltip that shows it on hover
+ * and on keyboard focus. The id is taken here, so only a button with a reason takes one.
+ */
+function ReasonParts({ reason, onId }: { reason: string; onId: (id: string | null) => void }) {
+    const id = useId();
+    const note = useRef<HTMLSpanElement | null>(null);
+    useLayoutEffect(() => {
+        onId(id);
+        return () => onId(null);
+    }, [id, onId]);
+    return (
+        <>
+            <span id={id} ref={note} hidden data-slot="button-reason">
+                {reason}
+            </span>
+            <Tooltip trigger={<ReasonAnchor note={note} />} content={reason} />
+        </>
+    );
+}
+
+/**
+ * The button drawn with `asChild` and a reason, whose content is the caller's, so nothing can be
+ * put inside it: the button as a tooltip's trigger, the reason as the tooltip's text,
  * and the reason's own hidden element after it. A component of its own, so that the id it takes
  * is taken only by a button that has a reason, and every other id on the page stays what it was.
  * It holds the tooltip's open state, so that it renders whenever the tooltip opens or closes and
