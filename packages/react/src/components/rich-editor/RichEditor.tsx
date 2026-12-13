@@ -146,6 +146,19 @@ type RichEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
      * nothing is reported for it. Remount (a `key`) to load again.
      */
     onPresetError?: (error: unknown) => void;
+    /**
+     * Drawn as the first line's text while the document is empty, in `--muted-foreground`. Live.
+     * The editable area carries it as `data-placeholder` and, while the document is one empty
+     * text block, `data-empty`; neither is set without it. It is not the area's accessible name:
+     * name the control through `contentAttributes` or a field's label.
+     */
+    placeholder?: string;
+    /**
+     * The text cannot be edited but can be selected and copied; the toolbar is disabled, as the
+     * editor's locked state disables it, and `onValueChange` is not called. Live, both ways. A
+     * value the presets' failure locked stays locked whatever this says.
+     */
+    readonly?: boolean;
     /** The bold button's glyph. */
     boldIcon?: ReactNode;
     /** The italic button's glyph. */
@@ -196,6 +209,16 @@ const TOOL_CLASS =
     'text-muted-foreground data-[active=true]:bg-muted data-[active=true]:text-foreground';
 
 /**
+ * The placeholder, on the editable area while `data-empty` is set: the area's own `::before`
+ * holds `data-placeholder`, floated with no height so the caret stays at the start of the first
+ * line and the text sits on it. `--muted-foreground` on the box's `--background`, a gated pair.
+ * Only while a placeholder is given; `Prose` never draws it, so it is the editor's and not a
+ * content rule.
+ */
+const PLACEHOLDER_CLASS =
+    'data-[empty]:before:text-muted-foreground data-[empty]:before:pointer-events-none data-[empty]:before:float-start data-[empty]:before:h-0 data-[empty]:before:content-[attr(data-placeholder)]';
+
+/**
  * What the editable area carries: the family's content styles, and whatever the consumer needs
  * on the control itself. Their `class` is merged in rather than over, so the two cannot be
  * traded for one another by accident.
@@ -204,12 +227,19 @@ function editableAttributes(
     contentAttributes: Record<string, string> | undefined,
     invalid: boolean,
     presetClass: string,
+    placeholder: string | undefined,
 ): Record<string, string> {
     const { class: consumerClass, ...rest } = contentAttributes ?? {};
     return {
         ...rest,
         ...(invalid ? { 'aria-invalid': 'true' } : {}),
-        class: cn(CONTENT_CLASS, presetClass, consumerClass),
+        ...(placeholder === undefined ? {} : { 'data-placeholder': placeholder }),
+        class: cn(
+            CONTENT_CLASS,
+            placeholder !== undefined && PLACEHOLDER_CLASS,
+            presetClass,
+            consumerClass,
+        ),
     };
 }
 
@@ -307,6 +337,13 @@ function running(editor: Editor | null): Editor | null {
  * plain schema can draw it, its toolbar disabled, and reports nothing, so a stored mention, table
  * or picture is never saved away by the next keystroke.
  *
+ * **A PLACEHOLDER AND A READ-ONLY STATE.** `placeholder` is drawn while the document is
+ * empty (one empty text block), from a `data-placeholder` and a `data-empty` attribute the editor
+ * sets on the editable area and a rule on that area that draws the first one as the first line's
+ * text in `--muted-foreground` on the box's `--background`; neither attribute nor the rule is
+ * there without it. `readonly` makes the text not editable (it can still be selected and copied)
+ * and disables the toolbar, as the locked state above does; nothing is reported while it holds.
+ *
  * **`onValueChange` is the editor's own edits only.** A value arriving from outside re-seeds the
  * document without being reported, so a parent that resets the field is not told what it just
  * wrote; a value equal to the document changes nothing and leaves the caret where it is. A parent
@@ -332,6 +369,8 @@ export function RichEditor({
     upload: uploadProp,
     allowImageSrc: allowImageSrcProp,
     onPresetError,
+    placeholder: placeholderProp,
+    readonly = false,
     boldIcon,
     italicIcon,
     underlineIcon,
@@ -388,6 +427,11 @@ export function RichEditor({
     // Set when they failed over a value the plain schema would flatten: nothing edits it.
     const [locked, setLocked] = useState(false);
     const tablesOn = tables && runtime !== undefined;
+    // Nothing edits the text: the presets' failure locked it, or the caller made it read-only.
+    const held = locked || readonly;
+    // The placeholder, or nothing for none and for an empty string.
+    const placeholder =
+        placeholderProp === undefined || placeholderProp === '' ? undefined : placeholderProp;
     const presetClass = failed
         ? ''
         : cn(
@@ -435,7 +479,9 @@ export function RichEditor({
     const { hostRef, editorRef, editor, transactions } = useEditorInstance({
         value,
         defaultValue,
-        attributes: editableAttributes(contentAttributes, invalid, presetClass),
+        attributes: editableAttributes(contentAttributes, invalid, presetClass, placeholder),
+        markEmpty: placeholder !== undefined,
+        readonly,
         onUpdate: (html) => onValueChange?.(html),
         kitOptions,
         restricted: features !== undefined,
@@ -491,6 +537,13 @@ export function RichEditor({
     useLayoutEffect(() => {
         live.set({ running: () => running(editorRef.current), labels });
     });
+    // `readonly`, live both ways, without an update: the parent is told nothing it did not do. A
+    // locked editor stays locked.
+    useEffect(() => {
+        const current = running(editorRef.current);
+        if (current === null || locked || current.isEditable !== readonly) return;
+        current.setEditable(!readonly, false);
+    }, [readonly, locked, editor, editorRef]);
     // One Escape in an open list closes the list, and not a dialog around the editor as well.
     // The dialog answers Escape from a capture-phase listener on the document, which runs before
     // the editor hears the key; one on `window` runs before it. It cancels the key, so the dialog
@@ -598,7 +651,7 @@ export function RichEditor({
 
     /** A built-in button: the link opens its dialog, every other one runs its command. */
     function press(tool: ToolbarTool): void {
-        if (locked) return;
+        if (held) return;
         if (tool.run === undefined) {
             setLinkOpen(true);
             return;
@@ -609,7 +662,7 @@ export function RichEditor({
 
     /** A consumer's button: `run` with the running editor, and nothing without one. */
     function pressAction(action: RichEditorAction): void {
-        if (locked) return;
+        if (held) return;
         const current = running(editorRef.current);
         if (current !== null) action.run(current);
     }
@@ -706,7 +759,7 @@ export function RichEditor({
                                         data-testid={`rich-editor-${tool.testId}`}
                                         aria-haspopup="dialog"
                                         data-active={active.tools[tool.testId]}
-                                        disabled={locked || !active.canLink}
+                                        disabled={held || !active.canLink}
                                         aria-label={tool.label(labels)}
                                         title={
                                             active.linkUnavailable
@@ -733,7 +786,7 @@ export function RichEditor({
                                         aria-pressed={
                                             tool.toggle ? active.tools[tool.testId] : undefined
                                         }
-                                        disabled={locked || undefined}
+                                        disabled={held || undefined}
                                         aria-label={tool.label(labels)}
                                         onClick={() => press(tool)}
                                     >
@@ -749,7 +802,7 @@ export function RichEditor({
                                 <span aria-hidden="true" className="bg-input mx-1 h-4 w-px" />
                             ) : null}
                             <runtime.RichEditorTableMenu
-                                editor={editor}
+                                editor={readonly ? null : editor}
                                 transactions={transactions}
                                 toolClass={TOOL_CLASS}
                             />
@@ -771,7 +824,7 @@ export function RichEditor({
                                 data-action={action.key}
                                 data-active={pressed}
                                 aria-pressed={pressed}
-                                disabled={locked || disabled}
+                                disabled={held || disabled}
                                 aria-label={action.label}
                                 onClick={() => pressAction(action)}
                             >

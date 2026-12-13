@@ -5505,3 +5505,14 @@ restate the faded fill and ink, the link loses its hover underline, the brand va
 (`shadow-none`, as `disabled:shadow-none`), and a press does not move the button. A halved ink is
 under every contrast floor by definition, which is what unavailable means, so it is no contract
 entry. Not looked at in a browser.
+
+**Shipped: the rich editor's placeholder and read-only state (S4.1-2)**, in both packages, as drawn.
+The placeholder is the editable area's own `::before`, holding its `data-placeholder` while
+`data-empty` is set (one empty text block), floated to the start with no height so the caret stays
+at the start of the line, in `--muted-foreground` on the box's `--background`; the rule
+(`PLACEHOLDER_CLASS`) is the editor's and not a content rule, because `Prose` never draws a
+placeholder, and the attributes and the rule are there only while a placeholder is given. The
+read-only state is the locked look unchanged: every toolbar button disabled at `opacity-50`
+(the table menu's too), the box, its edge and its ring as they are, the text selectable. What
+differs from the page: nothing drawn; the page's placeholder text is the page's, the editor's is the
+caller's. Not looked at in a browser.

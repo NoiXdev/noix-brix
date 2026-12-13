@@ -5554,3 +5554,18 @@ a second engine on one element, and the main part's tooltip already shows the re
 resting on the arrow therefore shows nothing; the arrow is described by a hidden copy of the
 reason, read from the attributes only. **Repair:** if the owner wants the arrow to show it too, a
 tooltip around the trigger, checked by pointer and by keyboard in a browser.
+
+## Rich editor: placeholder and read-only
+
+Shipped in both packages (`rich-editor/RichEditor.vue`, `rich-editor/RichEditor.tsx`,
+`rich-editor/useEditorInstance.ts`) and held by the suites in jsdom only (`RichEditor.states.test.*`).
+**Nothing of it was seen in a browser.** jsdom lays out no contenteditable and paints no
+pseudo-element, so the suites read the `data-placeholder` and `data-empty` attributes and the rule's
+class tokens, never the drawn line: that the floated, zero-height `::before` sits on the first line
+with the caret at its start, at the area's own size, in a heading or a list as the first block, and
+in a right-to-left document (`float-start`), is unproven. So is a read-only area's selection: that
+text can be selected and copied by pointer and by keyboard while `contenteditable` is `false`, in
+each engine. An empty editor's placeholder is not announced as its name (it is not one), and what a
+screen reader makes of the pseudo-element's text is not heard here. **Repair:** a placeholder and a
+read-only switch on both playgrounds' editor pages, then a look in the three themes and both modes,
+by pointer and by keyboard.

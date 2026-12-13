@@ -125,6 +125,24 @@
             "description": "With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a pasted picture is kept only when its source is known to this editor (its upload answered it, or the document has held it, so a cut and paste inside the editor keeps it), so a paste from another page fetches nothing. `data:` and `blob:` are refused whatever it says. A document set as the value keeps its pictures. Read once.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Drawn as the first line's text while the document is empty, in `--muted-foreground`. Live. The editable area carries it as `data-placeholder` and, while the document is one empty text block, `data-empty`; neither is set without it. It is not the area's accessible name: name the control through `contentAttributes` or a field's label.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The text cannot be edited but can be selected and copied; the toolbar is disabled, as the editor's locked state disables it, and no `update:modelValue` is emitted. Live, both ways. A value the presets' failure locked stays locked whatever this says.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -344,6 +362,24 @@
             "default": null,
             "description": "A preset's library could not be loaded: the editor is drawn without the presets. Called once, with the reason. The editor is then editable only when the value loses nothing without them; a value that holds a mention, a table or a picture is shown read-only, and nothing is reported for it. Remount (a `key`) to load again.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Drawn as the first line's text while the document is empty, in `--muted-foreground`. Live. The editable area carries it as `data-placeholder` and, while the document is one empty text block, `data-empty`; neither is set without it. It is not the area's accessible name: name the control through `contentAttributes` or a field's label.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The text cannot be edited but can be selected and copied; the toolbar is disabled, as the editor's locked state disables it, and `onValueChange` is not called. Live, both ways. A value the presets' failure locked stays locked whatever this says.",
+            "kind": "prop",
             "source": "brix"
           },
           {

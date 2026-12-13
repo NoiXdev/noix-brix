@@ -773,12 +773,12 @@
       "@tiptap/starter-kit",
       "@tiptap/vue-3"
     ],
-    "files": 19,
+    "files": 20,
     "fixed": 0,
-    "lines": 6460,
-    "roles": 41,
+    "lines": 6713,
+    "roles": 42,
     "source": "brix",
-    "tests": 7
+    "tests": 8
   },
   "row-actions": {
     "composes": {},

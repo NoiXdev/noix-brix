@@ -90,6 +90,13 @@ type PresetRuntime = typeof import('./presetRuntime');
  * shows the value read-only, as far as the plain schema can draw it, its toolbar disabled, and
  * emits nothing, so a stored mention, table or picture is never saved away by the next keystroke.
  *
+ * **A PLACEHOLDER AND A READ-ONLY STATE.** `placeholder` is drawn while the document is
+ * empty (one empty text block), from a `data-placeholder` and a `data-empty` attribute the editor
+ * sets on the editable area and a rule on that area that draws the first one as the first line's
+ * text in `--muted-foreground` on the box's `--background`; neither attribute nor the rule is
+ * there without it. `readonly` makes the text not editable (it can still be selected and copied)
+ * and disables the toolbar, as the locked state above does; nothing is emitted while it holds.
+ *
  * **`update:modelValue` is the editor's own edits only.** A value arriving from outside re-seeds
  * the document with `emitUpdate: false`, so a parent that resets the field is not told what it
  * just wrote. `editor` is exposed for a consumer that needs a command this toolbar does not
@@ -173,6 +180,19 @@ const props = defineProps<{
      * document set as the value keeps its pictures. Read once.
      */
     allowImageSrc?: (src: string) => boolean;
+    /**
+     * Drawn as the first line's text while the document is empty, in `--muted-foreground`. Live.
+     * The editable area carries it as `data-placeholder` and, while the document is one empty
+     * text block, `data-empty`; neither is set without it. It is not the area's accessible name:
+     * name the control through `contentAttributes` or a field's label.
+     */
+    placeholder?: string;
+    /**
+     * The text cannot be edited but can be selected and copied; the toolbar is disabled, as the
+     * editor's locked state disables it, and no `update:modelValue` is emitted. Live, both ways.
+     * A value the presets' failure locked stays locked whatever this says.
+     */
+    readonly?: boolean;
     class?: HTMLAttributes['class'];
 }>();
 
@@ -224,6 +244,16 @@ const TABLE_CONTENT_CLASS = [
 const TOOL_CLASS =
     'text-muted-foreground data-[active=true]:bg-muted data-[active=true]:text-foreground';
 
+/**
+ * The placeholder, on the editable area while `data-empty` is set: the area's own `::before`
+ * holds `data-placeholder`, floated with no height so the caret stays at the start of the first
+ * line and the text sits on it. `--muted-foreground` on the box's `--background`, a gated pair.
+ * Only while a placeholder is given; `Prose` never draws it, so it is the editor's and not a
+ * content rule.
+ */
+const PLACEHOLDER_CLASS =
+    'data-[empty]:before:text-muted-foreground data-[empty]:before:pointer-events-none data-[empty]:before:float-start data-[empty]:before:h-0 data-[empty]:before:content-[attr(data-placeholder)]';
+
 // Shallow on purpose: the editor is a large object that drives its own view, and a deep ref
 // would make Vue walk it on every transaction.
 const editor = shallowRef<Editor | undefined>();
@@ -237,6 +267,9 @@ const linkOpen = ref(false);
 // Set when the presets failed over a value the plain schema would flatten: nothing edits it.
 const locked = ref(false);
 
+/** Nothing edits the text: the presets' failure locked it, or the caller made it read-only. */
+const held = computed(() => locked.value || props.readonly === true);
+
 /**
  * What the editable area carries: the family's content styles, and whatever the consumer needs
  * on the control itself. Their `class` is merged in rather than over, so the two cannot be
@@ -244,10 +277,52 @@ const locked = ref(false);
  */
 function editableAttributes(): Record<string, string> {
     const { class: consumerClass, ...rest } = props.contentAttributes ?? {};
+    const placeholder = placeholderText();
     return {
         ...rest,
         ...(props.invalid ? { 'aria-invalid': 'true' } : {}),
-        class: cn(CONTENT_CLASS, presetClass, consumerClass),
+        ...(placeholder === undefined ? {} : { 'data-placeholder': placeholder }),
+        class: cn(
+            CONTENT_CLASS,
+            placeholder !== undefined && PLACEHOLDER_CLASS,
+            presetClass,
+            consumerClass,
+        ),
+    };
+}
+
+/** The placeholder, or nothing for none and for an empty string. */
+function placeholderText(): string | undefined {
+    return props.placeholder === undefined || props.placeholder === ''
+        ? undefined
+        : props.placeholder;
+}
+
+/** Whether a document is one empty text block, the state the placeholder is drawn in. */
+function isBlank(doc: {
+    childCount: number;
+    firstChild: { isTextblock: boolean; content: { size: number } } | null;
+}): boolean {
+    return (
+        doc.childCount === 1 &&
+        doc.firstChild !== null &&
+        doc.firstChild.isTextblock &&
+        doc.firstChild.content.size === 0
+    );
+}
+
+/**
+ * What the editable area is handed, whole: `setOptions` replaces `editorProps` rather than merging
+ * it, so every call hands it whole. The attributes are read again on every state, which is how
+ * `data-empty` follows the document.
+ */
+function editorProps() {
+    const attributes = editableAttributes();
+    return {
+        attributes: (state: { doc: Parameters<typeof isBlank>[0] }) =>
+            placeholderText() !== undefined && isBlank(state.doc)
+                ? { ...attributes, 'data-empty': '' }
+                : attributes,
     };
 }
 
@@ -333,8 +408,8 @@ function build(added: readonly AnyExtension[], editable = true): void {
             // Read once, as the schema is.
             ...(props.extensions ?? []),
         ],
-        editable,
-        editorProps: { attributes: editableAttributes() },
+        editable: editable && props.readonly !== true,
+        editorProps: editorProps(),
         // An editor held read-only is never reported, whatever ran a command on it.
         onUpdate: ({ editor: changed }) => {
             if (changed.isEditable) emit('update:modelValue', changed.getHTML());
@@ -399,7 +474,7 @@ async function loadRuntime(): Promise<void> {
         build([], false);
         const plain = editor.value;
         const editable = plain !== undefined && roundTrips(props.modelValue, plain);
-        if (editable) plain.setEditable(true, false);
+        if (editable && props.readonly !== true) plain.setEditable(true, false);
         locked.value = !editable;
         console.error(
             '`RichEditor` could not load its presets, and is drawn without them' +
@@ -507,8 +582,23 @@ watch(
 // is what `FormField`'s slot does on every keystroke — would otherwise reconfigure the running
 // editor on each one.
 watch(
-    () => JSON.stringify([props.contentAttributes ?? {}, props.invalid === true]),
-    () => editor.value?.setOptions({ editorProps: { attributes: editableAttributes() } }),
+    () =>
+        JSON.stringify([
+            props.contentAttributes ?? {},
+            props.invalid === true,
+            placeholderText() ?? null,
+        ]),
+    () => editor.value?.setOptions({ editorProps: editorProps() }),
+);
+
+// Live, both ways, without an update: the parent is told nothing it did not do. A locked editor
+// stays locked.
+watch(
+    () => props.readonly === true,
+    (readonly) => {
+        const current = running();
+        if (current !== undefined && !locked.value) current.setEditable(!readonly, false);
+    },
 );
 
 /**
@@ -556,7 +646,7 @@ function running(): Editor | undefined {
 
 /** A built-in button: the link opens its dialog, every other one runs its command. */
 function press(tool: ToolbarTool): void {
-    if (locked.value) return;
+    if (held.value) return;
     if (tool.run === undefined) {
         linkOpen.value = true;
         return;
@@ -567,7 +657,7 @@ function press(tool: ToolbarTool): void {
 
 /** A consumer's button: `run` with the running editor, and nothing without one. */
 function pressAction(action: RichEditorAction): void {
-    if (locked.value) return;
+    if (held.value) return;
     const current = running();
     if (current !== undefined) action.run(current);
 }
@@ -672,7 +762,7 @@ defineExpose({ editor, insertText, insertFiles });
                         :data-testid="`rich-editor-${tool.testId}`"
                         aria-haspopup="dialog"
                         :data-active="active.tools[tool.testId]"
-                        :disabled="locked || !active.canLink"
+                        :disabled="held || !active.canLink"
                         :aria-label="tool.label(labels)"
                         :title="active.linkUnavailable ? labels.editorLinkUnavailable : undefined"
                         @click="press(tool)"
@@ -690,7 +780,7 @@ defineExpose({ editor, insertText, insertFiles });
                             tool.isActive === undefined ? undefined : active.tools[tool.testId]
                         "
                         :aria-pressed="tool.toggle ? active.tools[tool.testId] : undefined"
-                        :disabled="locked || undefined"
+                        :disabled="held || undefined"
                         :aria-label="tool.label(labels)"
                         @click="press(tool)"
                     >
@@ -705,7 +795,7 @@ defineExpose({ editor, insertText, insertFiles });
                 <span v-if="groups.length > 0" aria-hidden="true" class="bg-input mx-1 h-4 w-px" />
                 <component
                     :is="runtime.RichEditorTableMenu"
-                    :editor="editor"
+                    :editor="props.readonly === true ? undefined : editor"
                     :transactions="transactions"
                     :tool-class="TOOL_CLASS"
                 />
@@ -726,7 +816,7 @@ defineExpose({ editor, insertText, insertFiles });
                 :data-action="action.key"
                 :data-active="active.actions[action.key]?.[0]"
                 :aria-pressed="active.actions[action.key]?.[0]"
-                :disabled="locked || (active.actions[action.key]?.[1] ?? false)"
+                :disabled="held || (active.actions[action.key]?.[1] ?? false)"
                 :aria-label="action.label"
                 @click="pressAction(action)"
             >

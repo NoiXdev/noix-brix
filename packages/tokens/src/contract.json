@@ -536,7 +536,7 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page"
+      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page; rich-editor/RichEditor.vue — the placeholder, the first line's text in an empty editor on the box's --background"
     },
     {
       "text": "--muted-foreground",

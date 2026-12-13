@@ -259,7 +259,8 @@ popover (6.70 in light, in all three themes), warning on a popover (6.95, kingfi
 a popover (4.63, kingfisher light, the thinnest of the nine). The sixth is the neutral tone, `--foreground` on
 `--muted`, 12.18 at worst (graphite dark), where the ink the badge draws today reads 4.34. Two are
 the secondary text ink on the page and on a card, `--muted-foreground`, both 4.73 at worst
-(kingfisher light). The last of the nine is the tooltip's `--background` on `--foreground`, 15.29 at worst
+(kingfisher light); the one on the page also names the rich editor's placeholder, which an empty
+editor draws on its box's `--background`. The last of the nine is the tooltip's `--background` on `--foreground`, 15.29 at worst
 (graphite dark). The two indicators are the focus ring on the code surface, `--code-foreground`
 against `--code-surface`, enforced at 3:1 and reading 14.11 at worst (graphite), and the skeleton
 block, `--muted` against `--card`, recorded at 1.09-1.18 and not enforced for the reason the toast's

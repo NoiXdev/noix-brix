@@ -31,6 +31,29 @@ export interface EditorInputs {
      * held read-only. Read when it is called.
      */
     onPresetsFailed?: (error: unknown, editable: boolean) => void;
+    /**
+     * Whether `data-empty` is added to `attributes` while the document is one empty text block,
+     * for the placeholder. Read on every state.
+     */
+    markEmpty: boolean;
+    /**
+     * Whether the editor is built read-only. Read at the build; the family makes a running editor
+     * editable or not itself.
+     */
+    readonly: boolean;
+}
+
+/** Whether a document is one empty text block, the state the placeholder is drawn in. */
+function isBlank(doc: {
+    childCount: number;
+    firstChild: { isTextblock: boolean; content: { size: number } } | null;
+}): boolean {
+    return (
+        doc.childCount === 1 &&
+        doc.firstChild !== null &&
+        doc.firstChild.isTextblock &&
+        doc.firstChild.content.size === 0
+    );
 }
 
 /** What a load of the presets hands the build. */
@@ -87,6 +110,10 @@ export interface LoadedPresets {
  * `kitOptions`, `restricted` and `extensions` are read at the build, as `defaultValue` is: the schema of a
  * running editor cannot change, so a later change does nothing.
  *
+ * WHAT THE EDITABLE AREA IS HANDED is one object, rebuilt whole on every change, because the
+ * library's `setOptions` replaces `editorProps` rather than merging it: the attributes, read
+ * again on every state, which is how `data-empty` follows the document.
+ *
  * `attributes` is live, keyed on its serialised form: a parent that rebuilds the literal on
  * every render (which a field's render function does on every keystroke) would otherwise
  * reconfigure the running editor on each one.
@@ -113,6 +140,16 @@ export function useEditorInstance(inputs: EditorInputs): {
         latestRef.current = inputs;
     });
 
+    // Reads the inputs of the latest commit when the library calls them.
+    const [editorProps] = useState(() => () => ({
+        attributes: (state: { doc: Parameters<typeof isBlank>[0] }) => {
+            const { attributes, markEmpty } = latestRef.current;
+            return markEmpty && isBlank(state.doc)
+                ? { ...attributes, 'data-empty': '' }
+                : attributes;
+        },
+    }));
+
     useEffect(() => {
         const host = hostRef.current;
         if (host === null) return;
@@ -127,8 +164,8 @@ export function useEditorInstance(inputs: EditorInputs): {
                 // is the one seeded.
                 content: value ?? defaultValue ?? '',
                 extensions: [...editorKit(kitOptions, restricted), ...added, ...extensions],
-                editable,
-                editorProps: { attributes: latestRef.current.attributes },
+                editable: editable && !latestRef.current.readonly,
+                editorProps: editorProps(),
                 // An editor held read-only is never reported, whatever ran a command on it.
                 onUpdate: ({ editor: changed }) => {
                     if (changed.isEditable) latestRef.current.onUpdate(changed.getHTML());
@@ -137,7 +174,7 @@ export function useEditorInstance(inputs: EditorInputs): {
             });
             editorRef.current = built;
             lastValueRef.current = value;
-            appliedKeyRef.current = JSON.stringify(attributes);
+            appliedKeyRef.current = JSON.stringify([attributes, latestRef.current.markEmpty]);
             setEditor(built);
         };
         const { presets } = latestRef.current;
@@ -160,7 +197,7 @@ export function useEditorInstance(inputs: EditorInputs): {
                     const editable =
                         plain !== null && roundTrips(value ?? defaultValue ?? '', plain);
                     // Without an update: the parent is told nothing it did not do.
-                    if (editable) plain.setEditable(true, false);
+                    if (editable && !latestRef.current.readonly) plain.setEditable(true, false);
                     latestRef.current.onPresetsFailed?.(error, editable);
                 },
             );
@@ -172,7 +209,7 @@ export function useEditorInstance(inputs: EditorInputs): {
             if (editorRef.current === done) editorRef.current = null;
             setEditor((current) => (current === done ? null : current));
         };
-    }, []);
+    }, [editorProps]);
 
     // Every commit: a value that moved, and differs from the document, re-seeds it.
     useLayoutEffect(() => {
@@ -185,13 +222,13 @@ export function useEditorInstance(inputs: EditorInputs): {
         current.commands.setContent(value, { emitUpdate: false });
     });
 
-    const attributesKey = JSON.stringify(inputs.attributes);
+    const attributesKey = JSON.stringify([inputs.attributes, inputs.markEmpty]);
     useEffect(() => {
         const current = editorRef.current;
         if (current === null || appliedKeyRef.current === attributesKey) return;
         appliedKeyRef.current = attributesKey;
-        current.setOptions({ editorProps: { attributes: latestRef.current.attributes } });
-    }, [attributesKey]);
+        current.setOptions({ editorProps: editorProps() });
+    }, [attributesKey, editorProps]);
 
     return { hostRef, editorRef, editor, transactions };
 }
