@@ -120,6 +120,24 @@
             "source": "brix"
           },
           {
+            "name": "unreadable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A read row draws a button that marks it unread again, in the place of mark-read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dismissible",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Every row draws a button after its actions that dismisses it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "open",
             "type": "boolean",
             "required": false,
@@ -150,6 +168,18 @@
             "source": "brix"
           },
           {
+            "name": "dismiss",
+            "payload": "id: string",
+            "description": "A row's dismiss button was pressed (with `dismissible`): the consumer removes it.",
+            "source": "brix"
+          },
+          {
+            "name": "unread",
+            "payload": "id: string",
+            "description": "A read row was marked unread by its own button (with `unreadable`).",
+            "source": "brix"
+          },
+          {
             "name": "read",
             "payload": "id: string",
             "description": "A row was marked read, by opening it while unread or by its own button.",
@@ -177,6 +207,16 @@
             "name": "check",
             "props": "",
             "description": "The mark-one-read glyph. Defaults to the package's own tick."
+          },
+          {
+            "name": "unread",
+            "props": "",
+            "description": "The mark-one-unread glyph. Defaults to the package's own envelope with a dot."
+          },
+          {
+            "name": "dismiss",
+            "props": "",
+            "description": "The dismiss glyph. Defaults to the package's own cross."
           },
           {
             "name": "see-all",
@@ -302,6 +342,24 @@
             "source": "brix"
           },
           {
+            "name": "unreadable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A read row draws a button that marks it unread again, in the place of mark-read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dismissible",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Every row draws a button after its actions that dismisses it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "open",
             "type": "boolean",
             "required": false,
@@ -347,6 +405,24 @@
             "source": "brix"
           },
           {
+            "name": "onUnread",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A read row was marked unread by its own button (with `unreadable`).",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onDismiss",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A row's dismiss button was pressed (with `dismissible`): the consumer removes it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
             "name": "onReadAll",
             "type": "() => void",
             "required": false,
@@ -388,6 +464,24 @@
             "required": false,
             "default": null,
             "description": "The mark-one-read glyph. Falls back as `bell` does.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "unread",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The mark-one-unread glyph, an envelope with a dot by default. Falls back as `bell` does.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "dismiss",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The dismiss glyph, a cross by default. Falls back as `bell` does.",
             "kind": "render",
             "source": "brix"
           },

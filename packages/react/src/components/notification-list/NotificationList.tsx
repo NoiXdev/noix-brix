@@ -1,11 +1,11 @@
 import { formatLabel } from '@noix-dev/brix-core';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { Badge } from '../badge';
-import { BellIcon, CheckIcon } from '../icon';
+import { BellIcon, CheckIcon, MailDotIcon, XIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import type { Notification, NotificationFilter } from './notifications';
 
@@ -43,6 +43,10 @@ type NotificationListProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 
     emptyLabel?: string;
     /** Shown while `loading`; the contract's wording when not given. */
     loadingLabel?: string;
+    /** A read row draws a button that marks it unread again, in the place of mark-read. */
+    unreadable?: boolean;
+    /** Every row draws a button after its actions that dismisses it. */
+    dismissible?: boolean;
     /** Whether the panel is open. Give it and the caller owns it; leave it out and the panel keeps its own. */
     open?: boolean;
     /** Whether the panel starts open while it keeps its own state. */
@@ -53,6 +57,10 @@ type NotificationListProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 
     onOpen?: (id: string) => void;
     /** A row was marked read, by opening it while unread or by its own button. */
     onRead?: (id: string) => void;
+    /** A read row was marked unread by its own button (with `unreadable`). */
+    onUnread?: (id: string) => void;
+    /** A row's dismiss button was pressed (with `dismissible`): the consumer removes it. */
+    onDismiss?: (id: string) => void;
     /** The mark-all button was pressed. */
     onReadAll?: () => void;
     /** A chip was pressed: called with its key. */
@@ -63,9 +71,20 @@ type NotificationListProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 
     bell?: ReactNode;
     /** The mark-one-read glyph. Falls back as `bell` does. */
     check?: ReactNode;
+    /** The mark-one-unread glyph, an envelope with a dot by default. Falls back as `bell` does. */
+    unread?: ReactNode;
+    /** The dismiss glyph, a cross by default. Falls back as `bell` does. */
+    dismiss?: ReactNode;
     /** After the foot line's sentence: a way to every notification, such as a "See all" link. */
     seeAll?: ReactNode;
 };
+
+/**
+ * The look of a row's action buttons: mark read, mark unread and dismiss. With `unreadable` the two
+ * marks are ONE button that changes with the row, so focus stays on it while `readAt` flips.
+ */
+const ROW_ACTION_CLASS =
+    'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset';
 
 /** `props` without any key whose value is `undefined`, so such a key erases nothing written before it. */
 function defined<T extends object>(props: T): T {
@@ -104,6 +123,16 @@ function defined<T extends object>(props: T): T {
  * - **`onReadAll` is not gated on that count.** It is an instruction the consumer fulfils
  *   against its own full data, so the button is enabled with no items, with nothing unread and
  *   under a filter that shows only read rows.
+ * - **A row can be marked unread, and dismissed, and the list only calls back.** With
+ *   `unreadable` a read row draws "Mark as unread" where an unread row draws "Mark as read", one
+ *   button that changes with the row, so focus stays on it while the consumer flips `readAt`; it
+ *   calls `onUnread`. With `dismissible` every row draws a dismiss button after it, which calls
+ *   `onDismiss`. Both are the row's action column and are described by that row's open control;
+ *   neither changes `items`, which is the consumer's to change.
+ * - **Focus follows a row that leaves.** When the row that holds focus leaves `items`, by a dismiss
+ *   or by any other change of the data, focus moves to the next remaining row's open button, else
+ *   the previous one's, else the panel itself. The row is remembered as focus enters it, because
+ *   by the time React has committed the change the focused button is already gone.
  * - **There is no grouping**: one flat list, in the order given.
  * - **It has a loading state.** One `role="status"` element carries the loading label, then the
  *   empty label or the number of rows, and only its TEXT changes, so a screen reader hears the
@@ -125,13 +154,14 @@ function defined<T extends object>(props: T): T {
  *   time the list goes from having a `row` (or no items) to lacking one, under `<StrictMode>`
  *   too. The guard is
  *   `process.env.NODE_ENV`, like `Dialog`'s name check.
- * - `bell` and `check` are node props with drawn defaults (decision 0013): anything that draws
+ * - `bell`, `check`, `unread` and `dismiss` are node props with drawn defaults (decision 0013): anything that draws
  *   nothing (`undefined`, `null`, booleans, an empty or whitespace-only string, an empty
  *   fragment) draws the default; `0` is content.
  *
  * COPY comes from the label contract (`notificationsName`, `notificationsNameUnread`,
- * `notificationsReadAll`, `notificationsReadOne`, `notificationsEmpty`, `notificationsLoading`,
- * `notificationsCount`). `label`, `readAllLabel`, `readOneLabel`, `emptyLabel` and `loadingLabel`
+ * `notificationsReadAll`, `notificationsReadOne`, `notificationsUnreadOne`,
+ * `notificationsDismissOne`, `notificationsEmpty`, `notificationsLoading`, `notificationsCount`).
+ * `label`, `readAllLabel`, `readOneLabel`, `emptyLabel` and `loadingLabel`
  * override ONE instance over the registry value; `label` replaces the trigger's whole accessible
  * name, count included.
  *
@@ -178,16 +208,22 @@ export function NotificationList({
     readOneLabel,
     emptyLabel,
     loadingLabel,
+    unreadable = false,
+    dismissible = false,
     open,
     defaultOpen,
     onOpenChange,
     onOpen,
     onRead,
+    onUnread,
+    onDismiss,
     onReadAll,
     onFilter,
     row,
     bell,
     check,
+    unread: unreadGlyph,
+    dismiss: dismissGlyph,
     seeAll,
     className,
     ...consumer
@@ -236,6 +272,8 @@ export function NotificationList({
             : undefined;
     const readAllText = readAllLabel ?? labels.notificationsReadAll;
     const readOneText = readOneLabel ?? labels.notificationsReadOne;
+    const unreadOneText = labels.notificationsUnreadOne;
+    const dismissOneText = labels.notificationsDismissOne;
 
     const state: 'loading' | 'empty' | 'ready' = loading
         ? 'loading'
@@ -269,6 +307,36 @@ export function NotificationList({
             );
         }
     }, [rowMissing]);
+
+    // FOCUS WHEN A ROW LEAVES. The row that holds focus is remembered as focus enters it and
+    // forgotten as focus moves out of the rows; once a change of `items` has dropped it and taken
+    // its focused button along, focus goes to the nearest remaining row, else to the panel.
+    const list = useRef<HTMLUListElement>(null);
+    const shell = useRef<HTMLElement | null>(null);
+    const focusedRow = useRef<string | null>(null);
+    const shownIds = useRef<string[]>([]);
+    useLayoutEffect(() => {
+        const before = shownIds.current;
+        const ids = items.map((item) => item.id);
+        shownIds.current = ids;
+        const left = focusedRow.current;
+        if (left === null || ids.includes(left)) return;
+        focusedRow.current = null;
+        const active = document.activeElement;
+        if (active !== null && active !== document.body && active.isConnected) return;
+        const index = before.indexOf(left);
+        if (index < 0) return;
+        const kept = new Set(ids);
+        const target =
+            before.slice(index + 1).find((id) => kept.has(id)) ??
+            before
+                .slice(0, index)
+                .reverse()
+                .find((id) => kept.has(id));
+        const at = target === undefined ? -1 : ids.indexOf(target);
+        const button = list.current?.children[at]?.querySelector('button');
+        (button ?? shell.current)?.focus();
+    }, [items]);
 
     function openRow(item: Notification): void {
         onOpen?.(item.id);
@@ -361,13 +429,30 @@ export function NotificationList({
                     </p>
 
                     {items.length > 0 ? (
-                        <ul className="m-0 list-none p-0">
+                        <ul
+                            ref={list}
+                            className="m-0 list-none p-0"
+                            onFocus={(event) => {
+                                shell.current = event.currentTarget.closest<HTMLElement>(
+                                    '[data-slot="popover-panel"]',
+                                );
+                            }}
+                            onBlur={(event) => {
+                                const next = event.relatedTarget;
+                                if (next instanceof Node && !event.currentTarget.contains(next)) {
+                                    focusedRow.current = null;
+                                }
+                            }}
+                        >
                             {items.map((item, index) => (
                                 <li
                                     key={`n:${item.id}`}
                                     data-slot="notification-row"
                                     data-unread={item.readAt === null ? 'true' : 'false'}
                                     className="border-border flex items-stretch border-b last:border-b-0"
+                                    onFocus={() => {
+                                        focusedRow.current = item.id;
+                                    }}
                                 >
                                     <button
                                         id={openId(index)}
@@ -387,17 +472,43 @@ export function NotificationList({
                                         />
                                         <span className="min-w-0 flex-1">{row?.({ item })}</span>
                                     </button>
-                                    {item.readAt === null ? (
+                                    {item.readAt === null || unreadable ? (
                                         <button
                                             type="button"
-                                            data-testid={`notification-read-item-${item.id}`}
-                                            aria-label={readOneText}
+                                            data-testid={`notification-${item.readAt === null ? 'read' : 'unread'}-item-${item.id}`}
+                                            aria-label={
+                                                item.readAt === null ? readOneText : unreadOneText
+                                            }
                                             aria-describedby={openId(index)}
-                                            title={readOneText}
-                                            className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset"
-                                            onClick={() => onRead?.(item.id)}
+                                            title={
+                                                item.readAt === null ? readOneText : unreadOneText
+                                            }
+                                            className={ROW_ACTION_CLASS}
+                                            onClick={() =>
+                                                item.readAt === null
+                                                    ? onRead?.(item.id)
+                                                    : onUnread?.(item.id)
+                                            }
                                         >
-                                            {nodeOr(check, <CheckIcon className="size-3.5" />)}
+                                            {item.readAt === null
+                                                ? nodeOr(check, <CheckIcon className="size-3.5" />)
+                                                : nodeOr(
+                                                      unreadGlyph,
+                                                      <MailDotIcon className="size-3.5" />,
+                                                  )}
+                                        </button>
+                                    ) : null}
+                                    {dismissible ? (
+                                        <button
+                                            type="button"
+                                            data-testid={`notification-dismiss-item-${item.id}`}
+                                            aria-label={dismissOneText}
+                                            aria-describedby={openId(index)}
+                                            title={dismissOneText}
+                                            className={ROW_ACTION_CLASS}
+                                            onClick={() => onDismiss?.(item.id)}
+                                        >
+                                            {nodeOr(dismissGlyph, <XIcon className="size-3.5" />)}
                                         </button>
                                     ) : null}
                                 </li>

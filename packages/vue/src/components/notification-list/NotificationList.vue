@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { computed, useAttrs, useId, useSlots, watch } from 'vue';
+import { computed, nextTick, ref, useAttrs, useId, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Badge } from '../badge';
-import { BellIcon, CheckIcon } from '../icon';
+import { BellIcon, CheckIcon, MailDotIcon, XIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import type { Notification, NotificationFilter } from './notifications';
 
@@ -34,6 +34,15 @@ import type { Notification, NotificationFilter } from './notifications';
  * - **`read-all` is not gated on that count.** It is an instruction the consumer fulfils against
  *   its own full data, not an operation on the list this family was handed; disabling it on the
  *   family's partial view would make it vanish exactly when a filter shows only read rows.
+ * - **A row can be marked unread, and dismissed, and the list only emits.** With `unreadable` a
+ *   read row draws "Mark as unread" where an unread row draws "Mark as read", one button that
+ *   changes with the row, so focus stays on it while the consumer flips `readAt`; it emits
+ *   `unread`. With `dismissible` every row draws a dismiss button after it, which emits `dismiss`.
+ *   Both are the row's action column and are described by that row's open control; neither
+ *   changes `items`, which is the consumer's to change.
+ * - **Focus follows a row that leaves.** When the row that holds focus leaves `items`, by a dismiss
+ *   or by any other change of the data, focus moves to the next remaining row's open button, else
+ *   the previous one's, else the panel itself.
  * - **There is no grouping.** Not by day, category or read state: neither source this family
  *   replaces groups, both are one flat list, newest first. A grouping by day also splits a short
  *   list a second time along an axis the reader did not choose, now that a read filter exists.
@@ -60,12 +69,14 @@ import type { Notification, NotificationFilter } from './notifications';
  * - **The row slot is how a row gets its content.** `Notification` carries only `id` and
  *   `readAt`, so the family has nothing of its own to show: without the slot a row draws nothing
  *   visible, and development warns.
- * - The bell and the read-one glyph are slots (`bell`, `check`) with drawn defaults (decision
- *   0013), and the row is a slot (`row`) because the sources show different things in it.
+ * - The bell and the row actions' glyphs are slots (`bell`, `check`, `unread`, `dismiss`) with
+ *   drawn defaults (decision 0013), and the row is a slot (`row`) because the sources show
+ *   different things in it.
  *
  * COPY comes from the label contract (`notificationsName`, `notificationsNameUnread`,
- * `notificationsReadAll`, `notificationsReadOne`, `notificationsEmpty`, `notificationsLoading`,
- * `notificationsCount`). The props `label`, `readAllLabel`, `readOneLabel`, `emptyLabel` and
+ * `notificationsReadAll`, `notificationsReadOne`, `notificationsUnreadOne`,
+ * `notificationsDismissOne`, `notificationsEmpty`, `notificationsLoading`, `notificationsCount`).
+ * The props `label`, `readAllLabel`, `readOneLabel`, `emptyLabel` and
  * `loadingLabel` override ONE instance over the registry value and never replace the registry;
  * `label` replaces the trigger's whole accessible name, count included.
  *
@@ -126,6 +137,10 @@ const props = withDefaults(
         emptyLabel?: string;
         /** Shown while `loading`; the contract's wording when not given. */
         loadingLabel?: string;
+        /** A read row draws a button that marks it unread again, in the place of mark-read. */
+        unreadable?: boolean;
+        /** Every row draws a button after its actions that dismisses it. */
+        dismissible?: boolean;
     }>(),
     {
         cap: undefined,
@@ -136,6 +151,8 @@ const props = withDefaults(
         readOneLabel: undefined,
         emptyLabel: undefined,
         loadingLabel: undefined,
+        unreadable: false,
+        dismissible: false,
     },
 );
 
@@ -146,6 +163,10 @@ const emit = defineEmits<{
     (e: 'open', id: string): void;
     /** A row was marked read, by opening it while unread or by its own button. */
     (e: 'read', id: string): void;
+    /** A read row was marked unread by its own button (with `unreadable`). */
+    (e: 'unread', id: string): void;
+    /** A row's dismiss button was pressed (with `dismissible`): the consumer removes it. */
+    (e: 'dismiss', id: string): void;
     /** The mark-all button was pressed. */
     (e: 'read-all'): void;
     /** A chip was pressed: emitted with its key. */
@@ -159,6 +180,10 @@ defineSlots<{
     bell?: () => unknown;
     /** The mark-one-read glyph. Defaults to the package's own tick. */
     check?: () => unknown;
+    /** The mark-one-unread glyph. Defaults to the package's own envelope with a dot. */
+    unread?: () => unknown;
+    /** The dismiss glyph. Defaults to the package's own cross. */
+    dismiss?: () => unknown;
     /** After the foot line's sentence: a way to every notification, such as a "See all" link. */
     'see-all'?: () => unknown;
 }>();
@@ -215,6 +240,15 @@ const name = computed(
 
 const readAllText = computed(() => props.readAllLabel ?? labels.value.notificationsReadAll);
 const readOneText = computed(() => props.readOneLabel ?? labels.value.notificationsReadOne);
+const unreadOneText = computed(() => labels.value.notificationsUnreadOne);
+const dismissOneText = computed(() => labels.value.notificationsDismissOne);
+
+/**
+ * The look of a row's action buttons: mark read, mark unread and dismiss. With `unreadable` the two
+ * marks are ONE button that changes with the row, so focus stays on it while `readAt` flips.
+ */
+const ROW_ACTION_CLASS =
+    'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset';
 
 const state = computed<'loading' | 'empty' | 'ready'>(() =>
     props.loading ? 'loading' : props.items.length === 0 ? 'empty' : 'ready',
@@ -261,6 +295,43 @@ watch(
         }
     },
     { immediate: true },
+);
+
+/**
+ * The row's id while it draws a dismiss button, else nothing. The button is a `v-for` over this
+ * rather than a `v-if`, so a list without `dismissible` draws no placeholder comment and its
+ * markup stays what it was before the button existed.
+ */
+const dismissed = (item: Notification): string[] => (props.dismissible ? [item.id] : []);
+
+// FOCUS WHEN A ROW LEAVES. Read before the list re-renders (`flush: 'pre'`), while the focused
+// row is still in the DOM; moved after it, once the row is gone.
+const list = ref<HTMLUListElement | null>(null);
+watch(
+    () => props.items.map((item) => item.id),
+    (ids, before) => {
+        const ul = list.value;
+        const active = document.activeElement;
+        if (ul === null || active === null || !ul.contains(active)) return;
+        const row = active.closest('[data-slot="notification-row"]');
+        const index = row === null ? -1 : Array.prototype.indexOf.call(ul.children, row);
+        const left = before[index];
+        if (left === undefined || ids.includes(left)) return;
+        const kept = new Set(ids);
+        const target =
+            before.slice(index + 1).find((id) => kept.has(id)) ??
+            before
+                .slice(0, index)
+                .reverse()
+                .find((id) => kept.has(id));
+        const shell = ul.closest<HTMLElement>('[data-slot="popover-panel"]');
+        void nextTick(() => {
+            const at = target === undefined ? -1 : ids.indexOf(target);
+            const button = list.value?.children[at]?.querySelector('button');
+            (button ?? shell)?.focus();
+        });
+    },
+    { flush: 'pre' },
 );
 
 function openRow(item: Notification): void {
@@ -353,7 +424,7 @@ function openRow(item: Notification): void {
                 {{ statusText }}
             </p>
 
-            <ul v-if="items.length > 0" class="m-0 list-none p-0">
+            <ul v-if="items.length > 0" ref="list" class="m-0 list-none p-0">
                 <li
                     v-for="(item, index) in items"
                     :key="item.id"
@@ -382,16 +453,34 @@ function openRow(item: Notification): void {
                         </span>
                     </button>
                     <button
-                        v-if="item.readAt === null"
+                        v-if="item.readAt === null || unreadable"
                         type="button"
-                        :data-testid="`notification-read-item-${item.id}`"
-                        :aria-label="readOneText"
+                        :data-testid="`notification-${item.readAt === null ? 'read' : 'unread'}-item-${item.id}`"
+                        :aria-label="item.readAt === null ? readOneText : unreadOneText"
                         :aria-describedby="openId(index)"
-                        :title="readOneText"
-                        class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset"
-                        @click="emit('read', item.id)"
+                        :title="item.readAt === null ? readOneText : unreadOneText"
+                        :class="ROW_ACTION_CLASS"
+                        @click="
+                            item.readAt === null ? emit('read', item.id) : emit('unread', item.id)
+                        "
                     >
-                        <slot name="check"><CheckIcon class="size-3.5" /></slot>
+                        <slot v-if="item.readAt === null" name="check"
+                            ><CheckIcon class="size-3.5"
+                        /></slot>
+                        <slot v-else name="unread"><MailDotIcon class="size-3.5" /></slot>
+                    </button>
+                    <button
+                        v-for="id in dismissed(item)"
+                        :key="id"
+                        type="button"
+                        :data-testid="`notification-dismiss-item-${id}`"
+                        :aria-label="dismissOneText"
+                        :aria-describedby="openId(index)"
+                        :title="dismissOneText"
+                        :class="ROW_ACTION_CLASS"
+                        @click="emit('dismiss', id)"
+                    >
+                        <slot name="dismiss"><XIcon class="size-3.5" /></slot>
                     </button>
                 </li>
             </ul>

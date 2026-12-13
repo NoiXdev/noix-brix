@@ -66,6 +66,7 @@ import { XIcon } from './XIcon';
 import { UploadIcon } from './UploadIcon';
 import { TableIcon } from './TableIcon';
 import { MessageSquareIcon } from './MessageSquareIcon';
+import { MailDotIcon } from './MailDotIcon';
 import { ZoomInIcon } from './ZoomInIcon';
 import { ZoomOutIcon } from './ZoomOutIcon';
 
@@ -138,6 +139,7 @@ const ICONS = [
     ['ZoomInIcon', ZoomInIcon],
     ['ZoomOutIcon', ZoomOutIcon],
     ['MessageSquareIcon', MessageSquareIcon],
+    ['MailDotIcon', MailDotIcon],
 ] as const;
 
 const svgOf = (container: HTMLElement): SVGSVGElement =>

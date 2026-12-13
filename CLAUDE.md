@@ -1517,8 +1517,9 @@ listbox, its "Custom" disclosure and its "No colour" entry;
 input draws no edge of its own, and with `reorder` a row's grip handle (`COLUMN_MENU_HANDLE`,
 `data-table/columnMenuClasses.ts`), whose list scrolls inside the scrolling panel;
 `notification-list/NotificationList.vue`'s filter chips, its mark-all button, its row buttons and
-its mark-one-read buttons, four declarations in a panel that is `p-0`, where an outset ring clips
-harder than at any other site; and
+its row action buttons (mark read, with `unreadable` mark unread, and with `dismissible` dismiss,
+all three drawn from one constant, `ROW_ACTION_CLASS`), four declarations in a panel that is `p-0`,
+where an outset ring clips harder than at any other site; and
 `TimePicker.vue`'s footer buttons, Clear and Done, one declaration in the calendar footer's
 restated string, kept inset so the panel's controls draw one ring; and
 `TimePicker.vue`'s clock button, which is the one with a reason of its own, below. The

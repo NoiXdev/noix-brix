@@ -37,6 +37,7 @@ export { default as LinkIcon } from './LinkIcon.vue';
 export { default as ListIcon } from './ListIcon.vue';
 export { default as ListOrderedIcon } from './ListOrderedIcon.vue';
 export { default as LoaderCircleIcon } from './LoaderCircleIcon.vue';
+export { default as MailDotIcon } from './MailDotIcon.vue';
 export { default as MessageSquareIcon } from './MessageSquareIcon.vue';
 export { default as MinusIcon } from './MinusIcon.vue';
 export { default as LockIcon } from './LockIcon.vue';

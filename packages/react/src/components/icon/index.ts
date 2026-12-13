@@ -37,6 +37,7 @@ export { LinkIcon } from './LinkIcon';
 export { ListIcon } from './ListIcon';
 export { ListOrderedIcon } from './ListOrderedIcon';
 export { LoaderCircleIcon } from './LoaderCircleIcon';
+export { MailDotIcon } from './MailDotIcon';
 export { MessageSquareIcon } from './MessageSquareIcon';
 export { MinusIcon } from './MinusIcon';
 export { LockIcon } from './LockIcon';

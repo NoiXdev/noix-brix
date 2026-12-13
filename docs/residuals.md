@@ -5601,3 +5601,22 @@ Ctrl+Enter or Cmd+Enter in the composer's editor sends through the Send button's
 before it, a disabled composer still took typing in its editor and only its send button and level
 choice were disabled. It is named in the commit body, which is the release note. Held by
 `CommentComposer.keys.test.*` in jsdom only; not seen in a browser.
+
+## Notification list: mark as unread and dismiss
+
+Shipped in both packages (`notification-list/NotificationList.vue`, `NotificationList.tsx`) and held
+by `NotificationList.actions.test.*` in jsdom only. **Nothing of it was seen in a browser**: not the
+two buttons, not the envelope glyph at `size-3.5`, in no theme and no mode. Unverified beyond jsdom:
+
+- the focus move when the focused row leaves `items`. The Vue family reads the focused row before the
+  re-render and the React family remembers the row as focus enters it and forgets it as focus moves
+  out of the rows (a blur whose next target lies outside them); both act only once the focused
+  button is gone. What a real browser reports as a removed button loses focus was not checked;
+- that a screen reader announces the one mark button's new name after a press flips the row;
+- the touch size: no rule in `control-size.css` reaches the row or its actions, so at
+  `data-brix-control-size='touch'` the approved 48px row and 48px-wide actions are not drawn. The
+  mark-read button had no rule before this either.
+
+**Repair:** the panel's touch rules (S8.6) for the row and its three actions, a dismissible and
+unreadable list on both playgrounds' notification pages, then a look in the three themes and both
+modes, by pointer and by keyboard.

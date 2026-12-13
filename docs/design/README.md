@@ -5518,3 +5518,14 @@ read-only state is the locked look unchanged: every toolbar button disabled at `
 (the table menu's too), the box, its edge and its ring as they are, the text selectable. What
 differs from the page: nothing drawn; the page's placeholder text is the page's, the editor's is the
 caller's. Not looked at in a browser.
+
+**Shipped: the notification row's mark as unread and dismiss (S7)**, in both packages, as drawn.
+Both are the row's action column, drawn from the mark-read button's own class string
+(`ROW_ACTION_CLASS`) with the panel's inset ring, each described by its row's open control. With
+`unreadable` the two marks are one button that changes its name, glyph and test id with the row, so
+focus stays on it while the consumer flips `readAt`. The envelope with a dot is a new private icon,
+`MailDotIcon`, with the page's path; the cross is the package's existing `XIcon`. Both glyphs are
+`size-3.5`, as the tick is. What differs from the page: **the touch size is not shipped.** The family
+has no rule in `control-size.css` today, not even for the mark-read button, so the row's 48px and the
+actions' 48px width at the touch size are left to the panel's touch rules (S8.6) and are recorded in
+`docs/residuals.md`. Not looked at in a browser.
