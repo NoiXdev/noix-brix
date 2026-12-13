@@ -73,6 +73,15 @@
             "description": "The calendar's first column and the first day of \"This week\", or `'locale'` for the language's own; Monday when not given.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The IANA zone whose date is today: the calendar's ring, the presets and the one the open calendar marks, and the century of a typed two-digit year. The browser's own zone when not given; a zone the browser does not know is the browser's own too, with a development warning.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:from", "v-model:to"],
@@ -211,6 +220,15 @@
             "required": false,
             "default": null,
             "description": "The calendar's first column and the first day of \"This week\", or `'locale'` for the language's own; Monday when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The IANA zone whose date is today: the calendar's ring, the presets and the one the open calendar marks, and the century of a typed two-digit year. The browser's own zone when not given; a zone the browser does not know is the browser's own too, with a development warning.",
             "kind": "prop",
             "source": "brix"
           },

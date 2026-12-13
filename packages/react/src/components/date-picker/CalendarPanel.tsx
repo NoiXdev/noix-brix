@@ -278,8 +278,9 @@ function PanelBody({
     const labels = useUiLabels();
     const firstDay = FIRST_DAY[weekStart];
 
-    // Today as the panel opened, as the Vue panel takes it once, in the given zone.
-    const [todayDate] = useState(() => todayIn(todayZone(timeZone)));
+    // Today as the panel opened, in the given zone, and again only when the zone changes: the
+    // prop is live, as in the Vue panel.
+    const todayDate = useMemo(() => todayIn(todayZone(timeZone)), [timeZone]);
     const todayIso = todayDate.toString();
 
     const minDate = useMemo(() => toDate(min), [min]);

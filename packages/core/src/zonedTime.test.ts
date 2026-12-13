@@ -5,6 +5,7 @@ import {
     isTimeZone,
     parseWallDateTime,
     wallToInstant,
+    zoneToday,
 } from './zonedTime';
 
 // The runtime's zone is set here, not taken from the machine: Node applies an assigned
@@ -132,5 +133,29 @@ describe('zoned time', () => {
         expect(parseWallDateTime('2026-02-30T10:00')).toBeNull();
         expect(parseWallDateTime('2026-12-10T24:00')).toBeNull();
         expect(formatWallDateTime({ date: '2026-12-10', time: '07:05' })).toBe('2026-12-10T07:05');
+    });
+});
+
+describe('zoneToday', () => {
+    // 23:30 on New Year's Eve in New York's UTC, which is already New Year's Day in Auckland.
+    const now = new Date('2026-12-31T23:30:00Z');
+    const fields = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+
+    it("carries the zone's date in the local fields", () => {
+        expect(fields(zoneToday('Pacific/Auckland', now))).toEqual([2027, 1, 1]);
+        expect(fields(zoneToday('America/Los_Angeles', now))).toEqual([2026, 12, 31]);
+    });
+
+    it('is now itself without a zone, or with one Intl refuses', () => {
+        expect(zoneToday(undefined, now).getTime()).toBe(now.getTime());
+        expect(zoneToday('', now).getTime()).toBe(now.getTime());
+        expect(zoneToday('Mars/Base', now).getTime()).toBe(now.getTime());
+    });
+
+    it('keeps a year from 1 to 99', () => {
+        const early = new Date(0);
+        early.setUTCFullYear(26, 2, 5);
+        early.setUTCHours(12, 0, 0, 0);
+        expect(fields(zoneToday('Europe/Berlin', early))).toEqual([26, 3, 5]);
     });
 });

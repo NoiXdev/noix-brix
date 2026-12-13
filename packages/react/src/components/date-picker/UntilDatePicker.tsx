@@ -3,6 +3,7 @@ import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { CheckIcon } from '../icon';
 import { DatePicker, type DatePickerProps } from './DatePicker';
+import { useTodayZone } from './todayZone';
 
 export type UntilDatePickerProps = DatePickerProps & {
     /**
@@ -33,7 +34,8 @@ export type UntilDatePickerProps = DatePickerProps & {
  * `-today`. `className` lands on the row.
  *
  * Published on `@noix-dev/brix-react/date-picker` with `DatePicker`, for the same reason (ADR
- * 0014). `locale`, `format` and `weekStart` are passed to the field (see `DatePicker`).
+ * 0014). `locale`, `format`, `weekStart` and `timeZone` are passed to the field (see
+ * `DatePicker`); a zone the browser does not know is warned about under this name and not passed.
  */
 export function UntilDatePicker({
     value,
@@ -46,10 +48,12 @@ export function UntilDatePicker({
     min = '',
     max = '',
     disabled = false,
+    timeZone,
     className,
     ...rest
 }: UntilDatePickerProps) {
     const labels = useUiLabels();
+    const zone = useTodayZone('UntilDatePicker', timeZone);
 
     const [date, setDate] = useControllableState({
         value,
@@ -92,6 +96,7 @@ export function UntilDatePicker({
                     min={min}
                     max={max}
                     disabled={disabled}
+                    timeZone={zone}
                     onValueChange={setDate}
                 />
             )}

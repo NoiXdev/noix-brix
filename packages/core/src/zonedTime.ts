@@ -169,6 +169,24 @@ function usable(timeZone: string | undefined): string | undefined {
 }
 
 /**
+ * Today in `timeZone`, as a `Date` whose local fields (`getFullYear`, `getMonth`, `getDate`) are
+ * that zone's date at `now`: what the date helpers that read today from a `Date`
+ * (`parseDateInput`, `parseRangeInput`, `rangePreset`) take. Its local time is noon. Without a
+ * zone, or with one `Intl` refuses, it is a copy of `now`, the runtime's own today.
+ */
+export function zoneToday(timeZone?: string, now: Date = new Date()): Date {
+    const zone = usable(timeZone);
+    const today = new Date(now.getTime());
+    if (zone === undefined) {
+        return today;
+    }
+    const { y, m, d } = civilFromDays(Math.floor(wallMsIn(now.getTime(), zone) / DAY_MS));
+    today.setFullYear(y, m - 1, d);
+    today.setHours(12, 0, 0, 0);
+    return today;
+}
+
+/**
  * The wall time of `instant` in `timeZone`, or in the runtime's own zone when none is given (or
  * one `Intl` refuses). Seconds are dropped. `null` for an instant `Date` cannot read.
  */

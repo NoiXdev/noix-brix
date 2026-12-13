@@ -6,6 +6,7 @@ import {
     isWithin,
     maskDateTyping,
     parseDateInput,
+    zoneToday,
     type DateFormatPattern,
     type WeekStart,
 } from '@noix-dev/brix-core';
@@ -18,6 +19,7 @@ import { CalendarPanel, resolveWeekStart, type CalendarPanelHandle } from './Cal
 import { DateField, type DateFieldHandle } from './DateField';
 import { resolveDateSettings, useDateDefaults } from './dateDefaults';
 import { useDateField } from './useDateField';
+import { useTodayZone } from './todayZone';
 
 /**
  * Whether typed ISO text (`2026-03-05`) is read in every format. On by default: it reads only text
@@ -54,15 +56,21 @@ export type DatePickerProps = Omit<
     format?: 'locale' | DateFormatPattern;
     /** The calendar's first column, or `'locale'` for the language's own; Monday when not given. */
     weekStart?: WeekStart;
+    /**
+     * The IANA zone whose date is today: the calendar's ring and Today button, the century of a
+     * typed two-digit year. The browser's own zone when not given; a zone the browser does not
+     * know is the browser's own too, with a development warning.
+     */
+    timeZone?: string;
     /** Lands on the outer element. */
     className?: string;
     /** Lands on the outer element. */
     style?: CSSProperties;
 };
 
-/** Today in the browser's own zone, as ISO. */
-function localToday(): string {
-    const now = new Date();
+/** Today in `zone` (the browser's own when none), as ISO. */
+function zoneTodayIso(zone: string | undefined): string {
+    const now = zoneToday(zone);
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
@@ -102,6 +110,7 @@ export function DatePicker({
     locale,
     format: formatSetting,
     weekStart,
+    timeZone,
     className,
     style,
     ref,
@@ -115,6 +124,7 @@ export function DatePicker({
     );
     const format = settings.format;
     const weekday = resolveWeekStart(settings.weekStart, settings.locale);
+    const zone = useTodayZone('DatePicker', timeZone);
     const errorText = dateInvalidFor(format, labels);
     const mask = (typed: string) => maskDateTyping(typed, format);
     const show = (iso: string) => formatIsoDate(iso, format);
@@ -187,7 +197,7 @@ export function DatePicker({
             return;
         }
         // Pasted digits ('9999') read the way typed ones would have been masked.
-        const parsed = parseDateInput(mask(typed), new Date(), format, READ_TYPED_ISO);
+        const parsed = parseDateInput(mask(typed), zoneToday(zone), format, READ_TYPED_ISO);
         if (parsed.kind === 'empty') {
             emitValue('');
             return;
@@ -243,8 +253,9 @@ export function DatePicker({
                 max={max}
                 locale={settings.panelLocale}
                 weekStart={weekday}
+                timeZone={zone}
                 onPick={pick}
-                onToday={() => pick(localToday())}
+                onToday={() => pick(zoneTodayIso(zone))}
                 onClear={() => pick('')}
             />
         </DateField>

@@ -6,6 +6,7 @@ import {
     RANGE_PRESETS,
     rangePreset,
     readControlSize,
+    zoneToday,
     type DateFormatPattern,
     type RangePresetKey,
     type WeekStart,
@@ -24,6 +25,7 @@ import {
 import { DateField, type DateFieldHandle } from '../date-picker/DateField';
 import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
 import { useDateField } from '../date-picker/useDateField';
+import { useTodayZone } from '../date-picker/todayZone';
 
 /**
  * Whether typed ISO (`2026-03-05`, at either end) is read whatever `format` is. On by default
@@ -72,6 +74,12 @@ export type DateRangePickerProps = Omit<
      * language's own; Monday when not given.
      */
     weekStart?: WeekStart;
+    /**
+     * The IANA zone whose date is today: the calendar's ring, the presets and the one the open
+     * calendar marks, and the century of a typed two-digit year. The browser's own zone when not
+     * given; a zone the browser does not know is the browser's own too, with a development warning.
+     */
+    timeZone?: string;
     /** Lands on the outer element. */
     className?: string;
     /** Lands on the outer element. */
@@ -126,6 +134,7 @@ export function DateRangePicker({
     locale,
     format: formatSetting,
     weekStart,
+    timeZone,
     className,
     style,
     ref,
@@ -139,6 +148,7 @@ export function DateRangePicker({
     );
     const typedFormat = settings.format;
     const weekday = resolveWeekStart(settings.weekStart, settings.locale);
+    const zone = useTodayZone('DateRangePicker', timeZone);
     const errorText = dateInvalidFor(typedFormat, labels);
     /** A range as the field writes it, in the typed format. */
     const written = (start: string, end: string) => formatRange(start, end, labels, typedFormat);
@@ -228,7 +238,7 @@ export function DateRangePicker({
             setError(false);
             return;
         }
-        const parsed = parseRangeInput(typed, new Date(), {
+        const parsed = parseRangeInput(typed, zoneToday(zone), {
             format: typedFormat,
             labels,
             iso: READ_TYPED_ISO,
@@ -282,7 +292,7 @@ export function DateRangePicker({
     }
 
     function pickPreset(key: RangePresetKey): void {
-        emitRange(rangePreset(key, new Date(), weekday));
+        emitRange(rangePreset(key, zoneToday(zone), weekday));
         setOpen(false);
     }
 
@@ -302,7 +312,7 @@ export function DateRangePicker({
     };
 
     /** The preset the shown range equals, if any (the open calendar marks it). */
-    const now = new Date();
+    const now = zoneToday(zone);
     const activePreset =
         RANGE_PRESETS.find((key) => {
             const range = rangePreset(key, now, weekday);
@@ -368,6 +378,7 @@ export function DateRangePicker({
                     hint={draft !== null ? labels.dateRangePickEnd : ''}
                     locale={settings.panelLocale}
                     weekStart={weekday}
+                    timeZone={zone}
                     onPick={pick}
                     onClear={reset}
                 />

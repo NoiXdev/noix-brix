@@ -7,6 +7,7 @@ import {
     RANGE_PRESETS,
     rangePreset,
     readControlSize,
+    zoneToday,
     type DateFormatPattern,
     type RangePresetKey,
     type UiLabels,
@@ -22,6 +23,7 @@ import DateField from '../date-picker/DateField.vue';
 import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import { useDateField } from '../date-picker/useDateField';
+import { resolveTodayZone } from '../date-picker/todayZone';
 
 /**
  * Whether typed ISO (`2026-03-05`, at either end) is read whatever `format` is. On by default
@@ -86,6 +88,13 @@ const props = withDefaults(
          * language's own; Monday when not given.
          */
         weekStart?: WeekStart;
+        /**
+         * The IANA zone whose date is today: the calendar's ring, the presets and the one the open
+         * calendar marks, and the century of a typed two-digit year. The browser's own zone when not
+         * given; a zone the browser does not know is the browser's own too, with a development
+         * warning.
+         */
+        timeZone?: string;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -93,6 +102,7 @@ const props = withDefaults(
         locale: undefined,
         format: undefined,
         weekStart: undefined,
+        timeZone: undefined,
         class: undefined,
     },
 );
@@ -119,6 +129,8 @@ const settings = computed(() =>
 );
 const typedFormat = computed(() => settings.value.format);
 const weekday = computed(() => resolveWeekStart(settings.value.weekStart, settings.value.locale));
+/** The zone whose date is today, or none for the browser's own. */
+const zone = computed(() => resolveTodayZone('DateRangePicker', props.timeZone));
 const errorText = computed(() => dateInvalidFor(typedFormat.value, labels.value));
 
 /** A range as the field writes it, in the typed format. */
@@ -192,7 +204,7 @@ function commit(): void {
         error.value = false;
         return;
     }
-    const parsed = parseRangeInput(text.value, new Date(), {
+    const parsed = parseRangeInput(text.value, zoneToday(zone.value), {
         format: typedFormat.value,
         labels: labels.value,
         iso: READ_TYPED_ISO,
@@ -242,7 +254,7 @@ function pick(iso: string): void {
 }
 
 function pickPreset(key: RangePresetKey): void {
-    emitRange(rangePreset(key, new Date(), weekday.value));
+    emitRange(rangePreset(key, zoneToday(zone.value), weekday.value));
     open.value = false;
 }
 
@@ -266,7 +278,7 @@ const presetLabels = computed<Record<RangePresetKey, string>>(() => {
 
 /** The preset the shown range equals, if any (the open calendar marks it). */
 const activePreset = computed<RangePresetKey | null>(() => {
-    const now = new Date();
+    const now = zoneToday(zone.value);
     const { from, to } = shown.value;
     return (
         RANGE_PRESETS.find((key) => {
@@ -335,6 +347,7 @@ const activePreset = computed<RangePresetKey | null>(() => {
                 :hint="draft !== null ? labels.dateRangePickEnd : ''"
                 :locale="settings.panelLocale"
                 :week-start="weekday"
+                :time-zone="zone"
                 @pick="pick"
                 @clear="reset"
             />

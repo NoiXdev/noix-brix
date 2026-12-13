@@ -6,6 +6,7 @@ import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { CheckIcon } from '../icon';
 import DatePicker from './DatePicker.vue';
+import { resolveTodayZone } from './todayZone';
 
 /**
  * The end of a period that may still be running: a date field with an open-end button
@@ -19,7 +20,7 @@ import DatePicker from './DatePicker.vue';
  * gets the data-testid with `-open-end`, the `dateToday` box with `-today`.
  *
  * Published on `@noix-dev/brix-vue/date-picker` with `DatePicker`, for the same reason (ADR 0014).
- * `locale`, `format` and `week-start` are passed to the field (see `DatePicker`).
+ * `locale`, `format`, `week-start` and `time-zone` are passed to the field (see `DatePicker`).
  */
 defineOptions({ inheritAttrs: false });
 
@@ -46,6 +47,11 @@ const props = withDefaults(
         format?: 'locale' | DateFormatPattern;
         /** The calendar's first column (see `DatePicker`). */
         weekStart?: WeekStart;
+        /**
+         * The IANA zone whose date is today in the field's calendar (see `DatePicker`); the
+         * browser's own when not given or not known, the latter with a development warning.
+         */
+        timeZone?: string;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -56,6 +62,7 @@ const props = withDefaults(
         locale: undefined,
         format: undefined,
         weekStart: undefined,
+        timeZone: undefined,
         class: undefined,
     },
 );
@@ -74,6 +81,8 @@ const attrs = useAttrs();
 const labels = useUiLabels();
 
 const testId = computed(() => attrs['data-testid'] as string | undefined);
+/** The zone the field is given: a known one, else none (warned about here, under this name). */
+const zone = computed(() => resolveTodayZone('UntilDatePicker', props.timeZone));
 const buttonLabel = computed(() => props.openEndLabel ?? labels.value.dateOpenEnd);
 
 function toggle(): void {
@@ -106,6 +115,7 @@ function toggle(): void {
             :locale="props.locale"
             :format="props.format"
             :week-start="props.weekStart"
+            :time-zone="zone"
             @update:model-value="(value) => emit('update:modelValue', value)"
         />
         <button

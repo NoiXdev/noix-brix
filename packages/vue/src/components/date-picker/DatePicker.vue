@@ -7,6 +7,7 @@ import {
     isWithin,
     maskDateTyping,
     parseDateInput,
+    zoneToday,
     type DateFormatPattern,
     type WeekStart,
 } from '@noix-dev/brix-core';
@@ -19,6 +20,7 @@ import DateField from './DateField.vue';
 import { resolveDateSettings, useDateDefaults } from './dateDefaults';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import { useDateField } from './useDateField';
+import { resolveTodayZone } from './todayZone';
 
 /**
  * Whether typed ISO text (`2026-03-05`) is read in every format. On by default: it reads only text
@@ -72,6 +74,12 @@ const props = withDefaults(
         format?: 'locale' | DateFormatPattern;
         /** The calendar's first column, or `'locale'` for the language's own; Monday when not given. */
         weekStart?: WeekStart;
+        /**
+         * The IANA zone whose date is today: the calendar's ring and Today button, the century of a
+         * typed two-digit year. The browser's own zone when not given; a zone the browser does
+         * not know is the browser's own too, with a development warning.
+         */
+        timeZone?: string;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -81,6 +89,7 @@ const props = withDefaults(
         locale: undefined,
         format: undefined,
         weekStart: undefined,
+        timeZone: undefined,
         class: undefined,
     },
 );
@@ -105,6 +114,8 @@ const typedFormat = computed(() => settings.value.format);
 const weekday = computed(() => resolveWeekStart(settings.value.weekStart, settings.value.locale));
 const placeholder = computed(() => datePlaceholderFor(typedFormat.value, labels.value));
 const errorText = computed(() => dateInvalidFor(typedFormat.value, labels.value));
+/** The zone whose date is today, or none for the browser's own. */
+const zone = computed(() => resolveTodayZone('DatePicker', props.timeZone));
 const mask = (text: string) => maskDateTyping(text, typedFormat.value);
 const show = (iso: string) => formatIsoDate(iso, typedFormat.value);
 
@@ -153,7 +164,12 @@ function commit(): void {
         return;
     }
     // Pasted digits ('9999') read the way typed ones would have been masked.
-    const parsed = parseDateInput(mask(text.value), new Date(), typedFormat.value, READ_TYPED_ISO);
+    const parsed = parseDateInput(
+        mask(text.value),
+        zoneToday(zone.value),
+        typedFormat.value,
+        READ_TYPED_ISO,
+    );
     if (parsed.kind === 'empty') {
         emitValue('');
         return;
@@ -178,7 +194,7 @@ function pick(iso: string): void {
 }
 
 function pickToday(): void {
-    const now = new Date();
+    const now = zoneToday(zone.value);
     pick(
         `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
     );
@@ -216,6 +232,7 @@ function reset(): void {
             :max="props.max"
             :locale="settings.panelLocale"
             :week-start="weekday"
+            :time-zone="zone"
             @pick="pick"
             @today="pickToday"
             @clear="reset"

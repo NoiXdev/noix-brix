@@ -375,6 +375,7 @@ describe('package exports', () => {
             'wallToInstant',
             'parseWallDateTime',
             'formatWallDateTime',
+            'zoneToday',
         ] as const) {
             expect(typeof barrel[name], name).toBe('function');
         }

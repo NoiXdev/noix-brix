@@ -138,8 +138,9 @@ function todayZone(zone: string | undefined): string {
     return getLocalTimeZone();
 }
 
-const todayDate = todayIn(todayZone(props.timeZone));
-const todayIso = todayDate.toString();
+// Taken as the panel opens, and again only when the zone changes: the prop is live.
+const todayDate = computed(() => todayIn(todayZone(props.timeZone)));
+const todayIso = computed(() => todayDate.value.toString());
 
 const minDate = computed(() => toDate(props.min));
 const maxDate = computed(() => toDate(props.max));
@@ -151,13 +152,13 @@ function initialView(): CalendarDate {
     if (anchor) {
         return anchor;
     }
-    if (minDate.value && todayDate.compare(minDate.value) < 0) {
+    if (minDate.value && todayDate.value.compare(minDate.value) < 0) {
         return minDate.value;
     }
-    if (maxDate.value && todayDate.compare(maxDate.value) > 0) {
+    if (maxDate.value && todayDate.value.compare(maxDate.value) > 0) {
         return maxDate.value;
     }
-    return todayDate;
+    return todayDate.value;
 }
 
 // reka's "placeholder": the focused day, which also decides the month on show.
@@ -187,7 +188,10 @@ const weekdayNames = computed(() => {
 /** Newest first. Stretched to the month on show, so an old stored date still has its year. */
 const years = computed(() => {
     const first = Math.min(minDate.value?.year ?? FIRST_YEAR, view.value.year);
-    const last = Math.max(maxDate.value?.year ?? todayDate.year + YEARS_AHEAD, view.value.year);
+    const last = Math.max(
+        maxDate.value?.year ?? todayDate.value.year + YEARS_AHEAD,
+        view.value.year,
+    );
     return Array.from({ length: last - first + 1 }, (_, i) => last - i);
 });
 
@@ -211,7 +215,7 @@ function setYear(event: Event): void {
     view.value = view.value.set({ year: Number((event.target as HTMLSelectElement).value) });
 }
 
-const todayAllowed = computed(() => isWithin(todayIso, props.min, props.max));
+const todayAllowed = computed(() => isWithin(todayIso.value, props.min, props.max));
 
 // In range mode reka holds no selection (`null` keeps it controlled, so a click does not
 // select the clicked day inside reka): the ends are marked and styled from `range`.
@@ -273,7 +277,7 @@ function dayClass(iso: string, viewMonth: number, dayMonth: number): string {
         props.large ? 'h-10 text-sm' : 'h-8 text-[12.5px]',
         dayMonth !== viewMonth && 'text-muted-foreground/60',
         // Today: an orange ring, next to the aria-current mark.
-        iso === todayIso &&
+        iso === todayIso.value &&
             'shadow-[inset_0_0_0_1.5px_var(--brand-alt)] dark:shadow-[inset_0_0_0_1.5px_var(--brand-alt-light)]',
         'data-in-range' in marks && 'bg-primary/20 rounded-none',
         bothEnds && start && !end && 'rounded-r-none',
