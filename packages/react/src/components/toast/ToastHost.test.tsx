@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useState } from 'react';
 import { TOAST_SUCCESS_MS, toast } from '@noix-dev/brix-core';
+import { TOAST_WARNING_MS } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -1554,5 +1555,162 @@ describe('ToastHost, events from inside the stack', () => {
         });
         expect(onClick).toHaveBeenCalledTimes(1);
         expect(at('toast-success')).toBeNull();
+    });
+});
+
+describe('ToastHost: the warning and the neutral kind', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => {
+        cleanup();
+        toast.clear();
+        vi.restoreAllMocks();
+        vi.useRealTimers();
+        document.body.innerHTML = '';
+    });
+
+    const badgeOf = (kind: string): HTMLElement =>
+        document.querySelector<HTMLElement>(
+            `[data-testid="toast-${kind}"] span[aria-hidden="true"]`,
+        )!;
+
+    it('draws a warning as a polite status with its message, and closes it after ten seconds', () => {
+        render(<ToastHost />);
+        raise(() =>
+            toast.warning('Two parts are running low', 'Brake pads are under their reorder level.'),
+        );
+
+        const item = at('toast-warning')!;
+        expect(item.getAttribute('role')).toBe('status');
+        expect(item.getAttribute('aria-live')).toBe('polite');
+        expect(item.getAttribute('aria-atomic')).toBeNull();
+        expect(item.querySelector('[data-testid="toast-message"]')?.textContent).toBe(
+            'Brake pads are under their reorder level.',
+        );
+
+        advance(TOAST_WARNING_MS - 1);
+        expect(at('toast-warning')).not.toBeNull();
+        advance(1);
+        expect(at('toast-warning')).toBeNull();
+    });
+
+    it('keeps a warning given a null duration until it is closed, and draws no bar for it', () => {
+        render(<ToastHost />);
+        raise(() => toast.warning('Stock count is stale', null, { duration: null }));
+
+        advance(TOAST_WARNING_MS * 10);
+        const item = at('toast-warning')!;
+        expect(item.querySelector('[data-slot="toast-progress"]')).toBeNull();
+        // No fallback line: a warning without words shows its title alone.
+        expect(item.querySelector('[data-testid="toast-message"]')).toBeNull();
+
+        fireEvent.click(at('toast-close')!);
+        expect(at('toast-warning')).toBeNull();
+    });
+
+    it('draws a neutral toast as a polite status that takes the host duration', () => {
+        render(<ToastHost duration={4_000} />);
+        raise(() => toast.neutral('Draft kept'));
+
+        const item = at('toast-neutral')!;
+        expect(item.getAttribute('role')).toBe('status');
+        expect(item.getAttribute('aria-live')).toBe('polite');
+        expect(item.querySelector('[data-testid="toast-message"]')).toBeNull();
+
+        advance(3_999);
+        expect(at('toast-neutral')).not.toBeNull();
+        advance(1);
+        expect(at('toast-neutral')).toBeNull();
+    });
+
+    it('draws the warning tone: edge, badge and countdown, on the muted track', () => {
+        render(<ToastHost />);
+        raise(() => toast.warning('Two parts are running low'));
+
+        const item = at('toast-warning')!;
+        expect(item.classList).toContain('border-l-warning');
+        expect([...badgeOf('warning').classList]).toEqual(
+            expect.arrayContaining(['bg-warning/10', 'text-warning-on-wash']),
+        );
+        const track = item.querySelector<HTMLElement>('[data-slot="toast-progress"]')!;
+        expect(track.classList).toContain('bg-muted');
+        const fill = track.querySelector<HTMLElement>('span')!;
+        expect(fill.classList).toContain('bg-warning');
+        expect(fill.classList).not.toContain('bg-success');
+        expect(fill.style.animationDuration).toBe(`${TOAST_WARNING_MS}ms`);
+    });
+
+    it('draws the neutral tone: a muted-foreground edge and countdown, a muted badge', () => {
+        render(<ToastHost progress="inline" />);
+        raise(() => toast.neutral('Draft kept'));
+
+        const item = at('toast-neutral')!;
+        expect(item.classList).toContain('border-l-muted-foreground');
+        expect([...badgeOf('neutral').classList]).toEqual(
+            expect.arrayContaining(['bg-muted', 'text-foreground']),
+        );
+        const fill = item.querySelector<HTMLElement>('[data-slot="toast-progress"] span')!;
+        expect(fill.classList).toContain('bg-muted-foreground');
+        expect(fill.classList).not.toContain('bg-success');
+        expect(viewport().outerHTML).not.toMatch(/dark:/);
+    });
+
+    it('draws a triangle and a speech bubble by default, neither the bang nor the check', () => {
+        render(<ToastHost />);
+        raise(() => {
+            toast.warning('Two parts are running low');
+            toast.neutral('Draft kept');
+            toast.success('Job saved');
+        });
+
+        const warning = badgeOf('warning').querySelector('svg')!;
+        const neutral = badgeOf('neutral').querySelector('svg')!;
+        const check = badgeOf('success').querySelector('svg')!;
+        expect(badgeOf('warning').textContent).not.toContain('!');
+        expect(warning.innerHTML).not.toBe(neutral.innerHTML);
+        expect(check.innerHTML).not.toBe(warning.innerHTML);
+        expect(check.innerHTML).not.toBe(neutral.innerHTML);
+    });
+
+    it('takes its own glyphs through warningIcon and neutralIcon, and falls back on nothing', () => {
+        const { unmount } = render(
+            <ToastHost
+                warningIcon={<i data-testid="mine-warn">w</i>}
+                neutralIcon={<i data-testid="mine-note">n</i>}
+            />,
+        );
+        raise(() => {
+            toast.warning('Two parts are running low');
+            toast.neutral('Draft kept');
+        });
+
+        expect(
+            document.querySelector('[data-testid="toast-warning"] [data-testid="mine-warn"]'),
+        ).not.toBeNull();
+        expect(
+            document.querySelector('[data-testid="toast-neutral"] [data-testid="mine-note"]'),
+        ).not.toBeNull();
+        expect(badgeOf('warning').querySelector('svg')).toBeNull();
+        unmount();
+
+        render(<ToastHost warningIcon={null} neutralIcon={false} />);
+        expect(badgeOf('warning').querySelector('svg')).not.toBeNull();
+        expect(badgeOf('neutral').querySelector('svg')).not.toBeNull();
+    });
+
+    it('turns a task into a warning in place, with the warning clock', () => {
+        render(<ToastHost />);
+        let task!: ReturnType<typeof toast.task>;
+        raise(() => {
+            task = toast.task('Counting stock');
+        });
+        raise(() => task.warn('Stock counted with gaps', 'Three shelves were skipped.'));
+
+        const item = at('toast-warning')!;
+        expect(Number(item.getAttribute('data-toast-id'))).toBe(task.id);
+        expect(item.getAttribute('aria-atomic')).toBeNull();
+        expect(item.querySelector('[role="progressbar"]')).toBeNull();
+        const fill = item.querySelector<HTMLElement>('[data-slot="toast-progress"] span')!;
+        expect(fill.classList).toContain('bg-warning');
+        expect(fill.style.animationDuration).toBe(`${TOAST_WARNING_MS}ms`);
     });
 });

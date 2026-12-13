@@ -18,6 +18,7 @@ import SearchIcon from './SearchIcon.vue';
 import StarIcon from './StarIcon.vue';
 import TriangleAlertIcon from './TriangleAlertIcon.vue';
 import XIcon from './XIcon.vue';
+import MessageSquareIcon from './MessageSquareIcon.vue';
 import UploadIcon from './UploadIcon.vue';
 import TableIcon from './TableIcon.vue';
 import ZoomInIcon from './ZoomInIcon.vue';
@@ -136,6 +137,7 @@ const ICONS = [
     ['FilterIcon', FilterIcon],
     ['WifiOffIcon', WifiOffIcon],
     ['TableIcon', TableIcon],
+    ['MessageSquareIcon', MessageSquareIcon],
 ] as const;
 
 describe('icons', () => {

@@ -66,6 +66,16 @@
             "description": "Replaces the `!` in an error's badge."
           },
           {
+            "name": "warning-icon",
+            "props": "",
+            "description": "Replaces the triangle in a warning's badge."
+          },
+          {
+            "name": "neutral-icon",
+            "props": "",
+            "description": "Replaces the speech bubble in a neutral toast's badge."
+          },
+          {
             "name": "task-icon",
             "props": "",
             "description": "Replaces the turning circle in a task's badge."
@@ -141,6 +151,24 @@
             "required": false,
             "default": null,
             "description": "Replaces the `!` in an error's badge.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "warningIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the triangle in a warning's badge.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "neutralIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the speech bubble in a neutral toast's badge.",
             "kind": "render",
             "source": "brix"
           },

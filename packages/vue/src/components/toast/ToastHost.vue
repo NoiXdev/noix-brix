@@ -14,7 +14,7 @@ import { useUiLabels } from '../../labels';
 import { useLinkDoor, type DrawnLink } from '../../lib/routerLink';
 import { useToasts } from '../../toasts';
 import { onBeforeUnmount, onMounted, shallowReactive, useAttrs, useId, watch } from 'vue';
-import { CheckIcon, LoaderCircleIcon, XIcon } from '../icon';
+import { CheckIcon, LoaderCircleIcon, MessageSquareIcon, TriangleAlertIcon, XIcon } from '../icon';
 import { TOAST_HOST_ATTRIBUTE } from '../dialog/toastHost';
 import { type ClassValue, cn } from '../../lib/cn';
 import { usePortalBinding } from '../../lib/portalTarget';
@@ -26,9 +26,10 @@ import { usePortalBinding } from '../../lib/portalTarget';
  * that draws it.
  *
  * **THE CLOCK RULE** is core's `toastClockLength`. A toast has a clock when its own `duration` is
- * a number; or when it gave none (`undefined`), is a success, carries no link, and the host's
- * `duration` is not `null`. A task never has one, and gets one the moment it turns into a success
- * or an error in place, by the same rule. So by default a plain success closes after the host's
+ * a number; or when it gave none (`undefined`), is a success or a neutral toast, carries no link,
+ * and the host's `duration` is not `null`; or when it gave none and is a warning, which then takes
+ * `TOAST_WARNING_MS` (ten seconds) whatever the host's `duration` is. A task never has one, and
+ * gets one the moment it turns into a success, an error or a warning in place, by the same rule. So by default a plain success closes after the host's
  * `duration`, and an error and a success with a link stay until closed unless the caller gave
  * that toast a duration. A length that is not a finite number above 0 (`Infinity`, `NaN`, `0`, a
  * negative) is no clock, and a finite one is capped at `TOAST_CLOCK_MAX_MS` (2^31-1 ms).
@@ -91,9 +92,12 @@ import { usePortalBinding } from '../../lib/portalTarget';
  * tone is the 4px left edge and the glyph badge: `--success` / `--destructive` / `--primary` (a
  * task) for the edge, a 10% wash of the same role with its `-on-wash` ink for the badge. The
  * three greys became `--popover-foreground` (the title), `--muted-foreground` (the message and
- * the close control) and `--primary` (the link). The countdown takes its toast's tone,
- * `--success` on a success and `--destructive` on an error that was given a duration; a task's bar
- * is `--primary`; all three on a `--muted` track. Every one of these pairings
+ * the close control) and `--primary` (the link). A warning's edge is `--warning` and its badge a
+ * 10% wash of it under `--warning-on-wash`, with a triangle; a neutral toast's edge is
+ * `--muted-foreground` and its badge opaque `--muted` under `--foreground`, with a speech bubble.
+ * The countdown takes its toast's tone, `--success` on a success, `--destructive` on an error that
+ * was given a duration, `--warning` on a warning and `--muted-foreground` on a neutral toast; a
+ * task's bar is `--primary`; all of them on a `--muted` track. Every one of these pairings
  * is an entry in `contract.json` whose `site` names this file; the figures live there.
  *
  * POSITION. `top-4 right-4`, fixed, and a consumer can move it: `<ToastHost class="top-14" />`
@@ -119,7 +123,8 @@ import { usePortalBinding } from '../../lib/portalTarget';
  * dialog `aria-hidden`s everything outside itself except live regions, and an error has to be
  * announced even then. A target that holds the dialogs too keeps the stack their sibling.
  *
- * A task's toast is a polite `status`, like a success, and its close control only hides it: the
+ * A warning and a neutral toast are polite `status` regions, like a success. A task's toast is a
+ * polite `status` too, and its close control only hides it: the
  * task goes on, and its outcome arrives as a new toast.
  *
  * A task is announced when it appears (its title) and when it turns into its outcome in place
@@ -129,11 +134,14 @@ import { usePortalBinding } from '../../lib/portalTarget';
  * who moves to it. A success and an error carry neither attribute. This follows the ARIA
  * definitions and was not checked with a screen reader.
  *
- * Glyphs are named slots (ADR 0013): `success-icon`, `error-icon`, `task-icon` (by default a
- * turning circle, still under reduced motion) and `close-icon`.
+ * Glyphs are named slots (ADR 0013): `success-icon`, `error-icon`, `warning-icon`,
+ * `neutral-icon`, `task-icon` (by default a turning circle, still under reduced motion) and
+ * `close-icon`.
  *
  * @slot success-icon - - Replaces the check in a success's badge.
  * @slot error-icon - - Replaces the `!` in an error's badge.
+ * @slot warning-icon - - Replaces the triangle in a warning's badge.
+ * @slot neutral-icon - - Replaces the speech bubble in a neutral toast's badge.
  * @slot task-icon - - Replaces the turning circle in a task's badge.
  * @slot close-icon - - Replaces the cross in the close control.
  */
@@ -416,6 +424,30 @@ const titleId = (id: number): string => `${uid}-toast-${id}-title`;
 /** A task's measured progress as a whole percentage, or `null` while it is indeterminate. */
 const percent = (item: ToastItem): number | null =>
     item.kind === 'task' && item.progress !== null ? Math.round(item.progress * 100) : null;
+/** The 4px start edge, in the toast's tone. */
+const EDGE: Record<ToastItem['kind'], string> = {
+    success: 'border-l-success',
+    error: 'border-l-destructive',
+    task: 'border-l-primary',
+    warning: 'border-l-warning',
+    neutral: 'border-l-muted-foreground',
+};
+/** The glyph badge: a 10% wash of the tone under its on-wash ink; the neutral badge is opaque. */
+const BADGE: Record<ToastItem['kind'], string> = {
+    success: 'bg-success/10 text-success-on-wash',
+    error: 'bg-destructive/10 text-destructive-on-wash',
+    task: 'bg-primary/10 text-primary-on-wash',
+    warning: 'bg-warning/10 text-warning-on-wash',
+    neutral: 'bg-muted text-foreground',
+};
+/** The countdown's fill, in the toast's tone. A task draws its own bar and never a countdown. */
+const COUNTDOWN: Record<ToastItem['kind'], string> = {
+    success: 'bg-success',
+    error: 'bg-destructive',
+    task: 'bg-primary',
+    warning: 'bg-warning',
+    neutral: 'bg-muted-foreground',
+};
 const countdown = (item: ToastItem): boolean => props.progress !== 'none' && shown.has(item.id);
 /**
  * The fill's inline style. Running: the full length, started `elapsed` ms in, so it begins at
@@ -464,13 +496,7 @@ function countdownStyle(id: number): Record<string, string> {
                 :aria-live="item.kind === 'error' ? 'assertive' : 'polite'"
                 :aria-atomic="item.kind === 'task' ? 'false' : undefined"
                 class="border-border bg-popover text-popover-foreground pointer-events-auto relative flex gap-2.5 overflow-hidden rounded-xl border border-l-4 px-3 py-2.5 text-[12.5px] shadow-2xl"
-                :class="
-                    item.kind === 'error'
-                        ? 'border-l-destructive'
-                        : item.kind === 'task'
-                          ? 'border-l-primary'
-                          : 'border-l-success'
-                "
+                :class="EDGE[item.kind]"
                 @mouseenter="enter(item.id)"
                 @mouseleave="leave(item.id)"
                 @focusin="focusIn(item.id)"
@@ -479,15 +505,15 @@ function countdownStyle(id: number): Record<string, string> {
                 <span
                     aria-hidden="true"
                     class="grid size-5 flex-none place-items-center rounded-full text-xs font-extrabold"
-                    :class="
-                        item.kind === 'error'
-                            ? 'bg-destructive/10 text-destructive-on-wash'
-                            : item.kind === 'task'
-                              ? 'bg-primary/10 text-primary-on-wash'
-                              : 'bg-success/10 text-success-on-wash'
-                    "
+                    :class="BADGE[item.kind]"
                 >
                     <slot v-if="item.kind === 'error'" name="error-icon">!</slot>
+                    <slot v-else-if="item.kind === 'warning'" name="warning-icon"
+                        ><TriangleAlertIcon class="size-3" stroke-width="2.6"
+                    /></slot>
+                    <slot v-else-if="item.kind === 'neutral'" name="neutral-icon"
+                        ><MessageSquareIcon class="size-3" stroke-width="2.6"
+                    /></slot>
                     <slot v-else-if="item.kind === 'task'" name="task-icon"
                         ><LoaderCircleIcon
                             class="size-3 animate-spin motion-reduce:animate-none"
@@ -567,7 +593,7 @@ function countdownStyle(id: number): Record<string, string> {
                             <span
                                 :key="shown.get(item.id)?.key"
                                 class="animate-toast-countdown block h-full rounded-full"
-                                :class="item.kind === 'error' ? 'bg-destructive' : 'bg-success'"
+                                :class="COUNTDOWN[item.kind]"
                                 :style="countdownStyle(item.id)"
                             />
                         </span>
@@ -623,7 +649,7 @@ function countdownStyle(id: number): Record<string, string> {
                     <span
                         :key="shown.get(item.id)?.key"
                         class="animate-toast-countdown block h-full"
-                        :class="item.kind === 'error' ? 'bg-destructive' : 'bg-success'"
+                        :class="COUNTDOWN[item.kind]"
                         :style="countdownStyle(item.id)"
                     />
                 </span>

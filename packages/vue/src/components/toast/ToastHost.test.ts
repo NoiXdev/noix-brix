@@ -1,4 +1,5 @@
 import { TOAST_SUCCESS_MS, toast } from '@noix-dev/brix-core';
+import { TOAST_WARNING_MS } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1423,3 +1424,163 @@ function useId(wrapper: VueWrapper, title: string): number {
         .find((el) => el.find('[data-testid="toast-title"]').text() === title);
     return Number(item?.attributes('data-toast-id'));
 }
+
+describe('ToastHost: the warning and the neutral kind', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => {
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        toast.clear();
+        vi.restoreAllMocks();
+        vi.useRealTimers();
+        document.body.innerHTML = '';
+    });
+
+    it('draws a warning as a polite status with its message, and closes it after ten seconds', async () => {
+        const wrapper = mountHost();
+        toast.warning('Two parts are running low', 'Brake pads are under their reorder level.');
+        await nextTick();
+
+        const item = wrapper.get('[data-testid="toast-warning"]');
+        expect(item.attributes('role')).toBe('status');
+        expect(item.attributes('aria-live')).toBe('polite');
+        expect(item.attributes('aria-atomic')).toBeUndefined();
+        expect(item.get('[data-testid="toast-message"]').text()).toBe(
+            'Brake pads are under their reorder level.',
+        );
+
+        vi.advanceTimersByTime(TOAST_WARNING_MS - 1);
+        await nextTick();
+        expect(wrapper.find('[data-testid="toast-warning"]').exists()).toBe(true);
+        vi.advanceTimersByTime(1);
+        await nextTick();
+        expect(wrapper.find('[data-testid="toast-warning"]').exists()).toBe(false);
+    });
+
+    it('keeps a warning given a null duration until it is closed, and draws no bar for it', async () => {
+        const wrapper = mountHost();
+        toast.warning('Stock count is stale', null, { duration: null });
+        await nextTick();
+
+        vi.advanceTimersByTime(TOAST_WARNING_MS * 10);
+        await nextTick();
+        const item = wrapper.get('[data-testid="toast-warning"]');
+        expect(item.find('[data-slot="toast-progress"]').exists()).toBe(false);
+        // No fallback line: a warning without words shows its title alone.
+        expect(item.find('[data-testid="toast-message"]').exists()).toBe(false);
+
+        await wrapper.get('[data-testid="toast-close"]').trigger('click');
+        expect(wrapper.find('[data-testid="toast-warning"]').exists()).toBe(false);
+    });
+
+    it('draws a neutral toast as a polite status that takes the host duration', async () => {
+        const wrapper = mountHost({ props: { duration: 4_000 } });
+        toast.neutral('Draft kept');
+        await nextTick();
+
+        const item = wrapper.get('[data-testid="toast-neutral"]');
+        expect(item.attributes('role')).toBe('status');
+        expect(item.attributes('aria-live')).toBe('polite');
+        expect(item.find('[data-testid="toast-message"]').exists()).toBe(false);
+
+        vi.advanceTimersByTime(3_999);
+        await nextTick();
+        expect(wrapper.find('[data-testid="toast-neutral"]').exists()).toBe(true);
+        vi.advanceTimersByTime(1);
+        await nextTick();
+        expect(wrapper.find('[data-testid="toast-neutral"]').exists()).toBe(false);
+    });
+
+    it('draws the warning tone: edge, badge and countdown, on the muted track', async () => {
+        const wrapper = mountHost();
+        toast.warning('Two parts are running low');
+        await nextTick();
+
+        const item = wrapper.get('[data-testid="toast-warning"]');
+        expect(item.classes()).toContain('border-l-warning');
+        const badge = item.get('span[aria-hidden="true"]');
+        expect(badge.classes()).toEqual(
+            expect.arrayContaining(['bg-warning/10', 'text-warning-on-wash']),
+        );
+        const track = item.get('[data-slot="toast-progress"]');
+        expect(track.classes()).toContain('bg-muted');
+        const fill = track.get<HTMLElement>('span');
+        expect(fill.classes()).toContain('bg-warning');
+        expect(fill.classes()).not.toContain('bg-success');
+        expect(fill.element.style.animationDuration).toBe(`${TOAST_WARNING_MS}ms`);
+    });
+
+    it('draws the neutral tone: a muted-foreground edge and countdown, a muted badge', async () => {
+        const wrapper = mountHost({ props: { progress: 'inline' } });
+        toast.neutral('Draft kept');
+        await nextTick();
+
+        const item = wrapper.get('[data-testid="toast-neutral"]');
+        expect(item.classes()).toContain('border-l-muted-foreground');
+        const badge = item.get('span[aria-hidden="true"]');
+        expect(badge.classes()).toEqual(expect.arrayContaining(['bg-muted', 'text-foreground']));
+        const fill = item.get('[data-slot="toast-progress"] span');
+        expect(fill.classes()).toContain('bg-muted-foreground');
+        expect(fill.classes()).not.toContain('bg-success');
+        expect(wrapper.html()).not.toMatch(/dark:/);
+    });
+
+    it('draws a triangle and a speech bubble by default, neither the bang nor the check', async () => {
+        const wrapper = mountHost();
+        toast.warning('Two parts are running low');
+        toast.neutral('Draft kept');
+        await nextTick();
+
+        for (const kind of ['warning', 'neutral']) {
+            const badge = wrapper.get(`[data-testid="toast-${kind}"] span[aria-hidden="true"]`);
+            expect(badge.find('svg').exists(), kind).toBe(true);
+            expect(badge.text(), kind).not.toContain('!');
+        }
+        const warning = wrapper.get('[data-testid="toast-warning"] span[aria-hidden="true"] svg');
+        const neutral = wrapper.get('[data-testid="toast-neutral"] span[aria-hidden="true"] svg');
+        expect(warning.html()).not.toBe(neutral.html());
+        // Not the success's check: a different drawing from the success badge.
+        toast.success('Job saved');
+        await nextTick();
+        const check = wrapper.get('[data-testid="toast-success"] span[aria-hidden="true"] svg');
+        expect(check.html()).not.toBe(warning.html());
+        expect(check.html()).not.toBe(neutral.html());
+    });
+
+    it('takes its own glyphs through warning-icon and neutral-icon', async () => {
+        const wrapper = mountHost({
+            slots: {
+                'warning-icon': '<i data-testid="mine-warn">w</i>',
+                'neutral-icon': '<i data-testid="mine-note">n</i>',
+            },
+        });
+        toast.warning('Two parts are running low');
+        toast.neutral('Draft kept');
+        await nextTick();
+
+        expect(
+            wrapper.find('[data-testid="toast-warning"] [data-testid="mine-warn"]').exists(),
+        ).toBe(true);
+        expect(
+            wrapper.find('[data-testid="toast-neutral"] [data-testid="mine-note"]').exists(),
+        ).toBe(true);
+        expect(wrapper.find('[data-testid="toast-warning"] span[aria-hidden] svg').exists()).toBe(
+            false,
+        );
+    });
+
+    it('turns a task into a warning in place, with the warning clock', async () => {
+        const wrapper = mountHost();
+        const task = toast.task('Counting stock');
+        await nextTick();
+        task.warn('Stock counted with gaps', 'Three shelves were skipped.');
+        await nextTick();
+
+        const item = wrapper.get('[data-testid="toast-warning"]');
+        expect(Number(item.attributes('data-toast-id'))).toBe(task.id);
+        expect(item.attributes('aria-atomic')).toBeUndefined();
+        expect(item.find('[role="progressbar"]').exists()).toBe(false);
+        const fill = item.get<HTMLElement>('[data-slot="toast-progress"] span');
+        expect(fill.classes()).toContain('bg-warning');
+        expect(fill.element.style.animationDuration).toBe(`${TOAST_WARNING_MS}ms`);
+    });
+});

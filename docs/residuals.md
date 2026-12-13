@@ -5523,3 +5523,13 @@ preview box only and the box holds no navigation.
 - Safari and Firefox at all;
 - the React playground (nothing to check: no page);
 - a consumer's own theme with its own `grounds`.
+
+## Toast: the warning and the neutral kind
+
+Shipped in both packages (`toast/ToastHost.vue`, `toast/ToastHost.tsx`, core's `toast.ts` and
+`toastClock.ts`) and held by the suites in jsdom only. **Nothing of it was seen in a browser**: not
+the two tones, not the two glyphs at `size-3` and a stroke of 2.6, not the countdown's animation in
+`--warning` or `--muted-foreground`, in no theme and no mode. The figures are the gate's
+(`contract.json`), not a reading of a page. The playground's toast page offers neither kind, so the
+contrast walk does not read them either; adding them there is what would close both.
+**Repair:** a button per kind on both toast pages, then a walk in the three themes and both modes.

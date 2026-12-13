@@ -5478,3 +5478,13 @@ The page lists five questions for the owner: proposal A or B for the button, the
 including the marker's corner. If the toast is approved, two contract entries are added
 (`--warning` against `--popover` and against `--muted`); every other pairing on the page is an
 existing entry.
+
+**Shipped: the toast's warning and neutral kinds (S5)**, in both packages, as drawn: the edges,
+badges and countdowns name the roles the page names, both kinds are polite `status` regions, and a
+warning keeps ten seconds (`TOAST_WARNING_MS`) unless it names a duration. What differs from the
+page: the warning's triangle is the package's existing `TriangleAlertIcon`, whose path is a later
+drawing of the same glyph than the page's symbol; the speech bubble is a new private icon,
+`MessageSquareIcon`, with the page's path. Both are drawn at `size-3` with the page's stroke of 2.6,
+where the check and the spinner keep their 3. A task may also settle to a warning (`warn`), which
+the page does not draw: it is the warning toast, replacing the task in place. Not looked at in a
+browser.
