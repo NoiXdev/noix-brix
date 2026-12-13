@@ -296,6 +296,8 @@
   "notificationsNameUnread": "Benachrichtigungen ({count} ungelesen)",
   "notificationsReadAll": "Alle als gelesen markieren",
   "notificationsReadOne": "Als gelesen markieren",
+  "notificationsUnreadOne": "Als ungelesen markieren",
+  "notificationsDismissOne": "Verwerfen",
   "notificationsEmpty": "Keine Benachrichtigungen",
   "notificationsLoading": "Benachrichtigungen werden geladen",
   "notificationsCount": "Benachrichtigungen: {count}",

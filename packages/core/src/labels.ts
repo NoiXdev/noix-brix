@@ -61,6 +61,10 @@ export interface UiLabels {
     notificationsReadAll: string;
     /** A notification row's button that marks that one row read. */
     notificationsReadOne: string;
+    /** A read notification row's button that marks that one row unread again. */
+    notificationsUnreadOne: string;
+    /** A notification row's button that dismisses that one row. */
+    notificationsDismissOne: string;
     /** What the notification panel says when it has no rows. */
     notificationsEmpty: string;
     /** What the notification panel says while it loads. */
@@ -1305,6 +1309,8 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     notificationsNameUnread: 'Notifications ({count} unread)',
     notificationsReadAll: 'Mark all as read',
     notificationsReadOne: 'Mark as read',
+    notificationsUnreadOne: 'Mark as unread',
+    notificationsDismissOne: 'Dismiss',
     notificationsEmpty: 'No notifications',
     notificationsLoading: 'Loading notifications',
     notificationsCount: 'Notifications: {count}',

@@ -296,6 +296,8 @@
   "notificationsNameUnread": "Notifications ({count} unread)",
   "notificationsReadAll": "Mark all as read",
   "notificationsReadOne": "Mark as read",
+  "notificationsUnreadOne": "Mark as unread",
+  "notificationsDismissOne": "Dismiss",
   "notificationsEmpty": "No notifications",
   "notificationsLoading": "Loading notifications",
   "notificationsCount": "Notifications: {count}",

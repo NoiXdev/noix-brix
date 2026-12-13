@@ -176,6 +176,15 @@ describe('ui labels', () => {
         expect(de.dialogDiscardConfirm).toBe('Verwerfen');
     });
 
+    // Stage 5: a notification row's two new buttons.
+    it("words the notification row's mark-unread and dismiss", async () => {
+        expect(DEFAULT_UI_LABELS.notificationsUnreadOne).toBe('Mark as unread');
+        expect(DEFAULT_UI_LABELS.notificationsDismissOne).toBe('Dismiss');
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.notificationsUnreadOne).toBe('Als ungelesen markieren');
+        expect(de.notificationsDismissOne).toBe('Verwerfen');
+    });
+
     // The required word a dropzone says in its description, since it takes no `aria-required`.
     it("words the upload's required word", async () => {
         expect(DEFAULT_UI_LABELS.uploadRequired).toBe('Required');
