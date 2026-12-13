@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from 'reka-ui';
-import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
+import type { Component, FunctionalComponent, HTMLAttributes, SetupContext, VNode } from 'vue';
 import type { ButtonVariants } from '.';
 import { Primitive } from 'reka-ui';
-import { computed, Fragment, h, mergeProps, Text, useAttrs } from 'vue';
+import { computed, Fragment, h, mergeProps, Text, useAttrs, useId } from 'vue';
 import { cn } from '../../lib/cn';
 import Spinner from '../spinner/Spinner.vue';
 import { Tooltip } from '../tooltip';
@@ -12,6 +12,9 @@ import {
     busyButtonClass,
     busySpinnerClass,
     isBusySquare,
+    joinIds,
+    reasonButtonClass,
+    reasonOf,
     refuseKey,
     refusePointer,
     refusePress,
@@ -54,6 +57,24 @@ import {
  * drawn into it and nothing of it is hidden, because its content is the caller's. Without
  * `loading` the button is exactly what it was.
  *
+ * **Disabled with a reason.** `disabledReason` disables the button and says why, and a reason
+ * that is not empty wins over a native `disabled` beside it, which is then not written. The button
+ * is `aria-disabled="true"` and `data-disabled-reason`, stays focusable and in the tab order, and
+ * refuses what `loading` refuses, with the same capture-phase guard, so no consumer listener for a
+ * click, a middle click, Enter, Space, ArrowDown, ArrowUp or the pointer going down runs, a form is
+ * not submitted, a link is not followed and a menu or popover trigger opens nothing. The reason is
+ * a visually hidden element after the button (`data-slot="button-reason"`), whose id follows the
+ * consumer's own in `aria-describedby`; it is shown in a tooltip on hover and on keyboard focus,
+ * as a description and never the name, so with `tooltip` beside it the `aria-label` stays on the
+ * button and the tooltip shows the reason. The open tooltip is not added to the description, so
+ * the reason is read once. The fade is the approved page's proposal B and is keyed on the reason,
+ * never on `aria-disabled` (which `loading` also writes): the element is not given `opacity-50`;
+ * each variant's fill, edge and ink are drawn at half strength, a glyph drawn in the ink with them,
+ * so the focus ring the button draws stays whole; `cursor: not-allowed`, no hover fill and no press
+ * movement. A reason beside `loading` wins: the button is faded and not busy. An empty or blank
+ * string is no reason, and without one the button is exactly what it was. With a reason the
+ * component draws two elements, the button and the reason after it.
+ *
  * **Type.** A native `<button>` the family draws carries `type="button"` unless the consumer
  * gives a `type` of its own, so a button inside a `<form>` no longer submits it by default: a
  * button that should submit says `type="submit"`. This changed: before it, a bare `Button` in a
@@ -90,6 +111,11 @@ interface Props extends PrimitiveProps {
      * for an icon-only button. Without an `aria-label` it draws nothing.
      */
     tooltip?: boolean;
+    /**
+     * Disables the button and says why: focusable, presses refused, faded at half strength, the
+     * reason a description shown in a tooltip. Wins over `disabled` and `loading`.
+     */
+    disabledReason?: string;
     class?: HTMLAttributes['class'];
 }
 
@@ -101,7 +127,13 @@ const props = withDefaults(defineProps<Props>(), {
     as: 'button',
     loading: false,
     tooltip: false,
+    disabledReason: undefined,
 });
+
+/** The reason the button is disabled, or `null`. */
+const reason = computed(() => reasonOf(props.disabledReason));
+/** Busy only while loading with no reason: a reason wins. */
+const busy = computed(() => props.loading && reason.value === null);
 
 // A native button names `type="button"` so that it does not submit a form it sits in. A
 // consumer's own `type` is a fallthrough attribute and wins; the key is left out altogether
@@ -160,7 +192,9 @@ Content.props = ['busy', 'square', 'spinnerClass'];
 /** The name the tooltip shows: the button's own `aria-label`, when it asks for one and has one. */
 function tipName(): string | null {
     const name = attrs['aria-label'];
-    return props.tooltip && typeof name === 'string' && name.trim() !== '' ? name : null;
+    return reason.value === null && props.tooltip && typeof name === 'string' && name.trim() !== ''
+        ? name
+        : null;
 }
 
 /**
@@ -168,12 +202,15 @@ function tipName(): string | null {
  * after them (where fallthrough put them) and, under a tooltip, the tooltip's wiring last. Its
  * `aria-label` stays behind when the tooltip names the button.
  */
-const Drawn: FunctionalComponent = (_own, { attrs: wiring, slots }) => {
+const Drawn: FunctionalComponent<{ reasonId?: string }> = (own, { attrs: wiring, slots }) => {
     const consumer: Record<string, unknown> = { ...attrs };
     if (tipName() !== null) delete consumer['aria-label'];
+    // A reason wins over a native `disabled`, which would take the button out of the tab order.
+    if (own.reasonId) delete consumer.disabled;
     // The tooltip's trigger writes a `type` of `undefined` on a child it does not draw; a name it
     // gives no value takes nothing away from the button.
     const given = Object.fromEntries(Object.entries(wiring).filter(([, v]) => v !== undefined));
+    const refused = busy.value || reason.value !== null;
     return h(
         Primitive,
         mergeProps(
@@ -183,19 +220,28 @@ const Drawn: FunctionalComponent = (_own, { attrs: wiring, slots }) => {
                 'data-size': props.size,
                 as: props.as,
                 asChild: props.asChild,
-                'aria-busy': props.loading ? 'true' : undefined,
-                'aria-disabled': props.loading ? 'true' : undefined,
-                'data-loading': props.loading ? '' : undefined,
+                'aria-busy': busy.value ? 'true' : undefined,
+                'aria-disabled': refused ? 'true' : undefined,
+                'data-loading': busy.value ? '' : undefined,
                 class: cn(
                     buttonVariants({ variant: props.variant, size: props.size }),
-                    props.loading && busyButtonClass(props.size, props.asChild),
+                    busy.value && busyButtonClass(props.size, props.asChild),
+                    reason.value !== null && reasonButtonClass(props.variant),
                     props.class,
                 ),
                 ...defaultType.value,
-                ...(props.loading ? BUSY_GUARD : {}),
+                ...(refused ? BUSY_GUARD : {}),
             },
             consumer,
             given,
+            // Last, so the description is the consumer's ids and the reason's, and the open
+            // tooltip, which the wiring would add, is not: the reason is read once.
+            own.reasonId
+                ? {
+                      'data-disabled-reason': '',
+                      'aria-describedby': joinIds(attrs['aria-describedby'], own.reasonId),
+                  }
+                : {},
         ),
         () =>
             props.asChild
@@ -203,7 +249,7 @@ const Drawn: FunctionalComponent = (_own, { attrs: wiring, slots }) => {
                 : h(
                       Content,
                       {
-                          busy: props.loading,
+                          busy: busy.value,
                           square: isBusySquare(props.size),
                           spinnerClass: busySpinnerClass(props.size),
                       },
@@ -212,10 +258,31 @@ const Drawn: FunctionalComponent = (_own, { attrs: wiring, slots }) => {
     );
 };
 Drawn.inheritAttrs = false;
+Drawn.props = ['reasonId'];
+
+/**
+ * The button with a reason: the button as a tooltip's trigger, the reason as the tooltip's text,
+ * and the reason's own hidden element after it. A component of its own, so that the id it takes is
+ * taken only by a button that has a reason, and every other id on the page stays what it was.
+ */
+const Reasoned: Component = {
+    inheritAttrs: false,
+    setup(_own: unknown, { slots }: SetupContext) {
+        const id = useId();
+        return () => [
+            h(Tooltip, null, {
+                trigger: () => h(Drawn, { reasonId: id }, () => slots.default?.()),
+                content: () => reason.value,
+            }),
+            h('span', { id, class: 'sr-only', 'data-slot': 'button-reason' }, reason.value ?? ''),
+        ];
+    },
+};
 </script>
 
 <template>
-    <Tooltip v-if="tipName() !== null" as="label">
+    <Reasoned v-if="reason !== null"><slot /></Reasoned>
+    <Tooltip v-else-if="tipName() !== null" as="label">
         <template #trigger>
             <Drawn><slot /></Drawn>
         </template>

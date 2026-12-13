@@ -2072,7 +2072,7 @@ const ENGINE_INTERNAL: Record<string, string> = {
  * the event it refuses. A handler that ran first could not be told the event was refused.
  */
 const GUARD_FIRST: Record<string, string> = {
-    button: "While `loading`, capture-phase listeners refuse the click, the middle click, Enter, Space, ArrowDown, ArrowUp and the pointer going down, ahead of the consumer's listener for the same event, capture or bubble; Tab and Escape pass. Not busy, it has no listener of its own.",
+    button: "While `loading`, and while disabled with a `disabledReason`, the same capture-phase listeners refuse the click, the middle click, Enter, Space, ArrowDown, ArrowUp and the pointer going down, ahead of the consumer's listener for the same event, capture or bubble; Tab and Escape pass. Neither busy nor given a reason, it has no listener of its own.",
 };
 
 /**
@@ -2457,6 +2457,55 @@ describe('where a guard runs first', () => {
         }
         // By design and not consumer-first: only the keys the guard lets through reach the
         // consumer, in the usual order.
+        expect(order).toEqual([
+            'capture keydown Tab',
+            'keydown Tab',
+            'capture keydown Escape',
+            'keydown Escape',
+        ]);
+        expect(press.defaultPrevented).toBe(true);
+    });
+
+    it("button: a reason's guard refuses an event before the consumer's listener for it", async () => {
+        expect(GUARD_FIRST.button).toContain('disabledReason');
+        const order: string[] = [];
+        const both = (name: string) => ({
+            [`on${name}`]: (event: Event) =>
+                order.push(`${event.type} ${(event as KeyboardEvent).key ?? ''}`.trim()),
+            [`on${name}Capture`]: (event: Event) =>
+                order.push(`capture ${event.type} ${(event as KeyboardEvent).key ?? ''}`.trim()),
+        });
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        Button,
+                        {
+                            disabledReason: 'The job is closed.',
+                            'data-testid': 'reasoned',
+                            ...both('Click'),
+                            ...both('Auxclick'),
+                            ...both('Keydown'),
+                            ...both('Pointerdown'),
+                        },
+                        () => 'Save job',
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await wait();
+        const el = wrapper.get('[data-testid="reasoned"]').element;
+        const press = fire(el, 'click');
+        el.dispatchEvent(
+            new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }),
+        );
+        el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+        for (const key of ['Enter', ' ', 'ArrowDown', 'ArrowUp', 'Tab', 'Escape']) {
+            el.dispatchEvent(
+                new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+            );
+        }
         expect(order).toEqual([
             'capture keydown Tab',
             'keydown Tab',

@@ -5533,3 +5533,17 @@ the two tones, not the two glyphs at `size-3` and a stroke of 2.6, not the count
 (`contract.json`), not a reading of a page. The playground's toast page offers neither kind, so the
 contrast walk does not read them either; adding them there is what would close both.
 **Repair:** a button per kind on both toast pages, then a walk in the three themes and both modes.
+
+## Button: disabled with a reason
+
+Shipped in both packages (`button/Button.vue`, `button/Button.tsx`, `button/busy.ts`) and held by
+the suites in jsdom only. **Nothing of it was seen in a browser**: not the halved fill, edge and
+ink of the seven variants (the brand gradient's mixed stops least of all), not the whole ring on a
+faded button under keyboard focus, not the tooltip opening on hover and on keyboard focus, in no
+theme and no mode. That the reason is read once, as a description, after the consumer's own ids, is
+read from the attributes, not heard: there is no screen reader here. In React the library adds the
+open tooltip to `aria-describedby` and the button puts the description back after each commit of
+its own (it holds the tooltip's open state for that), so a commit of the tooltip alone could leave
+the tooltip's id there until the next one; none was seen in the suite. A glyph a caller inks with a
+colour class of its own is not halved. **Repair:** a reason on the playground's button page, then
+a walk in the three themes and both modes, by keyboard and by pointer.

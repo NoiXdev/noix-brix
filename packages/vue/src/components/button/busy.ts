@@ -78,3 +78,44 @@ export function refuseKey(event: KeyboardEvent): void {
 export function refusePointer(event: Event): void {
     event.stopImmediatePropagation();
 }
+
+// What `disabledReason` adds to a button: the fade of the approved page's proposal B. The element
+// is never given `opacity-50`, which would halve the focus ring it draws as well (a halved ring is
+// no indicator, CLAUDE.md "Focus"); each variant's fill, edge and ink are drawn at half strength
+// instead, as `SwitchField` halves its track and thumb. A glyph drawn in `currentColor` takes the
+// halved ink. A solid fill at `/50` is the same colour as that fill on a layer at 50% opacity, and
+// the brand gradient's stops are each mixed half with `transparent`, which is the same again. The
+// hover classes restate the faded fill and ink, so the pointer changes nothing, and the press
+// does not move the button. Every class here replaces the variant's own through `tailwind-merge`.
+const REASON_FADE: Record<NonNullable<ButtonVariants['variant']>, string> = {
+    default: 'bg-primary/50 text-primary-foreground/50 [a]:hover:bg-primary/50',
+    outline:
+        'border-border/50 bg-background/50 text-foreground/50 hover:bg-background/50 hover:text-foreground/50 dark:bg-input/15 dark:border-input/50 dark:hover:bg-input/15',
+    secondary:
+        'bg-secondary/50 text-secondary-foreground/50 hover:bg-secondary/50 hover:text-secondary-foreground/50',
+    ghost: 'text-foreground/50 hover:bg-transparent hover:text-foreground/50 dark:hover:bg-transparent',
+    destructive:
+        'bg-destructive/5 hover:bg-destructive/5 dark:bg-destructive/5 text-destructive-on-wash/50 dark:hover:bg-destructive/5',
+    link: 'text-primary/50 hover:no-underline',
+    brand: 'bg-[linear-gradient(135deg,color-mix(in_oklab,var(--primary)_50%,transparent)_0%,color-mix(in_oklab,color-mix(in_oklab,var(--primary)_84%,black)_50%,transparent)_100%)] dark:bg-[linear-gradient(135deg,color-mix(in_oklab,var(--primary)_50%,transparent)_0%,color-mix(in_oklab,color-mix(in_oklab,var(--primary)_84%,white)_50%,transparent)_100%)] text-primary-foreground/50 shadow-none hover:shadow-none',
+};
+
+/**
+ * The classes a button of `variant` disabled with a reason adds: the variant at half strength,
+ * `cursor: not-allowed`, no hover fill and no press movement. The focus ring is the recipe's,
+ * untouched.
+ */
+export function reasonButtonClass(variant: ButtonVariants['variant']): string {
+    return `cursor-not-allowed active:not-aria-[haspopup]:translate-y-0 ${REASON_FADE[variant ?? 'default']}`;
+}
+
+/** The given reason, or `null` for none: an empty or blank string is no reason. */
+export function reasonOf(reason: unknown): string | null {
+    return typeof reason === 'string' && reason.trim() !== '' ? reason : null;
+}
+
+/** The ids of `own` and then `extra`, as one space-separated list. */
+export function joinIds(own: unknown, extra: string): string {
+    const first = typeof own === 'string' ? own.trim() : '';
+    return first === '' ? extra : `${first} ${extra}`;
+}

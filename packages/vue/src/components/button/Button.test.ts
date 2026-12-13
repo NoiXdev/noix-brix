@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, onMounted, ref } from 'vue';
 import MenuContent from '../menu/MenuContent.vue';
 import MenuItem from '../menu/MenuItem.vue';
@@ -947,5 +947,287 @@ describe('Button: its own tooltip', () => {
         });
         wrappers.push(plain, asked);
         expect(asked.html()).toBe(plain.html());
+    });
+});
+
+describe('Button: disabled with a reason', () => {
+    const REASON = 'An invoice is open for this job.';
+    const VARIANTS = [
+        'default',
+        'outline',
+        'secondary',
+        'ghost',
+        'destructive',
+        'link',
+        'brand',
+    ] as const;
+
+    /** The halved fill or ink each variant draws in place of its own, and the class it replaces. */
+    const HALVED: Record<(typeof VARIANTS)[number], [string, string]> = {
+        default: ['bg-primary/50', 'bg-primary'],
+        outline: ['bg-background/50', 'bg-background'],
+        secondary: ['bg-secondary/50', 'bg-secondary'],
+        ghost: ['text-foreground/50', 'hover:bg-muted'],
+        destructive: ['bg-destructive/5', 'bg-destructive/10'],
+        link: ['text-primary/50', 'text-primary'],
+        brand: ['text-primary-foreground/50', 'text-primary-foreground'],
+    };
+
+    class Observer {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    }
+
+    const wrappers: { unmount: () => void }[] = [];
+    // The tooltip a reason draws places itself with an observer, which jsdom does not have.
+    beforeEach(() => vi.stubGlobal('ResizeObserver', Observer));
+    afterEach(() => {
+        wrappers.splice(0).forEach((wrapper) => wrapper.unmount());
+        document.body.innerHTML = '';
+        vi.unstubAllGlobals();
+    });
+
+    function mountReason(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
+        const wrapper = mount(Button, {
+            props: { disabledReason: REASON, ...props },
+            attrs: { 'data-testid': 'act', ...attrs },
+            slots: { default: 'Delete job' },
+            attachTo: document.body,
+        });
+        wrappers.push(wrapper);
+        return wrapper;
+    }
+    const drawn = () => document.querySelector<HTMLElement>('[data-testid="act"]')!;
+    const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
+
+    // Fails if: the prop, absent or empty, changes the markup of a button.
+    it('draws what it drew without a reason, and an empty or blank string is no reason', () => {
+        for (const variant of VARIANTS) {
+            const plain = mount(Button, { props: { variant }, slots: { default: 'Save' } });
+            for (const disabledReason of [undefined, '', '  ']) {
+                const given = mount(Button, {
+                    props: { variant, disabledReason },
+                    slots: { default: 'Save' },
+                });
+                expect(given.html(), `${variant} ${String(disabledReason)}`).toBe(plain.html());
+            }
+        }
+    });
+
+    // Fails if: the button is natively disabled, leaves the tab order or is marked busy.
+    it('is aria-disabled, focusable and not busy, and wins over a native disabled', async () => {
+        mountReason({}, { disabled: true });
+        await settle();
+        const el = drawn();
+        expect(el.getAttribute('aria-disabled')).toBe('true');
+        expect(el.hasAttribute('data-disabled-reason')).toBe(true);
+        expect(el.hasAttribute('disabled')).toBe(false);
+        expect(el.hasAttribute('aria-busy')).toBe(false);
+        expect(el.hasAttribute('data-loading')).toBe(false);
+        el.focus();
+        expect(document.activeElement).toBe(el);
+    });
+
+    // Fails if: a variant fades the element (which halves its ring) or loses the recipe's ring.
+    it('fades every variant by halving it, never with opacity-50, and keeps the whole ring', () => {
+        for (const variant of VARIANTS) {
+            const classes = mount(Button, {
+                props: { variant, disabledReason: REASON },
+                slots: { default: 'Save' },
+            })
+                .get('[data-slot="button"]')
+                .classes();
+            const where = `variant="${variant}"`;
+            expect(classes, where).not.toContain('opacity-50');
+            expect(
+                classes.filter((c) => /(^|:)opacity-/.test(c) && !c.startsWith('disabled:')),
+                where,
+            ).toEqual([]);
+            for (const ring of [
+                'focus-visible:ring-ring',
+                'focus-visible:ring-2',
+                'focus-visible:ring-offset-2',
+                'focus-visible:ring-offset-background',
+            ]) {
+                expect(classes, `${where} ${ring}`).toContain(ring);
+            }
+            expect(classes, where).toContain('cursor-not-allowed');
+            const [halved, own] = HALVED[variant];
+            expect(classes, where).toContain(halved);
+            expect(classes, where).not.toContain(own);
+        }
+    });
+
+    // Fails if: a hover fill or a hover ink survives the fade.
+    it('draws no hover fill', () => {
+        const outline = mount(Button, {
+            props: { variant: 'outline', disabledReason: REASON },
+        })
+            .get('[data-slot="button"]')
+            .classes();
+        expect(outline).not.toContain('hover:bg-muted');
+        expect(outline).not.toContain('dark:hover:bg-input/50');
+        const destructive = mount(Button, {
+            props: { variant: 'destructive', disabledReason: REASON },
+        })
+            .get('[data-slot="button"]')
+            .classes();
+        expect(destructive).not.toContain('hover:bg-destructive/20');
+        expect(destructive).not.toContain('dark:hover:bg-destructive/30');
+        const brand = mount(Button, {
+            props: { variant: 'brand', disabledReason: REASON },
+        }).get('[data-slot="button"]');
+        expect(brand.classes()).toContain('shadow-none');
+        expect(brand.classes()).toContain('hover:shadow-none');
+    });
+
+    // Fails if: a press or a key that starts one reaches the consumer.
+    it('calls no consumer handler on a click, Enter, Space or a middle click', async () => {
+        const onClick = vi.fn();
+        const onKeydown = vi.fn();
+        const onAuxclick = vi.fn();
+        const onSubmit = vi.fn((event: Event) => event.preventDefault());
+        const host = mount(
+            defineComponent({
+                render: () =>
+                    h('form', { onSubmit }, [
+                        h(
+                            Button,
+                            {
+                                type: 'submit',
+                                disabledReason: REASON,
+                                onClick,
+                                onKeydown,
+                                onAuxclick,
+                            },
+                            () => 'Delete job',
+                        ),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        wrappers.push(host);
+        await settle();
+        const el = host.get('button').element as HTMLButtonElement;
+        el.focus();
+        el.click();
+        const enter = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            bubbles: true,
+            cancelable: true,
+        });
+        el.dispatchEvent(enter);
+        const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+        el.dispatchEvent(space);
+        const middle = new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true });
+        el.dispatchEvent(middle);
+        expect(onClick).not.toHaveBeenCalled();
+        expect(onKeydown).not.toHaveBeenCalled();
+        expect(onAuxclick).not.toHaveBeenCalled();
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(enter.defaultPrevented).toBe(true);
+        expect(space.defaultPrevented).toBe(true);
+        expect(middle.defaultPrevented).toBe(true);
+        // Tab passes.
+        const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        el.dispatchEvent(tab);
+        expect(onKeydown).toHaveBeenCalledTimes(1);
+    });
+
+    // Fails if: the reason is not a description, comes before the consumer's ids, or is read twice
+    // while its tooltip is open.
+    it("describes the button by the consumer's ids, then the reason's", async () => {
+        mountReason({}, { 'aria-describedby': 'job-note' });
+        const el = drawn();
+        const ids = el.getAttribute('aria-describedby')!.split(' ');
+        expect(ids[0]).toBe('job-note');
+        expect(ids).toHaveLength(2);
+        const note = document.getElementById(ids[1]!)!;
+        expect(note.textContent).toBe(REASON);
+        expect(note.classList.contains('sr-only')).toBe(true);
+        expect(note.getAttribute('data-slot')).toBe('button-reason');
+        // The reason's element follows the button.
+        expect(el.nextElementSibling).toBe(note);
+        // The name stays the label.
+        expect(el.hasAttribute('aria-labelledby')).toBe(false);
+        expect(el.textContent).toBe('Delete job');
+        el.focus();
+        await settle();
+        expect(document.querySelector('[data-slot="tooltip"]')?.textContent).toContain(REASON);
+        expect(el.getAttribute('aria-describedby')).toBe(ids.join(' '));
+    });
+
+    // Fails if: `tooltip` beside a reason renames the button or shows the name instead.
+    it('shows the reason, not the name, in the tooltip when `tooltip` is given too', async () => {
+        mountReason({ tooltip: true, size: 'icon' }, { 'aria-label': 'Delete job' });
+        const el = drawn();
+        expect(el.getAttribute('aria-label')).toBe('Delete job');
+        expect(el.hasAttribute('aria-labelledby')).toBe(false);
+        el.focus();
+        await settle();
+        const tip = document.querySelector('[data-slot="tooltip"]')!;
+        expect(tip.textContent).toContain(REASON);
+        expect(tip.textContent).not.toContain('Delete job');
+    });
+
+    // Fails if: a link with a reason is followed.
+    it('does not follow a link', async () => {
+        const onClick = vi.fn();
+        mountReason({ as: 'a' }, { href: '/jobs/1042', onClick });
+        await settle();
+        const el = drawn();
+        expect(el.tagName).toBe('A');
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+        el.dispatchEvent(click);
+        expect(click.defaultPrevented).toBe(true);
+        expect(onClick).not.toHaveBeenCalled();
+    });
+
+    // Fails if: `loading` beside a reason is busy or unfaded.
+    it('lets the reason win over loading', () => {
+        mountReason({ loading: true });
+        const el = drawn();
+        expect(el.hasAttribute('aria-busy')).toBe(false);
+        expect(el.hasAttribute('data-loading')).toBe(false);
+        expect(el.querySelector('[data-slot="spinner"]')).toBeNull();
+        expect(el.getAttribute('aria-disabled')).toBe('true');
+        expect(el.classList.contains('bg-primary/50')).toBe(true);
+    });
+
+    // Fails if: `loading` alone fades the button (the fade is keyed on the reason).
+    it('does not fade a button that is only loading', () => {
+        const busy = mount(Button, { props: { loading: true }, slots: { default: 'Save' } });
+        expect(busy.attributes('data-disabled-reason')).toBeUndefined();
+        expect(busy.classes()).toContain('bg-primary');
+        expect(busy.classes()).not.toContain('cursor-not-allowed');
+    });
+
+    // Fails if: a menu trigger with a reason opens its menu.
+    it('opens no menu, by pointer or by key', async () => {
+        const host = mount(
+            defineComponent({
+                render: () =>
+                    h(MenuRoot, null, () => [
+                        h(MenuTrigger, { asChild: true }, () =>
+                            h(
+                                Button,
+                                { disabledReason: REASON, 'data-testid': 'act' },
+                                () => 'Act',
+                            ),
+                        ),
+                        h(MenuContent, null, () => h(MenuItem, null, () => 'Row')),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        wrappers.push(host);
+        await settle();
+        const el = drawn();
+        el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        await settle();
+        expect(document.querySelector('[role="menu"]')).toBeNull();
     });
 });

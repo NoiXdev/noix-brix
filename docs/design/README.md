@@ -5488,3 +5488,20 @@ drawing of the same glyph than the page's symbol; the speech bubble is a new pri
 where the check and the spinner keep their 3. A task may also settle to a warning (`warn`), which
 the page does not draw: it is the warning toast, replacing the task in place. Not looked at in a
 browser.
+
+**Shipped: the button disabled with a reason (S2)**, in both packages, as proposal B: the element
+never takes `opacity-50`, so its focus ring (the recipe's, untouched) stays whole under focus, and
+the tooltip is the existing `Tooltip` showing the reason. The half is spelled differently from the
+page, and draws the same colours. The page puts the fill and the edge on a `::before` layer at 50%
+opacity and the label in a `span` at 50%; the button cannot count on its label being an element (a
+bare text is the usual child), so each variant's own utilities are restated at half strength
+instead (`reasonButtonClass`, `button/busy.ts`): a solid fill or edge at `/50` (the destructive
+wash's 10% at 5%, the outline's dark 30% at 15%), the ink at `/50`, and the brand gradient's two
+stops each mixed half with `transparent`. A colour at half alpha over a ground is that colour on a
+layer at half opacity, so each is the page's pixel. A glyph drawn in `currentColor` takes the
+halved ink; a glyph a caller inks with a colour class of its own keeps that colour at full
+strength, which the page, whose glyphs were all in the ink, does not show. The hover classes
+restate the faded fill and ink, the link loses its hover underline, the brand variant its shadow
+(`shadow-none`, as `disabled:shadow-none`), and a press does not move the button. A halved ink is
+under every contrast floor by definition, which is what unavailable means, so it is no contract
+entry. Not looked at in a browser.

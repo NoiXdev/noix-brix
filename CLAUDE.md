@@ -1682,6 +1682,16 @@ button as `opacity-50`, because element opacity fades the ring the button draws,
 is not an indicator (above). The split button's arrow while loading has the same shape and still
 fades the button whole; it is left for the owner (`docs/residuals.md`).
 
+`Button` with `disabledReason` (which wins over `disabled` and over `loading` beside it) is the same
+rule on every variant. It is `aria-disabled` and `data-disabled-reason`, stays a tab stop, refuses
+its presses with the guard `loading` uses (`button/busy.ts`), and is described by the reason,
+which a tooltip shows on hover and on keyboard focus. Its half is put on each variant's fill, edge
+and ink (`reasonButtonClass`, `cursor-not-allowed`, no hover fill), never on the element as
+`opacity-50`, so a focused button stays faded and its ring stays whole (the approved page's
+proposal B, `docs/design/README.md`, Stage 5). The fade is keyed on the reason, never on
+`aria-disabled`, which a busy button writes as well and must not fade by. A halved ink is under
+every contrast floor, which is what unavailable means, and is no contract entry.
+
 `loading` and busy are the named exception: a busy control is working, not unavailable, so it stays
 at full strength with `aria-disabled` and ignores its presses and the keys that would start one
 (faded, a default button's label reads 2.20-3.45 against its fill). Three sites draw it. `Button`

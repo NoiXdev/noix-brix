@@ -73,6 +73,15 @@
             "description": "Shows the button's `aria-label` in a tooltip on hover and on keyboard focus, as its name, for an icon-only button. Without an `aria-label` it draws nothing.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Disables the button and says why: focusable, presses refused, faded at half strength, the reason a description shown in a tooltip. Wins over `disabled` and `loading`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -144,6 +153,15 @@
             "required": false,
             "default": "false",
             "description": "Shows the button's `aria-label` in a tooltip on hover and on keyboard focus, as its name, for an icon-only button. Without an `aria-label` it draws nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Disables the button and says why: focusable, presses refused, faded at half strength, the reason a description shown in a tooltip. Wins over `disabled` and `loading`.",
             "kind": "prop",
             "source": "brix"
           },

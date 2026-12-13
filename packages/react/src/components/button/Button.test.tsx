@@ -970,3 +970,262 @@ describe('Button: its own tooltip', () => {
         expect(asked).toBe(plain);
     });
 });
+
+describe('Button: disabled with a reason', () => {
+    afterEach(cleanup);
+
+    const REASON = 'An invoice is open for this job.';
+    const VARIANTS = [
+        'default',
+        'outline',
+        'secondary',
+        'ghost',
+        'destructive',
+        'link',
+        'brand',
+    ] as const;
+
+    /** The halved fill or ink each variant draws in place of its own, and the class it replaces. */
+    const HALVED: Record<(typeof VARIANTS)[number], [string, string]> = {
+        default: ['bg-primary/50', 'bg-primary'],
+        outline: ['bg-background/50', 'bg-background'],
+        secondary: ['bg-secondary/50', 'bg-secondary'],
+        ghost: ['text-foreground/50', 'hover:bg-muted'],
+        destructive: ['bg-destructive/5', 'bg-destructive/10'],
+        link: ['text-primary/50', 'text-primary'],
+        brand: ['text-primary-foreground/50', 'text-primary-foreground'],
+    };
+
+    const drawn = (): HTMLElement => document.querySelector('[data-slot="button"]') as HTMLElement;
+    const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
+    // Fails if: the prop, absent or empty, changes the markup of a button.
+    it('draws what it drew without a reason, and an empty or blank string is no reason', () => {
+        for (const variant of VARIANTS) {
+            const plain = render(<Button variant={variant}>Save</Button>).container.innerHTML;
+            cleanup();
+            for (const disabledReason of [undefined, '', '  ']) {
+                const given = render(
+                    <Button variant={variant} disabledReason={disabledReason}>
+                        Save
+                    </Button>,
+                ).container.innerHTML;
+                cleanup();
+                expect(given, `${variant} ${String(disabledReason)}`).toBe(plain);
+            }
+        }
+    });
+
+    // Fails if: the button is natively disabled, leaves the tab order or is marked busy.
+    it('is aria-disabled, focusable and not busy, and wins over a native disabled', () => {
+        render(
+            <Button disabledReason={REASON} disabled>
+                Delete job
+            </Button>,
+        );
+        const el = drawn();
+        expect(el.getAttribute('aria-disabled')).toBe('true');
+        expect(el.hasAttribute('data-disabled-reason')).toBe(true);
+        expect(el.hasAttribute('disabled')).toBe(false);
+        expect(el.hasAttribute('aria-busy')).toBe(false);
+        expect(el.hasAttribute('data-loading')).toBe(false);
+        act(() => el.focus());
+        expect(document.activeElement).toBe(el);
+    });
+
+    // Fails if: a variant fades the element (which halves its ring) or loses the recipe's ring.
+    it('fades every variant by halving it, never with opacity-50, and keeps the whole ring', () => {
+        for (const variant of VARIANTS) {
+            render(
+                <Button variant={variant} disabledReason={REASON}>
+                    Save
+                </Button>,
+            );
+            const classes = Array.from(drawn().classList);
+            cleanup();
+            const where = `variant="${variant}"`;
+            expect(classes, where).not.toContain('opacity-50');
+            expect(
+                classes.filter((c) => /(^|:)opacity-/.test(c) && !c.startsWith('disabled:')),
+                where,
+            ).toEqual([]);
+            for (const ring of [
+                'focus-visible:ring-ring',
+                'focus-visible:ring-2',
+                'focus-visible:ring-offset-2',
+                'focus-visible:ring-offset-background',
+            ]) {
+                expect(classes, `${where} ${ring}`).toContain(ring);
+            }
+            expect(classes, where).toContain('cursor-not-allowed');
+            const [halved, own] = HALVED[variant];
+            expect(classes, where).toContain(halved);
+            expect(classes, where).not.toContain(own);
+        }
+    });
+
+    // Fails if: a hover fill or a hover ink survives the fade.
+    it('draws no hover fill', () => {
+        const classesOf = (variant: (typeof VARIANTS)[number]) => {
+            render(<Button variant={variant} disabledReason={REASON} />);
+            const classes = Array.from(drawn().classList);
+            cleanup();
+            return classes;
+        };
+        const outline = classesOf('outline');
+        expect(outline).not.toContain('hover:bg-muted');
+        expect(outline).not.toContain('dark:hover:bg-input/50');
+        const destructive = classesOf('destructive');
+        expect(destructive).not.toContain('hover:bg-destructive/20');
+        expect(destructive).not.toContain('dark:hover:bg-destructive/30');
+        const brand = classesOf('brand');
+        expect(brand).toContain('shadow-none');
+        expect(brand).toContain('hover:shadow-none');
+    });
+
+    // Fails if: a press or a key that starts one reaches the consumer.
+    it('calls no consumer handler on a click, Enter, Space or a middle click', () => {
+        const onClick = vi.fn();
+        const onKeyDown = vi.fn();
+        const onAuxClick = vi.fn();
+        const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+        render(
+            <form onSubmit={onSubmit}>
+                <Button
+                    type="submit"
+                    disabledReason={REASON}
+                    onClick={onClick}
+                    onKeyDown={onKeyDown}
+                    onAuxClick={onAuxClick}
+                >
+                    Delete job
+                </Button>
+            </form>,
+        );
+        const el = drawn();
+        act(() => el.focus());
+        act(() => el.click());
+        const enter = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            bubbles: true,
+            cancelable: true,
+        });
+        act(() => void el.dispatchEvent(enter));
+        const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+        act(() => void el.dispatchEvent(space));
+        const middle = new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true });
+        act(() => void el.dispatchEvent(middle));
+        expect(onClick).not.toHaveBeenCalled();
+        expect(onKeyDown).not.toHaveBeenCalled();
+        expect(onAuxClick).not.toHaveBeenCalled();
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(enter.defaultPrevented).toBe(true);
+        expect(space.defaultPrevented).toBe(true);
+        expect(middle.defaultPrevented).toBe(true);
+        // Tab passes.
+        fireEvent.keyDown(el, { key: 'Tab' });
+        expect(onKeyDown).toHaveBeenCalledTimes(1);
+    });
+
+    // Fails if: the reason is not a description, comes before the consumer's ids, or is read twice
+    // while its tooltip is open.
+    it("describes the button by the consumer's ids, then the reason's", async () => {
+        render(
+            <Button disabledReason={REASON} aria-describedby="job-note">
+                Delete job
+            </Button>,
+        );
+        const el = drawn();
+        const ids = el.getAttribute('aria-describedby')!.split(' ');
+        expect(ids[0]).toBe('job-note');
+        expect(ids).toHaveLength(2);
+        const note = document.getElementById(ids[1]!)!;
+        expect(note.textContent).toBe(REASON);
+        expect(note.classList.contains('sr-only')).toBe(true);
+        expect(note.getAttribute('data-slot')).toBe('button-reason');
+        expect(el.nextElementSibling).toBe(note);
+        expect(el.hasAttribute('aria-labelledby')).toBe(false);
+        expect(el.textContent).toBe('Delete job');
+        act(() => el.focus());
+        await settle();
+        expect(document.querySelector('[data-slot="tooltip"]')?.textContent).toContain(REASON);
+        expect(el.getAttribute('aria-describedby')).toBe(ids.join(' '));
+    });
+
+    // Fails if: `tooltip` beside a reason renames the button or shows the name instead.
+    it('shows the reason, not the name, in the tooltip when `tooltip` is given too', async () => {
+        render(
+            <Button size="icon" aria-label="Delete job" tooltip disabledReason={REASON}>
+                <svg aria-hidden="true" />
+            </Button>,
+        );
+        const el = drawn();
+        expect(el.getAttribute('aria-label')).toBe('Delete job');
+        expect(el.hasAttribute('aria-labelledby')).toBe(false);
+        act(() => el.focus());
+        await settle();
+        const tip = document.querySelector('[data-slot="tooltip"]')!;
+        expect(tip.textContent).toContain(REASON);
+        expect(tip.textContent).not.toContain('Delete job');
+    });
+
+    // Fails if: a link with a reason is followed.
+    it('does not follow a link', () => {
+        const onClick = vi.fn();
+        render(
+            <Button as="a" href="/jobs/1042" disabledReason={REASON} onClick={onClick}>
+                Open job
+            </Button>,
+        );
+        const el = drawn();
+        expect(el.tagName).toBe('A');
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+        act(() => void el.dispatchEvent(click));
+        expect(click.defaultPrevented).toBe(true);
+        expect(onClick).not.toHaveBeenCalled();
+    });
+
+    // Fails if: `loading` beside a reason is busy or unfaded.
+    it('lets the reason win over loading', () => {
+        render(
+            <Button loading disabledReason={REASON}>
+                Save
+            </Button>,
+        );
+        const el = drawn();
+        expect(el.hasAttribute('aria-busy')).toBe(false);
+        expect(el.hasAttribute('data-loading')).toBe(false);
+        expect(el.querySelector('[data-slot="spinner"]')).toBeNull();
+        expect(el.getAttribute('aria-disabled')).toBe('true');
+        expect(el.classList.contains('bg-primary/50')).toBe(true);
+    });
+
+    // Fails if: `loading` alone fades the button (the fade is keyed on the reason).
+    it('does not fade a button that is only loading', () => {
+        render(<Button loading>Save</Button>);
+        const el = drawn();
+        expect(el.hasAttribute('data-disabled-reason')).toBe(false);
+        expect(el.classList.contains('bg-primary')).toBe(true);
+        expect(el.classList.contains('cursor-not-allowed')).toBe(false);
+    });
+
+    // Fails if: a menu trigger with a reason opens its menu.
+    it('opens no menu, by pointer or by key', async () => {
+        render(
+            <MenuRoot>
+                <MenuTrigger asChild>
+                    <Button disabledReason={REASON}>Act</Button>
+                </MenuTrigger>
+                <MenuContent>
+                    <MenuItem>Row</MenuItem>
+                </MenuContent>
+            </MenuRoot>,
+        );
+        const el = drawn();
+        fireEvent.pointerDown(el, { button: 0, pointerType: 'mouse' });
+        fireEvent.keyDown(el, { key: 'Enter' });
+        fireEvent.keyDown(el, { key: 'ArrowDown' });
+        await settle();
+        expect(document.querySelector('[role="menu"]')).toBeNull();
+    });
+});
