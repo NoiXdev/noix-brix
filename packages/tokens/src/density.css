@@ -34,12 +34,14 @@
    - `TableEmpty` draws a `TableCell`, so these rules reach it as well. They take the cell's
      own vertical padding (`p-4`) and its font size, and leave the block inside it, which
      carries its own `py-10`. Measured: the empty row is 132.5px at normal and 96.9px at dense.
-   - The body row, computed from these rules and the components' classes (not measured here;
-     `docs/design/table-density-steps.html` measured the same figures in a browser), text-only
-     and with a `row-actions` menu in the row: 39.75px and 63px at `comfortable`, 31.75px and
-     55px at normal, 26px and 30px at `compact`, 17.375px and 22px at `dense`. The header
-     follows the same order: 36px, 32px, 28px and 24px, each with its 1px rule.
-     `tests/density-css.test.ts` recomputes both columns from the declarations.
+   - The body row, computed from these rules and the components' classes, text-only and with
+     a `row-actions` menu in the row: 39.75px and 63px at `comfortable`, 31.75px and 55px at
+     normal, 26px and 30px at `compact`, 17.375px and 22px at `dense`. The header follows the
+     same order: 36px, 32px, 28px and 24px, each with its 1px rule.
+     `docs/design/table-density-steps.html` prints the same computed figures, and
+     `tests/density-css.test.ts` recomputes both columns from the declarations. Measured in a
+     browser on 2026-12-13, a playground row with a row menu was half a pixel lower at every
+     step (`docs/design/README.md`, `docs/residuals.md`).
    The reach claims above are pinned (`tests/density-css.test.ts` over the text, and
    `table/Table.test.ts` over the real components in a document). */
 [data-brix-table-density='comfortable'] [data-slot='table-cell'] {

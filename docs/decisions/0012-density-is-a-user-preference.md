@@ -32,3 +32,18 @@ Folding density into themes would multiply the theme count by nine and re-open t
 in every new theme, so this is the cheap direction by a wide margin. The real risk is the
 opposite: adding a third axis. Each one multiplies the states a component can be in, and
 `density.css` is already the longest file in the system.
+
+## Amendment (2026-12-13): four table steps, and no presence selector
+
+The table axis has four ordered steps, roomiest first: `comfortable`, `normal`, `compact`,
+`dense`. `comfortable` is a written value, as `compact` and `dense` are; `normal` still writes
+no attribute. The page axis keeps its three steps.
+
+That retires the bare `[data-brix-table-density]` the Consequence above allows. A presence
+selector is sound only while every written value wants the rule, and once `comfortable` was
+written the one rule that used it, the row menu's padding, would have reached the roomier step
+too and taken its comfortable row to 43px, under normal's 55px. That rule now names `compact` and
+`dense`, and no rule in `density.css` tests the attribute's presence any more: every table rule
+starts at `[data-brix-table-density='comfortable'|'compact'|'dense']`, and
+`tests/density-css.test.ts` refuses the bare form as well as the value `normal`. The inertness the
+Consequence describes is unchanged: with no attribute set, not one rule matches.

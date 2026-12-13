@@ -52,11 +52,11 @@ describe('CommentThread', () => {
     });
 
     // Fails if: the root writes `data-brix-table-density` again. That attribute is the
-    // DOCUMENT ROOT's table-density preference (CLAUDE.md invariant 5), and `density.css` has
-    // one selector testing its mere presence: `[data-brix-table-density]
-    // [data-slot='table-cell'] [data-slot='row-actions']`.
-    // A table cell with row actions in any slot of this family lost its row padding on a page
-    // whose owner chose the default density.
+    // DOCUMENT ROOT's table-density preference (CLAUDE.md invariant 5), and `density.css` keys
+    // its table rules on that attribute's values. It used to have one selector testing its mere
+    // presence, `[data-brix-table-density] [data-slot='table-cell'] [data-slot='row-actions']`,
+    // which now names `compact` and `dense`; while it did, a table cell with row actions in any
+    // slot of this family lost its row padding on a page whose owner chose the default density.
     it('writes no data-brix-table-density attribute, which belongs to the document root', () => {
         expect(
             at({ density: 'row' }).get('[data-slot="comment-thread"]').attributes(),

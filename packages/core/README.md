@@ -10,6 +10,11 @@ applications. Nine things, no dependencies:
   storage `setAppearanceStorage` names (`cookieStorage` is one; a value written in a page load
   is answered from that write, so a storage that reads back late shows no stale choice).
   `appearanceBootScript` returns an inline script for the document's head that applies them before first paint.
+  Its text changes when the appearance gains an axis or a step (it did with the control size and
+  again with the table density's `comfortable`), so a page that allows it by hash (`'sha256-…'` in
+  its content security policy) has to recompute the hash on upgrade; with the old hash the browser
+  blocks the script, silently, and the appearance arrives late, from `initAppearance`, with a flash
+  of the default look.
 - **The label contract.** A typed set of interface strings an application fills
   with its own wording, with German and English catalogues to start from, so the
   components carry no hard-coded text. `mergeUiLabels` lays an application's
@@ -96,11 +101,8 @@ attribute, not the stored value: `readControlSize()` returns `'touch'` while the
 carries it, and `'normal'` otherwise, where there is no document too. A size set only on a subtree
 reads as `'normal'`. Call it when a layout is decided (a panel opening), not while rendering.
 
-The boot script reads the control size too, so its text changed with this axis. A page that
-allows it by hash (`'sha256-…'` in its content security policy) has to recompute the hash on
-upgrade; with the old hash the browser blocks the script, silently, and the appearance arrives
-late, from `initAppearance`, with a flash of the default look. It changed again when the table
-density took its fourth step, `comfortable`, so the same recomputation applies to that upgrade.
+The boot script reads the control size too; a page that allows it by hash recomputes the hash on
+upgrade (see the appearance entry above).
 
 ```ts
 import { applyControlSize } from '@noix-dev/brix-core';

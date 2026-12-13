@@ -11,12 +11,11 @@ import { normalise, splitTopLevel } from '../src/css';
  *
  * 1. With no density set (normal), nothing here may match: every rule mentioning the
  *    marker starts at `data-brix-page-density='compact'` or `'dense'`, and every table rule
- *    starts at `[data-brix-table-density='compact']`, `[data-brix-table-density='dense']` or
- *    bare `[data-brix-table-density]` — the bare form tests the attribute's presence, which is
- *    sound only because `normal` writes no attribute, and the value `normal` is the one the
- *    pattern shuts out. (It used to be checked as `startsWith('[data-density')`,
- *    which admitted `[data-brix-table-density='normal']` and so admitted a rule that styles
- *    the default.)
+ *    starts at `[data-brix-table-density='comfortable']`, `'compact'` or `'dense'`. The value
+ *    `normal` is shut out, and so is the bare `[data-brix-table-density]`: it tests the
+ *    attribute's presence, which would reach `comfortable` as well now that it is a written
+ *    value. (It used to be checked as `startsWith('[data-density')`, which admitted
+ *    `[data-brix-table-density='normal']` and so admitted a rule that styles the default.)
  * 2. Pages without the marker are out of reach: every rule that mentions a page-density
  *    attribute also names `data-brix-page-shape`.
  */

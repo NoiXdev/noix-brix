@@ -5606,5 +5606,15 @@ steps; the appearance picker draws four table segments in the order comfortable,
 dense, in both layouts and both packages, with a fourth glyph of three lines 6px apart. Not
 drawn, and so not approved in detail: the page draws no picker, and in the 340px popover panel
 four equal segments leave each label about 44px, so "Comfortable" is cut with an ellipsis there,
-and "Compact" likely too (computed from the classes, not seen; `docs/residuals.md`). The shipped components were not
-looked at in a browser; the figures in `density.css` are the computed ones above.
+and "Compact" likely too (computed from the classes; seen afterwards, below; `docs/residuals.md`).
+The figures in `density.css` are the computed ones above, and the page prints the same computed
+figures; neither was measured when it was written.
+
+**Measured afterwards, in a browser, on 2026-12-13, by the controller.** The mockup page at 1440px:
+text-only rows 39.75, 31.75, 26 and 17.38px, rows with a menu 63, 55, 30 and 22px, heads 36, 32, 28
+and 24px, which is the table above. The Vue playground's table and row-actions pages at 1280px:
+text-only rows 39.75, 31.75, 26 and 17.38px, rows with a row menu 62.5, 54.5, 29.5 and 21.5px, half
+a pixel under the computed figure at every step. The order holds in both columns; the cause of the
+half pixel is not established (`docs/residuals.md`). The same look found the popover picker's
+labels cut: "Comfortable" and "Compact" are drawn as "Comf…" and "Comp…", each option 62px wide in
+a 258px group; the rows layout is not cut. That is the owner's layout decision.
