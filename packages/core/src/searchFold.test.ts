@@ -10,7 +10,11 @@ describe('foldSearch', () => {
     });
 
     it('folds a combining mark the same way as a precomposed letter', () => {
-        expect(foldSearch('Müller')).toBe(foldSearch('Müller'));
+        // `u` followed by U+0308 COMBINING DIAERESIS, built from its code point so that the two
+        // spellings cannot be told apart only by an invisible character in the source.
+        const combining = `Mu${String.fromCodePoint(0x308)}ller`;
+        expect(combining).not.toBe('Müller');
+        expect(foldSearch(combining)).toBe(foldSearch('Müller'));
     });
 
     it('writes the capital sharp s as ss too', () => {
@@ -19,6 +23,11 @@ describe('foldSearch', () => {
 
     it('lowers the case without the locale: a dotted capital I is an i', () => {
         expect(foldSearch('İNGRID')).toBe('ingrid');
+    });
+
+    it('leaves a letter with no canonical decomposition as it is', () => {
+        expect(foldSearch('Ø ø Ł ł Æ æ ı')).toBe('ø ø ł ł æ æ ı');
+        expect(foldSearch('Søren')).not.toBe(foldSearch('soren'));
     });
 
     it('leaves plain text and spaces as they are, apart from the case', () => {

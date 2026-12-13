@@ -352,10 +352,11 @@ export function timeZoneOptions(options: {
 
 /**
  * Whether `query` finds `option`: its city, its id or its generic name contains the query (case
- * and accents ignored), and so does the other spelling of a zone engines spell two ways (`kolkata` finds
- * `Asia/Calcutta`); or the query is an offset (`+2`, `+02`, `UTC+2`, `UTC+02:00`, `-5` with either
- * minus) that the option's offset is, and a bare `utc` or `gmt` finds offset zero. An offset
- * without minutes matches every offset of that hour. An empty query finds every option.
+ * and accents ignored), and so does the other spelling of a zone engines spell two ways
+ * (`kolkata` finds `Asia/Calcutta`); or the query is an offset (`+2`, `+02`, `UTC+2`,
+ * `UTC+02:00`, `-5` with either minus) that the option's offset is, and a bare `utc` or `gmt`
+ * finds offset zero. An offset without minutes matches every offset of that hour. An empty query
+ * finds every option.
  */
 export function matchTimeZone(option: TimeZoneOption, query: string): boolean {
     const q = foldSearch(query.trim());
