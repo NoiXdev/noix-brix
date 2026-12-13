@@ -1099,16 +1099,20 @@ Both density axes are user preferences written to the document root, and `normal
 width keeps the same rule on its own axis: `full`, its default, writes no
 `data-brix-content-width` attribute, and only `boxed` is ever written.
 
-Every rule in `packages/tokens/src/density.css` is built on it, including one selector that
-tests the attribute's mere presence (`[data-brix-table-density] [data-slot='table-cell']
-[data-slot='row-actions']`): write the attribute with the value `normal` and that rule fires
-on a page whose owner chose the default. Both halves are pinned, and it is worth knowing
-exactly what to: `tokens/tests/density-css.test.ts` holds every **table** rule to
-`[data-brix-table-density]` or `[data-brix-table-density='compact'|'dense']` — the bare form is the presence
-selector above, and the pattern is what keeps the value `normal` out of the file — and
-every **page** rule to `[data-brix-page-density='compact'] [data-brix-page-shape]` or its `dense`
-twin. `core/src/appearance.test.ts` asserts that `normal` leaves no attribute behind. Keep
-both sides that way rather than "simplifying" either.
+The table axis has four ordered steps, roomiest first: `comfortable`, `normal`, `compact`,
+`dense`; the page axis has three (`normal`, `compact`, `dense`). Every rule in
+`packages/tokens/src/density.css` is built on the rule above and names a written value. None
+tests the attribute's mere presence any more: the row menu's padding rule did
+(`[data-brix-table-density] [data-slot='table-cell'] [data-slot='row-actions']`), and once
+`comfortable` became a written value that form would have reached the roomier step too, so it
+names `compact` and `dense`. A presence selector is sound only while every written value wants
+it, and writing `normal` would fire it on a page whose owner chose the default. Both halves are
+pinned, and it is worth knowing exactly what to: `tokens/tests/density-css.test.ts` holds every
+**table** rule to `[data-brix-table-density='comfortable'|'compact'|'dense']` — the pattern is
+what keeps the value `normal`, and the bare presence form, out of the file — and every **page**
+rule to `[data-brix-page-density='compact'] [data-brix-page-shape]` or its `dense` twin.
+`core/src/appearance.test.ts` asserts that `normal` leaves no attribute behind. Keep both sides
+that way rather than "simplifying" either.
 
 The control size (`data-brix-control-size`, ADR 0027) is a third axis on the same rule, and it
 is not a density: the application sets it for its device. `normal` deletes the attribute, and

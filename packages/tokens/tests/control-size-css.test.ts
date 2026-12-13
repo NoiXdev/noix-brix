@@ -463,6 +463,7 @@ describe('control size CSS beside a page density', () => {
                     : [],
             ),
         ).toEqual([
+            "[data-brix-table-density='comfortable'] [data-slot='table-cell']",
             "[data-brix-table-density='compact'] [data-slot='table-cell']",
             "[data-brix-table-density='dense'] [data-slot='table-cell']",
         ]);

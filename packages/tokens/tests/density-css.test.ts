@@ -100,17 +100,100 @@ describe('density CSS', () => {
 
     it('starts every table rule at a density that is not normal', () => {
         // Normal writes no attribute at all, so this is what keeps the file inert for an
-        // application that never offers the preference. Two forms are allowed and the
-        // difference matters: `[data-brix-table-density='compact'|'dense']` names a denser
-        // setting, while bare `[data-brix-table-density]` tests the attribute's mere PRESENCE
-        // and is correct only because `normal` never writes it. A rule naming the value
-        // `normal` would pass a `startsWith('[data-brix-table-density')` check while styling
-        // the default, so the value is spelled out here.
+        // application that never offers the preference. Every rule names one of the three
+        // written values, `comfortable`, `compact` or `dense`. The bare form,
+        // `[data-brix-table-density]`, tests the attribute's mere PRESENCE: it used to take the
+        // row menu's padding out for every written value, which stopped being what it meant
+        // when `comfortable`, a roomier value, became one. No rule uses it now, and the pattern
+        // refuses it. A rule naming the value `normal` would pass a
+        // `startsWith('[data-brix-table-density')` check while styling the default, so the
+        // values are spelled out here.
         expect(table.length).toBeGreaterThan(0);
         const stray = table.filter(
-            (s) => !/^\[data-brix-table-density(\]|='(compact|dense)')/.test(s),
+            (s) => !/^\[data-brix-table-density='(comfortable|compact|dense)'\]/.test(s),
         );
         expect(stray).toEqual([]);
+    });
+
+    /**
+     * The four table steps, roomiest first: comfortable, normal, compact, dense. Normal is the
+     * components' own classes (`py-1.5` and 12.5px text at line height 1.5 on a cell, `h-8` on a
+     * head), so its figures are constants here; the other three are read off the rules. A row is
+     * its cell's block padding twice, one line of text and the 1px rule under it; with a row menu
+     * in it, the menu's 10px padding (`py-2.5`) on both sides unless a rule takes it out, around
+     * the kebab (22px, 15px glyph type under dense: 19px). Computed, not measured.
+     */
+    describe('the table steps', () => {
+        const blocks = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, prelude, body]) => ({
+            selectors: splitTopLevel(prelude!.trim()),
+            declarations: Object.fromEntries(
+                body!
+                    .split(';')
+                    .map((declaration) => declaration.split(':').map((part) => part.trim()))
+                    .filter(([name]) => name!.length > 0),
+            ) as Record<string, string>,
+        }));
+        const declared = (selector: string) =>
+            blocks
+                .filter((block) => block.selectors.includes(selector))
+                .reduce<Record<string, string>>((all, b) => ({ ...all, ...b.declarations }), {});
+        const cell = (level: string) =>
+            declared(`[data-brix-table-density='${level}'] [data-slot='table-cell']`);
+        const head = (level: string) =>
+            declared(`[data-brix-table-density='${level}'] [data-slot='table-head']`);
+        const MENU = "[data-slot='table-cell'] [data-slot='row-actions']";
+
+        it('draws the approved values', () => {
+            expect(cell('comfortable')).toEqual({ 'padding-block': '0.625rem' });
+            expect(head('comfortable')).toEqual({ height: '2.25rem' });
+            expect(cell('compact')).toEqual({ 'padding-block': '0.21875rem', 'font-size': '12px' });
+            expect(head('compact')).toEqual({ height: '1.75rem' });
+            expect(cell('dense')).toEqual({
+                'padding-block': '0.0625rem',
+                'font-size': '11.5px',
+                'line-height': '1.25',
+            });
+            expect(head('dense')).toEqual({ height: '1.5rem' });
+        });
+
+        it('takes the row menu padding out at compact and dense only', () => {
+            const out = blocks
+                .filter((block) => block.declarations['padding-block'] === '0')
+                .flatMap((block) => block.selectors)
+                .filter((s) => s.endsWith(MENU));
+            expect(out).toEqual([
+                `[data-brix-table-density='compact'] ${MENU}`,
+                `[data-brix-table-density='dense'] ${MENU}`,
+            ]);
+            expect(selectors().filter((s) => s.startsWith('[data-brix-table-density]'))).toEqual(
+                [],
+            );
+        });
+
+        it('orders the rows roomiest first, with and without a row menu', () => {
+            const px = (value: string) =>
+                value.endsWith('rem') ? parseFloat(value) * 16 : parseFloat(value);
+            const NORMAL = {
+                'padding-block': '0.375rem',
+                'font-size': '12.5px',
+                'line-height': '1.5',
+            };
+            const menuOut = (level: string) =>
+                selectors().includes(`[data-brix-table-density='${level}'] ${MENU}`);
+            const row = (level: string) => {
+                const d = { ...NORMAL, ...(level === 'normal' ? {} : cell(level)) };
+                const text = px(d['font-size']) * parseFloat(d['line-height']);
+                const pad = px(d['padding-block']) * 2;
+                const kebab = level === 'dense' ? 19 : 22;
+                return {
+                    text: pad + text + 1,
+                    menu: pad + Math.max(text, kebab + (menuOut(level) ? 0 : 20)) + 1,
+                };
+            };
+            const steps = ['comfortable', 'normal', 'compact', 'dense'].map(row);
+            expect(steps.map((s) => s.text)).toEqual([39.75, 31.75, 26, 17.375]);
+            expect(steps.map((s) => s.menu)).toEqual([63, 55, 30, 22]);
+        });
     });
 
     it('puts every form field and control rule inside a form section', () => {

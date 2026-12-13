@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
+import { RowActions } from '../row-actions';
 import { Table } from './Table';
 import { TableBody } from './TableBody';
 import { TableCaption } from './TableCaption';
@@ -425,8 +426,9 @@ describe('Table', () => {
                 for (const selector of selectors) {
                     // The rule's own setting, read off the selector, so each runs where it applies.
                     const level =
-                        /^\[data-brix-table-density='(compact|dense)'\]/.exec(selector)?.[1] ??
-                        'compact';
+                        /^\[data-brix-table-density='(comfortable|compact|dense)'\]/.exec(
+                            selector,
+                        )?.[1] ?? 'compact';
                     doc.setAttribute('data-brix-table-density', level);
                     const hit = [...document.querySelectorAll(selector)];
                     const hooked = [...document.querySelectorAll(`[data-slot='${slot}']`)];
@@ -436,6 +438,57 @@ describe('Table', () => {
                     // component hooks is hit: no wrapper hides one, no sibling shares one.
                     expect(new Set(hit.map((el) => el.tagName)), selector).toEqual(new Set([tag]));
                     expect(hit, selector).toEqual(hooked);
+                }
+            } finally {
+                doc.removeAttribute('data-brix-table-density');
+            }
+        });
+
+        it('takes the row menu padding out at compact and dense, never at comfortable', () => {
+            render(
+                <Table>
+                    <TableBody>
+                        <TableRow>
+                            <TableCell>
+                                <RowActions
+                                    actions={[{ label: 'Mark as ready', handler: () => {} }]}
+                                >
+                                    Job 1042
+                                </RowActions>
+                            </TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>,
+            );
+            const doc = document.documentElement;
+            const menuRules = selectorsFor('row-actions');
+            expect(menuRules.length).toBeGreaterThan(0);
+            const reached = (level: string) => {
+                doc.setAttribute('data-brix-table-density', level);
+                return menuRules.some((s) => document.querySelector(s) !== null);
+            };
+
+            try {
+                expect(reached('compact')).toBe(true);
+                expect(reached('dense')).toBe(true);
+                expect(reached('comfortable')).toBe(false);
+            } finally {
+                doc.removeAttribute('data-brix-table-density');
+            }
+            expect(menuRules.some((s) => document.querySelector(s) !== null)).toBe(false);
+        });
+
+        it('reaches the cell and the head at comfortable', () => {
+            wholeTable();
+            const doc = document.documentElement;
+            doc.setAttribute('data-brix-table-density', 'comfortable');
+            try {
+                for (const slot of ['table-cell', 'table-head']) {
+                    const own = selectorsFor(slot).filter((s) =>
+                        s.startsWith("[data-brix-table-density='comfortable']"),
+                    );
+                    expect(own, slot).toHaveLength(1);
+                    expect(document.querySelectorAll(own[0]!).length, slot).toBeGreaterThan(0);
                 }
             } finally {
                 doc.removeAttribute('data-brix-table-density');

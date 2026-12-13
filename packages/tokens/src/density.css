@@ -7,9 +7,11 @@
    off an application that never offers the preference.
    --------------------------------------------------------------------------- */
 
-/* Table density, set as `data-brix-table-density` on the document root. 'normal' sets nothing, so
-   the table components' own classes stand. The other two shrink the row padding, the
-   header height and the cell text; columns, sorting and menus work as before.
+/* Table density, set as `data-brix-table-density` on the document root, in four ordered steps,
+   roomiest first: 'comfortable', 'normal', 'compact', 'dense'. 'normal' sets nothing, so the
+   table components' own classes stand. 'comfortable' adds block padding and header height and
+   keeps the text; the two denser steps shrink the row padding, the header height and the cell
+   text. Columns, sorting and menus work as before at every step.
 
    Unlayered on purpose: a table cell's `py-1.5` and a table header's `h-8` are Tailwind
    utilities, and the utilities layer outranks every layer a rule here could sit in.
@@ -32,14 +34,22 @@
    - `TableEmpty` draws a `TableCell`, so these rules reach it as well. They take the cell's
      own vertical padding (`p-4`) and its font size, and leave the block inside it, which
      carries its own `py-10`. Measured: the empty row is 132.5px at normal and 96.9px at dense.
-   - Measured on text-only rows: the body row is 31.8px at normal, 35px at `compact` and
-     17.4px at `dense`, so `compact` is TALLER than normal until a `row-actions` menu is in
-     the row (see the next comment). These values come across from the application this was
-     ported from, where that menu sets the normal row height; they are left as they are.
+   - The body row, computed from these rules and the components' classes (not measured here;
+     `docs/design/table-density-steps.html` measured the same figures in a browser), text-only
+     and with a `row-actions` menu in the row: 39.75px and 63px at `comfortable`, 31.75px and
+     55px at normal, 26px and 30px at `compact`, 17.375px and 22px at `dense`. The header
+     follows the same order: 36px, 32px, 28px and 24px, each with its 1px rule.
+     `tests/density-css.test.ts` recomputes both columns from the declarations.
    The reach claims above are pinned (`tests/density-css.test.ts` over the text, and
    `table/Table.test.ts` over the real components in a document). */
+[data-brix-table-density='comfortable'] [data-slot='table-cell'] {
+    padding-block: 0.625rem;
+}
+[data-brix-table-density='comfortable'] [data-slot='table-head'] {
+    height: 2.25rem;
+}
 [data-brix-table-density='compact'] [data-slot='table-cell'] {
-    padding-block: 0.5rem;
+    padding-block: 0.21875rem;
     font-size: 12px;
 }
 [data-brix-table-density='compact'] [data-slot='table-head'] {
@@ -55,9 +65,12 @@
 }
 /* The row-actions menu brings the vertical padding of a list row with it, because the same
    control is used in lists that are not tables. In a table cell that padding, not the text,
-   sets the row height, so the two denser settings take it out there; 'normal' keeps the
-   rows as they are. */
-[data-brix-table-density] [data-slot='table-cell'] [data-slot='row-actions'] {
+   sets the row height, so the two denser settings take it out there. 'normal' and
+   'comfortable' keep it: taken out under 'comfortable', a row with a menu would be 43px, lower
+   than normal's 55px. The two values are named rather than the attribute's presence, which
+   would reach 'comfortable' too. */
+[data-brix-table-density='compact'] [data-slot='table-cell'] [data-slot='row-actions'],
+[data-brix-table-density='dense'] [data-slot='table-cell'] [data-slot='row-actions'] {
     padding-block: 0;
 }
 [data-brix-table-density='dense'] [data-slot='table-cell'] [data-slot='row-actions'] > button {
