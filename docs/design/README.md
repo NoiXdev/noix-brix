@@ -26,6 +26,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `row-selection.html`         | the data table's box column: header box, a row that may not be picked         | —    |
 | `toast-progress.html`        | the toast's countdown and task bars in two positions, the dialog's busy line  | —    |
 | `stage-5-gaps.html`          | the gap-closing stage's new looks, approved on 2026-12-13                     | —    |
+| `table-density-steps.html`   | the four ordered table density steps, proposed and not yet approved           | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -5553,3 +5554,44 @@ always `--background`, where the page rings it in the colour of the ground it si
 family cannot know that ground (on a card it is the page's colour, 1.08-1.10 apart in dark). The
 marker is placed physically, bottom left, as the count's badge is (`-right-1`), so the two stay
 diagonally opposite in right-to-left too; neither mirrors. Not looked at in a browser.
+
+## Table density: four ordered steps (`table-density-steps.html`, 2026-12-13)
+
+**Status: PROPOSED, NOT APPROVED.** Nothing in the packages changes until the owner approves the
+two new row heights. The page draws the table axis with four steps in order, roomiest first:
+`comfortable`, `normal`, `compact`, `dense` (spec `docs/specs/2026-12-13-open-issues-round-2.md`,
+S3). One table of the workshop's repair jobs (job, customer, bicycle, status, due date) is drawn
+four times with text only and four times with a row-actions kebab in the last cell, in a light and
+a dark pane, with today's `compact` beside the proposed one; the review bar switches the theme. The
+table is restated from the shipped class strings of `table/` (`Table`, `TableHeader`, `TableBody`,
+`TableRow`, `TableHead`, `TableCell`) and the kebab from `row-actions` (`RowActions`' root and
+`RowActionsMenu`'s trigger). `normal` and `dense` restate `density.css` as it ships; the steps are
+classes on a wrapper, and the page writes no density attribute.
+
+**Every height is computed from the stylesheet, not measured in a browser**: block padding + font
+size x line height + the 1px rule under the row (the last body row has none and is 1px lower). A
+row with a kebab adds the menu's block padding and the kebab, 2px + 2px around one line of its glyph
+at line height 1 (18px, 15px under `dense`). A header is the head's `height` and its rule.
+
+```
+step                  cell padding   text          text-only   with kebab   header
+comfortable (new)     10px           12.5px x 1.5  39.75px     63px         36 + 1px
+normal (ships)        6px            12.5px x 1.5  31.75px     55px         32 + 1px
+compact (proposed)    3.5px          12px x 1.5    26px        30px         28 + 1px
+compact (today)       8px            12px x 1.5    35px        39px         28 + 1px
+dense (ships)         1px            11.5px x 1.25 17.375px    22px         24 + 1px
+```
+
+The arithmetic reproduces the three figures the shipped comment in `density.css` records for
+text-only rows (31.8px, 35px, 17.4px); the kebab column is computed only. The order holds in both
+columns (39.75 > 31.75 > 26 > 17.375; 63 > 55 > 30 > 22) on one condition: the presence selector
+that takes the menu's padding out (`[data-brix-table-density] … [data-slot='row-actions']`) names
+`compact` and `dense` instead, because under `comfortable` it would give 43px, lower than normal's
+55px. The proposed rules: `comfortable` sets the cell's `padding-block: 0.625rem` and the head's
+`height: 2.25rem`; `compact` changes its cell padding from `0.5rem` to `0.21875rem` and keeps its
+12px text and 28px head. Comfortable is 39.75px rather than 40 (printed 39.8, as normal's 31.75 is
+printed 31.8); exactly 40 needs `0.6328125rem`.
+
+The page ends with four questions for the owner: comfortable's height (39.75 or 40, and its 36px
+header), compact's 26px (a stored `compact` keeps its name and its rows become 9px lower), the 63px
+of a comfortable row beside a kebab, and whether the picker shows four segments or a select.

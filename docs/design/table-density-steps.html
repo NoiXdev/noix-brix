@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — table density, four ordered steps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Table density: four ordered steps. A PROPOSAL awaiting approval, not a record
+   of one.
+
+   The table is restated from the shipped class strings of
+   `packages/vue/src/components/table/`: Table (the container's
+   `relative -my-1 w-full overflow-x-auto py-1`, the table's
+   `w-full caption-bottom text-[12.5px]`), TableHeader (`[&_tr]:border-b`),
+   TableBody (`[&_tr:last-child]:border-0`), TableRow (`hover:bg-muted/50 border-b`),
+   TableHead (`text-muted-foreground h-8 px-2.5 text-left align-middle text-[10px]
+   font-bold tracking-wide whitespace-nowrap uppercase`) and TableCell
+   (`px-2.5 py-1.5 align-middle whitespace-nowrap`). The kebab is RowActions'
+   root (`relative flex items-center gap-3 border-b py-2.5 last:border-b-0`) and
+   RowActionsMenu's trigger (`ml-auto rounded-md px-1.5 py-0.5 text-lg
+   leading-none text-muted-foreground`). Line height is inherited, 1.5, as
+   Tailwind's preflight sets it on the root.
+
+   The steps are classes on a wrapper, not the density attribute: 'normal' and
+   'dense' restate `packages/tokens/src/density.css` as it ships; 'comfortable'
+   and 'compact' are the proposal; 'compact today' is the shipped compact, drawn
+   beside the proposed one.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself (the second dark prelude every theme
+   writes), filled from the light pane by the script.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:84ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.kb code,.ns code,.fig code,table.ch code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:96ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.lo{font-weight:700}
+pre{margin:var(--s3) 0 0;padding:12px 14px;border-radius:10px;background:var(--muted);color:var(--foreground);overflow-x:auto;line-height:1.5}
+.prop,.ship{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
+.prop{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.ship{background:var(--muted);color:var(--foreground)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---- focus: the control-state recipe (outset) ---------------------------- */
+main :is(button,a,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.colh{margin:0;font-size:12px;font-weight:700;color:var(--foreground)}
+.fig{margin:2px 0 8px;font-size:11.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.fig b{color:var(--foreground)}
+.steps{display:grid;gap:26px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:26px 28px}
+.step{min-width:0;max-width:640px}
+.pair>.step{max-width:none}
+
+/* ---- the table, restated: Table, TableHeader, TableBody, TableRow,
+        TableHead, TableCell ---------------------------------------------- */
+.tcon{position:relative;margin-block:-.25rem;width:100%;overflow-x:auto;padding-block:.25rem}
+.tbl{width:100%;caption-side:bottom;border-collapse:collapse;text-indent:0;font-size:12.5px}
+.tbl thead tr{border-bottom:1px solid var(--border)}
+.tbl tbody tr{border-bottom:1px solid var(--border);transition:background-color .15s}
+.tbl tbody tr:last-child{border-bottom-width:0}
+.tbl tbody tr:hover{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.tbl th{height:2rem;padding:0 .625rem;text-align:left;vertical-align:middle;font-size:10px;font-weight:700;letter-spacing:.025em;white-space:nowrap;text-transform:uppercase;color:var(--muted-foreground)}
+.tbl td{padding:.375rem .625rem;vertical-align:middle;white-space:nowrap}
+
+/* ---- the kebab, restated: RowActions' root and RowActionsMenu's trigger -- */
+.ra{position:relative;display:flex;align-items:center;gap:.75rem;padding-block:.625rem;border-bottom:1px solid var(--border)}
+.ra:last-child{border-bottom-width:0}
+.kbb{margin-left:auto;padding:.125rem .375rem;border:0;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--muted-foreground);font-size:1.125rem;line-height:1;cursor:pointer;transition:color .15s,background-color .15s}
+.kbb:hover{background:var(--muted);color:var(--foreground)}
+
+/* ---- the steps ----------------------------------------------------------- */
+/* 1 · comfortable, PROPOSED: normal's 12.5px text, 10px of block padding, a 36px
+   header; the row-actions menu keeps its own padding. */
+.dn-comfortable .tbl td{padding-block:.625rem}
+.dn-comfortable .tbl th{height:2.25rem}
+/* 2 · normal, as shipped: the table components' own classes, nothing added. */
+/* 3 · compact, PROPOSED: compact's 12px text, 3.5px of block padding, the header
+   as shipped (28px); the menu's padding taken out, as shipped. */
+.dn-compact .tbl td{padding-block:.21875rem;font-size:12px}
+.dn-compact .tbl th{height:1.75rem}
+.dn-compact .tbl td .ra{padding-block:0}
+/* compact today, as shipped in density.css. */
+.dn-compact-today .tbl td{padding-block:.5rem;font-size:12px}
+.dn-compact-today .tbl th{height:1.75rem}
+.dn-compact-today .tbl td .ra{padding-block:0}
+/* 4 · dense, as shipped in density.css. */
+.dn-dense .tbl td{padding-block:.0625rem;font-size:11.5px;line-height:1.25}
+.dn-dense .tbl th{height:1.5rem}
+.dn-dense .tbl td .ra{padding-block:0}
+.dn-dense .tbl td .ra>button{font-size:.9375rem}
+</style>
+</head>
+<body>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Table density — four ordered steps</h1>
+<p class="lede"><b>PROPOSED, NOT APPROVED.</b> The table axis gains a roomier step, <b>comfortable</b>, and its <b>compact</b> step becomes lower than normal, so the four read in order, roomiest first: comfortable, normal, compact, dense. Normal and dense are drawn as they ship; comfortable and compact are the proposal, and today's compact is drawn beside the proposed one. The page draws the workshop's repair jobs four times with text only, and four times with a row-actions kebab in the last cell.</p>
+<p class="lede">Every height on this page is <b>computed from the stylesheet, not measured in a browser</b>: block padding + font size × line height + the 1px rule under the row (the last body row has no rule and is 1px lower). For normal, today's compact and dense the arithmetic reproduces the figures the shipped comment in <code>density.css</code> records (31.8px, 35px, 17.4px). Both modes are always on the page; the review bar switches the theme.</p>
+<p class="toc"><a class="lk" href="#text">Text-only rows</a><a class="lk" href="#kebab">Rows with a kebab</a><a class="lk" href="#figures">The figures</a><a class="lk" href="#css">The proposed rules</a><a class="lk" href="#questions">Questions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= 1. TEXT-ONLY ROWS ======================= -->
+<section class="sec" id="text">
+  <header>
+    <p class="n">Table density · 1 of 2</p>
+    <h2>Text-only rows <span class="prop">proposed</span></h2>
+    <p>Comfortable 39.75px, normal 31.75px, compact 26px, dense 17.375px: each step lower than the one before. Today compact is 35px, taller than normal, which is the inversion this proposal removes.</p>
+  </header>
+  <div class="pane" data-pane="light">
+      <p class="pl">Light</p>
+      <div class="steps">
+        <div class="step dn-comfortable">
+          <p class="colh">1 · Comfortable <span class="prop">proposed</span></p>
+          <p class="fig">body row <b>39.75px</b> · header <b>36px</b> + 1px rule · computed, not measured</p>
+          <div class="tcon"><table class="tbl"><thead class="th-g"><tr><th>Job</th><th>Customer</th><th>Bicycle</th><th>Status</th><th>Due</th></tr></thead><tbody><tr><td>#1042</td><td>Mara Linden</td><td>Gravel bike, steel frame</td><td>Waiting for parts</td><td>Tue 16 Dec</td></tr><tr><td>#1046</td><td>Hannah Voss</td><td>City bike, 7-speed hub</td><td>On the bench</td><td>Mon 15 Dec</td></tr><tr><td>#1047</td><td>Ilse Okafor</td><td>Cargo bike, front box</td><td>Ready for pickup</td><td>Sun 14 Dec</td></tr><tr><td>#1051</td><td>Tomas Brandt</td><td>Road bike, rim brakes</td><td>Booked in</td><td>Thu 18 Dec</td></tr></tbody></table></div>
+        </div>
+        <div class="step dn-normal">
+          <p class="colh">2 · Normal <span class="ship">ships, the default</span></p>
+          <p class="fig">body row <b>31.75px</b> · header <b>32px</b> + 1px rule · computed, not measured</p>
+          <div class="tcon"><table class="tbl"><thead class="th-g"><tr><th>Job</th><th>Customer</th><th>Bicycle</th><th>Status</th><th>Due</th></tr></thead><tbody><tr><td>#1042</td><td>Mara Linden</td><td>Gravel bike, steel frame</td><td>Waiting for parts</td><td>Tue 16 Dec</td></tr><tr><td>#1046</td><td>Hannah Voss</td><td>City bike, 7-speed hub</td><td>On the bench</td><td>Mon 15 Dec</td></tr><tr><td>#1047</td><td>Ilse Okafor</td><td>Cargo bike, front box</td><td>Ready for pickup</td><td>Sun 14 Dec</td></tr><tr><td>#1051</td><td>Tomas Brandt</td><td>Road bike, rim brakes</td><td>Booked in</td><td>Thu 18 Dec</td></tr></tbody></table></div>
+        </div>
+        <div class="pair">
+          <div class="step dn-compact">
+          <p class="colh">3 · Compact <span class="prop">proposed</span></p>
+          <p class="fig">body row <b>26px</b> · header <b>28px</b> + 1px rule · computed, not measured</p>
+          <div class="tcon"><table class="tbl"><thead class="th-g"><tr><th>Job</th><th>Customer</th><th>Bicycle</th><th>Status</th><th>Due</th></tr></thead><tbody><tr><td>#1042</td><td>Mara Linden</td><td>Gravel bike, steel frame</td><td>Waiting for parts</td><td>Tue 16 Dec</td></tr><tr><td>#1046</td><td>Hannah Voss</td><td>City bike, 7-speed hub</td><td>On the bench</td><td>Mon 15 Dec</td></tr><tr><td>#1047</td><td>Ilse Okafor</td><td>Cargo bike, front box</td><td>Ready for pickup</td><td>Sun 14 Dec</td></tr><tr><td>#1051</td><td>Tomas Brandt</td><td>Road bike, rim brakes</td><td>Booked in</td><td>Thu 18 Dec</td></tr></tbody></table></div>
+        </div>
+          <div class="step dn-compact-today">
+          <p class="colh">Compact today <span class="ship">ships, replaced by 3</span></p>
+          <p class="fig">body row <b>35px</b> · header <b>28px</b> + 1px rule · computed, not measured</p>
+          <div class="tcon"><table class="tbl"><thead class="th-g"><tr><th>Job</th><th>Customer</th><th>Bicycle</th><th>Status</th><th>Due</th></tr></thead><tbody><tr><td>#1042</td><td>Mara Linden</td><td>Gravel bike, steel frame</td><td>Waiting for parts</td><td>Tue 16 Dec</td></tr><tr><td>#1046</td><td>Hannah Voss</td><td>City bike, 7-speed hub</td><td>On the bench</td><td>Mon 15 Dec</td></tr><tr><td>#1047</td><td>Ilse Okafor</td><td>Cargo bike, front box</td><td>Ready for pickup</td><td>Sun 14 Dec</td></tr><tr><td>#1051</td><td>Tomas Brandt</td><td>Road bike, rim brakes</td><td>Booked in</td><td>Thu 18 Dec</td></tr></tbody></table></div>
+        </div>
+        </div>
+        <div class="step dn-dense">
+          <p class="colh">4 · Dense <span class="ship">ships</span></p>
+          <p class="fig">body row <b>17.375px</b> · header <b>24px</b> + 1px rule · computed, not measured</p>
+          <div class="tcon"><table class="tbl"><thead class="th-g"><tr><th>Job</th><th>Customer</th><th>Bicycle</th><th>Status</th><th>Due</th></tr></thead><tbody><tr><td>#1042</td><td>Mara Linden</td><td>Gravel bike, steel frame</td><td>Waiting for parts</td><td>Tue 16 Dec</td></tr><tr><td>#1046</td><td>Hannah Voss</td><td>City bike, 7-speed hub</td><td>On the bench</td><td>Mon 15 Dec</td></tr><tr><td>#1047</td><td>Ilse Okafor</td><td>Cargo bike, front box</td><td>Ready for pickup</td><td>Sun 14 Dec</td></tr><tr><td>#1051</td><td>Tomas Brandt</td><td>Road bike, rim brakes</td><td>Booked in</td><td>Thu 18 Dec</td></tr></tbody></table></div>
+        </div>
+      </div>
+    </div>
+    <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= 2. ROWS WITH A KEBAB ======================= -->
+<section class="sec" id="kebab">
+  <header>
+    <p class="n">Table density · 2 of 2</p>
+    <h2>Rows with a row-actions kebab <span class="prop">proposed</span></h2>
+    <p>The kebab brings the 10px block padding of a list row (<code>py-2.5</code>), and in a table cell that padding, not the text, sets the row height. Comfortable 63px, normal 55px, compact 30px, dense 22px: the order holds because comfortable keeps the menu's padding and the rule that takes it out names compact and dense only (below).</p>
+  </header>
+  <div class="pane" data-pane="light">
+      <p class="pl">Light</p>
+      <div class="steps">
+        <div class="step dn-comfortable">
+          <p class="colh">1 · Comfortable <span class="prop">proposed</span></p>
+          <p class="fig">body row <b>63px</b> · header <b>36px</b> + 1px rule · computed, not measured</p>
+          <div class="tcon"><table class="tbl"><thead class="th-g"><tr><th>Job</th><th>Customer</th><th>Bicycle</th><th>Status</th><th>Due</th><th><span class="sr">Actions</span></th></tr></thead><tbody><tr><td>#1042</td><td>Mara Linden</td><td>Gravel bike, steel frame</td><td>Waiting for parts</td><td>Tue 16 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1042">⋮</button></div></td></tr><tr><td>#1046</td><td>Hannah Voss</td><td>City bike, 7-speed hub</td><td>On the bench</td><td>Mon 15 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1046">⋮</button></div></td></tr><tr><td>#1047</td><td>Ilse Okafor</td><td>Cargo bike, front box</td><td>Ready for pickup</td><td>Sun 14 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1047">⋮</button></div></td></tr><tr><td>#1051</td><td>Tomas Brandt</td><td>Road bike, rim brakes</td><td>Booked in</td><td>Thu 18 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1051">⋮</button></div></td></tr></tbody></table></div>
+        </div>
+        <div class="step dn-normal">
+          <p class="colh">2 · Normal <span class="ship">ships, the default</span></p>
+          <p class="fig">body row <b>55px</b> · header <b>32px</b> + 1px rule · computed, not measured</p>
+          <div class="tcon"><table class="tbl"><thead class="th-g"><tr><th>Job</th><th>Customer</th><th>Bicycle</th><th>Status</th><th>Due</th><th><span class="sr">Actions</span></th></tr></thead><tbody><tr><td>#1042</td><td>Mara Linden</td><td>Gravel bike, steel frame</td><td>Waiting for parts</td><td>Tue 16 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1042">⋮</button></div></td></tr><tr><td>#1046</td><td>Hannah Voss</td><td>City bike, 7-speed hub</td><td>On the bench</td><td>Mon 15 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1046">⋮</button></div></td></tr><tr><td>#1047</td><td>Ilse Okafor</td><td>Cargo bike, front box</td><td>Ready for pickup</td><td>Sun 14 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1047">⋮</button></div></td></tr><tr><td>#1051</td><td>Tomas Brandt</td><td>Road bike, rim brakes</td><td>Booked in</td><td>Thu 18 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1051">⋮</button></div></td></tr></tbody></table></div>
+        </div>
+        <div class="pair">
+          <div class="step dn-compact">
+          <p class="colh">3 · Compact <span class="prop">proposed</span></p>
+          <p class="fig">body row <b>30px</b> · header <b>28px</b> + 1px rule · computed, not measured</p>
+          <div class="tcon"><table class="tbl"><thead class="th-g"><tr><th>Job</th><th>Customer</th><th>Bicycle</th><th>Status</th><th>Due</th><th><span class="sr">Actions</span></th></tr></thead><tbody><tr><td>#1042</td><td>Mara Linden</td><td>Gravel bike, steel frame</td><td>Waiting for parts</td><td>Tue 16 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1042">⋮</button></div></td></tr><tr><td>#1046</td><td>Hannah Voss</td><td>City bike, 7-speed hub</td><td>On the bench</td><td>Mon 15 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1046">⋮</button></div></td></tr><tr><td>#1047</td><td>Ilse Okafor</td><td>Cargo bike, front box</td><td>Ready for pickup</td><td>Sun 14 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1047">⋮</button></div></td></tr><tr><td>#1051</td><td>Tomas Brandt</td><td>Road bike, rim brakes</td><td>Booked in</td><td>Thu 18 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1051">⋮</button></div></td></tr></tbody></table></div>
+        </div>
+          <div class="step dn-compact-today">
+          <p class="colh">Compact today <span class="ship">ships, replaced by 3</span></p>
+          <p class="fig">body row <b>39px</b> · header <b>28px</b> + 1px rule · computed, not measured</p>
+          <div class="tcon"><table class="tbl"><thead class="th-g"><tr><th>Job</th><th>Customer</th><th>Bicycle</th><th>Status</th><th>Due</th><th><span class="sr">Actions</span></th></tr></thead><tbody><tr><td>#1042</td><td>Mara Linden</td><td>Gravel bike, steel frame</td><td>Waiting for parts</td><td>Tue 16 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1042">⋮</button></div></td></tr><tr><td>#1046</td><td>Hannah Voss</td><td>City bike, 7-speed hub</td><td>On the bench</td><td>Mon 15 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1046">⋮</button></div></td></tr><tr><td>#1047</td><td>Ilse Okafor</td><td>Cargo bike, front box</td><td>Ready for pickup</td><td>Sun 14 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1047">⋮</button></div></td></tr><tr><td>#1051</td><td>Tomas Brandt</td><td>Road bike, rim brakes</td><td>Booked in</td><td>Thu 18 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1051">⋮</button></div></td></tr></tbody></table></div>
+        </div>
+        </div>
+        <div class="step dn-dense">
+          <p class="colh">4 · Dense <span class="ship">ships</span></p>
+          <p class="fig">body row <b>22px</b> · header <b>24px</b> + 1px rule · computed, not measured</p>
+          <div class="tcon"><table class="tbl"><thead class="th-g"><tr><th>Job</th><th>Customer</th><th>Bicycle</th><th>Status</th><th>Due</th><th><span class="sr">Actions</span></th></tr></thead><tbody><tr><td>#1042</td><td>Mara Linden</td><td>Gravel bike, steel frame</td><td>Waiting for parts</td><td>Tue 16 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1042">⋮</button></div></td></tr><tr><td>#1046</td><td>Hannah Voss</td><td>City bike, 7-speed hub</td><td>On the bench</td><td>Mon 15 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1046">⋮</button></div></td></tr><tr><td>#1047</td><td>Ilse Okafor</td><td>Cargo bike, front box</td><td>Ready for pickup</td><td>Sun 14 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1047">⋮</button></div></td></tr><tr><td>#1051</td><td>Tomas Brandt</td><td>Road bike, rim brakes</td><td>Booked in</td><td>Thu 18 Dec</td><td><div class="ra"><button class="kbb" type="button" aria-label="More actions for job #1051">⋮</button></div></td></tr></tbody></table></div>
+        </div>
+      </div>
+    </div>
+    <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= THE FIGURES ======================= -->
+<section class="sec" id="figures">
+  <header>
+    <p class="n">The arithmetic</p>
+    <h2>The figures, computed</h2>
+    <p>A body row is as high as its tallest cell. A text cell is its block padding plus one line (font size × line height); the kebab cell is its block padding, the menu's block padding and the kebab (2px + 2px of padding around one line of the glyph at line height 1). Every row adds the 1px rule under it. Line height is 1.5 (inherited) except under dense, which sets 1.25. A header is the head's <code>height</code> (a minimum on a <code>&lt;th&gt;</code>, which its 15px line never exceeds) and the 1px rule.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>step</th><th>cell padding-block</th><th>cell text</th><th>text-only row</th><th>menu padding-block</th><th>kebab</th><th>row with kebab</th><th>header</th></tr></thead>
+    <tbody>
+      <tr><td>1 · comfortable <span class="prop">proposed</span></td><td>10px (<code>0.625rem</code>)</td><td>12.5px × 1.5 = 18.75</td><td class="lo">20 + 18.75 + 1 = 39.75px</td><td>10px, kept</td><td>4 + 18 = 22</td><td class="lo">20 + 20 + 22 + 1 = 63px</td><td class="lo">36 + 1 = 37px</td></tr>
+      <tr><td>2 · normal <span class="ship">ships</span></td><td>6px (<code>py-1.5</code>)</td><td>12.5px × 1.5 = 18.75</td><td class="lo">12 + 18.75 + 1 = 31.75px</td><td>10px</td><td>4 + 18 = 22</td><td class="lo">12 + 20 + 22 + 1 = 55px</td><td class="lo">32 + 1 = 33px</td></tr>
+      <tr><td>3 · compact <span class="prop">proposed</span></td><td>3.5px (<code>0.21875rem</code>)</td><td>12px × 1.5 = 18</td><td class="lo">7 + 18 + 1 = 26px</td><td>0</td><td>4 + 18 = 22</td><td class="lo">7 + 0 + 22 + 1 = 30px</td><td class="lo">28 + 1 = 29px</td></tr>
+      <tr><td>compact today <span class="ship">ships</span></td><td>8px (<code>0.5rem</code>)</td><td>12px × 1.5 = 18</td><td>16 + 18 + 1 = 35px</td><td>0</td><td>4 + 18 = 22</td><td>16 + 0 + 22 + 1 = 39px</td><td>28 + 1 = 29px</td></tr>
+      <tr><td>4 · dense <span class="ship">ships</span></td><td>1px (<code>0.0625rem</code>)</td><td>11.5px × 1.25 = 14.375</td><td class="lo">2 + 14.375 + 1 = 17.375px</td><td>0</td><td>4 + 15 = 19</td><td class="lo">2 + 0 + 19 + 1 = 22px</td><td class="lo">24 + 1 = 25px</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Reproduced.</b> The shipped comment records 31.8px for normal, 35px for compact and 17.4px for dense, measured on text-only rows; the arithmetic gives 31.75, 35 and 17.375, the same figures to one decimal. No shipped figure fails to reproduce. The rows with a kebab, today's 55px, 39px and 22px, are computed only: the comment records no measurement of them.</p>
+  <p class="ns"><b>The order, and the rule that keeps it.</b> Text-only: 39.75 &gt; 31.75 &gt; 26 &gt; 17.375. With a kebab: 63 &gt; 55 &gt; 30 &gt; 22. Today the menu's padding is taken out by a <b>presence</b> selector, <code>[data-brix-table-density] … [data-slot='row-actions']</code>, which fires for every written value. Left as it is, it would fire under comfortable too, and a comfortable row with a kebab would be 20 + 0 + 22 + 1 = <b>43px, lower than normal's 55px</b>: the order breaks in the kebab column. The rule therefore names <code>compact</code> and <code>dense</code> instead, so comfortable keeps the menu's padding.</p>
+  <p class="ns"><b>Comfortable is 39.75px, not 40.</b> With 12.5px text at line height 1.5 the line is 18.75px, so 10px of padding gives 39.75 (printed 39.8, as normal's 31.75 is printed 31.8). Exactly 40 needs 10.125px (<code>0.6328125rem</code>); the page proposes the round value and asks (question 1).</p>
+</section>
+
+<!-- ======================= THE PROPOSED RULES ======================= -->
+<section class="sec" id="css">
+  <header>
+    <p class="n">For the build, after approval</p>
+    <h2>The proposed rules in <code>density.css</code></h2>
+    <p>Comfortable is new; compact changes its padding only; dense and normal do not change. The presence selector becomes two named values.</p>
+  </header>
+  <pre>[data-brix-table-density='comfortable'] [data-slot='table-cell'] {
+    padding-block: 0.625rem;
+}
+[data-brix-table-density='comfortable'] [data-slot='table-head'] {
+    height: 2.25rem;
+}
+[data-brix-table-density='compact'] [data-slot='table-cell'] {
+    padding-block: 0.21875rem; /* was 0.5rem */
+    font-size: 12px;
+}
+[data-brix-table-density='compact'] [data-slot='table-head'] {
+    height: 1.75rem; /* unchanged */
+}
+/* was [data-brix-table-density] [data-slot='table-cell'] [data-slot='row-actions'] */
+[data-brix-table-density='compact'] [data-slot='table-cell'] [data-slot='row-actions'],
+[data-brix-table-density='dense'] [data-slot='table-cell'] [data-slot='row-actions'] {
+    padding-block: 0;
+}</pre>
+</section>
+
+<!-- ======================= QUESTIONS ======================= -->
+<section class="sec" id="questions">
+  <header>
+    <p class="n">For the owner</p>
+    <h2>Questions</h2>
+  </header>
+  <ol class="kb">
+    <li><b>Comfortable's height</b>: 39.75px from 10px of padding (proposed), or exactly 40px from 10.125px? Its header at 36px?</li>
+    <li><b>Compact's height</b>: 26px from 3.5px of padding, keeping its 12px text and its 28px header? A stored <code>compact</code> keeps meaning compact, so every application whose people chose it gets rows 9px lower, beside a kebab as well (39px to 30px).</li>
+    <li><b>Comfortable beside a kebab</b>: 63px, because it keeps the menu's 10px padding, which is what keeps it above normal's 55px. Taking the padding out would give 43px and break the order.</li>
+    <li><b>The picker</b>: the appearance picker's table row shows four segments, in the order comfortable, normal, compact, dense, or a select?</li>
+  </ol>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
