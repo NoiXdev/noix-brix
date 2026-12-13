@@ -51,7 +51,10 @@ type CommentComposerProps = Omit<
     parentLevel?: string;
     /** The consumer's own in-flight flag. Falling true to false releases the re-entry latch. */
     busy?: boolean;
-    /** Disables the level choice and the send button. */
+    /**
+     * Disables the level choice and the send button, and makes the editor read-only: the text can
+     * be selected and copied, not changed, and its toolbar is disabled.
+     */
     disabled?: boolean;
     /** Characters of the HTML string, as the server measures it. With it, a counter is drawn. */
     limit?: number;
@@ -64,8 +67,9 @@ type CommentComposerProps = Omit<
     /** The writing area's accessible name; the contract's `commentsBody` when not given. */
     bodyLabel?: string;
     /**
-     * The writer pressed send: the body and the level that applies. Sent once until the body
-     * changes or `busy` falls back to false, and never while `busy` is true.
+     * The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level
+     * that applies. Sent once until the body changes or `busy` falls back to false, and never
+     * while `busy` is true.
      */
     onSubmit?: (payload: { body: string; level: string | undefined }) => void;
     /** A strip above the editor, inside the box. */
@@ -103,6 +107,9 @@ type CommentComposerProps = Omit<
  * `''` — the editor then re-seeds without reporting the empty document back — and the focus stays
  * where the press left it. A composer that keeps its own draft (`defaultValue`) is cleared by
  * remounting it with a `key`. After a failure the draft is simply still there.
+ *
+ * **Ctrl+Enter or Cmd+Enter in the editor sends**, through `onSend`, the Send button's own
+ * guard: the latch, `busy`, `disabled` and a blank body refuse it exactly as they refuse a press.
  *
  * **Four behaviours belong to this family, not to the consumer's vocabulary.** No silent
  * escalation: an answer cannot reach further than the comment it answers, and a parent level this
@@ -294,6 +301,8 @@ export function CommentComposer({
                     'aria-multiline': 'true',
                     'aria-label': bodyLabel ?? labels.commentsBody,
                 }}
+                readonly={disabled}
+                onSubmit={onSend}
                 className="rounded-none border-0 focus-within:ring-0 focus-within:ring-offset-0"
             />
 

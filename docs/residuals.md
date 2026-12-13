@@ -5586,3 +5586,11 @@ Composition is held off by the event's `isComposing` and the library's own `comp
 read in jsdom from a synthetic event only: no input method was driven, so an Enter that confirms
 the composed text, and Safari's keydown after `compositionend`, are unproven against a real one.
 Ctrl+Enter and Cmd+Enter are accepted on every platform alike.
+
+## Comment composer: the keyboard send and the locked editor
+
+Ctrl+Enter or Cmd+Enter in the composer's editor sends through the Send button's guard, and a
+`disabled` composer makes its editor read-only. **That second half changes what a consumer sees:**
+before it, a disabled composer still took typing in its editor and only its send button and level
+choice were disabled. It is named in the commit body, which is the release note. Held by
+`CommentComposer.keys.test.*` in jsdom only; not seen in a browser.

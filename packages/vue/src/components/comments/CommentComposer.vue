@@ -40,6 +40,9 @@ import {
  * open the latch, but the send is refused until the flag falls, and a refused press latches
  * nothing.
  *
+ * **Ctrl+Enter or Cmd+Enter in the editor sends**, through `onSend`, the Send button's own
+ * guard: the latch, `busy`, `disabled` and a blank body refuse it exactly as they refuse a press.
+ *
  * **Four behaviours belong to this family, not to the consumer's vocabulary.** No silent
  * escalation: an answer cannot reach further than the comment it answers, and a parent level this
  * list no longer declares means the ceiling is UNKNOWN, which keeps only the narrowest level —
@@ -67,7 +70,10 @@ const props = defineProps<{
     parentLevel?: string;
     /** The consumer's own in-flight flag. Falling true to false releases the re-entry latch. */
     busy?: boolean;
-    /** Disables the level choice and the send button. */
+    /**
+     * Disables the level choice and the send button, and makes the editor read-only: the text can
+     * be selected and copied, not changed, and its toolbar is disabled.
+     */
     disabled?: boolean;
     /** Characters of the HTML string, as the server measures it. With it, a counter is drawn. */
     limit?: number;
@@ -88,8 +94,9 @@ const emit = defineEmits<{
     /** The level the writer chose, by key. */
     (e: 'update:level', key: string): void;
     /**
-     * The writer pressed send: the body and the level that applies. Sent once until the body
-     * changes or `busy` falls back to false, and never while `busy` is true.
+     * The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level
+     * that applies. Sent once until the body changes or `busy` falls back to false, and never
+     * while `busy` is true.
      */
     (e: 'submit', payload: { body: string; level: string | undefined }): void;
 }>();
@@ -253,8 +260,10 @@ function onSend(): void {
         <RichEditor
             :model-value="props.modelValue"
             :content-attributes="contentAttributes"
+            :readonly="props.disabled"
             class="rounded-none border-0 focus-within:ring-0 focus-within:ring-offset-0"
             @update:model-value="emit('update:modelValue', $event)"
+            @submit="onSend"
         />
 
         <div data-slot="comment-footer" class="border-input bg-muted/40 border-t px-2.5 py-2">

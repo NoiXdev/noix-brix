@@ -510,7 +510,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Disables the level choice and the send button.",
+            "description": "Disables the level choice and the send button, and makes the editor read-only: the text can be selected and copied, not changed, and its toolbar is disabled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -577,7 +577,7 @@
           {
             "name": "submit",
             "payload": "payload: { body: string; level: string | undefined }",
-            "description": "The writer pressed send: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
+            "description": "The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
             "source": "brix"
           }
         ],
@@ -1188,7 +1188,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "Disables the level choice and the send button.",
+            "description": "Disables the level choice and the send button, and makes the editor read-only: the text can be selected and copied, not changed, and its toolbar is disabled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1242,7 +1242,7 @@
             "type": "(payload: { body: string; level: string | undefined }) => void",
             "required": false,
             "default": null,
-            "description": "The writer pressed send: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
+            "description": "The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
             "kind": "callback",
             "source": "brix"
           },
