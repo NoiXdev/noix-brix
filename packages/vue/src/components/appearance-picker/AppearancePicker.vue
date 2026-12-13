@@ -774,7 +774,12 @@ onUnmounted(() => {
                     class="mt-2 grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-2"
                 >
                     <span class="text-muted-foreground text-xs">{{ axis.label }}</span>
-                    <AppearanceSegment :group="axis.group" full :glyphs="false" />
+                    <AppearanceSegment
+                        :group="axis.group"
+                        full
+                        :glyphs="false"
+                        :columns="axis.group.name === 'density' ? 2 : undefined"
+                    />
                 </div>
             </div>
         </DefinePanel>

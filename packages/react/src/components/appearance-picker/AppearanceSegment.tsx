@@ -37,6 +37,16 @@ type AppearanceSegmentProps = {
      * and the room is not contested.
      */
     checks?: boolean;
+    /**
+     * How many columns the group is drawn in; one row when not given. The popover panel
+     * passes 2 for the table density alone, whose four equal segments cut "Comfortable"
+     * and "Compact" in its 258px group (61.5px an option, 43.5 of it for the label): two
+     * rows of two leave each label 107px. It is an explicit setting rather than a rule of
+     * "drawn `full` with four options", so that a picker offering four themes keeps its
+     * theme group one row. The keys do not change: the arrows still walk the options in
+     * order, wrapping, and ArrowDown from the first is the second, beside it.
+     */
+    columns?: 2;
 };
 
 /** The `d` of the check that marks the selected theme, as in the approved design. */
@@ -54,6 +64,7 @@ export function AppearanceSegment({
     full = false,
     glyphs = true,
     checks = true,
+    columns,
 }: AppearanceSegmentProps) {
     /**
      * A radiogroup is one tab stop, not one per option: the checked option is the stop and
@@ -112,6 +123,9 @@ export function AppearanceSegment({
                 // stay whole.
                 'border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5',
                 !full && 'w-fit',
+                // Wins over `flex` in `cn` (one display group); `gap-0.5` spaces both axes,
+                // and an option's `flex-1` is inert in the grid's equal tracks.
+                columns === 2 && 'grid grid-cols-2',
             )}
             onKeyDown={move}
         >

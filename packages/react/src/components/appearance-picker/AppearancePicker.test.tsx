@@ -1594,6 +1594,122 @@ describe('AppearancePicker owned by the application', () => {
     });
 });
 
+// The owner's decision of 2026-12-13 (`docs/design/appearance-picker-density-grid.html`): four
+// equal segments cut "Comfortable" and "Compact" in the panel, so there the table density is two
+// rows of two. Only the table axis asks for it, and only in the panel.
+describe('the table density grid in the panel', () => {
+    const GRID = ['grid', 'grid-cols-2'];
+    const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    /** The classes of each group in `scope`, by its `data-testid`. */
+    const groupClasses = (scope: ParentNode): Record<string, string[]> =>
+        Object.fromEntries(
+            [...scope.querySelectorAll<HTMLElement>('[role="radiogroup"]')].map((group) => [
+                group.dataset.testid!,
+                [...group.classList],
+            ]),
+        );
+
+    const expectGridOnTablesOnly = (scope: ParentNode) => {
+        const classes = groupClasses(scope);
+        expect(Object.keys(classes)).toEqual([
+            'appearance-theme',
+            'appearance-mode',
+            'appearance-density',
+            'appearance-page-density',
+        ]);
+        expect(classes['appearance-density']).toEqual(expect.arrayContaining(GRID));
+        expect(classes['appearance-density']).not.toContain('flex');
+        for (const name of ['appearance-theme', 'appearance-mode', 'appearance-page-density']) {
+            expect(classes[name]).toContain('flex');
+            expect(classes[name]).not.toContain('grid');
+            expect(classes[name]).not.toContain('grid-cols-2');
+        }
+    };
+
+    // Fails if: the panel drawn in place draws the table density as one row, or another group
+    // as a grid.
+    it('draws the table density as two columns in the panel drawn in place', () => {
+        const { container } = mountOpen();
+        expectGridOnTablesOnly(byId(container, 'appearance-panel'));
+    });
+
+    // Fails if: the portalled panel draws the table density as one row, or another group as a
+    // grid.
+    it('draws the table density as two columns in the portalled panel', async () => {
+        const { container } = mountPicker({ layout: 'popover', portal: true });
+        fireEvent.click(byId(container, 'appearance-trigger'));
+        await flush();
+        const panel = document.querySelector<HTMLElement>('[data-testid="appearance-panel"]')!;
+        expect(container.contains(panel)).toBe(false);
+        expectGridOnTablesOnly(panel);
+    });
+
+    // Fails if: the rows layout's table density takes the grid.
+    it('leaves every group of the rows layout a row', () => {
+        const { container } = mountPicker();
+        for (const classes of Object.values(groupClasses(container))) {
+            expect(classes).toContain('flex');
+            expect(classes).not.toContain('grid');
+        }
+    });
+
+    // Fails if: the grid is inferred from four options rather than asked for by the table axis.
+    it('keeps a theme group of four a single row in the panel', () => {
+        const { container } = mountOpen({
+            themes: ['graphite', 'kingfisher', 'noix', 'harbor'],
+        });
+        const theme = byId(container, 'appearance-theme');
+
+        expect(theme.querySelectorAll('[role="radio"]')).toHaveLength(4);
+        expect([...theme.classList]).toContain('flex');
+        expect([...theme.classList]).not.toContain('grid');
+        expect([...theme.classList]).not.toContain('grid-cols-2');
+    });
+
+    // Fails if: the grid changes the keys: ArrowDown is still the next option, in order.
+    it('keeps the keys linear in the grid', () => {
+        const { container } = mountOpen();
+        const group = byId(container, 'appearance-density');
+        click(container, 'appearance-density-comfortable');
+
+        fireEvent.keyDown(group, { key: 'ArrowDown' });
+        expect(checked(container, 'density')).toEqual(['appearance-density-normal']);
+        expect(document.activeElement).toBe(byId(container, 'appearance-density-normal'));
+
+        fireEvent.keyDown(group, { key: 'ArrowDown' });
+        expect(root().dataset.brixTableDensity).toBe('compact');
+        fireEvent.keyDown(group, { key: 'ArrowUp' });
+        expect(checked(container, 'density')).toEqual(['appearance-density-normal']);
+        fireEvent.keyDown(group, { key: 'End' });
+        expect(root().dataset.brixTableDensity).toBe('dense');
+        fireEvent.keyDown(group, { key: 'ArrowRight' });
+        expect(root().dataset.brixTableDensity).toBe('comfortable');
+    });
+
+    // Fails if: the grid changes what a disabled picker draws or does.
+    it('keeps the grid disabled as before', () => {
+        const onTableDensityChange = vi.fn();
+        const { container } = mountOpen({
+            disabled: true,
+            disabledReason: 'Set by the manager',
+            onTableDensityChange,
+        });
+        const group = byId(container, 'appearance-density');
+
+        expect([...group.classList]).toEqual(expect.arrayContaining(GRID));
+        const options = [...group.querySelectorAll('[role="radio"]')];
+        expect(options).toHaveLength(4);
+        for (const option of options) {
+            expect(option.hasAttribute('disabled')).toBe(true);
+            expect(option.className).toContain('disabled:opacity-50');
+        }
+        fireEvent.keyDown(group, { key: 'ArrowDown' });
+        expect(root().dataset.brixTableDensity).toBeUndefined();
+        expect(onTableDensityChange).not.toHaveBeenCalled();
+    });
+});
+
 // The markup the picker rendered at the commit before the visible reason existed, for six cases
 // with no `disabledReason`: the SHA-256 of each case's exact HTML and its length, taken from
 // that commit's sources (the HTML runs to 17 kB a case, too long to inline).
@@ -1608,13 +1724,15 @@ const BASE_CASES: Record<string, unknown>[] = [
 
 // Retaken when the table density gained its fourth segment, `comfortable`: the base's markup
 // with that one segment added, as the readable snapshots below show line by line.
+// Cases 4 and 5 retaken when the panel drew the table density as two rows of two: the table
+// group's class string alone, `grid grid-cols-2` in place of `flex`.
 const BASE_MARKUP: [string, number][] = [
     ['65dc50b20a28b6608276ef5b97cee6c5d63718fe59b6a6fb4f4a7bba88819eaa', 17909],
     ['a2ad63d17b51cb59aa667d26ea7d4ce272bfc74699e05b24b476a2830411228a', 18053],
     ['c6fe881b76c7c9c9c3202796f61d6bbe7372a61d702ac1efc8d92de0f0a54277', 10155],
     ['7cd8a7af2c97afec6b06fbbae13adf74a20b1aaa0c98d0fbf4bd72db9867ed9a', 1803],
-    ['2bc6205fad0ef001cf49b961862bc6d6f58caac8095ff04a9ea13af318a6f235', 18240],
-    ['74c04f5b17d39f1f00a732c3ed0ea068459e297183c64007930f5f6ed6d20797', 18384],
+    ['a93c3c7b9e07fc2d4d913f4479d9ca52ac206b95ff2504ca11d30c09c6db72f1', 18252],
+    ['f976a9f00e05c940f9d21bc87b7652b4d4d4bd0dd55a0349c871d511569284eb', 18396],
 ];
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');

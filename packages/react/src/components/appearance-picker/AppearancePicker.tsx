@@ -775,7 +775,15 @@ export function AppearancePicker({
                             className="mt-2 grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-2"
                         >
                             <span className="text-muted-foreground text-xs">{axis.label}</span>
-                            <AppearanceSegment group={axis.group} full glyphs={false} />
+                            {/* The table axis's four steps are two rows of two here: four
+                                equal segments cut "Comfortable" and "Compact" (approved
+                                2026-12-13). */}
+                            <AppearanceSegment
+                                group={axis.group}
+                                full
+                                glyphs={false}
+                                columns={axis.group.name === 'density' ? 2 : undefined}
+                            />
                         </div>
                     ))}
                 </div>

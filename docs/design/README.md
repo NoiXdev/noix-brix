@@ -27,7 +27,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `toast-progress.html`                 | the toast's countdown and task bars in two positions, the dialog's busy line  | —    |
 | `stage-5-gaps.html`                   | the gap-closing stage's new looks, approved on 2026-12-13                     | —    |
 | `table-density-steps.html`            | the four ordered table density steps, approved on 2026-12-13 and shipped      | —    |
-| `appearance-picker-density-grid.html` | the panel's table density as two rows of two; proposed, not approved          | —    |
+| `appearance-picker-density-grid.html` | the panel's table density as two rows, approved on 2026-12-13 and shipped     | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -5622,7 +5622,8 @@ a 258px group; the rows layout is not cut. That is the owner's layout decision.
 
 ## The picker's table density as two rows (`appearance-picker-density-grid.html`, 2026-12-13)
 
-**Status: proposed, not approved.** Nothing in the packages changes until the owner approves it.
+**Status: approved by the owner on 2026-12-13, as drawn, with the three recommendations (label
+centred, keys unchanged, explicit setting on the table axis).**
 The table axis has four steps, and in the `popover` layout four equal segments in the panel's
 258px density group leave each label 43.5px, so "Comfortable" and "Compact" are cut (the look
 above). The owner chose the fix, and the page draws it before any code: **in the popover panel
@@ -5675,3 +5676,12 @@ stays centred across both rows (recommended, no class) or sits at the top row's 
 whether ArrowUp and ArrowDown move by a row in the grid (recommended: no, keep them linear, as
 every other group); and whether the grid is asked for by a prop or inferred from four options
 (recommended: the prop).
+
+**Shipped** (2026-12-13), in both packages. `AppearanceSegment`, which is private, takes a `columns`
+setting; 2 adds `grid grid-cols-2` to the group's class string (it wins over `flex` in `cn`); the
+picker passes it for the table axis in the panel only, so the panel drawn in place and the
+teleported one carry it, and a picker offering four themes keeps its theme group one row. The
+label keeps the axis row's `items-center`, and `move` is unchanged. The `rows` layout's markup is
+byte for byte as before; the panel's pinned markup changed in the table group's class string
+alone. The two rows were not seen in a browser by the commit that drew them, and the German
+"Tabellen" runs 4px into the gap beside its column (`docs/residuals.md`).

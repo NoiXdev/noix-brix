@@ -604,18 +604,23 @@ layout. On 2026-12-13 the controller looked in a browser (the figures are in
 - **A stored `compact` draws rows 9px lower than before**: 26px where it drew 35px on a text-only
   row, 30px where it drew 39px with a row menu. The stored value keeps its name, so nothing tells
   a person who chose it that it changed.
-- **The popover panel cuts two of the four table labels.** Computed from the classes: the panel is
-  340px wide (`w-85`, `p-4`) and a density row gives its segment group 260px after the 2.5rem axis
-  label; four equal options then have about 44px for their words at 12px, where "Comfortable"
-  needs about 70px and "Compact" about 50px. Seen in the Vue playground on 2026-12-13: in the
-  popover layout "Comfortable" and "Compact" are drawn as "Comf…" and "Comp…" (each option 62px
-  wide in a 258px group). The rows layout is not cut: it wraps a group that does not fit
-  (`flex-wrap`), so it never overflows; four table segments need about 430px there, and on a phone
-  the group takes two lines.
+- **The popover panel cut two of the four table labels, and now draws them as two rows of two.**
+  Seen in the Vue playground on 2026-12-13: four equal options, each 62px wide in a 258px group,
+  drew "Comfortable" and "Compact" as "Comf…" and "Comp…". The owner approved the fix that day
+  (`docs/design/appearance-picker-density-grid.html`): in the panel only, the table density group
+  is `grid grid-cols-2`, asked for by the private segment's `columns` setting, which only the table
+  axis passes; computed from the classes, each label then has 107px and the panel grows by 30px.
+  The rows layout is unchanged: it wraps a group that does not fit (`flex-wrap`), so it never
+  overflows; four table segments need about 430px there, and on a phone the group takes two lines.
+  Two things are open. The two rows are **not seen in a browser** by the commit that drew them:
+  the suites hold the classes, and jsdom computes no layout. And the German axis label "Tabellen"
+  needs 44px in its 40px column, so it runs 4px into the gap beside it (measured on the mockup page
+  by the controller); it is left as it is, because the label is centred across both rows and the
+  gap is 8px.
 
 **Repair:** for the half pixel, find its cause first (the row menu's box at a fractional height
-is a guess, not a finding); for the panel, a layout decision with a mockup (two rows of two, the
-glyphs back, or a shorter word), which is the owner's.
+is a guess, not a finding); for the panel, look at the two rows in a browser in both packages,
+and decide whether "Tabellen" wants a wider axis column.
 
 ## Tooling and gates
 
