@@ -54,7 +54,7 @@ describe('the row actions page', () => {
         expect(text).toContain('Disabled actions, with their hint');
         expect(text).toContain('At the edge of the window, and inside a card that clips');
         expect(text).toContain('More actions than the window has room for');
-        expect(text).toContain('Row height at the three table densities');
+        expect(text).toContain('Row height at the four table densities');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage');
         expect(panels()).toBe(0);
@@ -171,7 +171,20 @@ describe('the row actions page', () => {
         expect(at('kebab-own')?.textContent).toBe('…');
         expect(
             container.querySelectorAll('[data-slot="table-cell"] > [data-slot="row-actions"]'),
-        ).toHaveLength(3);
+        ).toHaveLength(4);
+    });
+
+    it('measures a row with a menu at all four steps, comfortable first', () => {
+        render(<RowActionsView />);
+        for (const id of ['comfortable', 'normal', 'compact', 'dense']) {
+            expect(at(`rowact-height-${id}-text`), id).not.toBeNull();
+            expect(at(`rowact-height-${id}-menu`), id).not.toBeNull();
+        }
+        expect(
+            at('rowact-height-comfortable-menu')
+                ?.closest('[data-brix-table-density]')
+                ?.getAttribute('data-brix-table-density'),
+        ).toBe('comfortable');
     });
 
     // Fails if: the page stops handing an in-app link row to its onNavigate.

@@ -118,6 +118,29 @@ describe('the appearance picker page', () => {
         expect(badges()).toEqual(['kingfisher', 'light', 'dense', 'normal']);
     });
 
+    it('offers the four table steps and shows a picked comfortable on the root, live', () => {
+        const { container } = render(<AppearanceView />);
+        const badges = () =>
+            [...container.querySelectorAll('dl dd')].map((cell) => cell.textContent);
+        const first = byTestId(container, 'appearance-density')!;
+        expect(
+            [...first.querySelectorAll('[role="radio"]')].map((option) =>
+                option.getAttribute('data-testid'),
+            ),
+        ).toEqual([
+            'appearance-density-comfortable',
+            'appearance-density-normal',
+            'appearance-density-compact',
+            'appearance-density-dense',
+        ]);
+
+        act(() => {
+            fireEvent.click(byTestId(first, 'appearance-density-comfortable')!);
+        });
+
+        expect(badges()).toEqual(['(none)', 'light', 'comfortable', 'normal']);
+    });
+
     it('declares the one open state the Vue page declares, and it opens the measured popover', async () => {
         const { container } = render(<AppearanceView />);
         const states = declared.current!;

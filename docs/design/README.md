@@ -26,7 +26,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `row-selection.html`         | the data table's box column: header box, a row that may not be picked         | —    |
 | `toast-progress.html`        | the toast's countdown and task bars in two positions, the dialog's busy line  | —    |
 | `stage-5-gaps.html`          | the gap-closing stage's new looks, approved on 2026-12-13                     | —    |
-| `table-density-steps.html`   | the four ordered table density steps, proposed and not yet approved           | —    |
+| `table-density-steps.html`   | the four ordered table density steps, approved on 2026-12-13 and shipped      | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -5598,3 +5598,13 @@ printed 31.8); exactly 40 needs `0.6328125rem`.
 The page ends with four questions for the owner: comfortable's height (39.75 or 40, and its 36px
 header), compact's 26px (a stored `compact` keeps its name and its rows become 9px lower), the 63px
 of a comfortable row beside a kebab, and whether the picker shows four segments or a select.
+
+**Shipped** as approved: `density.css` carries the comfortable rules (`padding-block: 0.625rem`, a
+`2.25rem` head) and compact's `0.21875rem`, and the row menu's padding rule names `compact` and
+`dense`; core takes `comfortable` as a table density and writes it, the page axis keeps its three
+steps; the appearance picker draws four table segments in the order comfortable, normal, compact,
+dense, in both layouts and both packages, with a fourth glyph of three lines 6px apart. Not
+drawn, and so not approved in detail: the page draws no picker, and in the 340px popover panel
+four equal segments leave each label about 44px, so "Comfortable" is cut with an ellipsis there,
+and "Compact" likely too (computed from the classes, not seen; `docs/residuals.md`). The shipped components were not
+looked at in a browser; the figures in `density.css` are the computed ones above.

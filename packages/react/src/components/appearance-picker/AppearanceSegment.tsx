@@ -17,7 +17,7 @@ type AppearanceSegmentProps = {
      * density rows: a `full` group splits its row evenly, so every option gets the
      * same width whatever its label needs, and a glyph plus its gap costs 18 of the
      * 73 pixels an option has there — which was enough to cut "Compact" to "Comp…" at
-     * every window size. The three density glyphs are also the least load-bearing of
+     * every window size. The density glyphs are also the least load-bearing of
      * the set (the same three lines with shrinking gaps, drawn twice in one panel),
      * so they are what gives way to the words. A theme's swatch is not a glyph and is
      * never dropped.

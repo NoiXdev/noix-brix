@@ -20,7 +20,7 @@ describe('the table page', () => {
         const text = container.textContent ?? '';
         const titles = [
             'A table with every part',
-            'At the three table densities',
+            'At the four table densities',
             'Loading is not empty',
             'Selected and expanded rows',
             'More columns than fit',
@@ -83,6 +83,23 @@ describe('the table page', () => {
         expect(container.querySelectorAll('[data-brix-table-density="compact"]')).toHaveLength(1);
         expect(container.querySelectorAll('[data-brix-table-density="dense"]')).toHaveLength(1);
         expect(container.querySelectorAll('[data-brix-table-density="normal"]')).toHaveLength(0);
+    });
+
+    it('draws the four steps roomiest first, comfortable under its own attribute', () => {
+        const { container } = render(<TableView />);
+
+        expect(container.querySelectorAll('[data-brix-table-density="comfortable"]')).toHaveLength(
+            1,
+        );
+        const block = container.querySelector(
+            '[data-brix-table-density="comfortable"]',
+        )!.parentElement!;
+        expect([...block.children].map((step) => step.querySelector('p')?.textContent)).toEqual([
+            'Comfortable',
+            'Normal',
+            'Compact',
+            'Dense',
+        ]);
     });
 
     it('toggles the expanded disclosure the row washes for', () => {

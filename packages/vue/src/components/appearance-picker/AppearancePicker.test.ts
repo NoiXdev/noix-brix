@@ -105,6 +105,72 @@ describe('AppearancePicker', () => {
         expect(localStorage.getItem('k.tableDensity')).toBe('compact');
     });
 
+    describe('the four table density steps', () => {
+        const ids = (scope: ParentNode, group: string) =>
+            [...scope.querySelectorAll(`[data-testid^="appearance-${group}-"]`)].map((option) =>
+                option.getAttribute('data-testid'),
+            );
+
+        it('offers the table steps roomiest first, and the page axis its three', () => {
+            const picker = mountPicker();
+
+            expect(ids(picker.element, 'density')).toEqual([
+                'appearance-density-comfortable',
+                'appearance-density-normal',
+                'appearance-density-compact',
+                'appearance-density-dense',
+            ]);
+            expect(ids(picker.element, 'page-density')).toEqual([
+                'appearance-page-density-normal',
+                'appearance-page-density-compact',
+                'appearance-page-density-dense',
+            ]);
+            expect(picker.find('[data-testid="appearance-density-comfortable"]').text()).toBe(
+                'Comfortable',
+            );
+        });
+
+        it('offers the four in the popover layout as well', async () => {
+            await mountOpen();
+
+            expect(ids(document, 'density')).toEqual([
+                'appearance-density-comfortable',
+                'appearance-density-normal',
+                'appearance-density-compact',
+                'appearance-density-dense',
+            ]);
+        });
+
+        it('writes comfortable on the document root and remembers it', async () => {
+            const picker = mountPicker();
+            await picker.find('[data-testid="appearance-density-comfortable"]').trigger('click');
+
+            expect(root().getAttribute('data-brix-table-density')).toBe('comfortable');
+            expect(localStorage.getItem('k.tableDensity')).toBe('comfortable');
+            expect(checked(picker, 'density')).toEqual(['appearance-density-comfortable']);
+        });
+
+        it('shows a comfortable already in force', () => {
+            root().dataset.brixTableDensity = 'comfortable';
+
+            expect(checked(mountPicker(), 'density')).toEqual(['appearance-density-comfortable']);
+        });
+
+        it('names the step from the label contract', () => {
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels({ appearanceDensityComfortable: 'Roomy' });
+
+                    return () => h(AppearancePicker, { themes: THEMES, storagePrefix: 'k' });
+                },
+            });
+
+            expect(mount(Host).find('[data-testid="appearance-density-comfortable"]').text()).toBe(
+                'Roomy',
+            );
+        });
+    });
+
     describe('writing through core', () => {
         it('writes the theme NAME under <prefix>.theme, and the attribute', async () => {
             const picker = mountPicker();
@@ -468,6 +534,7 @@ describe('AppearancePicker', () => {
                 'appearance-mode-light',
                 'appearance-mode-dark',
                 'appearance-mode-system',
+                'appearance-density-comfortable',
                 'appearance-density-normal',
                 'appearance-density-compact',
                 'appearance-density-dense',
@@ -493,7 +560,7 @@ describe('AppearancePicker', () => {
                 .findAll('[data-testid^="appearance-density-"]')
                 .map((option) => option.attributes('aria-checked'));
 
-            expect(states).toEqual(['true', 'false', 'false']);
+            expect(states).toEqual(['false', 'true', 'false', 'false']);
         });
 
         it('fills the selected segment and mutes the rest', async () => {
@@ -518,11 +585,11 @@ describe('AppearancePicker', () => {
                     .findAll('[data-testid^="appearance-density-"]')
                     .map((option) => option.attributes('tabindex'));
 
-            expect(stops()).toEqual(['0', '-1', '-1']);
+            expect(stops()).toEqual(['-1', '0', '-1', '-1']);
 
             await picker.find('[data-testid="appearance-density-dense"]').trigger('click');
 
-            expect(stops()).toEqual(['-1', '-1', '0']);
+            expect(stops()).toEqual(['-1', '-1', '-1', '0']);
         });
 
         it('keeps the group reachable when nothing in it is checked', () => {
@@ -548,11 +615,12 @@ describe('AppearancePicker', () => {
 
             await group.trigger('keydown', { key: 'ArrowRight' });
             await group.trigger('keydown', { key: 'ArrowRight' });
+            await group.trigger('keydown', { key: 'ArrowRight' });
             expect(root().dataset.brixTableDensity).toBeUndefined();
             expect(localStorage.getItem('k.tableDensity')).toBe('normal');
 
             await group.trigger('keydown', { key: 'ArrowLeft' });
-            expect(root().dataset.brixTableDensity).toBe('dense');
+            expect(root().dataset.brixTableDensity).toBe('comfortable');
         });
 
         it('jumps to the ends with Home and End', async () => {
@@ -1186,7 +1254,7 @@ describe('AppearancePicker owned by the application', () => {
         it('disables every option', () => {
             const picker = mountPicker({ disabled: true });
             const options = picker.findAll('[role="radio"]');
-            expect(options.length).toBe(11);
+            expect(options.length).toBe(12);
             for (const option of options) {
                 expect(option.attributes('disabled')).toBeDefined();
                 // The recipe's fade, from Button's own class string.
@@ -1361,13 +1429,15 @@ const BASE_CASES: Record<string, unknown>[] = [
     { layout: 'popover', disabled: true, open: true },
 ];
 
+// Retaken when the table density gained its fourth segment, `comfortable`: the base's markup
+// with that one segment added, as the readable snapshots below show line by line.
 const BASE_MARKUP: [string, number][] = [
-    ['c18f36dbf07dbd5b6850568ee87950795eb312517166404c2361b761aabd4663', 19019],
-    ['2d3545371420610edb8b784862a2afcf74c42b85b016c3bd29a187f5790dfe2e', 19151],
-    ['9eeec4d5af11a08ec338dd71784caa740995fb6085610b0aef797b1f79837487', 10257],
+    ['45543feabc9cc72f6a0ae7b06a613a6f025cdb90eaba5657935b6597cb45df08', 20549],
+    ['e01fbc09c7655c26580cf48e9f6c369b9a10cff1fa14d47b2ba7d8672819b04f', 20693],
+    ['9f7249c3a6e071dc8e9d3a575e633bfce9deee5b6014dee4e5d996f057f02cf2', 11787],
     ['447c344d93f2dd1446a4c2feda9dc4c3f02c3e9a93e8345c46b92264a0f768c8', 3632],
-    ['db8bd45eaf68dcd4ad789e0de94c6ffc8c961d5dcd0eb5ffc09a8a5b9b97e589', 21939],
-    ['2d3a7a17d7cf5dea1fbc32b13bc1e657d38dca9b197cea6a01a8aee5191424dc', 22071],
+    ['526f571332c48b0420516c115933dab747204d23b011cb5907953f43f89b4cce', 23323],
+    ['e2435ec7336fe0d5c03639dcff5558b65dc5af7f3d1e4f6c3fcb14e4c3de1a7f', 23467],
 ];
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');

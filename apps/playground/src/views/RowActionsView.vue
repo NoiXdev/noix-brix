@@ -82,6 +82,7 @@ const withIcons: RowAction[] = [
 ];
 
 const densities = [
+    { label: 'Comfortable', value: 'comfortable', id: 'comfortable' },
     { label: 'Normal', value: undefined, id: 'normal' },
     { label: 'Compact', value: 'compact', id: 'compact' },
     { label: 'Dense', value: 'dense', id: 'dense' },
@@ -510,12 +511,13 @@ const dots = () => h('span', { 'aria-hidden': 'true' }, '…');
             </DemoBlock>
 
             <DemoBlock
-                title="Row height at the three table densities"
+                title="Row height at the four table densities"
                 note="A row of text alone beside a row holding a menu, at each density. The menu's row
                       brings the padding of a list row with it (10px above and below), and the two
-                      denser settings take it out inside a table cell. Each table sits under its own
-                      `data-brix-table-density`; the page owner's setting is on the document and
-                      reaches the first one too."
+                      denser settings take it out inside a table cell; comfortable and normal keep
+                      it, so a row with a menu is 63, 55, 30 and 22px high, roomiest first. Each
+                      table sits under its own `data-brix-table-density`; the page owner's setting
+                      is on the document and reaches the normal one too."
             >
                 <div class="grid gap-4">
                     <div

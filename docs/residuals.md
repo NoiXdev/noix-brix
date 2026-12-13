@@ -588,6 +588,27 @@ The tightest enforced figure the same ground added is a pair: `--muted-foregroun
 
 **Repair:** the palette decisions that own them; no family changes its look for them.
 
+### The four table density steps were not looked at in a browser
+
+The table density took a fourth step, `comfortable`, and compact moved lower (2026-12-13). The row
+heights in `density.css` (39.75, 31.75, 26 and 17.375px on a text-only row; 63, 55, 30 and 22px with
+a row menu) are computed from the rules and pinned by `tests/density-css.test.ts`; jsdom computes no
+layout, and the shipped tables and the picker were not looked at in a browser. Two consequences
+are known and not seen:
+
+- **A stored `compact` draws rows 9px lower than before**: 26px where it drew 35px on a text-only
+  row, 30px where it drew 39px with a row menu. The stored value keeps its name, so nothing tells
+  a person who chose it that it changed.
+- **The popover panel cuts two of the four table labels.** The panel is 340px wide (`w-85`, `p-4`)
+  and a density row gives its segment group 260px after the 2.5rem axis label; four equal options
+  then have about 44px for their words at 12px, where "Comfortable" needs about 70px and "Compact"
+  about 50px, so the first ends in an ellipsis and the second likely does. The rows layout wraps a group that does not fit
+  (`flex-wrap`), so it never overflows: four table segments need about 430px there, and on a phone
+  the group takes two lines. All widths are computed from the classes, not measured.
+
+**Repair:** look at both in a browser; for the panel, a layout decision with a mockup (two rows
+of two, the glyphs back, or a shorter word), which is the owner's.
+
 ## Tooling and gates
 
 ### A red package suite hides the scripts suites entirely

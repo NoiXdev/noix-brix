@@ -23,6 +23,7 @@ const jobs = repairJobs;
 const total = jobs.reduce((sum, job) => sum + job.totalCents, 0);
 
 const densities = [
+    { label: 'Comfortable', value: 'comfortable' },
     { label: 'Normal', value: undefined },
     { label: 'Compact', value: 'compact' },
     { label: 'Dense', value: 'dense' },
@@ -127,14 +128,15 @@ export function TableView() {
                     </DemoBlock>
 
                     <DemoBlock
-                        title="At the three table densities"
-                        note="Dense takes the row padding down to 1px, the head to 24px and the cell text to
-                      11.5px. Compact sets the padding to 8px, which is 2px more than a normal row
-                      has: its figure is calibrated for rows that hold a row-actions menu, so a row
-                      of text alone is about 3px taller than normal. Each table sits under its own
-                      `data-brix-table-density`, so all three show at once; the setting the page
-                      owner chose in the appearance picker is on the document and reaches the
-                      first one too."
+                        title="At the four table densities"
+                        note="Four steps, roomiest first. Comfortable pads a cell 10px above and below and
+                      raises the head to 36px; normal is the components' own 6px and 32px; compact
+                      pads 3.5px with 12px text and a 28px head; dense takes the padding down to
+                      1px, the head to 24px and the text to 11.5px. A row of text alone is 39.75,
+                      31.75, 26 and 17.375px high, computed from the rules. Each table sits under
+                      its own `data-brix-table-density`, so all four show at once; the setting the
+                      page owner chose in the appearance picker is on the document and reaches the
+                      normal one too."
                     >
                         <div className="grid gap-4">
                             {densities.map((density) => (

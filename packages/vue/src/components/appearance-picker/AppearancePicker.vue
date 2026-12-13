@@ -202,9 +202,10 @@ const SCREEN = [
     'M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
     'M8 20h8M12 16v4',
 ];
-// The three density steps are the same three lines with shrinking gaps, so the control
-// shows what it does. Only the rows layout draws them: see `glyphs` on AppearanceSegment
-// for why the panel spends that width on the words instead.
+// The density steps are the same three lines with shrinking gaps, so the control shows what
+// it does. Only the rows layout draws them: see `glyphs` on AppearanceSegment for why the
+// panel spends that width on the words instead.
+const LINES_COMFORTABLE = ['M5 6h14', 'M5 12h14', 'M5 18h14'];
 const LINES_NORMAL = ['M5 7h14', 'M5 12h14', 'M5 17h14'];
 const LINES_COMPACT = ['M5 8.5h14', 'M5 12h14', 'M5 15.5h14'];
 const LINES_DENSE = ['M5 9.5h14', 'M5 12h14', 'M5 14.5h14'];
@@ -439,11 +440,26 @@ function densityOptions() {
     ];
 }
 
+/**
+ * The table axis's four steps, roomiest first: `comfortable`, which the page axis does not
+ * have, and then the three both axes share.
+ */
+function tableDensityOptions() {
+    return [
+        {
+            value: 'comfortable',
+            label: labels.value.appearanceDensityComfortable,
+            glyph: LINES_COMFORTABLE,
+        },
+        ...densityOptions(),
+    ];
+}
+
 const densityGroup = computed<AppearanceGroup>(() => ({
     name: 'density',
     title: labels.value.appearanceTableDensity,
     text: labels.value.appearanceTableDensityText,
-    options: densityOptions(),
+    options: tableDensityOptions(),
     selected: props.tableDensity ?? liveDensity.value,
     choose: (value) => pick('tableDensity', value),
     disabled: props.disabled,
