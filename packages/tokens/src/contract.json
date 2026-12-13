@@ -514,7 +514,7 @@
       "over": "--popover",
       "mix": 0.1,
       "min": 4.5,
-      "site": "badge/index.ts; chip/Chip.vue — the warning tone on a popover panel: a 10% wash of --warning over --popover"
+      "site": "badge/index.ts; chip/Chip.vue — the warning tone on a popover panel: a 10% wash of --warning over --popover; toast/ToastHost.vue — a warning toast's glyph badge, the same wash under the same ink"
     },
     {
       "text": "--destructive-on-wash",
@@ -529,7 +529,7 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg"
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge"
     },
     {
       "text": "--muted-foreground",
@@ -1343,13 +1343,13 @@
       "ink": "--muted-foreground",
       "against": "--muted",
       "min": 3,
-      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile"
+      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along"
     },
     {
       "ink": "--muted-foreground",
       "against": "--popover",
       "min": 3,
-      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`); data-table/ColumnMenu.vue — with `reorder`, a row's grip and an always-visible column's lock in the menu's panel; cron-field/CronField.vue — the edge of the builder's live expression box, on the dialog's panel"
+      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light; sortable-list/SortableList.vue — the handle's grip and a fixed item's lock in a popover panel (`surface='popover'`); data-table/ColumnMenu.vue — with `reorder`, a row's grip and an always-visible column's lock in the menu's panel; cron-field/CronField.vue — the edge of the builder's live expression box, on the dialog's panel; toast/ToastHost.vue — a neutral toast's 4px start edge and its countdown bar, read against the toast's own --popover panel"
     },
     {
       "ink": "--border",
@@ -1503,6 +1503,18 @@
       "enforced": false,
       "why": "The calendar's bars and blocks take the inset `--ring` on their own tone wash. Under 3:1 in noix light only, where `--ring` is not `--primary`; every other theme and mode clears it with room. It is the same palette decision as the navigation row's ring on its filled row (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here. On a piece with a title the ring is a second cue beside the active day's own ring; on a later piece of a bar, which carries no text, it is the only one.",
       "recorded": [2.85, 9.8]
+    },
+    {
+      "ink": "--warning",
+      "against": "--popover",
+      "min": 3,
+      "site": "toast/ToastHost.vue — a warning toast's 4px start edge and its countdown bar, read against the toast's own --popover panel"
+    },
+    {
+      "ink": "--warning",
+      "against": "--muted",
+      "min": 3,
+      "site": "toast/ToastHost.vue — a warning toast's countdown bar, read against the --muted track it runs along"
     }
   ]
 }

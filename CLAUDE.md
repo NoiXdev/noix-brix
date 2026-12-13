@@ -109,7 +109,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **85**
-`pairs`, ink on a ground at 4.5:1, **65** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **67** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -551,7 +551,7 @@ whose sites name it. Figures are the gate's own, pair path, in all three themes 
 preludes.
 
 **Four indicators arrived with the calendar's fix wave**, of which the fifty-eighth to the
-sixtieth of `indicators` remain and the sixty-fifth and last took the fourth's place: the inset
+sixtieth of `indicators` remain and the sixty-fifth took the fourth's place: the inset
 `--ring` of a bar or an hour block on its own 10% tone wash over a card, success, warning and
 danger, and info, recorded and not enforced. The info entry was a wash of `--primary` until the
 info bars named the info roles; it is now a wash of `--info`, appended after the info roles'
@@ -589,7 +589,7 @@ decision. Figures are the gate's own, pair path for the pairs and indicator path
 indicators, in all three themes and both dark preludes.
 
 **One pair and one indicator followed, when the families moved onto the info roles**, the
-eighty-fifth and last of `pairs` and the sixty-fifth and last of `indicators`. The pair is an info
+eighty-fifth and last of `pairs` and the sixty-fifth of `indicators`. The pair is an info
 stat tile's value, `--info-on-wash` plain on `--card`, enforced at 4.5:1: 9.34 12.12 9.65 6.46
 5.79 7.51 in house order, noix light the thinnest, the reading of `--primary-on-wash` plain on a
 card. The indicator is the calendar's info ring entry above, on a 10% wash of `--info`: 7.89 9.80
@@ -597,6 +597,18 @@ card. The indicator is the calendar's info ring entry above, on a 10% wash of `-
 them any more: the status dot's active dot against the column and the calendar's info ring on a
 `--primary` wash; every other primary entry an info site had named keeps a primary site and names
 it. Figures are the gate's own, pair path for the pair and indicator path for the indicator.
+
+**Two indicators arrived with the toast's warning and neutral kinds**, the sixty-sixth and
+sixty-seventh and last of `indicators`, both enforced at 3:1: a warning toast's 4px edge and its
+countdown bar, `--warning` against the toast's `--popover` panel (5.02 9.61 5.02 8.98 5.02 9.21 in
+house order), and the same bar against its `--muted` track (4.60 8.11 4.60 7.75 4.61 7.94), light
+the thinnest in every theme. Everything else the two kinds draw was an entry already and names the
+toast as a site: the warning badge is the warning tone's wash over `--popover` (the twenty-fourth
+of `pairs`, 6.94 at worst), the neutral badge `--foreground` on an opaque `--muted` (the
+twenty-sixth, 12.18 at worst), and the neutral edge and bar are `--muted-foreground` against
+`--popover` and against `--muted` (the forty-sixth and forty-fifth of `indicators`, 4.74 and 4.35
+at worst, kingfisher light). Figures are the gate's own, indicator path, in all three themes and
+both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
